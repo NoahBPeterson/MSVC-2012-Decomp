@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // Anti- and output-dependences for the destination operands of an instruction.
+#include "tuple.h"
 #include "context.h"
 
 struct tagDAGNODE;
@@ -13,24 +14,6 @@ struct tagSYM {
     char fill_a[0x64 - 0xa];            // register table stride
 };
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                        // 4
-    int opcode;                         // 8
-    unsigned char kind;                 // 0xc
-    char fill_d[0xf];
-    unsigned operandFlags;              // 0x1c
-    unsigned field_20;
-    union {
-        tagSYM *sym;                    // 0x24
-        tagBV *bv;
-    };
-    union { tagSYM *reg; int field_28; };  // 0x28
-    int field_2c;
-    Tuple *src;                         // 0x30
-    Tuple *dst;                         // 0x34
-};
 
 struct tagDAGSYMLIST {
     tagSYM *sym;

@@ -3,28 +3,12 @@
 //
 // The few tuple members it uses are declared here and not taken from tuple.h, because the copy constructor of TupleType
 // has to be __forceinline: c2 inlines nothing else into a function that is compiled with profile counts.
+#include "tuple.h"
 #include "context.h"
 
-enum { KIND_LABEL = 0x1a };
+enum { };
 
-class TupleType {
-public:
-    unsigned bits;
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;                 // 0x08
-    unsigned char kind;         // 0x0c
-    static Tuple *FindNextInstr(Tuple *t);
-    static Tuple *MakeExcept(unsigned long code, TupleType type);
-    static void InsertAfter(Tuple *where, Tuple *t);
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static void Remove(Tuple *t, int how);
-};
 
 struct TryNest {
     TryNest *previous;          // 0x00

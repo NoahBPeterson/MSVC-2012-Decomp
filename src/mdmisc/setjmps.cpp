@@ -1,4 +1,5 @@
 // Encoding costs of operands, and the frame offset that setjmp saves.
+#include "tuple.h"
 #include "context.h"
 struct tagFUNC;
 struct tagSYM {
@@ -7,40 +8,7 @@ struct tagSYM {
     char field_9[0x5b];
 };
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;                         // +0x08
-    unsigned char kind;                 // +0x0c
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;                     // +0x10
-    char field_14[0x10];
-    tagSYM *sym;                        // +0x24
-    int field_28;
-    tagSYM *index;                      // +0x2c
-    union { Tuple *src; tagSYM *base; };    // +0x30
-    union { Tuple *dst; tagSYM *symbol; };  // +0x34
-    int displacement;                   // +0x38
-    char field_3c[5];
-    unsigned char field_41;             // +0x41
-
-    static Tuple *FindNextOpcode(Tuple *t, unsigned long opcode);
-    static Tuple *FindReg(Tuple *list, tagSYM *reg);
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static Tuple *MakeEa(unsigned long opcode, TupleType type, tagSYM *sym, long displacement, Tuple *base,
-                         Tuple *index);
-    static Tuple *MakeUnary(unsigned long opcode, TupleType type, Tuple *dst, Tuple *src,
-                            void (*insert)(Tuple *, Tuple *), Tuple *where);
-};
 
 struct tagBLOCK {
     char field_0[0x1c];
@@ -65,7 +33,7 @@ unsigned MdmOprEncodeCost(Tuple *t)
             return 2;
         return 3;
     }
-    if (!t->symbol && t->opcode != 0x500) {
+    if (!t->dst && t->opcode != 0x500) {
         if (t->displacement) {
             if (t->displacement >= -0x80 && t->displacement <= 0x7f)
                 return 1;
@@ -73,7 +41,7 @@ unsigned MdmOprEncodeCost(Tuple *t)
         }
         return 0;
     }
-    if (!t->index) {
+    if (!t->indirectSym) {
         if (!t->displacement)
             return 1;
         if (t->displacement >= -0x80 && t->displacement <= 0x7f)

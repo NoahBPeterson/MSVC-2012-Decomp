@@ -1,4 +1,5 @@
 // Marking the tree of tuples that feed a tuple as visited.
+#include "tuple.h"
 #include "context.h"
 
 struct tagSYMBOL {
@@ -18,25 +19,6 @@ struct tagSYM {
     unsigned char flags_44;                 // +0x44
 };
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                            // +4
-    unsigned long opcode;                   // +8
-    unsigned char kind;                     // +0xc
-    unsigned char flags;
-    unsigned char field_e, condition;
-    unsigned type;                          // +0x10
-    int defNumber;                          // +0x14, two flag bits and an index into the table of values
-    Tuple *ud_link;
-    unsigned operandFlags;                  // +0x1c
-    int field_20;
-    union { tagSYM *sym; unsigned char visited; };      // +0x24
-    tagSYM *reg;                            // +0x28
-    int field_2c;
-    Tuple *src;                             // +0x30
-    Tuple *dst;                             // +0x34
-};
 
 struct tagVALTABLEENTRY {
     int field_0;
@@ -136,7 +118,7 @@ void __fastcall LgoMarkTreeVisited(Tuple *t, tagTUPLIST **list)
     for (Tuple *src = t->src; src; src = src->next) {
         if (!IsCandidate(src))
             continue;
-        if (src->defNumber & 3)
+        if (src->caseHigh & 3)
             continue;
         if (!src->ud_link)
             continue;
@@ -145,11 +127,11 @@ void __fastcall LgoMarkTreeVisited(Tuple *t, tagTUPLIST **list)
             continue;
         if (MemMaskOf(src->kind))
             continue;
-        unsigned index = (unsigned)src->defNumber >> 2;
+        unsigned index = (unsigned)src->caseHigh >> 2;
         if (!VtIsUseCountZero(tlsContext.tls_ed0c, index))
             continue;
         Tuple *def = src->ud_link;
-        if ((def->defNumber & 3) != 2)
+        if ((def->caseHigh & 3) != 2)
             continue;
         if (!IsCandidateDef(def))
             continue;

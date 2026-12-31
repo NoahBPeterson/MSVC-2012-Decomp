@@ -1,39 +1,9 @@
 // Inserting one prefetch into a loop (lur.obj).
+#include "tuple.h"
 #include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    tagBLOCK *block;
-    int line;
-    union { tagSYM *sym; unsigned char size; };
-    union { int field_28; tagSYM *reg; tagBLOCK *start; tagPROBEINFO *probe; };
-    union { int field_2c; tagSYM *indirect; tagBLOCK *home; };
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-    int field_3c;
-    int field_40;
-    int field_44;
-    unsigned short intrinNum;
-};
 struct tagSYMLINK {
     int field_0;
     int field_4;
@@ -200,7 +170,7 @@ void LurInsertOnePrefetch(Tuple *t, tagLOOP *loop, int distance)
         Tuple *before = load->prev;
         if (IsIntrinsic(before, 0x20b))
             continue;                               // it has its prefetch
-        if (tlsContext.profileMode == 2 && !RunsAtLeast(load->home, loop->head->count / 8))
+        if (tlsContext.profileMode == 2 && !RunsAtLeast(load->blk, loop->head->count / 8))
             continue;
         LurInsertIndirPrefetch(loop, load, 0, 0);
     }

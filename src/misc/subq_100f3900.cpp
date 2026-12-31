@@ -1,6 +1,7 @@
 // build: ltcg /Ob1
 // MscGlobalCtorOpt (misc.obj): the function that runs a file's dynamic initializers. A store of a constant into a global
 // becomes part of the global's static data; when no instruction is left, the function is not needed any more.
+#include "tuple.h"
 #include "context.h"
 struct tagMOD;
 struct tagSYM;
@@ -24,36 +25,6 @@ public:
     __forceinline ~AutoWriteLock() { if (held) lock->Release(); }
 };
 
-struct TupleType {
-    unsigned bits;
-    __forceinline unsigned short Size() const { return (unsigned short)bits & 0xfff; }
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;                // 1: an instruction
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    int field_1c;
-    int line;
-    tagSYM *sym;
-    union {
-        tagBLOCK *start;                // of the tuple that starts a block
-        __int64 value;                  // of an integer constant
-    };
-    Tuple *src;
-    Tuple *dst;
-    int field_38[4];
-    unsigned short intrinNum;
-
-    static void __fastcall RemoveDst(Tuple *t, Tuple *dst) throw();
-};
 struct tagSYMLINK {
     int field_0;
     tagSYMBOL *global;
@@ -185,7 +156,7 @@ public:
     static tagSYMBOL *__fastcall FindInitializerSymbol(tagSYMBOL *sym, int remove) throw();
 };
 
-enum { KIND_SYM = 2, KIND_ADDR = 3, KIND_FUNC = 4, KIND_INT = 7, KIND_REAL = 8, KIND_CALL = 0x12, KIND_BLOCK = 0x19 };
+enum { KIND_SYM = 2, KIND_ADDR = 3, KIND_FUNC = 4, KIND_INT = 7, KIND_REAL = 8, KIND_CALL = 0x12, };
 
 // The mask in a local, returned by value, keeps the full-width `and eax, 0x18` of the original (docs/codegen.md). The kind in a
 // local is read before the 1 is loaded.

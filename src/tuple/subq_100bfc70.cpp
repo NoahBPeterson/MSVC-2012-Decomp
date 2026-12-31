@@ -8,33 +8,8 @@ struct tagSYM {
 };
 
 // The names of tuple.h; three of the callees are not declared there.
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    unsigned opcode;
-    unsigned char kind;
-    unsigned char flags;
-    char field_e[2];
-    unsigned type;
-    char field_14[4];
-    Tuple *prev;
-    unsigned operandFlags;
-    char field_20[4];
-    tagSYM *sym;
-    tagSYM *reg;
-    char field_2c[4];
-    Tuple *src;
-    Tuple *dst;
 
-    static Tuple *UseLeaf(Tuple *t);
-    static Tuple *GetListTail(Tuple *t);
-    static Tuple *GetListTailBeforeVolatilePas(Tuple *t);
-    static void AppendSrcMemRefRegs(Tuple *t, Tuple *memref);
-    void set_isGcPtrRef(unsigned char value);
-    static Tuple *__fastcall AppendDst(Tuple *t, Tuple *dst);
-};
-
+#include "tuple.h"
 #include "accessors.h"
 
 CHECKED_READ(src)
@@ -104,7 +79,7 @@ Tuple *Tuple::AppendDst(Tuple *t, Tuple *dst)
     if (KindMask(leaf->kind, 0x60) && !(leaf->operandFlags & 0x8000))
         AppendSrcMemRefRegs(t, leaf);
     // GCSetPtrRefTuple (src/gc/ptr_ref.cpp), in line here.
-    switch (t->opcode) {
+    switch (t->opcode_u32) {
     case 0x32:
     case 0x53d:
         if (KindMask(KindOf(Read_src(t)), 6) && (Read_src(t)->sym->flags & 0x40))

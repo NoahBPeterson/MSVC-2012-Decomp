@@ -1,5 +1,6 @@
 // build: ltcg
 // Drops a move of a register to itself: the uses of its result take over the definition of its source.
+#include "tuple.h"
 #include "context.h"
 struct tagSYM {
     char field_0[8];
@@ -12,29 +13,7 @@ struct tagSYM {
     unsigned offset;                             // 0x28
 };
 
-struct TupleType {
-    unsigned bits;
-};
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                                 // 0x04
-    unsigned opcode;                             // 0x08
-    unsigned char kind;                          // 0x0c
-    char field_d[3];
-    TupleType type;                              // 0x10
-    unsigned ssaKind : 2;                        // 0x14
-    unsigned ssa : 30;                           // the SSA definition number
-    Tuple *def;                                  // 0x18
-    unsigned flags;                              // 0x1c
-    int field_20;
-    int field_24;
-    tagSYM *reg;                                 // 0x28
-    int field_2c;
-    Tuple *src;                                  // 0x30
-    Tuple *dst;                                  // 0x34
-};
 
 struct SsaUse { Tuple **link; Tuple *instr; };
 struct SsaDefUses { unsigned count, capacity; SsaUse *list; };

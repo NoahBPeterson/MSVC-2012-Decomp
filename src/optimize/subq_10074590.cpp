@@ -1,42 +1,9 @@
 // The last peepholes on a lowered expression tree, its sources first: pushes a shortening convert into its operand,
 // and turns the negated operands of an addition into subtractions.
+#include "tuple.h"
 #include "context.h"
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-    unsigned short Size() const { return (unsigned short)bits & 0xfff; }
-};
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                // +0x04
-    unsigned long opcode;       // +0x08
-    unsigned char kind;         // +0x0c
-    unsigned char flags;        // +0x0d, bit 0: an instruction
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;             // +0x10
-    int field_14;
-    Tuple *prev;                // +0x18
-    unsigned operandFlags;      // +0x1c
-    unsigned short line;
-    unsigned short field_22;
-    unsigned char tree;         // +0x24, of an instruction: 2 while it is part of an expression tree
-    char field_25[0xb];
-    Tuple *src;                 // +0x30
-    Tuple *dst;                 // +0x34
-
-    TupleType &get_tupleType();
-    static Tuple *UnlinkSrc(Tuple *t, Tuple *src);
-    static void DetachInstrMemRefRegs(Tuple *t);
-    static Tuple *MakeTmpUnary(unsigned long opcode, TupleType type, Tuple *src,
-                               void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-};
 
 enum {
     OPASSIGN = 0x510,
@@ -97,14 +64,14 @@ Tuple *__fastcall OptFinalPeeps(Tuple *t, Tuple *parent)
         if (source->flags & 1)
             OptFinalPeeps(source, t);
     }
-    switch (t->opcode) {
+    switch (t->opcode_u32) {
     case OPASSIGN: {
         CContext *state = &tlsContext;
         __assume(state != 0);
         if (!state->managed)
             break;
         Tuple *convert = t->src;
-        if (convert->opcode != OPCONVERT)
+        if (convert->opcode_u32 != OPCONVERT)
             break;
         Tuple *dst = t->dst;
         if (!KindFirst(dst, 0x7e) || !IsInteger(t->type) || t->type.Size() >= 4)
@@ -116,7 +83,7 @@ Tuple *__fastcall OptFinalPeeps(Tuple *t, Tuple *parent)
             Tuple *operand;
             for (operand = value->src; operand; operand = operand->next) {
                 if (!isLeaf(operand)
-                    && (operand->opcode != OPCONVERT || operand->src->type.bits != dst->type.bits
+                    && (operand->opcode_u32 != OPCONVERT || operand->src->type.bits != dst->type.bits
                         || !isLeaf(operand->src)))
                     break;
             }
@@ -133,11 +100,11 @@ Tuple *__fastcall OptFinalPeeps(Tuple *t, Tuple *parent)
         Tuple *saved = source;   // the original keeps the operand twice: in a register and across the call in memory
         for (; source; source = next, saved = next) {
             next = source->next;
-            if (t->opcode == OPADD) {
+            if (t->opcode_u32 == OPADD) {
                 if (OptTryNeg(saved, t, (t->get_tupleType().bits & 0x1f000) != 0x5000)) {
                     if (!last) {
                         // The first operand is negated: put another one before it.
-                        while (next->opcode == OPNEG) {
+                        while (next->opcode_u32 == OPNEG) {
                             next = next->next;
                             if (!next) {
                                 next = t->src->next;
@@ -153,7 +120,7 @@ Tuple *__fastcall OptFinalPeeps(Tuple *t, Tuple *parent)
                         next = t->src->next->next;
                     }
                     if (!before && !next) {
-                        t->opcode = MapOpcode(OPSUB);
+                        t->opcode_u32 = MapOpcode(OPSUB);
                         continue;
                     }
                     Tuple *negated = last->next;

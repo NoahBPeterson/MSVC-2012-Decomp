@@ -1,30 +1,9 @@
 // Finding the conditional moves whose operands are indirect: a branch around a block that holds nothing but one move.
+#include "tuple.h"
 #include "context.h"
 struct tagFUNC;
 struct tagBLOCK;
 
-class Tuple {
-public:
-    void *vtable;                                       // 0x00
-    Tuple *next;                                        // 0x04
-    unsigned opcode;                                    // 0x08
-    unsigned char kind;                                 // 0x0c
-    unsigned char flags;                                // 0x0d
-    unsigned char field_e[10];                          // 0x0e
-    Tuple *ud_link;                                     // 0x18
-    unsigned operandFlags;                              // 0x1c
-    int field_20;                                       // 0x20
-    union {
-        Tuple *def;                                     // 0x24, of a leaf: what defines it
-        unsigned char visited;                          // 0x24, of an instruction: part of the move's expression
-    };
-    int field_28;                                       // 0x28
-    int field_2c;                                       // 0x2c
-    Tuple *src;                                         // 0x30
-    Tuple *dst;                                         // 0x34
-    int field_38;                                       // 0x38
-    Tuple *condSetterList;                              // 0x3c
-};
 
 struct tagEDGE {
     tagEDGE *next;                                      // 0x00
@@ -62,9 +41,9 @@ static __forceinline bool OnlyLeadsTo(tagBLOCK *from, tagBLOCK *to)
 static __forceinline bool IsConditionalBranch(Tuple *t)
 {
     return t->kind == 0x11
-        && (t->condSetterList || t->opcode == 0x54d
-            || (t->opcode > 0x5bb && t->opcode < 0x71d && t->opcode != 0x627 && t->opcode != 0x63f
-                && t->opcode != 0x6ae && t->opcode != 0x6af))
+        && (t->condSetterList || t->opcode_u32 == 0x54d
+            || (t->opcode_u32 > 0x5bb && t->opcode_u32 < 0x71d && t->opcode_u32 != 0x627 && t->opcode_u32 != 0x63f
+                && t->opcode_u32 != 0x6ae && t->opcode_u32 != 0x6af))
         && !(t->flags & 8);
 }
 
@@ -96,14 +75,14 @@ int SsaSearchCmovs(tagFUNC *func)
 
 static __forceinline void VisitDefinition(Tuple *leaf)
 {
-    if (leaf && ((1 << leaf->kind) & 6) && leaf->def->ud_link)
-        SsaVisitExpressionTree(leaf->def->ud_link);
+    if (leaf && ((1 << leaf->kind) & 6) && leaf->first->ud_link)
+        SsaVisitExpressionTree(leaf->first->ud_link);
 }
 
 // @ 0x1009bef0 forced 0,1,2,4,7,5,6~,3,32,34,35,8,9,10,11,12,13,17,26,30,31,27,28,29,33,18,19,20,22,21/14,15,16,23,24,25
 int SsaValidateCmovBlock(tagBLOCK *block, Tuple *move)
 {
-    if (move->opcode != 0x510)
+    if (move->opcode_u32 != 0x510)
         return 0;
     Tuple *dst = move->dst;
     Tuple *src = move->src;

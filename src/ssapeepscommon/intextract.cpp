@@ -1,13 +1,8 @@
 // An instruction that extracts an integer from an XMM register, and a store of the result that is its only use: the store
 // becomes the extract with a memory destination.
+#include "tuple.h"
 #include "context.h"
 
-class TupleType {
-public:
-    unsigned bits;
-    __forceinline unsigned Base() const { return (bits >> 12) & 0x1f; }
-    __forceinline unsigned short Size() const { return (unsigned short)bits & 0xfff; }
-};
 
 struct tagSYM {
     char field_0[8];
@@ -19,23 +14,6 @@ struct tagSYM {
     long size, offset;                           // 0x24, 0x28
 };
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                                 // 0x04
-    unsigned long opcode;                        // 0x08
-    unsigned char kind;                          // 0x0c
-    char field_d[3];
-    TupleType type;                              // 0x10
-    unsigned ssaKind : 2;                        // 0x14
-    unsigned ssa : 30;                           // the SSA definition number
-    Tuple *ud_link;                              // 0x18
-    char field_1c[0xc];
-    tagSYM *reg;                                 // 0x28
-    int field_2c;
-    Tuple *src;                                  // 0x30
-    Tuple *dst;                                  // 0x34
-};
 
 struct SsaUse { Tuple **link; Tuple *instr; };
 struct SsaDefUses { unsigned count, capacity; SsaUse *list; };
@@ -144,7 +122,7 @@ int PpSsaIntExtractToStore(Tuple *t, Tuple **out)
     if (!PpCanPropagateForward(t->src, t, store))
         return 0;
 
-    unsigned long opcode = t->opcode;
+    unsigned long opcode = t->opcode_u32;
     unsigned size;
     switch (opcode) {
     case 0x250: case 0x375:         // pextrb, vpextrb
@@ -179,6 +157,6 @@ int PpSsaIntExtractToStore(Tuple *t, Tuple **out)
     if (NextOf(t->src))
         PpSsaTupAppendSrc(store, NextOf(t->src));
     PpSsaTupRemoveSrc(store, store->src);
-    store->opcode = MapOpcode(opcode);
+    store->opcode_u32 = MapOpcode(opcode);
     return 1;
 }

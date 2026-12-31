@@ -1,40 +1,10 @@
 // build: ltcg
 // Changes the condition code that an instruction tests.
+#include "tuple.h"
 #include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    unsigned opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition : 5;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    tagBLOCK *block;
-    int line;
-    union { tagSYM *sym; unsigned char size; };
-    union { int field_28; tagSYM *reg; tagBLOCK *start; tagPROBEINFO *probe; };
-    union { int field_2c; tagSYM *indirect; };
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-    union { int field_3c; unsigned char mark; };
-    int field_40;
-    int field_44;
-    unsigned short intrinNum;
-};
 struct tagSYMLINK {
     int field_0;
     int field_4;
@@ -74,15 +44,15 @@ unsigned long MapOpcode(unsigned long opcode);
 // The condition code that an instruction tests; the real body, which leaves ecx alone.
 __declspec(noinline) unsigned char __fastcall CCPTupCondcode(Tuple *t)
 {
-    unsigned long op = (unsigned long)t->opcode;
+    unsigned long op = (unsigned long)t->opcode_u32;
     if (op > 0x100) {
         if (op > 0x546) {
             if (op == 0x552)
-                return t->mark;
+                return t->align;
             return 0;
         }
         if (op == 0x546)
-            return t->condition;
+            return t->cc;
         switch (op - 0x276) {
         case 0:  return 1;
         case 1:  return 0xb;
@@ -124,7 +94,7 @@ __declspec(noinline) unsigned char __fastcall CCPTupCondcode(Tuple *t)
         default: return 0;
         }
     }
-    return t->condition;
+    return t->cc;
 }
 
 // @ 0x10081650 forced 0,1,2,3,4,5,10,12,14,6,7,9,8,11,13
@@ -132,22 +102,22 @@ void CCPChangeCC(Tuple *t, unsigned char condition)
 {
     if (condition == CCPTupCondcode(t))
         return;
-    if (t->opcode > 0 && t->opcode < 0x4f5)
+    if (t->opcode_u32 > 0 && t->opcode_u32 < 0x4f5)
         LoCorrectCBranch(t, condition);
     switch (t->kind) {
     case 0x10:
-        t->mark = condition;
+        t->align = condition;
         break;
     case 0x11:
         if (tlsContext.profileMode)
             PogoFixCBranch(t, condition);
-        t->condition = condition;
+        t->cc = condition;
         break;
     default:
-        if (t->opcode <= 0x31)
-            t->opcode = MapOpcode(MdCCToCMovccInstr[TupCCEncode[condition]]);
+        if (t->opcode_u32 <= 0x31)
+            t->opcode_u32 = MapOpcode(MdCCToCMovccInstr[TupCCEncode[condition]]);
         else
-            t->opcode = MapOpcode(MdCCToSetccInstr[TupCCEncode[condition]]);
+            t->opcode_u32 = MapOpcode(MdCCToSetccInstr[TupCCEncode[condition]]);
         break;
     }
 }

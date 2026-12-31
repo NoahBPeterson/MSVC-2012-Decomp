@@ -3,22 +3,16 @@
 // computes) and then calls the helper for the intrinsic's number, or CgiExpandMMIntrin for the vector intrinsics.
 // At the end the intrinsic's own instruction is removed, unless a helper has kept it (keepInstr).
 
+#include "tuple.h"
 #include <string.h>
 #include "context.h"
 
 typedef unsigned short wchar16;
 #define CGINTRIN_FILE ((const wchar16 *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\cgintrin.c")
 
-class Tuple;
 struct tagSYM;
 struct tagSYMBOL;
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
 struct tagSYM {
     char field_0[8];
@@ -40,36 +34,6 @@ struct tagMOD {
 
 typedef void (__fastcall *Insertion)(Tuple *, Tuple *);
 
-class Tuple {
-public:
-    void *vtable;                                   // 0x00
-    Tuple *next;                                    // 0x04
-    int opcode;                                     // 0x08
-    unsigned char kind;                             // 0x0c
-    unsigned char flags;                            // 0x0d
-    unsigned char field_e;                          // 0x0e
-    unsigned char condition;                        // 0x0f
-    TupleType type;                                 // 0x10
-    int field_14;                                   // 0x14
-    Tuple *prev;                                    // 0x18
-    unsigned memFlags;                              // 0x1c
-    unsigned short line;                            // 0x20
-    unsigned short field_22;                        // 0x22
-    union {
-        tagSYM *sym;                                // 0x24
-        unsigned char barrierFlag;                  // 0x24
-    };
-    int field_28;                                   // 0x28
-    int field_2c;                                   // 0x2c
-    Tuple *src;                                     // 0x30
-    Tuple *dst;                                     // 0x34
-    char field_38[0x10];                            // 0x38
-    unsigned short intrinNum;                       // 0x48
-
-    static void __fastcall InsertBefore(Tuple *where, Tuple *t);
-    static Tuple *__fastcall MakeInstr(unsigned long opcode, TupleType type, Insertion fn, Tuple *where);
-    static void __fastcall Remove(Tuple *t, int);
-};
 
 struct tagINTR_INFO {
     unsigned __int64 flags;                         // 0x00

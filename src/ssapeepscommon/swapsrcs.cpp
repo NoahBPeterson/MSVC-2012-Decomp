@@ -1,4 +1,5 @@
 // build: ltcg
+#include "tuple.h"
 #include "accessors.h"
 
 // Exchanges the two operands of a commutative instruction when only the second one is a machine register.
@@ -7,28 +8,6 @@ struct tagSYM {
     unsigned char kind;     // 0x08
     char field_9[0x20 - 9];
     int reg;                // 0x20
-};
-class TupleType {
-public:
-    unsigned bits;
-    static bool EquivType(const TupleType &, const TupleType &);
-};
-class Tuple {
-public:
-    int field_0;
-    Tuple *next;            // 0x04
-    unsigned opcode;        // 0x08
-    unsigned char kind;     // 0x0c
-    char field_d[3];
-    TupleType type;         // 0x10
-    int field_14;
-    Tuple *prev;            // 0x18: for an operand, its definition
-    char field_1c[0x28 - 0x1c];
-    tagSYM *reg;            // 0x28
-    int field_2c;
-    Tuple *src;             // 0x30
-    Tuple *dst;             // 0x34
-    static void SwapSrcs(Tuple *);
 };
 extern const __int64 Opcode_dope[];
 extern const unsigned long RegAttrib[];
@@ -86,9 +65,9 @@ static __forceinline const TupleType &TypeOf(Tuple *t)
 // @ 0x10079530 forced 0,1,2,3,28,29/4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27; frame align pad; reg _dope$1 esi
 int PpSsaCanSwapSrcs(Tuple *t, Tuple **which)
 {
-    if (!t->opcode || t->opcode >= 0x4f5)
+    if (!t->opcode_u32 || t->opcode_u32 >= 0x4f5)
         return 0;
-    __int64 dope = Opcode_dope[t->opcode];
+    __int64 dope = Opcode_dope[t->opcode_u32];
     if (!(dope & 0x1000) || dope & 0x40 || dope & 0x80000000)
         return 0;
     if (which != &t->src)

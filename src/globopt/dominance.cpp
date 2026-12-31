@@ -1,4 +1,5 @@
 // Quick dominance checks over the flow graph's forced edges.
+#include "tuple.h"
 struct tagBLOCK;
 
 struct tagARC {
@@ -15,26 +16,14 @@ struct tagBLOCK {
     int number;                                     // 0xb8
 };
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    char pad_10[0x1c];
-    tagBLOCK *block;                                // 0x2c
-};
 
 enum { KIND_BLOCK_MARKER = 0x19 };
 
 // @ 0x1015d830 exact
 unsigned char GoptQuickInstrPostDominates(Tuple *a, Tuple *b)
 {
-    tagBLOCK *ba = a->block;
-    tagBLOCK *bb = b->block;
+    tagBLOCK *ba = a->blk;
+    tagBLOCK *bb = b->blk;
     if (ba != bb) {
         tagBLOCK *blk = bb;
         int num = ba->number;

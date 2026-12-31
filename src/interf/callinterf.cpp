@@ -1,6 +1,7 @@
 // build: ltcg
 // What a call may read and write (interf.obj): ItfBuildCallInterf works out the summary of the call, and
 // ItfBuildOneSideCallInterf adds the symbol sets for one side of it.
+#include "tuple.h"
 #include "bitvector.h"
 #include "accessors.h"
 #include "context.h"
@@ -21,23 +22,6 @@ struct tagSYMBOL;
 struct tagSSRTREE;
 struct tagSYM;
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    unsigned opcode;
-    unsigned char kind, flags;
-    char field_e[0x16];
-    tagSYM *sym;
-    char field_28[8];
-    Tuple *src, *dst;
-    char field_38[9];
-    unsigned char field_41;
-
-    static tagSYMBOL *GetCallFeSym(Tuple *call);
-    static Tuple *AppendSrcSymSet(Tuple *tuple, unsigned pas);
-    static Tuple *AppendDstSymSet(Tuple *tuple, unsigned pas);
-};
 enum { SymOperand = 1, IndirOperand = 2, AddressOperand = 3, CallTuple = 0xe, IndirectCallTuple = 0x12 };
 
 struct tagPAS {
@@ -170,14 +154,14 @@ static __forceinline int IsArgument(Tuple *operand)
     if (!IsSymbolOperand(operand) || !operand->sym->definition)
         return false;
     Tuple *def = Read_definition(Read_sym(operand));
-    return def->opcode == 0x50d || def->opcode == 0x524;
+    return def->opcode_u32 == 0x50d || def->opcode_u32 == 0x524;
 }
 
 // The same test with plain reads, for the arguments of a call whose effects are known.
 static __forceinline bool IsPlainArgument(Tuple *operand)
 {
     return ((1 << operand->kind) & 6) && operand->sym->definition &&
-           (operand->sym->definition->opcode == 0x50d || operand->sym->definition->opcode == 0x524);
+           (operand->sym->definition->opcode_u32 == 0x50d || operand->sym->definition->opcode_u32 == 0x524);
 }
 
 static __forceinline void AddBit(tagBV *set, unsigned long bit)
@@ -215,7 +199,7 @@ static __forceinline int IsThis(tagSYMBOL *symbol)
 // The address of the `this` parameter.
 static __forceinline bool IsSpecialArgument(Tuple *arg)
 {
-    if (!IsSymbolOperand(arg) || !Read_definition(arg->sym) || Read_definition(Read_sym(arg))->opcode != 0x50d)
+    if (!IsSymbolOperand(arg) || !Read_definition(arg->sym) || Read_definition(Read_sym(arg))->opcode_u32 != 0x50d)
         return false;
     Tuple *src = Read_definition(Read_sym(arg))->src;
     if (Read_kind(src) != AddressOperand || !src->sym->root->root->symbol)
@@ -342,7 +326,7 @@ void ItfBuildCallInterf(Tuple *call, tagBV *defs, unsigned pas, tagSYM *, tagBLO
     }
 
     if ((!callee && call->src->kind == IndirOperand && IsPointer(call->src)) ||
-        call->src->opcode == 0x4fc || call->src->opcode == 0x500)
+        call->src->opcode_u32 == 0x4fc || call->src->opcode_u32 == 0x500)
         Tuple::AppendSrcSymSet(call, ItfSrcPtrInterf(call->src, defs, pas, block));
 
     if (!useSummary && WpaTupIsNoAliasCall(call)) {

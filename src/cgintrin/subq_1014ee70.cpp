@@ -1,4 +1,5 @@
 // The choice of an expansion for memcmp.
+#include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 
@@ -9,33 +10,7 @@ struct tagSYM {
     int lifetime;                   // +0x14
 };
 
-class TupleType {
-public:
-    unsigned bits;
-};
 
-class Tuple {
-public:
-    void *field_0;                  // +0x00
-    Tuple *next;                    // +0x04
-    int opcode;                     // +0x08
-    unsigned char kind;             // +0x0c
-    unsigned char flags;            // +0x0d
-    unsigned char field_e;          // +0x0e
-    unsigned char condition;        // +0x0f
-    TupleType type;                 // +0x10
-    int field_14;                   // +0x14
-    Tuple *prev;                    // +0x18
-    void *block;                    // +0x1c
-    unsigned short line;            // +0x20
-    unsigned short field_22;        // +0x22
-    union { int field_24; tagSYM *sym; };            // +0x24
-    union { __int64 ival; struct { int field_28; int field_2c; }; };  // +0x28
-    Tuple *src;                     // +0x30
-    Tuple *dst;                     // +0x34
-    char field_38[0x12];
-    unsigned char field_4a;         // +0x4a
-};
 
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
@@ -86,7 +61,7 @@ int CgiBestMemcmpExpansionMethod(Tuple *instr, Tuple **args, int width, int unal
         } else if (CgiCanReturnDifference(instr, inlined))
             *use = 1;
     }
-    if (unaligned || instr->field_4a)
+    if (unaligned || instr->field_4a_u8)
         *inlined = 0;
     unsigned __int64 compares;
     if (*inlined)

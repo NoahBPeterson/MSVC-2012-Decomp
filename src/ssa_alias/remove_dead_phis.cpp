@@ -1,23 +1,7 @@
 // Dropping the phis that nothing uses.
+#include "tuple.h"
 struct tagBLOCK;
 
-class Tuple {
-public:
-    void *vtable;                                       // 0x00
-    Tuple *next;                                        // 0x04
-    unsigned opcode;                                    // 0x08
-    unsigned char kind;                                 // 0x0c
-    unsigned char flags;                                // 0x0d
-    unsigned char field_e[6];                           // 0x0e
-    unsigned ssaState : 2;                              // 0x14
-    unsigned defNo : 30;                                // 0x14, the number of the definition, 0: none
-    Tuple *ud_link;                                     // 0x18
-    int field_1c[2];                                    // 0x1c
-    unsigned char dead;                                 // 0x24, of a phi
-    unsigned char field_25;                             // 0x25
-
-    static void Free(Tuple *t);
-};
 
 struct tagBLOCK {
     tagBLOCK *next;                                     // 0x00
@@ -53,7 +37,7 @@ void SsaRemoveDeadPhis(tagFUNC *func)
         Tuple *next;
         for (Tuple *t = block->first->next; t != last; t = next) {
             next = t->next;
-            if (t->opcode == 0x529) {
+            if (t->opcode_u32 == 0x529) {
                 unsigned char dead = t->dead;
                 if (dead) {
                     Unlink(t);

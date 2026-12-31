@@ -1,22 +1,12 @@
 // Batch 214: RdrShortCircuit (reader.obj), MscAllocateSegments (misc.obj) and SymMakeEquiv (sym.obj),
 // each written from its disassembly with the types it uses.
+#include "tuple.h"
 #include "context.h"
 
 enum TyBaseType { TY_BASE_UNKNOWN = 0 };
 enum TyFEAlign { TY_ALIGN_DEFAULT = 0 };
 
 // The 32-bit instruction type: bits 0..11 the size, 12..16 the base type.
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() : bits(0) {}
-    TupleType(const TupleType &o) : bits(o.bits) {}
-    TupleType(TyBaseType base, unsigned short size, TyFEAlign align) { Init(base, size, align); }
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-    unsigned short Size() const { return (unsigned short)(bits & 0xfff); }
-private:
-    void Init(TyBaseType base, unsigned short size, TyFEAlign align);
-};
 
 struct tagSYM;
 struct tagSYMBOL;
@@ -25,38 +15,8 @@ struct tagBLOCK;
 struct tagREGION;
 
 // The instruction list, as the functions of this batch read it.
-class Tuple {
-public:
-    void *vtable;                                   // +0
-    Tuple *next;                                    // +4
-    int opcode;                                     // +8
-    unsigned char kind;                             // +0xc
-    unsigned char flags;                            // +0xd
-    unsigned char field_e;                          // +0xe
-    unsigned char condition;                        // +0xf
-    TupleType type;                                 // +0x10
-    int field_14;                                   // +0x14
-    union { Tuple *prev; Tuple *ud_link; };          // +0x18
-    union { tagBLOCK *block; unsigned operandFlags; tagREGION *region; };  // +0x1c
-    unsigned short line;                            // +0x20
-    unsigned short field_22;                        // +0x22
-    union { int field_24; tagSYM *sym; unsigned short rangeNumber; };  // +0x24
-    union { int field_28; tagSYM *reg; };            // +0x28
-    union { int field_2c; tagSYM *indirectSym; Tuple *parameters; };  // +0x2c
-    Tuple *src;                                     // +0x30
-    Tuple *dst;                                     // +0x34
 
-    static Tuple *__fastcall MakeBranch(unsigned long opcode, unsigned char cond, Tuple *a, Tuple *b,
-                                        Tuple *c, void (__fastcall *fn)(Tuple *, Tuple *), Tuple *extra);
-    static void __fastcall InsertListAfter(Tuple *where, Tuple *list);
-    static void __fastcall InsertListAfter(Tuple *where, Tuple *list, Tuple *tail);
-    static void __fastcall InvertCBranch(Tuple *t);
-    static void __fastcall ReplaceBranchTarget(Tuple *t, Tuple *target, int);
-    static Tuple *__fastcall GetListTail(Tuple *t);
-    static Tuple *__fastcall MakeLabel(tagSYMBOL *sym);
-};
-
-enum { KIND_LABEL = 0x1a };
+enum { };
 
 // The reader's tuple stack frame, as RdrShortCircuit reads it.
 struct tagTUPSTACK {

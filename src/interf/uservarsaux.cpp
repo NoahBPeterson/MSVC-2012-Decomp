@@ -1,24 +1,10 @@
 // build: ltcg
 // Follow definitions to user variables, collecting the union of reaching
 // definitions even if another operand has already made the count unknown.
+#include "tuple.h"
 #include "context.h"
 struct tagBV;
 struct tagSYM;
-class Tuple {
-public:
-    char pad_0[4];
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    char pad_d[0xf];
-    unsigned char flags;
-    char pad_1d[7];
-    tagSYM *sym;
-    char pad_28[8];
-    Tuple *src;
-    char pad_34[0x14];
-    unsigned short intrinsic;
-};
 struct tagSYM {
     char pad_0[9];
     unsigned char flags;
@@ -60,7 +46,7 @@ int __fastcall GetUserVarsAux(tagSYM *sym, tagBV *defs, tagSYM **last, tagBV **r
         switch (t->kind) {
         case 1:
         case 2:
-            if (t->flags & 0x80)
+            if (t->flag_1c & 0x80)
                 break;
             if (((1u << t->kind) & 6) && t->sym->def) {
                 int n = GetUserVarsAux(t->sym, defs, last, result, flagged);

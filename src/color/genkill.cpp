@@ -1,8 +1,8 @@
 // build: ltcg
 // What a block generates and kills, for the liveness of the globregs that a split makes.
+#include "tuple.h"
 #include "bitvector.h"
 
-class Tuple;
 struct tagSYM {
     char pad_0[8];
     unsigned char kind, flags;                    // 0x08, 0x09
@@ -22,24 +22,6 @@ struct tagBLOCK {
     unsigned extraUse, extraKill;                 // 0x5c, 0x60
 };
 struct tagCOBLOCKLIST { tagCOBLOCKLIST *next, *prev; tagBLOCK *block; };
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    unsigned opcode;
-    unsigned char kind, flags;                    // 0x0c, 0x0d
-    char pad_e[0xa];
-    union { Tuple *prev; unsigned field_18; };    // 0x18  of an operand: only tested for 0
-    unsigned flags2;                              // 0x1c
-    char pad_20[4];
-    union { tagSYM *sym; unsigned char listed; }; // 0x24
-    union { tagSYM *reg; tagBV *splitSet; };      // 0x28
-    tagGLOBLIST *splits;                          // 0x2c
-    union { Tuple *src; unsigned splitMask; };    // 0x30
-    Tuple *dst;                                   // 0x34
-    static void Free(Tuple *);
-    static void Remove(Tuple *, int);
-};
 
 void SbvAnd(tagBV *, tagBV *);
 void SbvFree(tagBV *);
@@ -58,10 +40,10 @@ __declspec(noinline) void Tuple::Remove(Tuple *t, int)
 // Operand and split point fields as the original reads them: a predicate gets the operand as an argument, and the set of
 // a split point is there only until it is turned into a list (the assert keeps the flag in al).
 static __forceinline bool IsGlobreg(Tuple *opr) { return opr->kind == 1 && opr->reg->kind == 2; }
-static __forceinline unsigned char Listed(Tuple *t) { return t->listed; }
+static __forceinline unsigned char Listed(Tuple *t) { return t->barrierFlag; }
 static __forceinline tagBV *SplitSetOf(Tuple *t)
 {
-    __assume(t->listed == 0);
+    __assume(t->barrierFlag == 0);
     return t->splitSet;
 }
 
@@ -91,7 +73,7 @@ int __fastcall CreateGenAndKill(tagCOBLOCKLIST *list, tagBV *regs)
                         SbvFree(set);
                         continue;
                     }
-                    t->listed = 1;
+                    t->barrierFlag = 1;
                     tagGLOBLIST *splits = 0;
                     for (unsigned long bit = SbvNext(set); bit != ~0UL; bit = SbvNext(0)) {
                         tagGLOBLIST *node = GetGlobListNode();
@@ -122,7 +104,7 @@ int __fastcall CreateGenAndKill(tagCOBLOCKLIST *list, tagBV *regs)
                         use &= ~mask;
                         extraUse &= ~mask;
                         extraKill |= mask;
-                        extra |= opr->field_18;
+                        extra |= opr->candidate;
                     }
                 }
                 for (opr = t->src; opr; opr = opr->next) {

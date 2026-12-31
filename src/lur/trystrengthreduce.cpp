@@ -1,41 +1,12 @@
 // Strength-reduces one variable of a loop: checks that everything the variable is computed from can be reduced, then
 // builds the reduced instructions and hands back the new induction variable.
+#include "tuple.h"
 #include "context.h"
 enum SR_Action { SR_None = 0 };
 
-class TupleType {
-public:
-    unsigned bits;
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-};
 struct tagSYM;
 struct tagBLOCK;
 
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    unsigned link : 2;
-    unsigned defNo : 30;
-    Tuple *prev;                    // 0x18: for an operand, the instruction that defines it
-    unsigned field_1c : 6;
-    unsigned isAddress : 1;
-    unsigned short line;
-    unsigned short field_22;
-    tagSYM *sym;
-    int field_28;
-    int field_2c;
-    Tuple *src;
-    Tuple *dst;
-    static void InsertAfter(Tuple *where, Tuple *t);
-    static Tuple *AppendDst(Tuple *t, Tuple *dst);
-};
 struct tagSYM {
     char field_0[0x18];
     Tuple *def;                     // 0x18: the only definition, for a temporary

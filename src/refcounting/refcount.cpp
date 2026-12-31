@@ -1,13 +1,9 @@
 // Reference counting for instruction trees.
+#include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 struct tagBLOCK;
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
 struct tagSYMINFO { int field_0; int field_4; };
 struct tagSYM {
@@ -17,38 +13,6 @@ struct tagSYM {
     struct Tuple *def;                                  // 0x18
 };
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                                        // 0x04
-    int opcode;                                         // 0x08
-    unsigned char kind;                                 // 0x0c
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;                                     // 0x10
-    int field_14;
-    Tuple *prev;                                        // 0x18
-    unsigned char operandFlags;                         // 0x1c  0x80: see below
-    char field_1d[3];
-    unsigned short line;                                // 0x20
-    unsigned short field_22;
-    tagSYM *sym;                                        // 0x24
-    int field_28;
-    int field_2c;
-    Tuple *src;                                         // 0x30
-    Tuple *dst;                                         // 0x34
-    int field_38;
-    Tuple *where;                                       // 0x3c
-
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static void InsertAfter(Tuple *where, Tuple *t);
-    static void UnlinkList(Tuple *first, Tuple *last);
-    static void ChangeSDSUtoSDMU(Tuple *t);
-    static int CmpInstrs(Tuple *a, Tuple *b);
-    static Tuple *MakeUnary(unsigned long opcode, TupleType type, Tuple *a, Tuple *b,
-                            void (*insert)(Tuple *, Tuple *), Tuple *where);
-};
 
 Tuple *SduTreeTop(Tuple *t);
 Tuple *SduTreeRoot(Tuple *t);
@@ -77,7 +41,7 @@ static __forceinline int IsReg(const Tuple *t)
 
 enum {
     OP_ASSIGN = 0x510, OP_ASSIGN2 = 0x511, OP_REF = 0x522, OP_54D = 0x54d,
-    KIND_SYM = 2, KIND_REGSET = 0xa, KIND_PAS = 0xb, KIND_BLOCK = 0x19,
+    KIND_SYM = 2, KIND_REGSET = 0xa,
 };
 
 // @ 0x101e26e0 forced prio _call$1 last; reg t371 ecx
@@ -88,7 +52,7 @@ void RefCounting::CompleteRefInstrFromCall(Tuple *ref, Tuple *call)
     while (last->next->opcode == OP_54D || last->next->kind == KIND_BLOCK)
         last = last->next;
     Tuple *dst = call->dst;
-    if (dst && !(IsOperand(dst) && (dst->operandFlags & 0x80)) && dst->kind != KIND_PAS && dst->kind != KIND_REGSET) {
+    if (dst && !(IsOperand(dst) && (dst->flag_1c & 0x80)) && dst->kind != KIND_PAS && dst->kind != KIND_REGSET) {
         if (ref->opcode == OP_REF) {
             if (IsReg(dst) && dst->sym->def)
                 Tuple::ChangeSDSUtoSDMU(call);

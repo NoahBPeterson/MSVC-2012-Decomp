@@ -1,39 +1,12 @@
 // @ 0x1014f120 forced 0,1,7,8,9,13,14,10,12,2,4,3,5,6,15,17,19,21,22,23,24,25,26,16~,11,20,18/27,28; counts entry=1000 bi@9.0=0:0:0 fill; speed off; reg _t$1 edi; reg _result$1 esi
 // Whether every use of a tuple's definition is a compare against zero.
+#include "tuple.h"
 #include "context.h"
 
 struct tagSYM;
 struct tagBLOCK;
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() : bits(0) {}
-    TupleType(unsigned b) : bits(b) {}
-};
 
-class Tuple {
-public:
-    void *vtable;                 // 0x00
-    Tuple *next;                  // 0x04
-    int opcode;                   // 0x08
-    unsigned char kind;           // 0x0c
-    unsigned char flags;          // 0x0d
-    unsigned char field_e;        // 0x0e
-    unsigned char condition;      // 0x0f
-    TupleType type;               // 0x10
-    int field_14;                 // 0x14
-    Tuple *prev;                  // 0x18
-    union { tagBLOCK *block; unsigned operandFlags; };  // 0x1c
-    unsigned short line;          // 0x20
-    unsigned short field_22;      // 0x22
-    union { int field_24; tagSYM *sym; };               // 0x24
-    __int64 value;                // 0x28
-    Tuple *src;                   // 0x30
-    Tuple *dst;                   // 0x34
-
-    static Tuple *FindUse(Tuple *t, Tuple **out);
-};
 
 struct tagSYM {
     char field_0[8];

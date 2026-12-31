@@ -1,4 +1,5 @@
 // The registers an instruction names, added to its block's gen set (mdmisc.obj).
+#include "tuple.h"
 #include "bitvector.h"
 #include <intrin.h>
 #include "context.h"
@@ -20,19 +21,6 @@ struct tagSYM {
     unsigned char field_30[0x64 - 0x30];
 };
 
-class Tuple {
-public:
-    void *vtable;                   // 0x00
-    Tuple *next;                    // 0x04
-    int opcode;                     // 0x08
-    unsigned char kind;             // 0x0c: 1 a register, 10 a set of registers
-    unsigned char field_d[0x24 - 0xd];
-    tagBV *set;                     // 0x24
-    tagSYM *reg;                    // 0x28
-    unsigned char field_2c[4];
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-};
 
 struct tagBLOCK {
     unsigned char field_0[0x24];

@@ -2,17 +2,12 @@
 //
 // For a load of [p] whose address p moves from one iteration to the next, the distance p moved is measured at run
 // time: a variable outside the loop remembers the last p, and the prefetch goes to p + (p - last) * 4.
+#include "tuple.h"
 #include "context.h"
 
 struct tagSYM;
 struct tagBLOCK;
-class Tuple;
 
-class TupleType {
-public:
-    unsigned bits;
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
 struct tagSYM {
     char field_0[0xb];
@@ -23,38 +18,6 @@ struct tagSYM {
     Tuple *def;                                      // 0x18
 };
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;                                  // 0x10
-    unsigned defFlags : 2;                           // 0x14: 2 for the definition itself, 0 for a use
-    unsigned defNumber : 30;
-    Tuple *ud_link;                                  // 0x18
-    int field_1c;
-    unsigned short line;                             // 0x20
-    unsigned short field_22;
-    tagSYM *sym;                                     // 0x24
-    unsigned pas;                                    // 0x28
-    tagBLOCK *block;                                 // 0x2c: of an instruction
-    Tuple *src;                                      // 0x30
-    Tuple *dst;                                      // 0x34
-
-    void set_ssa_DefNo(unsigned value);
-
-    static void InsertAfter(Tuple *where, Tuple *t);
-    static Tuple *MakeTmpVar(TupleType type);
-    static Tuple *MakeIntConst(TupleType type, __int64 value);
-    static Tuple *MakeUnary(unsigned long opcode, TupleType type, Tuple *dst, Tuple *src,
-                            void (*insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *MakeTmpBinary(unsigned long opcode, TupleType type, Tuple *a, Tuple *b,
-                                void (*insert)(Tuple *, Tuple *), Tuple *where);
-};
 
 enum { OP_ASSIGN = 0x510, OP_ADD = 0x52c, OP_SUB = 0x52d, OP_MUL = 0x52e };
 
@@ -143,14 +106,14 @@ Tuple *LurInsertIndirPrefetch(tagLOOP *loop, Tuple *load, int, int)
     Tuple *init = Tuple::MakeUnary(OP_ASSIGN, type, last, Tuple::MakeIntConst(type, 0), Tuple::InsertAfter,
                                    LurFindIvWidenInsertionPoint(block));
     setSourceLine(init, 0);
-    init->block = loop->preheader;
+    init->blk = loop->preheader;
 
     // moved = pointer - last
     Tuple *moved = Tuple::MakeTmpBinary(OP_SUB, type, pointer, last, Tuple::InsertAfter, load);
     setDefinition(moved->dst, 0);
     moved->dst->sym->flags_b |= 4;
     setSourceLine(moved, 0);
-    moved->block = load->block;
+    moved->blk = load->blk;
     setLink(moved->src, pointerDef);
     moved->src->defFlags = 0;
     moved->src->set_ssa_DefNo(0);
@@ -162,7 +125,7 @@ Tuple *LurInsertIndirPrefetch(tagLOOP *loop, Tuple *load, int, int)
     Tuple *ahead = Tuple::MakeTmpBinary(OP_MUL, type, moved->dst, Tuple::MakeIntConst(type, 4), Tuple::InsertAfter,
                                         moved);
     setSourceLine(ahead, 0);
-    ahead->block = load->block;
+    ahead->blk = load->blk;
     setLink(ahead->src, moved->dst);
     ahead->src->defFlags = 0;
     ahead->src->set_ssa_DefNo(0);
@@ -173,7 +136,7 @@ Tuple *LurInsertIndirPrefetch(tagLOOP *loop, Tuple *load, int, int)
     // address = pointer + ahead
     Tuple *address = Tuple::MakeTmpBinary(OP_ADD, type, pointer, ahead->dst, Tuple::InsertAfter, ahead);
     setSourceLine(address, 0);
-    address->block = load->block;
+    address->blk = load->blk;
     setLink(address->src, pointerDef);
     address->src->defFlags = 0;
     address->src->set_ssa_DefNo(0);
@@ -189,7 +152,7 @@ Tuple *LurInsertIndirPrefetch(tagLOOP *loop, Tuple *load, int, int)
     setSourceLine(prefetch, load->line);
     Tuple *save = Tuple::MakeUnary(OP_ASSIGN, type, last, pointer, Tuple::InsertAfter, prefetch);
     setSourceLine(save, 0);
-    save->block = load->block;
+    save->blk = load->blk;
     setLink(save->src, pointerDef);
     save->src->defFlags = 0;
     save->src->set_ssa_DefNo(0);

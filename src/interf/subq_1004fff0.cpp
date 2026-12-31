@@ -1,6 +1,7 @@
 // build: ltcg /Ob1
 // ItfFuncInterf2 (interf.obj): walks a function's code once more after ItfSummarizeFuncInterf and records for its
 // callers which globals it writes and reads, directly or through what it calls, and whether it always returns.
+#include "tuple.h"
 #include "bitvector.h"
 #include "accessors.h"
 #include "context.h"
@@ -16,7 +17,6 @@ enum tagMEMPOOL { MEMPOOL_SUMMARY = 5, MEMPOOL_LOCAL = 8 };
 struct tagSSRTREE;
 struct tagBLOCK;
 struct tagSYM;
-class Tuple;
 struct tagSYMBOL;
 
 class BottomUpInformation {
@@ -112,37 +112,6 @@ struct tagPAS {
     tagSYM *sym;                    // 0x04
 };
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                    // 0x04
-    unsigned opcode;                // 0x08
-    unsigned char kind;             // 0x0c
-    unsigned char flags;            // 0x0d
-    char field_e[0x1c - 0xe];
-    unsigned operandFlags;          // 0x1c: 0x100 volatile
-    unsigned short line;            // 0x20
-    char field_22[2];
-    union {
-        tagSYM *sym;                // 0x24
-        tagSYMBOL *symbol;
-        unsigned setIndex;          // of an operand of kind 0xb
-    };
-    unsigned pas;                   // 0x28
-    int field_2c;
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-    int field_38;
-    Tuple *condSetterList;          // 0x3c
-    char field_40[8];
-    unsigned short intrinNum;       // 0x48
-
-    static tagSYMBOL *GetCallFeSym(Tuple *);
-    static Tuple *FindPrevLabelOrInstr(Tuple *);
-    static unsigned char QuerySideEffectHelper(Tuple *, unsigned char);
-    static void RemoveDst(Tuple *, Tuple *);
-    static void RemoveSrc(Tuple *, Tuple *);
-};
 
 struct tagBLOCK {
     char field_0[0x1c];
@@ -365,9 +334,9 @@ static __forceinline bool IsInfiniteLoop(Tuple *t)
     // The first test reads the kind for itself: so the second one is still made after the first case, as in the original.
     unsigned char kind = t->kind;
     if (Read_kind(t) == 0x11) {
-        if (t->condSetterList == 0 && t->opcode != 0x54d
-            && (t->opcode <= 0x5bb || t->opcode >= 0x71d || t->opcode == 0x627 || t->opcode == 0x63f
-                || t->opcode == 0x6ae || t->opcode == 0x6af)) {
+        if (t->condSetterList == 0 && t->opcode_u32 != 0x54d
+            && (t->opcode_u32 <= 0x5bb || t->opcode_u32 >= 0x71d || t->opcode_u32 == 0x627 || t->opcode_u32 == 0x63f
+                || t->opcode_u32 == 0x6ae || t->opcode_u32 == 0x6af)) {
             Tuple *label = t->src->symbol->label;
             if (Tuple::FindPrevLabelOrInstr(t) == label)
                 return true;
@@ -420,14 +389,14 @@ void ItfFuncInterf2(tagFUNC *func)
         SetLine(t->line);
         if (LineOf(t))
             tlsContext.sourceLine = LineOf(t) + func->baseLine;
-        if (t->opcode == 0x58d) {
+        if (t->opcode_u32 == 0x58d) {
             do
                 t = t->next;
-            while (t->opcode != 0x58d);
+            while (t->opcode_u32 != 0x58d);
             continue;
         }
 
-        if (t->opcode == 0x555 || t->opcode == 0x584
+        if (t->opcode_u32 == 0x555 || t->opcode_u32 == 0x584
             || (Read_kind(t) == 0x12 && IntrinOf(t) != 0x97 && IntrinOf(t) != 0xad && IntrinOf(t) != 0xac
                 && IntrinOf(t) != 0x96 && Tuple::QuerySideEffectHelper(t, 1))) {
             unknownKills = 1;
@@ -474,7 +443,7 @@ void ItfFuncInterf2(tagFUNC *func)
                 safeKills = 0;
                 safeRefs = 0;
             }
-        } else if (t->opcode == 0x555
+        } else if (t->opcode_u32 == 0x555
                    || (t->kind == 0x12 && (Intrin_attrs[t->intrinNum].flags & 0x200200000ui64))) {
             safeKills = 0;
             safeRefs = 0;

@@ -1,58 +1,12 @@
 // build: ltcg
 // The walk over the outlined function that makes it use its own symbols.
+#include "tuple.h"
 #include "context.h"
 struct tagSYM;
-class TupleType {
-public:
-    union { unsigned bits; unsigned short size : 12; };
-    unsigned BaseType() const { return bits >> 12 & 0x1f; }
-    unsigned short Size() const { return (unsigned short)bits & 0xfff; }
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
 // Tuple::kind of a leaf that is the address of a symbol
 enum { KIND_ADDRESS = 3 };
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;                 // +0xc
-    unsigned char field_d : 7;          // +0xd
-    unsigned char isGcPtrRef : 1;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;                     // +0x10
-    int field_14;
-    Tuple *prev;
-    unsigned operandFlags;              // +0x1c
-    unsigned short line;
-    unsigned short field_22;
-    int field_24;
-    int field_28;
-    int field_2c;
-    Tuple *src;                         // +0x30
-    Tuple *dst;                         // +0x34
-
-    void set_isGcPtrRef(unsigned char value);
-    static Tuple *FindNext(Tuple *t, unsigned char kind);
-    static Tuple *GetListTail(Tuple *list);
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static Tuple *MakeSym(unsigned long opcode, TupleType type, tagSYM *sym);
-    static Tuple *MakeSymSimple(tagSYM *sym);
-    static Tuple *MakeIntConst(TupleType type, __int64 value);
-    static Tuple *MakeIndir(unsigned long opcode, TupleType type, tagSYM *sym, long offset, Tuple *base, Tuple *index,
-                            unsigned pas, unsigned char restrictIndex);
-    static Tuple *MakeTmpUnary(unsigned long opcode, TupleType type, Tuple *src, void (*insert)(Tuple *, Tuple *),
-                               Tuple *where);
-    static Tuple *MakeTmpBinary(unsigned long opcode, TupleType type, Tuple *src1, Tuple *src2,
-                                void (*insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *ReplaceSrc(Tuple *instr, Tuple *old, Tuple *leaf);
-    static Tuple *ReplaceDst(Tuple *instr, Tuple *old, Tuple *leaf);
-    static void SetSymbolTag(Tuple *instr, tagSYM *sym);
-};
 
 // tagSYM::kind
 enum {

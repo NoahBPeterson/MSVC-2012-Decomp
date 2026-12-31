@@ -1,27 +1,10 @@
 // build: ltcg
 // Finding the defining symbol in a block. The whole-program link knows that Tuple::FindDstSym leaves edx (the symbol)
 // alone; the body below is the real FindDstSym (tuple/finddstsym.cpp, 0x10069360), which does the same.
+#include "tuple.h"
 #include "context.h"
-enum { KIND_BLOCK = 0x19, TUPLE_IS_INSTR = 1 };
+enum { };
 struct tagSYM;
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    char field_e[10];
-    Tuple *prev;
-    int type;
-    char field_20[4];
-    tagSYM *sym;
-    char field_28[8];
-    Tuple *src;
-    Tuple *dst;
-    static Tuple *FindDstSym(Tuple *t, tagSYM *sym);
-    static Tuple *FindProperDefSymBBLimited(Tuple *t, tagSYM *sym, Tuple **, int);
-};
 struct tagSYM {
     char field_0[0xc];
     void *base;

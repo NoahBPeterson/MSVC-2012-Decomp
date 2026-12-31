@@ -1,6 +1,6 @@
 // Local global optimization: the end of the machine-dependent pass.
+#include "tuple.h"
 #include "context.h"
-class Tuple;
 
 #pragma pack(push, 1)
 struct tagSYM {
@@ -13,29 +13,6 @@ struct tagSYM {
 };
 #pragma pack(pop)
 
-class Tuple {
-public:
-    Tuple *prev;                        // 0
-    Tuple *next;                        // 4
-    unsigned long opcode;               // 8
-    unsigned char kind;                 // 0xc
-    unsigned char flags;                // 0xd
-    unsigned char field_e;
-    unsigned char cc;                   // 0xf: the condition code in the low 5 bits
-    char field_10[0x14];
-    tagSYM *sym;                        // 0x24
-    char field_28[8];
-    Tuple *src;                         // 0x30
-    Tuple *dst;                         // 0x34
-
-    static void __fastcall Remove(Tuple *t, int);
-    static void __fastcall RemoveBranch(Tuple *branch);
-    static void __fastcall InsertAfter(Tuple *where, Tuple *t);
-    static Tuple *__fastcall FindDstRegInterf(Tuple *t, tagSYM *reg);
-    static Tuple *__fastcall FindUseSym(Tuple *t, tagSYM *sym, Tuple **leaf);
-    static Tuple *__fastcall MakeBranch(unsigned long opcode, unsigned char cc, Tuple *target, Tuple *a, Tuple *b,
-                                        void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-};
 
 struct tagBLOCK {
     char field_0[0x1c];
@@ -106,7 +83,7 @@ void __fastcall LmdEnd(tagFUNC *func, int)
     Tuple *next;
     for (Tuple *t = func->blocks->first->first->next; t != end; t = next) {
         next = t->next;
-        switch (t->opcode) {
+        switch (t->opcode_u32) {
         case 0x53f:
         case 0x540: {
             Tuple *flags = Tuple::FindDstRegInterf(t, REG_FLAGS);
@@ -118,11 +95,11 @@ void __fastcall LmdEnd(tagFUNC *func, int)
                     if (use->kind == 0x11 && live) {
                         if (use == next)
                             next = next->next;
-                        if ((t->opcode == 0x540
-                             && ((use->cc & 0x1f) == 2 || (use->cc & 0x1f) == 4 || (use->cc & 0x1f) == 3))
-                            || (t->opcode == 0x53f
-                                && ((use->cc & 0x1f) == 6 || (use->cc & 0x1f) == 5 || (use->cc & 0x1f) == 1
-                                    || (use->cc & 0x1f) == 0xc))) {
+                        if ((t->opcode_u32 == 0x540
+                             && ((use->condition & 0x1f) == 2 || (use->condition & 0x1f) == 4 || (use->condition & 0x1f) == 3))
+                            || (t->opcode_u32 == 0x53f
+                                && ((use->condition & 0x1f) == 6 || (use->condition & 0x1f) == 5 || (use->condition & 0x1f) == 1
+                                    || (use->condition & 0x1f) == 0xc))) {
                             Tuple *target = use->src->sym->label;
                             if (tlsContext.profileMode)
                                 PogoTupCondToUncondBranch(use, 0);

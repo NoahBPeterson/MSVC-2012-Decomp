@@ -1,35 +1,11 @@
 // Lowering of integer constants, the branch opcodes, and the per-function start-up (lowerw.obj).
+#include "tuple.h"
 #include "context.h"
 #include "typemap.h"
 struct tagSYMBOL;
 struct tagFUNC;
 
-class TupleType {
-public:
-    unsigned bits;                          // bits 0..11: the size, 12..16: the base type
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-    int GetIndex() const;
-};
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    unsigned long opcode;
-    unsigned char kind;
-    unsigned char flags;
-    char field_e;
-    unsigned char condition;
-    TupleType type;
-    char field_14[0x14];
-    __int64 constant;
-    char field_30[0xc];
-    unsigned char relation;
-
-    static void InsertListAfter(Tuple *where, Tuple *list, Tuple *tail);
-    static Tuple *MakeBlock();
-};
 
 // What a managed function has for its callers from native code.
 struct NativeEntry {

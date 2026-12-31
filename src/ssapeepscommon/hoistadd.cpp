@@ -1,5 +1,6 @@
 // build: ltcg /Zc:wchar_t-
 // Hoist a constant or symbol displacement into the definition of an add operand.
+#include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 
@@ -15,53 +16,6 @@ struct tagSYM {
     int size;                                    // 0x24
     int offset;                                  // 0x28
     char pad_2c[0x38];
-};
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &t) : bits(t.bits) {}
-    __forceinline unsigned short Size() const { return (unsigned short)bits & 0xfff; }
-};
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    unsigned opcode;
-    unsigned char kind;
-    char pad_d[3];
-    TupleType type;
-    unsigned ssaKind : 2;
-    unsigned ssa : 30;                                // 0x14
-    union { Tuple *def; Tuple *prev; };              // 0x18
-    unsigned scale : 4;                          // 0x1c
-    unsigned field_1c : 28;
-    int field_20;
-    union { tagSYM *sym; tagBV *regs; };
-    union {
-        __int64 value;                           // 0x28
-        struct {
-            tagSYM *reg;                         // 0x28
-            union { tagSYM *symbol; int field_2c; }; // 0x2c
-        };
-    };
-    Tuple *src, *dst;
-    long offset;                                 // 0x38
-
-    static Tuple *FindDstRegInterf(Tuple *, tagSYM *);
-    static void RemoveSrc(Tuple *, Tuple *);
-    static void RemoveDst(Tuple *, Tuple *);
-    static Tuple *UnlinkSrc(Tuple *, Tuple *);
-    static Tuple *AppendSrc(Tuple *, Tuple *);
-    static Tuple *ReplaceSrc(Tuple *, Tuple *, Tuple *);
-    static Tuple *MakeEa(unsigned long, TupleType, tagSYM *, long, Tuple *, Tuple *);
-    static void Remove(Tuple *, int);
-    static void Free(Tuple *);
-    static void InsertBefore(Tuple *, Tuple *);
-    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *, Tuple *,
-                            void (__fastcall *)(Tuple *, Tuple *), Tuple *);
-    static Tuple *Copy(Tuple *, tagMEMPOOL);
-    static Tuple *MakeIntConst(TupleType, __int64);
-
 };
 struct DefUses { unsigned count, capacity; void *list; };
 struct tagMOD { char pad[0x364]; unsigned char vex; };
@@ -277,7 +231,7 @@ int PpSsaHoistAddImmed(Tuple *t, Tuple **out)
     tagSYM *symbol = 0;
     int adjustBoth = 0;
     int adjustIndex = 0;
-    switch (t->opcode) {
+    switch (t->opcode_u32) {
     case 3:
         if (KindOf(NextOf(src)) == 7)
             delta = ValueOf(NextOf(src));
@@ -289,12 +243,12 @@ int PpSsaHoistAddImmed(Tuple *t, Tuple **out)
     case 0x75: delta = -1; break;
     case 0xf7: delta = 1; break;
     case 0x114:
-        if (src->kind != 5 || src->opcode != 0x4fe)
+        if (src->kind != 5 || src->opcode_u32 != 0x4fe)
             return 0;
         delta = src->offset;
-        if (!delta && !src->symbol)
+        if (!delta && !src->indirectSym)
             return 0;
-        symbol = src->symbol;
+        symbol = src->indirectSym;
         outerEa = 1;
         if (!CanHoist(src->src))
             return 0;
@@ -325,9 +279,9 @@ int PpSsaHoistAddImmed(Tuple *t, Tuple **out)
     if (UseCount(use) > 1)
         return 0;
     Tuple *prev = use->def;
-    if (prev->opcode == 0x114) {
+    if (prev->opcode_u32 == 0x114) {
         Tuple *ea = prev->src;
-        if (ea->kind != 5 || !ea->src || !ea->dst || ea->offset || ea->symbol)
+        if (ea->kind != 5 || !ea->src || !ea->dst || ea->offset || ea->indirectSym)
             return 0;
         if (SizeOf(prev) < SizeOf(t))
             return 0;
@@ -366,19 +320,19 @@ int PpSsaHoistAddImmed(Tuple *t, Tuple **out)
                 forwardBase = 0;
             }
         }
-        if (t->opcode == 3 || t->opcode == 0x29e)
+        if (t->opcode_u32 == 3 || t->opcode_u32 == 0x29e)
             Tuple::RemoveSrc(t, t->src->next);
         SsaRemoveAllUses(prev);
         SsaRemoveAllUses(t);
         if (doubled) {
-            t->opcode = 0x114;
+            t->opcode_u32 = 0x114;
             Tuple *sum = Tuple::MakeEa(0x501, ea->type, symbol, delta, 0, ea->dst);
             sum->scale = 1;
             Tuple::ReplaceSrc(t, t->src, sum);
             Tuple::Remove(prev, 1);
         } else if (!adjustIndex && !adjustBoth) {
             if (!outerEa)
-                t->opcode = 3;
+                t->opcode_u32 = 3;
             Tuple *replacement;
             if (forwardBase) {
                 if (outerEa) {
@@ -436,7 +390,7 @@ int PpSsaHoistAddImmed(Tuple *t, Tuple **out)
                 SrcOf(sum)->def = Read_dst(add);
             }
             SsaAddAllUses(prev);
-            t->opcode = 0x13b;
+            t->opcode_u32 = 0x13b;
             Tuple *flags = Tuple::FindDstRegInterf(t, &tlsContext.registers[0x161]);
             if (flags)
                 Tuple::RemoveDst(t, flags);
@@ -447,7 +401,7 @@ int PpSsaHoistAddImmed(Tuple *t, Tuple **out)
             }
         }
     } else {
-        if (prev->opcode != 3)
+        if (prev->opcode_u32 != 3)
             return 0;
         Tuple *left = prev->src;
         Tuple *right = left->next;
@@ -469,7 +423,7 @@ int PpSsaHoistAddImmed(Tuple *t, Tuple **out)
             return 0;
         SsaRemoveAllUses(prev);
         SsaRemoveAllUses(t);
-        switch (t->opcode) {
+        switch (t->opcode_u32) {
         case 3: case 0x29e: {
             Tuple *a = prev->src->next;
             Tuple *b = t->src->next;
@@ -495,17 +449,17 @@ int PpSsaHoistAddImmed(Tuple *t, Tuple **out)
                 Tuple *addr = Tuple::MakeEa(0x4fe, prev->type, symbol, delta, prev->src, 0);
                 Tuple::RemoveSrc(prev, prev->src->next);
                 Tuple::ReplaceSrc(prev, prev->src, addr);
-                prev->opcode = 0x114;
+                prev->opcode_u32 = 0x114;
             }
             break;
         }
         }
-        if (t->opcode != 0x114) {
-            unsigned long op = t->opcode;
+        if (t->opcode_u32 != 0x114) {
+            unsigned long op = t->opcode_u32;
             if (HasVex(tlsContext.module) && op >= 1 && op <= 0x4f4)
                 op = Vex_Opcodes[op];
-            prev->opcode = op;
-            t->opcode = 3;
+            prev->opcode_u32 = op;
+            t->opcode_u32 = 3;
             Tuple *flags = Tuple::FindDstRegInterf(t, &tlsContext.registers[0x161]);
             flags->reg = &Read_registers(&tlsContext)[0x161];
         }

@@ -1,5 +1,6 @@
 // SSA alias/optimization peepholes and driver functions.
 // Offsets are read from the code of 17.00.61030.
+#include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
 #pragma once
@@ -8,33 +9,6 @@ struct tagBLOCK;
 struct tagFUNC;
 struct tagSYM;
 
-class Tuple {
-public:
-    void *vtable;                   // 0x00
-    Tuple *next;                    // 0x04
-    int opcode;                     // 0x08
-    unsigned char kind;             // 0x0c
-    unsigned char flags;            // 0x0d
-    unsigned char field_e;          // 0x0e
-    unsigned char condition;        // 0x0f
-    unsigned short type;            // 0x10
-    unsigned short field_12;        // 0x12
-    int field_14;                   // 0x14
-    Tuple *prev;                    // 0x18
-    union { tagBLOCK *block; unsigned char flags_1c; }; // 0x1c
-    unsigned short line;            // 0x20
-    unsigned short field_22;        // 0x22
-    union { int field_24; unsigned char field_24_byte; }; // 0x24
-    int field_28;                   // 0x28
-    int field_2c;                   // 0x2c
-    Tuple *src;                     // 0x30
-    Tuple *field_34;                // 0x34
-    int field_38;                   // 0x38
-    int field_3c;
-
-    static void InsertBefore(Tuple *where, Tuple *t);
-    void set_ssa_DefNo(unsigned value);
-};
 
 void __fastcall SsaOptimize(tagFUNC *func, int, int, int, int, int, int);
 
@@ -70,8 +44,8 @@ int __fastcall SsaDetermineIndirBucket(Tuple *t)
     int v;
     if (t->src)
         v = SsaOptBucketIndirBase(t->src);
-    else if (t->field_34)
-        v = SsaOptBucketIndirBase(t->field_34);
+    else if (t->dst)
+        v = SsaOptBucketIndirBase(t->dst);
     else if (t->field_2c)
         v = SsaOptHshRegOrUnaliasedSym((tagSYM *)t->field_2c);
     else {
@@ -129,7 +103,7 @@ tagOPTRENAME *__fastcall SsaOptTos(int hash, Tuple *t);
 // @ 0x1005e850 forced 0,2,3,1
 void __fastcall SsaGoptPushPhiLval(Tuple *t, tagBLOCK *block)
 {
-    Tuple *p = t->field_34;
+    Tuple *p = t->dst;
     p->prev = t;
     int hash;
     if (p->kind == 7)
@@ -167,7 +141,7 @@ void __fastcall SsaVisitExpressionTree(Tuple *t)
     while (p) {
         if ((1 << p->kind) & 6) {
             Tuple *child = ((Tuple *)p->field_24)->prev;
-            if (child && !(p->flags_1c & 0x80))
+            if (child && !(p->flag_1c & 0x80))
                 SsaVisitExpressionTree(child);
         }
         p = p->next;
@@ -203,7 +177,7 @@ tagOPTRENAME *__fastcall SsaGoptProbeTos(Tuple *t, tagBLOCK *block);
 // @ 0x101699b0 forced 0,5,1,2,3,6/4; reg index esi
 tagOPTRENAME *__fastcall SsaGoptProbeTos(Tuple *t, tagBLOCK *block)
 {
-    Tuple *p = t->field_34;
+    Tuple *p = t->dst;
     if (p->kind == 7) {
         int index = p->field_28;
         if (t->flags & 8)

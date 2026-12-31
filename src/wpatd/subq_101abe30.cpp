@@ -2,6 +2,7 @@
 // WpaTDAddAlignToIntrinsic from wpatd.obj: adds the known alignment of a memory
 // reference operand to an intrinsic's alignment argument, or builds the constant
 // tuple for it.
+#include "tuple.h"
 
 struct tagSYMBOL;
 struct tagCALLGRAPHNODE;
@@ -11,52 +12,7 @@ struct tagSYM;
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType();
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
-class Tuple {
-public:
-    void *vtable;                   // +0x00
-    Tuple *next;                    // +0x04
-    int opcode;                     // +0x08
-    unsigned char kind;             // +0x0c
-    unsigned char flags;            // +0x0d
-    unsigned char field_e;          // +0x0e
-    unsigned char condition;        // +0x0f
-    TupleType type;                 // +0x10
-    int field_14;                   // +0x14
-    Tuple *prev;                    // +0x18
-    void *block;                    // +0x1c
-    unsigned short line;            // +0x20
-    unsigned short field_22;        // +0x22
-    union { int field_24; tagSYM *sym; };            // +0x24
-    union {                                         // +0x28
-        __int64 ival;
-        tagSYM *reg;
-        struct { int field_28; int field_2c; };
-        tagSYM *indirectSym;
-    };
-    Tuple *src;                     // +0x30
-    Tuple *dst;                     // +0x34
-    int field_38;
-    int field_3c;
-    int field_40;
-    int field_44;
-    unsigned short intrinNum;
-    unsigned short field_4a;
-
-    static void InsertBefore(Tuple *, Tuple *);
-    static Tuple *AppendSrc(Tuple *, Tuple *);
-    static Tuple *InsertBeforeSrc(Tuple *, Tuple *, Tuple *);
-    static Tuple *MakeIntConst(TupleType, __int64);
-    static Tuple *MakeTmpUnary(unsigned long, TupleType, Tuple *,
-                               void (__fastcall *)(Tuple *, Tuple *), Tuple *);
-    static __int64 FixIval(__int64, TupleType);
-};
 
 struct tagCALLGRAPHNODE {
     char field_0[0xfc];

@@ -1,10 +1,5 @@
 // Climbs from a tuple to the root of its single-definition, single-use tree.
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) { bits = other.bits; }
-};
-class Tuple;
+#include "tuple.h"
 struct tagSYM {
     char field_0[8];
     unsigned char storage;
@@ -13,25 +8,6 @@ struct tagSYM {
     Tuple *uses;
     char field_10[8];
     Tuple *def;
-};
-class Tuple {
-public:
-    int field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char marks;
-    char field_e[2];
-    TupleType type;
-    char field_14[4];
-    Tuple *prev;
-    unsigned flags;
-    char field_20[4];
-    tagSYM *sym;
-    char field_28[8];
-    Tuple *src;
-    Tuple *dst;
-    static Tuple *FindUseSym(Tuple *t, tagSYM *sym, Tuple **operand);
 };
 static __forceinline int In(unsigned kind, int kinds)
 {
@@ -43,7 +19,7 @@ static __forceinline int In(unsigned kind, int kinds)
 // Says whether the leaf only carries extra information, such as an alias or a killed register.
 static __forceinline int IsAux(Tuple *const &leaf)
 {
-    return In(leaf->kind, 0xffe) && leaf->flags & 0x80 || leaf->kind == 0xb || leaf->kind == 0xa;
+    return In(leaf->kind, 0xffe) && leaf->operandFlags & 0x80 || leaf->kind == 0xb || leaf->kind == 0xa;
 }
 // Says whether the leaf is a symbol or a register that has a single definition.
 static __forceinline int HasDef(Tuple *leaf)

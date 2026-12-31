@@ -1,5 +1,6 @@
 // build: ltcg /O2
 // Dead code elimination: collects the instructions that can be deleted and marks the trees they are part of.
+#include "tuple.h"
 #include "context.h"
 
 struct tagSYMBOL {
@@ -17,25 +18,6 @@ struct tagSYM {
 
 struct SymFlags { unsigned char low : 7, tracked : 1; };
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                            // +4
-    unsigned long opcode;                   // +8
-    unsigned char kind;                     // +0xc
-    unsigned char flags;                    // +0xd
-    unsigned char field_e, condition;
-    unsigned type;                          // +0x10
-    char field_14[0x10];
-    union {                                 // +0x24
-        tagSYM *sym;
-        struct { unsigned char visited, intrinsic; };
-    };
-    char field_28[0xc];
-    Tuple *dst;                             // +0x34
-
-    static unsigned char QuerySideEffectHelper(Tuple *t, unsigned char flag);
-};
 
 struct tagBODY { char field_0[0x1c]; Tuple *first; };
 struct tagFUNC { char field_0[8]; tagBODY **body; };
@@ -58,8 +40,8 @@ extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 static __forceinline CContext *State() { CContext *state = &tlsContext; __assume(state != 0); return state; }
 static __forceinline unsigned char Visited(Tuple *t) { unsigned char v = t->visited; __assume(t != 0); return v; }
 static __forceinline unsigned char StorageOf(tagSYM *s) { return *(unsigned char volatile *)&s->storage; }
-static __forceinline unsigned char IntrinsicOf(Tuple *t) { unsigned char i = t->intrinsic; __assume(t != 0); return i; }
-static __forceinline bool IsMarker(Tuple *t) { return t->kind == 0x15 && t->opcode == 0x555; }
+static __forceinline unsigned char IntrinsicOf(Tuple *t) { unsigned char i = t->cseState; __assume(t != 0); return i; }
+static __forceinline bool IsMarker(Tuple *t) { return t->kind == 0x15 && t->opcode_u32 == 0x555; }
 
 // The instructions that dead code elimination looks at.
 static __forceinline bool IsCandidate(Tuple *t)
@@ -70,11 +52,11 @@ static __forceinline bool IsCandidate(Tuple *t)
         return false;
     if (IsMarker(t))
         return false;
-    if (t->opcode != 0x577) {
-        if (t->opcode == 0x54e || t->opcode == 0x54d || t->opcode == 0x54c || t->opcode == 0x547)
+    if (t->opcode_u32 != 0x577) {
+        if (t->opcode_u32 == 0x54e || t->opcode_u32 == 0x54d || t->opcode_u32 == 0x54c || t->opcode_u32 == 0x547)
             return false;
-        if (t->kind == 0x14 && !(t->opcode == 0x574 || t->opcode == 0x58f || t->opcode == 0x583
-                || t->opcode == 0x571 || t->opcode == 0x56f || t->opcode == 0x573))
+        if (t->kind == 0x14 && !(t->opcode_u32 == 0x574 || t->opcode_u32 == 0x58f || t->opcode_u32 == 0x583
+                || t->opcode_u32 == 0x571 || t->opcode_u32 == 0x56f || t->opcode_u32 == 0x573))
             return false;
     }
     if (tlsContext.haveDead && IntrinsicOf(t) == 0x12)
@@ -149,7 +131,7 @@ void LgoDeadCode(tagFUNC *func)
     if (instr) {
         int pass = NoCodeGenPass.value;
         do {
-            if (!IsCandidate(instr) || instr->opcode == 0x529 || instr->opcode == 0x52a)
+            if (!IsCandidate(instr) || instr->opcode_u32 == 0x529 || instr->opcode_u32 == 0x52a)
                 continue;
             for (Tuple *dst = instr->dst; dst; ) {
                 // Both paths step on by themselves: the original still works out the flag, then nothing depends on it.

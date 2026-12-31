@@ -1,46 +1,9 @@
 // RdrOpEq (reader.obj): a op= b: evaluate the lvalue once, then assign (lhs op rhs) to it.
+#include "tuple.h"
 #include "context.h"
 struct tagSYM;
 struct tagBLOCK;
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned BaseType() const { return bits >> 12 & 0x1f; }
-};
 enum tagMEMPOOL { POOL_0 };
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    tagBLOCK *block;
-    int line;
-    tagSYM *sym;
-    union {
-        __int64 value;
-        struct { int low; int high; };
-    };
-    Tuple *src;
-    Tuple *dst;
-
-    static Tuple *CopyList(Tuple *);
-    static Tuple *Copy(Tuple *, tagMEMPOOL);
-    static void Free(Tuple *);
-    static void InsertBefore(Tuple *, Tuple *);
-    static void InsertListAfter(Tuple *, Tuple *);
-    static void InsertListAfter(Tuple *, Tuple *, Tuple *);
-    static Tuple *MakeIntConst(TupleType, __int64);
-    static Tuple *MakeTmpBinary(unsigned long, TupleType, Tuple *, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
-};
 struct tagTUPSTACK {
     tagTUPSTACK *next;
     Tuple *list;

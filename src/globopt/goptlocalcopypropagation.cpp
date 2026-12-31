@@ -1,40 +1,8 @@
 // Turns moves into plain assignments where it can and propagates copies inside the blocks.
+#include "tuple.h"
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    union { tagBLOCK *block; unsigned leafFlags; };
-    unsigned short line;
-    unsigned short field_22;
-    union { tagSYM *sym; struct { unsigned char size; unsigned char state; }; };
-    union { int field_28; tagSYM *reg; tagBLOCK *start; tagPROBEINFO *probe; };
-    union { int field_2c; tagSYM *indirect; };
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-    int field_3c;
-    int field_40;
-    int field_44;
-    unsigned short intrinNum;
-    static int HasVolatile(Tuple *);
-};
 struct tagBLOCK { tagBLOCK *next; char field_4[0x14]; unsigned flags; Tuple *first; Tuple *last; };
 struct BlockList { tagBLOCK *head; tagBLOCK *tail; };
 struct tagFUNC { char field_0[8]; BlockList *blocks; char field_c[0x3c]; int firstLine; };

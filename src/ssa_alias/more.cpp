@@ -1,14 +1,8 @@
 // More SSA peepholes, late rewrites and hash-table helpers.
+#include "tuple.h"
 #include "context.h"
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() : bits(0) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
-class Tuple;
 struct tagBLOCK {
     tagBLOCK *next;
     int field_4;
@@ -30,42 +24,6 @@ struct tagFUNC {
 enum tagMEMPOOL { MP_0 = 0, MP_2 = 2, MP_0x1a = 0x1a, MP_0x1b = 0x1b };
 enum SSA_CONTEXT { SSA_CONTEXT_ONE = 1, SSA_CONTEXT_TWO = 2 };
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    union { Tuple *prev; int field_18; };
-    tagBLOCK *block;
-    unsigned short line;
-    unsigned short field_22;
-    int field_24;
-    int field_28;
-    int field_2c;
-    Tuple *src;
-    Tuple *dst;
-    char tail[0x64];                                // 0x38..0x9b, including field_3d at 0x3d
-    int field_9c;                                   // 0x9c
-
-    void set_ssa_DefNo(unsigned value);
-    static Tuple *PrependDst(Tuple *t, Tuple *a);
-    static Tuple *Copy(Tuple *t, tagMEMPOOL pool);
-    static Tuple *ChangeLeafType(Tuple *t, TupleType type);
-    static Tuple *ReplaceSrc(Tuple *t, Tuple *old, Tuple *nw);
-    static Tuple *ReplaceAndUnlinkDst(Tuple *t, Tuple *old, Tuple *nw);
-    static Tuple *MakeUnary(unsigned opcode, TupleType type, Tuple *a, Tuple *b,
-                            void (__fastcall *insert)(Tuple *, Tuple *), Tuple *c);
-    static Tuple *MakePhi(TupleType type);
-    static Tuple *AppendSrc(Tuple *t, Tuple *a);
-    static Tuple *AppendDst(Tuple *t, Tuple *a);
-    static void Free(Tuple *t);
-};
 
 struct tagOPTRENAME {
     int state;                                      // 0x00; 3 means killed
@@ -147,9 +105,9 @@ void __fastcall SsaOptRangeCheck(tagFUNC *func)
     p = (RangeEntry *)((void *&)tlsContext.tls_114bc);
     while (p) {
         Tuple *tup = p->tuple;
-        tup->tail[5] ^= (SsaIsIndirRangeChecked((Tuple *)func, (tagBLOCK *)p->field_8,
+        tup->field_38_38[5] ^= (SsaIsIndirRangeChecked((Tuple *)func, (tagBLOCK *)p->field_8,
                                                 p->field_c, p->field_10)
-                         ^ tup->tail[5]) & 1;
+                         ^ tup->field_38_38[5]) & 1;
         p = p->next;
     }
 }

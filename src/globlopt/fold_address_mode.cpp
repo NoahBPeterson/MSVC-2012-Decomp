@@ -1,4 +1,5 @@
 // Can `iv op constant` be folded into the address mode that uses it? And if so, do it.
+#include "tuple.h"
 #include "accessors.h"
 
 struct tagGOPTLIST;
@@ -8,38 +9,6 @@ struct tagSYM {
     tagGOPTLIST *uses;              // 0x60
 };
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                    // 0x04
-    unsigned long opcode;           // 0x08
-    unsigned char kind;             // 0x0c
-    unsigned char flags;
-    unsigned short field_e;
-    int type;
-    int field_14;
-    Tuple *prev;                    // 0x18
-    union {
-        unsigned operandFlags;      // 0x1c  (0x80 marks an operand of an address mode)
-        unsigned scale : 4;         //       (of an address mode: the index is shifted by this)
-    };
-    unsigned short line;
-    unsigned short field_22;
-    tagSYM *sym;                    // 0x24
-    union {
-        __int64 value;              // 0x28  (an integer constant)
-        struct {
-            int field_28;
-            tagSYM *dataSym;        // 0x2c  (an address mode: the variable whose address it adds)
-        };
-    };
-    Tuple *src;                     // 0x30  (an address mode: the base)
-    Tuple *dst;                     // 0x34  (an address mode: the index)
-    int offset;                     // 0x38
-
-    static Tuple *ReplaceSrc(Tuple *t, Tuple *old, Tuple *replacement);
-    static Tuple *AppendSrc(Tuple *t, Tuple *leaf);
-};
 
 unsigned long MapOpcode(unsigned long op);
 tagGOPTLIST *GoptListAddUnique(tagGOPTLIST *list, Tuple *t);
@@ -85,7 +54,7 @@ static __forceinline void AddUse(Tuple *leaf, Tuple *instr)
 unsigned char LoptFoldIntoAddressMode(Tuple *instr, Tuple *mem, Tuple *use, unsigned long op, Tuple *iv, Tuple *rc,
                                       unsigned char doIt)
 {
-    switch (mem->opcode) {
+    switch (mem->opcode_u32) {
     case EA_BASE:
         if (op == OP_ADD) {
             if (IsSymLeaf(rc)) {
@@ -94,7 +63,7 @@ unsigned char LoptFoldIntoAddressMode(Tuple *instr, Tuple *mem, Tuple *use, unsi
                     Tuple *index = Tuple::AppendSrc(instr, iv);
                     mem->dst = index;
                     index->operandFlags |= 0x80;
-                    mem->opcode = MapOpcode(EA_BASE_INDEX);
+                    mem->opcode_u32 = MapOpcode(EA_BASE_INDEX);
                     AddUse(index, instr);
                 }
                 return 1;
@@ -107,10 +76,10 @@ unsigned char LoptFoldIntoAddressMode(Tuple *instr, Tuple *mem, Tuple *use, unsi
                 }
                 return 1;
             }
-            if (Read_kind(rc) == KIND_ADDRESS && !mem->dataSym) {
+            if (Read_kind(rc) == KIND_ADDRESS && !mem->indirectSym) {
                 if (doIt) {
                     Tuple::ReplaceSrc(instr, use, iv);
-                    mem->dataSym = rc->sym;
+                    mem->indirectSym = rc->sym;
                     AddUse(iv, instr);
                 }
                 return 1;
@@ -122,7 +91,7 @@ unsigned char LoptFoldIntoAddressMode(Tuple *instr, Tuple *mem, Tuple *use, unsi
                     Tuple::ReplaceSrc(instr, use, iv);
                     __int64 shift = Read_value(rc) < 8 ? Read_value(rc) >> 1 : 3;
                     mem->scale = (unsigned char)shift;
-                    mem->opcode = MapOpcode(EA_INDEX);
+                    mem->opcode_u32 = MapOpcode(EA_INDEX);
                     mem->dst = mem->src;
                     mem->src = 0;
                     AddUse(iv, instr);
@@ -145,10 +114,10 @@ unsigned char LoptFoldIntoAddressMode(Tuple *instr, Tuple *mem, Tuple *use, unsi
                 }
                 return 1;
             }
-            if (Read_kind(rc) == KIND_ADDRESS && !mem->dataSym && !(mem->dst->sym == use->sym && mem->scale)) {
+            if (Read_kind(rc) == KIND_ADDRESS && !mem->indirectSym && !(mem->dst->sym == use->sym && mem->scale)) {
                 if (doIt) {
                     Tuple::ReplaceSrc(instr, use, iv);
-                    mem->dataSym = rc->sym;
+                    mem->indirectSym = rc->sym;
                     AddUse(iv, instr);
                 }
                 return 1;

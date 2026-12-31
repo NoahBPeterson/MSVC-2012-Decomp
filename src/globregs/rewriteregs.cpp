@@ -1,4 +1,5 @@
 // build: ltcg /O2 /Oy-
+#include "tuple.h"
 #include "bitvector.h"
 #include "accessors.h"
 #include "context.h"
@@ -13,27 +14,7 @@ unsigned char SbvTestBit(tagBV *, unsigned long);
 unsigned long SbvNext(tagBV *);
 
 struct tagSYM;
-enum { KIND_REG = 1, KIND_SYM = 2, KIND_INDIRECT = 6, KIND_PAS = 11, TUPLE_IS_INSTR = 1 };
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    unsigned opcode;
-    unsigned char kind, flags;
-    char field_e[10];
-    // Instructions carry a backward link here. On candidate operands
-    // this slot instead selects an entry in the globregs array.
-    union {
-        Tuple *prev;
-        unsigned long candidate;
-    };
-    unsigned operandFlags;
-    unsigned short line, field_22;
-    union { tagSYM *sym; unsigned pas; };
-    union { tagSYM *reg; unsigned indirectPas; };
-    int field_2c;
-    Tuple *src, *dst;
-};
+enum { KIND_SYM = 2, KIND_INDIRECT = 6, };
 
 struct tagBLOCK {
     tagBLOCK *next;
@@ -286,7 +267,7 @@ void RewriteAsGlobregs(tagFUNC *func, tagSYM **globregs)
                     reg->position = position;
                     // An ENTER already has the memory value. Other definitions
                     // need an EXIT if live or forced by the operand or symbol.
-                    if (t->opcode == 0x518) {
+                    if (t->opcode_u32 == 0x518) {
                         op->candidate = 0;
                     } else if (SbvTestBit(live, sym->regInfo->id) ||
                                (op->operandFlags & 0x2000) || (sym->equiv->flags_a & 1)) {
@@ -332,7 +313,7 @@ void RewriteAsGlobregs(tagFUNC *func, tagSYM **globregs)
                     index = op->indirectPas;
                     break;
                 case KIND_PAS:
-                    index = op->pas;
+                    index = op->address;
                     break;
                 default:
                     continue;

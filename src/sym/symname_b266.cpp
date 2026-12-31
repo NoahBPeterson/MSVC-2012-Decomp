@@ -1,9 +1,9 @@
 // SymName (sym.obj): the printable name of a back-end symbol, built in a buffer of the thread where it has none.
+#include "tuple.h"
 #include <stddef.h>
 #include "context.h"
 
 struct tagSYMBOL;
-class Tuple;
 
 struct tagSYM {
     int field_0;
@@ -23,14 +23,6 @@ struct tagSYM {
     int hasWhole;                   // +3c
 };
 
-class Tuple {
-public:
-    int field_0, field_4, field_8;
-    unsigned char kind;             // +0c
-    char field_d[0x17];
-    union { tagSYMBOL *feSym; tagSYM *sym; };   // +24
-    __int64 value;                  // +28
-};
 
 const int NAME_SIZE = 0x1037;
 extern const char *const RegName[];

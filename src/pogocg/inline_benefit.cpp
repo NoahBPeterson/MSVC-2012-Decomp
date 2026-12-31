@@ -1,4 +1,5 @@
 // What inlining each call of a function would save, recorded at the call sites of the call graph.
+#include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
 struct tagBLOCK;
@@ -72,23 +73,8 @@ struct tagSYM {
     unsigned char kind;                                 // 0x8
     Parameter *parameter;                               // 0xc
 };
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;                                        // 0x4
-    int opcode;
-    unsigned char kind;                                 // 0xc
-    unsigned char flags;                                // 0xd
-    char field_e[0x16];
-    tagSYM *sym;                                        // 0x24
-    tagCALLSITEINFO *call;                              // 0x28
-    Tuple *dst;                                         // 0x2c
-    Tuple *src;                                         // 0x30
-    static Tuple *FindNext(Tuple *, unsigned char);
-    static tagSYMBOL *GetCallFeSym(Tuple *);
-};
 enum { KIND_REGISTER = 1, KIND_VARIABLE = 2, KIND_CALL = 0x0e, KIND_ENTRY = 0x17 };
-enum { TUPLE_IS_INSTR = 1 };                            // in Tuple::flags
+enum { };                            // in Tuple::flags
 enum { SYM_PARAMETER = 5 };                             // tagSYM::kind
 struct tagBLOCK {
     char field_0[0x1c];
@@ -144,7 +130,7 @@ void PogoCgInlBenefit(tagFUNC *func)
         SbvCopy(params, sym->node->summary.get_ipRefDerefParamsBv());
         SbvAnd(params, sym->node->summary.get_ipKillDerefParamsBv());
         int number = func->result && SSGetBESym(func->result) ? 1 : 0;
-        for (Tuple *param = Tuple::FindNext(func->blocks->first->first, KIND_ENTRY)->dst; param; param = param->next)
+        for (Tuple *param = Tuple::FindNext(func->blocks->first->first, KIND_ENTRY)->parameters; param; param = param->next)
             param->sym->parameter->number = number++;
     }
     for (Tuple *t = func->blocks->first->first; t; t = t->next) {

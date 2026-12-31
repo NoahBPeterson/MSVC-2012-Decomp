@@ -1,4 +1,5 @@
 // Replaces an outer loop's counter that an inner loop's counter already runs through.
+#include "tuple.h"
 #include "context.h"
 struct tagFUNC;
 struct tagLOOP;
@@ -6,20 +7,6 @@ struct tagGOPTLIST;
 struct tagSYM {
     char field_0[0x60];
     tagGOPTLIST *uses;          // 0x60
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;         // 0xc
-    char field_d[0x17];
-    tagSYM *sym;                // 0x24
-    __int64 value;              // 0x28, of a constant
-    Tuple *src;                 // 0x30
-    Tuple *dst;                 // 0x34
-    static Tuple *ReplaceSrc(Tuple *t, Tuple *src, Tuple *by);
-    static void Remove(Tuple *t, int);
 };
 struct tagLOOP {
     tagLOOP *next;

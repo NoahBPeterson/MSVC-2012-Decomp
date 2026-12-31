@@ -2,43 +2,11 @@
 // @ 0x10171e80 forced 0,8,9,17,18,19,20,21,22,23,24,25,26,27,28,29,10,11,12,13,14,15,16/1,2,3,4,5,6,7; conv ?MscIsTupCopy@@YIHPAVTuple@@H@Z dead=1; frame align pad; reg _size$1 eax; prio _i$1 last
 // Whether a store chain can be turned into a broadcast: every use of the first store's
 // definition has to be a copy of a single element or a compare against a float constant.
+#include "tuple.h"
 #include <string.h>
 #include "context.h"
 
 struct tagSYM;
-class TupleType {
-    void Init(int, unsigned short, int);
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned short size() const { return (unsigned short)bits & 0xfff; }
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    unsigned long opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char field_f;
-    TupleType type;                 // 0x10
-    unsigned defFlags : 2;          // 0x14
-    unsigned defNo : 30;
-    Tuple *def;                     // 0x18
-    unsigned field_1c_lo : 4;       // 0x1c
-    unsigned field_1c_hi : 28;
-    unsigned short line;            // 0x20
-    short field_22;
-    tagSYM *sym;                    // 0x24
-    union { tagSYM *reg; unsigned pas; };   // 0x28
-    tagSYM *indirect;               // 0x2c
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-    long field_38;
-    unsigned char field_3c;
-};
 struct tagSYM {
     int field_0;
     int field_4;
@@ -122,12 +90,12 @@ int __fastcall PpSsaCanBroadcast(Tuple *t, Chaintbl &chain)
         SsaUse *use = tlsContext.uses[index].list;
         do {
             Tuple *user = use->use;
-            if (user->opcode == 0x52a)
+            if (user->opcode_u32 == 0x52a)
                 return 0;
             int size;
             if (MscIsTupCopy(user, 0) && user->dst->kind == 1 && user->src->kind == 1)
                 size = user->type.size();
-            else if (user->opcode == 0x529)
+            else if (user->opcode_u32 == 0x529)
                 continue;
             else
                 size = (*use->slot)->type.size();

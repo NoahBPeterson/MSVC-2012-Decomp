@@ -2,25 +2,10 @@
 // Relinking a block and removing its tuples share the same list layout.
 // Keep these block operations in one LTCG unit. A following named routine
 // separates the main part of FgMoveBlock from its cold successor path.
+#include "tuple.h"
 struct tagFUNC;
-enum { KIND_BLOCK = 0x19 };
+enum { };
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    char field_d[0xb];
-    Tuple *prev;
-    char field_1c[0x18];
-    Tuple *dst;
-    static void Free(Tuple *);
-    static void Remove(Tuple *, int);
-    static void RemoveBranch(Tuple *);
-    static void RemoveLabel(Tuple *);
-    static void RemoveSwitch(Tuple *);
-};
 
 struct tagLOOP;
 struct tagBLOCK {

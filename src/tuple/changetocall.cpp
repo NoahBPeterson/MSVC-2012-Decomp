@@ -1,6 +1,7 @@
 // build: ltcg /Ob1
 // Replaces an instruction by a call that takes over its operands, definitions and position.
 // Whether the leaf's kind is one of the kinds in the mask.
+#include "tuple.h"
 #include "context.h"
 static __forceinline int In(unsigned kind, int kinds)
 {
@@ -11,13 +12,6 @@ static __forceinline int In(unsigned kind, int kinds)
 }
 struct tagSYM;
 struct tagREGION;
-class Tuple;
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 struct tagSYMBOL {
     char field_0[0x10];
     int field_10;
@@ -29,31 +23,6 @@ struct tagSYM {
     tagSYMBOL *base;
     char field_10[8];
     Tuple *def;
-};
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    unsigned long opcode;
-    unsigned char kind, flags, allocationFlags, condition;
-    TupleType type;
-    unsigned field_14;
-    Tuple *prev;
-    tagREGION *region;
-    unsigned short line, field_22;
-    union { tagSYM *sym; tagSYMBOL *symbol; };
-    int field_28;
-    int field_2c;
-    Tuple *src, *dst;
-    int field_38;
-    int field_3c;
-    void set_region(tagREGION *);
-    static Tuple *MakeCall(unsigned long, TupleType, Tuple *, Tuple *, unsigned char, void (__fastcall *)(Tuple *, Tuple *), Tuple *);
-    static void CopyDebugTags(Tuple *, Tuple *);
-    static void InsertBefore(Tuple *, Tuple *);
-    static void Unlink(Tuple *);
-    static void Free(Tuple *);
-    static Tuple *ChangeToCall(Tuple *, unsigned long, Tuple *, unsigned char);
 };
 void SymSetSyDef(tagSYM *, Tuple *);
 __declspec(noinline) void Tuple::Unlink(Tuple *t)

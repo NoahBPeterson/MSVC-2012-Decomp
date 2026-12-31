@@ -1,4 +1,5 @@
 // globdf.obj: marking indirect references as live.
+#include "tuple.h"
 #include "context.h"
 
 struct tagSYM {
@@ -12,10 +13,6 @@ struct tagSYM {
     void *field_50;               // 0x50
 };
 
-struct Tuple {
-    void *vtable;                 // 0
-    int opcode;                   // 4
-};
 
 void __fastcall GdfMarkNonDeadIndirs(tagSYM *sym);
 
@@ -28,13 +25,13 @@ void GdfMarkNonDeadIndirs(tagSYM *sym)
     sym->field_50 = g;
     Tuple *t = (Tuple *)sym->field_1c;
     if (t) {
-        if (t->opcode == 0x4fe) {
+        if (t->field_4 == 0x4fe) {
             sym->field_39 = 0;
             return;
         }
-        if (t->opcode == 0x510)
+        if (t->field_4 == 0x510)
             return;
-        if (t->opcode == 0x51a)
+        if (t->field_4 == 0x51a)
             return;
     }
     void *list = sym->field_3c;

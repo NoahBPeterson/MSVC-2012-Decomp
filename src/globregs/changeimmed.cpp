@@ -1,29 +1,9 @@
 // Replacing a register operand by an immediate in the global-register pass.
+#include "tuple.h"
 
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() : bits(0) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
-class Tuple {
-public:
-    void *vtable;                               // 0x0
-    Tuple *next;                                // 0x4
-    int opcode;                                 // 0x8
-    unsigned char kind;                         // 0xc
-    char pad_d[3];
-    TupleType type;                             // 0x10
-    char pad_14[0x14];
-    __int64 value;                              // 0x28: the constant of an integer constant operand
-
-    static Tuple *MakeIntConst(TupleType type, __int64 value);
-    static Tuple *Copy(Tuple *t, tagMEMPOOL pool);
-    static Tuple *ReplaceSrc(Tuple *t, Tuple *a, Tuple *b);
-};
 
 struct tagSYM {
     char pad_0[0x2c];

@@ -1,5 +1,6 @@
 // build: ltcg
 // MscQuestionToAbs from misc.obj: x < 0 ? -x : x becomes the intrinsic for the absolute value.
+#include "tuple.h"
 
 struct tagSYM;
 struct tagSYMBOL { char field_0[0x10]; int field_10; };
@@ -12,54 +13,12 @@ extern "C" __declspec(noinline) int __cdecl _FMexact_match(const s_realt *a, con
 {
     return memcmp(&a->value, &b->value, sizeof(double)) == 0;
 }
-class Tuple;
 typedef void (__fastcall *INSERTFN)(Tuple *, Tuple *);
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() : bits(0) {}
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
-class Tuple {
-public:
-    void *vtable;                   // 0x00
-    Tuple *next;                    // 0x04
-    int opcode;                     // 0x08
-    unsigned char kind;             // 0x0c
-    unsigned char flags;            // 0x0d
-    unsigned short field_e;
-    TupleType type;                 // 0x10
-    char field_14[0x10];
-    tagSYM *sym;                    // 0x24
-    __int64 value;                  // 0x28
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-    int field_38;
-    unsigned char condition;        // 0x3c
-    char field_3d[0xb];
-    unsigned short intrinsic;       // 0x48, of an intrinsic
-
-    // A floating constant has its value at +0x24, in the place of the symbol.
-    const s_realt *Real() const { return (const s_realt *)&sym; }
-
-    static int CmpLeafs(Tuple *a, Tuple *b);
-    static int CmpInstrs(Tuple *a, Tuple *b);
-    static Tuple *UnlinkDst(Tuple *t, Tuple *dst);
-    static Tuple *UnlinkSrc(Tuple *t, Tuple *src);
-    static Tuple *AppendDst(Tuple *t, Tuple *dst);
-    static void InsertBefore(Tuple *t, Tuple *where);
-    static Tuple *MakeTmpReg(TupleType type);
-    static Tuple *MakeTmpUnary(unsigned long opcode, TupleType type, Tuple *src, INSERTFN insert, Tuple *where);
-    static Tuple *MakeUnary(unsigned long opcode, TupleType type, Tuple *dst, Tuple *src, INSERTFN insert,
-                            Tuple *where);
-    static Tuple *MakeIntrinsic(unsigned long opcode, TupleType type, Tuple *dst, Tuple *a, Tuple *b, Tuple *c,
-                                Tuple *d, unsigned short intrinsic, INSERTFN insert, Tuple *where);
-};
 
 struct tagSYM {
     TupleType type;                 // 0x00
@@ -156,7 +115,7 @@ int MscQuestionToAbs(Tuple *t, int apply, Tuple **result)
     Tuple *test = t->src;
     Tuple *yes = test->next;
     Tuple *no = t->src->next->next;
-    unsigned char condition = t->condition;
+    unsigned char condition = t->align;
     Tuple *negation, *leaf;
     if (condition == 1)
         return 0;

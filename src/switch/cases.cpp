@@ -1,8 +1,8 @@
 // Building and measuring the list of cases of a switch.
+#include "tuple.h"
 #include "pool.h"
 #include "context.h"
 
-class Tuple;
 
 struct casenode_st {
     casenode_st *next;      // +0
@@ -13,23 +13,6 @@ struct casenode_st {
     int f1c, f20, f24, f28, f2c, f30, f34, f38, f3c, f40, f44;
 };
 
-class Tuple {
-public:
-    void *vtable;           // +0
-    Tuple *next;            // +4
-    int opcode;             // +8
-    unsigned char kind;     // +c
-    unsigned char flags;    // +d
-    unsigned char field_e;  // +e
-    unsigned char condition;// +f
-    int f10, f14, f18, f1c, f20;
-    bool counted;           // +24 (of a target label): SwNumCases has seen it
-    union {
-        struct { int f28, f2c; };
-        __int64 value;
-    };
-    int f30, f34, f38, f3c, f40;
-};
 
 struct tagPROBEINFO;
 
@@ -74,9 +57,9 @@ int __fastcall SwNoDefault(casenode_st *node)
         p = p->next;
     if (!p || p->opcode != 0x58d)
         return 0;
-    for (p = (Tuple *)p->f3c; p; p = p->next) {
+    for (p = (Tuple *)p->condSetterList; p; p = p->next) {
         if (p->opcode == 0x58e) {
-            Tuple *c = (Tuple *)p->f30;
+            Tuple *c = (Tuple *)p->src;
             if (c->kind == 7 && !c->value)
                 return 1;
         }

@@ -1,16 +1,10 @@
 // build: ltcg
 // Reverts a zero initialization: a memset intrinsic that zeroes a symbol's
 // range becomes one assignment per element (reader.obj).
+#include "tuple.h"
 struct tagSYM;
 struct tagBLOCK;
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-};
 
 struct s_realt {
     double value;
@@ -19,43 +13,6 @@ struct s_realt {
 };
 extern s_realt Flzero;
 
-class Tuple {
-public:
-    void *vtable;                                   // 0x00
-    Tuple *next;                                    // 0x04
-    int opcode;                                     // 0x08
-    unsigned char kind;                             // 0x0c
-    unsigned char flags;                            // 0x0d
-    unsigned char field_e;                          // 0x0e
-    unsigned char condition;                        // 0x0f
-    TupleType type;                                 // 0x10
-    int field_14;                                   // 0x14
-    Tuple *prev;                                    // 0x18
-    tagBLOCK *block;                                // 0x1c
-    unsigned short line;                            // 0x20
-    unsigned short field_22;                        // 0x22
-    tagSYM *sym;                                    // 0x24
-    union {
-        __int64 value;                              // 0x28
-        struct {
-            int field_28;
-            int field_2c;
-        };
-    };
-    Tuple *src;                                     // 0x30
-    Tuple *dst;                                     // 0x34
-    char field_38[0x10];                            // 0x38
-    unsigned short field_48;                        // 0x48
-    static Tuple *FindUse(Tuple *, Tuple **);
-    static Tuple *MakeIntConst(TupleType, __int64);
-    static Tuple *MakeFloatConst(TupleType, s_realt *);
-    static Tuple *MakeSymSimple(tagSYM *);
-    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *, Tuple *,
-                            void (__fastcall *)(Tuple *, Tuple *), Tuple *);
-    static void InsertBefore(Tuple *, Tuple *);
-    static void Remove(Tuple *, int);
-    static void Free(Tuple *);
-};
 
 struct tagSYM {
     char field_0[0xc];                              // 0x00

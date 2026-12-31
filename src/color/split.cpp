@@ -1,14 +1,9 @@
 // build: ltcg /Zc:wchar_t-
 // Splitting and folding of global registers in the old register allocator.
+#include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
 
-class TupleType {
-public:
-    unsigned bits;                                      // 0x00  size in bits 0..11, base type in 12..16
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-    static bool __fastcall EquivType(const TupleType &a, const TupleType &b);
-};
 
 enum { OPND_REG = 1, TUPLE_SPLIT = 0x1b };
 enum { SYM_GLOBREG = 2 };
@@ -24,36 +19,6 @@ struct tagSYM;
 struct tagBLOCK;
 struct tagCOBLOCKLIST;
 
-class Tuple {
-public:
-    int field_0;                                        // 0x00
-    Tuple *next;                                        // 0x04
-    int opcode;                                         // 0x08
-    unsigned char kind;                                 // 0x0c
-    unsigned char flags;                                // 0x0d
-    unsigned short field_e;                             // 0x0e
-    TupleType type;                                     // 0x10
-    int field_14;                                       // 0x14
-    Tuple *prev;                                        // 0x18
-    unsigned flags2;                                    // 0x1c
-    int field_20;                                       // 0x20
-    union {
-        tagSYM *sym;                                    // 0x24
-        tagBV *killed;                                  // 0x24
-    };
-    union {
-        tagSYM *reg;                                    // 0x28
-        tagBV *splitSet;                                // 0x28
-    };
-    int field_2c;                                       // 0x2c
-    Tuple *src;                                         // 0x30
-    Tuple *dst;                                         // 0x34
-
-    static int __fastcall CmpInstrs(Tuple *a, Tuple *b);
-    static void __fastcall Free(Tuple *t);
-    static void __fastcall Remove(Tuple *t, int how);
-    static Tuple *__fastcall FindPrevInstrBB(Tuple *t);
-};
 
 struct tagSYM {
     int field_0;                                        // 0x00

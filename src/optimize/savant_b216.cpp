@@ -1,6 +1,7 @@
 // Functions of wpautl.obj and misc.obj (batch 216): the per-function WPA setup and the question
 // builder's type check.
 // build: /GS
+#include "tuple.h"
 #include "pogo.h"
 #include "accessors.h"
 #include "context.h"
@@ -15,46 +16,7 @@ struct tagFLOWGRAPH;
 
 enum tagMEMPOOL { MEMPOOL_UNUSED };
 
-class TupleType {
-public:
-    unsigned bits;                  // 0x00: bits 0..11 the size, 12..16 the base type
-    TupleType() : bits(0) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-    static bool __fastcall EquivType(const TupleType &a, const TupleType &b);
-};
 
-class Tuple {
-public:
-    void *vtable;                   // 0x00
-    Tuple *next;                    // 0x04
-    int opcode;                     // 0x08
-    unsigned char kind;             // 0x0c
-    unsigned char field_d;          // 0x0d
-    unsigned char field_e;          // 0x0e
-    unsigned char condition;        // 0x0f
-    TupleType type;                 // 0x10
-    int field_14;                   // 0x14
-    int field_18;                   // 0x18
-    int field_1c;                   // 0x1c
-    unsigned short line;            // 0x20
-    unsigned short field_22;        // 0x22
-    union { int field_24; tagSYM *sym; };            // 0x24
-    __int64 constant;               // 0x28
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-    unsigned char field_38[5];      // 0x38..0x3c
-    unsigned char field_3d;         // 0x3d
-    unsigned char field_3e;         // 0x3e
-    unsigned char field_3f;         // 0x3f
-
-    static Tuple *__fastcall Copy(Tuple *t, tagMEMPOOL pool);
-    static Tuple *__fastcall MakeTmpQuestion(unsigned long opcode, TupleType type, Tuple *a, Tuple *b,
-                                            Tuple *c, unsigned char d,
-                                            void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-    static int __fastcall CmpLeafs(Tuple *a, Tuple *b);
-    static void __fastcall Free(Tuple *t);
-};
 
 extern const unsigned char TupCCInverse[];
 extern const TupleType g_103e8184;
@@ -240,7 +202,7 @@ int __fastcall MscIsQuestionable(TupleType type, Tuple *t, Tuple *x, Tuple *y, u
     Tuple *q2 = Tuple::MakeTmpQuestion(t->opcode, type, Tuple::Copy(dst, MEMPOOL_UNUSED), Tuple::Copy(x, MEMPOOL_UNUSED),
                                        Tuple::Copy(y, MEMPOOL_UNUSED), TupCCInverse[*(volatile unsigned char *)&cc], 0, 0);
     int result = 0;
-    q2->field_3d = (unsigned char)g;
+    q2->unordered = (unsigned char)g;
     if (MscQuestionToIntrinsic(q2, 0, 0) || QuesNoJumpsNeeded(q2))
         result = *(volatile int *)&cc = 1;      // the original keeps the 1 in the stack slot of cc
     SymFree(q2->dst->sym);

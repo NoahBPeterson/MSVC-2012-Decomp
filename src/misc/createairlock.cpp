@@ -1,18 +1,8 @@
+#include "tuple.h"
 struct tagFUNC;
 struct tagARC;
 struct tagSYMBOL;
 struct tagBLOCK;
-class Tuple {
-public:
-    int field_0;
-    Tuple *next;
-    char field_8[0x20];
-    tagBLOCK *block;
-    static Tuple *MakeBlock();
-    static Tuple *MakeLabel(tagSYMBOL *symbol);
-    static void InsertBefore(Tuple *before, Tuple *t);
-    static void InsertAfter(Tuple *after, Tuple *t);
-};
 struct tagBLOCK {
     char field_0[0x1c];
     Tuple *first;
@@ -40,7 +30,7 @@ tagBLOCK *MscCreateAirlock(tagFUNC *func, tagBLOCK *block)
     airlock->field_24 = 0;
     Tuple *label = Tuple::MakeLabel(newlabel());
     Tuple::InsertAfter(airlock->first, label);
-    label->block = airlock;
+    label->bb = airlock;
     FgMakeGoto(block->first->next, airlock->last);
     return airlock;
 }

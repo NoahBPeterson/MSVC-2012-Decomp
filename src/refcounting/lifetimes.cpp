@@ -1,4 +1,5 @@
 // build: /Ob1 /EHs-c-
+#include "tuple.h"
 #include "pool.h"
 #include "accessors.h"
 #include <map>
@@ -6,22 +7,6 @@
 
 struct tagBLOCK;
 struct tagBV;
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind, flags;
-    char field_e[10];
-    union { Tuple *prev; Tuple *definition; };
-    char field_1c[8];
-    unsigned short number;
-    char field_26[6];
-    tagBLOCK *block;
-    Tuple *src, *dst;
-    static int NumberTuplesInRange(Tuple *, Tuple *);
-    static void Remove(Tuple *, int);
-};
 struct tagBLOCK {
     tagBLOCK *next;
     char field_4[0x18];
@@ -147,17 +132,17 @@ bool RefCountingOpt::NumberInstrsPerBlock(tagFUNC *func)
 // @ 0x101aabd0 forced 0,1,3,2
 bool RefCountingOpt::Instr1PostDominatesInstr2(Tuple *a, Tuple *b)
 {
-    if (a->block == b->block)
-        return static_cast<bool>(b->number <= a->number);
-    return static_cast<bool>(FbvTestBit(b->block->postDominators, a->block->number));
+    if (a->blk == b->blk)
+        return static_cast<bool>(b->rangeNumber <= a->rangeNumber);
+    return static_cast<bool>(FbvTestBit(b->blk->postDominators, a->blk->number));
 }
 
 // @ 0x1017bb10 forced 0,1,3,2
 bool RefCountingOpt::Instr1ReachesInstr2(Tuple *a, Tuple *b)
 {
-    if (a->block == b->block)
-        return static_cast<bool>(b->number >= a->number);
-    return static_cast<bool>(FbvTestBit(b->block->reachingBlocks, a->block->number));
+    if (a->blk == b->blk)
+        return static_cast<bool>(b->rangeNumber >= a->rangeNumber);
+    return static_cast<bool>(FbvTestBit(b->blk->reachingBlocks, a->blk->number));
 }
 
 // RefCounting::RemoveRefInstr (0x1008d4b0) is in removerefinstr_ltcg.cpp.
@@ -165,11 +150,11 @@ bool RefCountingOpt::Instr1ReachesInstr2(Tuple *a, Tuple *b)
 // @ 0x1008d370 forced 0,2,5,6,1/3,4
 Tuple *RefCounting::DefinedByRefBirth(Tuple *operand)
 {
-    if (!operand->definition)
+    if (!operand->prev)
         return 0;
-    Tuple *instr = operand->definition->prev;
-    if (instr->opcode == 0x510 && instr->src->definition)
-        instr = instr->src->definition->prev;
+    Tuple *instr = operand->prev->prev;
+    if (instr->opcode == 0x510 && instr->src->prev)
+        instr = instr->src->prev->prev;
     return instr->opcode == 0x520 ? instr : 0;
 }
 

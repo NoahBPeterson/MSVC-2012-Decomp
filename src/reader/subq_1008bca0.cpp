@@ -1,44 +1,13 @@
 // build: /Zc:wchar_t-
 // Handles && and || while reading a statement: turns the pending compare into a
 // branch and patches the short-circuit target.
+#include "tuple.h"
 #include "context.h"
 struct tagSYMBOL;
 struct tagFUNC;
 struct tagSYM;
 
-class TupleType {
-public:
-    unsigned bits;
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
-class Tuple {
-public:
-    void *vtable;                       // 0x00
-    Tuple *next;                        // 0x04
-    unsigned long opcode;               // 0x08
-    unsigned char kind;                 // 0x0c
-    unsigned char flags;                // 0x0d
-    unsigned char field_e;              // 0x0e
-    unsigned char condition : 5;        // 0x0f
-    unsigned char inverted : 1;
-    unsigned char : 2;
-    unsigned type;                      // 0x10
-    int field_14;                       // 0x14
-    Tuple *prev;                        // 0x18
-    unsigned compareFlags;              // 0x1c
-    int field_20;                       // 0x20
-    tagSYM *sym;                        // 0x24
-
-    static Tuple *MakeLabel(tagSYMBOL *);
-    static Tuple *GetListTail(Tuple *);
-    static void InvertCBranch(Tuple *);
-    static void ReplaceBranchTarget(Tuple *, Tuple *, int);
-    static void InsertListAfter(Tuple *, Tuple *);
-    static void InsertListAfter(Tuple *, Tuple *, Tuple *);
-    static Tuple *MakeBranch(unsigned long, unsigned char, Tuple *, Tuple *, Tuple *,
-                             void (__fastcall *)(Tuple *, Tuple *), Tuple *);
-};
 
 struct tagSYM {
     char field_0[0x18];
@@ -133,7 +102,7 @@ void __fastcall RdrShortCircuit(tagTUPSTACK **pstk, Tuple *t, tagNODE *n)
                     label = t;
                 }
             }
-            if (branch->opcode != 0x546 || (*pstk)->postlist)
+            if (branch->opcode_u32 != 0x546 || (*pstk)->postlist)
                 assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\reader.c", 0x273d);
             Tuple::InvertCBranch(branch);
             Tuple::ReplaceBranchTarget(branch, label, 0);

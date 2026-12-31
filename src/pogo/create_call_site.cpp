@@ -1,5 +1,6 @@
 // build: ltcg
 // The profile's record of one inlined call: PrepareInlinee asks for it before the callee's code is copied in.
+#include "tuple.h"
 #include "context.h"
 struct tagBLOCK;
 struct tagFUNC;
@@ -59,21 +60,6 @@ struct tagPOGOCALLSITE {
     unsigned field_38_1 : 1;
 };
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                         // 4
-    char pad_8[4];
-    unsigned char kind;                  // 0xc
-    char pad_d[0xb];
-    Tuple *prev;                         // 0x18
-    char pad_1c[0xc];
-    tagPROBEINFO *probe;                 // 0x28
-
-    static Tuple *__fastcall FindNext(Tuple *, unsigned char kind);
-    static Tuple *__fastcall FindPrev(Tuple *, unsigned char kind);
-    static tagSYMBOL *__fastcall GetCallFeSym(Tuple *);
-};
 
 struct tagBLOCK {
     char pad_0[0x1c];
@@ -92,7 +78,7 @@ struct tagFUNC {
     tagFLOWGRAPH *blocks;                // 8
 };
 
-enum { KIND_CALL = 0xe, KIND_ENTRY = 0x17, KIND_EXIT = 0x18, KIND_BLOCK = 0x19 };
+enum { KIND_CALL = 0xe, KIND_ENTRY = 0x17, KIND_EXIT = 0x18, };
 enum POGOBRANCHTYPE { PBT_INTRINSIC = 3 };
 enum POGOCALLPROBETYPES { PCP_EXIT = 0, PCP_ENTRY = 1 };
 

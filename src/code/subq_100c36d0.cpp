@@ -1,5 +1,6 @@
 // build: /O2 /Oy
 // The last part of an instruction in the x64 code generator (code.obj): its displacement or its immediate.
+#include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 
@@ -29,22 +30,6 @@ struct tagSYM {
     int offset;                                     // 0x28
 };
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                                    // 0x04
-    int opcode;                                     // 0x08
-    unsigned char kind;                             // 0x0c
-    char field_d[0x17];
-    union { tagSYM *sym; tagSYMBOL *symbol; };      // 0x24
-    union {
-        int intValue;                               // 0x28
-        __int64 longValue;
-        struct { int field_28; tagSYM *base; };     // base: 0x2c
-    };
-    char field_30[8];
-    int displacement;                               // 0x38
-};
 
 struct tagFUNC {
     char field_0[0x50];
@@ -160,7 +145,7 @@ int immed(unsigned char opcode, Tuple *t, Tuple *u, int size, int extend, int, c
             sym = u->sym;
             offset = 0;
         } else {
-            sym = u->base;
+            sym = u->indirectSym;
             offset = u->displacement;
         }
         offset += sym->offset;
@@ -216,12 +201,12 @@ int immed(unsigned char opcode, Tuple *t, Tuple *u, int size, int extend, int, c
         break;
 
     case 0x507:
-        if (u->base->symbol->kind == 4) {
-            symbol = Read_symbol(u->base);
+        if (u->indirectSym->symbol->kind == 4) {
+            symbol = Read_symbol(u->indirectSym);
             number = u->displacement;
         } else {
             symbol = 0;
-            number = u->displacement - ((unsigned &)tlsContext.tls_115c8) - (trailing != 0) - written - size + Offset(Read_symbol(u->base));
+            number = u->displacement - ((unsigned &)tlsContext.tls_115c8) - (trailing != 0) - written - size + Offset(Read_symbol(u->indirectSym));
             resolved = 1;
         }
         break;
@@ -233,15 +218,15 @@ int immed(unsigned char opcode, Tuple *t, Tuple *u, int size, int extend, int, c
         break;
 
     case 0x502:
-        if (!u->base)
+        if (!u->indirectSym)
             number = ((unsigned &)tlsContext.tls_115c8) - tlsContext.funcSymbol->offset;
         // and then as for the others
     default:
         number += u->displacement;
-        if (u->base) {
-            number += OffsetInRoot(u->base);
+        if (u->indirectSym) {
+            number += OffsetInRoot(u->indirectSym);
             imageRelative = 1;
-            symbol = u->base->root->symbol;
+            symbol = u->indirectSym->root->symbol;
         } else {
             symbol = 0;
         }
@@ -258,7 +243,7 @@ int immed(unsigned char opcode, Tuple *t, Tuple *u, int size, int extend, int, c
 
     if (tlsContext.fixups) {
         if (!symbol || IsPlaced(symbol) || size <= 1) {
-            if (Read_opcode(u) == 0x502 && !u->base)
+            if (Read_opcode(u) == 0x502 && !u->indirectSym)
                 code_fixoffset(written, tlsContext.funcSymbol, size, 0);
             else if (symbol && (symbol->flags & 0x1000) && size == 1)
                 code_fixoffset(written, symbol, size, 0);

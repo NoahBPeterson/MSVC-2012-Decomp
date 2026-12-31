@@ -1,8 +1,8 @@
 // Merges the label right before a jump into the jump's own target.
+#include "tuple.h"
 struct tagREGION;
 struct tagPROBEINFO { int field_0; int type; };
 struct tagARC;
-class Tuple;
 #pragma pack(push, 1)
 struct tagSYMBOL {
     char field_0[0x37];
@@ -26,31 +26,6 @@ struct tagBLOCK {
 };
 struct FlowGraph { tagBLOCK *head; tagBLOCK *tail; };
 struct tagFUNC { int field_0[2]; FlowGraph *graph; };
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;                    // 0x04
-    int opcode;                     // 0x08
-    unsigned char kind;             // 0x0c
-    unsigned char flags;            // 0x0d
-    unsigned char field_e;
-    unsigned char condition;
-    Tuple *user;                    // 0x10
-    int field_14;
-    Tuple *prev;                    // 0x18
-    tagBLOCK *block;                // 0x1c
-    int line;
-    tagSYMBOL *sym;                 // 0x24
-    union { tagPROBEINFO *probe; tagBLOCK *start; };    // 0x28
-    tagSYMBOL *labelSym;            // 0x2c
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-    int field_38;
-    int field_3c;
-    static int HasBranchLabel(Tuple *);
-    void __thiscall set_region(tagREGION *);
-    static void MoveBefore(Tuple *, Tuple *);
-};
 // Whether the branch keeps its condition with it: a compare-and-branch, or one that is more than a jump.
 static __forceinline bool IsCompound(Tuple *t)
 {
@@ -72,14 +47,14 @@ void FgOptimizeLabelBranch(tagFUNC *func)
                 Tuple *prev = t->prev;
                 if (prev->kind == 0x1a) {
                     Tuple *target = t->src;
-                    if (target->sym->label != prev) {
+                    if (target->feSym->label != prev) {
                         if (FgCantCoalesceLabel(prev)) {
-                            Tuple *label = target->sym->label;
+                            Tuple *label = target->feSym->label;
                             __assume(label != 0);  // invented: keeps the name, and with it the register of target->sym
                             Tuple::MoveBefore(label, prev);
-                            FgCoalesceLabel(t->src->sym->label, prev);
+                            FgCoalesceLabel(t->src->feSym->label, prev);
                         } else
-                            FgCoalesceLabel(prev, target->sym->label);
+                            FgCoalesceLabel(prev, target->feSym->label);
                     }
                 }
             }

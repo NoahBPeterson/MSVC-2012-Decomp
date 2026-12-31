@@ -1,3 +1,4 @@
+#include "tuple.h"
 #include "accessors.h"
 CHECKED_READ(tuple)
 CHECKED_READ(factor)
@@ -5,27 +6,6 @@ CHECKED_READ(constant)
 
 // Separable (SIV) dependence test for two subscripts: compares their term chains and derives the
 // loop-invariant values and strides. vect_dd.obj.
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-class Tuple {
-public:
-    void *field_0;                 // 0x00
-    Tuple *next;                   // 0x04
-    int opcode;                    // 0x08
-    unsigned char kind;            // 0x0c
-    char field_d[3];
-    TupleType type;                // 0x10
-    int field_14;                  // 0x14
-    Tuple *prev;                   // 0x18
-    int field_1c;                  // 0x1c
-    char field_20[8];
-    __int64 value;                 // 0x28
-    static __int64 FixIval(__int64, TupleType);
-};
 struct Term {
     int field_0;                   // 0x00
     Tuple *tuple;                  // 0x04

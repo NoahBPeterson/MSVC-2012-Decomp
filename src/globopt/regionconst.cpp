@@ -1,45 +1,11 @@
 // build: ltcg /O1 /Ob1
 // Sorting the region constants of a sum (globopt.obj): x = iv + c1, y = x + c2 becomes x = c1 + c2, y = x + iv, where c1
 // and c2 do not change in the loop, so that the first add can be moved out of it.
+#include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 
 struct tagSYM;
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                                    // +4
-    unsigned long opcode;                           // +8
-    unsigned char kind;                             // +0xc: 1 a register, 2 a symbol
-    unsigned char flags;                            // +0xd
-    unsigned char field_e[2];
-    int type;                                       // +0x10
-    int field_14;
-    Tuple *prev;                                    // +0x18
-    union {
-        unsigned operandFlags;                      // +0x1c
-        struct {
-            unsigned field_1c : 17;
-            unsigned isRegionConst : 1;             // bit 17: does not change in its region
-        };
-    };
-    unsigned short line;                            // +0x20
-    unsigned short field_22;
-    union {
-        tagSYM *sym;                                // +0x24: of an operand
-        unsigned char sideEffects[4];               // of an instruction: [1] what it does to its operands
-    };
-    char field_28[8];
-    Tuple *src;                                     // +0x30
-    Tuple *dst;                                     // +0x34
-
-    static int CmpLeafs(Tuple *a, Tuple *b);        // 0 when they are equal
-    static Tuple *FindUseSym(Tuple *t, tagSYM *sym, Tuple **use);
-    static void SwapSrcs(Tuple *t);
-    static Tuple *UnlinkSrc(Tuple *t, Tuple *src);
-    static Tuple *AppendSrc(Tuple *t, Tuple *src);
-    static void MoveAfter(Tuple *where, Tuple *t);
-};
 struct tagSYM {
     char field_0[0xc];
     void *base;                                     // +0xc
@@ -145,14 +111,14 @@ void GoptSortRegionConstants(tagFUNC *func)
     Tuple *next;
     for (Tuple *t = func->graph->entry->first->next; t != last; t = next) {
         next = t->next;
-        if (t->opcode != 0x52c || t->sideEffects[1] == 0x12)
+        if (t->opcode_u32 != 0x52c || t->sideEffects[1] == 0x12)
             continue;
         if (!HasDefinition(t->dst))
             continue;
         SetLine(func, t);
         Tuple *operand;
         Tuple *use = Tuple::FindUseSym(t, t->dst->sym, &operand);
-        if (use->opcode != 0x52c)
+        if (use->opcode_u32 != 0x52c)
             continue;
         if (Tuple::CmpLeafs(t->dst, use->src))
             Tuple::SwapSrcs(use);

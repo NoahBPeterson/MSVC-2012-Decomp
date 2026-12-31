@@ -1,26 +1,12 @@
 // The CleanSSA pass: its per-function state, the propagation of the
 // definitions that reach each block, and the proof that two definitions are
 // the same constant.
+#include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
 struct tagBLOCK;
 
-class TupleType {
-public:
-    unsigned bits;                  // bits 0..11 the size, 12..16 the base type
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned short Size() const { return (unsigned short)bits & 0xfff; }
-};
 
-class Tuple {
-public:
-    char pad_0[0x10];               // 0x00
-    TupleType type;                 // 0x10
-    char pad_14[0x28 - 0x14];       // 0x14
-    __int64 value;                  // 0x28: of an integer constant
-
-    static __int64 FixIval(__int64 value, TupleType type);
-};
 
 enum tagMEMPOOL { MEMPOOL_SSA = 8 };
 

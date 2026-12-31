@@ -2,34 +2,11 @@
 // constant 0 (opcode 0x2b5 and a constant source) is taken out, and the instruction is returned as the next one to
 // look at; a definition (opcode 3) of the symbol itself with the constant is turned into the move of 0 (0x13b). The
 // symbol's definition is followed back to the constant it stands for.
+#include "tuple.h"
 #include "accessors.h"
 
 struct tagSYM;
 
-class Tuple {
-public:
-    void *vtable;                   // 0x00
-    Tuple *next;                    // 0x04
-    unsigned long opcode;           // 0x08
-    unsigned char kind;             // 0x0c: 1 a register, 7 an integer constant
-    unsigned char field_d[0x18 - 0xd];
-    Tuple *udLink;                  // 0x18: the use-def link of a leaf
-    unsigned char field_1c[0x24 - 0x1c];
-    tagSYM *sym;                    // 0x24
-    union {
-        __int64 value;              // 0x28: an integer constant's value
-        tagSYM *reg;                // 0x28: a register's symbol
-        struct {
-            int field_28;
-            int field_2c;
-        };
-    };
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-
-    static void Remove(Tuple *t, int how);
-    static void RemoveSrc(Tuple *t, Tuple *src);
-};
 
 struct tagSYM {
     unsigned char field_0[8];
@@ -87,14 +64,14 @@ Tuple *__fastcall MdmRemoveOrModifyDef(Tuple *t, tagSYM *sym)
     Tuple *dst = t->dst;
     if (dst->kind != 1)
         return 0;
-    if (t->opcode == 3) {
+    if (t->opcode_u32 == 3) {
         if (dst->reg != sym || constant->value != 0 || MdmCCUsed(t))
             return 0;
-        t->opcode = MapOpcode(0x13b);
+        t->opcode_u32 = MapOpcode(0x13b);
         Tuple::RemoveSrc(t, t->src);
         return 0;
     }
-    if (t->opcode != 0x2b5)
+    if (t->opcode_u32 != 0x2b5)
         return 0;
     if (constant->value != 0)
         return 0;

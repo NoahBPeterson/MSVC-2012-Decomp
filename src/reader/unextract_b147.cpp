@@ -1,5 +1,6 @@
 // build: ltcg
 // Turns a bit-field access on top of the reader's stack back into the address it reads.
+#include "tuple.h"
 #include "context.h"
 struct tagSYMBOL {
     char field_0[0x42];
@@ -8,15 +9,6 @@ struct tagSYMBOL {
 };
 struct tagSYMTAB;
 enum tagMEMPOOL { MEMPOOL_0 };
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned short Size() const { return (unsigned short)bits & 0xfff; }
-    unsigned BaseType() const { return bits >> 12 & 0x1f; }
-};
-class Tuple;
 struct tagSYM {
     int field_0;
     tagSYMBOL *symbol;
@@ -25,37 +17,6 @@ struct tagSYM {
     Tuple *definition;
     char field_1c[0x30 - 0x1c];
     unsigned char align;
-};
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    unsigned long opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    int operandFlags;
-    int field_20;
-    tagSYM *sym;
-    tagSYM *reg;
-    int field_2c;
-    Tuple *src;
-    Tuple *dst;
-    int offset;
-    unsigned char align;
-    static void Free(Tuple *);
-    static void Unlink(Tuple *);
-    static Tuple *Copy(Tuple *, tagMEMPOOL);
-    static void ChangeToAddress(Tuple *);
-    static void InsertListAfter(Tuple *, Tuple *);
-    static void InsertListAfter(Tuple *, Tuple *, Tuple *);
-    static Tuple *MakeUserVar(tagSYMBOL *);
-    static Tuple *MakeIntConst(TupleType, __int64);
-    static Tuple *MakeMbUnary(unsigned long, TupleType, Tuple *, Tuple *, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
 };
 struct tagTUPSTACK {
     tagTUPSTACK *next;
@@ -118,7 +79,7 @@ Tuple *RdrUnextract(tagTUPSTACK *stack, unsigned char *align, unsigned char *sym
                 t = var;
             } else {
                 Tuple *def = DefinitionOf(t->sym);
-                if (def->opcode != 0x510 && def->opcode != 0x514 && def->opcode != 0x511)
+                if (def->opcode_u32 != 0x510 && def->opcode_u32 != 0x514 && def->opcode_u32 != 0x511)
                     assert(READER_C, 0x17d9);
                 if (t->type.bits != def->dst->type.bits)
                     assert(READER_C, 0x17da);
@@ -133,7 +94,7 @@ Tuple *RdrUnextract(tagTUPSTACK *stack, unsigned char *align, unsigned char *sym
             }
         } else if (IsMemory(t) && t->sym->kind == 3 && !t->sym->definition)
             SymPromoteTmpvarInSymtab(t->sym, State()->tls_dcd0->symtab);
-        if (t->operandFlags & 0x40)
+        if (t->bits & 0x40)
             t = Tuple::Copy(t, MEMPOOL_0);
         Tuple::ChangeToAddress(t);
         unsigned char code = t->sym->align;
@@ -149,9 +110,9 @@ Tuple *RdrUnextract(tagTUPSTACK *stack, unsigned char *align, unsigned char *sym
         if (t->src) {
             address = Tuple::Copy(t->src, MEMPOOL_0);
             *align = t->align;
-            if (!(t->operandFlags & 0x40))
+            if (!(t->bits & 0x40))
                 Tuple::Free(t);
-            address->operandFlags &= ~0x80;
+            address->bits &= ~0x80;
         } else {
             int offset = t->offset;
             address = Tuple::MakeIntConst(((TupleType &)State()->pointerType), offset);

@@ -1,34 +1,15 @@
 // A register candidate that is only a copy of one variable: when all its definitions load that variable or are stored to
 // it, the loads go away and the uses may read the variable itself.
 // build: ltcg
+#include "tuple.h"
 #include "context.h"
 
-enum { KIND_REG = 1 };
+enum { };
 struct tagSYM;
 struct tagBLOCK;
 enum tagMEMPOOL { DefaultPool = 0 };
 
-class TupleType {
-public:
-    unsigned bits;
-    static bool EquivType(const TupleType &, const TupleType &);
-};
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    unsigned opcode;
-    unsigned char kind;
-    char field_d[3];
-    TupleType type;
-    char field_14[0x10];
-    tagSYM *sym;
-    char field_28[8];
-    Tuple *src, *dst;
-    static int CmpLeafs(Tuple *, Tuple *);
-    static Tuple *Copy(Tuple *, tagMEMPOOL);
-};
 
 struct tagSYM {
     TupleType type;
@@ -111,7 +92,7 @@ static __forceinline CContext *State()
 // The link sees that the copy test ignores its second argument.
 __declspec(noinline) int MscIsTupCopy(Tuple *t, int)
 {
-    switch (t->opcode) {
+    switch (t->opcode_u32) {
     case 0x13b: case 0x13c: case 0x13d: case 0x142: case 0x143:
     case 0x15e: case 0x15f: case 0x326: case 0x327: case 0x32a:
     case 0x32b: case 0x344: case 0x345:
@@ -144,7 +125,7 @@ void NColCheckCanUseLoadedMemOpr(tagNCOLLIFETIME *life)
         memory = first->src;
     } else {
         Tuple *store = first->next;
-        while (store->opcode == 0x577)
+        while (store->opcode_u32 == 0x577)
             store = store->next;
         if (!(MscIsTupCopy(store, 0) && store->src->kind == KIND_REG && IS_MEMORY_6_FIRST(store->dst)) ||
             store->src->kind != KIND_REG || store->src->sym != sym)
@@ -174,7 +155,7 @@ void NColCheckCanUseLoadedMemOpr(tagNCOLLIFETIME *life)
             Tuple *store = def;
             do
                 store = store->next;
-            while (store->opcode == 0x577);
+            while (store->opcode_u32 == 0x577);
             if (!MscIsTupCopy(store, 0))
                 return;
             // The original reads the kind into a register of its own here. A second use of the variable does that; the

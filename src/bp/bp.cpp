@@ -1,31 +1,10 @@
 // Branch prediction helpers over the instruction list.
+#include "tuple.h"
 #include "context.h"
 
 struct tagBLOCK;
 
-class TupleType {
-public:
-    unsigned bits;
-};
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind, flags, field_e;
-    unsigned char condition : 5;
-    unsigned char : 3;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    tagBLOCK *block;
-    unsigned short line, field_22;
-    int field_24, field_28, field_2c;
-    Tuple *src;
-    Tuple *dst;
-    static Tuple *FindUse(Tuple *, Tuple **);
-};
 
 // @ 0x10222d90 exact
 // noinline keeps the calls in BpPointerHeuristicHelper out of line, as in the original.
@@ -41,7 +20,7 @@ __declspec(noinline) unsigned char BpGetCondCode(Tuple *t)
     Tuple *v = Tuple::FindUse(t, &u);
     if (!v)
         return 0;
-    return v->condition;
+    return v->cc;
 }
 
 // @ 0x10223090 exact

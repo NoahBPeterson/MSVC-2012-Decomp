@@ -3,52 +3,11 @@
 // that builds the factored node. The whole-program link is needed for Factoring's calls: the original drops
 // FactXor's unread second argument, pushes ecx for FactIsCandidate's unread third one and counts on FactIsCandidate
 // leaving ecx and edx, and MapOpcode ecx, alone; those callees have bodies below.
+#include "tuple.h"
 #include "context.h"
-class TupleType {
-public:
-    unsigned bits;                  // bits 12..16: the base type (1: signed integer)
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
 struct tagSYM;
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                    // +0x04
-    unsigned long opcode;           // +0x08
-    unsigned char kind;             // +0x0c
-    unsigned char flags;            // +0x0d
-    unsigned char field_e;
-    unsigned char condition;        // +0x0f: of a branch, its condition code in the low five bits
-    TupleType type;                 // +0x10
-    char field_14[0x10];
-    union {
-        tagSYM *sym;                // +0x24 of a leaf
-        unsigned char mode;         // +0x24 of an instruction: 2 a pure expression
-    };
-    __int64 ival;                   // +0x28 of an integer constant
-    Tuple *src;                     // +0x30
-    Tuple *dst;                     // +0x34
-    int field_38;
-    unsigned char field_3c;         // +0x3c: read as the condition code of the tuple that uses a compare
-
-    static Tuple *UnlinkSrc(Tuple *t, Tuple *src);
-    static Tuple *AppendSrc(Tuple *t, Tuple *src);
-    static Tuple *ReplaceSrc(Tuple *t, Tuple *old, Tuple *nw);
-    static Tuple *ReplaceDst(Tuple *t, Tuple *old, Tuple *nw);
-    static Tuple *InsertAfterLeaf(Tuple *instr, Tuple *after, Tuple *leaf);
-    static Tuple *MakeTmpBinary(unsigned long opcode, TupleType type, Tuple *a, Tuple *b,
-                                void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *MakeTmpCompare(unsigned long opcode, TupleType type, Tuple *a, Tuple *b,
-                                 void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *MakeIntConst(TupleType type, __int64 value);
-    static Tuple *MakeTmpReg(TupleType type);
-    static void DetachInstrMemRefRegs(Tuple *t);
-    static void CopyDebugTags(Tuple *to, Tuple *from);
-    static __int64 FixIval(__int64 value, TupleType type);
-    static void Free(Tuple *t);
-};
 
 enum {
     OPNOP = 0x4f6,                  // a no-op: the factoring looks through it to its operand
@@ -90,9 +49,9 @@ void SymSetSyDef(tagSYM *sym, Tuple *def);
 static __forceinline int HasCandidate(Tuple *t, unsigned long opcode)
 {
     for (Tuple *e = t->src; e; e = e->next) {
-        if (e->opcode == OPNOP)
+        if (e->opcode_u32 == OPNOP)
             e = e->src;
-        if (e->opcode == opcode)
+        if (e->opcode_u32 == opcode)
             return 1;
     }
     return 0;
@@ -146,12 +105,12 @@ static __forceinline int IsEither(unsigned char code, unsigned char a, unsigned 
 Tuple *Factoring(Tuple *expr, Tuple *parent)
 {
     // This test before the switch gives the original's ja, je and early return for the opcodes below OPAND.
-    unsigned long op = expr->opcode;
+    unsigned long op = expr->opcode_u32;
     if (op != OPADD && op <= OPAND && op != OPAND) return expr;
     switch (op) {
     case OPADD:
         for (Tuple *s = expr->src; s; s = s->next)
-            if (s->opcode == OPSHL && OptShlToMul(s))
+            if (s->opcode_u32 == OPSHL && OptShlToMul(s))
                 FactCanonSort(s);
         if (FactVar(expr, OPMUL, OPNEG))
             return OptPeeps(expr, parent);
@@ -175,7 +134,7 @@ Tuple *Factoring(Tuple *expr, Tuple *parent)
     case OPCMP: {
         if (tlsContext.optPass != 2)
             break;
-        unsigned char cc = parent ? parent->field_3c : tlsContext.statement->condition & 0x1f;
+        unsigned char cc = parent ? parent->align : tlsContext.statement->condition & 0x1f;
         // A left shift keeps the order of signed values only for == and != (condition codes 1 and 2).
         if (HasCandidate(expr, OPSHR) && FactConst(expr, OPSHR, OPNOP)
             || ((expr->type.bits & 0x1f000) != 0x1000 || IsEither(cc, 2, 1))
@@ -202,17 +161,17 @@ Tuple *Factoring(Tuple *expr, Tuple *parent)
             t = shift;
             operand->next->ival = mask;
             shift->src->next->type = shift->type;
-            shift->opcode = MapOpcode(OPAND);
+            shift->opcode_u32 = MapOpcode(OPAND);
             OptDistrib(&t, OPCMP, parent);
             expr = t;
             break;
         }
-        if (IsEither(cc, 1, 2) && expr->src->opcode == OPAND && expr->src->next->opcode == OPAND
+        if (IsEither(cc, 1, 2) && expr->src->opcode_u32 == OPAND && expr->src->next->opcode_u32 == OPAND
             && FactConst(expr, OPAND, OPNOP)) {
             // expr's operand is now k & (x cmp y): the inner compare becomes x ^ y, and expr compares with 0.
             Tuple::AppendSrc(expr, Tuple::MakeIntConst(expr->type, 0));
             Tuple *x = expr->src->src->next;
-            x->opcode = MapOpcode(OPXOR);
+            x->opcode_u32 = MapOpcode(OPXOR);
             Tuple::ReplaceDst(x, x->dst, Tuple::MakeTmpReg(x->type));
             SymSetSyDef(x->dst->sym, x);
         }

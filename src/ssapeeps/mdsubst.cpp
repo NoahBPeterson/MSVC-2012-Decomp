@@ -1,3 +1,4 @@
+#include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 
@@ -11,21 +12,6 @@ struct tagSYM {
     unsigned char kind;
     char field_9[0x17];
     unsigned number;
-};
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                    // 4
-    unsigned opcode;                // 8
-    unsigned char kind;    // 0xc
-    char pad[7];
-    unsigned field_14;              // 0x14
-    Tuple *prev;                    // 0x18
-    char pad2[0xc];
-    tagSYM *reg;                    // 0x28
-    char pad3[4];
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
 };
 
 Tuple *__fastcall PpSsaFindDef(Tuple *use, Tuple **def);
@@ -49,10 +35,10 @@ int __fastcall PpSsaMdSubstWorthIt(Tuple *t, Tuple *)
     if ((inKindMask(Read_kind(dst), 6) || inKindMask(Read_kind(dst), 0x60))
         && !(dst->kind == 1 && dst->reg && dst->reg->kind == 1 && (RegAttrib[dst->reg->number] & 4))
         && dst->prev) {
-        unsigned id = dst->field_14 >> 2;
+        unsigned id = dst->ssaBits >> 2;
         if (tlsContext.uses[id].count == 1) {
             Tuple *use = tlsContext.uses[id].list->use;
-            if (use->opcode == 0x529) {
+            if (use->opcode_u32 == 0x529) {
                 // Suppress substitution only if every phi input is a tail-merge candidate.
                 for (Tuple *src = use->src; src; src = src->next) {
                     Tuple *def;

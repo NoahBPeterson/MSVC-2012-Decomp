@@ -1,45 +1,7 @@
 // Lowers a switch into jump tables (lower.obj).
+#include "tuple.h"
 struct tagSYM;
 struct tagSYMBOL;
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-class Tuple {
-public:
-    typedef void (__fastcall *Insert)(Tuple *, Tuple *);
-
-    void *vtable;                  // 0x00
-    Tuple *next;                   // 0x04
-    int opcode;                    // 0x08
-    unsigned char kind;            // 0x0c
-    unsigned char flags;           // 0x0d
-    char field_e[2];
-    TupleType type;                // 0x10
-    char field_14[4];
-    Tuple *prev;                   // 0x18
-    unsigned field_1c : 4;         // 0x1c
-    unsigned field_1c_4 : 28;
-    char field_20[0xc];
-    tagSYMBOL *label;              // 0x2c: a label's symbol
-    Tuple *src;                    // 0x30
-    Tuple *dst;                    // 0x34
-    char field_38[0xc];
-    Tuple *indexTable;             // 0x44: the labels of a switch's tables
-    Tuple *jumpTable;              // 0x48
-    unsigned field_4c;             // 0x4c
-    unsigned isSubSwitch : 1;      // 0x50
-
-    static void InsertBefore(Tuple *, Tuple *);
-    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *, Tuple *, Insert, Tuple *);
-    static Tuple *MakeBinary(unsigned long, TupleType, Tuple *, Tuple *, Tuple *, Insert, Tuple *);
-    static Tuple *MakeIndir(unsigned long, TupleType, tagSYM *, long, Tuple *, Tuple *, unsigned, unsigned char);
-    static Tuple *MakeDataAddr(unsigned long, tagSYM *);
-    static Tuple *MakeLabel(tagSYMBOL *);
-    static Tuple *ReplaceSrc(Tuple *, Tuple *, Tuple *);
-};
 #pragma pack(push, 1)
 struct tagSYMBOL {
     char field_0[0x35];
@@ -118,7 +80,7 @@ Tuple *__fastcall LoSwitch(Tuple *t)
     }
     Tuple *target = LoMakeTmpVarReg(g_103fa7b8);
     Tuple *entry = Tuple::MakeIndir(0x4ff, g_103fa7c0, SymMakeUserVar(table->label), 0, base, index, 6, 0xff);
-    entry->field_1c = 2;
+    entry->exponent = 2;
     Tuple::MakeUnary(0x161, g_103fa7b8, target, entry, Tuple::InsertBefore, t);
     t->field_4c = 0;
     Tuple::MakeBinary(3, g_103fa7b8, target, target, base, Tuple::InsertBefore, t);

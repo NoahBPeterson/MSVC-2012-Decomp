@@ -1,46 +1,11 @@
 // build: ltcg
 // tuple.obj: do two leaves at the end of a tree stand for the same operand.
+#include "tuple.h"
 
 struct tagSYM;
 struct tagBV;
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() : bits(0) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    int IsCompatibleWith(TupleType other) const;
-};
 
-class Tuple {
-public:
-    void *vtable;                   // 0x00
-    Tuple *next;                    // 0x04
-    int opcode;                     // 0x08
-    unsigned char kind;             // 0x0c
-    unsigned char flags;            // 0x0d
-    unsigned char field_e;          // 0x0e
-    unsigned char condition;        // 0x0f
-    TupleType type;                 // 0x10
-    int field_14;                   // 0x14
-    Tuple *prev;                    // 0x18
-    int field_1c;                   // 0x1c
-    int field_20;                   // 0x20
-    union { tagSYM *sym; int field_24; };        // 0x24
-    union { tagSYM *reg; int field_28; };        // 0x28
-    union { tagSYM *indirectSym; int field_2c; };// 0x2c
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-    int field_38;                   // 0x38
-    // The assertion keeps each read a value of its own: the original loads both before it compares.
-    unsigned char Kind() const
-    {
-        unsigned char k = kind;
-        __assume(k < 32);
-        return k;
-    }
-    static unsigned char __fastcall AreSameFinalLeaf(Tuple *a, Tuple *b);
-};
 
 int __fastcall SymCmpSym(tagSYM *, tagSYM *);
 unsigned char __fastcall SbvCmp(tagBV *, tagBV *);

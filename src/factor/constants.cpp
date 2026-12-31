@@ -1,3 +1,4 @@
+#include "tuple.h"
 #include "accessors.h"
 
 CHECKED_READ(value)
@@ -5,22 +6,6 @@ CHECKED_READ(value)
 CHECKED_READ(kind)
 
 enum tagMEMPOOL { expressionPool = 0 };
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-class Tuple {
-public:
-    char field_0[0xc];
-    unsigned char kind;
-    char field_d[3];
-    TupleType type;
-    char field_14[0x14];
-    __int64 value;
-    static Tuple *Copy(Tuple *, tagMEMPOOL);
-    static __int64 FixIval(__int64, TupleType);
-};
 Tuple *FactGetFactor(Tuple *);
 
 // @ 0x1016f0d0 forced 0,2,3,21,4,5,6,8,9,10,12,13,14,17,18,19,15,20,1,11,7,16; reg _left$2 esi

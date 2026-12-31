@@ -1,11 +1,4 @@
-class Tuple {
-    char field_0[0x40];
-    Tuple *cases;
-public:
-    static void FreeList(Tuple *list);
-    static void Remove(Tuple *t, int how);
-    static void RemoveSwitch(Tuple *t);
-};
+#include "tuple.h"
 
 // Removes a switch together with its list of cases.
 // @ 0x10155870 exact

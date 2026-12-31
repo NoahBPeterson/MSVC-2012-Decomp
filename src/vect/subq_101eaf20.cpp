@@ -1,6 +1,7 @@
 // Vectoriser: after a parallel loop body was split off into a function of its own, give that function its symbols.
 // The iterator comparison has its body here; every other callee is only declared.
 // build: ltcg
+#include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
 template <int Pool, class T> class UTCPoolAllocator;     // the compiler's pool allocator
@@ -65,26 +66,6 @@ struct tagSYM {
     tagSYM *field_40;                                   // 0x40
 };
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    char pad_e[2];
-    int pad_10;
-    int pad_14;
-    int pad_18;
-    unsigned operandFlags;
-    unsigned short pad_20;
-    unsigned short symbolTag;
-    int pad_24;
-    tagSYMBOL *symbol;                                  // 0x28, of a 0x59e tuple
-    Tuple *parameters;
-    static Tuple *FindNext(Tuple *t, unsigned char kind);
-    static Tuple *MakeSymSimple(tagSYM *sym);
-};
 
 struct tagSBVNEXTPOS {
     void *node;
@@ -188,7 +169,7 @@ void __fastcall Vectorize_PAR_OutlineAfterSplitSym(tagFUNC *func1, tagFUNC *func
     SbvFree(bv);
     for (Tuple *t = func2->graph->first->marker; t; t = t->next) {
         if (t->opcode == 0x59e && func1)
-            symmove(t->symbol, func1->symbols, func2->symbols);
+            symmove(t->callee, func1->symbols, func2->symbols);
         if (t->flags & 1)
             t->symbolTag = 0;
     }

@@ -1,6 +1,7 @@
 // build: /O2 /Oy-
 // Weight each global register's loads and stores, then spill the
 // unprofitable candidates and remove them from block liveness sets.
+#include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
 enum tagMEMPOOL { MP_0 = 0, MP_8 = 8 };
@@ -9,7 +10,6 @@ void SbvSetBit(tagBV *, unsigned long);
 void SbvMinus(tagBV *, tagBV *);
 void SbvFree(tagBV *);
 
-class Tuple;
 struct tagBLOCK {
     tagBLOCK *next;
     char pad_4[0x14];
@@ -43,23 +43,6 @@ struct tagSYM {
     char pad_38[0xc];
     int benefit;
 };
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    char pad_e[0x16];
-    tagSYM *sym;
-    union {
-        tagBLOCK *block;
-        tagSYM *reg;
-    };
-    int field_2c;
-    Tuple *src;
-    Tuple *dst;
-};
 
 // The original adds the table's offset to the thread's block first: it had a pointer to the table that is known
 // not to be null.
@@ -84,12 +67,12 @@ void NColHandleWorthlessCandidates(tagFUNC *func)
     int bias;                                       // set at every block's first tuple
     for (Tuple *t = func->graph->head->first; t; t = t->next) {
         if (!(t->flags & 1)) {
-            if (t->kind == 0x19 && t->block) {
-                block = t->block;
+            if (t->kind == 0x19 && t->bb) {
+                block = t->bb;
                 bias = 0;
                 if (Candidates()->favorSpeed) {
                     // Five nested loops at most. The original reads the depth twice, by both names of the block.
-                    weight = 1 << (t->block->depth >= 5 ? 5 : block->depth);
+                    weight = 1 << (t->bb->depth >= 5 ? 5 : block->depth);
                 } else if ((func->flags & 0x4000000) &&
                            ((block->flags & 0x200) || (t->next && t->next->opcode == 0x572))) {
                     hasHandler = 1;

@@ -1,4 +1,5 @@
 // Reading the value profile of a function into its value probes.
+#include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 
@@ -10,16 +11,6 @@ public:
 struct tagFUNC;
 struct tagPROBEINFO;
 
-class Tuple {
-public:
-    static unsigned char __fastcall IsOpcodeBinary(unsigned long opcode);
-    int field_0;
-    Tuple *next;                                    // 0x04
-    unsigned long opcode;                           // 0x08
-    unsigned char kind;                             // 0x0c
-    char pad_d[0x1b];
-    struct tagSWITCHINFO *info;                     // 0x28
-};
 struct tagSWITCHINFO {
     char pad_0[0x18];
     tagPROBEINFO *counts;                           // 0x18
@@ -81,7 +72,7 @@ int __fastcall PogoValReadValueCounts(tagFUNC *)
         unsigned count;
         if (probe->field_28 == 0) {
             tuple = probe->tuple;
-            count = Tuple::IsOpcodeBinary(tuple->opcode) ? 2 : 1;
+            count = Tuple::IsOpcodeBinary(tuple->opcode_u32) ? 2 : 1;
         } else {
             tuple = probe->tuple->next;
             count = 1;

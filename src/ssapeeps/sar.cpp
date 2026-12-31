@@ -1,5 +1,6 @@
 // ssapeeps.obj: the SAR peephole. An arithmetic shift right by the whole width less one, of a value that was itself
 // shifted right, only spreads the sign: it becomes a sign extension of the flags the first shift leaves.
+#include "tuple.h"
 #include "context.h"
 
 struct tagSYM {
@@ -12,39 +13,7 @@ struct tagSYM {
     char field_24[0x40];
 };
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                                 // 0x04
-    unsigned opcode;                             // 0x08
-    unsigned char kind;                          // 0x0c
-    char field_d[3];
-    TupleType type;                              // 0x10
-    unsigned ssaKind : 2;                        // 0x14
-    unsigned ssa : 30;                           // the SSA definition number
-    union { Tuple *def; Tuple *prev; };          // 0x18
-    char field_1c[0xc];
-    union {
-        __int64 value;                           // 0x28: of an integer constant
-        struct { tagSYM *reg; void *block; };
-    };
-    Tuple *src;                                  // 0x30
-    Tuple *dst;                                  // 0x34
-
-    static Tuple *FindDstRegInterf(Tuple *, tagSYM *);
-    static Tuple *AppendSrc(Tuple *, Tuple *);
-    static Tuple *PrependSrc(Tuple *, Tuple *);
-    static Tuple *MakePhysReg(unsigned long, TupleType);
-    static void RemoveSrc(Tuple *, Tuple *);
-    void set_ssa_DefNo(unsigned);
-};
 
 struct SsaUse { Tuple **link; Tuple *instr; };
 struct SsaDefUses { unsigned count, capacity; SsaUse *list; };
@@ -194,7 +163,7 @@ int PpSsaSar(Tuple *t, Tuple **out)
     if (!HasDef(src))
         return 0;
     Tuple *shift = DefOf(src);
-    if (!shift || shift->opcode != 0x288)
+    if (!shift || shift->opcode_u32 != 0x288)
         return 0;
     Tuple *value = shift->src;
     if (!IsIntConst(NextOf(value)))
@@ -206,7 +175,7 @@ int PpSsaSar(Tuple *t, Tuple **out)
     if (!(ValueOf(NextOf(value)) && NextOf(SrcOf(shift))->value <
             (int)(shiftBits & 0xfff) * 8))
         return 0;
-    if (shift->block != t->block)
+    if (shift->indirectSym_ptr != t->indirectSym_ptr)
         return 0;
     // As UseCount(), but the original keeps a copy of the operand only after it has found the place in the table.
     Tuple *found = FlagsOf(shift);
@@ -223,12 +192,12 @@ int PpSsaSar(Tuple *t, Tuple **out)
     if (UseCount(shift->dst) != 1)
         return 0;
 
-    shift->opcode = MapOpcode(0x28a);
+    shift->opcode_u32 = MapOpcode(0x28a);
     Tuple *amount = shift->src;
     NextOf(amount)->value = ((unsigned short)t->type.bits & 0xfff) * 8 - ValueOf(NextOf(amount));
 
     SsaRemoveAllUses(t);
-    t->opcode = MapOpcode(0x21b);
+    t->opcode_u32 = MapOpcode(0x21b);
     Tuple::RemoveSrc(t, t->src);
     Tuple::RemoveSrc(t, t->src);
     Tuple::AppendSrc(t, flags);

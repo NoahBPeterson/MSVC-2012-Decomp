@@ -1,18 +1,11 @@
 // build: ltcg
 // ShouldNotInstrument (bgi.obj): which functions the buffer checks leave alone. The whole-program link knows that
 // HasEmptyBody only uses eax, so the function and its flags stay in ecx and edx over the call.
+#include "tuple.h"
 struct tagSYMBOL;
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                                    // 0x04
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;                            // 0x0d
-};
 
-enum { TUPLE_IS_INSTR = 1 };
+enum { };
 
 struct tagBLOCK {
     int field_0[7];

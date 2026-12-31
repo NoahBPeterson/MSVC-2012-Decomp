@@ -1,48 +1,8 @@
 // build: ltcg
 // Push a short convert into its user (optimize.obj).
+#include "tuple.h"
 #include "context.h"
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-    unsigned short Size() const { return (unsigned short)bits & 0xfff; }
-    unsigned Bytes() const { return bits & 0xfff; }
-};
 struct tagSYM;
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                // +0x04
-    unsigned long opcode;       // +0x08
-    unsigned char kind;         // +0x0c
-    unsigned char flags;        // +0x0d
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;             // +0x10
-    int field_14;
-    int field_18;
-    unsigned operandFlags;      // +0x1c
-    unsigned short line;
-    unsigned short field_22;
-    union {
-        tagSYM *sym;            // +0x24
-        unsigned char field_24;
-    };
-    union {
-        struct {
-            int field_28;
-            int field_2c;
-        };
-        tagSYM *reg;            // +0x28
-        __int64 ival;           // +0x28 of an integer constant
-    };
-    Tuple *src;                 // +0x30
-    Tuple *dst;                 // +0x34
-
-    static void DetachInstrMemRefRegs(Tuple *t);
-};
 struct tagSYM {
     char field_0[8];
     unsigned char kind;         // +0x08
@@ -102,11 +62,11 @@ static __forceinline void FinishConvert(Tuple *t)
 {
     if (!((1 << t->kind) & 0xffe)) {
         Tuple::DetachInstrMemRefRegs(t);
-        t->field_24 = 2;
+        t->barrierFlag = 2;
     }
 }
 
-// @ 0x1004c6a0 forced 0,74,1,2,3,4,5,6,7,8,15,16,17,18,22,43,44,51,19,45,46,47,48,49,50,73,59,61,66,67,72,9,10,11,12,13,14,52,54,58,23,25,26,27,28,34,35,36,42,68,69,70,71~/24,29,30,31,32,33,37,38,39,40,41,20,21,53,55,56,57,60,62,63,64,65; ftail L61#1 off; prio _fromBase$1 first; reg _toBits$1 esi; reg _t$1 ebx; recalc s1000 off; reg s1004 eax; reg s1005 eax; prio s1013 last; reg s1012 edi; reg t787 ebx; cjoin $T4249 _toBase$1; cjoin $T4246 _parent$1; corder _t$1 < tv829 < _toBits$1 < _toBase$1
+// @ 0x1004c6a0 forced 0,74,1,2,3,4,5,6,7,8,15,16,17,18,22,43,44,51,19,45,46,47,48,49,50,73,59,61,66,67,72,9,10,11,12,13,14,52,54,58,23,25,26,27,28,34,35,36,42,68,69,70,71~/24,29,30,31,32,33,37,38,39,40,41,20,21,53,55,56,57,60,62,63,64,65; ftail L61#1 off; prio _fromBase$1 first; reg _toBits$1 esi; reg _t$1 ebx; recalc s1000 off; reg s1004 eax; reg s1005 eax; prio s1013 last; reg s1012 edi; reg t787 ebx; cjoin $T9466 _toBase$1; cjoin $T9463 _parent$1; corder _t$1 < tv829 < _toBits$1 < _toBase$1
 Tuple *__fastcall OptPushShortConvert(Tuple *t, Tuple *parent)
 {
     TupleType toType = t->type;
@@ -159,7 +119,7 @@ Tuple *__fastcall OptPushShortConvert(Tuple *t, Tuple *parent)
     case 12: {
         // Written as tests: a switch ends in a jump of its own to the return, which the original does not have. For the
         // same reason some of the early exits are `break` and others `return t`.
-        unsigned opcode = t->src->opcode;
+        unsigned opcode = t->src->opcode_u32;
         if (opcode < OPNOT)
             return t;
         if (opcode > OPNEG) {

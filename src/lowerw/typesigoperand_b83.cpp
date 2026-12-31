@@ -1,5 +1,6 @@
 // build: ltcg
 // The type signature of an operand, for code that is compiled to IL (/clr).
+#include "tuple.h"
 #include <string.h>
 #include "context.h"
 
@@ -19,7 +20,6 @@ struct tagSYMBOL {
     unsigned char flags_3f;    // 0x3f
 };
 
-class Tuple;
 
 struct tagMETHOD {
     char field_0[0x10];
@@ -38,27 +38,6 @@ struct tagSYM {
     tagMETHOD *method;         // 0x54
 };
 
-class Tuple {
-public:
-    void *vtable;              // 0x00
-    Tuple *next;               // 0x04
-    unsigned opcode;           // 0x08
-    unsigned char kind;        // 0x0c
-    unsigned char flags;       // 0x0d
-    unsigned char field_e;     // 0x0e
-    unsigned char condition;   // 0x0f
-    int field_10;              // 0x10
-    int field_14;              // 0x14
-    Tuple *prev;               // 0x18
-    int field_1c;              // 0x1c
-    int field_20;              // 0x20
-    tagSYM *sym;               // 0x24
-    __int64 value;             // 0x28
-    Tuple *src;                // 0x30
-    Tuple *dst;                // 0x34
-    int field_38[4];           // 0x38
-    unsigned short intrinsic;  // 0x48
-};
 
 char *getmem(unsigned pool, unsigned size);
 tagCORSIG *WvmGetTypeSigSrc(Tuple *t);
@@ -109,15 +88,15 @@ tagCORSIG *WvmGetTypeSigOperand(Tuple *t)
     tagCORSIG *sig = 0;
     if (HAS_DEFINITION(t)) {
         Tuple *def = DefinitionOf(t->sym);
-        if (def->opcode == 0x545)
+        if (def->opcode_u32 == 0x545)
             sig = WvmGetTypeSigCallSrc(def);
-        else if (def->opcode == 0x553)
+        else if (def->opcode_u32 == 0x553)
             sig = WvmGetTypeSigIntrinsic(def, 1);
-        else if (def->opcode == 0x52c || def->opcode == 0x52d || def->opcode == 0x510 || def->opcode == 0x525)
+        else if (def->opcode_u32 == 0x52c || def->opcode_u32 == 0x52d || def->opcode_u32 == 0x510 || def->opcode_u32 == 0x525)
             return WvmGetTypeSigSrc(def);
     } else if (t->kind == 6 && (!t->src || HAS_DEFINITION(t->src)) && (!t->dst || HAS_DEFINITION(t->dst))) {
         Tuple *def = DefinitionOf(t->src->sym);
-        if (def->opcode != 0x553 || (def->intrinsic != 0xba7 && def->intrinsic != 0xba5))
+        if (def->opcode_u32 != 0x553 || (def->intrinsic != 0xba7 && def->intrinsic != 0xba5))
             return 0;
         sig = WvmGetTypeSigIntrinsic(def, 0);
     } else if (t->kind == 2) {

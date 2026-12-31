@@ -1,4 +1,5 @@
 // Global rename of a right-hand-side operand, and the choice of the rename stack for an operand.
+#include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 
@@ -20,20 +21,6 @@ struct tagSYM {
     unsigned char field_44;                             // 0x44
 };
 
-class Tuple {
-public:
-    void *vtable;                                       // 0x00
-    Tuple *next;                                        // 0x04
-    unsigned opcode;                                    // 0x08
-    unsigned char kind;                                 // 0x0c
-    unsigned char flags;                                // 0x0d
-    unsigned char field_e[6];                           // 0x0e
-    unsigned ssaState : 2;                              // 0x14
-    unsigned defNo : 30;                                // 0x14, the number of the definition, 0: none
-    Tuple *ud_link;                                     // 0x18
-    int field_1c[2];                                    // 0x1c
-    tagSYM *sym;                                        // 0x24
-};
 
 struct tagBLOCK {
     int field_0[0x27];                                  // 0x00

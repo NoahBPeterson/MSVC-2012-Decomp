@@ -1,4 +1,5 @@
 // build: ltcg
+#include "tuple.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -9,58 +10,7 @@ struct tagFUNC;
 struct tagBLOCK;
 struct tagSYM;
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    __forceinline unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-};
 
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    union { Tuple *prev; Tuple *ud_link; };
-    union { tagBLOCK *block; unsigned operandFlags; };
-    unsigned short line;
-    unsigned short field_22;
-    union { int field_24; tagSYM *sym; };
-    union {
-        struct {
-            union { int field_28; tagSYM *reg; };
-            union { int field_2c; tagSYM *indirectSym; };
-        };
-        unsigned __int64 value;
-    };
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-    union { unsigned char field_3c; Tuple *condSetterList; };
-    int field_40;
-    int field_44;
-    unsigned short field_48;
-    unsigned short field_4a;
-
-    static Tuple *FindSrcSym(Tuple *t, tagSYM *sym);
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static Tuple *MakeUnary(unsigned long opcode, TupleType type, Tuple *a, Tuple *b,
-                            void (__fastcall *insert)(Tuple *, Tuple *), Tuple *c);
-    static Tuple *MakeIntConst(TupleType type, __int64 value);
-    static void Remove(Tuple *t, int how);
-    static Tuple *AppendSrc(Tuple *a, Tuple *b);
-    static Tuple *ReplaceSrc(Tuple *t, Tuple *old, Tuple *nw);
-    static Tuple *PrependSrc(Tuple *t, Tuple *a);
-    static void SwapSrcs(Tuple *t);
-    static Tuple *UnlinkSrc(Tuple *t, Tuple *src);
-};
 
 struct tagSYM {
     char pad_0[0xc];
@@ -91,7 +41,7 @@ static __forceinline Tuple *NextOf(Tuple *p) { Tuple *next = p->next; __assume(n
 static __forceinline unsigned char KindOf(Tuple *p) { unsigned char kind = p->kind; __assume(p != 0); return kind; }
 static __forceinline Tuple *SrcOf(Tuple *p) { Tuple *inner = p->src; __assume(p != 0); return inner; }
 static __forceinline Tuple *DstOf(Tuple *t) { Tuple *result = t->dst; __assume(t != 0); return result; }
-static __forceinline __int64 ValueOf(Tuple *t) { __assume(t != 0); __int64 value = t->value; return value; }
+static __forceinline __int64 ValueOf(Tuple *t) { __assume(t != 0); __int64 value = t->val64; return value; }
 static __forceinline Tuple *ReadNext(Tuple *p) { Tuple *next = p->next; __assume(p != 0); return next; }
 static __forceinline tagSYM *SymOf(Tuple *p) { __assume(p != 0); return p->sym; }
 // The physical register table entry the add-with-carry rewrite gives both operands.
@@ -136,7 +86,7 @@ int MscAddWithCarry(tagFUNC *, tagBLOCK *, Tuple *t, Tuple **pp)
     if (KindOf(NextOf(x)) != 7)
         return 0;
 
-    unsigned char cc = t->field_3c;
+    unsigned char cc = t->align;
     if (!((cc == 3 && ValueOf(ReadNext(src)) == 1 && ValueOf(ReadNext(x)) == 0) ||
           // (no code: without the barrier c2 sends a failed first pair straight to the return; the original tests on)
           (_WriteBarrier(), cc == 6 && ValueOf(ReadNext(src)) == 0 && ValueOf(ReadNext(x)) == 1)))

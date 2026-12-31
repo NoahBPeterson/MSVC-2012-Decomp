@@ -1,4 +1,5 @@
 // Builds the kill lists of every hashed symbol: for each symbol an expression reads, the expressions it kills.
+#include "tuple.h"
 #include "bitvector.h"
 #include <intrin.h>
 #include "context.h"
@@ -32,18 +33,6 @@ struct Kill {
     tagSYM *sym;                  // 0x0c
 };
 
-class Tuple {
-public:
-    int field_0;
-    Tuple *next;                  // 0x04
-    unsigned long opcode;         // 0x08
-    unsigned char kind;           // 0x0c
-    char field_d[0x17];
-    union {
-        tagSYM *sym;              // 0x24
-        unsigned long pas;        // 0x24: of an indirection
-    };
-};
 
 struct Expr {
     char field_0[0xc];
@@ -222,7 +211,7 @@ void HshBuildKillLists()
                     if (!IsKilledBy(sym, expr))
                         HshInsertKill(sym, expr);
                 } else if (kind == 11) {
-                    AddAliasesToKillList(ItfGetPas(leaf->pas), expr);
+                    AddAliasesToKillList(ItfGetPas(leaf->address), expr);
                 }
             }
         }

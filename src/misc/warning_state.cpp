@@ -1,3 +1,4 @@
+#include "tuple.h"
 #include "context.h"
 struct warning_struct {
     short code, level;
@@ -5,13 +6,6 @@ struct warning_struct {
 struct tagFUNC {
     char field_0[0x48];
     unsigned long firstLine;
-};
-class Tuple {
-public:
-    char field_0[12];
-    unsigned char kind;
-    char field_d[0x1b];
-    __int64 value;
 };
 void MscAssignWarning(Tuple *, __int64);
 void SetUserWarningLevel(short, short);

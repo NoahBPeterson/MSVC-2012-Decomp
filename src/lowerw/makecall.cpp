@@ -1,21 +1,8 @@
 // Building a call instruction and recording its call descriptor.
+#include "tuple.h"
 #include "context.h"
-class TupleType {
-public:
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned bits;
-};
 
 struct tagCALLDESCR;
-class Tuple {
-public:
-    char pad_0[0x3c];
-    tagCALLDESCR *callDescr;
-
-    static Tuple *__fastcall MakeCall(unsigned long opcode, TupleType type, Tuple *dst, Tuple *src, unsigned char flags,
-                                      void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-    static void __fastcall InsertBefore(Tuple *where, Tuple *t);
-};
 
 struct tagFUNC {
     char pad_0[0xe4];

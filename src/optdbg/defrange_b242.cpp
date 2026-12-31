@@ -2,6 +2,7 @@
 // The def ranges of the optimised-code debug info: CollectDefRange adds the range in which one reaching definition
 // holds, DiscoverTrackingLocalSyms the symbols that have one home for the whole function.
 // GetDbgSymbol's matched body is here so that the whole-program link sees that it does not read `this`.
+#include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 #pragma pack(push, 1)
@@ -46,17 +47,6 @@ struct tagFUNC {
     tagSYMBOL *coldSymbol;                          // 0xec: the separated part of the function
     unsigned coldStart;                             // 0xf0
     unsigned coldLength;                            // 0xf4
-};
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;                             // 0x0c
-    unsigned char flags;                            // 0x0d  1: instruction
-    char field_e[0x16];
-    union { tagSYM *sym; unsigned char size; };     // 0x24
-    tagSYM *reg;                                    // 0x28
 };
 struct CV_LVARFLAGS {
     unsigned short fIsParam : 1;

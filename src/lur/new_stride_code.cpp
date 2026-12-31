@@ -1,43 +1,9 @@
 // build: ltcg
+#include "tuple.h"
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() : bits(0) {}
-    // TupleType arguments are copy-constructed into their stack slots.
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    int IsCompatibleWith(TupleType other) const;
-};
 
 // The strides of an unrolled loop (lur.obj): the code that adds n steps at once.
-class Tuple {
-public:
-    typedef void (__fastcall *Insert)(Tuple *, Tuple *);
-
-    void *vtable;                   // 0x00
-    Tuple *next;                    // 0x04
-    unsigned opcode;                // 0x08
-    unsigned char kind;             // 0x0c
-    unsigned char field_d[3];
-    TupleType type;                 // 0x10
-    unsigned field_14;
-    Tuple *prev;                    // 0x18
-    unsigned field_1c;
-    unsigned short line;            // 0x20
-    unsigned short field_22;
-    unsigned field_24;
-    __int64 ival;                   // 0x28
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-
-    static Tuple *Copy(Tuple *t, tagMEMPOOL pool);
-    static Tuple *MakeIntConst(TupleType type, __int64 value);
-    static Tuple *MakeUnary(unsigned long opcode, TupleType type, Tuple *dst, Tuple *src, Insert insert, Tuple *where);
-    static Tuple *MakeTmpBinary(unsigned long opcode, TupleType type, Tuple *a, Tuple *b, Insert insert, Tuple *where);
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static void InsertAfter(Tuple *where, Tuple *t);
-};
 
 struct tagLUR {
     unsigned char field_0[0x44];

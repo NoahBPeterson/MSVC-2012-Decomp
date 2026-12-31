@@ -1,14 +1,9 @@
 // build: /Oi
+#include "tuple.h"
 #include "bitvector.h"
 #include <string.h>
 #include "access.h"
 struct tagSYMBOL;
-class Tuple {
-public:
-    char field_0[0x43];
-    unsigned char callFlags;
-    static tagSYMBOL *GetCallFeSym(Tuple *);
-};
 struct tagRICHTYPE { unsigned long id; };
 #pragma pack(push, 1)
 struct tagSYMBOL {

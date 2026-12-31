@@ -1,34 +1,9 @@
 // build: ltcg /O2
 // MscVolatileCleanup: a tuple that touches volatile memory on one side only has to show it on the other side too:
 // volatilize it, or drop the volatile alias sets that have no volatile operand left.
+#include "tuple.h"
 struct tagSYM;
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned short field_e;
-    unsigned type;
-    int field_14;
-    Tuple *prev;
-    unsigned operandFlags;
-    int field_20;
-    tagSYM *sym;
-    tagSYM *reg;
-    int field_2c;
-    Tuple *src;
-    Tuple *dst;
-
-    static int HasVolatile(Tuple *);
-    static int HasVolatileDst(Tuple *);
-    static int HasVolatilePASSrc(Tuple *);
-    static int HasVolatilePASDst(Tuple *);
-    static void RemoveVolatilePASes(Tuple *, int);
-    static Tuple *Volatilize(Tuple *, int);
-};
-enum { TUPLE_IS_INSTR = 1, KIND_PAS = 0x0b };
+enum { };
 
 struct tagBLOCK {
     char field_0[0x1c];

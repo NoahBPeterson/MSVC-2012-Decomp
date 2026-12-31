@@ -1,17 +1,5 @@
 // Whether a loop's counter may wrap around, from its first value, its limit and its step.
-class TupleType {
-public:
-    unsigned bits;
-};
-class Tuple {
-public:
-    char field_0[0xc];
-    unsigned char kind;
-    char field_d[3];
-    TupleType type;
-    char field_14[0x14];
-    __int64 value;              // 0x28, of a constant
-};
+#include "tuple.h"
 struct tagLOOP {
     char field_0[0x4c];
     int flags;                  // 0x4c

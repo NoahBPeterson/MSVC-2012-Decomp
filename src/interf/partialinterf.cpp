@@ -1,5 +1,6 @@
 // build: ltcg
 // Partial overlap of registers, symbol slices and points-at sets.
+#include "tuple.h"
 #include "context.h"
 struct tagBV;
 struct tagSYMBOL {
@@ -26,21 +27,6 @@ struct Overlay {
     int offset, size;
     tagSYMLIST *syms;
     Overlay *next;
-};
-class Tuple {
-public:
-    char pad_0[0xc];
-    unsigned char kind;
-    char pad_d[0x17];
-    union {
-        tagSYM *sym;
-        unsigned pas;
-        tagBV *regs;
-    };
-    union {
-        tagSYM *reg;
-        unsigned indirPas;
-    };
 };
 int __fastcall ItfPasInterf(unsigned, unsigned);
 int __fastcall ItfIsMemberOfPas(tagSYM *, unsigned);
@@ -142,8 +128,8 @@ int __fastcall ItfPartialInterf(Tuple *a, Tuple *b)
             return ItfIsMemberOfPas(sym, b->indirPas);
         case 11:
             if (tlsContext.stacked)
-                return ItfStackLocIsMemberOfPas(sym, b->pas);
-            return ItfIsMemberOfPas(sym, b->pas);
+                return ItfStackLocIsMemberOfPas(sym, b->address);
+            return ItfIsMemberOfPas(sym, b->address);
         }
         return 0;
     }
@@ -160,7 +146,7 @@ int __fastcall ItfPartialInterf(Tuple *a, Tuple *b)
         case 6:
             return ItfPasInterf(a->indirPas, b->indirPas);
         case 11:
-            return ItfPasInterf(a->indirPas, b->pas);
+            return ItfPasInterf(a->indirPas, b->address);
         }
         return 0;
     case 10:
@@ -177,12 +163,12 @@ int __fastcall ItfPartialInterf(Tuple *a, Tuple *b)
             // fall through
         case 2:
             if (tlsContext.stacked)
-                return ItfStackLocIsMemberOfPas(b->sym, a->pas);
-            return ItfIsMemberOfPas(b->sym, a->pas);
+                return ItfStackLocIsMemberOfPas(b->sym, a->address);
+            return ItfIsMemberOfPas(b->sym, a->address);
         case 6:
-            return ItfPasInterf(a->pas, b->indirPas);
+            return ItfPasInterf(a->address, b->indirPas);
         case 11:
-            return ItfPasInterf(a->pas, b->pas);
+            return ItfPasInterf(a->address, b->address);
         }
         return 0;
     }

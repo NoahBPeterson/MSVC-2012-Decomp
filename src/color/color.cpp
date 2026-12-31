@@ -1,5 +1,6 @@
 // build: ltcg /Zc:wchar_t-
 // Spilling one global register across the old allocator's live blocks.
+#include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
 struct tagBLOCK;
@@ -7,42 +8,7 @@ struct tagSYM;
 
 enum tagMEMPOOL { MEMPOOL_9 = 9 };
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned short Size() const { return (unsigned short)bits & 0xfff; }
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-};
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    unsigned opcode;
-    unsigned char kind, flags;
-    char pad_0e[2];
-    TupleType type;
-    char pad_14[4];
-    Tuple *prev;
-    unsigned flags2;
-    unsigned short line, field_22;
-    tagSYM *sym;
-    tagSYM *reg;
-    char pad_2c[4];
-    Tuple *src, *dst;
-
-    static void Free(Tuple *);
-    static void Remove(Tuple *, int);
-    static Tuple *ChangeToSym(Tuple *);
-    static Tuple *MakeTmpReg(TupleType);
-    static void InsertAfter(Tuple *, Tuple *);
-    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *, Tuple *,
-                            void (__fastcall *)(Tuple *, Tuple *), Tuple *);
-    static Tuple *Volatilize(Tuple *, int);
-    static Tuple *ReplaceDstVolatile(Tuple *, Tuple *, int, Tuple *, int);
-    static Tuple *ReplaceDst(Tuple *, Tuple *, Tuple *);
-};
 
 struct tagSYM {
     TupleType type;
@@ -171,13 +137,13 @@ static __forceinline void SpillReferences(tagFUNC *func, tagSYM *sym)
         Tuple *next;
         for (Tuple *t = block->first; t != block->last; t = next) {
             if (t->flags & 1) {
-                if (t->opcode == 0x518) {
+                if (t->opcode_u32 == 0x518) {
                     next = t->next;
                     if (t->dst->reg == sym)
                         Tuple::Remove(t, 0);
                     continue;
                 }
-                if (t->opcode == 0x519) {
+                if (t->opcode_u32 == 0x519) {
                     next = t->next;
                     if (t->src->reg == sym)
                         Tuple::Remove(t, 0);

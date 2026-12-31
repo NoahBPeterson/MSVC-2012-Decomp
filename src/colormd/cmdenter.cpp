@@ -1,27 +1,8 @@
 // The entry transfer for a colored symbol, paired with CmdInsertExit.
 // Tuple::Copy takes tagMEMPOOL here, as in the public name.
+#include "tuple.h"
 enum tagMEMPOOL { MEMPOOL_DEFAULT };
 struct tagSYM;
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &type) : bits(type.bits) {}
-};
-class Tuple {
-public:
-    char pad_0[0xc];
-    unsigned char kind;
-    char pad_d[0x1b];
-    __int64 integer;
-
-    static Tuple *MakeIntConst(TupleType, __int64);
-    static Tuple *Copy(Tuple *, tagMEMPOOL);
-    static Tuple *MakeSym(unsigned long, TupleType, tagSYM *);
-    static Tuple *MakeReg(unsigned long, TupleType, tagSYM *, tagSYM *);
-    static void InsertBefore(Tuple *, Tuple *);
-    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *, Tuple *,
-                            void (__fastcall *)(Tuple *, Tuple *), Tuple *);
-};
 
 struct tagSYM {
     TupleType type;

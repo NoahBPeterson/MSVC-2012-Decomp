@@ -1,11 +1,6 @@
 // Emits the case tuples of a switch from last to first: finds the last of the counted nodes, then walks back, adding profile counts when they are in use.
+#include "tuple.h"
 #include "context.h"
-class Tuple {
-public:
-    char field_0[0x40];
-    Tuple *cases;
-    static Tuple *MakeCaseListNext(Tuple *, Tuple *, long, long, Tuple *);
-};
 struct casenode_st {
     casenode_st *next;
     casenode_st *prev;

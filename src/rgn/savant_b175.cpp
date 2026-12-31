@@ -1,42 +1,19 @@
 // Batch 175: RgnPropagateRegionInfo (rgn.obj), db_entry (dbg.obj) and type_aryth (reader.obj).
 // Every object file sees its own layout of the shared records, so what each function needs is declared here.
 // tuple.h is not included: type_aryth calls TupleType::Init, which that header keeps private.
+#include "tuple.h"
 #include "context.h"
 
 struct tagREGION;
 struct tagBLOCK;
 
-class Tuple {
-public:
-    void *vtable;               // 0x00
-    Tuple *next;                // 0x04
-    int opcode;                 // 0x08
-    unsigned char kind;         // 0x0c
-    unsigned char flags;        // 0x0d
-    unsigned char field_e;
-    unsigned char condition;
-    int type;                   // 0x10
-    int field_14;
-    union { Tuple *prev; Tuple *ud_link; };
-    union { tagBLOCK *block; unsigned operandFlags; tagREGION *region; };
-    static int HasFallThrough(Tuple *t);
-};
-enum { TUPLE_IS_INSTR = 1 };
-enum { KIND_LABEL = 0x1a };
+enum { };
+enum { };
 
 enum TyBaseType { TBT_1 = 1 };
 enum TyFEAlign { TFA_ZERO = 0 };
 enum FPMOperation { FPM_ADD = 0x1c, FPM_MUL = 0x24 };
 
-class TupleType {
-public:
-    unsigned bits;              // 0x00
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-    static bool EquivType(const TupleType &a, const TupleType &b);
-private:
-    void Init(TyBaseType, unsigned short, TyFEAlign);
-    friend TupleType __fastcall type_aryth(TupleType, TupleType);
-};
 
 unsigned char __fastcall FPMOperationIsAllowed(FPMOperation);
 extern TupleType g_103ea4d8;

@@ -1,5 +1,6 @@
 // build: /Ot /GS /Zc:wchar_t-
 // Encodes a function's instructions into the object file's code and data (encode.obj).
+#include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 
@@ -25,37 +26,16 @@ struct tagSYM {
     tagSYMBOL *symbol;          // 00
 };
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                // 04
-    unsigned long opcode;       // 08
-    unsigned char kind;         // 0c
-    unsigned char flags;        // 0d
-    char field_e[0x20 - 0xe];
-    unsigned short line;        // 20
-    unsigned short field_22;
-    int field_24;
-    union {
-        tagSYM *entry;          // 28: of an entry
-        tagSYMBOL *segment;     // 28: of a segment change
-    };
-    tagSYMBOL *label;           // 2c
-    char field_30[0x43 - 0x30];
-    unsigned char lineFlags;    // 43: of a branch: 4 and 8 give it a line number of its own
-
-    static Tuple *FindNextLabelOrInstr(Tuple *);
-};
 enum {
     KIND_FIRST_INSTR = 0xc,
     KIND_BRANCH = 0xe,
     KIND_LAST_INSTR = 0x15,
     KIND_PSEUDO = 0x16,
     KIND_ENTRY = 0x17,
-    KIND_LABEL = 0x1a,
+
     KIND_DATA = 0x1f,
 };
-enum { TUPLE_IS_INSTR = 1 };
+enum { };
 enum { OPSEGMENT = 0x59f };
 enum { LINE_STEP_INTO = 0xf00f00, LINE_HIDDEN = 0xfeefee };
 
@@ -266,7 +246,7 @@ void Encode(tagFUNC *func)
         }
 
         case KIND_PSEUDO:
-            if (t->opcode == OPSEGMENT) {
+            if (t->opcode_u32 == OPSEGMENT) {
                 // The code goes on in another segment, or comes back from there.
                 Tuple *next = Tuple::FindNextLabelOrInstr(t);
                 segment = t->segment;

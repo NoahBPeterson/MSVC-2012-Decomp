@@ -1,13 +1,7 @@
 // Batch 150: mulshift.obj, ptinl.obj and dbg.obj.
 // The Tuple layout is the one in tuple.h; tagSYM is sym.h's, tagBLOCK/tagARC/tagGRAPH are the flow graph's.
+#include "tuple.h"
 
-class TupleType {
-public:
-    unsigned bits;                                  // 0x00
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    int CanEnreg() const;                           // ?CanEnreg@TupleType@@QBEHXZ
-    static bool EquivType(const TupleType &a, const TupleType &b);
-};
 
 struct tagSYM;
 struct tagARC;
@@ -15,38 +9,6 @@ struct tagBLOCK;
 struct tagGRAPH;
 struct tagFUNC;
 
-class Tuple {
-public:
-    void *vtable;                                   // 0x00
-    Tuple *next;                                    // 0x04
-    unsigned long opcode;                           // 0x08
-    unsigned char kind;                             // 0x0c
-    unsigned char flags;                            // 0x0d
-    unsigned char field_e;                          // 0x0e
-    unsigned char condition;                        // 0x0f
-    TupleType type;                                 // 0x10
-    int field_14;                                   // 0x14
-    Tuple *prev;                                    // 0x18
-    void *block;                                    // 0x1c
-    unsigned short line;                            // 0x20
-    unsigned short field_22;                        // 0x22
-    tagSYM *sym;                                    // 0x24
-    tagSYM *reg;                                    // 0x28
-    tagSYM *indirectSym;                            // 0x2c
-    Tuple *src;                                     // 0x30
-    Tuple *dst;                                     // 0x34
-    int field_38;                                   // 0x38
-    int field_3c;                                   // 0x3c
-    int field_40;                                   // 0x40
-
-    static void InsertAfter(Tuple *where, Tuple *t);
-    static Tuple *MakeUnary(unsigned long opcode, TupleType type, Tuple *a, Tuple *b,
-                            void (__fastcall *insert)(Tuple *, Tuple *), Tuple *c);
-    static Tuple *MakeTmpUnary(unsigned long opcode, TupleType type, Tuple *t,
-                               void (__fastcall *insert)(Tuple *, Tuple *), Tuple *extra);
-    static Tuple *MakeTmpVar(TupleType type);
-    static Tuple *MakeReg(unsigned long reg, TupleType type, tagSYM *a, tagSYM *b);
-};
 
 struct tagSYM {
     char field_0[8];                                // 0x00
@@ -72,7 +34,7 @@ void __fastcall MsCreateRealCopy(Tuple **pp, Tuple **out, int unused)
 {
     Tuple *t = *pp;
     Tuple *def = t->sym->definition;
-    if (def->opcode == 0x510) {
+    if (def->opcode_u32 == 0x510) {
         Tuple *src = def->src;
         if (IsLeaf(src) && src->sym->field_8 == 3 && src->sym->definition == 0 &&
             TupleType::EquivType((*pp)->type, src->type)) {
@@ -160,9 +122,9 @@ int __fastcall PtInlFindOneInlineeTail(tagFUNC *fn, tagBLOCK *blk, int *out)
                 if (t->kind == 0xf) {
                     skip = 1;
                 } else if (t->kind == 0x11) {
-                    if (!CondSetters(t) && t->opcode != 0x54d) {
-                        if (t->opcode <= 0x5bb || t->opcode >= 0x71d || t->opcode == 0x627 || t->opcode == 0x63f ||
-                            t->opcode == 0x6ae || t->opcode == 0x6af)
+                    if (!CondSetters(t) && t->opcode_u32 != 0x54d) {
+                        if (t->opcode_u32 <= 0x5bb || t->opcode_u32 >= 0x71d || t->opcode_u32 == 0x627 || t->opcode_u32 == 0x63f ||
+                            t->opcode_u32 == 0x6ae || t->opcode_u32 == 0x6af)
                             skip = 1;
                     }
                 }

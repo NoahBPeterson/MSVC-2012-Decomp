@@ -1,27 +1,7 @@
 // Locate the instruction where the global-register pass inserts an entry load.
+#include "tuple.h"
 #include "context.h"
 struct tagSYM;
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    unsigned long opcode;
-    unsigned char kind;
-    unsigned char flags;
-    char pad_e[0xa];
-    Tuple *prev;
-    char pad_1c[4];
-    unsigned short line;
-    char pad_22[2];
-    tagSYM *sym;
-    char pad_28[8];
-    Tuple *src;
-    Tuple *dst;
-    char pad_38[4];
-    void *field_3c;
-
-    static Tuple *MakeSymSimple(tagSYM *sym);
-};
 struct tagSYM {
     char pad_0[8];
     unsigned char kind;
@@ -66,7 +46,7 @@ Tuple *__fastcall GetEnterInsertPoint(tagBLOCK *block, tagSYM *sym, tagFUNC *fun
         if (IsBranchKind(kind)) {
             if (sym->kind == 0xd) {
                 Tuple *p = pos->prev;
-                while (p->opcode == 0x518)
+                while (p->opcode_u32 == 0x518)
                     p = p->prev;
                 if ((p->flags & 1) && p->dst && !p->dst->next &&
                     p->dst->kind == 1 && p->dst->sym->kind == 3 && p->dst->sym->definition)
@@ -94,10 +74,10 @@ Tuple *__fastcall GetEnterInsertPoint(tagBLOCK *block, tagSYM *sym, tagFUNC *fun
             tlsContext.sourceLine = Read_line(line) + func->lineBase;
     }
     if (pos->kind == 0x11 &&
-        (pos->field_3c || pos->opcode == 0x54d ||
-         (pos->opcode > 0x5bb &&
-          pos->opcode < 0x71d &&
-          pos->opcode != 0x627 && pos->opcode != 0x63f && pos->opcode != 0x6ae && pos->opcode != 0x6af))) {
+        (pos->scope || pos->opcode_u32 == 0x54d ||
+         (pos->opcode_u32 > 0x5bb &&
+          pos->opcode_u32 < 0x71d &&
+          pos->opcode_u32 != 0x627 && pos->opcode_u32 != 0x63f && pos->opcode_u32 != 0x6ae && pos->opcode_u32 != 0x6af))) {
         if (sym->kind == 0xd ||
             !ItfDefInRange(Read_sym(Read_next(Read_src(pos)))->definition, pos, Tuple::MakeSymSimple(sym)))
             pos = Read_sym(Read_next(Read_src(pos)))->definition;

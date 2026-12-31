@@ -1,43 +1,10 @@
 // Adds flow graph nodes for the labels of a do loop's parts.
+#include "tuple.h"
 struct tagDOLOOP;
 struct tagGRAPHNODE;
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned short Size() const { return bits & 0xfff; }
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    tagBLOCK *block;
-    int line;
-    union { tagSYM *sym; unsigned char size; };
-    union { int field_28; tagGRAPHNODE *node; tagSYM *reg; tagBLOCK *start; tagPROBEINFO *probe; };
-    union { int field_2c; tagSYM *indirect; };
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-    union { int field_3c; tagDOLOOP *parts; };
-    Tuple *field_40;
-    int field_44;
-    unsigned short intrinNum;
-    static void InsertListAfter(Tuple *, Tuple *, Tuple *);
-    static void InsertListAfter(Tuple *, Tuple *);
-};
 struct tagGRAPH;
 struct tagGRAPHNODE {
     char field_0[0x1c];
