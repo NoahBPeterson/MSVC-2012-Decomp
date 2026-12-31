@@ -1,4 +1,5 @@
 // Lowering: force an operand to a type, converting or renaming it in front of its use.
+#include "tuple.h"
 #include "accessors.h"
 
 struct tagSYM;
@@ -6,32 +7,7 @@ struct tagSYM;
 CHECKED_READ(kind)
 CHECKED_READ(sym)
 
-class TupleType {
-public:
-    unsigned bits;                                  // bits 0..11: the size
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned short Size() const { return bits & 0xfff; }
-};
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    unsigned opcode;
-    unsigned char kind;                             // +0x0c
-    TupleType type;                                 // +0x10
-    char pad_14[0x10];
-    tagSYM *sym;                                    // +0x24
-    __int64 ival;                                   // +0x28
-    Tuple *src;                                     // +0x30
-    Tuple *dst;                                     // +0x34
-
-    static __int64 __fastcall FixIval(__int64 value, TupleType type);
-    static Tuple *__fastcall MakeUnary(unsigned long op, TupleType type, Tuple *dst, Tuple *src,
-                                       void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *__fastcall MakeReg(unsigned long op, TupleType type, tagSYM *sym, tagSYM *);
-    static void __fastcall InsertBefore(Tuple *where, Tuple *t);
-};
 
 Tuple *__fastcall LoMakeTmpVarReg(TupleType type);
 Tuple *__fastcall LoConvert(Tuple *t);

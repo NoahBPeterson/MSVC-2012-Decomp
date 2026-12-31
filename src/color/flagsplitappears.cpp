@@ -1,15 +1,11 @@
 // build: ltcg /Zc:wchar_t-
 // Marking the first and last appearances of the split global registers in each block, after the liveness of the pieces
 // has been computed again (old register allocator).
+#include "tuple.h"
 #include "context.h"
 struct tagLOOP;
 struct tagBLOCK;
 
-class TupleType {
-public:
-    unsigned bits;                                      // 0x00
-    __forceinline unsigned short Size() const { return bits & 0xfff; }
-};
 
 // A variable or a global register.
 struct tagSYM {
@@ -26,32 +22,6 @@ struct tagSYM {
 enum SymKind { SYM_GLOBREG = 2 };
 enum GlobregFlags { GLOBREG_SPLIT = 2, GLOBREG_NO_EXIT = 0x10 };
 
-class Tuple {
-public:
-    int field_0;                                        // 0x00
-    Tuple *next;                                        // 0x04
-    int opcode;                                         // 0x08
-    unsigned char kind;                                 // 0x0c
-    unsigned char flags;                                // 0x0d  1: an instruction
-    unsigned short field_e;                             // 0x0e
-    TupleType type;                                     // 0x10
-    int field_14;                                       // 0x14
-    Tuple *prev;                                        // 0x18  operand: not 0 asks for a store behind it
-    unsigned flags2;                                    // 0x1c  OPND_*
-    unsigned short line;                                // 0x20
-    unsigned short field_22;                            // 0x22
-    tagSYM *sym;                                        // 0x24  operand: the variable
-    tagSYM *reg;                                        // 0x28  operand: the global register
-    int field_2c;                                       // 0x2c
-    union {
-        Tuple *src;                                     // 0x30  instruction
-        unsigned splitMask;                             // 0x30  split point: the registers it splits
-    };
-    Tuple *dst;                                         // 0x34
-
-    static void __fastcall Free(Tuple *t);
-    static void __fastcall Remove(Tuple *t, int how);
-};
 enum { OP_LOAD = 0x518 };
 enum { OPND_REG = 1, TUPLE_SPLIT = 0x1b };
 enum { OPND_SUBREG = 0xf, OPND_LAST_USE = 0x4000, OPND_LIVE_OUT = 0x10000, OPND_AIRLOCK = 0x20000 };
@@ -255,7 +225,7 @@ static __forceinline Tuple *FlagInstr(tagFUNC *func, tagBLOCK *block, Tuple *t,
     return before;
 }
 
-// @ 0x101b8990 forced 0,1,2,3,59,60,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,30,31,32,65,70,69,29,33,34,35,36,37,38,39,40,42,43,44,45,46,47,41,48,49,50,51,52,53,54,55,56,57,58,61,62,63,64,71,72,66,67,68; reg _t$1 edi; corder _prev$1$4741<_func$1$4739<_list$1$4735<tv790
+// @ 0x101b8990 forced 0,1,2,3,59,60,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,30,31,32,65,70,69,29,33,34,35,36,37,38,39,40,42,43,44,45,46,47,41,48,49,50,51,52,53,54,55,56,57,58,61,62,63,64,71,72,66,67,68; reg _t$1 edi; corder _prev$1$9984<_func$1$9982<_list$1$9978<tv790
 void __fastcall FlagSplitAppears(tagFUNC *func, tagCOBLOCKLIST *list)
 {
     for (; list; list = list->next) {

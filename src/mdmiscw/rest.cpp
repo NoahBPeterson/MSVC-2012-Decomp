@@ -1,4 +1,5 @@
 // Remaining mdmiscw.obj lowering helpers.
+#include "tuple.h"
 #include <string.h>
 #include "accessors.h"
 #include "context.h"
@@ -74,49 +75,9 @@ struct tagSYMBOL {
 #pragma pack(pop)
 enum { SYMBOL_HAS_CORSIG = 0x2000000 };
 
-class TupleType {
-public:
-    unsigned bits;                                   // bits 12..16: the base type
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
 // Only what this file calls (include/tuple.h does not declare MakeSymSimple).
-enum { TUPLE_IS_INSTR = 1 };
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e, condition;
-    TupleType type;
-    int field_14;
-    union { Tuple *prev; Tuple *ud_link; };
-    unsigned operandFlags;                           // +0x1c
-    unsigned short line;
-    unsigned short field_22;
-    union {
-        tagSYM *sym;                                 // +0x24
-        unsigned char phiLive;                       // of an SSA phi: something uses its value
-    };
-    int field_28;
-    Tuple *parameters;
-    Tuple *src;
-    Tuple *dst;
-
-    static Tuple *FindNext(Tuple *t, unsigned char kind);
-    static Tuple *FindUse(Tuple *t, Tuple **leaf);
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static void InsertListAfter(Tuple *where, Tuple *list);
-    static Tuple *MakeSymSimple(tagSYM *sym);
-    static Tuple *MakeUserVar(tagSYMBOL *sym);
-    static Tuple *MakeUnary(unsigned long opcode, TupleType type, Tuple *dst, Tuple *src,
-                            void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *ReplaceSrc(Tuple *t, Tuple *old, Tuple *replacement);
-};
+enum { };
 
 struct tagSYM {
     TupleType type;

@@ -1,33 +1,14 @@
 // build: ltcg /GS
 // Banerjee test for two trapezoidal subscript expressions.
+#include "tuple.h"
 #include <limits.h>
 #include <string.h>
 #include "context.h"
 #pragma intrinsic(memset)
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &rhs) : bits(rhs.bits) {}
-};
 struct VectInfo {
     char field_0[0x34];
     int level;
-};
-class Tuple {
-public:
-    char field_0[8];
-    unsigned opcode;
-    char field_c[4];
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    char field_1c[0xc];
-    __int64 value;
-    char field_30[0xc];
-    VectInfo *loopInfo;
-
-    static __int64 FixIval(__int64, TupleType);
 };
 struct Coefficient {
     Coefficient *next;
@@ -119,9 +100,9 @@ public:
 __declspec(noinline) int DataDependence::DD_DeriveDoLoopLevelFromIv(Tuple *iv)
 {
     Tuple *loop = iv->prev;
-    if (loop->opcode != 0x556)
+    if (loop->opcode_u32 != 0x556)
         loop = loop->prev;
-    return loop->loopInfo->level;
+    return loop->condSetterList->level;
 }
 
 // The factor of a term: a constant, or 1 for a bare variable.

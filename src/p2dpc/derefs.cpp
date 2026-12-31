@@ -1,17 +1,9 @@
 // build: ltcg
 // Copies of address values into variables of their own, and numbers for the symbols the points-to analysis follows.
+#include "tuple.h"
 struct tagSYM;
-class Tuple;
 typedef void (__fastcall *Insert)(Tuple *, Tuple *);
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() : bits(0) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-    unsigned short Size() const { return bits & 0xfff; }
-};
 
 struct tagSYM {
     TupleType type;
@@ -30,24 +22,6 @@ struct tagSYM {
     unsigned char flags;                            // 0x50
 };
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    unsigned opcode;
-    unsigned char kind, flags;
-    TupleType type;                                 // 0x10
-    char field_14[0x10];
-    tagSYM *sym;                                    // 0x24
-    char field_28[8];
-    Tuple *src, *dst;                               // 0x30
-
-    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *, Tuple *, Insert, Tuple *);
-    static Tuple *MakeMbUnary(unsigned long, TupleType, Tuple *, Tuple *, Tuple *, Insert, Tuple *);
-    static Tuple *MakeIntConst(TupleType, __int64);
-    static Tuple *MakeTmpVar(TupleType);
-    static void InsertBefore(Tuple *, Tuple *);
-};
 extern TupleType g_103fa594;
 
 // Also written as 0x101137a0 in src/sym/setdef.cpp, which counts: the link sees here that it leaves edx alone.
@@ -124,7 +98,7 @@ void sub_10235590(tagSYMWALKDATA *walk)
         NumberSym(sym);
     Tuple *instr = walk->instr;
     Tuple *leaf = walk->leaf;
-    if ((instr->flags & 1) && instr->opcode == 0x525) {
+    if ((instr->flags & 1) && instr->opcode_u32 == 0x525) {
         Tuple *src = instr->src;
         if (leaf == instr->dst && leaf->kind != 6 && src->kind != 6 &&
             !(SymbolKind(leaf) && leaf->sym->def)) {

@@ -1,10 +1,10 @@
 // build: ltcg
 // Which reference of a register is the last one, worked out again for the blocks that a spill changed.
+#include "tuple.h"
 #include "bitvector.h"
 
 enum GLOBREGLASS_ENUM { GLOBREGLASS_I, GLOBREGLASS_F };
 enum tagMEMPOOL { MEMPOOL_9 = 9 };
-class Tuple;
 struct tagSYM {
     char pad_0[8];
     unsigned char kind, flags;                    // 0x08, 0x09
@@ -27,30 +27,6 @@ struct tagBLOCK {
 struct tagFUNC {
     char pad_0[8];
     tagBLOCK **blocks;                            // 0x08
-};
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &t) : bits(t.bits) {}
-    static bool EquivType(const TupleType &, const TupleType &);
-    unsigned short Size() const { return bits & 0xfff; }
-    unsigned BaseType() const { return (bits >> 12) & 31; }
-};
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    unsigned opcode;                              // 0x08
-    unsigned char kind, flags;                    // 0x0c, 0x0d
-    char pad_e[2];
-    TupleType type;                               // 0x10
-    int field_14;
-    Tuple *prev;                                  // 0x18
-    unsigned flags2;                              // 0x1c  0x4000: a last use, or all of a definition
-    unsigned short line, field_22;                // 0x20, 0x22
-    tagSYM *sym, *reg;                            // 0x24, 0x28
-    int field_2c;
-    Tuple *src, *dst;                             // 0x30, 0x34
 };
 
 tagBV *BvAllocPbv(tagMEMPOOL);
@@ -78,7 +54,7 @@ static bool CopyOperandType(const TupleType &type)
 
 __declspec(noinline) int __fastcall MscIsTupCopy(Tuple *t, int)
 {
-    switch (t->opcode) {
+    switch (t->opcode_u32) {
     case 0x13b: case 0x13c: case 0x13d: case 0x142: case 0x143:
     case 0x15e: case 0x15f: case 0x326: case 0x327: case 0x32a:
     case 0x32b: case 0x344: case 0x345:

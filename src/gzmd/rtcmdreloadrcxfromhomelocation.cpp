@@ -1,32 +1,10 @@
 // Reloads rcx from its home slot in the frame, after the given tuple.
+#include "tuple.h"
 #include "context.h"
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned short size() const { return (unsigned short)bits & 0xfff; }
-};
 struct tagSYM {
     char field_0[0x20];
     unsigned number;                // 0x20
     char field_24[0x40];
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    unsigned long opcode;
-    unsigned char kind;
-    char field_d[3];
-    TupleType type;                 // 0x10
-    char field_14[0x18];
-    Tuple *home;                    // 0x2c
-    static Tuple *FindNext(Tuple *, unsigned char);
-    static void InsertAfter(Tuple *, Tuple *);
-    static Tuple *MakePhysReg(unsigned long, TupleType);
-    static Tuple *MakeIndir(unsigned long, TupleType, tagSYM *, long, Tuple *, Tuple *, unsigned, unsigned char);
-    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
 };
 struct tagBLOCK {
     char field_0[0x1c];

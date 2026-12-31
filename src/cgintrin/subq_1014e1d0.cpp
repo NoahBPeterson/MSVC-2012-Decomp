@@ -1,17 +1,11 @@
 // Expands the intrinsic strcat and wcscat.
+#include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 
 struct tagSYM;
-class Tuple;
 enum tagMEMPOOL { MEMPOOL_0 = 0 };
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
 struct tagSYM {
     char field_0[0x18];
@@ -26,41 +20,6 @@ struct tagSYMBOL {
 
 typedef void (*Insertion)(Tuple *, Tuple *);
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;                             // 0xb: a symbol set
-    unsigned char field_d[3];
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    unsigned scale : 4;                             // 0x1c  of an address: the shift of its index
-    unsigned memFlags : 28;
-    int line;
-    union { tagSYM *sym; unsigned pasIndex; };      // 0x24
-    tagSYM *reg;
-    tagSYMBOL *label;
-    Tuple *src;
-    Tuple *dst;
-    char field_38[0x10];
-    unsigned short intrinNum;                       // 0x48
-
-    static Tuple *Copy(Tuple *, tagMEMPOOL);
-    static void Free(Tuple *);
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static Tuple *MakeBinary(unsigned long, TupleType, Tuple *dst, Tuple *, Tuple *, Insertion, Tuple *where);
-    static Tuple *MakeBranch(unsigned long, unsigned char condition, Tuple *label, Tuple *flags, Tuple *compare,
-                             Insertion, Tuple *where);
-    static Tuple *MakeIndir(unsigned long, TupleType, tagSYM *base, long offset, Tuple *, Tuple *, unsigned pasIndex,
-                            unsigned char);
-    static Tuple *MakeInstrNoSrc(unsigned long, TupleType, Tuple *dst, Insertion, Tuple *where);
-    static Tuple *MakeIntConst(TupleType, __int64);
-    static Tuple *MakeLabel(tagSYMBOL *);
-    static Tuple *MakeTmpReg(TupleType);
-    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *dst, Tuple *, Insertion, Tuple *where);
-};
 
 class ValidateNoWorkerWrite;
 template <class T, class Validator> class AccessControlled { public: T value; };

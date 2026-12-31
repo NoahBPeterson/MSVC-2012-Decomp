@@ -1,4 +1,5 @@
 // build: ltcg
+#include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
@@ -6,40 +7,6 @@ extern "C" void _ReadWriteBarrier();
 // Warning passes (warn.obj): give a function whose end can be reached without a return value a "return 0".
 struct tagSYM;
 struct tagBV;
-class TupleType {
-public:
-    unsigned bits;                                      // 0x00: size in bits 0..11, base type in 12..16
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    static bool EquivType(const TupleType &a, const TupleType &b);
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;                                        // 0x04
-    int opcode;                                         // 0x08
-    unsigned char kind;                                 // 0x0c
-    unsigned char flags;                                // 0x0d
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;                                     // 0x10
-    int field_14;
-    Tuple *prev;                                        // 0x18
-    struct tagBLOCK *block;                             // 0x1c
-    unsigned short line;                                // 0x20
-    unsigned short field_22;
-
-    static Tuple *FindPrev(Tuple *t, unsigned char kind);
-    static Tuple *FindPrevInstrBB(Tuple *t);
-    static Tuple *MakeLabel(struct tagSYMBOL *label);
-    static void InsertAfter(Tuple *where, Tuple *t);
-    static Tuple *MakeBranch(unsigned long op, unsigned char cond, Tuple *target, Tuple *a, Tuple *b,
-        void (*insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *MakeIntConst(TupleType type, __int64 value);
-    static Tuple *MakeReturn(unsigned long op, TupleType type, Tuple *a, Tuple *value,
-        void (*insert)(Tuple *, Tuple *), Tuple *where);
-    static void ReplaceBranchTarget(Tuple *branch, Tuple *target, int);
-};
 #pragma pack(push, 1)
 struct tagSYMBOL {
     char field_0[0x3b];
@@ -75,7 +42,7 @@ struct tagFUNC {
 extern TupleType g_103f9838, g_103f983c;                // void, and the int a return 0 gets
 
 enum { OP_GOTO = 0x547, OP_RETURN = 0x528 };
-enum { KIND_EXIT = 0x18, KIND_BLOCK = 0x19 };
+enum { KIND_EXIT = 0x18, };
 #define KIND_BIT(t) (1 << (t)->kind)
 #define BASE_TYPE(t) (((t).bits >> 12) & 0x1f)
 

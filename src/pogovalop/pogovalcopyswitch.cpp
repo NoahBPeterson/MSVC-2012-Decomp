@@ -1,44 +1,9 @@
 // Gives the copy of a switch a copy of its value probe.
+#include "tuple.h"
 #include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    unsigned short Size() const { return bits & 0xfff; }
-    unsigned Base() const { return bits >> 12 & 0x1f; }
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    unsigned ssaKind : 2;
-    unsigned defNo : 30;
-    Tuple *prev;
-    union { tagBLOCK *block; unsigned leafFlags; };
-    unsigned short line;
-    unsigned short field_22;
-    union { tagSYM *sym; struct { unsigned char size; unsigned char state; }; };
-    union { int field_28; tagSYM *reg; tagBLOCK *start; tagPROBEINFO *probe; };
-    union { int field_2c; tagBLOCK *phiBlock; tagSYM *indirect; };
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-    int field_3c;
-    int field_40;
-    int field_44;
-    unsigned short intrinNum;
-    static Tuple *GetCopiedLabel(Tuple *, Tuple *, Tuple *);
-};
 struct VALUECASE { VALUECASE *next; VALUECASE *prev; __int64 low; __int64 high; Tuple *target; char field_1c[0x2c]; };
 struct VALUETABLE { int field_0; unsigned short count; };
 struct tagPOGOVALUEPROBE { tagPOGOVALUEPROBE *next; Tuple *label; char field_8[0xc]; VALUECASE *cases; char field_18[8]; VALUETABLE *table; int field_24; int field_28; };

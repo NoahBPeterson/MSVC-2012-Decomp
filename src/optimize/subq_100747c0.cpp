@@ -1,45 +1,13 @@
 // build: ltcg
 // OptTryNeg: can an operand be negated in place? If so it is (optimize.obj).
+#include "tuple.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 struct tagSYM;
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    __forceinline unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-    __forceinline unsigned short Size() const { return (unsigned short)bits & 0xfff; }
-};
 #include "real_constant.h"
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                    // 0x04
-    unsigned long opcode;           // 0x08
-    unsigned char kind;             // 0x0c
-    unsigned char flags;            // 0x0d
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;                 // 0x10
-    int field_14;
-    Tuple *prev;                    // 0x18
-    int field_1c;
-    int field_20;
-    tagSYM *sym;                    // 0x24; a floating constant's value starts here
-    __int64 value;                  // 0x28, of an integer constant
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-
-    static __int64 FixIval(__int64 value, TupleType type);
-    static __int64 MinValForType(TupleType type);
-    static Tuple *MakeIntConst(TupleType type, __int64 value);
-    static Tuple *AppendSrc(Tuple *t, Tuple *leaf);
-    static void UnlinkSrc(Tuple *t, Tuple *leaf);
-};
 
 extern s_realt Flzero;
 
@@ -132,7 +100,7 @@ static __forceinline bool NegateOneSource(Tuple *t, int mode)
 int OptTryNeg(Tuple *t, Tuple *parent, int mode)
 {
     for (;;) {
-        switch (t->opcode) {
+        switch (t->opcode_u32) {
         case OP_INTCONST: {
             unsigned base = t->type.BaseType();
             if (base != TYPE_SIGNED && t->type.Size() >= 8)
@@ -184,7 +152,7 @@ int OptTryNeg(Tuple *t, Tuple *parent, int mode)
         case OP_NOT:
             if (mode != 3)
                 return 0;
-            t->opcode = MapOpcode(OP_ADD);
+            t->opcode_u32 = MapOpcode(OP_ADD);
             Tuple::AppendSrc(t, Tuple::MakeIntConst(t->type, 1));
             tlsContext.changed = 1;
             return 1;
@@ -195,7 +163,7 @@ int OptTryNeg(Tuple *t, Tuple *parent, int mode)
         case OP_SUB:
             if (!OptTryNeg(t->src, t, mode))
                 return 0;
-            t->opcode = MapOpcode(OP_ADD);
+            t->opcode_u32 = MapOpcode(OP_ADD);
             tlsContext.changed = 1;
             return 1;
         case OP_DIV:

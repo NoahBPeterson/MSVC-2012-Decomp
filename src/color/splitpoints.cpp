@@ -2,11 +2,11 @@
 // Splitting one symbol's live range in the old register allocator: walk its blocks backward, count the registers in
 // use, spill where there are too few, and split before each instruction that needs all of them. The rest of the
 // splitting code is in splits2.cpp.
+#include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
 enum GLOBREGLASS_ENUM { GLOBREGLASS_I, GLOBREGLASS_F };
 enum tagMEMPOOL { MEMPOOL_9 = 9 };
-class Tuple;
 struct tagBLOCK;
 struct tagFUNC {
     char pad[8];
@@ -55,37 +55,6 @@ struct tagSYM {
     Tuple *def;                                   // 0x40
     char pad_44[0x18];
     Tuple *useInstr, *use;                        // 0x5c, 0x60
-};
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &t) : bits(t.bits) {}
-    static bool EquivType(const TupleType &, const TupleType &);
-    unsigned short Size() const { return bits & 0xfff; }
-    unsigned BaseType() const { return (bits >> 12) & 31; }
-};
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    unsigned opcode;
-    unsigned char kind, flags;
-    char pad_e[2];
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    unsigned flags2;
-    unsigned short line;
-    short field_22;
-    union { tagSYM *sym; tagBV *set; unsigned char split; };    // 0x24
-    union { tagSYM *reg; tagBV *splitSet; };               // 0x28
-    int field_2c;
-    Tuple *src, *dst;
-    static void Free(Tuple *);
-    static void Remove(Tuple *, int);
-    static Tuple *MakeExcept(unsigned long, TupleType);
-    static Tuple *AppendSrc(Tuple *, Tuple *);
-    static void InsertAfter(Tuple *, Tuple *);
 };
 struct tagDEFLIST {
     tagDEFLIST *next;
@@ -143,7 +112,7 @@ static bool CopyOperandType(const TupleType &type)
 // Ignores its second argument. Its callers rely on that.
 __declspec(noinline) int __fastcall MscIsTupCopy(Tuple *t, int)
 {
-    switch (t->opcode) {
+    switch (t->opcode_u32) {
     case 0x13b: case 0x13c: case 0x13d: case 0x142: case 0x143:
     case 0x15e: case 0x15f: case 0x326: case 0x327: case 0x32a:
     case 0x32b: case 0x344: case 0x345:
@@ -242,7 +211,7 @@ static __forceinline unsigned char SplitOf(Tuple *t)
     return split;
 }
 
-// @ 0x101ba150 forced reg _from$1 eax; conv ?SpillPseudo@@YIPAUtagSYM@@PAUtagFUNC@@W4GLOBREGLASS_ENUM@@PAVTuple@@PAUtagBV@@@Z dead=3; reg t1952 ecx; corder _net$1$4839<tv2020<_bv$1$4846
+// @ 0x101ba150 forced reg _from$1 eax; conv ?SpillPseudo@@YIPAUtagSYM@@PAUtagFUNC@@W4GLOBREGLASS_ENUM@@PAVTuple@@PAUtagBV@@@Z dead=3; reg t1952 ecx; corder _net$1$10056<tv2020<_bv$1$10063
 tagBV *InsertSplitPoints(tagFUNC *func, tagSYM *sym, GLOBREGLASS_ENUM cls, tagBV *candidates,
                          tagBV *conflicts, tagBV *exclude, int limit)
 {
@@ -347,7 +316,7 @@ tagBV *InsertSplitPoints(tagFUNC *func, tagSYM *sym, GLOBREGLASS_ENUM cls, tagBV
                         } else {
                             unsigned long bit = reg->number;
                             SbvClrBit(live, bit);
-                            if (t->opcode != 0x518)
+                            if (t->opcode_u32 != 0x518)
                                 ++defs;
                             if (active) {
                                 if (MscIsTupCopy(t, 0) && KindOf(t->src) == 1 && t->src->reg == sym &&
@@ -420,7 +389,7 @@ tagBV *InsertSplitPoints(tagFUNC *func, tagSYM *sym, GLOBREGLASS_ENUM cls, tagBV
                              (RegOf(t->dst)->kind == 2 && RegOf(t->dst)->assigned)))
                             AddDef(tlsContext.lastUseCopies, t);
                     } else if (!UsedAgain(src)) {
-                        if (t->opcode != 0x519 && src->sym->kind != 0xd)
+                        if (t->opcode_u32 != 0x519 && src->sym->kind != 0xd)
                             ++uses;
                         if (src->flags2 & 0x4000)
                             SbvSetBit(live, reg->number);

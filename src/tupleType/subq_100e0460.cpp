@@ -1,12 +1,6 @@
 // TupleType::GetIndex (tupleType.obj): the index of a type in the per-type tables, from its base type and size.
+#include "tuple.h"
 
-class TupleType {
-public:
-    unsigned bits;
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-    unsigned Size() const { return (unsigned short)bits & 0xfff; }
-    int GetIndex() const;
-};
 
 // @ 0x100e0460 forced 0,2,3,4,5,6,7,63,64,13,14,15,16,17,18,9,36,37,38,39,40,20,41,24,25,27,23,22,44,47,49,51,12,28,52,53,55,42,62,11,43,59,56,58,48,29,33,57,50,54,45,8,10,19,21,26,60,61,46,1/30,31,32,34,35
 int TupleType::GetIndex() const

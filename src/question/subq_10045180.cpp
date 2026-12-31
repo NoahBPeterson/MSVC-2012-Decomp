@@ -1,50 +1,12 @@
 // The sbb form of a ?: (question.obj): `c ? a : b` from the carry flag of the compare, without a branch.
+#include "tuple.h"
 #include "context.h"
 #include "patterns.h"
 struct tagSYM;
-class Tuple;
 
-class TupleType {
-public:
-    unsigned bits;                                  // bits 0..11: the size in bytes, bits 12..16: the base type
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-    unsigned short Size() const { return bits & 0xfff; }
-};
 
 enum tagMEMPOOL { POOL_0 = 0 };
 
-class Tuple {
-public:
-    typedef void (__fastcall *Insert)(Tuple *, Tuple *);
-    void *vtable;                                   // 0x00
-    Tuple *next;                                    // 0x04
-    unsigned opcode;                                // 0x08
-    unsigned char kind;                             // 0x0c
-    char field_d[3];
-    TupleType type;                                 // 0x10
-    int field_14[4];
-    tagSYM *sym;                                    // 0x24
-    union {
-        __int64 value;                              // 0x28: of an integer constant
-        void *reg;                                  // 0x28
-    };
-    Tuple *src;                                     // 0x30
-    Tuple *dst;                                     // 0x34
-    int field_38;
-    unsigned char condition;                        // 0x3c
-
-    static Tuple *__fastcall MakeUnary(unsigned long opcode, TupleType type, Tuple *dst, Tuple *src, Insert insert,
-                                       Tuple *place);
-    static Tuple *__fastcall MakeBinary(unsigned long opcode, TupleType type, Tuple *dst, Tuple *a, Tuple *b,
-                                        Insert insert, Tuple *place);
-    static Tuple *__fastcall MakeIntConst(TupleType type, __int64 value);
-    static Tuple *__fastcall Copy(Tuple *t, tagMEMPOOL pool);
-    static Tuple *__fastcall AppendDst(Tuple *t, Tuple *dst);
-    static void __fastcall InsertBefore(Tuple *place, Tuple *t);
-    static void __fastcall Remove(Tuple *t, int);
-    static void __fastcall SwapSrcs(Tuple *t);
-};
 
 struct tagSYM {
     char field_0[0x18];
@@ -103,12 +65,12 @@ static __forceinline CContext *State()
 Tuple *QuesTrySBBPattern(Tuple *t, unsigned *cost, int emit)
 {
     Tuple *dst = t->dst;
-    unsigned char condition = t->condition;
+    unsigned char condition = t->align;
     Tuple *flag = t->src;
     Tuple *compare = flag->sym->definition;
     int reversed, isEquality, needsCompare, swap;
 
-    if (compare->opcode == 0x577) {
+    if (compare->opcode_u32 == 0x577) {
         *cost = 500;
         return 0;
     }
@@ -239,7 +201,7 @@ Tuple *QuesTrySBBPattern(Tuple *t, unsigned *cost, int emit)
         return 0;
     }
 
-    flag->reg = ((char *&)State()->registers) + 0x89e4;
+    flag->pragmaData = ((char *&)State()->registers) + 0x89e4;
     if (isEquality) {
         LoRemoveSDSU(compare);
         TupleType compareType = SrcOf(compare)->type;

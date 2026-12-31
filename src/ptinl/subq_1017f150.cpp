@@ -1,17 +1,11 @@
 // The parameter sets of a partial inlining (ptinl.obj): of the symbols that live across the cut, the smallest set that
 // has to be passed, and the ones that are better written back.
+#include "tuple.h"
 #include "bitvector.h"
 
 struct tagFUNC;
 struct tagBLOCK;
 
-class TupleType {
-public:
-    unsigned bits;                                  // bits 0..11: the size, bits 12..16: the base type
-    static bool EquivType(const TupleType &a, const TupleType &b);
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-    unsigned short Size() const { return bits & 0xfff; }
-};
 
 struct tagSBVNEXTPOS { int field_0[3]; };
 enum tagMEMPOOL { POOL_9 = 9 };

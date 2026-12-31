@@ -1,12 +1,6 @@
 // MscCheckSymAlignmentConstraint: whether an instruction may use a symbol of an XMM type that is known to be aligned
 // to 2^(align - 1) bytes: 1 also for symbols of other types. From misc.obj.
-class TupleType {
-public:
-    unsigned bits;
-    static bool EquivType(const TupleType &a, const TupleType &b);
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-    unsigned short Size() const { return (unsigned short)bits & 0xfff; }
-};
+#include "tuple.h"
 struct tagSYM {
     TupleType type;         // 0x00
     char field_4[0x20];

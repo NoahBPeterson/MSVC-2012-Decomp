@@ -1,11 +1,11 @@
 // build: ltcg /Zc:wchar_t-
 // Splitting live ranges in the old register allocator. Scan instructions backward to
 // find pressure peaks, then put additional splits on control-flow boundaries.
+#include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
 enum GLOBREGLASS_ENUM { GLOBREGLASS_I, GLOBREGLASS_F };
 enum tagMEMPOOL { MEMPOOL_9 = 9 };
-class Tuple;
 struct tagBLOCK;
 struct tagFUNC {
     char pad[8];
@@ -54,37 +54,6 @@ struct tagSYM {
     Tuple *def;                                   // 0x40
     char pad_44[0x18];
     Tuple *useInstr, *use;                        // 0x5c, 0x60
-};
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &t) : bits(t.bits) {}
-    static bool EquivType(const TupleType &, const TupleType &);
-    unsigned short Size() const { return bits & 0xfff; }
-    unsigned BaseType() const { return (bits >> 12) & 31; }
-};
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    unsigned opcode;
-    unsigned char kind, flags;
-    char pad_e[2];
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    unsigned flags2;
-    unsigned short line;
-    short field_22;
-    union { tagSYM *sym; tagBV *set; unsigned char split; };    // 0x24
-    union { tagSYM *reg; tagBV *splitSet; };               // 0x28
-    int field_2c;
-    Tuple *src, *dst;
-    static void Free(Tuple *);
-    static void Remove(Tuple *, int);
-    static Tuple *MakeExcept(unsigned long, TupleType);
-    static Tuple *AppendSrc(Tuple *, Tuple *);
-    static void InsertAfter(Tuple *, Tuple *);
 };
 struct tagDEFLIST {
     tagDEFLIST *next;
@@ -170,7 +139,7 @@ static bool CopyOperandType(const TupleType &type)
 // Ignores its second argument. Its callers rely on that.
 __declspec(noinline) int __fastcall MscIsTupCopy(Tuple *t, int)
 {
-    switch (t->opcode) {
+    switch (t->opcode_u32) {
     case 0x13b: case 0x13c: case 0x13d: case 0x142: case 0x143:
     case 0x15e: case 0x15f: case 0x326: case 0x327: case 0x32a:
     case 0x32b: case 0x344: case 0x345:
@@ -337,12 +306,12 @@ tagBV *__fastcall InitialSplitPoints(tagFUNC *func, GLOBREGLASS_ENUM cls, tagBV 
                             Tuple::InsertAfter(t, mark);
                             dst->prev = 0;
                         }
-                        if (t->opcode == 0x518 && dst->sym->kind == 0xd && SbvTestBit(block->liveIn, bit)) {
+                        if (t->opcode_u32 == 0x518 && dst->sym->kind == 0xd && SbvTestBit(block->liveIn, bit)) {
                             redundantLoad = true;
                             break;
                         }
                         SbvClrBit(live, bit);
-                        if (t->opcode != 0x518) {
+                        if (t->opcode_u32 != 0x518) {
                             dst->flags2 &= ~0x20000U;
                             ++defs;
                             if (MscIsTupCopy(t, 0) && IsPseudo(t->src) &&
@@ -423,7 +392,7 @@ tagBV *__fastcall InitialSplitPoints(tagFUNC *func, GLOBREGLASS_ENUM cls, tagBV 
                         break;
                     }
                     unsigned long bit = src->reg->number;
-                    if (t->opcode != 0x519 && src->sym->kind != 0xd)
+                    if (t->opcode_u32 != 0x519 && src->sym->kind != 0xd)
                         ++uses;
                     if (SbvTestBit(live, bit)) {
                         src->flags2 &= ~0x4000U;
@@ -470,7 +439,7 @@ tagBV *__fastcall InitialSplitPoints(tagFUNC *func, GLOBREGLASS_ENUM cls, tagBV 
             }
 
             pressure += defs > uses ? defs : uses;
-            if (!(t->kind == 0x15 && t->opcode == 0x555) && pressure > limit) {
+            if (!(t->kind == 0x15 && t->opcode_u32 == 0x555) && pressure > limit) {
                 int spill = pressure - limit;
                 pseudos -= spill;
                 pressure -= spill;
@@ -671,7 +640,7 @@ static __forceinline bool JoinNeighbour(tagBLOCK *block, tagDEFLIST *groups, int
     return false;
 }
 
-// @ 0x101b9970 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,21,22,23,24,25,26,27,28,29,20,30,31,32,33,34,35,36,37,38,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,39,40,41,42,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86; corder _regs$1$5557 < _block$1$5568 < _block$1$5578 < _count$1$5563 < _groups$1$5561 < _bv$1$5582
+// @ 0x101b9970 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,21,22,23,24,25,26,27,28,29,20,30,31,32,33,34,35,36,37,38,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,39,40,41,42,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86; corder _regs$1$10774 < _block$1$10785 < _block$1$10795 < _count$1$10780 < _groups$1$10778 < _bv$1$10799
 void __fastcall InsertAdditionalSplits(tagFUNC *func, tagBV *regs, tagBV *available)
 {
     tagDEFLIST *groups = 0;

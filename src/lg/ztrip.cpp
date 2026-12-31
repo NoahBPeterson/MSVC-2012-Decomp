@@ -1,5 +1,6 @@
 // build: ltcg
 // Loop rotation: the zero-trip test.
+#include "tuple.h"
 #include "context.h"
 
 struct tagFUNC;
@@ -27,34 +28,6 @@ struct tagPOGOBRANCHINFO {
     int field_14;                   // 14
 };
 
-class Tuple {
-public:
-    char field_0[4];
-    Tuple *next;                    // 04
-    unsigned opcode;                // 08
-    unsigned char kind;             // 0c
-    unsigned char flags;            // 0d
-    char field_e[0x18 - 0xe];
-    Tuple *prev;                    // 18
-    char field_1c[0x24 - 0x1c];
-    void *sym;                      // 24: an operand's symbol
-    void *block;                    // 28: a label's block; a branch's probe
-    char field_2c[4];
-    Tuple *src;                     // 30
-    char field_34[0x3c - 0x34];
-    int field_3c;                   // 3c
-
-    static Tuple *__fastcall MakeLabel(tagSYMBOL *sym);
-    static void __fastcall InsertBefore(Tuple *at, Tuple *t);
-    static void __fastcall InsertAfter(Tuple *at, Tuple *t);
-    static void __fastcall InsertListAfter(Tuple *at, Tuple *list, Tuple *end);
-    static void __fastcall Remove(Tuple *t, int keep);
-    static Tuple *__fastcall FindNextInstr(Tuple *t);
-    static Tuple *__fastcall CopyUniqueList(Tuple *list, Tuple **last);
-    static void __fastcall ReplaceBranchTarget(Tuple *branch, Tuple *label, int keep);
-    static void __fastcall InvertCBranch(Tuple *branch);
-    void set_wasZeroTripTested(unsigned char on);
-};
 
 #pragma pack(push, 1)
 struct LABELSYM {
@@ -154,7 +127,7 @@ static __forceinline int IsUncondBranch(Tuple *t)
     unsigned op;
     if (t->field_3c != 0)
         return 0;
-    op = t->opcode;
+    op = t->opcode_u32;
     if (op == 0x54d)
         return 0;
     if (op <= 0x5bb)
@@ -189,7 +162,7 @@ static __forceinline Tuple *PrevOf(Tuple *t)
 
 static __forceinline Tuple *BranchLabel(Tuple *branch)
 {
-    return ((LABELSYM *)branch->src->sym)->label;
+    return ((LABELSYM *)branch->src->field_24_ptr)->label;
 }
 
 // Its own body (src/lg/updatetails.cpp): the link sees that it keeps edx, so the caller does not load its block again.
@@ -249,14 +222,14 @@ int __fastcall LgZtripTest1(tagLOOP *loop, tagFUNC *func)
     if (loop->flags & 1) {
         if (tlsContext.profileMode == 2) {
             Tuple *jcc = head->last->prev;
-            if (KindOf(jcc) == TK_BRANCH && !IsUncondBranch(jcc) && jcc->opcode != 0x54d)
+            if (KindOf(jcc) == TK_BRANCH && !IsUncondBranch(jcc) && jcc->opcode_u32 != 0x54d)
                 PogoProbeZeroTripTest(func, jcc, 0);
         }
         return 0;
     }
     if (head) {
         for (Tuple *t = NextOf(head->first); t != head->last; t = t->next)
-            if ((t->flags & 1) && t->opcode == OP_DONTROTATE)
+            if ((t->flags & 1) && t->opcode_u32 == OP_DONTROTATE)
                 return 0;
     }
     tagBLOCK *pre = head->prev;
@@ -273,7 +246,7 @@ int __fastcall LgZtripTest1(tagLOOP *loop, tagFUNC *func)
     if (!LgHasZtripTest(loop, head)) {
         if (tlsContext.profileMode == 2) {
             Tuple *jcc = head->last->prev;
-            if (KindOf(jcc) == TK_BRANCH && !IsUncondBranch(jcc) && jcc->opcode != 0x54d)
+            if (KindOf(jcc) == TK_BRANCH && !IsUncondBranch(jcc) && jcc->opcode_u32 != 0x54d)
                 PogoProbeZeroTripTest(func, jcc, 0);
         }
         return 0;
@@ -284,8 +257,8 @@ int __fastcall LgZtripTest1(tagLOOP *loop, tagFUNC *func)
     if (LgDontDupLoopTest(head))
         return 0;
     Tuple *exitLabel = BranchLabel(jcc);
-    Tuple *cmp = ((FLAGSYM *)jcc->src->next->sym)->def;
-    tagBLOCK *exitBlock = (tagBLOCK *)exitLabel->block;
+    Tuple *cmp = ((FLAGSYM *)jcc->src->next->field_24_ptr)->def;
+    tagBLOCK *exitBlock = (tagBLOCK *)exitLabel->pragmaData;
     Tuple *between = 0;
     if (cmp->next != jcc && LgIsLoopBody(func->loops, exitBlock))
         return 0;
@@ -297,7 +270,7 @@ int __fastcall LgZtripTest1(tagLOOP *loop, tagFUNC *func)
     }
     if (ProfileMode() == 2) {
         Tuple *end = head->last;
-        tagPROBEINFO *probe = (tagPROBEINFO *)end->prev->block;
+        tagPROBEINFO *probe = (tagPROBEINFO *)end->prev->pragmaData;
         if (!PogoLookupBranchInfoFromData(probe->site, probe->id, 1, (POGOBRANCHTYPE)probe->count)) {
             tagPOGOBRANCHINFO *info = PogoLookupBranchInfo(probe);
             if (info && info->field_14 == 0 && PogoBranchStatusIsLive(PogoGetBranchStatus(probe)))
@@ -305,7 +278,7 @@ int __fastcall LgZtripTest1(tagLOOP *loop, tagFUNC *func)
         }
         for (Tuple *t = NextOf(head->first); t != end;) {
             Tuple *n = t->next;
-            if (KindOf(t) == TK_PROBE && t->opcode == OP_ZTRIPPROBE)
+            if (KindOf(t) == TK_PROBE && t->opcode_u32 == OP_ZTRIPPROBE)
                 Tuple::Remove(t, 0);
             t = n;
         }
@@ -319,7 +292,7 @@ int __fastcall LgZtripTest1(tagLOOP *loop, tagFUNC *func)
         tagBLOCK *nb = FgSplitBlock(func, exitBlock->prev, exitBlock->first);
         nb->loop = nb->next->loop;
         exitLabel = Tuple::MakeLabel(newlabel());
-        exitLabel->block = nb;
+        exitLabel->pragmaData = nb;
         Tuple::InsertAfter(nb->first, exitLabel);
         Tuple::ReplaceBranchTarget(jcc, exitLabel, 0);
         tagARC *exitArc = (tagARC *)GrFindEdge((tagGRAPHNODE *)head, (tagGRAPHNODE *)nb->next);
@@ -348,7 +321,7 @@ int __fastcall LgZtripTest1(tagLOOP *loop, tagFUNC *func)
     else {
         lab = Tuple::MakeLabel(newlabel());
         Tuple::InsertBefore(back, lab);
-        lab->block = tail;
+        lab->pragmaData = tail;
     }
     if (lab != NextOf(tail->first)) {
         bottom = FgSplitBlock(func, tail, lab);
@@ -386,7 +359,7 @@ int __fastcall LgZtripTest1(tagLOOP *loop, tagFUNC *func)
     if (loop->parent && loop->parent->tail == bottom)
         LgUpdateTails(loop->parent, exit);
     FgAddArc(func, bottom, exit);
-    FgAddArc(func, exit, (tagBLOCK *)BranchLabel(jcc)->prev->block);
+    FgAddArc(func, exit, (tagBLOCK *)BranchLabel(jcc)->prev->pragmaData);
     if (between) {
         Tuple *betweenCopy = Tuple::CopyUniqueList(between, 0);
         Tuple::InsertListAfter(exitLabel, betweenCopy, 0);

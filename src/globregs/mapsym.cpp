@@ -1,16 +1,7 @@
 // build: ltcg
 // Choose a wider, register-eligible member of a symbol's equivalence
 // class. The member must start at exactly the source displacement.
-class TupleType {
-public:
-    unsigned bits;
-    __forceinline TupleType() : bits(0) {}
-    __forceinline TupleType(const TupleType &t) : bits(t.bits) {}
-    int GetIndex() const;
-    static bool EquivType(const TupleType &, const TupleType &);
-    __forceinline unsigned BaseType() const { return (bits >> 12) & 31; }
-    __forceinline unsigned short Size() const { return (unsigned short)(bits & 0xfff); }
-};
+#include "tuple.h"
 
 struct tagSYM {
     TupleType type;
