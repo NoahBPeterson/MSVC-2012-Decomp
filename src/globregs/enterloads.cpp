@@ -1,4 +1,5 @@
 // build: /O2 /Oy-
+#include "func.h"
 #include "block.h"
 #include "bitvector.h"
 #include "context.h"
@@ -14,13 +15,6 @@ unsigned long SbvNext(tagBV *);
 
 #include "tuple.h"
 
-struct tagFLOWGRAPH { tagBLOCK *first; };
-struct tagFUNC {
-    char field_0[8];
-    tagFLOWGRAPH *graph;
-    char field_c[60];
-    int lineBase;
-};
 
 struct tagPAS { tagPAS *next; tagSYM *sym; };
 tagPAS *ItfGetPas(unsigned);

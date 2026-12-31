@@ -1,14 +1,8 @@
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 struct tagSYMBOL { char field_0[0x20]; unsigned flags; };
-struct Graph { tagBLOCK *first, *last; };
-struct tagFUNC {
-    char field_0[8];
-    Graph *graph;
-    char field_c[0xd8];
-    unsigned flags;
-};
 
 // @ 0x100822e0 forced 0,20,1,2,3,4,5,8,9,17,18,19,10,11,14,15,12,13,16,6,7; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1
 void MscRemoveAcyclicScopeEntryKills(tagFUNC *func)

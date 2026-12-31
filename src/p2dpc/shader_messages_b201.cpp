@@ -1,5 +1,6 @@
 // build: /GS /Zc:wchar_t- /EHs-c-
 // Turns the messages of the D3D compiler into errors and warnings of this one, at the source line they belong to.
+#include "func.h"
 #include <stdlib.h>
 #include <string.h>
 #pragma intrinsic(strlen)
@@ -14,10 +15,6 @@ template<> bool operator==<char, char_traits<char>, allocator<char> >(const stri
 #include "pool.h"
 
 struct tagSYM;
-struct tagFUNC {
-    char field_0[0x48];
-    int baseLine;                                   // 0x48
-};
 struct Tuple {
     char field_0[0x20];
     unsigned short line;                            // 0x20

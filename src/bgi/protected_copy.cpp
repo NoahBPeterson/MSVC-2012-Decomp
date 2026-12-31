@@ -1,5 +1,6 @@
 // build: ltcg
 // Copies a parameter that an overrun could change into a local variable that is safe from it.
+#include "func.h"
 #include <stdio.h>
 #include <string.h>
 #include "context.h"
@@ -83,10 +84,6 @@ public:
     static Tuple *AppendDst(Tuple *, Tuple *);
 };
 
-struct tagFUNC {
-    char field_0[0x18];
-    tagSYMTAB *symbols;
-};
 struct tagPROBEINFO {
     char field_0[0x49];
     unsigned char flags;

@@ -1,4 +1,5 @@
 // Gives each temporary of a function the type signature of the value that is first assigned to it.
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "accessors.h"
@@ -6,19 +7,6 @@
 struct tagSYM;
 struct tagSYMBOL;
 struct tagPROBEINFO;
-struct tagGRAPH {
-    tagBLOCK *first;
-    tagBLOCK *last;
-};
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    int field_4;
-    struct tagGRAPH *graph;
-    char field_c[0x3c];
-    int firstLine;
-    char field_4c[0x98];
-    unsigned flags;
-};
 // Whether the leaf's kind is one of the kinds in the mask.
 static __forceinline int InSigned(int kind, int kinds)
 {

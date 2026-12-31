@@ -1,6 +1,7 @@
 // build: ltcg
 // Tracking the 32-bit parts of the XMM registers that are zero at the end of each block, to a fixed point over the
 // flow graph. LgoEvaluateZero does one block.
+#include "func.h"
 #include "block.h"
 #include "bitvector.h"
 #include "accessors.h"
@@ -20,10 +21,6 @@ struct tagARC {
 };
 
 
-struct tagFUNC {
-    char pad_0[8];
-    tagBLOCK *blocks;                        // +8
-};
 
 struct tagBlkInfo {
     tagBV *in;                               // +0
@@ -105,7 +102,7 @@ void LgoTrackZero(tagFUNC *func)
 {
     int reevaluate = 0;
     int count = 0;
-    for (tagBLOCK *block = func->blocks->next; block; block = block->next)
+    for (tagBLOCK *block = func->blocks_8_block->next; block; block = block->next)
         block->index_int = count++;
 
     tagBlkInfo **infos = (tagBlkInfo **)getmem(8, count * 4);
@@ -126,7 +123,7 @@ void LgoTrackZero(tagFUNC *func)
     int changed;
     do {
         changed = 0;
-        for (tagBLOCK *block = func->blocks->next; block; block = block->next) {
+        for (tagBLOCK *block = func->blocks_8_block->next; block; block = block->next) {
             tagBlkInfo *info = infos[block->index_int];
             FbvSetAll(zero, 0x40);
             int upper = 0;
@@ -163,7 +160,7 @@ void LgoTrackZero(tagFUNC *func)
         }
     } while (reevaluate && changed);
 
-    for (tagBLOCK *block = func->blocks->next; block; block = block->next)
+    for (tagBLOCK *block = func->blocks_8_block->next; block; block = block->next)
         for (Node *node = infos[block->index_int]->tuples; node; node = node->next)
             LgoPostProcess(node->tup);
     BvFreePbv(zero);

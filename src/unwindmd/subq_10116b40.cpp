@@ -1,5 +1,6 @@
 // @ 0x10116b40 forced 0,1,4,10,11,28,15,16,17,18,19,20,21,22,23,7,8,9,2,3/5,6,26,27,12,29,13,14,24,25; counts entry=1000 fill; speed off; frame align on; reg t324 eax
 // build: ltcg /Ob1
+#include "func.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -49,11 +50,6 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 
-struct tagFUNC {
-    tagSYMBOL *sym;             // 0x00
-    char field_4[4];
-    void *field_8;              // 0x08
-};
 
 class ValidateNoWorkerWrite;
 template <class V, class Policy> class AccessControlled { public: V value; };
@@ -122,7 +118,7 @@ void __fastcall UWBuildPDataRecord(tagFUNC *func, tagWRAPRGN *rgn)
         if (outer == rgn) {
             segnum = 0;
             if (!rgn->start)
-                rgn->start = UWGetFuncLoc(Tuple::FindNextInstr(*(Tuple **)(*(char **)func->field_8 + 0x1c)));
+                rgn->start = UWGetFuncLoc(Tuple::FindNextInstr(*(Tuple **)(*(char **)func->graph + 0x1c)));
         }
     }
     if (!rgn->end)

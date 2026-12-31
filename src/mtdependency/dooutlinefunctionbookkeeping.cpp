@@ -1,4 +1,5 @@
 // Settles what an outlined function owes: new dependencies, waiting functions and the parent's count.
+#include "func.h"
 #include "context.h"
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
@@ -15,10 +16,6 @@ class MTDependencyGraph {
     bool DoOutlineFunctionBookKeeping(tagSYMBOL *);
 public:
     MTDependencyGraph(tagSYMBOL *, bool, bool);
-};
-struct tagFUNC {
-    char field_0[0xe8];
-    unsigned flags;
 };
 struct OutlineInfo {
     tagFUNC *func;
@@ -46,7 +43,7 @@ extern "C" long _InterlockedDecrement(volatile long *);
 bool MTDependencyGraph::DoOutlineFunctionBookKeeping(tagSYMBOL *sym)
 {
     bool isNew;
-    if (sym->outline && (sym->outline->func->flags & 0x400000)) {
+    if (sym->outline && (sym->outline->func->flags_e8 & 0x400000)) {
         isNew = true;
         if (CGnodes.value && !tlsContext.tls_dd00) {
             for (tagSYMLIST *link = ((tagSYMLIST *&)tlsContext.tls_11568); link; link = link->next)

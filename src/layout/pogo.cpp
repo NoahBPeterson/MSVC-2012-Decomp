@@ -1,5 +1,6 @@
 // build: ltcg /Zc:wchar_t-
 // Pogo live-data marking and thread layout.
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -53,15 +54,7 @@ struct tagSYMLINK {
 
 
 
-struct tagFLOWGRAPH {
-    tagBLOCK *first;
-};
 
-struct tagFUNC {
-    tagSYMBOL *symbol;              // +0
-    int field_4;
-    tagFLOWGRAPH *graph;            // +8
-};
 
 // The layout graph: one node for each function, the edges are calls.
 struct tagLOGEDGE {

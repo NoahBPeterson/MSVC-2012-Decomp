@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // Ends the function's last segment with a no-op when it would otherwise end on a label or inside a try region.
+#include "func.h"
 #include "tuple.h"
 #include "context.h"
 struct tagSYM;
@@ -9,10 +10,6 @@ struct tagPROBEINFO;
 struct tagREGION {
     int field_0;
     int kind;
-};
-struct tagFUNC {
-    char field_0[0x2c];
-    tagREGION *region;
 };
 // The real body (as in rgn/setregionblock_ltcg.cpp): it leaves ecx, the tuple, alone.
 __declspec(noinline) void Tuple::set_region(tagREGION *region)

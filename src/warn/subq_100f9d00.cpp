@@ -1,4 +1,5 @@
 // Warning C4700, use of an uninitialised variable: the walk over one block (warn.obj).
+#include "func.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "accessors.h"
@@ -25,12 +26,6 @@ struct tagBLOCK {
     char pad_0[0x1c];
     TupleList *tuples;          // 0x1c
     Tuple *end;                 // 0x20
-};
-struct tagFUNC {
-    char pad_0[0x48];
-    int field_48;               // 0x48
-    char pad_4c[0x9c];
-    int flags2;                 // 0xe8
 };
 
 unsigned char __fastcall SbvTestBit(tagBV *, unsigned long);
@@ -68,7 +63,7 @@ void __fastcall WalkBlockAndEmit4700(tagFUNC *f, tagBLOCK *b, tagBV *use, tagBV 
             continue;
         ((unsigned &)tlsContext.line) = Read_line(t);
         if (Read_line(t))
-            ((unsigned long &)tlsContext.sourceLine) = Read_line(t) + f->field_48;
+            ((unsigned long &)tlsContext.sourceLine) = Read_line(t) + f->firstLine;
         for (Tuple *l = t->src; l; l = l->next) {
             if (l->kind != 2 && l->kind != 3)
                 continue;
@@ -83,13 +78,13 @@ void __fastcall WalkBlockAndEmit4700(tagFUNC *f, tagBLOCK *b, tagBV *use, tagBV 
             }
             if (tlsContext.uninitChecks)
                 RtcUninitAddSym(tlsContext.syms[idx]);
-            if ((l->sym->fl6 & 0x40) && !(f->flags2 & 0x4000)) {
+            if ((l->sym->fl6 & 0x40) && !(f->flags2_int & 0x4000)) {
                 int level = GetWarnLevel(0x2bc);
                 SetUserWarningLevel(0x2bc, 14);
                 warning(1, 0x2bc, und_namew(tlsContext.syms[idx]->field_c->ssr, 1));
                 ResetUserWarningLevel(0x2bc, (short)level);
             } else {
-                int level = (f->flags2 & 0x4000) ? 4 : 1;
+                int level = (f->flags2_int & 0x4000) ? 4 : 1;
                 warning(level, 0x2bc, und_namew(tlsContext.syms[idx]->field_c->ssr, 1));
             }
             for (tagSYM *m = (tagSYM *)tlsContext.syms[idx]->field_c; m; m = m->equivNext) {

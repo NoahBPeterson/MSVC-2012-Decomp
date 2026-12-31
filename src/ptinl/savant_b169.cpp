@@ -1,6 +1,7 @@
 // build: ltcg
 // Functions of ptinl.obj: the shape of a partial inlinee, the redefinition walk of a tuple tree,
 // and the remainder that partial inlining leaves in a function.
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "bitvector.h"
@@ -45,10 +46,6 @@ struct tagBLOCKLIST {
 };
 
 
-struct tagFLOWGRAPH {
-    tagBLOCK *first;            // 0x00
-    tagBLOCK *last;             // 0x04
-};
 
 // The bottom-up inlining data a symbol's inlineData points to.
 struct InlineData {
@@ -76,14 +73,6 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 
-struct tagFUNC {
-    tagSYMBOL *symbol;          // 0x00
-    int field_4;                // 0x04
-    tagFLOWGRAPH *graph;        // 0x08
-    char field_c[0xd8];
-    unsigned field_e4;          // 0xe4
-    unsigned field_e8;          // 0xe8
-};
 
 struct tagCALLGRAPHNODE;
 class ValidateNoWorkerWrite;

@@ -1,4 +1,5 @@
 // Makes the tree of chained unwind regions for a function whose register saves were moved into its blocks.
+#include "func.h"
 #include "tuple.h"
 #include "accessors.h"
 CHECKED_READ(opcode)
@@ -70,19 +71,6 @@ struct tagBLOCK {
     long liveIn;
     long liveOut;
 };
-struct tagGRAPH {
-    tagBLOCK *first;
-    tagBLOCK *last;
-};
-struct tagFUNC {
-    tagSYMBOL *sym;
-    int field_4;
-    tagGRAPH *graph;
-    char field_c[0xa0];
-    long savedRegs;                 // 0xac
-    char field_b0[0xc];
-    tagWRAPLST *regions;            // 0xbc
-};
 int UWShouldEmitEpilogUnwind();
 tagFUNCLOC *UWGetFuncLoc(Tuple *);
 tagSEGDSCR *UWGetSegDesc(int);
@@ -92,7 +80,7 @@ tagWRAPRGN *UWShrinkWrapRestore(tagFUNC *, tagBLOCK *, tagWRAPRGN *);
 // @ 0x100481f0 forced 0,22,1,2,3,4,5,7,13,15,17,19,21,18,16,23,24,25,14,6,20/8,9,10,11,12; conv ?UWShrinkWrapLiveDiff@@YIPAUtagWRAPRGN@@PAUtagFUNC@@PAUtagBLOCK@@PAU1@J@Z dead=0; frame align pad
 void UWGenerateChainedInfoTree(tagFUNC *func)
 {
-    tagWRAPLST *list = func->regions;
+    tagWRAPLST *list = func->regions_bc;
     tagWRAPRGN *region = list->region;
     for (tagBLOCK *block = func->graph->first; block; block = block->next) {
         Tuple *t = block->first;

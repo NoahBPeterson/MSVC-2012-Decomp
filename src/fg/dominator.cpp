@@ -1,12 +1,10 @@
 // Freeing the dominator information of a flow graph.
+#include "func.h"
 #include "block.h"
 #include "bitvector.h"
 #include "context.h"
 
 
-struct tagFLOWGRAPH {
-    tagBLOCK *first;          // +0
-};
 
 // @ 0x10083950 forced 0,1,2,3,4,6,7,8,5
 void __fastcall FgFreeDomInfoGraph(tagFLOWGRAPH *graph)

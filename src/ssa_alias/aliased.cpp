@@ -1,4 +1,5 @@
 // Rewriting the operands that may be aliased, before the SSA form is taken away.
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "accessors.h"
@@ -8,14 +9,7 @@
 
 
 
-struct tagGRAPH {
-    tagBLOCK *blocks;                                   // 0x00
-};
 
-struct tagFUNC {
-    int field_0[2];                                     // 0x00
-    tagGRAPH *graph;                                    // 0x08
-};
 
 char *getmem(unsigned pool, unsigned size);
 Tuple *SsaRewriteAliasedDef(Tuple *def, Tuple **variables);

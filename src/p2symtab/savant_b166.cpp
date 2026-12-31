@@ -1,4 +1,5 @@
 // p2symtab.obj: adding the import alias of a symbol to the alias list.
+#include "func.h"
 #include "block.h"
 #include "context.h"
 #pragma pack(push, 1)
@@ -76,15 +77,7 @@ extern import_st *g_103ea490;
 #include "sym.h"
 
 
-struct tagFLOWGRAPH {
-    tagBLOCK *first;            // 0x00
-    tagBLOCK *last;             // 0x04
-};
 
-struct tagFUNC {
-    char field_0[8];
-    tagFLOWGRAPH *graph;        // 0x08
-};
 
 // A symbol's flags word, 0x47 bytes into it.
 #pragma pack(push, 1)

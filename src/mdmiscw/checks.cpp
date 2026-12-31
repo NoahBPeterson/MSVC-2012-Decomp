@@ -1,4 +1,5 @@
 // Security and MSIL capability checks in mdmiscw.obj.
+#include "func.h"
 #include "accessors.h"
 
 CHECKED_READ(module)
@@ -28,9 +29,6 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 
-struct tagFUNC {
-    tagSYMBOL *symbol;
-};
 
 // A call: its callee, as a symbol or as the key to look the symbol up with.
 struct tagCALLGRAPHEDGE {

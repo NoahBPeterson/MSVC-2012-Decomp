@@ -1,4 +1,5 @@
 // warn.obj: the pragma tuples around code that was expanded in line.
+#include "func.h"
 #include "block.h"
 #include "context.h"
 struct tagSYMBOL;
@@ -39,14 +40,6 @@ public:
     __forceinline PragmaTuple() : Tuple(0x16) {}
 };
 
-struct tagFLOWGRAPH {
-    tagBLOCK *first, *last;
-};
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    int field_4;
-    tagFLOWGRAPH *graph;            // +0x08
-};
 
 template<class T> __forceinline T *allocateTuple(Tuple *&freeList)
 {

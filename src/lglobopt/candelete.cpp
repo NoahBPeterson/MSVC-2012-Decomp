@@ -1,4 +1,5 @@
 // Deciding whether a tuple may be deleted after global optimisation.
+#include "func.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -13,10 +14,6 @@ struct tagVALTABLEENTRY {
     int field_0;
     int count;                              // +4
     Tuple *tuple;                           // +8
-};
-struct tagFUNC {
-    char field_0[0x78];
-    tagSYM *field_78, *field_7c, *field_80, *field_84;
 };
 
 extern const unsigned long RegAttrib[];
@@ -94,8 +91,8 @@ int __fastcall LgoCanDeleteTup(Tuple *t)
             { result = 0; break; }
         if (kind == 1 && dst->reg && dst->reg->storage == 1) {
             tagSYM *reg = dst->reg;
-            if (reg == tlsContext.func->field_7c || reg == tlsContext.func->field_78 || reg == tlsContext.func->field_80
-                    || reg == tlsContext.func->field_84)
+            if (reg == tlsContext.func->stackSym || reg == tlsContext.func->paramBase || reg == tlsContext.func->base
+                    || reg == tlsContext.func->secondBase)
                 { result = 0; break; }
         }
         CContext *state = &tlsContext;

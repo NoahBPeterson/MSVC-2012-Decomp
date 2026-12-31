@@ -1,4 +1,5 @@
 // Marks line changes with no-op intrinsics (0x992).
+#include "func.h"
 #include "block.h"
 #include "context.h"
 struct tagSYM;
@@ -31,11 +32,6 @@ public:
     {
         return MakeIntrinsic(0x553, type, 0, 0, 0, 0, 0, number, insert, where);
     }
-};
-struct tagFLOWGRAPH { tagBLOCK *first, *last; };
-struct tagFUNC {
-    char field_0[8];
-    tagFLOWGRAPH *graph;
 };
 struct tagLINERANGE {
     char field_0[0x1c];

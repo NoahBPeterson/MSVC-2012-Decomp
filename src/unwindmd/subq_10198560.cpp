@@ -1,13 +1,10 @@
 // Restores the registers a block killed: finds the wrap region covering the
 // live registers and extends or splits it at the block's terminating location.
 // build: ltcg /Ob1
+#include "func.h"
 #include "block.h"
 #include "unwind.h"
 
-struct tagFUNC {
-    char field_0[0xbc];
-    tagWRAPLST *regions;
-};
 
 int UWShouldEmitEpilogUnwind();
 tagFUNCLOC *UWGetTerminatingFuncLoc(Tuple *);
@@ -54,7 +51,7 @@ tagWRAPRGN *__fastcall UWShrinkWrapRestore(tagFUNC *func, tagBLOCK *block, tagWR
     if (region->parent)
         region = UWFindWrapParentRegion(region->parent, mask);
     else if (region->mask)
-        region = func->regions->region;
+        region = func->regions_bc->region;
     if (region->mask != mask) {
         long added = ~region->mask & mask;
         if (UWGetNextNormalTuple(end->tuple))

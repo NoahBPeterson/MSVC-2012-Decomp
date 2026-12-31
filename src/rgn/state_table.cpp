@@ -1,3 +1,4 @@
+#include "func.h"
 #include "tuple.h"
 #include "context.h"
 struct tagREGIONLIST {
@@ -18,13 +19,6 @@ struct tagREGION {
     int field_24;
     int count;
     StateEntry *entries;
-};
-struct tagFUNC {
-    char field_0[0x2c];
-    tagREGION *root;
-    tagREGIONLIST *regions;
-    char field_34[0xb0];
-    unsigned flags;
 };
 struct Handler {
     char field_0[0x28];

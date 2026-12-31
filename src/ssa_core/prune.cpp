@@ -1,4 +1,5 @@
 // build: /EHs-c-
+#include "func.h"
 #include "block.h"
 #include "ssa.h"
 #include <list>
@@ -6,10 +7,6 @@
 #include "context.h"
 
 
-struct tagFUNC {
-    char field_0[8];
-    tagBLOCK **blocks;          // 0x08
-};
 
 void __fastcall SsaRemoveAllUses(Tuple *t);
 void __fastcall SsaAddAllUses(Tuple *t);
@@ -40,7 +37,7 @@ static __forceinline unsigned char IsDone(Tuple *t)
 void SsaPruneAliasedPhis(tagFUNC *func)
 {
     TupleList work;
-    for (tagBLOCK *block = *func->blocks; block; block = block->next) {
+    for (tagBLOCK *block = *func->blocks_block; block; block = block->next) {
         Tuple *last = block->last;
         for (Tuple *t = block->first->next; t != last; ) {
             Tuple *next = t->next;
@@ -88,7 +85,7 @@ void SsaPruneAliasedPhis(tagFUNC *func)
     }
 
     // Delay unlinking until all dependent phis have been visited.
-    for (tagBLOCK *block = *func->blocks; block; block = block->next) {
+    for (tagBLOCK *block = *func->blocks_block; block; block = block->next) {
         Tuple *last = block->last;
         for (Tuple *t = block->first->next; t != last; ) {
             Tuple *next = t->next;

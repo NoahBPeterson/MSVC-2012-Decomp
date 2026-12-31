@@ -1,8 +1,8 @@
 // build: ltcg
 // Which operands are candidates for global registers (globregs.obj).
+#include "func.h"
 #include "block.h"
 #include "context.h"
-struct tagFUNC;
 
 class TupleType {
 public:
@@ -51,14 +51,7 @@ public:
 };
 
 
-struct tagBLOCKS {
-    tagBLOCK *head;
-};
 
-struct tagFUNC {
-    char field_0[8];
-    tagBLOCKS *blocks;                              // 0x08
-};
 
 unsigned char __fastcall TyMdCanEnReg(TupleType type);
 extern const int g_10002820[42];

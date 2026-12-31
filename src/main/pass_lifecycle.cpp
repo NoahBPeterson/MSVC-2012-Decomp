@@ -1,9 +1,6 @@
+#include "func.h"
 #include "context.h"
 struct tagSYMBOL;
-struct tagFUNC {
-    char field_0[0xe6];
-    unsigned char flags_e6;
-};
 struct tagMOD {
     char field_0[0x398];
     unsigned flags;

@@ -1,5 +1,6 @@
 // canon_OPPUSHSTATE (ehexcept.obj): expands an OPPUSHSTATE tuple. The tuples of the state's unwind action become a
 // funclet of their own, and the state record that names it goes on the state stack.
+#include "func.h"
 #include "block.h"
 #include "accessors.h"
 #include "context.h"
@@ -7,7 +8,6 @@
 class Tuple;
 struct tagSYM;
 struct tagSYMTAB;
-struct tagFUNC;
 
 class ValidateNoWorkerWrite;
 class NoValidation;
@@ -114,18 +114,6 @@ public:
     static void RemoveDst(Tuple *, Tuple *);
 };
 
-struct BlockList {
-    tagBLOCK *first, *last;
-};
-struct tagFUNC {
-    tagSYMBOL *symbol;          // 00
-    int field_4;
-    BlockList *blocks;          // 08
-    char field_c[0x18 - 0xc];
-    tagSYMTAB *symtab;          // 18
-    char field_1c[0x64 - 0x1c];
-    unsigned refs;              // 64
-};
 struct _eh_info {
     _eh_info *hashNext, *next, *stackNext, *original;
     unsigned kindFlags;         // 10

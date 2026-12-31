@@ -1,4 +1,5 @@
 // Whether any inline assembly block of the function branches to a label outside it or touches what the optimizer cannot follow.
+#include "func.h"
 #include "block.h"
 #include "accessors.h"
 CHECKED_READ(next)
@@ -39,11 +40,6 @@ public:
     Tuple *list;
     static int HasBranchLabel(Tuple *);
 };
-struct tagFUNC {
-    int field_0;
-    int field_4;
-    tagBLOCK **blocks;
-};
 static __forceinline bool IsKind(unsigned char kind, int wanted)
 {
     return kind == wanted;
@@ -53,7 +49,7 @@ CHECKED_READ(kind)
 int MscCheckAsm(tagFUNC *f)
 {
     int result = 0;
-    for (Tuple *t = f->blocks[0]->first; t; t = t->next) {
+    for (Tuple *t = f->blocks_block[0]->first; t; t = t->next) {
         if (Read_kind(t) != 0x15 || t->opcode != 0x555)
             continue;
         for (Tuple *u = t->list; u; u = u->next) {

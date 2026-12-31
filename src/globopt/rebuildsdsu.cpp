@@ -1,17 +1,9 @@
 // Rebuild the static/dynamic summary used by the global optimiser after restoring WVM state.
+#include "func.h"
 #include "context.h"
-struct tagFUNC;
 struct tagBLOCK;
 struct tagBV;
 
-struct tagFLOWGRAPH {
-    tagBLOCK *first;                        // 0
-    tagBLOCK *last;                         // 4
-};
-struct tagFUNC {
-    char pad_0[8];
-    tagFLOWGRAPH *graph;                    // 8
-};
 
 enum tagMEMPOOL { POOL_G = 0 };
 tagBV *__fastcall GdfCalcUserNonEquivBaseSyms(tagMEMPOOL pool);

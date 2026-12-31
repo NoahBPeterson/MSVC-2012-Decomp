@@ -1,12 +1,7 @@
 // Questions about a function's frame after lowering.
+#include "func.h"
 class Tuple;
 
-struct tagFUNC {
-    char pad_0[0x70];
-    unsigned frameSize;
-    char pad_74[0xa4 - 0x74];
-    unsigned argumentArea;
-};
 
 // @ 0x1016d920 exact
 bool StackHasOnlyArgumentArea(tagFUNC *func)

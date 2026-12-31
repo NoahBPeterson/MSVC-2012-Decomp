@@ -1,6 +1,7 @@
 // build: ltcg
 // What a call may read and write (interf.obj): ItfBuildCallInterf works out the summary of the call, and
 // ItfBuildOneSideCallInterf adds the symbol sets for one side of it.
+#include "func.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
@@ -66,10 +67,6 @@ struct tagSYMBOL {
     unsigned char field_5c;
 };
 #pragma pack(pop)
-struct tagFUNC {
-    char field_0[0xe4];
-    unsigned flags;
-};
 
 struct VectorPools {
     tagSBV *first[47], *last[47];

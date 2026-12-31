@@ -1,6 +1,7 @@
 // build: ltcg /GS
 // CleanSSA's walk that rewrites the uses of the tracked registers: in each block the instructions take the values that
 // their operands have there, and the block's own definitions replace those that reached its start.
+#include "func.h"
 #include "block.h"
 #include <intrin.h>
 #include "accessors.h"
@@ -70,12 +71,6 @@ struct tagBV {
 };
 
 
-struct BlockList { tagBLOCK *first; };
-
-struct tagFUNC {
-    char pad_0[8];                  // 0x00
-    BlockList *blocks;              // 0x08
-};
 
 extern const unsigned long RegAttrib[];
 extern const unsigned __int64 BIT_masks[];

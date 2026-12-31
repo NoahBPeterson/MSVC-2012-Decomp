@@ -1,5 +1,6 @@
 // Insert call-site references and definitions for tracked globals.
 // With a kill tree, emit a reference alone when the call can only read.
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -41,14 +42,6 @@ struct tagSYMBOL {
 struct GlobalNode {
     GlobalNode *next;
     tagSYM *sym;
-};
-struct GlobalGraph {
-    tagBLOCK *first;
-    tagBLOCK *last;
-};
-struct tagFUNC {
-    char pad_0[8];
-    GlobalGraph *flow;
 };
 int WpaTupIsNoAliasCall(Tuple *);
 int SsrTreeFindSymInTree(tagSSRTREE *, tagSYMBOL *);

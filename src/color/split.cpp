@@ -1,5 +1,6 @@
 // build: ltcg /Zc:wchar_t-
 // Splitting and folding of global registers in the old register allocator.
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -30,10 +31,6 @@ struct tagCOBLOCKLIST {
     tagBV *physOut;                                     // 0x10
 };
 
-struct tagFUNC {
-    char pad_0[8];
-    tagBLOCK **blocks;                                  // 0x08
-};
 
 void __declspec(noreturn) __fastcall assert(const unsigned short *text, int line);
 
@@ -173,7 +170,7 @@ void __fastcall ColProcessSplitGlobregs(tagFUNC *func, tagBV *split, int cls)
 
     tagCOBLOCKLIST *last = 0;
     tagCOBLOCKLIST *first = 0;
-    for (tagBLOCK *b = *func->blocks; b; b = b->next) {
+    for (tagBLOCK *b = *func->blocks_block; b; b = b->next) {
         if (SbvAnyCommon(b->touched, split)) {
             tagCOBLOCKLIST *node = ColGetNewBlockList();
             node->next = 0;
@@ -262,7 +259,7 @@ void __fastcall ColProcessSplitGlobregs(tagFUNC *func, tagBV *split, int cls)
 // @ 0x101b8c80 forced 0,1,2,3,4,5,6,7,34,35,9,10,11,12,13,14,15,16,17,8,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,42,43,44,45,46,47,48,52,53,36,37,38,39,41,40,49,50,51,54,55,56,57
 void __fastcall FoldTooCheapDefs(tagFUNC *func, tagBV *)
 {
-    for (Tuple *t = (*func->blocks)->first; t; t = t->next) {
+    for (Tuple *t = (*func->blocks_block)->first; t; t = t->next) {
         if (!(t->flags & 1))
             continue;
         for (Tuple *u = t->src; u; u = u->next) {

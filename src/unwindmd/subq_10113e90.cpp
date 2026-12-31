@@ -1,14 +1,11 @@
 // build: /Zc:wchar_t-
 // @ 0x10113e90 forced 0,9,10,11,15,20,21,22,24,25,27,28,29,16,17,1,5,6,14,8,7,26,30,31,32,35,2,3,4/36,33,34,18,19,12,13,23; counts entry=1000 fill; speed off; reg _reg$1 eax; reg s30 ecx
+#include "func.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
 struct tagSEGDSCR;
-struct tagFUNC {
-    char field_0[0xac];
-    long savedRegs;                // 0xac
-};
 struct tagWRAPRGN {
     char field_0[0x2c];
     union {

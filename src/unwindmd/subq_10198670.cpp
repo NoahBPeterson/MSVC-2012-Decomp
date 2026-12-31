@@ -1,6 +1,7 @@
 // build: ltcg
 // Visit the saves that generate this block's live register set. A save
 // opens a child region starting at the instruction's function location.
+#include "func.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -9,10 +10,6 @@ struct tagBLOCK {
     char field_0[0x1c];
     Tuple *first, *last;
     long generated, killed, liveIn, liveOut;
-};
-struct tagFUNC {
-    char field_0[0xac];
-    long savedRegs;
 };
 struct tagFUNCLOC {
     Tuple *tuple;

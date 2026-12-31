@@ -1,4 +1,5 @@
 // fpmodel.obj: the floating-point model checks.
+#include "func.h"
 #include "context.h"
 
 struct tagMOD {
@@ -11,13 +12,6 @@ struct tagSYMBOL {
     tagMOD *module;         // 0x08
 };
 
-struct tagFUNC {
-    tagSYMBOL *symbol;      // 0x00
-    char field_4[0x1c];
-    unsigned flags_20;      // 0x20
-    char field_24[0xc0];
-    unsigned flags_e4;      // 0xe4
-};
 
 class Tuple;
 
@@ -26,7 +20,7 @@ void __fastcall PogoInlineWarn(tagFUNC *f, Tuple *t, char *msg);
 // The flag bits by value; each accessor asserts, and the assertions keep c2 from folding the reads into one test.
 static __forceinline unsigned Bit12(tagFUNC *p) { unsigned v = (p->flags_20 >> 12) & 1; __assume(p != 0); return v; }
 static __forceinline unsigned Bit16(tagFUNC *p) { unsigned v = (p->flags_20 >> 16) & 1; __assume(p != 0); return v; }
-static __forceinline unsigned Bit7(tagFUNC *p) 
+static __forceinline unsigned Bit7(tagFUNC *p)
 {
     unsigned flags = p->flags_20;
     __assume(p != 0);

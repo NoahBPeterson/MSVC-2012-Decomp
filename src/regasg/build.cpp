@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // Building the interference graph for the old allocator.
+#include "func.h"
 #include "block.h"
 #include "bitvector.h"
 #include <string.h>
@@ -39,12 +40,6 @@ struct tagSYM {
     char pad_40[0x24];
 };
 
-struct tagFUNC {
-    char pad_0[8];
-    tagBLOCK **blocks;
-    char pad_c[0x3c];
-    unsigned baseLine;
-};
 extern const unsigned long RegAttrib[];
 
 tagBV *BvAllocPbv(tagMEMPOOL);
@@ -131,7 +126,7 @@ static __forceinline void setLine(tagFUNC *func, Tuple *t)
 {
     ((unsigned &)tlsContext.line) = lineOf(t);
     if (lineOf(t))
-        ((unsigned &)tlsContext.sourceLine) = func->baseLine + lineOf(t);
+        ((unsigned &)tlsContext.sourceLine) = func->baseLine_u + lineOf(t);
 }
 
 static __forceinline bool tracked(tagSYM *s)
@@ -178,7 +173,7 @@ void __fastcall RegBuildConflict(tagFUNC *func)
     tagBV *physical = FbvCreate(Temp, RegCount);
     tagBV *live = BvAllocPbv(Temp);
     live->pool = Temp;
-    for (Tuple *t = (*func->blocks)->first; t; t = t->next) {
+    for (Tuple *t = (*func->blocks_block)->first; t; t = t->next) {
         if (!(t->flags & TUPLE_IS_INSTR))
             continue;
         setLine(func, t);
@@ -274,7 +269,7 @@ void __fastcall RegBuildGlobalConflict(tagFUNC *func)
     live->pool = Temp;
 
     // Seed the physical set from each block's live-out set, then walk back to the block marker.
-    for (tagBLOCK *block = *func->blocks; block; block = block->next) {
+    for (tagBLOCK *block = *func->blocks_block; block; block = block->next) {
         SbvCopy(physical, block->liveOut_44);
         for (Tuple *t = block->last; t != block->first; t = t->prev) {
             if (!(t->flags & TUPLE_IS_INSTR))

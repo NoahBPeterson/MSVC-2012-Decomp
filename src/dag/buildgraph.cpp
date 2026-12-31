@@ -1,5 +1,6 @@
 // build: ltcg
 // Build the instruction scheduling dependency graph (dag.obj).
+#include "func.h"
 #include "accessors.h"      // CHECKED_READ
 #include "context.h"
 extern "C" void *__cdecl memset(void *, int, unsigned);
@@ -125,10 +126,6 @@ struct tagMOD {
     unsigned char flags;
 };
 
-struct tagFUNC {
-    char fill_0[0x58];
-    unsigned number;
-};
 
 // The sparse vector has 64-bit masks on four-byte boundaries. The x86
 // iterator scans one 32-bit half at a time.

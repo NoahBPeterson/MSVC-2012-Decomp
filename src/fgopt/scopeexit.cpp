@@ -1,4 +1,5 @@
 // Finds the next place where a jump leaves an exception scope, and the scope it goes to.
+#include "func.h"
 #include "block.h"
 class TupleType {
 public:
@@ -78,11 +79,6 @@ struct tagARC {
     char field_0[8];
     tagBLOCK *source;
     tagBLOCK *sink;
-};
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    int field_4;
-    tagBLOCK **blocks;
 };
 static __forceinline int In(unsigned kind, int kinds)
 {

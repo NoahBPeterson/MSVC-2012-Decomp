@@ -1,6 +1,7 @@
 // build: ltcg
 // Code motion over the tuple list (fgopt.obj): moves the code behind a jump next to its only way in, replaces a jump to
 // a short tail with a copy of that tail, and collects code that ends in a call that does not return at the function's end.
+#include "func.h"
 #include "block.h"
 #include "context.h"
 
@@ -97,17 +98,7 @@ public:
 };
 
 
-struct tagFLOWGRAPH {
-    tagBLOCK *first;
-    tagBLOCK *last;
-};
 
-struct tagFUNC {
-    char pad_0[8];
-    tagFLOWGRAPH *graph;           // 0x08
-    char pad_c[0xe4 - 0xc];
-    unsigned attr;                 // 0xe4
-};
 
 tagSYMBOL *newlabel();
 void PogoFgSetSegmentLoc(tagFUNC *f);

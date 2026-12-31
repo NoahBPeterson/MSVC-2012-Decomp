@@ -1,5 +1,7 @@
 // build: ltcg /O1 /Ob1 /Zc:wchar_t-
 // Restore the scheduled function's prologue and epilogue.
+#include "func.h"
+#include "block.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
@@ -13,12 +15,6 @@ struct FuncNode {
     Tuple *last;
 };
 struct FuncLists { FuncNode *head, *tail; };
-struct tagFUNC {
-    char pad_0[8];
-    FuncLists *lists;
-    char pad_c[0x50];
-    unsigned char flags;
-};
 
 __declspec(noreturn) void assert(const unsigned short *, int);
 
@@ -66,13 +62,13 @@ static __forceinline Tuple *Saved(int n)
 void SchmdRestoreProEpi(tagFUNC *func)
 {
     int steps = 0;
-    if (tlsContext.profileMode == 1 || (func->flags & 1))
+    if (tlsContext.profileMode == 1 || (func->flags_5c & 1))
         return;
-    Tuple *pro = func->lists->head->first->next;
+    Tuple *pro = func->graph->head->first->next;
     while (pro->opcode != 0x595)
         pro = pro->next;
     // The distance test restarts from the head after locating the prologue.
-    for (Tuple *p = Read_next(func->lists->head->first); p != Read_proAnchor(State()); p = p->next)
+    for (Tuple *p = Read_next(func->graph->head->first); p != Read_proAnchor(State()); p = p->next)
         ++steps;
     if (steps < 30 || State()->tls_11cac <= 0) {
         Tuple::Unlink(pro);
@@ -94,11 +90,11 @@ void SchmdRestoreProEpi(tagFUNC *func)
     }
     if (!State()->epiAnchor)
         return;
-    Tuple *epi = func->lists->tail->last->prev;
+    Tuple *epi = func->graph->tail->last->prev;
     while (epi && epi->opcode != 0x597)
         epi = epi->prev;
     Tuple::Unlink(epi);
-    Tuple *p = func->lists->head->first->next;
+    Tuple *p = func->graph->head->first->next;
     while (p->opcode != 0x595) {
         if (p == State()->epiAnchor) {
             while (p->opcode != 0x595)

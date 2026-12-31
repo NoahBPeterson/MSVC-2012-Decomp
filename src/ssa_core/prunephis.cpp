@@ -1,5 +1,6 @@
 // build: ltcg /O2
 // SsaPrunePhis: removes the phis that no instruction uses. In a file of its own because the original is built for speed.
+#include "func.h"
 #include "block.h"
 #include "context.h"
 
@@ -42,10 +43,6 @@ public:
 };
 
 
-struct tagFUNC {
-    char field_0[8];                // 0x00
-    tagBLOCK **blocks;              // 0x08
-};
 
 struct tagSYMLIST {
     tagSYMLIST *next;               // 0x00
@@ -87,7 +84,7 @@ REF_READ(prev)
 // read once for each test because one read, kept in ecx, moves the block to edx in this file, which is built for speed.
 __declspec(noinline) void SsaClearPhiVisited(tagFUNC *func)
 {
-    for (tagBLOCK *block = *func->blocks; block; block = block->next)
+    for (tagBLOCK *block = *func->blocks_block; block; block = block->next)
         for (Tuple *t = block->first->next; t != block->last; t = t->next)
             if (Read_opcode(t) == 0x529 || Read_opcode(t) == 0x52a)
                 t->field_24 = 0;
@@ -145,7 +142,7 @@ static __forceinline tagSYMLIST *Push(tagSYMLIST *work, Tuple *phi, tagSYMLIST *
 void SsaPrunePhis(tagFUNC *func)
 {
     SsaClearPhiVisited(func);
-    tagBLOCK *head = *func->blocks;
+    tagBLOCK *head = *func->blocks_block;
     tagSYMLIST *freeList = 0;
     // Mark the phis that some instruction still uses, and everything their sources lead to.
     tagSYMLIST *work = 0;
@@ -219,7 +216,7 @@ void SsaPrunePhis(tagFUNC *func)
 
     // Unmarked phis are dead: drop their uses, and if there were any, remove them.
     int changed = 0;
-    for (tagBLOCK *block = *func->blocks; block; block = block->next) {
+    for (tagBLOCK *block = *func->blocks_block; block; block = block->next) {
         Tuple *next;
         Tuple *last = block->last;
         for (Tuple *t = block->first->next; t != last; t = next) {
@@ -243,7 +240,7 @@ void SsaPrunePhis(tagFUNC *func)
         }
     }
     if (changed) {
-        for (tagBLOCK *block = *func->blocks; block; block = block->next) {
+        for (tagBLOCK *block = *func->blocks_block; block; block = block->next) {
             Tuple *next;
             Tuple *last = block->last;
             for (Tuple *t = block->first->next; t != last; t = next) {

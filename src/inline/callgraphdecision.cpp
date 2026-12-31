@@ -1,6 +1,7 @@
 // build: ltcg
 // inline.obj: whether a call of the call graph is worth inlining. Built at link time: the original knows that
 // InlBenefit and InlBadCandidate do not read the function they are given.
+#include "func.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -67,13 +68,6 @@ struct tagSYMBOL {
     int references;               // 0x8e
 };
 
-struct tagFUNC {
-    tagSYMBOL *symbol;            // 0x00
-    char pad_4[8];
-    int field_c;                  // 0x0c
-    char pad_10[0xe4 - 0x10];
-    unsigned field_e4;            // 0xe4
-};
 
 struct tagCANDIDATES {
     char pad_0[4];
@@ -252,9 +246,9 @@ int InlCallGraphDecision(tagCALLGRAPHNODE *node, tagCANDIDATES *cand, tagFUNC *f
     if (node->field_fc & 0x20)
         cost -= tlsContext.tls_eb30;
     int full = tlsContext.favorSpeed != 0 && !(cand->flags & 2);
-    if (tlsContext.managed && func->field_c) {
+    if (tlsContext.managed && func->loops_int) {
         int marked;
-        if (func->field_e4 & 0x1800000) {
+        if (func->flags & 0x1800000) {
             _ReadWriteBarrier();
             marked = 1;
         } else {

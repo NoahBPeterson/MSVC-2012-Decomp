@@ -1,5 +1,7 @@
 // build: ltcg /Ob1
 // MSIL lowering: control flow, stack operations and token translation.
+#include "func.h"
+#include "block.h"
 #include "tuple.h"
 struct tagSYM;
 struct tagSYMBOL;
@@ -27,9 +29,6 @@ struct Block {
     char field_0[0x1c];
     Tuple *first, *last;
 };
-struct Graph {
-    Block *entry, *exit;
-};
 #pragma pack(push, 1)
 struct tagSYMBOL {
     char field_0[0x3b];
@@ -39,11 +38,6 @@ struct tagSYMBOL {
     int returnSize;
 };
 #pragma pack(pop)
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    int field_4;
-    Graph *graph;
-};
 
 struct RVAMapStruct;
 struct RVAMapElem {

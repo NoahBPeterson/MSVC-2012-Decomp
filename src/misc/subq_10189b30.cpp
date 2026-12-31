@@ -1,4 +1,5 @@
 // MscProcessPragstat from misc.obj: takes the pragma state of a function over into the options of the thread.
+#include "func.h"
 #include "context.h"
 
 #pragma pack(push, 1)
@@ -13,11 +14,6 @@ struct tagSYMBOL {
     char field_24[0x34];
     ProcInfo *proc;                 // 0x58
     unsigned field_5c;              // 0x5c
-};
-struct tagFUNC {
-    tagSYMBOL *symbol;              // 0x00
-    char field_4[0x1c];
-    unsigned pragstat;              // 0x20
 };
 
 // The low byte of the pragma state: the run-time checks.

@@ -3,6 +3,7 @@
 //
 // The bodies of log2, TupleType::Init and TupleType::EquivType stand here too: the original keeps edx over the call of
 // the first, drops the argument the second does not read, and knows that the third leaves the types as they are.
+#include "func.h"
 #include "context.h"
 enum TyBaseType { TY_BLOCK = 6 };
 enum TyFEAlign { TY_ALIGN_DEFAULT = 0 };
@@ -13,7 +14,6 @@ struct tagSYM;
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 struct tagSYMTAB;
-struct tagFUNC;
 
 class TupleType {
     void Init(TyBaseType base, unsigned short size, TyFEAlign align);
@@ -90,12 +90,6 @@ struct tagSYMBOL {
     unsigned char field_43;                         // 0x43
 };
 
-struct tagFUNC {
-    char field_0[0x18];
-    tagSYMTAB *symbols;                             // 0x18
-    char field_1c[0x2c];
-    int firstLine;                                  // 0x48
-};
 
 // What a pragma tuple points at to name the temporary.
 struct PragmaSymbol {

@@ -1,5 +1,6 @@
 // build: /O2
 // Adding all control-flow arcs to a flow graph.
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
@@ -18,20 +19,6 @@ struct tagARC {
     unsigned char field_20;
     char pad_21[3];
     int field_24;
-};
-struct tagFLOWGRAPH {
-    tagBLOCK *first;               // 0x00
-    tagBLOCK *last;
-    char field_8[8];
-    unsigned pool;                 // 0x10
-    int field_14;
-    unsigned arcSize;              // 0x18
-    int field_1c;
-    tagARC *freeArcs;              // 0x20
-};
-struct tagFUNC {
-    char field_0[8];
-    tagFLOWGRAPH *graph;           // 0x08
 };
 #pragma pack(push, 1)
 struct LabelInfo {

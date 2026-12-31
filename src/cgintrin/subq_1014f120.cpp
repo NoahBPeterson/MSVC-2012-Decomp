@@ -1,5 +1,6 @@
 // @ 0x1014f120 forced 0,1,7,8,9,13,14,10,12,2,4,3,5,6,15,17,19,21,22,23,24,25,26,16~,11,20,18/27,28; counts entry=1000 bi@9.0=0:0:0 fill; speed off; reg _t$1 edi; reg _result$1 esi
 // Whether every use of a tuple's definition is a compare against zero.
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -10,14 +11,7 @@
 
 
 
-struct tagFLOWGRAPH {
-    tagBLOCK *entry;
-};
 
-struct tagFUNC {
-    char field_0[8];
-    tagFLOWGRAPH *graph;          // 0x08
-};
 
 unsigned char CCPTupCondcode(Tuple *);
 

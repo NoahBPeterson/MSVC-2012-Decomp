@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // Records the range of each constant argument of a call to a trackable function, or clears what cannot be tracked.
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -37,13 +38,6 @@ struct tagSYMBOL {
     unsigned flags_ae;              // 0xae
 };
 #pragma pack(pop)
-struct tagFUNC {
-    tagSYMBOL *sym;
-    int field_4;
-    tagBLOCK *entry;
-    char field_c[0xdc];
-    unsigned field_e8;
-};
 extern const unsigned long g_10001a40[];
 static __forceinline int IsFixedReg(Tuple *leaf)
 {
@@ -84,7 +78,7 @@ void WpaCollectCallRangeParamInfo(tagFUNC *func, Tuple *call, tagSYMBOL *sym)
     unsigned char index = 1;
     if (PogoMasterFlag.value == 1 || !sym || !Ltcg.value || !WpaEntryMightBeTrackable(sym) || !MscCanReorderParams(sym))
         return;
-    if (MscNumActualParameters(call) != MscNumFormalParameters(sym) || (func->field_e8 & 0x800000)) {
+    if (MscNumActualParameters(call) != MscNumFormalParameters(sym) || (func->flags_e8 & 0x800000)) {
         if (sym->info)
             sym->info->field_34 = 0;
         return;

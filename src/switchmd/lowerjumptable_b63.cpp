@@ -1,5 +1,6 @@
 // build: ltcg
 // SwMdLowerJumpTable (switchmd.obj): turns a switch into an indirect branch through a table of labels.
+#include "func.h"
 #include "block.h"
 #include "accessors.h"
 #include "context.h"
@@ -76,12 +77,6 @@ public:
 };
 
 
-struct tagFUNC {
-    char field_0[8];
-    tagBLOCK *field_8;                              // 0x08
-    char field_c[0x3c];
-    int firstLine;                                  // 0x48
-};
 
 struct tagMOD { char field_0[0x394]; unsigned char flags; };
 
@@ -170,7 +165,7 @@ void __fastcall SwMdLowerJumpTable(Tuple *t, tagFUNC *func)
     if (((unsigned &)tlsContext.separated) > 0)
         where = Tuple::FindNextOpcode(t, 0x59f);
     if (where == 0) {
-        where = func->field_8->next_4->last;
+        where = func->blocks_8_block->next_4->last;
         while (where->kind != 0x18)
             where = where->prev;
     }

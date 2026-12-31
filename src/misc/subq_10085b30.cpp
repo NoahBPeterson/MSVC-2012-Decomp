@@ -1,3 +1,4 @@
+#include "func.h"
 #include "block.h"
 #include "bitvector.h"
 #include "context.h"
@@ -24,15 +25,7 @@ struct tagSHRINKLOC {
     tagARC *edge;               // 0x0c
 };
 
-struct tagGRAPH {
-    tagBLOCK *first;            // 0x00
-    tagBLOCK *last;             // 0x04
-};
 
-struct tagFUNC {
-    char field_0[8];
-    tagGRAPH *graph;            // 0x08
-};
 
 struct tagREGSYM { char field_0[0x2c]; int field_2c; char field_30[0x34]; };
 

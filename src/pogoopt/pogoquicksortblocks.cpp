@@ -1,4 +1,5 @@
 // Quicksorts blocks by count, highest first, ties by their order.
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
@@ -14,15 +15,6 @@ struct tagARC {
     tagBLOCK *sink;
 };
 struct tagGRAPH;
-struct tagFUNC {
-    tagSYMBOL *sym;
-    int field_4;
-    tagGRAPH *graph;
-    char pad_c[0x48 - 0xc];
-    int lineBase;
-    char pad_4c[0xe4 - 0x4c];
-    int flags;
-};
 struct TRACEBLOCK {
     TRACEBLOCK *next;
     tagBLOCK *block;

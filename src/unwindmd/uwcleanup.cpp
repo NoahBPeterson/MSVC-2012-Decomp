@@ -1,4 +1,5 @@
 // Turns the pseudo instructions that save registers in the prolog into real moves.
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
@@ -55,19 +56,6 @@ struct tagWRAPRGN {
     unsigned short *flatCodes;
     char field_3c[0x1c];
     unsigned char flags;            // 0x58
-};
-struct tagGRAPH {
-    tagBLOCK *first;
-    tagBLOCK *last;
-};
-struct tagFUNC {
-    tagSYMBOL *sym;
-    int field_4;
-    tagGRAPH *graph;
-    char field_c[0xa0];
-    long savedRegs;                 // 0xac
-    char field_b0[0xc];
-    tagWRAPLST *regions;            // 0xbc
 };
 struct tagMOD {
     char field_0[0x364];

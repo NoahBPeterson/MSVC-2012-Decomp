@@ -1,11 +1,11 @@
 // build: ltcg
 // RgnMdEmitCppFuncInfoStruct: makes the function-info record of a C++ function (its state
 // unwind map, try-block map and IP-to-state map) and emits it.
+#include "func.h"
 #include "symbol.h"
 #include "context.h"
 struct tagSYMBOL;
 struct tagSYMTAB { int field_0; };
-struct tagFUNC;
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
 
@@ -52,16 +52,6 @@ struct tagREGION {
     tagSYMBOL *funcInfo;        // 0x30
     tagSYMBOL *helper;          // 0x34
     int frameOffset;            // 0x38
-};
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    char field_4[0x28];
-    tagREGION *region;          // 0x2c
-    char field_30[0x4c];
-    tagSYM *frameReg;           // 0x7c
-    char field_80[0x64];
-    unsigned flags;             // 0xe4
-    unsigned flags2;            // 0xe8
 };
 
 enum INIT_TYPE { INIT_0 = 0, INIT_1 = 1, handlerReference = 0x12 };
@@ -143,14 +133,14 @@ tagSYMBOL *RgnMdEmitCppFuncInfoStruct(tagREGION *region)
     {
         initil **at = tail;
         RgnMdEmitIpToStateMap(&at, func);
-        if (func->frameReg->kind_20 == 5) {
+        if (func->frameReg_7c->kind_20 == 5) {
             initil *made = new_init(INIT_1);
             spot = at;
             *spot = made;
             FILL_INT(spot, region->helper->offset);
         } else {
             int offset = func->region->frameOffset;
-            if ((func->flags2 & 0x4000000) && func->frameReg == &tlsContext.registers[6])
+            if ((func->flags2 & 0x4000000) && func->frameReg_7c == &tlsContext.registers[6])
                 offset = 0;
             initil *made = new_init(INIT_1);
             spot = at;

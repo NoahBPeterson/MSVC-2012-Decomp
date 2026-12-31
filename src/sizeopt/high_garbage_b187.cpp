@@ -1,6 +1,7 @@
 // SzoHiGarbage (sizeopt.obj): walks a block backwards and finds how many high bits of each value nobody reads, so that
 // instructions can be made smaller or dropped. The original of this function is compiled for speed.
 // build: /O2
+#include "func.h"
 #include "block.h"
 #include "context.h"
 struct tagSYM;
@@ -51,10 +52,6 @@ struct SzoSym {
     unsigned char field_39;                         // 0x39: the high-garbage count
 };
 
-struct tagFUNC {
-    char field_0[0x48];
-    int lineBase;                                   // 0x48
-};
 
 int __fastcall SmdRemoveHiGarbage(Tuple *);
 Tuple *__fastcall SmdDeleteHalfInit(Tuple *);

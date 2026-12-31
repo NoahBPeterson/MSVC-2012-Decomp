@@ -1,4 +1,5 @@
 // Runs the small rewrites that come before lowering: chained block copies, locked exchanges, and add with carry.
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -19,11 +20,6 @@ static __forceinline int In(unsigned kind, int kinds)
         found = 1;
     return found;
 }
-struct tagFUNC {
-    int field_0;
-    int field_4;
-    tagBLOCK **blocks;
-};
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
@@ -43,9 +39,9 @@ void MscPreLowerPeeps(tagFUNC *func)
         optimize = true;
     else
         optimize = false;
-    Tuple *last = func->blocks[1]->last;
+    Tuple *last = func->blocks_block[1]->last;
     Tuple *next;
-    for (Tuple *t = func->blocks[0]->first->next; t != last; t = next) {
+    for (Tuple *t = func->blocks_block[0]->first->next; t != last; t = next) {
         if (!(t->flags & 1)) {
             next = t->next;
             continue;

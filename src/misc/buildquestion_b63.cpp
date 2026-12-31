@@ -1,8 +1,9 @@
 // misc.obj: turns the flow graphs that came from ?: back into QUESTION tuples.
+#include "func.h"
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagFUNC;
 
 struct FuncBlock {
     char field_0[0x1c];
@@ -13,10 +14,6 @@ struct FuncData {
     FuncBlock *blocks;         // 0x00
 };
 
-struct tagFUNC {
-    char field_0[8];
-    FuncData *field_8;         // 0x08
-};
 
 
 // The compiler's module state, reached through the thread block at TLS offset 8.
@@ -70,10 +67,10 @@ void __fastcall MscBuildQuestion(tagFUNC *func)
 {
     int flag = 1;
     if (State_850()->field_398 & 0x1000) {
-        if (MscHasBlock(func->field_8->blocks->first))
+        if (MscHasBlock(func->graph->blocks->first))
             flag = 0;
     }
-    for (Tuple *t = func->field_8->blocks->first; t; t = t->next) {
+    for (Tuple *t = func->graph->blocks->first; t; t = t->next) {
         if (t->kind == 0x11) {
             if (t->field_3c) {
                 if (t->flags & 8)

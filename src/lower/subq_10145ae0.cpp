@@ -1,12 +1,9 @@
 // build: /O2
 // LoLegalize: replace the machine operands of a tuple and run the legalization helpers.
+#include "func.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagFUNC {
-    char field_0[0xe4];
-    unsigned field_e4;          // 0xe4
-};
 // Which destination and which source of an instruction have to be the same operand, counted from 1.
 struct OpeqPair {
     int dst;
@@ -93,6 +90,6 @@ void __fastcall LoLegalize(Tuple *t)
             }
         }
     }
-    if (tlsContext.profileMode != 0 && (tlsContext.func->field_e4 & 0x20000) == 0)
+    if (tlsContext.profileMode != 0 && (tlsContext.func->flags & 0x20000) == 0)
         PogoMdLegalize(t);
 }

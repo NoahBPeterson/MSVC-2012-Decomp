@@ -1,6 +1,7 @@
 // c2 17.00.61030: the back-end symbol table's initialisation (sym.obj), the walk that
 // tracks which parameters and functions a function's tuples use (misc.obj), and the
 // whole-program analysis entry for one function (wpatd.obj).
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "bitvector.h"
@@ -99,18 +100,6 @@ struct Funclet {
     char field_0[4];
     FuncletInfo *info;          // 0x04
 };
-struct tagFLOWGRAPH;
-struct tagFUNC {
-    tagSYMBOL *symbol;          // 0x00
-    int field_4;                // 0x04
-    tagFLOWGRAPH *graph;        // 0x08
-    char field_c[0xe4 - 0xc];
-    unsigned field_e4;          // 0xe4
-};
-struct tagFLOWGRAPH {
-    tagBLOCK *first;            // 0x00
-    tagBLOCK *last;             // 0x04
-};
 
 void __fastcall MscClearParamUsedAttrib(Tuple *t);
 
@@ -140,7 +129,7 @@ static __forceinline tagSYM *GetOperandSym(Tuple *s)
 // @ 0x100975f0 forced 0,1,2,3,4,8,9,10,11,12,13,14,15,16,17,18,5,6,7,19,20,21,22,23,24,25,26; counts entry=1000 fill L2=1/9 L6=1/99 L7=1/9 L9=1/9 L15=1/99 L11=1000/1 L16=1/1 L19=1/9 L23#1=1/9 L23#2=9/1 L24#1=1000/1 L24#2=1/1; prio _s$1 first; reg t312 eax
 void __fastcall MscTrackParameterAndFunctionUsage(tagFUNC *func)
 {
-    if (!(func->field_e4 & 0x80000)) {
+    if (!(func->flags & 0x80000)) {
         Tuple *t = Tuple::FindNext(func->graph->first->first, 0x17);
         MscClearParamUsedAttrib(t);
     }

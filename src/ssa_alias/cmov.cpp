@@ -1,8 +1,8 @@
 // Finding the conditional moves whose operands are indirect: a branch around a block that holds nothing but one move.
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
-struct tagFUNC;
 
 
 struct tagARC {
@@ -12,14 +12,7 @@ struct tagARC {
 };
 
 
-struct tagGRAPH {
-    tagBLOCK *blocks;                                   // 0x00
-};
 
-struct tagFUNC {
-    int field_0[2];                                     // 0x00
-    tagGRAPH *graph;                                    // 0x08
-};
 
 void SsaSearchCmovIndirs(tagFUNC *func, tagBLOCK *block, tagBLOCK *moveBlock, Tuple *branch);
 void SsaVisitExpressionTree(Tuple *t);

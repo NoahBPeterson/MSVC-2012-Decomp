@@ -1,13 +1,6 @@
+#include "func.h"
 struct tagBLOCK;
 struct tagLOOP;
-struct tagFLOWGRAPH {
-    tagBLOCK *first;
-};
-struct tagFUNC {
-    char field_0[8];
-    tagFLOWGRAPH *graph;
-    tagLOOP *loops;
-};
 void LgFindReachableGraph(tagFLOWGRAPH *graph);
 void BpProcessLoop(tagFUNC *func, tagLOOP *loop);
 void BpMarkReachedFrom(tagFUNC *func, tagBLOCK *block);

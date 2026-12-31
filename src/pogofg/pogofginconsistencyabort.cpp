@@ -1,4 +1,5 @@
 // Drops the profile of a function whose counts no longer add up: removes its probes and the tuples they needed.
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
@@ -12,10 +13,6 @@ struct tagARC {
     tagBLOCK *from;
     tagBLOCK *to;
     int field_10;
-};
-struct tagFLOWGRAPH {
-    tagBLOCK *first;
-    tagBLOCK *last;
 };
 struct tagFUNCINFO {
     char field_0[0xfc];
@@ -41,11 +38,6 @@ struct tagSYMBOL {
     tagINFO *info;
 };
 #pragma pack(pop)
-struct tagFUNC {
-    tagSYMBOL *sym;
-    int field_4;
-    tagFLOWGRAPH *graph;
-};
 #define IS_CBRANCH_OP(op) \
     ((op) == 0x54d || ((op) > 0x5bb && (op) < 0x71d && (op) != 0x627 && (op) != 0x63f && \
                         (op) != 0x6ae && (op) != 0x6af))

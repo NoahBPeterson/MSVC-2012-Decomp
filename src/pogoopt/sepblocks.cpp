@@ -2,6 +2,7 @@
 // Gives each block without a code segment annotation the segment of its closest annotated dominator, and moves the
 // blocks that have a segment out (pogoopt.obj). The whole-program build is what lets useDominators stay in edx over
 // FindNextInstrBB and keeps the caller from folding the empty walk of the dominators into the loop's continue.
+#include "func.h"
 #include "block.h"
 #include "bitvector.h"
 #include "tuple.h"
@@ -19,17 +20,7 @@ struct tagFBVNEXTPOS {
 #pragma pack(pop)
 
 
-struct tagFLOWGRAPH {
-    tagBLOCK *first;                         // 0: the entry block
-    tagBLOCK *last;                          // 4: the exit block
-};
 
-struct tagFUNC {
-    char pad_0[8];
-    tagFLOWGRAPH *graph;                     // 8
-    char pad_c[0xe4 - 0xc];
-    int flags;                               // e4
-};
 
 struct tagREGION {
     int field_0;
@@ -115,7 +106,7 @@ void __fastcall PogoOptSeparateCodesegBlocks(tagFUNC *func, tagBLOCK **blocks, t
     int first = 1;
     tagPOGOSEPCODE *list = 0;
     // Two tests, which c2 joins into one; a single mask test makes useDominators branchless.
-    if ((func->flags & 0x4000000) || (func->flags & 0xa00000))
+    if ((func->flags_int & 0x4000000) || (func->flags_int & 0xa00000))
         useDominators = 0;
     for (tagBLOCK *b = func->graph->first; b; b = b->next) {
         if (b == func->graph->last || !Tuple::FindNextInstrBB(b->first))

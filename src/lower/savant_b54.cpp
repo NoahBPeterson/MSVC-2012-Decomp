@@ -1,4 +1,5 @@
 // Lowering: whether an assignment of 16 bytes of memory can be a move through an xmm register (lower.obj).
+#include "func.h"
 #include "context.h"
 
 extern "C" void _ReadWriteBarrier(void);
@@ -135,10 +136,6 @@ struct tagMOD {
     char field_0[0x394];
     unsigned field_394;
 };
-struct tagFUNC {
-    char field_0[0xe8];
-    unsigned field_e8;
-};
 
 // How c2 numbers an alignment: the position of its highest bit, counted from 1.
 static __forceinline unsigned AlignmentCode()
@@ -181,7 +178,7 @@ static __forceinline bool HasOtherAlignment(tagSYMBOL *user)
 static __forceinline void AlignSymbol(tagSYM *sym, tagSYMBOL *user)
 {
     SsrChangeAlignment(user, (unsigned char)AlignmentCode());
-    tlsContext.func->field_e8 |= 8;
+    tlsContext.func->flags_e8 |= 8;
     user->field_42 |= 0x20;
     do {
         sym->field_b |= 0x10;

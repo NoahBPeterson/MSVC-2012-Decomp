@@ -1,16 +1,10 @@
 // Marks every block reachable from the given block using its bitvector.
+#include "func.h"
 #include "block.h"
 #include "bitvector.h"
 
 
-struct tagBLOCKLIST {
-    tagBLOCK *head;          // 0x00
-};
 
-struct tagFUNC {
-    char pad_00[0x08];
-    tagBLOCKLIST *blocks;    // 0x08
-};
 
 extern const unsigned __int64 BIT_masks[];
 

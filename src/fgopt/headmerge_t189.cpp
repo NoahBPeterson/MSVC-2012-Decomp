@@ -2,6 +2,7 @@
 // Common-head merging of flow-graph blocks (fgopt.obj): two jumps to one label whose code before the jump is the same
 // give one copy of it behind the label. The mirror of FgDoCommonTailMerge (commonTail.cpp).
 // Built at link time: the original knows that MdmCanShrinkWrap leaves ecx alone.
+#include "func.h"
 #include "decls.h"
 #include "context.h"
 
@@ -20,15 +21,6 @@ enum {
     OPCOUNT = 0x4f5,         // ordinary opcodes are 1 .. OPCOUNT - 1
 };
 
-struct tagFUNC {
-    char pad_0[0x5c];
-    unsigned char field_5c;  // 0x5c
-    char pad_5d[0xac - 0x5d];
-    int field_ac;            // 0xac
-    char pad_b0[0xe4 - 0xb0];
-    unsigned attr;           // 0xe4
-    unsigned attr2;          // 0xe8
-};
 
 #pragma pack(push, 1)
 struct LabelSym {            // the symbol of a label tuple (Tuple +0x2c)
@@ -55,7 +47,7 @@ __declspec(noinline) int __fastcall MdmCanShrinkWrap(tagFUNC *func)
     if (!tlsContext.optimizing)
         return 0;
     if (FWvmSafe || !tlsContext.favorSpeed || (func->attr & 0x4000000) || (func->attr2 & 0x60100)
-        || (func->attr & 0xa81800) || (func->field_5c & 1) || tlsContext.profileMode == 1
+        || (func->attr & 0xa81800) || (func->flags_5c & 1) || tlsContext.profileMode == 1
         || (func->attr2 & 0x2000000))
         return 0;
     return 1;
@@ -87,7 +79,7 @@ int __fastcall FgDoCommonHeadMerge(tagFUNC *f, Tuple *j1, Tuple *j2)
 {
     int sawSpecial = 0;
     int checkSpecial;
-    if (MdmCanShrinkWrap(f) && f->field_ac)
+    if (MdmCanShrinkWrap(f) && f->savedRegs)
         checkSpecial = 1;
     else
         checkSpecial = 0;

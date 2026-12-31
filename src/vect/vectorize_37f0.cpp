@@ -1,4 +1,5 @@
 // Runs the vectorizer over a function: rebuilds the loop graph, builds the dependence graph and walks the loops with each transformation.
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include <string.h>
@@ -16,17 +17,6 @@ struct tagINLINE {
     int field_4;
 };
 #pragma pack(pop)
-struct tagGRAPH {
-    tagBLOCK *first;
-    tagBLOCK *last;
-};
-struct tagFUNC {
-    tagSYMBOL *sym;
-    int field_4;
-    tagGRAPH *graph;
-    int field_c;
-    Tuple *loops;
-};
 struct tagMOD {
     char field_0[0x398];
     unsigned flags;
@@ -63,18 +53,18 @@ void Vectorize(tagFUNC *func)
     if (func->sym->inlined && func->sym->inlined->field_4 && strstr(func->sym->name, "par"))
         return;
     VNF_Init(func);
-    if (func->loops) {
+    if (func->loops_10) {
         int failed;
         LurClearVisited(func);
         if (DataDependence::DD_BuildGraph(func)) {
             DataDependence::DD_BuildSCC(func);
-            VNF_WalkLoopsHelper(func, func->loops, sub_10164b10);
-            VNF_WalkLoopsHelper(func, func->loops, sub_10161e90);
+            VNF_WalkLoopsHelper(func, func->loops_10, sub_10164b10);
+            VNF_WalkLoopsHelper(func, func->loops_10, sub_10161e90);
             LurClearVisited(func);
-            sub_10165270(func, func->loops, 0x80);
-            VNF_WalkLoopsHelper(func, func->loops, sub_10163a80);
-            VNF_WalkLoopsHelper(func, func->loops, sub_10163b40);
-            VNF_WalkLoopsHelper(func, func->loops, sub_10163be0);
+            sub_10165270(func, func->loops_10, 0x80);
+            VNF_WalkLoopsHelper(func, func->loops_10, sub_10163a80);
+            VNF_WalkLoopsHelper(func, func->loops_10, sub_10163b40);
+            VNF_WalkLoopsHelper(func, func->loops_10, sub_10163be0);
             VNF_InitStmtForm(func);
             VNF_ConstructDoLoopGraph(func, 1);
             failed = 0;
@@ -88,7 +78,7 @@ void Vectorize(tagFUNC *func)
         }
     }
     VNF_ConstructDoLoopGraph(func, 1);
-    VNF_WalkLoopsHelper(func, func->loops, VNF_TransformToTuple);
+    VNF_WalkLoopsHelper(func, func->loops_10, VNF_TransformToTuple);
     for (tagBLOCK *block = func->graph->first; block; block = block->next) {
         block->flags &= ~4;
         for (Tuple *t = block->start->next; t != block->end; t = t->next) {

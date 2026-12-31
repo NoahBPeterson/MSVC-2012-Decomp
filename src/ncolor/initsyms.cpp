@@ -1,14 +1,10 @@
 // Number the two classes of symbol roots and weight memory references in loops.
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct FlowGraph { tagBLOCK *blocks; };
-struct tagFUNC {
-    char pad_0[8];
-    FlowGraph *graph;
-};
 
 // @ 0x1017a350 forced 0,1,2,3,5,6,7,8,9,10,11,12,15,17,18,19,20,28,29,30,4,13,14,21,23,25,26,27,16,22,24
 unsigned NColInitializeSyms(tagFUNC *func, unsigned *assigned, unsigned *tuples)

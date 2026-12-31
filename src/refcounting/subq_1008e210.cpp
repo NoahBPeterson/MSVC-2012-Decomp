@@ -1,5 +1,6 @@
 // Removes the reference-count instructions (opcodes 0x520..0x522) that the lifetime of their operand makes redundant.
 
+#include "func.h"
 #include "block.h"
 #include <map>
 #include "pool.h"
@@ -16,13 +17,6 @@ struct tagSYM {
     unsigned char kind;
     char field_9[0xb];
     int lifetime;                                   // 0x14
-};
-struct tagFLOWGRAPH { tagBLOCK *first, *last; };
-struct tagFUNC {
-    char field_0[8];
-    tagFLOWGRAPH *graph;
-    char field_c[0x48 - 0xc];
-    unsigned firstLine;                             // 0x48
 };
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
 typedef void (__fastcall *InsertFn)(Tuple *, Tuple *);
@@ -146,7 +140,7 @@ void RefCountingOpt::RemoveRedundent(tagFUNC *func)
         ((unsigned &)tlsContext.line) = t->line;
         unsigned short line = t->line;
         if (line)
-            ((unsigned &)tlsContext.sourceLine) = line + func->firstLine;
+            ((unsigned &)tlsContext.sourceLine) = line + func->firstLine_u;
         unsigned opcode = t->opcode;
         if (opcode < 0x520 || opcode > 0x522)
             continue;

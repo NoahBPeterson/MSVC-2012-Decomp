@@ -1,3 +1,4 @@
+#include "func.h"
 #include "p2dpc.h"
 #include "context.h"
 
@@ -7,10 +8,6 @@ struct tagFILELIST {
     int zero;       // 0xc
 };
 
-struct tagFUNC {
-    char field_0[0x48];
-    unsigned long firstLine;   // 0x48
-};
 
 unsigned long __fastcall LinSetFilename(tagFILELIST *);
 unsigned long __fastcall LinSetLinenum(unsigned long);
@@ -27,6 +24,6 @@ void __fastcall SetVLineToDPCallSite()
     fl.zero = 0;
     LinSetFilename(&fl);
     ((unsigned long &)tlsContext.sourceLine) = LinSetLinenum((unsigned long)*(int *)((char *)sub_102342d0() + 8));
-    unsigned long delta = ((unsigned long &)tlsContext.sourceLine) - tlsContext.func->firstLine;
+    unsigned long delta = ((unsigned long &)tlsContext.sourceLine) - tlsContext.func->firstLine_u;
     ((unsigned long &)tlsContext.line) = (unsigned short)(delta > 0xffff ? 0xffff : delta);
 }

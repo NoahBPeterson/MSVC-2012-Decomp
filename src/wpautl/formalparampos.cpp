@@ -1,15 +1,8 @@
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 struct tagSYM;
-struct tagFLOWGRAPH {
-    tagBLOCK *blocks;
-};
 struct tagSYMBOL;
-struct tagFUNC {
-    int field_0;
-    tagSYMBOL *returnSymbol;
-    tagFLOWGRAPH *graph;
-};
 tagSYM *SSGetBESym(tagSYMBOL *sym);
 
 // The number of a parameter, where a returned structure counts as the first. 0 after 253.

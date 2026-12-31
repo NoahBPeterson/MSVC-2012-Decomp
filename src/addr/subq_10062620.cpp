@@ -4,6 +4,7 @@
 // a definition to BuildAddr and marks the symbols of the remaining operands.
 
 // build: /O2
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "accessors.h"
@@ -31,17 +32,7 @@ struct tagSYM {
 // The tuple stream. Offsets seen in this function (17.00.61030).
 
 
-struct FG {
-    tagBLOCK *first;            // 0x00
-    tagBLOCK *last;             // 0x04
-};
 
-struct tagFUNC {
-    char field_0[8];
-    FG *fg;                     // 0x08
-    char field_c[0x48 - 0xc];
-    int field_48;
-};
 
 struct tagMOD {
     char field_0[0x398];
@@ -86,7 +77,7 @@ static __forceinline void SetLine(tagFUNC *f, Tuple *t)
 {
     tlsContext.line = Read_line(t);
     if (Read_line(t))
-        tlsContext.sourceLine = f->field_48 + Read_line(t);
+        tlsContext.sourceLine = f->firstLine + Read_line(t);
 }
 
 // @ 0x10062620 forced 0,2,4,5,6,7,8,9,13,14,18,19,20,21,22,23,24,25,26,27,28,34,35,36,37,38,39,40,46,56,57,58,60,47,53,55~,54,41,42,43,44,45,29,30,31,32,33,10,11,12,15,16,17,59,48,49,50,51,52/1,3; reg _leaf$1 edi; reg _leaf$4 edi; reg t864 eax; reg t868 eax; reg _f$1 edi; reg t847 esi; prio s1001 first; prio s1011 first; reg t876 ecx

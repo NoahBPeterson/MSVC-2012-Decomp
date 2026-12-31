@@ -1,5 +1,6 @@
 // @ 0x101abcc0 forced 0,1,2,3,4,27,28,29,5,6,7,9,10,17,24,25,8,11,12,13,14,15,16,26/18,19,20,21,22,23
 // misc.obj: whether a tuple can lie in the loop between two statements.
+#include "func.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -31,10 +32,6 @@ struct tagSYMBOL {
 
 char *__fastcall getmem(unsigned pool, unsigned size);
 
-struct tagFUNC {
-    char field_0[0xe4];
-    unsigned flags;                 // 0xe4
-};
 
 struct SymListNode {
     SymListNode *next;              // 0x00

@@ -1,4 +1,5 @@
 // Building the hot zones from a function's blocks.
+#include "func.h"
 #include "context.h"
 
 class ValidateNoWorkerWrite;
@@ -37,10 +38,6 @@ struct tagBLOCK {
     __int64 pogoCount;                              // 0xd0
 };
 
-struct tagFUNC {
-    char pad_0[0x8];
-    tagBLOCK *firstBlock;                           // 0x08
-};
 
 unsigned int __fastcall PogoFgScaleCount(__int64);
 tagHOTZONE *__fastcall NColLeaveLoopZone(tagHOTZONE *, tagBLOCK *);

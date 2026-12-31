@@ -1,5 +1,6 @@
 // build: ltcg
 // Drops a move of a register to itself: the uses of its result take over the definition of its source.
+#include "func.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -9,12 +10,6 @@
 struct SsaUse { Tuple **link; Tuple *instr; };
 struct SsaDefUses { unsigned count, capacity; SsaUse *list; };
 
-struct tagFUNC {
-    char field_0[0x7c];
-    tagSYM *reservedReg;                         // 0x7c
-    char field_80[0xe8 - 0x80];
-    unsigned flags;                              // 0xe8
-};
 
 extern const unsigned long RegAttrib[];
 
@@ -99,7 +94,7 @@ int __fastcall PpSsaTryRemoveMOV(Tuple *t, Tuple **out)
     // An instruction that writes a second register stays.
     if (dst->next && Kind(Next(dst)) == 1)
         return 0;
-    if ((State()->func->flags & 0x4000000) && Reg(dst) == State()->func->reservedReg)
+    if ((State()->func->flags_e8 & 0x4000000) && Reg(dst) == State()->func->reservedReg)
         return 0;
 
     if (from != to) {

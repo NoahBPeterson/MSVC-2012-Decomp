@@ -1,5 +1,6 @@
 // build: ltcg /Zc:wchar_t-
 // The scan of the instructions that stay in a partially inlined function (ptinl.obj).
+#include "func.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -28,12 +29,6 @@ struct tagSYMBOL {
     tagCALLGRAPHNODE *node;                         // 0x58
 };
 
-struct tagFUNC {
-    tagSYMBOL *symbol;                              // 0x00
-    char field_4[0xe0];
-    unsigned flags;                                 // 0xe4
-    unsigned flags2;                                // 0xe8
-};
 
 enum WPA_PHASE { WPA_PHASE_2 = 2 };
 

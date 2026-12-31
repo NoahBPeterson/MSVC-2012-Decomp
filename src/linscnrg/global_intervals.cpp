@@ -1,4 +1,5 @@
 // build: ltcg /GS
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "accessors.h"
@@ -51,10 +52,6 @@ struct tagARC {
     tagARC *next;
     int field_4, field_8;
     tagBLOCK *target;
-};
-struct tagFUNC {
-    int field_0, field_4;
-    tagBLOCK *blocks;
 };
 
 // These walks from tuple/navigation.cpp leave edx free for the interval in the caller.
@@ -115,7 +112,7 @@ void LsraBuildGlobalIntervals(tagFUNC *func)
     tagBLOCK **blocks = (tagBLOCK **)_alloca(tlsContext.blockCount * sizeof(tagBLOCK *));
     tagBV *out = FbvCreate(MP_8, tlsContext.globalCount);
     tagBV *in = FbvCreate(MP_8, tlsContext.globalCount);
-    for (tagBLOCK *b = func->blocks->prev_0; b; b = b->prev_0) {
+    for (tagBLOCK *b = func->blocks_8_block->prev_0; b; b = b->prev_0) {
         // The barriers keep each store ahead of the next read of globalCount, as in the original.
         b->defs = FbvCreate(MP_8, tlsContext.globalCount);
         _ReadWriteBarrier();
@@ -143,7 +140,7 @@ void LsraBuildGlobalIntervals(tagFUNC *func)
     }
 
     // The second walk allocates fresh live sets and writes the block table again.
-    for (tagBLOCK *b = func->blocks->prev_0; b; b = b->prev_0) {
+    for (tagBLOCK *b = func->blocks_8_block->prev_0; b; b = b->prev_0) {
         b->liveOut_30 = FbvCreate(MP_8, tlsContext.globalCount);
         _ReadWriteBarrier();
         b->liveIn_2c = FbvCreate(MP_8, tlsContext.globalCount);
@@ -156,7 +153,7 @@ void LsraBuildGlobalIntervals(tagFUNC *func)
     int changed;
     do {
         changed = 0;
-        for (tagBLOCK *b = func->blocks->next_4->next_4; b; b = b->next_4) {
+        for (tagBLOCK *b = func->blocks_8_block->next_4->next_4; b; b = b->next_4) {
             FbvZeroAll(out);
             for (tagARC *e = b->successors; e; e = e->next)
                 FbvOr(out, e->target->liveIn_2c);
@@ -176,7 +173,7 @@ void LsraBuildGlobalIntervals(tagFUNC *func)
         first = 0;
     } while (changed == 1);
 
-    for (tagBLOCK *b = func->blocks->prev_0; b; b = b->prev_0) {
+    for (tagBLOCK *b = func->blocks_8_block->prev_0; b; b = b->prev_0) {
         tagFBVNEXTPOS pos;
         for (unsigned long i = FbvNextEx(b->liveIn_2c, &pos); i != ~0UL; i = FbvNextEx(0, &pos)) {
             if (FbvTestBit(b->liveOut_30, i))

@@ -2,6 +2,7 @@
 // The layouts are the field offsets read off the disassembly of c2.dll 17.00.61030;
 // see src/globdf/gdf.h, src/globdf/_internal.h and src/globlopt/loptint.h.
 
+#include "func.h"
 #include "block.h"
 #include "accessors.h"
 #include "context.h"
@@ -26,7 +27,6 @@ struct tagBV {
 
 enum tagMEMPOOL { MEMPOOL_ZERO = 0, MEMPOOL_9 = 9 };
 
-struct tagFUNC;
 struct tagLOOP;
 struct tagGOPTLIST;
 struct tagSYMList;
@@ -106,12 +106,6 @@ struct tagSYM {
     tagGOPTLIST *uses;             // 0x60
 };
 
-struct tagFUNC {
-    char field_0[0x08];
-    void *graph;                   // 0x08
-    char field_c[0x3c];
-    int field_48;                  // 0x48
-};
 
 
 class Tuple {

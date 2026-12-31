@@ -2,6 +2,7 @@
 //
 // Tuple and TupleType are declared here rather than taken from tuple.h: the copies of a TupleType have to be inlined
 // under a profile too, which only happens to a __forceinline copy constructor.
+#include "func.h"
 #include "context.h"
 
 class Tuple;
@@ -9,10 +10,6 @@ extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
 // The pool of register assignments: how much stack the calls of the function need for arguments.
-struct tagFUNC {
-    char pad_0[0xa4];
-    int argumentBytes;                              // 0xa4
-};
 
 // A symbol. Only the fields this function reads are named.
 struct tagSYM {

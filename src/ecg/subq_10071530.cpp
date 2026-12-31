@@ -1,18 +1,10 @@
 // build: ltcg
 // Extended call graph: classify the call instructions of a function.
+#include "func.h"
 #include "block.h"
 #include "bitvector.h"
 #include "tuple.h"
 
-struct tagFUNC {
-    tagSYMBOL *symbol;         // +0
-    unsigned field_4;
-    tagBLOCK **blocks;         // +8
-    char field_c[0x24 - 0xc];
-    tagSYMBOL *field_24;       // +0x24
-    char field_28[0xe6 - 0x28];
-    unsigned char field_e6;    // +0xe6
-};
 struct CallTuple {             // the call instruction's own fields
     char field_0[0x43];
     unsigned char field_43_0 : 1;
@@ -114,9 +106,9 @@ void __fastcall ECGAnalyzeCallInstructions(tagFUNC *f)
     if (!TypeSystem::DoTypeOptimizations())
         return;
 
-    if (f->field_e6 & 1) {
+    if (f->flags_e6 & 1) {
         // A thunk: remember the one function it jumps to.
-        for (Tuple *t = f->blocks[0]->first; t; t = t->next) {
+        for (Tuple *t = f->blocks_block[0]->first; t; t = t->next) {
             if (!(t->flags & TUPLE_IS_INSTR) || t->kind != 0x11)
                 continue;
             if (Tuple::HasBranchLabel(t)) {
@@ -158,7 +150,7 @@ void __fastcall ECGAnalyzeCallInstructions(tagFUNC *f)
     tagBV *constructors = BvAllocPbv((tagMEMPOOL)8);
     constructors->pool = 8;
 
-    for (Tuple *t = f->blocks[0]->first; t; t = t->next) {
+    for (Tuple *t = f->blocks_block[0]->first; t; t = t->next) {
         if (!(t->flags & TUPLE_IS_INSTR))
             continue;
         if (setsVftable && ECGIsVftableSettingInstruction(t))

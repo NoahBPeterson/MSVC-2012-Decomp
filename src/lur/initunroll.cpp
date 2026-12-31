@@ -1,13 +1,10 @@
 // Initialise per-function unrolling state, then optionally switch Pogo's mode.
+#include "func.h"
 #include "tuple.h"
 #include "context.h"
 
 struct tagLOOP;
 
-struct tagFUNC {
-    char pad[0xc];
-    tagLOOP *loop;                                  // 0xc
-};
 
 void __fastcall LurIntermediateInterfInfo(tagLOOP *loop);
 void __fastcall LurBlockMoveInit(tagLOOP *loop);

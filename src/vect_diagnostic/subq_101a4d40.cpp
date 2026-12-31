@@ -1,9 +1,7 @@
 // build: /EHs-c-
 // vect_diagnostic.obj: print the vectorizer's collected diagnostics.
+#include "func.h"
 struct tagSYMBOL;
-struct tagFUNC {
-    tagSYMBOL *symbol;  // 0x00
-};
 
 // The list of queued messages, as the class constructor lays it out.
 struct ListNode {

@@ -2,10 +2,10 @@
 // becomes a goto or is deleted - and drops a goto whose target is the next label.
 // Shape from the 2005 reference source (c2/fgopt.c: FgSimpleFoldCmps); opcodes,
 // offsets and callees from the 17.00.61030 disassembly.
+#include "func.h"
 #include "block.h"
 #include "context.h"
 class Tuple;
-struct tagFUNC;
 
 #pragma pack(push, 1)
 // The branch chain: t->field_30->field_4->field_24->field_18 is the compare tuple.
@@ -56,16 +56,6 @@ public:
     static void __fastcall InsertBefore(Tuple *where, Tuple *t);
 };
 
-struct tagBLOCKS {
-    tagBLOCK *first;
-    tagBLOCK *last;
-};
-struct tagFUNC {
-    char pad_0[8];
-    tagBLOCKS *blocks;                     // 0x08
-    char pad_c[0x48 - 0xc];
-    int baseLine;                          // 0x48
-};
 
 void __fastcall PogoTupCondToUncondBranch(Tuple *t, int flag);
 int __fastcall GoptIntCmpEval(__int64 a, __int64 b, int isSigned, unsigned type, unsigned char condition);

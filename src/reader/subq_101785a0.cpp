@@ -2,6 +2,7 @@
 // Finishing an expression on the reader's stack: a large value left in memory gets a copy on the stack, a temporary
 // that is only assigned and then loaded from is replaced by the value, and so is one that a pending list ends with.
 
+#include "func.h"
 #include <intrin.h>
 #include "context.h"
 
@@ -86,10 +87,6 @@ struct tagNODE {
     char field_31[0x3c - 0x31];
 };
 
-struct tagFUNC {
-    char field_0[0x18];
-    tagSYMTAB *symtab;              // 0x18
-};
 
 class ValidateNoWorkerWrite;
 template <class T, class V> class AccessControlled { public: T value; };

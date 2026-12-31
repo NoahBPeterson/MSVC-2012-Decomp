@@ -1,5 +1,6 @@
 // build: ltcg /Ob1 /GS
 // Symbols that the MSIL reader makes: methods the metadata defines, and a function's arguments and locals.
+#include "func.h"
 #include <new>
 #include <stdio.h>
 #include <string.h>
@@ -104,14 +105,6 @@ extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> g_103fa164;         
 struct tagMOD {
     char field_0[0x2e4];
     void *field_2e4;
-};
-struct tagFUNC {
-    char field_0[0x18];
-    tagSYMTAB *symbols;
-    char field_1c[0xb4];
-    int localCount;
-    tagSYMBOL **locals;
-    tagSYMBOL **arguments;
 };
 
 extern "C" long __cdecl _InterlockedIncrement(volatile long *);

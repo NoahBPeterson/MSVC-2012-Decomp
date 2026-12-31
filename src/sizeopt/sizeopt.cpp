@@ -1,3 +1,4 @@
+#include "func.h"
 #include <string.h>
 #include "context.h"
 
@@ -22,10 +23,6 @@ struct tagBESYMTAB {
     tagBLOCK *blocks;               // 0x10
 };
 
-struct tagFUNC {
-    char filler[8];                 // 0..7
-    void *list;                     // 8
-};
 
 extern void __fastcall SizeOptBlock(tagBLOCK *);
 
@@ -45,6 +42,6 @@ void __fastcall SizeOpt(tagFUNC *func)
         b = b->next;
     }
     struct Node { Node *next; };
-    for (Node *p = *(Node **)func->list; p; p = p->next)
+    for (Node *p = *(Node **)func->graph; p; p = p->next)
         SizeOptBlock((tagBLOCK *)p);
 }

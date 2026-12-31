@@ -3,6 +3,7 @@
 // Each object sees its own layout of the shared records, so the dbg and p2symtab
 // parts below declare what they need themselves.
 
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "buffer.h"
@@ -64,15 +65,7 @@ struct tagWPARANGEPARAMINFO {
 };
 
 
-struct tagFLOWGRAPH {
-    tagBLOCK *blocks;           // 0x00
-};
 
-struct tagFUNC {
-    tagSYMBOL *symbol;          // 0x00
-    int field_4;                // 0x04
-    tagFLOWGRAPH *graph;        // 0x08
-};
 
 tagWPARANGEPARAMINFO *WpaEntryRangeParamInfo(tagSYMBOL *);
 int WpaWpaParamHasRange(unsigned param, tagSYMBOL *sym, unsigned char *index);
@@ -92,7 +85,7 @@ void __fastcall WpaGenRangeParamInfoUse(tagFUNC *func)
         return;
     Tuple *next = Tuple::FindNext(func->graph->blocks->first, 0x17);
     unsigned char index;
-    if (func->field_4) {
+    if (func->hiddenParam_int) {
         if (WpaWpaParamHasRange(param, sym, &index))
             WpaClearRangeParamInfo(index, ranges);
         param = 2;

@@ -2,6 +2,7 @@
 // RdrFunction (reader.obj): reads a call, or an intrinsic, from the front end's expressions: makes its tuple, reads the
 // arguments and hangs them in, and leaves the result on the reader's stack.
 // Members without a public name are named after what this function does with them, or after their offset.
+#include "func.h"
 #include "context.h"
 enum tagMEMPOOL { MP_HEAP = 0 };
 enum TyBaseType { TY_FLOAT = 5, TY_STRUCT = 6, TY_VECTOR = 7 };
@@ -118,16 +119,6 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 
-struct tagFUNC {
-    tagSYMBOL *symbol;                                  // 0x00
-    char field_4[0x14];
-    tagSYMTAB *symtab;                                  // 0x18
-    char field_1c[0xe4 - 0x1c];
-    union {
-        unsigned flags_e4;                              // 0xe4
-        unsigned char flags_e4_b;
-    };
-};
 struct tagNODE {
     int op;                                             // 0x00
     TupleType type;                                     // 0x04

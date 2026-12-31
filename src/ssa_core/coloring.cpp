@@ -1,4 +1,5 @@
 // build: /O2
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
@@ -10,10 +11,6 @@ struct tagBESYMTAB {
 };
 
 
-struct tagFUNC {
-    char field_0[8];
-    tagBLOCK **blocks;
-};
 
 // @ 0x10178fe0 forced 0,1,2,3,4,5,6,7,8,9,10,12,13,14,11; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; reg _b$1 ecx; shrinkwrap off
 void SsaColor(tagFUNC *func)
@@ -28,7 +25,7 @@ void SsaColor(tagFUNC *func)
             *(int *)(e + 0x58) = 0;
         }
     }
-    for (tagBLOCK *block = *func->blocks; block; block = block->next) {
+    for (tagBLOCK *block = *func->blocks_block; block; block = block->next) {
         Tuple *last = block->last;
         Tuple *t = block->first->next;
         while (t != last) {

@@ -1,8 +1,8 @@
 // The interprocedural cross-pointer analysis: mark the gen blocks of a range.
+#include "func.h"
 #include "bitvector.h"
 #include "fleet/tuple_s083.h"
 
-struct tagFUNC;
 struct tagSYMBOL;
 struct _WPAANALYSIS;
 
@@ -56,11 +56,6 @@ struct IPOuter {
     IPNode *field_4;            // 0x04
 };
 
-struct tagFUNC {
-    void *field_0;              // 0x00
-    char pad_04[4];             // 0x04
-    void *field_8;              // 0x08
-};
 
 namespace InterProceduralCrossPointer {
 void __fastcall MarkGenBlock(Tuple *, tagBV *);
@@ -85,7 +80,7 @@ void InterProceduralCrossPointer::MarkGenBlock(Tuple *t, tagBV *bv)
 // @ 0x101cd090 exact
 void InterProceduralCrossPointer::CleanMarkedElements(tagFUNC *func)
 {
-    Tuple *t = Tuple::FindNext((Tuple *)((IPOuter *)func->field_8)->field_0->field_1c, 0x17);
+    Tuple *t = Tuple::FindNext((Tuple *)((IPOuter *)func->graph)->field_0->field_1c, 0x17);
     if (t) {
         for (IPNode *n = (IPNode *)t->field_2c; n; n = n->field_4) {
             for (IPNode *m = (IPNode *)((IPNode *)n->field_24)->field_c;
@@ -93,7 +88,7 @@ void InterProceduralCrossPointer::CleanMarkedElements(tagFUNC *func)
                 m->field_38 = 0;
         }
     }
-    for (IPNode *n = ((IPOuter *)func->field_8)->field_4; n; n = n->field_4) {
+    for (IPNode *n = ((IPOuter *)func->graph)->field_4; n; n = n->field_4) {
         SbvFree(n->field_30);
         n->field_30 = 0;
     }
@@ -189,7 +184,7 @@ void InterProceduralCrossPointer::MarkBlocks(tagFUNC *func, unsigned long count)
     sure->pool = MEMPOOL_9;
     tagBV *killed = BvAllocPbv(MEMPOOL_9);
     killed->pool = MEMPOOL_9;
-    for (CrossBlock *block = *(CrossBlock **)func->field_8; block; block = block->next) {
+    for (CrossBlock *block = *(CrossBlock **)func->graph; block; block = block->next) {
         tagBV *marks = BvAllocPbv(MEMPOOL_9);
         marks->pool = MEMPOOL_9;
         block->marks = marks;

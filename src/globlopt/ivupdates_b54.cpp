@@ -1,5 +1,6 @@
 // build: ltcg /Zc:wchar_t-
 // The updates of the induction variables that strength reduction made.
+#include "func.h"
 #include "accessors.h"
 #include "context.h"
 
@@ -84,10 +85,6 @@ struct tagSYM {
     tagGOPTLIST *uses;              // 0x5c
 };
 
-struct tagFUNC {
-    char pad_0[0x48];
-    int firstLine;                  // 0x48
-};
 
 __declspec(noreturn) void assert(const unsigned short *file, int line);
 

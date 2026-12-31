@@ -1,5 +1,7 @@
 // build: ltcg /Ob1
 // Collects the parameters, this included, that would be restrict if the callers agree, and notes what each of them depends on.
+#include "func.h"
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
@@ -50,12 +52,6 @@ template<class T, class V> class AccessControlled { public: T value; };
 struct tagGRAPHBLOCK {
     char field_0[0x1c];
     Tuple *marker;
-};
-struct tagGRAPH { tagGRAPHBLOCK *first; };
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    tagSYMBOL *thisSymbol;
-    tagGRAPH *graph;
 };
 namespace InterProceduralRestrictAnalysis {
 class RestrictnessNode {};

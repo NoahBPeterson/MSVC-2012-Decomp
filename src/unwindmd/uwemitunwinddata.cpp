@@ -1,4 +1,5 @@
 // Makes the initialiser of a region's unwind data: a reference to its symbol, the header and the codes.
+#include "func.h"
 #include "context.h"
 class Tuple;
 struct tagSYMBOL;
@@ -56,27 +57,6 @@ struct tagWRAPRGN {
     int hasFinally;
     unsigned char flags;            // 0x58
 };
-struct tagFUNC {
-    tagSYMBOL *sym;
-    char field_4[0x28];
-    struct tagFRAME *frame;         // 0x2c
-    char field_30[0x1c];
-    int field_4c;
-    char field_50[0xc];
-    unsigned char flags;            // 0x5c
-    char field_5d[0xb];
-    struct tagCOOKIE *cookie;       // 0x68
-    char field_6c[8];
-    struct tagSYM *frameRegister;   // 0x74
-    int field_78;
-    tagSYM *baseRegister;           // 0x7c
-    char field_80[0x2c];
-    long savedRegs;                 // 0xac
-    char field_b0[0xc];
-    tagWRAPLST *regions;            // 0xbc
-    char field_c0[0x28];
-    unsigned field_e8;
-};
 struct tagSYMTAB { int field_0; };
 class ValidateNoWorkerWrite;
 template <class V, class Policy> class AccessControlled { public: V value; };
@@ -127,7 +107,7 @@ initil *new_init(INIT_TYPE);
 static __forceinline bool HasCookieCheck(tagWRAPRGN *region, tagWRAPRGN *parent)
 {
     return !parent && !UseOldHandlers.value && (tlsContext.module->field_396 & 1) &&
-           (*(tagFUNC **)region->segment)->cookie && !tlsContext.managed;
+           (*(tagFUNC **)region->segment)->cookie_cookie && !tlsContext.managed;
 }
 // @ 0x10115850 forced 0,1,2,3,6,7,8,9,10,11,12,13,16,4,5,14,15
 void UWEmitUnwindData(tagWRAPRGN *region, tagWRAPRGN *parent, initil **data, initil ***end)

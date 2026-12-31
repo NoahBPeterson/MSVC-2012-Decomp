@@ -1,6 +1,7 @@
 // build: ltcg
 // Estimates, for each call of a partial-inline candidate, the benefit of inlining its hot part, and adds it to the
 // callee's bottom-up information.
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -8,15 +9,9 @@
 #include "accessors.h"
 #include "context.h"
 
-struct tagFUNC;
 struct tagBV;
 struct tagSYMBOL;
 
-struct tagFLOWGRAPH { tagBLOCK *first; };
-struct tagFUNC {
-    char field_0[8];
-    tagFLOWGRAPH *graph;        // 0x08
-};
 #pragma pack(push, 4)
 struct tagSBVNEXTPOS {
     void *node;

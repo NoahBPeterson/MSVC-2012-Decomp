@@ -2,6 +2,7 @@
 // and symbols their integer types, moves single-use expressions, expands volatile accesses and resolves the
 // intrinsics that only the reader knows.
 // build: ltcg /O2
+#include "func.h"
 #include "accessors.h"
 #include "context.h"
 CHECKED_READ(next)
@@ -132,14 +133,6 @@ struct tagANNOTATION {
 struct tagOPTIONS {
     char field_0[0x398];
     unsigned char flags;                                // 0x398
-};
-struct tagFUNC {
-    tagSYMBOL *symbol;                                  // 0x00
-    char field_4[0x44];
-    int firstLine;                                      // 0x48
-    char field_4c[0x98];
-    unsigned flags_e4;                                  // 0xe4
-    unsigned flags_e8;                                  // 0xe8
 };
 
 #pragma pack(push, 4)                                   // the constant at 0x28 does not align the tuple to 8

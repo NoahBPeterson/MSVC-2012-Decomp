@@ -1,11 +1,8 @@
 // build: /Ob1
+#include "func.h"
 #include "unwind.h"
 #include "context.h"
 
-struct tagFUNC {
-    char field_0[0xbc];
-    tagWRAPLST *regions;
-};
 struct tagMOD {
     char field_0[0x394];
     unsigned flags;
@@ -52,8 +49,8 @@ void UWHandleShrinkWrapping(tagFUNC *func)
     UWPropagateLiveRegs(func);
     UWGenerateChainedInfoTree(func);
     UWAttachPogoSeparatedCodeChain(func);
-    UWHandleEmptyLinks(func->regions);
-    UWCollapseChains(func->regions);
+    UWHandleEmptyLinks(func->regions_bc);
+    UWCollapseChains(func->regions_bc);
 }
 
 // @ 0x101a93c0 forced frame align pad

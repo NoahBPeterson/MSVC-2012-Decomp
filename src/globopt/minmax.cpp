@@ -1,5 +1,6 @@
 // Canonicalising the operation of a minimum or maximum (opcode 0x552) whose constants stand in an address, and
 // reverting that.
+#include "func.h"
 #include "block.h"
 #include "context.h"
 struct tagBV;
@@ -56,14 +57,6 @@ struct tagSYM {
     SymDecl *decl;                  // +0xc
     char pad_10[8];
     Tuple *def;                     // +0x18: the one instruction that sets it
-};
-struct BlockList {
-    tagBLOCK *first;
-    tagBLOCK *last;
-};
-struct tagFUNC {
-    char pad_0[8];
-    BlockList *blocks;
 };
 
 void SymSetSyDef(tagSYM *sym, Tuple *t);

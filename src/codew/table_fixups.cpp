@@ -1,8 +1,5 @@
+#include "func.h"
 #include "context.h"
-struct tagFUNC {
-    char field_0[0xe4];
-    unsigned flags;
-};
 struct CallInfo {
     char field_0[20];
     signed char kind;

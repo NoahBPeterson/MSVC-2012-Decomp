@@ -1,16 +1,10 @@
 // One-time initialisation of the vectoriser's per-thread state.
+#include "func.h"
 #include "bitvector.h"
 #include "context.h"
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0, MEMPOOL_9 = 9 };
 
 struct tagBLOCK;
-struct tagFLOWGRAPH { tagBLOCK *first; tagBLOCK *last; };
-struct tagLOOP;
-struct tagFUNC {
-    char pad[8];
-    tagFLOWGRAPH *graph;
-    tagLOOP *loops;                     // 0x0c
-};
 
 void __fastcall sub_100b7390(tagFUNC *);
 void __fastcall FgFindForwardPostDominators(tagFUNC *);

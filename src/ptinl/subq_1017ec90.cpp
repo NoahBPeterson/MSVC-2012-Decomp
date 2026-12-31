@@ -1,6 +1,7 @@
 // build: /GS
 // PtInlUpdateEntryParamList rebuilds the parameter list of a function that will be inlined in part: it drops the
 // parameters no region reads, passes others by address, and adds the variables the inlined part leaves behind.
+#include "func.h"
 #include "block.h"
 #include <malloc.h>
 #include "context.h"
@@ -68,16 +69,7 @@ public:
 };
 
 
-struct tagFLOWGRAPH {
-    tagBLOCK *first;                // 0x00
-    tagBLOCK *last;                 // 0x04
-};
 
-struct tagFUNC {
-    char field_0[4];
-    tagSYMBOL *result;              // 0x04
-    tagFLOWGRAPH *graph;            // 0x08
-};
 
 struct tagBV;
 struct tagSBVNEXTPOS { void *node; unsigned field_4, field_8; };

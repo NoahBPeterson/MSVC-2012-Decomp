@@ -1,5 +1,6 @@
 // p2symtab.obj: the symbol table's name lookup by string.
 // build: /Oi /Zc:wchar_t-
+#include "func.h"
 #include "symbol.h"
 #include "context.h"
 #include "access.h"
@@ -136,10 +137,6 @@ __forceinline void Remove(Tuple *t)
 // gz.obj: emitting the symbols of the run-time checks.
 #include <string.h>
 
-struct tagFUNC {
-    char field_0[0x18];
-    tagSYMTAB *symbols;         // 0x18
-};
 
 struct initil {
     int kind;                  // 0x00

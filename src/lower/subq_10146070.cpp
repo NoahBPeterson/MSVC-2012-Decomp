@@ -1,5 +1,6 @@
 // build: /O2 /Zc:wchar_t-
 // Lowering of one instruction of the middle's language into machine instructions.
+#include "func.h"
 #include "accessors.h"
 #include "context.h"
 
@@ -75,10 +76,6 @@ extern TupleType g_103fa7b4;       // an unsigned 32-bit integer
 struct tagMOD {
     char field_0[0x398];
     unsigned char flags;           // 0x398
-};
-struct tagFUNC {
-    char field_0[0xa4];
-    int alignment;                 // 0xa4
 };
 
 __declspec(noreturn) void assert(const unsigned short *file, int line);
@@ -400,7 +397,7 @@ Tuple *LoLowerTuple(Tuple *t)
     }
     case 0x549: {
         tagFUNC *frame = tlsContext.func;
-        frame->alignment = frame->alignment < 0x20 ? 0x20 : frame->alignment;
+        frame->alignment_a4 = frame->alignment_a4 < 0x20 ? 0x20 : frame->alignment_a4;
         break;
     }
     default:

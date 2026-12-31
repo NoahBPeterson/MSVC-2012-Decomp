@@ -1,4 +1,5 @@
 // After the flow graph has its counts: each profiled branch gets how often it was taken and not taken.
+#include "func.h"
 #include "block.h"
 #include "accessors.h"
 #include "context.h"
@@ -33,13 +34,6 @@ public:
     Tuple *condition;                    // 0x3c
 };
 
-struct tagFLOWGRAPH {
-    tagBLOCK *head;
-};
-struct tagFUNC {
-    int field_0[2];
-    tagFLOWGRAPH *blocks;                // 8
-};
 
 enum POGOBRANCHSTATUS { PBS_4 = 4 };
 

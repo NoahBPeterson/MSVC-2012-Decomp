@@ -1,4 +1,5 @@
 // Marks the parameters of a function that its hot part passes on unchanged.
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "bitvector.h"
@@ -50,15 +51,6 @@ struct tagEDGE {
     int field_10;
     int field_14;
     __int64 count;
-};
-struct tagFLOWGRAPH {
-    tagBLOCK *first;
-    tagBLOCK *last;
-};
-struct tagFUNC {
-    tagSYMBOL *sym;
-    tagSYMBOL *result;
-    tagFLOWGRAPH *blocks;
 };
 struct tagBLOCKLIST {
     tagBLOCK *block;

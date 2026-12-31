@@ -1,4 +1,5 @@
 // Save and restore locations of callee-saved registers around blocks (shrink-wrapping). From misc.obj.
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "context.h"
@@ -18,15 +19,7 @@ struct tagARC {
     tagBLOCK *target;           // 0x0c
 };
 
-struct tagGRAPH {
-    tagBLOCK *first;            // 0x00
-    tagBLOCK *last;             // 0x04
-};
 
-struct tagFUNC {
-    char field_0[8];
-    tagGRAPH *graph;            // 0x08
-};
 
 
 enum SWLOC_ENUM { SWLOC_0 };

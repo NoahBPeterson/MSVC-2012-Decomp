@@ -1,6 +1,7 @@
 // build: ltcg /Ob1
 // MscGlobalCtorOpt (misc.obj): the function that runs a file's dynamic initializers. A store of a constant into a global
 // becomes part of the global's static data; when no instruction is left, the function is not needed any more.
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -28,15 +29,6 @@ public:
 struct tagSYMLINK {
     int field_0;
     tagSYMBOL *global;
-};
-struct tagFLOWGRAPH {
-    tagBLOCK *first;
-    tagBLOCK *last;
-};
-struct tagFUNC {
-    tagSYMBOL *entry;
-    int field_4;
-    tagFLOWGRAPH *graph;
 };
 
 enum INIT_TYPE { INIT_ADDRESS, INIT_DATA, INIT_SYMBOLIC, INIT_ZEROS = 8 };

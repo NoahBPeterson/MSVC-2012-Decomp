@@ -1,10 +1,10 @@
 // build: ltcg
 // Loop rotation: the zero-trip test.
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagFUNC;
 struct tagARC;
 struct tagSYMBOL;
 struct tagGRAPHNODE;
@@ -62,10 +62,6 @@ struct tagLOOP {
     unsigned flags;                 // 4c: 1 irreducible, 2 rotated
 };
 
-struct tagFUNC {
-    char field_0[0xc];
-    tagLOOP *loops;                 // 0c
-};
 
 enum {
     TK_BRANCH = 0x11,

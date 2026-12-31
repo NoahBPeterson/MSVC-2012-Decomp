@@ -1,13 +1,8 @@
 // Counting the arguments of a call that are addresses or constants, which can be put in place of the inlinee's formals.
+#include "func.h"
 #include "inl_b226.h"
 #include "context.h"
 
-struct tagFUNC {
-    int field_0;
-    tagSYMBOL *result;                                  // 0x04  the formal for a returned structure
-    char field_8[0xdc];
-    unsigned flags;                                     // 0xe4
-};
 struct tagSYMBOL {
     char field_0[0x20];
     unsigned flags;

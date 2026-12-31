@@ -1,5 +1,6 @@
 // build: /O2
 // SSA setup and web marking, from ssa_alias.obj.
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -14,15 +15,7 @@ struct tagARC {
 };
 
 
-struct tagFLOWGRAPH {
-    tagBLOCK *first;        // 0x0
-    tagBLOCK *last;         // 0x4
-};
 
-struct tagFUNC {
-    char field_0[8];        // 0x0
-    tagFLOWGRAPH *graph;    // 0x8
-};
 
 
 extern "C" void _ReadWriteBarrier();

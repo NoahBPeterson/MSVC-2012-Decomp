@@ -1,17 +1,10 @@
 // Prepare block numbering, dominance information and per-block allocator state.
+#include "func.h"
 #include "block.h"
 #include "context.h"
 struct tagSYMBOL;
 struct tagHOTZONE;
 struct tagNCOLTUPNUMLIST;
-struct tagFLOWGRAPH {
-    tagBLOCK *first, *last;
-};
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    char pad_4[4];
-    tagFLOWGRAPH *graph;
-};
 struct BlockData {
     char fields[0x34];
 };

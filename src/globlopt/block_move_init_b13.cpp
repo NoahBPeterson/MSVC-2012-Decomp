@@ -1,5 +1,6 @@
 // Replaces a loop that sets or copies a block of memory by one block instruction (globlopt.obj).
 // build: ltcg
+#include "func.h"
 #include "context.h"
 
 extern "C" void _ReadWriteBarrier();
@@ -60,10 +61,6 @@ struct tagGOPTLIST {
     void *item;
 };
 
-struct tagFUNC {
-    unsigned char field_0[0x48];
-    int firstLine;                  // 0x48
-};
 
 struct tagLOOP {
     unsigned char field_0[0x28];

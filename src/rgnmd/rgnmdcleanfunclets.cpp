@@ -1,8 +1,8 @@
 // Cleans a funclet after lowering: moves its first line number, drops unused labels and puts return values in their registers.
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
-struct tagFUNC;
 struct tagSYMTAB;
 struct RegionList {
     struct tagREGION *region;
@@ -21,10 +21,6 @@ struct tagREGION {
     char field_4c[0x10];
     Tuple *start;
 };
-struct tagFLOWGRAPH {
-    tagBLOCK *first;
-    tagBLOCK *last;
-};
 #pragma pack(push, 1)
 struct tagSYMBOL {
     int field_0;
@@ -37,20 +33,6 @@ struct tagSYMBOL {
     unsigned short labelFlags;
 };
 #pragma pack(pop)
-struct tagFUNC {
-    tagSYMBOL *sym;
-    int field_4;
-    tagFLOWGRAPH *graph;
-    char field_c[0xc];
-    tagSYMTAB *symtab;
-    char field_1c[0x10];
-    tagREGION *region;
-    RegionList *regions;
-    char field_34[0x14];
-    int field_48;
-    char field_4c[0x98];
-    unsigned flags;
-};
 static __forceinline int In(unsigned kind, int kinds)
 {
     int found = 1 << kind & kinds;
@@ -71,7 +53,7 @@ void RgnMdCleanFunclets(tagFUNC *func)
 {
     CContext *state = &tlsContext;
     __assume(state != 0);
-    func->field_48 = state->func->field_48;
+    func->firstLine = state->func->firstLine;
     int first = 1;
     Tuple *end = func->graph->last->last;
     Tuple *next;

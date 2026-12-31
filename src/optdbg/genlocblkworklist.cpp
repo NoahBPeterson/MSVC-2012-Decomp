@@ -3,6 +3,7 @@
 // one entry per inline frame, nested under the entry of the frame that inlined it.
 // The list members carry the library's names; the original calls them. The body of _Insert below is a
 // stand-in, simpler than the library's: it is only here so that the link sees that it keeps no address.
+#include "func.h"
 template <int Pool, class T> class UTCPoolAllocator;
 struct InlinedFrame {
     InlinedFrame *outer;           // 0x00
@@ -13,10 +14,6 @@ struct tagLOCBLK {
     int field_8;                   // 0x08
     tagLOCBLK *nextBlock;          // 0x0c
     InlinedFrame *frame;           // 0x10
-};
-struct tagFUNC {
-    char field_0[0x28];
-    tagLOCBLK *blocks;             // 0x28
 };
 char *__fastcall getmem(unsigned pool, unsigned size);
 
@@ -87,7 +84,7 @@ CDbgInfoGenerator::LocBlkList *CDbgInfoGenerator::GenLocBlkWorkList()
     LocBlkList *list = 0;
     LocBlkList *last = 0;          // the last entry of the outermost level
     LocBlkList *cur = 0;
-    for (tagLOCBLK *blk = func->blocks; blk; blk = blk->nextBlock) {
+    for (tagLOCBLK *blk = func->blocks_28; blk; blk = blk->nextBlock) {
         if (!blk->syms && !blk->frame)
             continue;
         InlinedFrame *frame = blk->frame;

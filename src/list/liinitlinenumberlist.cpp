@@ -1,3 +1,4 @@
+#include "func.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -5,17 +6,7 @@
 
 struct tagBLOCK;
 
-struct tagFLOWGRAPH {
-    tagBLOCK *first;
-    tagBLOCK *last;
-};
 
-struct tagFUNC {
-    char pad_0[8];
-    tagFLOWGRAPH *graph;                    // +0x8
-    char pad_c[0x48 - 0xc];
-    int field_48;                           // +0x48
-};
 
 struct tagBLOCK {
     tagBLOCK *next;                         // +0x0
@@ -50,7 +41,7 @@ void __fastcall LiInitLineNumberList(tagFUNC *func)
         unsigned short line = sym->line;
         if (line && sym->kind_c != 0x16) {
             hash[1] = 0;
-            unsigned long addr = line + func->field_48;
+            unsigned long addr = line + func->firstLine;
             unsigned long physical = LinVirtualToPhysicalExtended(addr, &tlsContext.tls_dcc4, &hash[1]);
             if (physical != 0xfeefee && physical != 0xf00f00) {
                 ((unsigned long &)tlsContext.sourceLine) = physical;

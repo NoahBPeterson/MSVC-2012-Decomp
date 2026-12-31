@@ -3,12 +3,12 @@
 // The back-end types these functions read are declared here as the code uses them, with
 // 17.00.61030's offsets; the static members keep the compiler's own signatures so the calls
 // carry the original names.
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagFUNC;
 struct tagSYMBOL;
 struct tagMOD;
 class ValidateNoWorkerWrite;
@@ -25,7 +25,6 @@ extern "C" void __fastcall ExitPass(unsigned long);
 // ---- shared back-end types ----
 
 struct tagSYMTAB;
-struct Graph;
 
 
 
@@ -37,13 +36,6 @@ struct tagMOD {
     unsigned field_398;                            // 0x398
 };
 
-struct tagFUNC {
-    tagSYMBOL *symbol;                             // 0x00
-    char field_4[0x08 - 4];                         // 0x04
-    Graph *graph;                                  // 0x08
-    char field_c[0xe4 - 0x0c];                      // 0x0c
-    unsigned flags_e4;                             // 0xe4
-};
 
 void __fastcall BGIInsertChecks(tagFUNC *);
 void __fastcall dop2_InsertProfileProbes(tagFUNC *);
@@ -206,10 +198,6 @@ void __fastcall RdrMoveCmpToBranch(Tuple *, tagTUPSTACK *);
 // ---- wpautl.obj ----
 
 
-struct Graph {
-    tagBLOCK *first;                               // 0x00
-    tagBLOCK *last;                                // 0x04
-};
 
 struct tagWPARANGEDESC {
     char field_0[0x29];                            // 0x00
@@ -265,7 +253,7 @@ static __forceinline Tuple *NextOf(Tuple *t)
     return next;
 }
 
-// @ 0x1012d5b0 forced 0,2,3,38,39,1~,4,7,9,10,11,13,17,18,19,20,21,23,24,26,27,29,30,31,36,37,25,40,5,6,8,14,15,12,28,22/16,32,33,34,35; conv ?WpaGenRangeFromAssume@@YIEPAVTuple@@PAUtagWPACONSTINFO@@PAPAUtagWPARANGEDESC@@@Z dead=1; spill k0x180; reg _t$1 esi; reg _value$1 edi; prio _swapped$1 after:_condition$1; prio k1 after:_swapped$1; reg k1 edx; prio t493 last; reg t498 eax; reg t497 ecx; corder _low$1 < _high$1; corder _high$1 < _constant$1$11059; corder _constant$1$11059 < _relation$1
+// @ 0x1012d5b0 forced 0,2,3,38,39,1~,4,7,9,10,11,13,17,18,19,20,21,23,24,26,27,29,30,31,36,37,25,40,5,6,8,14,15,12,28,22/16,32,33,34,35; conv ?WpaGenRangeFromAssume@@YIEPAVTuple@@PAUtagWPACONSTINFO@@PAPAUtagWPARANGEDESC@@@Z dead=1; spill k0x180; reg _t$1 esi; reg _value$1 edi; prio _swapped$1 after:_condition$1; prio k1 after:_swapped$1; reg k1 edx; prio t493 last; reg t498 eax; reg t497 ecx; corder _low$1 < _high$1; corder _high$1 < _constant$1$11661; corder _constant$1$11661 < _relation$1
 void __fastcall WpaRangeGlobopt(tagFUNC *func)
 {
     tagWPARANGEDESC **ranges = (tagWPARANGEDESC **)getmem(0, (((int &)tlsContext.lastDefinition) + 1) * 4);

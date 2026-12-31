@@ -1,9 +1,9 @@
 // build: ltcg
 // Gives the counts of the profile to a flow graph that was read from the database: to its blocks, its arcs and its calls.
+#include "func.h"
 #include <string.h>
 #include "context.h"
 
-struct tagFLOWGRAPH;
 struct tagGRAPHNODE;
 struct tagGRAPHEDGE;
 
@@ -84,10 +84,6 @@ struct tagBLOCK {
     unsigned char counted;                              // 0xbc
     char field_bd[0xd0 - 0xbd];
     __int64 count;                                      // 0xd0
-};
-struct tagFLOWGRAPH {
-    tagBLOCK *first;                                    // 0x00
-    tagBLOCK *last;                                     // 0x04
 };
 struct tagPOGOCALLSITE {
     char field_0[0x1c];

@@ -1,4 +1,5 @@
 // build: ltcg
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -32,11 +33,6 @@ struct tagSYMBOL {
 struct ShadowParam {
     char field_0[0x3c];
     int field_3c;
-};
-struct Graph { tagBLOCK *first; };
-struct tagFUNC {
-    tagSYMBOL *symbol, *hiddenParam;
-    Graph *graph;
 };
 tagSYM *SSGetBESym(tagSYMBOL *);
 void GSInitShadowParams(tagFUNC *, Tuple *);

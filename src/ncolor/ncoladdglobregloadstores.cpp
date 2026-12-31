@@ -1,4 +1,5 @@
 // Rewrite references to a spilled global register, preserving volatile memory transfers.
+#include "func.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
@@ -6,10 +7,6 @@
 CHECKED_READ(line)
 
 struct tagSYM { unsigned type; tagSYM *value; };
-struct tagFUNC {
-    char pad_0[0x48];
-    unsigned lineBase;
-};
 enum tagMEMPOOL : int;
 
 
@@ -23,7 +20,7 @@ void NColAddGlobregLoadStores(tagFUNC *func, Tuple *instr, tagSYM *reg, Tuple *h
     tagSYM *value = reg->value;
     ((unsigned &)tlsContext.line) = Read_line(instr);
     if (Read_line(instr))
-        ((unsigned &)tlsContext.sourceLine) = func->lineBase + Read_line(instr);
+        ((unsigned &)tlsContext.sourceLine) = func->lineBase_u + Read_line(instr);
 
     Tuple *src = Tuple::FindReg(instr->src, reg);
     if (src) {

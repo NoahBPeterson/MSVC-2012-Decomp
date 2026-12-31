@@ -1,4 +1,5 @@
 // Preparing the flow graph for trace formation.
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
@@ -8,15 +9,6 @@ struct tagARC {
     tagARC *nextPred;
     tagBLOCK *source;
     tagBLOCK *dest;
-};
-struct tagFLOWGRAPH { tagBLOCK *first; tagBLOCK *last; };
-struct tagFUNC {
-    char pad_0[8];
-    tagFLOWGRAPH *graph;
-    char pad_c[0xe4 - 0xc];
-    unsigned flags;
-    char pad_e8[0xfc - 0xe8];
-    tagBLOCK *separated;            // the first block of the separated code
 };
 
 void __fastcall FgBuildFlowGraphMinimal(tagFUNC *, bool);

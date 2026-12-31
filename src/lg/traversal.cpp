@@ -1,4 +1,5 @@
 // Loop trees are sibling lists. Transform nested loops before their parents.
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
@@ -28,11 +29,6 @@ struct tagLOOP {
     tagBLOCK *latch;
     char field_1c[8];
     LoopExit *exits;
-};
-struct FlowGraph { tagBLOCK *first; };
-struct tagFUNC {
-    char field_0[8];
-    FlowGraph *graph;
 };
 
 int LgRemoveBreakBlocks1(tagLOOP *, tagFUNC *);

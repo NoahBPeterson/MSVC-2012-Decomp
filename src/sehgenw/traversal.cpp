@@ -1,3 +1,4 @@
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 
@@ -40,10 +41,6 @@ Tuple *ExceptPrevInstrOrLab(Tuple *t)
     return t;
 }
 
-struct tagFUNC {
-    char field_0[8];
-    tagBLOCK **blocks;
-};
 #pragma pack(push, 1)
 struct LabelInfo {
     char field_0[0x3b];
@@ -54,7 +51,7 @@ struct LabelInfo {
 // @ 0x10182bd0 forced 0,1,2,3,4,6,7,5
 void WvmEhgSetUnknownEhState(tagFUNC *func)
 {
-    for (Tuple *t = (*func->blocks)->first; t; t = t->next) {
+    for (Tuple *t = (*func->blocks_block)->first; t; t = t->next) {
         if (t->flags & TUPLE_IS_INSTR)
             t->field_2c = -2;
         if (t->kind == KIND_LABEL)

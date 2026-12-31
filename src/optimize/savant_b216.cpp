@@ -1,6 +1,7 @@
 // Functions of wpautl.obj and misc.obj (batch 216): the per-function WPA setup and the question
 // builder's type check.
 // build: /GS
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "pogo.h"
@@ -9,8 +10,6 @@
 
 struct tagSYM;
 struct tagSYMBOL;
-struct tagFUNC;
-struct tagFLOWGRAPH;
 
 // ---- The tuple interface these functions use (17.00.61030 layout) ----
 
@@ -31,18 +30,6 @@ void __fastcall SymFree(tagSYM *sym);
 
 // ---- The flow graph ----
 
-struct tagFLOWGRAPH {
-    tagBLOCK *first;                // 0x00
-};
-struct tagFUNC {
-    tagSYMBOL *symbol;              // 0x00
-    char pad_4[4];
-    tagFLOWGRAPH *graph;            // 0x08
-    char pad_c[0x2c - 0xc];
-    int field_2c;                   // 0x2c
-    char pad_30[0xe4 - 0x30];
-    unsigned flags;                 // 0xe4
-};
 
 extern AccessControlled<int, ValidateNoWorkerWrite> WpaBUPass;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
@@ -115,7 +102,7 @@ void __fastcall WpaInitialOptsAndSetup(tagFUNC *func, WPA_PHASE phase, int a, in
     if (tlsContext.profileMode == 2 && b == 0)
         WpaSimulateWrnEmitWarnings(func);
     if (func->flags & 0x4a00000) {
-        if (func->field_2c != 0)
+        if (func->region != 0)
             RgnCleanupInitialEh(func);
     }
     if (tlsContext.optimizing != 0 && FWvmSafe == 0 && b == 0) {

@@ -1,4 +1,5 @@
 // The numbering pass's work on one push of an exception state (ehexcept.obj).
+#include "func.h"
 #include "context.h"
 struct tagBLOCK;
 class Tuple;
@@ -15,10 +16,6 @@ public:
     TupleType() {}
     __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
     __forceinline unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-};
-struct tagFUNC {
-    char field_0[0x64];
-    int pushCount;              // +0x64: pushes of the state whose funclet this is
 };
 struct _eh_info {
     char field_0[0x10];

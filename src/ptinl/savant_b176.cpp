@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t-
 // Functions of ptinl.obj and codew.obj (batch 176).
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -17,17 +18,6 @@ struct tagARC {
     tagARC *nextIn;             // 0x04
     tagBLOCK *source;           // 0x08
     tagBLOCK *destination;      // 0x0c
-};
-struct tagFLOWGRAPH {
-    tagBLOCK *first;            // 0x00
-    tagBLOCK *last;             // 0x04
-};
-struct tagFUNC {
-    tagSYMBOL *symbol;          // 0x00
-    char field_4[4];
-    tagFLOWGRAPH *graph;        // 0x08
-    char field_c[0xd8];
-    unsigned field_e4;          // 0xe4
 };
 struct tagBLOCKLIST {
     tagBLOCK *block;            // 0x00

@@ -1,5 +1,6 @@
 // fgopt.obj functions of 17.00.61030, reconstructed from the disassembly.
 // build: ltcg /EHs-c-
+#include "func.h"
 #include "block.h"
 #include <stddef.h>
 #include <map>
@@ -259,18 +260,8 @@ template<> __declspec(noinline) bool DtorTreeIterator::operator!=(const _Myiter 
 }
 template<> void DtorTree::_Tidy();
 
-struct tagFLOWGRAPH {
-    void *first;                                    // 0x00
-    struct tagBLOCK *last;                         // 0x04
-};
 
 
-struct tagFUNC {
-    char pad_0[8];
-    tagFLOWGRAPH *graph;                           // 0x08
-    char pad_c[0xe4 - 0xc];
-    int field_e4;                                   // 0xe4
-};
 
 #pragma pack(push, 1)
 struct UnalignedTupleRef {
@@ -327,7 +318,7 @@ __declspec(noinline) Tuple *__fastcall Tuple::FindPrevInstr(Tuple *t)
 // @ 0x10166760 forced 0,1,2,17,3,4,5,6,7,8,9,10,11,12,13,14,15,34,35,16,18,19,20,21,22,23,24,25,26,27,28,29,31,32,33,30; frame align on; reg _map$1 eax; reg _vec$1#1 eax; reg _operand$1 esi; reg _stmt$1 edi; reg _flag$1 dh; spill _index$1
 void __fastcall FgCppDestructorMerge(tagFUNC *func)
 {
-    if (func->field_e4 & 0x4800000)
+    if (func->flags_int & 0x4800000)
         return;
     DtorMap map;
     Tuple *last = func->graph->last->branchTuple;

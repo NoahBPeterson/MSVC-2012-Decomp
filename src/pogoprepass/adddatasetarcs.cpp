@@ -1,4 +1,5 @@
 // Gives the counts of a data set to the arcs of the function's flow graph and to the layout's call edges.
+#include "func.h"
 class Tuple;
 struct tagSYMBOL;
 struct tagCALLGRAPHNODE;
@@ -67,9 +68,6 @@ struct tagBLOCK {
     tagBLOCKINFO *info;                 // +0x24
     char field_28[0xd0 - 0x28];
     __int64 count;                      // +0xd0
-};
-struct tagFLOWGRAPH {
-    tagBLOCK *blocks;                   // +0x00
 };
 
 class ValidateNoWorkerWrite;

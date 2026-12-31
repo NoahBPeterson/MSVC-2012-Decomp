@@ -1,6 +1,7 @@
 // build: ltcg /O2
 // Warning passes (warn.obj): WrnUninitGenKill computes, for each block, which symbols it assigns and which it reads
 // before it assigns them. It walks the instructions backwards.
+#include "func.h"
 #include "block.h"
 #include "bitvector.h"
 #include "accessors.h"
@@ -93,11 +94,6 @@ struct TARGETLIST {
     TARGETLIST *next;
 };
 
-struct tagFLOWGRAPH { tagBLOCK *first, *last; };
-struct tagFUNC {
-    char field_0[8];
-    tagFLOWGRAPH *graph;                                // 0x08
-};
 
 struct WRNSYMLIST {
     WRNSYMLIST *next;

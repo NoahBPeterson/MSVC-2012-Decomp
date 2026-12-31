@@ -2,6 +2,7 @@
 // (ltcg: the original knows that reinit_ehinfo leaves edx alone, and keeps `throwing` there.)
 // The numbering pass's walk over a function (ehexcept.obj): keeps the stack of exception states in step with the
 // tuples, and finds out which states a call can throw in.
+#include "func.h"
 #include "block.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
@@ -103,13 +104,6 @@ public:
     static Tuple *FindUse(Tuple *, Tuple **);
     static void RemoveSrc(Tuple *, Tuple *);
     static void RemoveDst(Tuple *, Tuple *);
-};
-struct tagFLOWGRAPH { tagBLOCK *first; tagBLOCK *last; };
-struct tagFUNC {
-    char field_0[8];
-    tagFLOWGRAPH *graph;            // +8
-    char field_c[0xd8];
-    unsigned flags;                 // +0xe4
 };
 
 template<class T, class V> class AccessControlled { public: T value; };

@@ -1,6 +1,7 @@
 // build: ltcg
 // CleanupInlinee (inline.obj): goes over the instructions of a function that is about to replace a call to it. They get
 // the call's line, a return becomes an assignment to the call's result, and the markers of the function go away.
+#include "func.h"
 #include "block.h"
 #include "context.h"
 
@@ -8,7 +9,6 @@ struct tagPROBEINFO;
 struct tagTUPLELIST;
 struct tagSYMBOL;
 struct tagSYM;
-struct tagFUNC;
 class Tuple;
 
 enum TyBaseType { TYB_INT = 1 };
@@ -125,16 +125,7 @@ struct tagSYM {
 };
 
 
-struct FlowGraph {
-    tagBLOCK *first;                                // 0x00
-    tagBLOCK *last;                                 // 0x04
-};
 
-struct tagFUNC {
-    tagSYMBOL *symbol;                              // 0x00
-    int field_4;
-    FlowGraph *graph;                               // 0x08
-};
 
 struct DpContext {
     char field_0[0x5c];

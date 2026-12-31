@@ -1,5 +1,6 @@
 // MscGlobalCtorPrePass: for a function that initializes this module's globals, makes the call that stands for the
 // effects of all initializers, and remembers the object that the function constructs. From misc.obj.
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
@@ -58,15 +59,6 @@ public:
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> MscInitializerDummyFuncSymbol;
 extern AccessControlled<tagSYMLIST *, ValidateNoWorkerWrite> g_103e8164;                          // functions whose effects the dummy function takes over
 
-struct tagFLOWGRAPH {
-    tagBLOCK *first;         // 0x00
-    tagBLOCK *last;          // 0x04
-};
-struct tagFUNC {
-    tagSYMBOL *entry;        // 0x00
-    char field_4[4];
-    tagFLOWGRAPH *graph;     // 0x08
-};
 
 class SymbolEmission {
 public:

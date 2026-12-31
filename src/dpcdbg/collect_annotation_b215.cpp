@@ -1,5 +1,6 @@
 // build: ltcg /EHs-c-
 // dpcdbg.obj: the line annotations of the functions that were inlined into a shader.
+#include "func.h"
 #include "tuple.h"
 #include "containers_b215.h"
 #include "context.h"
@@ -22,10 +23,6 @@ struct tagLOCBLK {
     char field_0[0xc];
     tagLOCBLK *next;                                // +0xc
     InlinedFrame *frame;                            // +0x10
-};
-struct tagFUNC {
-    char field_0[0x28];
-    tagLOCBLK *blocks;                              // +0x28
 };
 struct tagLINERANGE {
     tagLINERANGE *next;
@@ -106,7 +103,7 @@ static __forceinline bool IsCallOperator(tagSYMBOL *function)
 void CDPCDbgInfoGenerator::CollectBinaryAnnotation()
 {
     int count = 0;
-    for (tagLOCBLK *blk = func->blocks; blk; blk = blk->next) {
+    for (tagLOCBLK *blk = func->blocks_28; blk; blk = blk->next) {
         InlinedFrame *frame = blk->frame;
         if (frame && frame->userCode && !frame->index) {
             ++count;

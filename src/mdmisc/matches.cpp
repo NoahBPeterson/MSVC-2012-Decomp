@@ -1,4 +1,5 @@
 // Byte-exact and block-layout matches in mdmisc.obj.
+#include "func.h"
 #include "sym.h"
 #include "context.h"
 
@@ -18,12 +19,6 @@ struct tagSYMBOL {
 
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> STls;
 
-struct tagFUNC {
-    char pad_0[0x2c];
-    void *field_2c;
-    char pad_30[0xb4];
-    unsigned long field_e4;
-};
 
 void __fastcall coff_fixup(unsigned long, tagSYMBOL *, unsigned short);
 

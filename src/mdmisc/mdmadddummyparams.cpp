@@ -1,4 +1,5 @@
 // Appends the function's dummy parameters as fresh user variables to the parameter list.
+#include "func.h"
 #include "tuple.h"
 struct tagSYM;
 struct tagSYMBOL;
@@ -9,10 +10,6 @@ struct tagSYMBOL {
     const char *name;
 };
 enum tagMEMPOOL { POOL_0 };
-struct tagFUNC {
-    char field_0[0x90];
-    int dummyParams;
-};
 tagSYMBOL *newname(unsigned int, long, unsigned short, tagMEMPOOL, int, unsigned long);
 long datalloc(tagSYMBOL *);
 tagSYM *SymMakeUserVar(tagSYMBOL *);

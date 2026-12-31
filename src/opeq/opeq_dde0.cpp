@@ -1,4 +1,5 @@
 // Looks at every assignment and unary copy of a function for operator-assignment rewrites.
+#include "func.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -29,12 +30,6 @@ struct deep_search_info {
 struct tagREGIONLIST {
     char field_0[0x1c];
     Tuple *first;
-};
-struct tagFUNC {
-    char field_0[8];
-    tagREGIONLIST **body;
-    char field_c[0x3c];
-    int lineBase;
 };
 void opeq_tuple(Tuple *t, deep_search_info *info);
 // @ 0x1004dde0 forced 0,1,2,3,4,5,11,12,6,7,8,10,9~; frame align on; reg _func$1 edi

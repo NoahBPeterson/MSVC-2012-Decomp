@@ -1,5 +1,6 @@
 // build: ltcg /Zc:wchar_t-
 // Examines a function's tuple stream to build POGO call-graph stats and classify linear/redirector/too-big functions.
+#include "func.h"
 #include "block.h"
 #include "accessors.h"
 #include "context.h"
@@ -77,16 +78,7 @@ public:
 };
 
 
-struct tagBLOCKLIST {
-    tagBLOCK *head;             // 0x00
-    tagBLOCK *tail;             // 0x04
-};
 
-struct tagFUNC {
-    tagSYMBOL *sym;             // 0x00
-    tagBLOCK *entry;            // 0x04
-    tagBLOCKLIST *blocks;       // 0x08
-};
 
 class ValidateNoWorkerWrite {};
 
@@ -246,7 +238,7 @@ static __forceinline bool IsUncounted(Tuple *t)
     return false;
 }
 
-// @ 0x10208930 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22~,24,25,26,23,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122; conv ?p2type@@YI?AVTupleType@@IKGG@Z dead=3,4; conv ?CgInstrCountAfterInlining@@YIIIPAUtagSYMBOL@@I@Z dead=2; prio _t$1 first; reg _t$1 ebx; prio s1269 first; reg _intrin$1#1 edi; reg _intrin$1#2 edx; reg _intrin$1#3 edx; reg s1252 edx; spill _kind$1; ftail L22#3 off; reg t1052 eax; corder _isRedirector$ < _hasFlowOrProfile$; csplit $T5090; corder tv1232 < $T5090 < _canClassify$ < _next$
+// @ 0x10208930 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22~,24,25,26,23,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122; conv ?p2type@@YI?AVTupleType@@IKGG@Z dead=3,4; conv ?CgInstrCountAfterInlining@@YIIIPAUtagSYMBOL@@I@Z dead=2; prio _t$1 first; reg _t$1 ebx; prio s1269 first; reg _intrin$1#1 edi; reg _intrin$1#2 edx; reg _intrin$1#3 edx; reg s1252 edx; spill _kind$1; ftail L22#3 off; reg t1052 eax; corder _isRedirector$ < _hasFlowOrProfile$; csplit $T5704; corder tv1232 < $T5704 < _canClassify$ < _next$
 void __fastcall PogoCgExamineFunc(tagFUNC *func, tagCALLGRAPHNODE *node)
 {
     tagSYMBOL *sym = func->sym;

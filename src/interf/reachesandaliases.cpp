@@ -2,6 +2,7 @@
 // ComputeReachesAndAliases (interf.obj): walks the blocks with the set of definitions that reach each instruction. It
 // records what every tracked definition may point at, gives every indirect access, call, intrinsic and inline assembly
 // block its points-at sets, and marks the values that escape. Returns the next free scope number.
+#include "func.h"
 #include "block.h"
 #include "bitvector.h"
 #include "accessors.h"
@@ -12,7 +13,6 @@ extern "C" void *__cdecl memset(void *, int, unsigned);
 struct tagSYM;
 struct tagSYMBOL;
 struct tagPAS;
-struct tagFUNC;
 struct tagASMINFO;
 struct tagSEHINFO;
 
@@ -146,13 +146,6 @@ struct tagASMINFO {
     int flags;
 };
 
-struct tagFUNC {
-    char field_0[0x48];
-    unsigned firstLine;                         // 48
-    char field_4c[0x98];
-    unsigned flags;                             // e4
-    unsigned flags_e8;
-};
 
 struct tagSEHINFO {
     tagSEHINFO *next;
@@ -534,7 +527,7 @@ unsigned ComputeReachesAndAliases(tagFUNC *func, tagBLOCK *block, unsigned scope
             next = t->Next();
             ((unsigned &)tlsContext.line) = t->line;
             if (Read_line(t))
-                ((unsigned &)tlsContext.sourceLine) = t->line + tlsContext.func->firstLine;
+                ((unsigned &)tlsContext.sourceLine) = t->line + tlsContext.func->firstLine_u;
 
             if (t->flags & 1) {
                 if (t->opcode == OP_ASSIGN) {

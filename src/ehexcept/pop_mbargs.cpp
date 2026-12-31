@@ -1,6 +1,7 @@
 // build: ltcg
 // pop_mbargs (ehexcept.obj): pop the exception states a multi-block pop tuple names,
 // collecting the ones that stay live, and update the tuple's own state.
+#include "func.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -55,10 +56,6 @@ struct OPPUSHSTATE {
     char field_8[0x14];
 };
 
-struct tagFUNC {
-    char field_0[0xe4];
-    unsigned field_e4;                  // 0xe4
-};
 
 extern TupleType g_103fa54c;
 extern TupleType g_103fa550;
@@ -101,7 +98,7 @@ int pop_mbargs(Tuple *t, int a2, int a3)
             continue;
         }
         if (a2) {
-            if (tlsContext.optimizing && !(tlsContext.func->field_e4 & 0x20)) {
+            if (tlsContext.optimizing && !(tlsContext.func->flags & 0x20)) {
                 Tuple *x = Tuple::MakeExcept(0x57a, g_103fa54c);
                 Tuple::InsertBefore(t, x);
                 OPPUSHSTATE *push = (OPPUSHSTATE *)getmem(0, 0x1c);

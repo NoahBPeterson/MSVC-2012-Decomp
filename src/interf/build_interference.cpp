@@ -1,4 +1,5 @@
 // Build per-function interference and points-at information.
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "bitvector.h"
@@ -30,13 +31,6 @@ struct FunctionInfo {
 struct tagSYMBOL {
     char pad_0[0x58];
     FunctionInfo *info;
-};
-struct tagFUNC {
-    tagSYMBOL *sym;
-    char pad_4[4];
-    tagBLOCK **blocks;
-    char pad_c[0xd8];
-    unsigned flags;
 };
 struct RemovedTuple {
     RemovedTuple *next;
@@ -121,7 +115,7 @@ void __fastcall ItfBuildInterference(tagFUNC *func)
         }
     }
     if (((CurrentSymbol *)tlsContext.funcSymbol)->prior && ((CurrentSymbol *)tlsContext.funcSymbol)->prior->field_4) {
-        for (Tuple *t = (*func->blocks)->first; t; t = t->next) {
+        for (Tuple *t = (*func->blocks_block)->first; t; t = t->next) {
             if (t->flags & TUPLE_IS_INSTR) {
                 Tuple *next;
                 for (Tuple *src = t->src; src; src = next) {
@@ -148,7 +142,7 @@ void __fastcall ItfBuildInterference(tagFUNC *func)
     tlsContext.tls_ecec = 0;
     tlsContext.leafPasMerge = (func->flags & 0x800) == 0;
 
-    unsigned taken = ComputeAddressTaken(func, (*func->blocks)->first);
+    unsigned taken = ComputeAddressTaken(func, (*func->blocks_block)->first);
     tlsContext.tls_ec48 = 3 * taken + 7;
     tlsContext.lastAddressPas = tlsContext.tls_ec48 - 1;
     tlsContext.modeTwo = NewVector(TEMP);
@@ -166,12 +160,12 @@ void __fastcall ItfBuildInterference(tagFUNC *func)
         tagBV *rest = SbvCreateFrom(all);
         SbvMinus(rest, locals);
         tagSYM **syms = (tagSYM **)getmem(INTERF, count * sizeof(tagSYM *));
-        tagBLOCKLIST *blocks = SetjmpGenAndKill(*func->blocks, count, locals, syms, rest);
+        tagBLOCKLIST *blocks = SetjmpGenAndKill(*func->blocks_block, count, locals, syms, rest);
         GrgPropagateSetsForwards(func, 0);
         GrgPropagateSetsBackwards(func);
         jumps = GetSetjmpLiveness(blocks, locals, count, syms);
         // The fifth argument's stack slot is unused by the linked callee.
-        interference = GetFuncSetjmpInterf(*func->blocks, jumps, count, locals, all, syms, rest);
+        interference = GetFuncSetjmpInterf(*func->blocks_block, jumps, count, locals, all, syms, rest);
         SbvFree(locals);
         SbvFree(all);
         SbvFree(rest);
@@ -187,7 +181,7 @@ void __fastcall ItfBuildInterference(tagFUNC *func)
         MergeAliasedSyms(func);
 
     tlsContext.firstIndirect = tlsContext.tls_ec48;
-    unsigned defs = EnumerateDefinitions((*func->blocks)->first, symbols);
+    unsigned defs = EnumerateDefinitions((*func->blocks_block)->first, symbols);
     ((DEFINFO *&)tlsContext.pasDefinitions) = ComputeReachingDefs(func, symbols, defs);
     tlsContext.tls_ec78 = getmem(INTERF, tlsContext.firstIndirect * sizeof(unsigned));
     tlsContext.tls_ec58 = 0;
@@ -206,7 +200,7 @@ void __fastcall ItfBuildInterference(tagFUNC *func)
     tlsContext.tls_ecf8 = NewVector(TEMP);
     tlsContext.tls_ecfc = NewVector(PERMANENT);
 
-    unsigned reaches = ComputeReachesAndAliases(func, *func->blocks, taken);
+    unsigned reaches = ComputeReachesAndAliases(func, *func->blocks_block, taken);
     tlsContext.lower = reaches;
     ComputeDefAliasesClosure(symbols, defs);
     RemoveAddressTrackableLocals();
@@ -246,7 +240,7 @@ void __fastcall ItfBuildInterference(tagFUNC *func)
         tlsContext.tls_ec98 = 0;
     }
 
-    MapPointsAtSets((*func->blocks)->first, tlsContext.tls_ec48, tlsContext.firstIndirect);
+    MapPointsAtSets((*func->blocks_block)->first, tlsContext.tls_ec48, tlsContext.firstIndirect);
     BuildPasTypeTables();
     BuildPASLists();
     while (tlsContext.tls_ec80) {

@@ -1,4 +1,5 @@
 // cap.obj: insert probe calls into a function.
+#include "func.h"
 #include "block.h"
 #include "accessors.h"
 #include "context.h"
@@ -59,14 +60,6 @@ public:
                                 unsigned short number, void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
     static Tuple *MakeTmpUnary(unsigned long opcode, TupleType type, Tuple *src,
                                void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-};
-struct Graph { tagBLOCK *head; };
-struct tagFUNC {
-    tagSYMBOL *sym;
-    int field_4;
-    Graph *graph;                                       // 0x8
-    char field_c[0xda];
-    unsigned char flags;                                // 0xe6
 };
 struct tagMOD {
     char field_0[0x398];
@@ -130,7 +123,7 @@ static __forceinline int EndsRun(Tuple *t)
 void CapInsertProbes(tagFUNC *func)
 {
     TupleType pointer = g_103fa348;
-    if (func->flags & 1)
+    if (func->flags_e6 & 1)
         return;
     Tuple *start = 0;                                   // before the first instruction of the run; nothing reads it
     for (Tuple *t = func->graph->head->first; t; t = t->next) {

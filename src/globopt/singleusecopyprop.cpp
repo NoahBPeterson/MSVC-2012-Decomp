@@ -5,6 +5,7 @@
 // that reach this point and the uses seen since. GoptSingleUseCpropUse decides at each use whether one of those
 // assignments can be folded into it, marks it COPY_FOLDS and puts it on the symbol's `folds`. Whatever makes a fold
 // wrong or useless afterwards marks the assignment COPY_STAYS, and that is final.
+#include "func.h"
 #include "block.h"
 #include "cse_cprop.h"
 #include "accessors.h"
@@ -30,14 +31,7 @@ struct tagARC {
 };
 
 
-struct tagFLOW {
-    tagBLOCK *first;
-};
 
-struct tagFUNC {
-    char field_0[8];
-    tagFLOW *flow;                                  // 0x08
-};
 
 struct tagSYMBOL {
     char field_0[0x49];

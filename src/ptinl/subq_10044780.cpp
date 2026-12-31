@@ -1,5 +1,6 @@
 // Closing the remainder entry selection: mark every block the entries reach,
 // duplicate the blocks shared with the inlinee and renumber (ptinl.obj).
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -10,17 +11,6 @@ struct tagBLOCKLIST {
     struct tagBLOCK *block;         // 0x00
     tagBLOCKLIST *next;             // 0x04
     int field_8;                    // 0x08
-};
-struct tagFLOWGRAPH {
-    tagBLOCK *first;                // 0x00
-    tagBLOCK *last;                 // 0x04
-};
-struct tagFUNC {
-    tagSYMBOL *symbol;              // 0x00
-    void *field_4;                  // 0x04
-    tagFLOWGRAPH *graph;            // 0x08
-    char field_c[0xe4 - 0xc];
-    unsigned field_e4;              // 0xe4
 };
 
 void LgFreeReachInfoGraph(tagFLOWGRAPH *graph);
@@ -81,7 +71,7 @@ void __fastcall PtInlDoRemainderClosure(tagFUNC *f, tagBLOCKLIST *list)
             dups = d;
         }
         last = b->last->prev;
-        if (tlsContext.compilingInlinee == 0 && (f->field_e4 & 0x10000000) == 0 && last->kind == 0x11 &&
+        if (tlsContext.compilingInlinee == 0 && (f->flags & 0x10000000) == 0 && last->kind == 0x11 &&
             IsUncondBranch(last) && last->src->kind == 4 &&
             Subclass((tagSYM *)last->src->sym) == 'G' && b->next != 0)
             b->next->flags |= 2;

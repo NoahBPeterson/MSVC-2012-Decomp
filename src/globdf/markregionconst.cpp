@@ -1,13 +1,9 @@
 // Global data-flow: mark the constants that are live across a function's loops.
+#include "func.h"
 #include "bitvector.h"
 #include "context.h"
 struct tagLOOP { tagLOOP *next; };
 struct tagGRAPH;
-struct tagFUNC {
-    char pad_0[8];
-    void *graph;                                // 0x8
-    tagLOOP *loops;                             // 0xc
-};
 
 enum tagMEMPOOL { MEMPOOL_8 = 8 };
 

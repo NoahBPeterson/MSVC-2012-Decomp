@@ -1,4 +1,5 @@
 // Runs the passes that turn a function into CLR instructions.
+#include "func.h"
 #include "context.h"
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
@@ -9,14 +10,6 @@ struct tagMOD {
     unsigned char flags;
 };
 #pragma pack(push, 1)
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    char field_4[0xe0];
-    union {
-        unsigned flags;
-        struct { char field_e4[2]; unsigned char field_e6; };
-    };
-};
 #pragma pack(pop)
 enum FG_MERGE_ENUM { FG_MERGE_0 };
 enum tagMEMPOOL { POOL_8 = 8, POOL_15 = 15 };
@@ -67,7 +60,7 @@ void WvmCodegen(tagFUNC *func)
         EndPass();
         tlsContext.inlining = 0;
         BeginPass();
-        if (!(func->field_e6 & 1))
+        if (!(func->flags_e6 & 1))
             FgDoLateFlowOpts(func, FG_MERGE_0);
         EndPass();
         if (tlsContext.tls_1243c) {

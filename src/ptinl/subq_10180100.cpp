@@ -1,5 +1,6 @@
 // PtInlGenCall (ptinl.obj): ends the inlined part of a partially inlined function with the call of the remainder: the
 // arguments that are still needed are added to the call, then comes a branch to the exit.
+#include "func.h"
 #include "block.h"
 #include "context.h"
 struct tagBV;
@@ -102,15 +103,6 @@ public:
     static void AppendSdsuDst(Tuple *, Tuple *);
     static void InsertBefore(Tuple *, Tuple *);
     static void InsertAfter(Tuple *, Tuple *);
-};
-struct tagFG {
-    tagBLOCK *entry;                                    // 0x00
-    tagBLOCK *exit;                                     // 0x04
-};
-struct tagFUNC {
-    tagSYMBOL *symbol;                                  // 0x00
-    tagSYMBOL *returnSlot;                              // 0x04, the hidden parameter for the result
-    tagFG *graph;                                       // 0x08
 };
 struct tagSBVNEXTPOS {
     int field_0[3];

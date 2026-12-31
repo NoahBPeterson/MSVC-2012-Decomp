@@ -1,12 +1,8 @@
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 
-struct FlowGraph { tagBLOCK *blocks; };
-struct tagFUNC {
-    char pad_0[8];
-    FlowGraph *graph;
-};
 
 unsigned NColDdsGetLeafBits(Tuple *, int);
 

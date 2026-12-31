@@ -1,4 +1,5 @@
 // build: ltcg /O2
+#include "func.h"
 #include "block.h"
 #include "accessors.h"
 #include "context.h"
@@ -100,18 +101,6 @@ struct tagSYM {
     int size;                                       // 0x24
 };
 
-struct tagFG {
-    tagBLOCK *first;
-    tagBLOCK *last;
-};
-struct tagFUNC {
-    char field_0[8];
-    tagFG *graph;                                   // 0x08
-    char field_c[0x3c];
-    unsigned firstLine;                             // 0x48
-    char field_4c[0x98];
-    unsigned flags;                                 // 0xe4: 0x1000 the function has intrinsic 0xd8
-};
 
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
@@ -243,7 +232,7 @@ void __fastcall GoptCleanUp(tagFUNC *func)
         next = t->next;
         ((unsigned &)State()->line) = t->line;
         if (Read_line(t))
-            ((unsigned &)State()->sourceLine) = t->line + func->firstLine;
+            ((unsigned &)State()->sourceLine) = t->line + func->firstLine_u;
         if (t->opcode == 0x510 || t->opcode == 0x511) {
             if (Tuple::CmpLeafs(t->dst, t->src) == 0 && !Tuple::QuerySideEffectHelper(t, 1)) {
                 GoptRemove(t);

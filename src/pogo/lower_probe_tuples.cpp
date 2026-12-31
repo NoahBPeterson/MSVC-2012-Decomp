@@ -1,4 +1,5 @@
 // Turns the probes of an instrumented function into code, and writes what each of them counts to the program database.
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
@@ -81,17 +82,6 @@ struct tagPOGOCALLSITE {
     unsigned short field_32;
     unsigned short branchListCount;                     // 0x34
 };
-struct tagFLOWGRAPH {
-    tagBLOCK *first;
-    tagBLOCK *last;
-};
-struct tagFUNC {
-    tagSYMBOL *symbol;                                  // 0x0
-    int field_4;
-    tagFLOWGRAPH *graph;                                // 0x8
-    int field_c[0xf];
-    unsigned firstLine;                                 // 0x48
-};
 
 #define IMPORT extern "C" __declspec(dllimport)
 IMPORT unsigned long __stdcall PogoDbAllocEntryProbeId();
@@ -129,7 +119,7 @@ static __forceinline void SetLine(tagFUNC *func, Tuple *t)
 {
     ((unsigned &)tlsContext.line) = Read_line(t);
     if (Read_line(t))
-        ((unsigned &)tlsContext.sourceLine) = Read_line(t) + func->firstLine;
+        ((unsigned &)tlsContext.sourceLine) = Read_line(t) + func->firstLine_u;
 }
 static __forceinline int IsKindIn(unsigned char kind, int kinds)
 {
@@ -150,7 +140,7 @@ static __forceinline int IsProbe(Tuple *t)
     return t->kind == KIND_PRAGMA && t->opcode == OP_PROBE;
 }
 
-// @ 0x10204dd0 forced conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; conv ?PogoMdLowerPathProbe@@YIXPAUtagFUNC@@PAVTuple@@@Z dead=0; conv ?PogoMdLowerValueProbe@@YIPAVTuple@@PAV1@0W4POGO_VECTOR_ENUM@@@Z dead=2; frame align pad; csplit _next$1; slot _values$1$10382 -8; slot _entry$1$10380 -24; slot _next$1$10365 -24; slot _entryCounter$1$10355 -28; slot _flavor$1$10360 -36; slot _written$1$10361 -44; slot _value$1$10383 -12; reg s1507 edx; reg t1299 edx; reg _value$1 edx
+// @ 0x10204dd0 forced conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; conv ?PogoMdLowerPathProbe@@YIXPAUtagFUNC@@PAVTuple@@@Z dead=0; conv ?PogoMdLowerValueProbe@@YIPAVTuple@@PAV1@0W4POGO_VECTOR_ENUM@@@Z dead=2; frame align pad; csplit _next$1; slot _values$1$10984 -8; slot _entry$1$10982 -24; slot _next$1$10967 -24; slot _entryCounter$1$10957 -28; slot _flavor$1$10962 -36; slot _written$1$10963 -44; slot _value$1$10985 -12; reg s1507 edx; reg t1299 edx; reg _value$1 edx
 void PogoLowerProbeTuples(tagFUNC *func)
 {
     unsigned long entryCounter = 0;

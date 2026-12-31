@@ -1,5 +1,6 @@
 // build: ltcg
 // Choosing how a switch is made: a row of tests, a jump table, or a test in the middle and the same again for both halves.
+#include "func.h"
 #include "tuple.h"
 #include "context.h"
 struct tagPROBEINFO;
@@ -20,10 +21,6 @@ struct casenode_st {
     __int64 count;             // 0x38
 };
 
-struct tagFUNC {
-    char field_0[0xe4];
-    unsigned flags;            // 0xe4
-};
 
 int SwSelectType(casenode_st *cases, unsigned __int64 range, unsigned long ranges, long n, unsigned labels, Tuple *value);
 int SwNoDefPossibleCollapseCount(casenode_st *cases, Tuple *label);

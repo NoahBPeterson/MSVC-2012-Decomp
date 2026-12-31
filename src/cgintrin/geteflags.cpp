@@ -1,4 +1,5 @@
 // Lowering of __readeflags / eflags helper (cgintrin.obj).
+#include "func.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -11,10 +12,6 @@ struct tagSYMBOL {
     int field_18;              // 0x18
 };
 
-struct tagFUNC {
-    char pad_00[0xe8];
-    unsigned int flags_e8;     // 0xe8
-};
 
 enum tagMEMPOOL {
     MEMPOOL_0 = 0

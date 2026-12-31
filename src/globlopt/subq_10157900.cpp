@@ -1,5 +1,6 @@
 // Making a counted loop count down to zero: the symbol of the exit test gets a counter of its own.
 // Read off the code of 17.00.61030.
+#include "func.h"
 #include "context.h"
 
 struct tagSYM;
@@ -65,10 +66,6 @@ struct tagLOOP {
     char pad_0[0x28];
     int isCounted;          // +0x28
     Tuple *exitTest;        // +0x2c
-};
-struct tagFUNC {
-    char pad_0[0x48];
-    int firstLine;          // +0x48
 };
 
 enum { KIND_INT_CONST = 7, MARK_LOOP_COUNT = 4 };

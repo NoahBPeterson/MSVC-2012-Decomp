@@ -1,5 +1,6 @@
 // build: /O2
 // Connects each pointer parameter of a function that can be restrict to the call graph node of the function.
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -15,11 +16,6 @@ struct tagSYMBOL {
 struct tagVAR {
     int field_0;
     tagSYMBOL *symbol;
-};
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    tagSYMBOL *returnSym;
-    tagBLOCK **blocks;
 };
 namespace InterProceduralRestrictAnalysis {
 class RestrictnessNode {
@@ -59,7 +55,7 @@ void WpaBUAddParameterRestrictnessDependencies(tagFUNC *func)
     } else {
         number = 1;
     }
-    Tuple *entry = Tuple::FindNext((*func->blocks)->first, 0x17);
+    Tuple *entry = Tuple::FindNext((*func->blocks_block)->first, 0x17);
     for (Tuple *formal = (Tuple *)entry->field_2c; formal; formal = formal->next) {
         tagSYM *sym = formal->sym;
         if (WpaSymCanBeRestrict(sym) && !SSGetIsWpaNoRestrict(sym->owner_sym->symbol))

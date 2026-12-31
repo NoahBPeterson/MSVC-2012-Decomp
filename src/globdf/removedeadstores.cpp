@@ -7,6 +7,7 @@
 //
 // The number that the small templates take (At) means nothing: uses with different numbers are functions of their own
 // and can have their own profile counts.
+#include "func.h"
 #include "block.h"
 #include "bitvector.h"
 #include "accessors.h"      // CHECKED_READ
@@ -149,10 +150,6 @@ struct VectorPools {
     tagSBV *first[47];
     tagSBV *last[47];
     tagBV *vectors[47];
-};
-struct tagFUNC {
-    char field_0[0xe4];
-    unsigned flags;                 // +0xe4
 };
 struct tagGOPTLIST;
 struct AliasIndex {

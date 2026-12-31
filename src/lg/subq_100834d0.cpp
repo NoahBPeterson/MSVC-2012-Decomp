@@ -1,5 +1,6 @@
 // BLOCK.reach: for each block the set of the blocks that reach it (fixed point over the predecessors), lg.obj.
 // build: /O2
+#include "func.h"
 #include "block.h"
 #include "bitvector.h"
 #include "pool.h"
@@ -11,10 +12,6 @@ struct tagARC {
     tagARC *nextPred;              // 0x04
     tagBLOCK *source;              // 0x08
     tagBLOCK *destination;         // 0x0c
-};
-struct tagFLOWGRAPH {
-    tagBLOCK *first;
-    tagBLOCK *last;
 };
 
 enum tagMEMPOOL { POOL_7 = 7 };

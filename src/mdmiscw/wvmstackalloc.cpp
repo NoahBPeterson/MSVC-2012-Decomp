@@ -1,15 +1,12 @@
 // build: /Zc:wchar_t-
 // Counts the uses of the managed function's locals and gives each a number, the most used first.
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 struct tagSYMBOL;
 struct tagPROBEINFO;
-struct BlockRange {
-    tagBLOCK *first;
-    tagBLOCK *last;
-};
 #pragma pack(push, 1)
 struct tagSYMBOL {
     char field_0[8];
@@ -59,11 +56,6 @@ static __forceinline int Bit(unsigned flags, int at)
 enum tagMEMPOOL {};
 struct tagSYMTAB;
 struct tagWVMOVERLAY;
-struct tagFUNC {
-    int field_0;
-    int field_4;
-    BlockRange *blocks;
-};
 extern tagSYMTAB Symtab0;
 __declspec(noreturn) void assert(const unsigned short *, int);
 void WvmFreeLocals();

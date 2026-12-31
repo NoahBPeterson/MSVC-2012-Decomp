@@ -1,6 +1,7 @@
 // build: ltcg /Zc:wchar_t-
 // Splitting live ranges in the old register allocator. Scan instructions backward to
 // find pressure peaks, then put additional splits on control-flow boundaries.
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -8,12 +9,6 @@
 #include "context.h"
 enum GLOBREGLASS_ENUM { GLOBREGLASS_I, GLOBREGLASS_F };
 enum tagMEMPOOL { MEMPOOL_9 = 9 };
-struct tagFUNC {
-    char pad[8];
-    tagBLOCK **blocks;
-    char pad_c[0x3c];
-    unsigned baseLine;
-};
 struct tagARC {
     tagARC *nextSucc, *nextPred;
     tagBLOCK *from, *to;
@@ -190,7 +185,7 @@ static __forceinline void SetLine(tagFUNC *func, Tuple *t)
 {
     tlsContext.line = LineOf(t);
     if (LineOf(t))
-        tlsContext.sourceLine = LineOf(t) + func->baseLine;
+        tlsContext.sourceLine = LineOf(t) + func->baseLine_u;
 }
 static __forceinline tagSYM *RegOf(Tuple *opr)
 {
@@ -229,7 +224,7 @@ tagBV *__fastcall InitialSplitPoints(tagFUNC *func, GLOBREGLASS_ENUM cls, tagBV 
     tagBV *livePseudos = NewSet();
 
     // The second entry points to the last block. Visit the blocks in reverse layout order.
-    for (tagBLOCK *block = func->blocks[1]; block; block = block->prev) {
+    for (tagBLOCK *block = func->blocks_block[1]; block; block = block->prev) {
         SbvCopy(live, block->liveOut);
         SbvAnd(live, candidates);
         for (Tuple *t = block->last; t != block->first; t = t->prev) {
@@ -608,7 +603,7 @@ static __forceinline bool JoinNeighbour(tagBLOCK *block, tagDEFLIST *groups, int
     return false;
 }
 
-// @ 0x101b9970 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,21,22,23,24,25,26,27,28,29,20,30,31,32,33,34,35,36,37,38,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,39,40,41,42,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86; corder _regs$1$12449 < _block$1$12460 < _block$1$12470 < _count$1$12455 < _groups$1$12453 < _bv$1$12474
+// @ 0x101b9970 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,21,22,23,24,25,26,27,28,29,20,30,31,32,33,34,35,36,37,38,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,39,40,41,42,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86; corder _regs$1$13072 < _block$1$13083 < _block$1$13093 < _count$1$13078 < _groups$1$13076 < _bv$1$13097
 void __fastcall InsertAdditionalSplits(tagFUNC *func, tagBV *regs, tagBV *available)
 {
     tagDEFLIST *groups = 0;
@@ -622,7 +617,7 @@ void __fastcall InsertAdditionalSplits(tagFUNC *func, tagBV *regs, tagBV *availa
     tagBV *common = NewSet();
     int count = 0;
     tagBLOCK *work = 0;
-    for (tagBLOCK *block = func->blocks[0]; block; block = block->next) {
+    for (tagBLOCK *block = func->blocks_block[0]; block; block = block->next) {
         if (!SbvAnyCommon(block->live, regs))
             continue;
         block->workNext = work;

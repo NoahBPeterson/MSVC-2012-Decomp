@@ -1,4 +1,5 @@
 // Functions of mod.obj, coffemit.obj and misc.obj (batch 159).
+#include "func.h"
 #include "mod.h"
 #include "context.h"
 
@@ -204,10 +205,6 @@ struct tagSYM {
     Tuple *field_18;            // 0x18: the list of tuples that define the symbol
 };
 
-struct tagFUNC {
-    char field_0[0x48];
-    int lineBase;               // 0x48
-};
 
 class Tuple {
 public:

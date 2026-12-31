@@ -1,14 +1,10 @@
 // build: ltcg
 // Scan each block backwards. A write removes the leaf's later uses from live-in.
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 
-struct FlowGraph { tagBLOCK *blocks; };
-struct tagFUNC {
-    char pad_0[8];
-    FlowGraph *graph;
-};
 
 // Keep the leaf_bits.cpp implementation visible to LTCG so it can omit
 // the unused write/read parameter at both calls.

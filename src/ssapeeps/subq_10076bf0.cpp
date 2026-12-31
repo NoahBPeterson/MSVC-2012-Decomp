@@ -1,5 +1,6 @@
 // build: ltcg
 // Runs the SSA peephole patterns over a function, last instruction first, and again while something changed.
+#include "func.h"
 #include "block.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
@@ -35,17 +36,7 @@ public:
 };
 
 
-struct tagFGRAPH {
-    tagBLOCK *first;            // 0x00
-    tagBLOCK *last;             // 0x04
-};
 
-struct tagFUNC {
-    char field_0[8];
-    tagFGRAPH *graph;           // 0x08
-    char field_c[0x3c];
-    int firstLine;              // 0x48
-};
 
 int PpSsaAddImmed(Tuple *t, Tuple **next);
 int PpSsaAddReg(Tuple *t, Tuple **next);

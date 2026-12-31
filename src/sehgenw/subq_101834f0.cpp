@@ -1,4 +1,5 @@
 // SEH post-processing of a function's EH markers (ComEhPostprocess, sehgenw.obj).
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -6,12 +7,6 @@
 #include <intrin.h>
 #include "context.h"
 
-struct tagFUNC {
-    char field_0[8];
-    tagBLOCK **blocks;      // +8
-    char field_c[0x3c];
-    int lineBase;           // +0x48
-};
 #pragma pack(push, 1)
 #pragma pack(pop)
 
@@ -121,9 +116,9 @@ void ComEhPostprocess(tagFUNC *f)
     _finally_info *fin = 0;
     tagEXCEPTINFO *cat = 0;
     _eh_try_info *tr = 0;
-    Tuple *end = f->blocks[1]->last;
+    Tuple *end = f->blocks_block[1]->last;
     Tuple *next;
-    for (Tuple *t = f->blocks[0]->first->next; t != end; t = next) {
+    for (Tuple *t = f->blocks_block[0]->first->next; t != end; t = next) {
         next = t->next;
         SetLine(f, t);
         if (!(t->flags & TUPLE_IS_INSTR))
@@ -232,16 +227,16 @@ void ComEhPostprocess(tagFUNC *f)
                     break;
                 if ((e->kindFlags & 0xff) != 6 && (e->kindFlags & 0xff) != 7 && !(e->kindFlags & 0x2000)) {
                     e->kindFlags |= 0x2000;
-                    Tuple *label = Tuple::FindPrevLabelOrInstr(Tuple::FindPrevInstr(e->funclet->blocks[1]->last));
+                    Tuple *label = Tuple::FindPrevLabelOrInstr(Tuple::FindPrevInstr(e->funclet->blocks_block[1]->last));
                     if (label->kind != KIND_LABEL) {
                         Tuple *made = Tuple::MakeLabel(newlabel());
                         Tuple::InsertAfter(label, made);
                         label = made;
                     }
                     Tuple *test = Tuple::MakeUnaryNoDst(0x5c8, g_103fa158, Tuple::MakeUserVar(newname(2, 1, 1, Pool0, 4, 0)),
-                                                        Tuple::InsertBefore, Tuple::FindNextInstr(e->funclet->blocks[0]->first));
+                                                        Tuple::InsertBefore, Tuple::FindNextInstr(e->funclet->blocks_block[0]->first));
                     Tuple::MakeBranch(0x629, 2, label, 0, 0, Tuple::InsertAfter, test);
-                    Tuple::ClearLinenumbers(e->funclet->blocks[0]->first, e->funclet->blocks[1]->last);
+                    Tuple::ClearLinenumbers(e->funclet->blocks_block[0]->first, e->funclet->blocks_block[1]->last);
                 }
                 e = e->parentState > -1 ? get_ehinfo(e->parentState) : 0;
             }

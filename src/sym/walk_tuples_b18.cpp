@@ -1,6 +1,7 @@
 // build: /O2
 // SymWalkTuples (sym.obj): the symbol walk over a tuple list.
 
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
@@ -30,13 +31,6 @@ struct tagSYM {
     tagSYM *field_2c;       // +0x2c
 };
 
-struct tagFLOWGRAPH {
-    tagBLOCK *first;
-};
-struct tagFUNC {
-    char field_0[8];
-    tagFLOWGRAPH *graph;    // +8
-};
 struct tagTUPLELINK {
     char field_0[0x34];
     tagFUNC *field_34;      // +0x34

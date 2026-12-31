@@ -1,4 +1,5 @@
 // Puts the probe that counts entries at the start of an instrumented function.
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 struct tagSYM;
@@ -50,11 +51,6 @@ struct tagFUNCINFO {
     unsigned field_fc;
 };
 #pragma pack(pop)
-struct tagFUNC {
-    tagSYMBOL *sym;
-    int field_4;
-    tagBLOCK **blocks;
-};
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
@@ -65,7 +61,7 @@ void PogoMdInlinePathProbeThunk(tagFUNC *, Tuple *);
 void PogoPrepEncode(tagFUNC *func)
 {
     if (PogoNoMDSThunks.value && PogoMasterFlag.value == 1 && (func->sym->info->field_fc & 0x1000)) {
-        Tuple *entry = Tuple::FindNext((*func->blocks)->first, 0x17);
+        Tuple *entry = Tuple::FindNext((*func->blocks_block)->first, 0x17);
         Tuple *probe = Tuple::MakeProbeWithInfo(PogoAllocProbeInfoFromPool(PROBE_ENTRY, 0));
         probe->probe->field_1c = 1;
         probe->probe->field_24 = func->sym->info->field_cb;

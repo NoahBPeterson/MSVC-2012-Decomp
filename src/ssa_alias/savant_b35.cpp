@@ -1,10 +1,10 @@
 // Functions of ssa_alias.obj and inline.obj reconstructed in this batch.
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagFUNC;
 
 
 
@@ -51,14 +51,7 @@ extern const TupleType g_103e7a7c;
 
 
 
-struct FuncBlocks {
-    tagBLOCK *first;                                // 0x00
-};
 
-struct tagFUNC {
-    char pad_0[8];
-    FuncBlocks *blocks;                             // 0x08
-};
 
 enum SSA_CONTEXT { SSA_CONTEXT_ONE = 1 };
 enum SSACLASS { SSACLASS_ONE = 1, SSACLASS_TWO = 2, SSACLASS_THREE = 3 };

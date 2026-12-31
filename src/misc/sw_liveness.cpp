@@ -1,5 +1,6 @@
 // build: ltcg
 // Gather the register masks that limit which saves can be shrink-wrapped.
+#include "func.h"
 #include "block.h"
 #include "bitvector.h"
 #include "tuple.h"
@@ -21,13 +22,6 @@ struct tagLOOP {
 extern const BitWord BIT_masks[];
 
 
-struct FlowGraph {
-    tagBLOCK *first;
-};
-struct tagFUNC {
-    char field_0[8];
-    FlowGraph *flow;
-};
 
 tagBLOCK **MscBuildIDomTree(tagFUNC *);
 void MdmAddToGenSet(Tuple *, tagBLOCK *);

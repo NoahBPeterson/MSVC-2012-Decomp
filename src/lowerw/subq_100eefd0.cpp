@@ -1,5 +1,6 @@
 // Lowering of the intrinsics of managed code (lowerw.obj).
 // build: ltcg /Zc:wchar_t-
+#include "func.h"
 #include "accessors.h"
 #include "context.h"
 
@@ -114,10 +115,6 @@ struct tagCALLDESCR {
     int field_c;
 };
 
-struct tagFUNC {
-    char field_0[0xe4];
-    unsigned flags;
-};
 
 extern TupleType g_103fa10c, g_103fa118, g_103fa120, g_103fa128;    // integers and pointers
 extern TupleType g_103f99c4;                                        // void

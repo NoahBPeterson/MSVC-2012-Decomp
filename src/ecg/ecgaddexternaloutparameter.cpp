@@ -1,4 +1,5 @@
 // Notes that a function, or each callee of a virtual call site, writes through one of its pointer parameters.
+#include "func.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
@@ -76,13 +77,6 @@ struct tagSYMBOL {
     tagCALLGRAPHNODE *node;
 };
 #pragma pack(pop)
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    int field_4;
-    struct Blocks {
-        struct Block { char field_0[0x1c]; Tuple *first; } *entry;
-    } *blocks;
-};
 tagBV *BvAllocPbv(tagMEMPOOL);
 void SbvSetBit(tagBV *, unsigned long);
 static __forceinline tagBV *NewSet(tagMEMPOOL pool)

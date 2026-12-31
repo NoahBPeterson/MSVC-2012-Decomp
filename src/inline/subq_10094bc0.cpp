@@ -1,4 +1,5 @@
 // ShouldInlineInlinee (inline.obj): whether a function that is ready to be put in place of a call may be.
+#include "func.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
@@ -25,14 +26,6 @@ struct tagSYMBOL {
 
 CHECKED_READ(definition)
 
-struct tagFUNC {
-    tagSYMBOL *symbol;              // 0x00
-    void *returnAddress;            // 0x04: set when the first argument points to the place for the result
-    char field_8[0x20 - 8];
-    unsigned pragmaState;           // 0x20: 0x200000 for global optimisation
-    char field_24[0xe4 - 0x24];
-    unsigned flags;                 // 0xe4
-};
 
 // The front end's symbols by hash.
 struct SymbolMap {

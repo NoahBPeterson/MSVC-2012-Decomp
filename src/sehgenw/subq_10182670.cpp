@@ -1,22 +1,13 @@
 // build: ltcg /GS
 // WvmEhStatesToTryFaults: turn the EH state numbers of the instructions into fault
 // try / fault markers.
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include <intrin.h>
 #include <malloc.h>
 #include "context.h"
 
-struct tagFG {
-    tagBLOCK *first;
-    tagBLOCK *last;
-};
-struct tagFUNC {
-    char field_0[8];
-    tagFG *fg;
-    char field_c[0xd8];
-    unsigned field_e4;
-};
 struct EhSymbol {
     char field_0[0x18];
     int state;
@@ -92,7 +83,7 @@ void WvmEhStatesToTryFaults(tagFUNC *f)
 
     WvmEhRealignClauses(f);
     WvmEhgSetUnknownEhState(f);
-    if (f->field_e4 & 0x200000)
+    if (f->flags & 0x200000)
         WvmEhgPropagateEhState(f);
     int cur = -1;
     Tuple *end = f->fg->last->end;
@@ -122,7 +113,7 @@ void WvmEhStatesToTryFaults(tagFUNC *f)
                 Tuple::RemoveBranch(t);
                 break;
             case 0x57d:
-                if (t->field_2c != cur && (f->field_e4 & 0x200000) && t->field_2c != -2) {
+                if (t->field_2c != cur && (f->flags & 0x200000) && t->field_2c != -2) {
                     state = (int)WvmEhStateChange(t, t->field_2c, cur);
                     cur = t->field_2c;
                 }
@@ -146,7 +137,7 @@ void WvmEhStatesToTryFaults(tagFUNC *f)
                 break;
             default:
                 if (t->flags & TUPLE_IS_INSTR) {
-                    if (t->field_2c != cur && (f->field_e4 & 0x200000) && t->field_2c != -2) {
+                    if (t->field_2c != cur && (f->flags & 0x200000) && t->field_2c != -2) {
                         state = (int)WvmEhStateChange(t, t->field_2c, cur);
                         cur = t->field_2c;
                     }

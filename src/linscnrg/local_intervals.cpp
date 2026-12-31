@@ -1,5 +1,6 @@
 // build: ltcg
 // Build the references and end points of the intervals, and find the symbols that live in more than one block.
+#include "func.h"
 #include "block.h"
 #include "bitvector.h"
 #include "tuple.h"
@@ -54,10 +55,6 @@ struct tagSYM {
     tagLSRAINTERVAL *interval;
     tagSYM *nextGlobal;
     char pad_44[0x20];
-};
-struct tagFUNC {
-    int field_0, field_4;
-    tagBLOCK *blocks;
 };
 
 char *getmem(unsigned pool, unsigned bytes);
@@ -241,7 +238,7 @@ void LsraBuildLocalIntervals(tagFUNC *func)
 {
     unsigned seen = 0;
     tlsContext.tls_ed30 = 0;
-    for (tagBLOCK *b = func->blocks->next_4; b; b = b->next_4) {
+    for (tagBLOCK *b = func->blocks_8_block->next_4; b; b = b->next_4) {
         for (Tuple *instr = b->last->prev; instr != b->first; instr = instr->prev) {
             if (!(instr->flags & TUPLE_IS_INSTR))
                 continue;

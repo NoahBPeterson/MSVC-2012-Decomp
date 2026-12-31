@@ -2,6 +2,7 @@
 // RgnDeadRegionElimination from rgn.obj: marks the regions that still own code,
 // lets the region pass mark the dead ones, then drops their instructions and
 // finally the regions themselves.
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -16,10 +17,6 @@ struct tagREGIONLIST;
 #pragma pack(pop)
 
 
-struct tagBLOCKS {
-    tagBLOCK *first;
-    tagBLOCK *last;
-};
 
 struct tagREGIONLIST {
     tagREGION *region;
@@ -43,15 +40,6 @@ struct tagREGION {
     tagREGION *replacement;         // +0x60
 };
 
-struct tagFUNC {
-    char field_0[8];
-    tagBLOCKS *blocks;              // +0x08
-    char field_c[0x20];
-    tagREGION *region;              // +0x2c
-    tagREGIONLIST *regions;         // +0x30
-    char field_34[0xb0];
-    unsigned field_e4;              // +0xe4
-};
 
 typedef void (__fastcall *RegionVisitor)(tagREGION *);
 void RgnPreOrderTraversal(tagREGION *, RegionVisitor);
@@ -69,7 +57,7 @@ static __forceinline unsigned char IsInstr(Tuple *t)
 
 void __fastcall RgnDeadRegionElimination(tagFUNC *func)
 {
-    if (func->field_e4 & 0x80000)
+    if (func->flags & 0x80000)
         return;
     for (tagREGIONLIST *l = func->regions; l; l = l->next) {
         tagREGION *region = l->region;

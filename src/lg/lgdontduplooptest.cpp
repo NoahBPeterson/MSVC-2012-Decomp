@@ -1,4 +1,5 @@
 // Tells whether the test of a loop must not be copied in front of it.
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
@@ -9,16 +10,6 @@ struct tagEDGE {
     tagEDGE *next_in;
     int field_8;
     struct tagBLOCK *block;
-};
-struct tagFUNC {
-    char field_0[8];
-    tagBLOCK **blocks;
-    char field_c[0x24];
-    struct FUNCENTRY *entries;
-    char field_34[0x30];
-    int uses;
-    char field_68[0x7c];
-    unsigned flags;
 };
 
 int PogoAllowZeroTripTest(Tuple *);

@@ -1,4 +1,5 @@
 // Reads the body of a candidate for inlining and prepares it for its place in the caller.
+#include "func.h"
 #include "tuple.h"
 #include "context.h"
 #pragma pack(push, 1)
@@ -25,12 +26,6 @@ struct tagSYMBOL {
 };
 
 
-struct tagFUNC {
-    char pad_00[0x48];
-    int first_line;             // 0x48
-    char pad_4c[0x98];
-    unsigned flags_e4;
-};
 
 struct tagCANDIDATES {
     tagCANDIDATES *next;

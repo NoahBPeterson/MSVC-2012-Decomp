@@ -1,4 +1,5 @@
 // Builds the arc index array for a function and weights its flow graph.
+#include "func.h"
 #include "block.h"
 struct tagARC {
     tagARC *next;      // 0x00
@@ -7,14 +8,7 @@ struct tagARC {
 };
 
 
-struct tagBLOCKLIST {
-    tagBLOCK *head;    // 0x00
-};
 
-struct tagFUNC {
-    char pad_00[0x08];
-    tagBLOCKLIST *blocks; // 0x08
-};
 
 enum tagMEMPOOL { FlowGraphPool = 6 };
 

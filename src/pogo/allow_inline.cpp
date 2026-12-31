@@ -1,5 +1,6 @@
 // build: ltcg
 // Whether a call may be inlined in a function that has a profile.
+#include "func.h"
 #include "tuple.h"
 #include "context.h"
 struct tagSYMBOL;
@@ -52,11 +53,6 @@ struct tagPROBEINFO {
     unsigned char madeDirect : 1;                       //       a virtual call
     unsigned char noCounts : 1;                         //       inlined without counts of its own
     unsigned char : 5;
-};
-struct tagFUNC {
-    tagSYMBOL *symbol;                                  // 0x0
-    char field_4[0x70 - 4];
-    unsigned stackSize;                                 // 0x70
 };
 struct PGDFunctionHeader {
     char field_0[0x14];

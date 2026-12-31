@@ -1,16 +1,13 @@
+#include "func.h"
 #include "block.h"
 #include "ssa.h"
 
 
-struct tagFUNC {
-    char field_0[8];
-    tagBLOCK **blocks;
-};
 
 // @ 0x1007b7e0 forced 0,1,7,2,3,4,5,8,9,10,6
 void SsaClearPhiVisited(tagFUNC *func)
 {
-    for (tagBLOCK *block = *func->blocks; block; block = block->next)
+    for (tagBLOCK *block = *func->blocks_block; block; block = block->next)
         for (Tuple *t = block->first->next; t != block->last; t = t->next)
             if (t->opcode == 0x529 || t->opcode == 0x52a)
                 t->field_24 = 0;

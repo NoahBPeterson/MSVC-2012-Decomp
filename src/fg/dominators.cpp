@@ -1,6 +1,7 @@
 // build: /O2
 // Dominator sets for forward edges. The bit-vector primitives are
 // expanded here as in bitvect/storage.cpp, sets.cpp and update.cpp.
+#include "func.h"
 #include "block.h"
 #include "bitvector.h"
 #include "context.h"
@@ -8,9 +9,6 @@ extern const BitWord BIT_masks[];
 struct tagARC {
     tagARC *nextOut, *nextIn;
     tagBLOCK *source, *destination;
-};
-struct tagFLOWGRAPH {
-    tagBLOCK *first, *last;
 };
 char *getmem(unsigned pool, unsigned bytes);
 void FgComputeDominatorsGraph(tagFLOWGRAPH *);

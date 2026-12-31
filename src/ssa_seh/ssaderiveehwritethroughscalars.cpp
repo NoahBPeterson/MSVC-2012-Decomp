@@ -1,4 +1,5 @@
 // Finds the variables that exception handlers read and marks their definitions as written to memory.
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -32,10 +33,6 @@ struct tagPAS {
     tagPAS *next;
     tagSYM *sym;
 };
-struct tagFUNC {
-    char field_0[8];
-    tagBLOCK **blocks;
-};
 void GrInitUnvisited2(tagGRAPH *);
 void SsaDeriveWriteThroughScalarsTD(tagFUNC *);
 unsigned char SbvTestBit(tagBV *, unsigned long);
@@ -57,9 +54,9 @@ static __forceinline Tuple *First(Tuple *t)
 // @ 0x101e4fc0 forced frame align pad; reg _through$1 ecx
 void SsaDeriveEHWriteThroughScalars(tagFUNC *func)
 {
-    GrInitUnvisited2((tagGRAPH *)func->blocks);
+    GrInitUnvisited2((tagGRAPH *)func->blocks_block);
     SsaDeriveWriteThroughScalarsTD(func);
-    for (tagBLOCK *block = *func->blocks; block; block = block->next) {
+    for (tagBLOCK *block = *func->blocks_block; block; block = block->next) {
         for (Tuple *t = block->first->next; t != block->last; t = t->next) {
             if (!(t->flags & 1))
                 continue;

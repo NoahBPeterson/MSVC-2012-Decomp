@@ -1,14 +1,8 @@
 // Incremental flow-graph update around a do-loop (vectoriser).
+#include "func.h"
 #include "tuple.h"
 
 struct tagBLOCK { tagBLOCK *next; char rest[0x40]; };
-struct tagFLOWGRAPH { tagBLOCK *first; tagBLOCK *last; };
-struct tagFUNC {
-    char field_0[8];
-    tagFLOWGRAPH *graph;
-    char field_c[4];
-    Tuple *field_10;
-};
 
 struct LoopInfo {
     char pad[0x24];

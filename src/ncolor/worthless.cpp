@@ -1,6 +1,7 @@
 // build: /O2 /Oy-
 // Weight each global register's loads and stores, then spill the
 // unprofitable candidates and remove them from block liveness sets.
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -12,15 +13,6 @@ void SbvSetBit(tagBV *, unsigned long);
 void SbvMinus(tagBV *, tagBV *);
 void SbvFree(tagBV *);
 
-struct tagFLOWGRAPH {
-    tagBLOCK *head;
-};
-struct tagFUNC {
-    char pad_0[8];
-    tagFLOWGRAPH *graph;
-    char pad_c[0xd8];
-    unsigned flags;
-};
 
 // The original adds the table's offset to the thread's block first: it had a pointer to the table that is known
 // not to be null.

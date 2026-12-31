@@ -1,10 +1,7 @@
+#include "func.h"
 struct tagNATURALLOOP {
     tagNATURALLOOP *parent;
     tagNATURALLOOP *children;
-};
-struct tagFUNC {
-    char field_0[0x14];
-    tagNATURALLOOP *loops;
 };
 void LpAddNewChildLoop(tagNATURALLOOP **list, tagNATURALLOOP *loop);
 
@@ -13,5 +10,5 @@ void LpAddNewChildLoop(tagNATURALLOOP **list, tagNATURALLOOP *loop);
 void LpMaintainLoopRelationships(tagFUNC *func, tagNATURALLOOP *parent, tagNATURALLOOP *loop)
 {
     loop->parent = parent;
-    LpAddNewChildLoop(parent ? &parent->children : &func->loops, loop);
+    LpAddNewChildLoop(parent ? &parent->children : &func->loops_14, loop);
 }

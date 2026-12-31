@@ -1,4 +1,5 @@
 // The emitter of one function: the state it takes from the stub, and which targets the function has.
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "bitvector.h"
@@ -21,11 +22,6 @@ struct ptrInfo {
     tagSYM *symbol;                      // 0x20
 };
 class Tuple;
-struct tagFLOWGRAPH { tagBLOCK *first, *last; };
-struct tagFUNC {
-    char field_0[8];
-    tagFLOWGRAPH *graph;                 // 0x8
-};
 class TupleToHLSLCodeSegLocMap;
 class GroupSharedSymMap;
 typedef std::vector<Tuple *, UTCPoolAllocator<8, Tuple *> > TupleVector;

@@ -1,6 +1,7 @@
 // Functions of ssapeepscommon.obj, ssapeeps.obj and inline.obj, from c2.dll 17.00.61030.
 // The Tuple layout is read off 17.00.61030, as in src/include/tuple.h; the
 // members are declared here so their public names come out right.
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
@@ -14,8 +15,6 @@ extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 
 struct tagSYMBOL;
 struct tagSYM;
-struct tagFLOWGRAPH;
-struct tagFUNC;
 struct tagPARAMCMP;
 struct tagGRAPH;
 
@@ -64,17 +63,7 @@ struct tagSYM {
 };
 
 
-struct tagFLOWGRAPH {
-    tagBLOCK *first;                // 0
-    tagBLOCK *last;                 // 4
-};
 
-struct tagFUNC {
-    tagSYMBOL *symbol;              // 0
-    int field_4;
-    tagFLOWGRAPH *flowGraph;        // 8
-    int field_c;
-};
 
 struct SsaUse {
     Tuple **sym;                    // 0
@@ -449,7 +438,7 @@ void __fastcall InlCollectInfo(tagFUNC *func)
     node->field_e9 = size;
     node->field_eb = total;
     node->flags = (node->flags & ~0x20) | (((effects == 0) << 5) & 0x20);
-    node->flags = (node->flags & ~0x10) | (((func->field_c != 0) << 4) & 0x10);
+    node->flags = (node->flags & ~0x10) | (((func->loops_int != 0) << 4) & 0x10);
 
     unsigned char loopSize = InlGetMaxLoopSize(func);
     unsigned scaled;

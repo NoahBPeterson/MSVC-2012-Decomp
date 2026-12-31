@@ -3,6 +3,7 @@
 // computes) and then calls the helper for the intrinsic's number, or CgiExpandMMIntrin for the vector intrinsics.
 // At the end the intrinsic's own instruction is removed, unless a helper has kept it (keepInstr).
 
+#include "func.h"
 #include "symbol.h"
 #include "tuple.h"
 #include <string.h>
@@ -15,10 +16,6 @@ struct tagSYMBOL;
 
 
 
-struct tagFUNC {
-    char field_0[0x48];
-    int startLine;                                  // 0x48
-};
 
 struct tagMOD {
     char field_0[0x398];

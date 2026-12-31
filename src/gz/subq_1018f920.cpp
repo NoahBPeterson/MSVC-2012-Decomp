@@ -4,6 +4,7 @@
 // gz.obj: insert the /RTCu runtime checks into a function: a flag per tracked local,
 // cleared at its scope pragma, set before every definition and tested before every use
 // that no definition reaches.
+#include "func.h"
 #include "block.h"
 #include "bitvector.h"
 #include <malloc.h>
@@ -71,17 +72,6 @@ struct tagSYM {
     int offset;                                     // 0x28
 };
 
-struct tagFUNC {
-    tagSYMBOL *symbol;                              // 0x00
-    char field_4[4];
-    struct tagFLOWGRAPH *graph;                      // 0x08
-    char field_c[0x3c];
-    int baseLine;                                   // 0x48
-};
-struct tagFLOWGRAPH {
-    tagBLOCK *first;
-    tagBLOCK *last;
-};
 
 struct SCOPELOCAL {
     SCOPELOCAL *next;                               // 0x00

@@ -1,5 +1,6 @@
 // build: ltcg
 // Which reference of a register is the last one, worked out again for the blocks that a spill changed.
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -7,10 +8,6 @@
 
 enum GLOBREGLASS_ENUM { GLOBREGLASS_I, GLOBREGLASS_F };
 enum tagMEMPOOL { MEMPOOL_9 = 9 };
-struct tagFUNC {
-    char pad_0[8];
-    tagBLOCK **blocks;                            // 0x08
-};
 
 tagBV *BvAllocPbv(tagMEMPOOL);
 void SbvCopy(tagBV *, tagBV *);
@@ -76,7 +73,7 @@ void __fastcall CorrectDeadBits(tagFUNC *func, GLOBREGLASS_ENUM)
     tagBV *live = NewSet();
     tagBV *physical = NewSet();
     tagBV *pseudos = NewSet();
-    for (tagBLOCK *block = *func->blocks; block; block = block->next) {
+    for (tagBLOCK *block = *func->blocks_block; block; block = block->next) {
         if (!(block->flags & 0x80000))
             continue;
         block->flags &= ~0x80000U;

@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // Assigns the known values of the globals in a set at the entry of a function.
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -43,11 +44,6 @@ struct tagSYMBOL {
     unsigned field_5c;
 };
 #pragma pack(pop)
-struct tagFUNC {
-    tagSYMBOL *sym;
-    int field_4;
-    tagBLOCK **blocks;
-};
 struct tagBV;
 struct tagSYMTAB;
 extern tagSYMTAB Symtab0;
@@ -67,7 +63,7 @@ __declspec(noinline) Tuple *Tuple::FindNext(Tuple *t, unsigned char kind)
 }
 void WpaGenEntryPointConstGlobInfoUse(tagFUNC *func, tagBV *globals)
 {
-    Tuple *entry = Tuple::FindNext((*func->blocks)->first, 0x17);
+    Tuple *entry = Tuple::FindNext((*func->blocks_block)->first, 0x17);
     Tuple *where = Tuple::FindNext(entry, 0x16);
     while (where) {
         if (where->opcode == 0x598)

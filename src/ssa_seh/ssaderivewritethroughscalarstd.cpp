@@ -1,4 +1,5 @@
 // Finds the variables a function has to keep in memory for its exception handlers.
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -27,10 +28,6 @@ static __forceinline unsigned char UseKind(Tuple *leaf)
     return (unsigned char)kind;
 }
 struct tagBV;
-struct tagFUNC {
-    char field_0[8];
-    tagBLOCK **blocks;
-};
 void SbvSetBit(tagBV *, unsigned long);
 void SbvClrBit(tagBV *, unsigned long);
 void SsaBasedGnarlyEhDefTD(Tuple *, Tuple *, tagBLOCK *);
@@ -62,7 +59,7 @@ static __forceinline bool IsScalarSource(Tuple *leaf)
 // @ 0x101e5160 forced conv ?SsaBasedGnarlyEhDefTD@@YIXPAVTuple@@0PAUtagBLOCK@@@Z dead=2; frame align pad
 void SsaDeriveWriteThroughScalarsTD(tagFUNC *func)
 {
-    for (tagBLOCK *block = *func->blocks; block; block = block->next) {
+    for (tagBLOCK *block = *func->blocks_block; block; block = block->next) {
         for (Tuple *t = block->last->prev; t != block->first; t = t->prev) {
             if (!(t->flags & 1) || t->opcode == 0x529 || t->opcode == 0x577 || t->kind == 0x17)
                 continue;

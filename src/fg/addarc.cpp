@@ -1,4 +1,5 @@
 // Adding an arc between two blocks of a flow graph.
+#include "func.h"
 #include "block.h"
 struct tagARC {
     tagARC *nextOut;      // +0
@@ -15,19 +16,7 @@ struct tagARC {
 };
 
 
-struct tagGRAPH {
-    char pad_0[0x10];
-    int pool;             // +10
-    char pad_14[4];
-    int size;             // +18
-    char pad_1c[4];
-    tagARC *freeArc;      // +20
-};
 
-struct tagFUNC {
-    char pad_0[8];
-    tagGRAPH *graph;      // +8
-};
 
 char *__fastcall getmem(unsigned pool, unsigned size);
 
@@ -35,10 +24,10 @@ char *__fastcall getmem(unsigned pool, unsigned size);
 tagARC *__fastcall FgAddArc(tagFUNC *func, tagBLOCK *source, tagBLOCK *dest)
 {
     tagFUNC *f = func;
-    tagGRAPH *graph = f->graph;
+    tagFLOWGRAPH *graph = f->graph;
     tagARC *arc = graph->freeArc;
     if (!arc)
-        arc = (tagARC *)getmem(graph->pool, graph->size);
+        arc = (tagARC *)getmem(graph->pool_int, graph->size);
     else
         graph->freeArc = arc->nextOut;
     arc->nextOut = source->outgoing;

@@ -1,4 +1,5 @@
 // Building the vectoriser's do-loop forest.
+#include "func.h"
 #include "block.h"
 class TupleType { public: unsigned bits; };
 struct VectInfoRec;
@@ -35,13 +36,6 @@ struct VectInfoRec {
     void set_outer(Tuple *v) { outer = v; }
 };
 
-struct tagFLOWGRAPH { tagBLOCK *first; tagBLOCK *last; };
-struct tagFUNC {
-    char field_0[8];
-    tagFLOWGRAPH *graph;
-    char field_c[4];
-    Tuple *field_10;
-};
 
 typedef Tuple *(__fastcall *VNFWalkCallback)(tagFUNC *, Tuple *);
 void __fastcall VNF_ConstructDoLoopGraphHelper(Tuple *);
@@ -70,7 +64,7 @@ void __fastcall VNF_ConstructDoLoopGraphHelper(Tuple *t)
 void __fastcall VNF_ConstructDoLoopGraph(tagFUNC *func, unsigned char flag)
 {
     Tuple *t = Tuple::FindNextOpcode(func->graph->first->marker, 0x556);
-    func->field_10 = t;
+    func->loops_10 = t;
     if (t) {
         ((VectInfoRec *)t->field_3c)->outer = 0;
         VNF_ConstructDoLoopGraphHelper(t);
@@ -79,5 +73,5 @@ void __fastcall VNF_ConstructDoLoopGraph(tagFUNC *func, unsigned char flag)
         return;
     for (tagBLOCK *b = func->graph->first; b; b = b->next)
         b->loop_int = 0;
-    VNF_WalkLoopsHelper(func, func->field_10, sub_101639d0);
+    VNF_WalkLoopsHelper(func, func->loops_10, sub_101639d0);
 }

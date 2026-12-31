@@ -1,5 +1,6 @@
 // build: ltcg
 // Checks where a returned reference comes from, and lets it live on the stack (lowerw.obj).
+#include "func.h"
 #include "block.h"
 #include "accessors.h"
 #include "context.h"
@@ -128,15 +129,6 @@ struct tagARC {
 };
 
 
-struct FlowGraph { tagBLOCK *first; };
-struct tagFUNC {
-    int field_0, field_4;
-    FlowGraph *graph;
-    char field_c[0x3c];
-    int firstLine;
-    char field_4c[0x98];
-    unsigned flags;                         // +0xe4
-};
 
 enum STATETYPE { ST_NONE = 0, ST_BYREF = 1, ST_BAD = 2 };
 

@@ -1,9 +1,4 @@
-struct tagFUNC {
-    char field_0[0x20];
-    unsigned flags_20;
-    char field_24[0xc0];
-    unsigned flags_e4;
-};
+#include "func.h"
 
 // Gives a function the floating-point flags of one that is inlined into it.
 // @ 0x100b9dc0 forced 0,2,1

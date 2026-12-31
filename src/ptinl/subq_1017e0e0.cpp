@@ -2,6 +2,7 @@
 // A fresh block in front of an entry block of the remainder, collecting the arcs coming from the
 // cut (ptinl.obj). Reconstructed from the 2005 source (ptinl.c, PtInlNewEntryBlock) and the 2012
 // disassembly; the fields it reads are only named here.
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "bitvector.h"
@@ -11,7 +12,6 @@ enum tagMEMPOOL { MEMPOOL_9 = 9 };
 
 
 struct tagBLOCKLIST;
-struct tagFUNC;
 
 struct tagARC {
     tagARC *nextOutgoing;                         // 0x00
@@ -21,10 +21,6 @@ struct tagARC {
 };
 
 
-struct tagFUNC {
-    char field_0[0x48];
-    int baseLine;                                 // 0x48
-};
 
 struct tagBLOCKLIST {
     tagBLOCK *block;                              // 0x00

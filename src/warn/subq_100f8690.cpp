@@ -1,6 +1,7 @@
 // build: ltcg
 // C4702 unreachable code: one warning per source line of unreachable instructions.
 
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -20,17 +21,6 @@ struct tagPROBEINFO;
 
 
 
-struct tagFLOWGRAPH { tagBLOCK *first, *last; };
-
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    int field_4;
-    tagFLOWGRAPH *graph;
-    char field_c[0x3c];
-    unsigned long lineBase;                         // 0x48
-    char field_4c[0x98];
-    unsigned flags_e4;                              // 0xe4
-};
 
 enum tagMEMPOOL : int;
 
@@ -210,7 +200,7 @@ void __fastcall WrnUnreachable(tagFUNC *func)
             ((unsigned &)tlsContext.line) = Read_line(t);
             _ReadWriteBarrier();                    // reads the line again
             if (Read_line(t))
-                ((unsigned long &)tlsContext.sourceLine) = Read_line(t) + func->lineBase;
+                ((unsigned long &)tlsContext.sourceLine) = Read_line(t) + func->lineBase_u;
             if ((func->flags_e4 & 0x40) && !asmChecked) {
                 if (HasAsm(func))
                     return;

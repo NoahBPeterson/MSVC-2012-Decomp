@@ -1,6 +1,7 @@
 // build: ltcg /O2 /Oy /GS
 // Immediate candidates in the machine-dependent part of global allocation.
 // Local views of the shared classes: the copy constructor and the readers of the type are inline in the original here.
+#include "func.h"
 #include "block.h"
 #include "context.h"
 enum { KIND_REG = 1, KIND_LABEL = 0x1a };
@@ -63,14 +64,7 @@ struct tagREGION {
 };
 
 
-struct tagFG {
-    tagBLOCK *blocks;
-};
 
-struct tagFUNC {
-    char pad_0[8];
-    tagFG *fg;
-};
 
 struct SymbolPage {
     SymbolPage *next;

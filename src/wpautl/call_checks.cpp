@@ -1,3 +1,4 @@
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -30,11 +31,6 @@ struct tagSYMBOL {
     tagCALLGRAPHNODE *entry;
 };
 #pragma pack(pop)
-struct tagGRAPH { tagBLOCK *first; };
-struct tagFUNC {
-    char field_0[8];
-    tagGRAPH *graph;
-};
 int WpaIsWvmRestrictCall(Tuple *);
 int WpaIsCtorThisParam(tagFUNC *, Tuple *, tagSYM *);
 int WpaSymIsHiddenParam(tagFUNC *, Tuple *, tagSYM *);

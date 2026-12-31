@@ -1,5 +1,6 @@
 // MscConvertVolatileOps: a load or store marked volatile becomes an ordinary one, and is folded into the instruction at
 // the other end of its temporary where nothing in between forbids it.
+#include "func.h"
 #include "block.h"
 struct tagSYM;
 class TupleType {
@@ -36,14 +37,6 @@ enum { TUPLE_IS_INSTR = 1 };
 struct tagSYM {
     char field_0[0x18];
     Tuple *def;                     // 0x18
-};
-struct Graph {
-    tagBLOCK *first;
-    tagBLOCK *last;
-};
-struct tagFUNC {
-    char field_0[8];
-    Graph *graph;                   // 0x08
 };
 unsigned long MapOpcode(unsigned long opcode);
 int MscMovableInRange(Tuple *from, Tuple *to, Tuple *instr);

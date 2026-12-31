@@ -1,16 +1,11 @@
 // build: ltcg
 // Profile-guided block layout: orders a function's traces and moves its blocks into that order.
+#include "func.h"
 #include "context.h"
 
 class Tuple;
 struct tagSYMBOL;
 struct tagBLOCK;
-struct tagFLOWGRAPH { tagBLOCK *first; tagBLOCK *last; };
-struct tagFUNC {
-    tagSYMBOL *symbol;                  // 0x00
-    char pad_4[4];
-    tagFLOWGRAPH *graph;                // 0x08
-};
 struct TRACEBLOCK { TRACEBLOCK *next; tagBLOCK *block; };
 struct tagTRACE { tagTRACE *next; TRACEBLOCK *blocks; };
 

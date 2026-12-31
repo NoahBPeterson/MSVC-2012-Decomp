@@ -1,4 +1,5 @@
 // Functions of ptinl.obj brought together in one file.
+#include "func.h"
 #include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
@@ -6,8 +7,6 @@
 #include "context.h"
 
 struct tagSYMBOL;
-struct tagFUNC;
-struct tagFLOWGRAPH;
 struct tagBLOCK;
 
 // A symbol: its type word at +0, its kind at +8, a nested symbol at +0xc and a number at +0x20.
@@ -50,17 +49,8 @@ struct tagBLOCK {
     unsigned number;                // 0xb8
 };
 
-struct tagFLOWGRAPH {
-    tagBLOCK *first;                // 0x00
-    tagBLOCK *last;                 // 0x04
-};
 
 // The function being compiled; only what these functions read.
-struct tagFUNC {
-    tagSYMBOL *symbol;              // 0x00
-    tagSYMBOL *field_4;             // 0x04
-    tagFLOWGRAPH *graph;            // 0x08
-};
 
 unsigned char __fastcall FbvTestBit(tagBV *, unsigned long);
 void __fastcall FbvSetBit(tagBV *, unsigned long);

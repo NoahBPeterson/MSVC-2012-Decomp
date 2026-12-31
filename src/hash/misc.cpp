@@ -1,12 +1,9 @@
 // Symbol bookkeeping and hash-table initialisation.
+#include "func.h"
 #include "tuple.h"
 #include "context.h"
 
 struct tagSYM;
-struct tagFUNC {
-    char pad[8];
-    void *field_8;
-};
 struct MFLeaf {
     int field_0;
     MFLeaf *next;                // 4
@@ -42,7 +39,7 @@ static __forceinline int memRefKindMask(unsigned kind)
 // @ 0x101852b0 forced 0,1,2,3,7,4,6,8,12,13,14,15,16,9,11,5,10
 void __fastcall HshMarkFreeSyms(tagFUNC *func)
 {
-    MFSym *sym = ((MFA *)func->field_8)->b->syms;
+    MFSym *sym = ((MFA *)func->graph)->b->syms;
     if (sym) {
         do {
             if (sym->flags & 1) {

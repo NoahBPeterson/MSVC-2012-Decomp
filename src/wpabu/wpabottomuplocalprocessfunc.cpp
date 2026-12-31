@@ -1,4 +1,6 @@
 // Marks the parameters that are not restrict, then processes the definitions and uses of every instruction of a function.
+#include "func.h"
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 struct tagSYMBOL;
@@ -47,12 +49,6 @@ template<class T, class V> class AccessControlled { public: T value; };
 struct tagGRAPHBLOCK {
     char field_0[0x1c];
     Tuple *marker;
-};
-struct tagGRAPH { tagGRAPHBLOCK *first; };
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    tagSYMBOL *thisSymbol;
-    tagGRAPH *graph;
 };
 enum WPA_PHASE { WPAP_BEGIN, WPAP_BOTTOMUP = 2 };
 struct ReturnList {

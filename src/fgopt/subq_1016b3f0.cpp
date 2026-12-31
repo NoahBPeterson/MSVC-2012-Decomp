@@ -1,6 +1,7 @@
 // FgEarlyTailDup (fgopt.obj): copy a tiny return block into every predecessor (speed only).
 // The blocks and arcs are the compiler's flow graph; offsets as in probe_info.h.
 // build: ltcg
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
@@ -16,16 +17,7 @@ struct tagARC {
 };
 
 
-struct tagFLOWGRAPH {
-    tagBLOCK *first;                // 0x00
-    tagBLOCK *last;                 // 0x04
-};
 
-struct tagFUNC {
-    tagSYM *symbol;                 // 0x00
-    int field_4;                    // 0x04
-    tagFLOWGRAPH *graph;            // 0x08
-};
 
 // A reference to a label, listed from the label tuple's src.
 struct BranchRef {

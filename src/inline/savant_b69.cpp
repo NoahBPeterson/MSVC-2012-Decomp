@@ -2,6 +2,7 @@
 // tuples, and the driver that copies one in.
 // Offsets are read off 17.00.61030.
 
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include <intrin.h>
@@ -12,7 +13,6 @@
 CHECKED_READ(field_1c)
 
 struct tagSYMBOL;
-struct tagFUNC;
 struct tagCANDIDATES;
 struct tagINL_WARNING;
 
@@ -21,10 +21,6 @@ struct tagARC {
     tagARC *next;                                   // 0x0
     char pad_4[0x20];
     int number;                                     // 0x24
-};
-struct tagFLOWGRAPH {
-    tagBLOCK *firstBlock;                          // 0x0
-    tagBLOCK *lastBlock;                           // 0x4
 };
 #pragma pack(push, 1)
 struct CallGraphNode {
@@ -42,18 +38,6 @@ struct tagSYMBOL {
     unsigned field_5c;                              // 0x5c
     char pad_60[0x2d];
     unsigned char field_8d;                         // 0x8d
-};
-struct tagFUNC {
-    tagSYMBOL *sym;                                 // 0x0
-    int field_4;
-    tagFLOWGRAPH *flowGraph;                        // 0x8
-    char pad_c[0x48 - 0xc];
-    int field_48;                                   // 0x48
-    char pad_4c[0xdc - 0x4c];
-    unsigned char field_dc;                         // 0xdc
-    char pad_dd[0xe4 - 0xdd];
-    unsigned field_e4;                              // 0xe4
-    unsigned field_e8;                              // 0xe8
 };
 struct tagCANDIDATES {
     tagCANDIDATES *next;                            // 0x0
@@ -111,7 +95,7 @@ static __forceinline tagSYMBOL *CalleeOf(Tuple *call)
 CHECKED_READ(profileMode)
 static __forceinline unsigned FlagsOf(tagFUNC *func)
 {
-    unsigned flags = func->field_e4;
+    unsigned flags = func->flags;
     __assume(func != 0);
     return flags;
 }
@@ -128,9 +112,9 @@ int __fastcall PrepareInlinee(tagFUNC *func, tagFUNC *inlinee, tagCANDIDATES *ca
     Tuple *call = cand->field_4;
     tagSYMBOL *callee = CalleeOf(call);
 
-    if (inlinee->field_e4 & 0x4000000)
+    if (inlinee->flags & 0x4000000)
         flags |= 1;
-    if (inlinee->field_e4 & 4)
+    if (inlinee->flags & 4)
         flags |= 0x10;
     if (Read_field_1c(cand) & 4)
         flags |= 2;
@@ -146,7 +130,7 @@ int __fastcall PrepareInlinee(tagFUNC *func, tagFUNC *inlinee, tagCANDIDATES *ca
                 PogoInlineWarn(inlinee, call, "Inline asm has flow");
             return 0;
         }
-        funcFlags = func->field_e4;
+        funcFlags = func->flags;
     }
 
     if (!(Read_field_1c(cand) & 0x10)) {
@@ -165,8 +149,8 @@ int __fastcall PrepareInlinee(tagFUNC *func, tagFUNC *inlinee, tagCANDIDATES *ca
         }
     }
 
-    if (func->field_e8 & 0x800000) {
-        if (func->field_e8 & 0x1000000)
+    if (func->flags_e8 & 0x800000) {
+        if (func->flags_e8 & 0x1000000)
             return 0;
         OmpTransform(func);
     }
@@ -174,8 +158,8 @@ int __fastcall PrepareInlinee(tagFUNC *func, tagFUNC *inlinee, tagCANDIDATES *ca
     MscRVOProcessFunc(func);
     MscRVOCleanup(func);
 
-    if (func->field_e4 & 0x1800000) {
-        if (inlinee->field_e4 & 0x4000000) {
+    if (func->flags & 0x1800000) {
+        if (inlinee->flags & 0x4000000) {
             unsigned candFlags = cand->field_1c;
             if (!(candFlags & 0x10)) {
                 if (!SSGetEEAlwaysPartialInline(func->sym)) {
@@ -232,7 +216,7 @@ int __fastcall PrepareInlinee(tagFUNC *func, tagFUNC *inlinee, tagCANDIDATES *ca
         PtInlGetInlinee(func, call);
     if (!(cand->field_1c & 0x10)) {
         int returnsUDT = EntryHasReturnUDT(entry) != 0;
-        if ((func->field_e4 & 0xa00000) && returnsUDT) {
+        if ((func->flags & 0xa00000) && returnsUDT) {
             if (!NoCodeGenPass && tlsContext.profileMode == 2)
                 PogoInlineWarn(inlinee, call, "EH/UDT conflict");
             return 0;
@@ -657,7 +641,7 @@ long __fastcall DoInline(tagFUNC *func, int a, long budget, int flags, unsigned 
     tlsContext.tls_eba4 = 0;
 
     int left;
-    tagCANDIDATES *cand = GetInlineCandidates(func, &left, (flags & 1) || (func->field_e4 & 0x4000000), graph,
+    tagCANDIDATES *cand = GetInlineCandidates(func, &left, (flags & 1) || (func->flags & 0x4000000), graph,
                                               &tupleList);
     if (tlsContext.module->field_398 & 2) {
         if (cand) {
@@ -676,7 +660,7 @@ long __fastcall DoInline(tagFUNC *func, int a, long budget, int flags, unsigned 
             ResetWarnings(&tlsContext);
             tlsContext.line = Read_field_4(cand)->line;
             if (Read_line(Read_field_4(cand)))
-                tlsContext.sourceLine = Read_line(Read_field_4(cand)) + func->field_48;
+                tlsContext.sourceLine = Read_line(Read_field_4(cand)) + func->firstLine;
 
             if (graph && (count > 100000000 || SYMBOLS.GetIsExpanding(callee))) {
                 unsigned __int64 old = cand->field_10;

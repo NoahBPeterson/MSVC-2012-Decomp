@@ -1,9 +1,9 @@
 // misc.obj: MscCxxGenChkHelper and MscFixGotoLinenumber; getflags.obj: substr.
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagFUNC;
 struct tagSYMBOL;
 struct tagSYM;
 
@@ -28,10 +28,6 @@ struct BranchTargetSym {
 #pragma pack(pop)
 
 struct tagARC;
-struct tagFLOWGRAPH {
-    tagBLOCK *first;                            // 0x00
-    tagBLOCK *last;                             // 0x04
-};
 
 // The thread-local compiler state, at offset 0 of the thread block.
 struct tagMOD {
@@ -42,11 +38,6 @@ struct tagMOD {
     };
 };
 
-struct tagFUNC {
-    tagSYMBOL *symbol;                          // 0x00
-    int field_4;                                // 0x04
-    tagFLOWGRAPH *graph;                        // 0x08
-};
 
 // Tuple kinds and the branch opcodes (as fgopt's tail merging reads them).
 enum {

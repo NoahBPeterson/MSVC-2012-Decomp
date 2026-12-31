@@ -1,8 +1,5 @@
+#include "func.h"
 #include "context.h"
-struct tagFUNC {
-    char field_0[0xe0];
-    unsigned long token;
-};
 struct FunctionInfo {
     char field_0[12];
     unsigned long token;

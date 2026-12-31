@@ -1,4 +1,5 @@
 // Finds whether a virtual call site can call only one function, or one of two.
+#include "func.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
@@ -81,13 +82,6 @@ struct tagSYMBOL {
     tagCALLGRAPHNODE *node;
 };
 #pragma pack(pop)
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    int field_4;
-    struct Blocks {
-        struct Block { char field_0[0x1c]; Tuple *first; } *entry;
-    } *blocks;
-};
 namespace TypeSystem {
 tagRICHTYPE *GetTypeWithId(unsigned id);
 int TypeIsOpen(tagRICHTYPE *type);

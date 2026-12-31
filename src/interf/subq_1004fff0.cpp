@@ -1,6 +1,7 @@
 // build: ltcg /Ob1
 // ItfFuncInterf2 (interf.obj): walks a function's code once more after ItfSummarizeFuncInterf and records for its
 // callers which globals it writes and reads, directly or through what it calls, and whether it always returns.
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -106,18 +107,6 @@ struct tagPAS {
 };
 
 
-struct tagBLOCKS {
-    tagBLOCK *first;
-};
-struct tagFUNC {
-    tagSYMBOL *symbol;              // 0x00
-    int field_4;
-    tagBLOCKS *blocks;              // 0x08
-    char field_c[0x48 - 0xc];
-    int baseLine;                   // 0x48
-    char field_4c[0xe4 - 0x4c];
-    unsigned flags;                 // 0xe4
-};
 
 struct tagINTR_INFO {
     unsigned __int64 flags;

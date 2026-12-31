@@ -1,15 +1,11 @@
 // Whole-program analysis helpers.
+#include "func.h"
 #include "context.h"
 struct tagSYMBOL;
 struct tagFLOWGRAPH;
 struct Tuple;
 struct tagWPARANGEDESC;
 
-struct tagFUNC {
-    tagSYMBOL *func_symbol;                             // +0
-    char pad[4];
-    tagFLOWGRAPH *graph;                                // +8
-};
 
 extern int NoCodeGenPass;
 extern int CGnodes;

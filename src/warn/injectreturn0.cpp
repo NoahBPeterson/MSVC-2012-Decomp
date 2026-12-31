@@ -1,4 +1,5 @@
 // build: ltcg
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "accessors.h"
@@ -22,14 +23,6 @@ struct tagARC {
     struct tagBLOCK *block;                             // 0x08
     int field_c;
     unsigned flags;                                     // 0x10
-};
-struct tagFLOWGRAPH { tagBLOCK *first, *last; };
-struct tagFUNC {
-    tagSYMBOL *symbol;                                  // 0x00
-    int field_4;
-    tagFLOWGRAPH *graph;                                // 0x08
-    char field_c[0x48 - 0x0c];
-    int lineBase;                                       // 0x48
 };
 
 extern TupleType g_103f9838, g_103f983c;                // void, and the int a return 0 gets

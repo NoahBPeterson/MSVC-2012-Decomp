@@ -1,14 +1,8 @@
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "ptinl.h"
 
-struct FlowGraph {
-    tagBLOCK *first;
-};
-struct tagFUNC {
-    char field_0[8];
-    FlowGraph *graph;
-};
 void SbvFree(tagBV *);
 tagBV *SbvCreateFrom(tagBV *);
 Tuple *SduMoveExpr(Tuple *);

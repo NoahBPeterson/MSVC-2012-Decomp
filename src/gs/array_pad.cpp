@@ -1,4 +1,5 @@
 // build: ltcg
+#include "func.h"
 #include "context.h"
 class BottomUpInformation {
 public:
@@ -22,13 +23,6 @@ struct tagSYMBOL {
     FunctionInfo *info;
 };
 #pragma pack(pop)
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    char field_4[0x64];
-    tagSYMBOL *pad;
-    char field_6c[0x78];
-    unsigned flags;
-};
 struct tagMOD {
     char field_0[0x396];
     unsigned char flags;
@@ -54,7 +48,7 @@ void GSMakeArrayPadIfNeeded(tagFUNC *func, tagSYMBOL *sym)
     default:
         return;
     }
-    if (!(tlsContext.module->flags & 1) || func->pad)
+    if (!(tlsContext.module->flags & 1) || func->cookie)
         return;
     if (!(tlsContext.tls_dcd0->flags & 0x80000)) {
         tagSYMBOL *entry = tlsContext.tls_dcd0->symbol;

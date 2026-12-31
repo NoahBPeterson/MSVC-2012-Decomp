@@ -1,4 +1,5 @@
 // Fills each block's sets of the symbols it reads, writes and takes the address of, for partial inlining.
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -12,18 +13,6 @@ struct tagARC {
     tagARC *nextPred;
     tagBLOCK *from;
     tagBLOCK *to;
-};
-struct tagGRAPH {
-    tagBLOCK *first;
-    tagBLOCK *last;
-};
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    tagSYMBOL *hidden;
-    tagGRAPH *graph;
-    char field_c[0xd8];
-    unsigned flags;                 // 0xe4
-    unsigned flags2;                // 0xe8
 };
 struct tagSBVNEXTPOS {
     int field_0;

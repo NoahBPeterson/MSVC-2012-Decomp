@@ -1,5 +1,6 @@
 // SSA alias/optimization peepholes and driver functions.
 // Offsets are read from the code of 17.00.61030.
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -7,7 +8,6 @@
 #include "context.h"
 #pragma once
 
-struct tagFUNC;
 
 
 void __fastcall SsaOptimize(tagFUNC *func, int, int, int, int, int, int);
@@ -57,10 +57,6 @@ int __fastcall SsaDetermineIndirBucket(Tuple *t)
 }
 
 
-struct FuncBlocks {
-    int field_0;
-    tagBLOCK *first;                // 0x04
-};
 
 
 int __fastcall GrgIsDummyGlobreg(tagSYM *sym);
@@ -190,10 +186,6 @@ void __fastcall SsaOptPutPhiInTupleStream(Tuple *t, tagBLOCK *block, SSACLASS cl
     }
 }
 
-struct tagFUNC {
-    int pad[2];
-    FuncBlocks *blocks;             // 0x08
-};
 
 enum tagMEMPOOL { MEMPOOL_16 = 0x16, MEMPOOL_17 = 0x17, MEMPOOL_18 = 0x18,
                   MEMPOOL_19 = 0x19, MEMPOOL_1a = 0x1a };
@@ -254,7 +246,7 @@ void __fastcall SsaPartiallyAvailable(tagFUNC *func, int a)
 // @ 0x1008e730 forced 0,10,11,12,1,9,2,3,6,7,4,5,8
 void __fastcall SsaMarkInitialUselessPhis(tagFUNC *func)
 {
-    for (tagBLOCK *block = func->blocks->first; block; block = block->next_4) {
+    for (tagBLOCK *block = func->blocks->last; block; block = block->next_4) {
         Tuple *t = block->first;
         while ((t = t->next) != block->last) {
             if (t->opcode != 0x529)

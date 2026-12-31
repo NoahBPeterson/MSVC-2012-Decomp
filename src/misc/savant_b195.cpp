@@ -1,4 +1,5 @@
 // misc.obj: MscCxxGetSDMUSrc; ehexcept.obj: EhGenFunclet; mod.obj: ModMarkSymAsReferenced.
+#include "func.h"
 #include "block.h"
 #include "mod.h"
 #include "tuple.h"
@@ -64,15 +65,6 @@ Tuple *__fastcall MscCxxGetSDMUSrc(Tuple *t, Tuple *where)
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
-struct tagBLOCKS {
-    tagBLOCK *head;
-};
-struct tagFUNC {
-    char field_0[8];
-    tagBLOCKS *blocks;                  // 0x08
-    char field_c[0xe4 - 0xc];
-    unsigned field_e4;                  // 0xe4
-};
 
 // What t->field_3c points at: two owners, each with a function at 0x30/0x34.
 struct EhOwner {
@@ -118,9 +110,9 @@ int __fastcall EhGenFunclet(Tuple *t)
         tlsContext.sourceLine = 0;
         tlsContext.line = 0;
         func = ((EhChain *)t->field_3c)->field_4->field_34;
-        if (func->field_e4 & 0x100000)
+        if (func->flags & 0x100000)
             return 0;
-        func->field_e4 |= 0x100000;
+        func->flags |= 0x100000;
         func = ((EhChain *)t->field_3c)->field_4->field_34;
     }
     if (!NoCodeGenPass.value)

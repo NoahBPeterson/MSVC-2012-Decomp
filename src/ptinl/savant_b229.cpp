@@ -1,5 +1,6 @@
 // Functions of ptinl.obj and imeta.obj.
 // build: /EHs-c- /GS
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "bitvector.h"
@@ -7,14 +8,7 @@
 
 struct tagARC;
 
-struct FlowGraph {
-    tagBLOCK *first;                // 00
-};
 
-struct tagFUNC {
-    char field_0[8];
-    FlowGraph *graph;               // 08
-};
 
 struct tagARC {
     tagARC *nextOutgoing;           // 00

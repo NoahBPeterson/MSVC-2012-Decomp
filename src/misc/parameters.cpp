@@ -1,10 +1,7 @@
+#include "func.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    tagSYMBOL *result;
-};
 tagSYM *SymMakeUserVar(tagSYMBOL *);
 
 // @ 0x100be590 forced 0,1,2,6,10,9,3,4,5,7,8

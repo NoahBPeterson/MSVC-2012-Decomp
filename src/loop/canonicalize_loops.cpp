@@ -1,4 +1,5 @@
 // build: ltcg
+#include "func.h"
 #include "bitvector.h"
 #include "tuple.h"
 
@@ -39,18 +40,7 @@ struct tagBLOCK {
     unsigned __int64 weight;        // 0xd0
 };
 
-struct tagFLOWGRAPH {
-    tagBLOCK *first;                // 0x00
-    tagBLOCK *last;                 // 0x04
-    char field_8[4];
-    tagBLOCK *dfoHead;              // 0x0c
-};
 
-struct tagFUNC {
-    void *symbol;                   // 0x00
-    int field_4;
-    tagFLOWGRAPH *graph;            // 0x08
-};
 
 extern const unsigned __int64 BIT_masks[];
 

@@ -1,4 +1,5 @@
 // Functions of warn.obj, except.obj and encode.obj, gathered in one file for batch 86.
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "bitvector.h"
@@ -7,14 +8,7 @@
 struct tagSYM;
 
 
-struct tagBLOCKLIST {
-    tagBLOCK *head;
-};
 
-struct tagFUNC {
-    char field_00[8];
-    tagBLOCKLIST *blocks;                          // 0x08
-};
 
 
 extern const unsigned __int64 BIT_masks[];

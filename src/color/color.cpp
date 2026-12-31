@@ -1,5 +1,6 @@
 // build: ltcg /Zc:wchar_t-
 // Spilling one global register across the old allocator's live blocks.
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -12,10 +13,6 @@ enum tagMEMPOOL { MEMPOOL_9 = 9 };
 
 
 
-struct tagFUNC {
-    char pad_00[0x48];
-    unsigned baseLine;
-};
 
 extern const int RegClass[];
 void __declspec(noreturn) assert(const unsigned short *, int);
@@ -57,14 +54,14 @@ static __forceinline void SetCheckedLine(tagFUNC *func, Tuple *t)
 {
     ((unsigned &)tlsContext.line) = LineOf(t);
     if (LineOf(t))
-        ((unsigned &)tlsContext.sourceLine) = t->line + func->baseLine;
+        ((unsigned &)tlsContext.sourceLine) = t->line + func->baseLine_u;
 }
 
 static __forceinline void SetLine(tagFUNC *func, Tuple *t)
 {
     ((unsigned &)tlsContext.line) = t->line;
     if (t->line)
-        ((unsigned &)tlsContext.sourceLine) = t->line + func->baseLine;
+        ((unsigned &)tlsContext.sourceLine) = t->line + func->baseLine_u;
 }
 
 static __forceinline tagSYM *RegOf(Tuple *opr)

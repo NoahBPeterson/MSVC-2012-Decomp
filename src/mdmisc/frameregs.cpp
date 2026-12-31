@@ -1,19 +1,10 @@
 // Frame-register and register-argument bookkeeping.
+#include "func.h"
 #include "context.h"
 
 struct RegSym {
     char pad_0[0x20];
     int reg;                       // 0x20
-};
-struct tagFUNC {
-    char pad_0[0x58];
-    int field_58;                  // 0x58
-    char pad_5c[0x74 - 0x5c];
-    RegSym *frameReg1;             // 0x74
-    char pad_78[4];
-    RegSym *frameReg2;             // 0x7c
-    char pad_80[0xe8 - 0x80];
-    int field_e8;                  // 0xe8
 };
 
 int __fastcall MdmIsOneOfFrameRegs(tagFUNC *func, unsigned long reg);

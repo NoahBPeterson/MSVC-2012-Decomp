@@ -1,4 +1,5 @@
 // Undoing a global-register candidate: remove the register uses a candidate added.
+#include "func.h"
 #include "tuple.h"
 #include "context.h"
 struct tagSYM;
@@ -11,10 +12,6 @@ struct tagGRINFO {
     Tuple *firstUse;                            // 0x10
 };
 
-struct tagFUNC {
-    char pad_0[0x48];
-    int lineBase;                               // 0x48
-};
 
 struct SymExtra0c {
     char pad_0[0x10];

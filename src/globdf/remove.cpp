@@ -1,12 +1,9 @@
 // build: ltcg
 // globdf.obj: removing assertion and artificial-assignment tuples.
+#include "func.h"
 #include "tuple.h"
 
 
-struct tagFUNC {
-    char field_0[8];
-    void *field_8;
-};
 
 struct GdfRemoveHead {
     void *field_0;                // 0
@@ -25,7 +22,7 @@ __declspec(noinline) void __fastcall Tuple::Remove(Tuple *t, int n)
 // @ 0x1009c020 forced 0,1,3,4,2; shrinkwrap off
 void GdfRemoveArtificialAssigns(tagFUNC *func)
 {
-    GdfRemoveHead *node = (GdfRemoveHead *)func->field_8;
+    GdfRemoveHead *node = (GdfRemoveHead *)func->graph;
     Tuple *end = *(Tuple **)((char *)node->field_4 + 0x20);
     Tuple *t = *(Tuple **)((char *)node->field_0 + 0x1c);
     t = t->next;
@@ -42,7 +39,7 @@ void GdfRemoveArtificialAssigns(tagFUNC *func)
 // @ 0x1009bfd0 forced 0,1,3,4,2; frame align on; reg t165 eax; reg t166 edx
 void GdfRemoveAssertions(tagFUNC *func)
 {
-    GdfRemoveHead *node = (GdfRemoveHead *)func->field_8;
+    GdfRemoveHead *node = (GdfRemoveHead *)func->graph;
     Tuple *end = *(Tuple **)((char *)node->field_4 + 0x20);
     Tuple *t = *(Tuple **)((char *)node->field_0 + 0x1c);
     Tuple *next;

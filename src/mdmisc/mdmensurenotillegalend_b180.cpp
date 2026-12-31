@@ -1,18 +1,9 @@
 // build: ltcg /Ob1
 // Puts a no-op after every call that would otherwise be the last instruction before a 0x54e (the end of a segment).
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
-struct BLOCKLIST {
-    tagBLOCK *head;
-    tagBLOCK *tail;
-};
-struct tagFUNC {
-    char field_0[8];
-    BLOCKLIST *blocks;
-    char field_c[0xe4 - 0xc];
-    unsigned flags;
-};
 // The real body: the caller relies on it leaving ecx alone.
 __declspec(noinline) Tuple *Tuple::FindPrevOpcode(Tuple *t, unsigned long opcode)
 {

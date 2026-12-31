@@ -1,3 +1,4 @@
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include <map>
@@ -13,13 +14,6 @@ struct SymChunk {
 };
 struct tagBESYMTAB { char pad[0x10]; SymChunk *head; };
 
-struct BlockRange { tagBLOCK *first, *last; };
-struct tagFUNC {
-    char pad[8];
-    BlockRange *blocks;
-    char field_c[0x3c];
-    unsigned lineBase;
-};
 struct ptrInfo {
     int field_0;
     int mode;                            // 0x4
@@ -103,7 +97,7 @@ void PointsToAnalysis::PostProcessBufAndTexInfoIntrinsics(tagFUNC *fn)
         if (t->flags & TUPLE_IS_INSTR) {
             ((unsigned &)tlsContext.line) = t->line;
             if (t->line)
-                ((unsigned &)tlsContext.sourceLine) = tlsContext.func->lineBase + t->line;
+                ((unsigned &)tlsContext.sourceLine) = tlsContext.func->lineBase_u + t->line;
             if (t->kind == 0x12) {
                 unsigned op = t->intrinNum;
                 __assume(op <= 0xffff);

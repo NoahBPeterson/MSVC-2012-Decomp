@@ -1,12 +1,7 @@
 // Natural-loop recognition after dominators have been built.
+#include "func.h"
 struct tagGRAPH;
 struct tagFLOWGRAPH;
-struct tagFUNC {
-    char pad_0[8];
-    tagFLOWGRAPH *graph;
-    char pad_c[0xd8];
-    unsigned flags;
-};
 void __fastcall FgBuildFlowGraphMinimal(tagFUNC *func, bool);
 void __fastcall GrInitDFOWalk(tagGRAPH *);
 void __fastcall FgNumberBlocksDFO(tagFUNC *);

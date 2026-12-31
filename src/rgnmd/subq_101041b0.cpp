@@ -1,6 +1,7 @@
 // Lowers what is left of exception handling in one function: the leave tuples that the region pass kept (0x548), the
 // calls of finally handlers (0x549) and the end markers of handlers (0x577).
 // build: ltcg
+#include "func.h"
 #include "block.h"
 #include "context.h"
 
@@ -77,20 +78,6 @@ struct tagREGION {
     int frameOffset;                                // 0x38
     char field_3c[0xc];
     struct tagFUNC *funclet;                        // 0x48
-};
-struct FLOWGRAPH {
-    tagBLOCK *first, *last;
-};
-struct tagFUNC {
-    tagSYMBOL *sym;                                 // 0x00
-    int field_4;
-    FLOWGRAPH *graph;                               // 0x08
-    char field_c[0x20];
-    tagREGION *region;                              // 0x2c
-    char field_30[0x18];
-    int firstLine;                                  // 0x48
-    char field_4c[0x30];
-    tagSYM *frame;                                  // 0x7c
 };
 
 extern TupleType g_103fa83c, g_103fa848, g_103fa84c;
@@ -188,7 +175,7 @@ void RgnMdLowerRemainingEH(tagFUNC *func, tagFUNC *mainFunc)
             tagREGION *handler = t->region->partner;
             tagFUNC *funclet = handler->funclet;
             Tuple *frameArg = Tuple::MakePhysReg(3, g_103fa848);
-            Tuple *frame = Tuple::MakePhysReg(tlsContext.func->frame->reg, g_103fa848);
+            Tuple *frame = Tuple::MakePhysReg(tlsContext.func->frame_7c->reg, g_103fa848);
             // Pushes a register, for the alignment of the stack.
             Tuple *push = Tuple::MakeBinary(0x2b5, g_103fa848, Tuple::MakePhysReg(2, g_103fa83c),
                                             Tuple::MakePhysReg(2, g_103fa83c), Tuple::MakePhysReg(2, g_103fa83c),

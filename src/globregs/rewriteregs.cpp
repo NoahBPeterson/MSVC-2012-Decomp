@@ -1,4 +1,5 @@
 // build: ltcg /O2 /Oy-
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "bitvector.h"
@@ -17,13 +18,6 @@ unsigned long SbvNext(tagBV *);
 struct tagSYM;
 enum { KIND_SYM = 2, KIND_INDIRECT = 6, };
 
-struct tagFLOWGRAPH { tagBLOCK *first; };
-struct tagFUNC {
-    char field_0[8];
-    tagFLOWGRAPH *graph;
-    char field_c[60];
-    int lineBase;
-};
 
 struct tagPAS { tagPAS *next; tagSYM *sym; };
 tagPAS *ItfGetPas(unsigned);

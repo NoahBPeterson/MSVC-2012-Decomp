@@ -1,5 +1,6 @@
 // build: ltcg
 // Allocation of an automatic, including the unsafe-local and address-taken paths.
+#include "func.h"
 #include "context.h"
 #pragma pack(push, 1)
 struct tagSYMBOL {
@@ -31,18 +32,6 @@ struct tagSYM {
 struct Block {
     char field_0[0x1c];
     Tuple *marker;
-};
-struct Graph { Block *first; };
-struct tagFUNC {
-    char field_0[8];
-    Graph *graph;
-    char field_c[0x3c];
-    unsigned lineBase;
-    long stackAlignment;
-    char field_50[0xc];
-    unsigned char frameFlags;
-    char field_5d[0x87];
-    unsigned flags;
 };
 
 struct tagMOD {

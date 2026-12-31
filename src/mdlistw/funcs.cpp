@@ -1,4 +1,5 @@
 // Printing the start and end of a function in the emitted listing.
+#include "func.h"
 #include "context.h"
 
 extern "C" void _ReadWriteBarrier();
@@ -36,16 +37,6 @@ public:
     static Tuple *FindNext(Tuple *t, unsigned char kind);
 };
 struct tagBLOCK { char field_0[0x1c]; Tuple *first; };
-struct BlockList { tagBLOCK *head; };
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    int field_4;
-    BlockList *blocks;                              // 0x08
-    char field_c[0x60];
-    int field_6c;
-    char field_70[0x58];
-    int field_c8;
-};
 struct tagSYM {
     int field_0;
     tagSYMBOL *symbol;                              // 0x04
@@ -132,10 +123,10 @@ void __fastcall WvmMdFuncBegin(tagFUNC *func)
     LiPrint(" Function Header:");
     NEW_LINE();
     tlsContext.column += LiPrint(";");
-    LiPrint(" max stack depth = %d", func->field_c8);
+    LiPrint(" max stack depth = %d", func->maxStack_int);
     NEW_LINE();
     tlsContext.column += LiPrint(";");
-    LiPrint(" function size = %d bytes", func->field_6c);
+    LiPrint(" function size = %d bytes", func->length_int);
     NEW_LINE();
     tlsContext.column += LiPrint(";");
     tagSYMBOL *symbol = func->symbol;

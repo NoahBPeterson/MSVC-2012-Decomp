@@ -1,5 +1,6 @@
 // build: ltcg /Oi /Zc:wchar_t-
 // Batch 187: SduReplicateDeftree (sdsu.obj), libentry (p2symtab.obj), LmdBegin (lglobmd.obj).
+#include "func.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
@@ -198,10 +199,6 @@ struct tagFUNCBody {
 struct tagFUNCLists {
     tagFUNCBody *body;                             // 0x00
     tagFUNCBody *bodyEnd;                          // 0x04
-};
-struct tagFUNC {
-    char field_0[8];                               // 0x00
-    tagFUNCLists *field_8;                         // 0x08
 };
 
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;

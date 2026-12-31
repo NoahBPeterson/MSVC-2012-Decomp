@@ -1,5 +1,6 @@
 // build: ltcg
 // Whole-program virtual call specialization.
+#include "func.h"
 #include "context.h"
 class Tuple;
 struct tagPROBEINFO;
@@ -113,10 +114,6 @@ Tuple *SduTreeRoot(Tuple *);
 Tuple *SduMoveExpr(Tuple *);
 
 extern TupleType g_103e72b4;
-struct tagFUNC {
-    char field_0[0x18];
-    void *field_18;
-};
 
 // As the original's, it does not read its second argument, so the call does not pass one.
 __declspec(noinline) void Tuple::Remove(Tuple *tuple, int)
@@ -166,7 +163,7 @@ static __forceinline void saveResult(Tuple *call, Tuple *result, TupleType type,
 void __fastcall LTCGInsertVCallCheck(tagFUNC *func, Tuple *call, tagSYMBOL *sym, int split, int unconditional)
 {
     void *saved = ((void *&)tlsContext.funcSymtab);
-    ((void *&)tlsContext.funcSymtab) = func->field_18;
+    ((void *&)tlsContext.funcSymtab) = func->symtab;
     Tuple *target = call->src;
     Tuple::UnlinkSrc(call, target);
     TupleType type = target->type;

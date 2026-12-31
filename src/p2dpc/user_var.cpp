@@ -1,12 +1,9 @@
 // Makes a new unnamed variable of the current function, and its user symbol.
+#include "func.h"
 #include "symbol.h"
 #include "context.h"
 struct tagSYMBOL;
 struct tagSYMTAB;
-struct tagFUNC {
-    char field_0[0x18];
-    tagSYMTAB *symtab;
-};
 enum tagMEMPOOL { FunctionPool = 0 };
 tagSYMBOL *newnametab(tagSYMTAB *, unsigned, long, unsigned short, tagMEMPOOL, int, unsigned long, unsigned char);
 tagSYM *SymMakeUserVar(tagSYMBOL *);

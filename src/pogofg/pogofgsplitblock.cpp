@@ -1,4 +1,5 @@
 // Gives the new block of a split the count of the old one, or the taken count of the branch before a jump.
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -13,14 +14,6 @@ struct tagARC {
     int field_14;
     __int64 count;
     bool counted;
-};
-struct tagFLOWGRAPH {
-    tagBLOCK *first;
-    tagBLOCK *last;
-};
-struct tagFUNC {
-    char field_0[8];
-    tagFLOWGRAPH *graph;
 };
 #pragma pack(push, 1)
 #pragma pack(pop)

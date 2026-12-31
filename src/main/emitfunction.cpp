@@ -1,4 +1,5 @@
 // The last passes over a function: from its flow graph to its encoded code.
+#include "func.h"
 #include "context.h"
 struct BottomUpInformation {
     void __thiscall PublishFrame();
@@ -10,11 +11,6 @@ struct tagILFUNC {
 struct tagSYMBOL {
     char field_0[0x58];
     tagILFUNC *function;                // 58
-};
-struct tagFUNC {
-    tagSYMBOL *symbol;                  // 0
-    char field_4[0xe4 - 4];
-    unsigned flags;                     // e4
 };
 struct tagMOD {
     char field_0[0x394];

@@ -1,19 +1,12 @@
 // Post-dominator bit-vector setup, followed by the correction pass.
+#include "func.h"
 #include "block.h"
 #include "context.h"
 struct tagBV;
 enum tagMEMPOOL { POOL_TWO = 2 };
 
 
-struct tagFLOWGRAPH {
-    char pad_0[4];
-    tagBLOCK *last;         // 4
-};
 
-struct tagFUNC {
-    char pad_0[8];
-    tagFLOWGRAPH *graph;    // 8
-};
 
 tagBV *__fastcall FbvCreate(tagMEMPOOL pool, unsigned long size);
 tagBV *__fastcall BvAllocPbv(tagMEMPOOL pool);

@@ -1,4 +1,5 @@
 // build: /Ob1
+#include "func.h"
 #include "vect.h"
 #include "context.h"
 
@@ -10,16 +11,6 @@ struct tagBLOCK {
     int field_2c, discovery;
     char field_34[0x14];
     int field_48, field_4c;
-};
-struct tagFLOWGRAPH {
-    tagBLOCK *first, *last;
-};
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    int field_4;
-    tagFLOWGRAPH *graph;
-    int field_c;
-    Tuple *loops;
 };
 struct tagDDEdge {
     tagDDEdge *next;
@@ -102,7 +93,7 @@ void DataDependence::DD_BuildSCC(tagFUNC *func)
     tagBLOCK **stack = (tagBLOCK **)getmem(0x21, 1024 * sizeof(tagBLOCK *));
     FgNumberBlocksHelper(func->graph, func->symbol, 1);
     SsaSetContainingBlocks(func);
-    for (Tuple *loop = func->loops; loop; loop = LoopInfo(loop)->sibling) {
+    for (Tuple *loop = func->loops_10; loop; loop = LoopInfo(loop)->sibling) {
         DD_InitializeLoopSCCDiscovery(loop);
         DD_DiscoverLoopSCCs(1, loop, &index, &top, stack, &component);
     }
@@ -114,7 +105,7 @@ bool DataDependence::DD_BuildLoopCarriedGraph(tagFUNC *func)
     tlsContext.tls_f5b8 = (tagDDEdge *)getmem(0x21, 4096 * sizeof(tagDDEdge));
     tlsContext.tls_f5b8->count = 1;
     Tuple *next;
-    for (Tuple *loop = func->loops; loop; loop = next) {
+    for (Tuple *loop = func->loops_10; loop; loop = next) {
         next = LoopInfo(loop)->sibling;
         bool failed;
         DD_TestReferences(func, loop, &failed);
@@ -129,11 +120,11 @@ bool DataDependence::DD_BuildGraph(tagFUNC *func)
 {
     tlsContext.tls_f5d5 = true;
     tlsContext.tls_f5c0 = 0;
-    DD_SetDoLoopLevels(func->loops, 1);
-    VNF_WalkLoopsHelper(func, func->loops, DD_TrapezoidalAnalysis);
+    DD_SetDoLoopLevels(func->loops_10, 1);
+    VNF_WalkLoopsHelper(func, func->loops_10, DD_TrapezoidalAnalysis);
     for (tagBLOCK *b = func->graph->last; b; b = b->prev)
         DD_ParseStmt(b);
-    VNF_WalkLoopsHelper(func, func->loops, DD_ConvertPointersToArrays);
+    VNF_WalkLoopsHelper(func, func->loops_10, DD_ConvertPointersToArrays);
     if (DD_BuildLoopCarriedGraph(func))
         return true;
     tlsContext.tls_f5d5 = false;

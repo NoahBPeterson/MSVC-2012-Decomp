@@ -1,5 +1,6 @@
 // UWCalcLocalLiveRegs: computes each block's locally generated and killed
 // physical registers from the prolog saves and restores (unwindmd.obj).
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include <string.h>
@@ -8,10 +9,6 @@
 
 struct tagSYMBOL;
 
-struct tagGRAPH {
-    struct tagBLOCK *first;
-    struct tagBLOCK *last;
-};
 
 
 struct tagWRAPLST {
@@ -31,15 +28,6 @@ struct tagWRAPRGN {
     char field_59[3];
 };
 
-struct tagFUNC {
-    tagSYMBOL *sym;                // 0x00
-    int field_4;
-    tagGRAPH *graph;               // 0x08
-    char field_c[0xa0];
-    long savedRegs;                // 0xac
-    char field_b0[0xc];
-    tagWRAPLST *regions;           // 0xbc
-};
 
 
 struct RegisterEntry {
@@ -75,7 +63,7 @@ static __forceinline void HandleRegOp(tagFUNC *func, tagBLOCK *block, Tuple *t)
             tagWRAPRGN wrap;
             memset(&wrap, 0, sizeof(wrap));
             wrap.flags |= 0x11;
-            wrap.frameOffset = func->regions->region->frameOffset;
+            wrap.frameOffset = func->regions_bc->region->frameOffset;
             UWInsertUnwindOpcode(func, t, &wrap, 0, 0);
         } else {
             block->killed |= RegBit(number, encoding);

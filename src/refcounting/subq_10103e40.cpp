@@ -1,6 +1,7 @@
 // build: ltcg
 // Fills in the reference-counting instructions of a function's tuples
 // (refcounting.obj).
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
@@ -8,20 +9,11 @@
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
-struct tagFUNC;
 struct tagSYMBOL;
 
 
 
-struct tagFLOWGRAPH {
-    tagBLOCK *first;        // 0x00
-    tagBLOCK *last;         // 0x04
-};
 
-struct tagFUNC {
-    char field_0[8];
-    tagFLOWGRAPH *graph;    // 0x08
-};
 
 class RefCountingOpt {
 public:

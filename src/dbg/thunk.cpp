@@ -1,12 +1,9 @@
 // build: /Oi
+#include "func.h"
 #include <string.h>
 #include "context.h"
 struct tagSYMBOL;
 char *und_name_aux(tagSYMBOL *, int, int);
-struct tagFUNC {
-    char field_0[0x6c];
-    unsigned codeSize;
-};
 namespace CPPCollectionClasses {
 template<int Pool> class PooledMemoryAllocator;
 template<class T, int N, class Alloc> class Array {

@@ -1,8 +1,8 @@
 // @ 0x10116db0 forced 0,1,2,3,4,5,9,10,12,13,14,16,6,7,8/11,15; frame align on; reg _pool esi; reg __tls_index eax; order 6 12 < 4; order 6 14 < 6
 // UWAllocateUnwindSym: makes the unwind-data symbol of a region, registers it and
 // builds its pdata record (unwindmd.obj).
+#include "func.h"
 #include "context.h"
-struct tagFUNC;
 struct tagSYMBOL;
 struct tagSYMTAB;
 struct tagMOD;
@@ -44,17 +44,6 @@ struct tagWRAPRGN {
     unsigned char flags;             // 0x58
 };
 
-struct tagFUNC {
-    tagSYMBOL *sym;                  // 0x00
-    char field_4[0x28];
-    void *frame;                     // 0x2c
-    char field_30[0x1c];
-    int field_4c;
-    char field_50[0xc];
-    unsigned char flags;             // 0x5c
-    char field_5d[0xb];
-    void *cookie;                    // 0x68
-};
 
 #pragma pack(push, 1)
 #pragma pack(push, 1)
@@ -124,7 +113,7 @@ void __fastcall UWAllocateUnwindSym(tagFUNC *func, tagWRAPRGN *rgn, int index, t
         if (!UseOldHandlers.value && (tlsContext.module->flags & 1) && func->cookie && !tlsContext.managed) {
             extra = (rgn->handlerSize == 0) ? 1 : 0;
             extra++;
-            if (func->flags & 1)
+            if (func->flags_5c & 1)
                 extra += 2;
         }
     }

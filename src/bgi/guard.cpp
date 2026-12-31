@@ -2,6 +2,7 @@
 // The two symbols that stand around the unsafe locals (bgi.obj). The whole-program link knows that MaxAlignment does not
 // read its argument, and that both callers of CreateGuardSymbol pass a size of 16: it puts the 16 into the function and
 // stops passing it, so the callers push whatever is in ecx.
+#include "func.h"
 #include "symbol.h"
 #include "context.h"
 struct tagSYMBOL {
@@ -10,10 +11,6 @@ struct tagSYMBOL {
     unsigned char alignmentLog2 : 4;
 };
 struct tagSYMTAB;
-struct tagFUNC {
-    char field_0[0x18];
-    tagSYMTAB *symbols;                             // 0x18
-};
 struct tagSYMLIST {
     tagSYMLIST *next;
     tagSYMBOL *sym;

@@ -1,11 +1,11 @@
 // Static live-instruction counting of one data set: reads the function's flow graph and counts, then sums the
 // instruction counts of the blocks that ran.
+#include "func.h"
 #include "context.h"
 #include "access.h"
 #include "pgdstreams.h"
 struct tagFUNC;
 struct tagSYMBOL;
-struct tagFLOWGRAPH;
 
 #pragma pack(push, 1)
 struct tagPGDFUNCRECORD {
@@ -33,9 +33,6 @@ struct tagBLOCK {
     __int64 count;
 };
 
-struct tagFLOWGRAPH {
-    tagBLOCK *blocks;
-};
 
 struct tagCgPgoInfo {
     char field_0[0x50];
