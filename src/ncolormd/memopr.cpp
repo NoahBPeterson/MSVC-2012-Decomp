@@ -1,38 +1,9 @@
 // Inserting moves that bring a memory operand into (or out of) a physical register.
+#include "tuple.h"
 struct tagSYM;
 struct tagREGION;
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() : bits(0) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    void *block;
-    unsigned short line;
-    unsigned short field_22;
-
-    void set_region(tagREGION *);
-    static void InsertBefore(Tuple *, Tuple *);
-    static void InsertAfter(Tuple *, Tuple *);
-    static Tuple *MakeReg(unsigned long, TupleType, tagSYM *, tagSYM *);
-    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
-    static int HasVolatile(Tuple *);
-    static Tuple *Volatilize(Tuple *, int);
-};
 
 unsigned long MapOpcode(unsigned long op);
 unsigned long LoMOVorLEA(Tuple *t);

@@ -1,4 +1,5 @@
 // Devirtualizes a call: replaces the callee operand with the real code address (typeSysInterface.obj).
+#include "tuple.h"
 struct tagFUNC;
 
 #pragma pack(push, 1)
@@ -8,50 +9,9 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
-class Tuple;
 struct tagSYM { char field_0[0x18]; Tuple *def; };
 
-class Tuple {
-public:
-    typedef void (__fastcall *Insert)(Tuple *, Tuple *);
-
-    void *vtable;                 // 0x00
-    Tuple *next;                  // 0x04
-    unsigned opcode;              // 0x08
-    unsigned char kind;           // 0x0c
-    unsigned char flags;          // 0x0d
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;               // 0x10
-    unsigned field_14;
-    Tuple *prev;                  // 0x18
-    unsigned operandFlags;        // 0x1c
-    unsigned short line;          // 0x20
-    unsigned short symbolTag;
-    tagSYM *sym;                  // 0x24
-    void *reg;                    // 0x28
-    Tuple *parameters;            // 0x2c
-    Tuple *src;                   // 0x30
-    Tuple *dst;                   // 0x34
-
-    static void __fastcall InsertBefore(Tuple *, Tuple *);
-    static Tuple *__fastcall AppendSrc(Tuple *, Tuple *);
-    static Tuple *__fastcall ReplaceAndUnlinkSrc(Tuple *, Tuple *, Tuple *);
-    static Tuple *__fastcall MakeCodeAddr(unsigned long, tagSYMBOL *);
-    static Tuple *__fastcall MakeTmpVar(TupleType);
-    static Tuple *__fastcall MakeUnary(unsigned long, TupleType, Tuple *, Tuple *, Insert, Tuple *);
-    static Tuple *__fastcall MakeTmpUnary(unsigned long, TupleType, Tuple *, Insert, Tuple *);
-    static Tuple *__fastcall MakeIntConst(TupleType, __int64);
-    static Tuple *__fastcall MakeUserAddr(tagSYMBOL *);
-    static Tuple *__fastcall MakeCall(unsigned long, TupleType, Tuple *, Tuple *, unsigned char, Insert, Tuple *);
-    static void __fastcall Free(Tuple *);
-};
 
 class ValidateNoWorkerWrite;
 template <class T, class V> class AccessControlled { public: T value; };

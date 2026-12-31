@@ -1,8 +1,4 @@
-class TupleType {
-public:
-    unsigned bits;
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-};
+#include "tuple.h"
 
 class DPCCodeEmitter {
 protected:

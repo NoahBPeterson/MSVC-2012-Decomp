@@ -1,16 +1,11 @@
 // Forward the destination of a symbol copy to the preceding definition.
+#include "tuple.h"
 #include "context.h"
 struct tagBV;
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned BaseType() const { return (bits >> 12) & 31; }
-};
 
 struct tagSYM {
     TupleType type;
@@ -25,27 +20,6 @@ struct tagSYM {
     long offset;
 };
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind, flags;
-    char field_e[2];
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    unsigned operandFlags;
-    int field_20;
-    tagSYM *sym;
-    char field_28[8];
-    Tuple *src;
-    Tuple *dst;
-
-    static Tuple *UnlinkDst(Tuple *, Tuple *);
-    static Tuple *ReplaceDstMemOpt(Tuple *, Tuple *, Tuple *);
-    static void Remove(Tuple *, int);
-};
 
 void SbvSetBit(tagBV *, unsigned long);
 tagSYM *SymMakeEquiv(tagSYM *, TupleType, unsigned long, long);

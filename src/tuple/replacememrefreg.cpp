@@ -1,13 +1,4 @@
-class Tuple {
-public:
-    char field_0[0x1c];
-    unsigned operandFlags;
-    char field_20[0x10];
-    Tuple *base;
-    Tuple *index;
-    static Tuple *FindMemRef(Tuple *t, Tuple *leaf, Tuple **out);
-    static void ReplaceMemRefReg(Tuple *t, Tuple *from, Tuple *to);
-};
+#include "tuple.h"
 
 // Replaces the base or index register of a memory reference.
 // @ 0x10099560 forced 0,1,3,2
@@ -15,10 +6,10 @@ void Tuple::ReplaceMemRefReg(Tuple *t, Tuple *from, Tuple *to)
 {
     Tuple *parent;
     Tuple *ref = FindMemRef(t, from, &parent);
-    if (ref->base == from)
-        ref->base = to;
+    if (ref->src == from)
+        ref->src = to;
     else
-        ref->index = to;
+        ref->dst = to;
     from->operandFlags &= ~0x80;
     to->operandFlags |= 0x80;
 }

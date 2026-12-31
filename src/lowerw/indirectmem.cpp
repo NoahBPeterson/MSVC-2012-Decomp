@@ -1,12 +1,7 @@
 // Lowering of an indirect load/store instruction.
+#include "tuple.h"
 #include "typemap.h"
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    int GetIndex() const;
-};
 class Tuple;
 
 void WvmMakeUnaligned(TupleType, int alignment);

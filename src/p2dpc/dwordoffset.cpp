@@ -1,11 +1,6 @@
 // Emits an HLSL dword offset expression for a memory resource access.
+#include "tuple.h"
 class Tuple;
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() : bits(0) {}
-    TupleType(const TupleType &o) : bits(o.bits) {}
-};
 
 extern TupleType g_103fa598;
 

@@ -2,14 +2,8 @@
 // OpenMP lowering (omp.obj): a critical section becomes a call to the library's lock helper, fenced on both
 // sides, and a matching unlock call after the end of the block. In a file of its own so that OmpMakeHelperCall
 // stays a call.
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() : bits(0) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
+#include "tuple.h"
 
-class Tuple;
 struct tagSYMBOL;
 struct tagSYM {
     TupleType type;
@@ -17,34 +11,6 @@ struct tagSYM {
     Tuple *def;                 // +0x18, the tuple that computes it
 };
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    void *block;
-    unsigned short line;
-    unsigned short field_22;
-    tagSYM *sym;                // +0x24
-    int field_28;
-    int field_2c;
-    Tuple *src;                 // +0x30
-    Tuple *dst;
-
-    static void InsertAfter(Tuple *where, Tuple *t);
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static Tuple *MakeUserAddr(tagSYMBOL *sym);
-    static Tuple *ChangeToCall(Tuple *, unsigned long, Tuple *, unsigned char);
-    static Tuple *MakeIntrinsic(unsigned long, TupleType, Tuple *, Tuple *, Tuple *, Tuple *, Tuple *, unsigned short,
-                                void (__fastcall *)(Tuple *, Tuple *), Tuple *);
-};
 struct tagBLKNEST {
     char field_0[0x10];
     Tuple *first, *last;

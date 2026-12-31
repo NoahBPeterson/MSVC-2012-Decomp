@@ -1,11 +1,11 @@
 // build: ltcg /EHs-c-
 // Makes the function that takes over a range of another one's instructions.
+#include "tuple.h"
 #include "bitvector.h"
 #include "pool.h"
 #include <list>
 #include "context.h"
 
-class Tuple;
 struct tagSYMBOL;
 struct tagSYMTAB;
 struct tagBESYMTAB;
@@ -46,30 +46,6 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind, flags, field_e, condition;
-    int type;
-    int field_14;
-    Tuple *prev;
-    int field_1c;
-    unsigned short line;                // +0x20
-    unsigned short field_22;
-    int field_24;
-    int field_28;                       // +0x28
-
-    static Tuple *MakeBlock();
-    static Tuple *MakeEntry(tagFUNC *);
-    static Tuple *MakeExit(tagFUNC *);
-    static Tuple *MakePragma(unsigned long);
-    static void InsertListAfter(Tuple *where, Tuple *list, Tuple *tail);
-    static void InsertAfter(Tuple *where, Tuple *t);
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static void MoveRangeBefore(Tuple *where, Tuple *first, Tuple *last);
-};
 
 // The nest of blocks that moves out: its first and last tuple.
 struct tagBLKNEST {

@@ -1,17 +1,8 @@
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
+#include "tuple.h"
 struct tagSYM {
     TupleType type;
     int field_4;
     unsigned char storage;
-};
-class Tuple {
-public:
-    static Tuple *MakeSym(unsigned long opcode, TupleType type, tagSYM *sym);
-    static Tuple *MakeSymSimple(tagSYM *sym);
 };
 extern const unsigned long SymExtractOpcode[];
 

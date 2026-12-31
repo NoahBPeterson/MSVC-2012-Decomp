@@ -1,14 +1,7 @@
 // tupleType.obj: whether a TupleType can stay in a register.
 // build: ltcg
+#include "tuple.h"
 
-class TupleType {
-public:
-    unsigned bits;                  // 0x00: 12-bit size, 5-bit base type
-    TupleType() : bits(0) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    int GetIndex() const;
-    int CanEnreg() const;
-};
 
 extern const int g_10002820[42];            // per-index enregistration results
 unsigned char __fastcall TyMdCanEnReg(TupleType type);

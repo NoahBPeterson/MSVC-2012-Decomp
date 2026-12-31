@@ -1,36 +1,9 @@
 // build: ltcg
 // Replace legal dead-store candidates on both operand lists. Keep the next
 // links before each edit since the tuple routines splice the current entry out.
+#include "tuple.h"
 #include "context.h"
 struct tagSYM;
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-class Tuple {
-public:
-    int field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    char pad_e[2];
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    char pad_1c[8];
-    tagSYM *sym;
-    char pad_28[8];
-    Tuple *src;
-    Tuple *dst;
-
-    static Tuple *MakeSym(unsigned long, TupleType, tagSYM *);
-    static Tuple *ReplaceSrcMemOpt(Tuple *, Tuple *, Tuple *);
-    static Tuple *ReplaceDstMemOpt(Tuple *, Tuple *, Tuple *);
-    static void Remove(Tuple *, int);
-    static void Free(Tuple *);
-};
 struct RenamePair {
     tagSYM *original;
     tagSYM *preferred;

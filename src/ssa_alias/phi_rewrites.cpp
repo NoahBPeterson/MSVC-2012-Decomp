@@ -1,42 +1,10 @@
 // SSA phi and use-list rewrites.
+#include "tuple.h"
 #include "context.h"
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() : bits(0) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
-class Tuple;
 struct tagBLOCK { int field_0; int field_4; Tuple *field_8; };
 enum tagMEMPOOL { MP_1b = 0x1b };
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    union { Tuple *prev; int field_18; };
-    tagBLOCK *block;
-    unsigned short line;
-    unsigned short field_22;
-    int field_24;
-    int field_28;
-    int field_2c;
-    Tuple *src;
-    Tuple *dst;
-
-    static Tuple *MakePhi(TupleType type);
-    static Tuple *AppendSrc(Tuple *t, Tuple *a);
-    static Tuple *AppendDst(Tuple *t, Tuple *a);
-    static Tuple *Copy(Tuple *t, tagMEMPOOL pool);
-};
 
 // Build a phi for a simple definition: one copy of the original for each use, then a final definition.
 // @ 0x10112650 exact
@@ -50,13 +18,13 @@ Tuple *SsaOptMakeSimplePhiNode(Tuple *t1, tagBLOCK *block)
     while (p) {
         Tuple *copy = Tuple::Copy(t1, MP_1b);
         copy->field_14 = 0;
-        copy->field_18 = 0;
+        copy->prev = 0;
         Tuple::AppendSrc(phi, copy);
         p = p->next;
     }
     Tuple *last = Tuple::Copy(t1, MP_1b);
     last->field_14 = 0;
-    last->field_18 = 0;
+    last->prev = 0;
     Tuple::AppendDst(phi, last);
     return phi;
 }

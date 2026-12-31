@@ -3,6 +3,7 @@
 // Each symbol of the set gets a user variable named after it with "$p" added; the walk over the function then
 // swaps every use of the symbol for that variable (PAR_ReplaceSymsCallback).
 // The string is the compiler's pool string; its members are out of line in the original, so only declared here.
+#include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
 template <int Pool, class T> class UTCPoolAllocator;     // the compiler's pool allocator
@@ -42,11 +43,6 @@ struct tagSBVNEXTPOS {
 struct tagSYMBOL {
     char field_0[4];
     char *name;                                         // 0x04
-};
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
 };
 struct tagSYM {
     TupleType type;                                     // 0x00

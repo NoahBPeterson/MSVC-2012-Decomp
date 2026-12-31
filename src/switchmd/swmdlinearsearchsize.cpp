@@ -1,10 +1,5 @@
 // How many bytes comparing a value with each case in turn takes.
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned short Size() const { return bits & 0xfff; }
-};
+#include "tuple.h"
 struct casenode_st {
     casenode_st *next;
     casenode_st *prev;

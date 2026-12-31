@@ -1,22 +1,7 @@
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-class Tuple;
+#include "tuple.h"
 struct tagSYM {
     char field_0[0x18];
     Tuple *def;
-};
-class Tuple {
-public:
-    char field_0[0x24];
-    tagSYM *sym;
-    static Tuple *MakeTmpReg(TupleType type);
-    static Tuple *MakeCall(unsigned long opcode, TupleType type, Tuple *dst, Tuple *callee, unsigned char convention,
-                           void (*insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *MakeTmpCall(unsigned long opcode, TupleType type, Tuple *callee, unsigned char convention,
-                              void (*insert)(Tuple *, Tuple *), Tuple *where);
 };
 
 // Makes a call whose result goes into a new temporary register.

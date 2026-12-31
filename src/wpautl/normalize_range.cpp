@@ -1,22 +1,13 @@
 // The range of a negated comparison, turned into a plain one (wpautl).
 // build: ltcg
+#include "tuple.h"
 struct s_realt {
     double value;
     short field_8, precision;
 };
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 extern TupleType g_103f9884;                            // wpautl's 64-bit integer type (0x1008)
 
-class Tuple {
-public:
-    static __int64 MaxValForType(TupleType type);
-    static __int64 MinValForType(TupleType type);
-};
 
 enum FPMOperation { FPM_NEGATE_RANGE = 0x21 };
 unsigned char FPMOperationIsAllowed(FPMOperation operation);

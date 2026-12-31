@@ -1,25 +1,9 @@
 // build: ltcg
 // Overflow instruction conversion in the MSIL lowering pass.
+#include "tuple.h"
 #include "typemap.h"
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() : bits(0) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    int GetIndex() const;
-};
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind, flags, field_e, condition;
-    TupleType type;
-    char pad_14[0x1c];
-    Tuple *src;
-};
 
 Tuple * __fastcall WvmMakeInstr(unsigned long opcode, TupleType type);
 extern TypeMap<unsigned long> g_103f9db8, g_103f9e60;

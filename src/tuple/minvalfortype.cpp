@@ -1,12 +1,4 @@
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-class Tuple {
-public:
-    static __int64 MinValForType(TupleType type);
-};
+#include "tuple.h"
 
 // The smallest value of a type: the sign bit alone and everything above it, 0 for unsigned types.
 // @ 0x1012dd50 forced 0,1,3,2

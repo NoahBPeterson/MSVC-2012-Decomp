@@ -1,41 +1,11 @@
 // build: ltcg
 // Gives an instruction's result a temporary of its own (sdsu.obj).
+#include "tuple.h"
 #include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
 
-class TupleType {
-public:
-    unsigned bits;                                  // 0x00: bits 0..11 the size, 12..16 the base type
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-    unsigned short size() const { return (unsigned short)bits & 0xfff; }
-};
 
-class Tuple {
-public:
-    void *vtable;                                   // 0x00
-    Tuple *next;                                    // 0x04
-    unsigned long opcode;                           // 0x08
-    int field_c;                                    // 0x0c
-    TupleType type;                                 // 0x10
-    int field_14;                                   // 0x14
-    Tuple *prev;                                    // 0x18
-    int field_1c[2];                                // 0x1c
-    tagSYM *sym;                                    // 0x24
-    int field_28[3];                                // 0x28
-    Tuple *dst;                                     // 0x34
-
-    static Tuple *MakeTmpVar(TupleType);
-    static Tuple *MakeUserVar(tagSYMBOL *);
-    static void InsertBefore(Tuple *, Tuple *);
-    static void Unlink(Tuple *);
-    static void Free(Tuple *);
-    static Tuple *FindUse(Tuple *, Tuple **);
-    static Tuple *UseLeaf(Tuple *);
-    static Tuple *ReplaceSrc(Tuple *, Tuple *, Tuple *);
-    static Tuple *ReplaceDst(Tuple *, Tuple *, Tuple *);
-};
 
 struct tagSYM {
     char field_0[0xb];                              // 0x00

@@ -1,19 +1,6 @@
 // Deleting tuples from a function after global optimisation.
+#include "tuple.h"
 #include "context.h"
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    char field_e[0x16];
-    int field_24;
-    static void Remove(Tuple *, int);
-    static void RemoveBranch(Tuple *);
-    static void RemoveSwitch(Tuple *);
-    static void RemoveLabel(Tuple *);
-};
 
 struct DeleteList {
     char pad_0[0x20];

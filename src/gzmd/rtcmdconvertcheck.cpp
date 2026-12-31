@@ -1,31 +1,6 @@
 // Inserts a call to the runtime check of a narrowing conversion that loses data.
+#include "tuple.h"
 #include "context.h"
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned short size() const { return (unsigned short)bits & 0xfff; }
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    unsigned long opcode;
-    unsigned char kind;
-    char field_d[3];
-    TupleType type;                 // 0x10
-    char field_14[0x1c];
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-    static void InsertBefore(Tuple *, Tuple *);
-    static void InsertAfter(Tuple *, Tuple *);
-    static Tuple *MakeTmpUnary(unsigned long, TupleType, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
-    static Tuple *MakeCall(unsigned long, TupleType, Tuple *, Tuple *, unsigned char, void (*)(Tuple *, Tuple *), Tuple *);
-    static Tuple *AppendSrc(Tuple *, Tuple *);
-    static Tuple *AppendDst(Tuple *, Tuple *);
-    static Tuple *ReplaceSrc(Tuple *, Tuple *, Tuple *);
-};
 extern TupleType g_103fa6f8;
 Tuple *RtcMDGetOverflowFnName(Tuple *);
 Tuple *LoMakeTmpVarReg(TupleType);

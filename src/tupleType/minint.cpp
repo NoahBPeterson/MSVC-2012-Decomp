@@ -1,8 +1,4 @@
-class TupleType {
-    unsigned bits;
-public:
-    __int64 MinInt() const;
-};
+#include "tuple.h"
 
 // The smallest value of a signed integer type, as a bit pattern of its size.
 // @ 0x10043320 exact

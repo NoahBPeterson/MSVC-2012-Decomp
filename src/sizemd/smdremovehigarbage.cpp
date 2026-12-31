@@ -1,30 +1,10 @@
 // Removes a zero or sign extension whose high bits nothing reads, for 4, 2 and 1 byte sources.
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned short size() const { return (unsigned short)bits & 0xfff; }
-};
+#include "tuple.h"
 struct tagSYM {
     char field_0[0x18];
     struct Tuple *def;              // 0x18
     char field_1c[0x1d];
     unsigned char field_39;
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    unsigned long opcode;
-    unsigned char kind;
-    char field_d[3];
-    TupleType type;                 // 0x10
-    char field_14[0x10];
-    tagSYM *sym;                    // 0x24
-    char field_28[8];
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
 };
 int SmdRemoveOpCausesPartialRegStall(Tuple *);
 int SzoRemoveOpImp(Tuple *, int, TupleType *);

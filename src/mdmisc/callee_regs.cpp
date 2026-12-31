@@ -1,11 +1,6 @@
 // Saving a callee-saved register to the frame and restoring it (mdmisc.obj).
+#include "tuple.h"
 #include "context.h"
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() : bits(0) {}
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-};
 extern TupleType g_103fa808;        // the type of an address
 extern TupleType g_103fa818;        // the type of a vector register
 
@@ -20,33 +15,6 @@ struct tagSYM {
     unsigned char field_30[0x64 - 0x30];
 };
 
-class Tuple {
-public:
-    void *vtable;                   // 0x00
-    Tuple *next;                    // 0x04
-    unsigned opcode;                // 0x08
-    unsigned char kind;             // 0x0c: 1 a register
-    unsigned char flags;            // 0x0d: bit 0: an instruction
-    unsigned char field_e[0x18 - 0xe];
-    Tuple *previous;                // 0x18
-    unsigned char field_1c[0x28 - 0x1c];
-    tagSYM *reg;                    // 0x28
-    unsigned char field_2c[4];
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-    int displacement;               // 0x38
-
-    static Tuple *MakePhysReg(unsigned long reg, TupleType type);
-    static Tuple *MakeIndir(unsigned long opcode, TupleType type, tagSYM *sym, long displacement, Tuple *base,
-                            Tuple *index, unsigned pas, unsigned char alignment);
-    static Tuple *MakeUnary(unsigned long opcode, TupleType type, Tuple *dst, Tuple *src,
-                            void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-    static void InsertAfter(Tuple *where, Tuple *t);
-    static Tuple *FindNextOpcode(Tuple *t, unsigned long opcode);
-    static Tuple *ReplaceDst(Tuple *t, Tuple *leaf, Tuple *by);
-    static Tuple *ReplaceSrc(Tuple *t, Tuple *leaf, Tuple *by);
-    static Tuple *Volatilize(Tuple *t, int flag);
-};
 
 struct tagBLOCK {
     tagBLOCK *next;                 // 0x00
@@ -204,7 +172,7 @@ static __forceinline Tuple *BeforeCode(tagFUNC *func)
     do {
         t = t->next;
     } while (!(t->flags & 1) && t->kind != 0x16 && (t->kind != 0x1a || !t->src));
-    return t->previous;
+    return t->prev;
 }
 
 // A save that the caller has room for above the locals goes in front of the code, where the stack pointer has not been
@@ -239,8 +207,8 @@ Tuple *MdmSaveIntReg(tagFUNC *func, unsigned long reg, Tuple *where, Tuple **ear
         Tuple *after = *early;
         if (!after)
             after = BeforeCode(func);
-        int lowered = slot->displacement - func->field_70;
-        slot->displacement = lowered - pushed;
+        int lowered = slot->field_38 - func->field_70;
+        slot->field_38 = lowered - pushed;
         Tuple *save = Tuple::MakeUnary(0x7e, g_103fa808, slot, gpr, Tuple::InsertAfter, after);
         Tuple::Volatilize(save, 1);
         *early = save;

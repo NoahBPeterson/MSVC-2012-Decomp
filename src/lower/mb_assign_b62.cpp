@@ -4,31 +4,14 @@
 //
 // Built as the original was, by the link: the calls leave out what the callees do not read, and count on the
 // registers they leave alone. The callees where that matters have stand-ins below.
+#include "tuple.h"
 #include "context.h"
 
 enum TyBaseType { };
 enum TyFEAlign { };
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() : bits(0) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    TupleType(TyBaseType base, unsigned short size, TyFEAlign align) { Init(base, size, align); }
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-    unsigned short Size() const { return (unsigned short)bits & 0xfff; }
-    __forceinline bool IsVector() const
-    {
-        return (BaseType() == 0xc && Size() <= 16) || (BaseType() == 0xd && Size() <= 16) ||
-               (BaseType() == 0xe && Size() <= 16);
-    }
-
-private:
-    void Init(TyBaseType base, unsigned short size, TyFEAlign align);
-};
 
 struct tagSYMBOL;
-class Tuple;
 
 // A symbol or a register: the type word, its base (the parent register), the next symbol of
 // the same register, and for a register its number, size in bits and offset in bits.
@@ -67,62 +50,6 @@ struct tagSYMBOL {
     char field_43[0x12];
 };
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    void *block;
-    unsigned short line;
-    unsigned short field_22;
-    union { int field_24; tagSYM *sym; };
-    union { int field_28; tagSYM *reg; };
-    int field_2c;
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-    unsigned char field_3c;
-    char field_3d[3];
-    int field_40;
-    int field_44;
-    unsigned short field_48;
-    unsigned short field_4a;
-    int field_4c;
-    int field_50;
-    int field_54;
-
-    static Tuple *__fastcall MakeUnary(unsigned long opcode, TupleType type, Tuple *a, Tuple *b,
-                                       void (__fastcall *insert)(Tuple *, Tuple *), Tuple *c);
-    static Tuple *__fastcall AppendSrc(Tuple *t, Tuple *src);
-    static Tuple *__fastcall AppendDst(Tuple *t, Tuple *dst);
-    static Tuple *__fastcall FindUse(Tuple *t, Tuple **out);
-    static Tuple *__fastcall FindUseSym(Tuple *t, tagSYM *sym, Tuple **out);
-    static Tuple *__fastcall FindDstSym(Tuple *t, tagSYM *sym);
-    static Tuple *__fastcall ChangeLeafType(Tuple *t, TupleType type);
-    static Tuple *__fastcall ChangeToSym(Tuple *t);
-    static void __fastcall InsertAfter(Tuple *where, Tuple *t);
-    static void __fastcall InsertBefore(Tuple *where, Tuple *t);
-    static void __fastcall SetKind(Tuple *t, unsigned char kind);
-    static void __fastcall ChangeMbOpToOp(Tuple *t, unsigned long op);
-    static Tuple *__fastcall MakeTmpUnary(unsigned long opcode, TupleType type, Tuple *a,
-                                          void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *__fastcall MakeIntrinsic(unsigned long opcode, TupleType type, Tuple *a, Tuple *b,
-                                           Tuple *c, Tuple *d, Tuple *e, unsigned short n,
-                                           void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *__fastcall MakeMultiSrc(unsigned long opcode, TupleType type, Tuple *a, Tuple *b,
-                                          Tuple *c, Tuple *d, Tuple *e,
-                                          void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *__fastcall MakeSymSet(unsigned n);
-    static Tuple *__fastcall MakeIntConst(TupleType type, __int64 value);
-    static void __fastcall Remove(Tuple *t, int how);
-};
 
 // An option of the compiler, declared as its public name says.
 template <class T, class Validate> class AccessControlled {
@@ -288,7 +215,7 @@ static __forceinline int OperandPas(Tuple *t)
     return pas;
 }
 
-// @ 0x10045f80 forced 0,3,16,17,32,51,62,63,64,1,2,52,53,54,57,60,61,33,56,4,7,8,10,11,14,15,58,59,9,12,13,55/5,6,18,19,20,21,22,23,24,25,26,27,28,29,30,31,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50; reg s1574 edx; reg t1261 edi; reg _srcAlignArg$1 ebx; slot _user$1$4932 -8; slot _user$1$4939 -8
+// @ 0x10045f80 forced 0,3,16,17,32,51,62,63,64,1,2,52,53,54,57,60,61,33,56,4,7,8,10,11,14,15,58,59,9,12,13,55/5,6,18,19,20,21,22,23,24,25,26,27,28,29,30,31,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50; reg s1574 edx; reg t1261 edi; reg _srcAlignArg$1 ebx; slot _user$1$5830 -8; slot _user$1$5837 -8
 Tuple *__fastcall LoMBAssign(Tuple *t)
 {
     Tuple *dst = t->dst;

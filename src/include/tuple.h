@@ -35,6 +35,26 @@ public:
     TupleType() : bits(0) {}
     TUPLETYPE_COPY TupleType(const TupleType &other) : bits(other.bits) {}
     int IsCompatibleWith(TupleType other) const;    // ?IsCompatibleWith@TupleType@@QBEHV1@@Z
+
+    // Members that files declared for themselves before they used this header, in the form most of them had.
+    __forceinline unsigned Base() const { return (bits >> 12) & 0x1f; }
+    unsigned short size() const { return (unsigned short)bits & 0xfff; }
+    __forceinline unsigned short Size() const { return (unsigned short)bits & 0xfff; }
+    int CanEnreg() const;
+    int GetIndex() const;
+    __int64 MaxInt() const;
+    __forceinline unsigned base() const { return (bits >> 12) & 0x1f; }
+    __forceinline bool IsMultiByte() const { return BaseType() == 6 || BaseType() == 7; }
+    __forceinline unsigned short ShortSize() const { return (unsigned short)bits & 0xfff; }
+    __forceinline bool IsBase(unsigned base) const { return (bits & 0x1f000) == base << 12; }
+    __int64 MinInt() const;
+    __forceinline bool isBlock() const { unsigned base = (bits >> 12) & 31; return base == 6 || base == 7; }
+    __forceinline bool IsInteger() const { return (1 << Base() & 0x1e) != 0; }
+    __forceinline bool IsAggregate() const { unsigned base = BaseType(); return base == 6 || base == 7; }
+    __forceinline unsigned Bytes() const { return bits & 0xfff; }
+    __forceinline int Bits() const { return (bits & 0xfff) * 8; }
+    int IsLessPreciseThan(TupleType other) const;
+    static __forceinline bool IsSame(const TupleType &a, const TupleType &b);
 };
 
 class Tuple {
@@ -294,4 +314,79 @@ public:
     static Tuple *FindDefSymBBLimited(Tuple *t, tagSYM *sym, Tuple **out, int limit);
     static Tuple *MakeLabelRef(Tuple *label, int);
     static void ReplaceSwitchCaseTarget(Tuple *branch, Tuple *target, int index);
+
+    // Members that files declared for themselves before they used this header, in the form most of them had.
+    static Tuple *MakeTmpIntrinsic(unsigned short, TupleType, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
+    static Tuple *Volatilize(Tuple *, int);
+    static Tuple *MakeCall(unsigned long, TupleType, Tuple *, Tuple *, unsigned char, void (*)(Tuple *, Tuple *), Tuple *);
+    static Tuple *MakeCodeAddr(unsigned long, tagSYMBOL *);
+    static void DetachInstrMemRefRegs(Tuple *t);
+    static Tuple *ChangeToSym(Tuple *);
+    static Tuple *MakeSymSimple(tagSYM *sym);
+    static void AppendSrcMemRefRegs(Tuple *, Tuple *);
+    static Tuple *__fastcall ReplaceSrcMemOpt(Tuple *t, Tuple *old, Tuple *nw);
+    static void RemoveSwitch(Tuple *t);
+    static Tuple *ReplaceDstMemOpt(Tuple *, Tuple *, Tuple *);
+    static Tuple *MakeTmpMbUnary(unsigned long, TupleType, Tuple *, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
+    __forceinline unsigned char Kind() const { unsigned char k = kind; __assume(this != 0); return k; }
+    static Tuple *MakeTmpQuestion(unsigned long, TupleType, Tuple *, Tuple *, Tuple *, unsigned char, void (*)(Tuple *, Tuple *), Tuple *);
+    static Tuple *ChangeToCall(Tuple *, unsigned long opcode, Tuple *address, unsigned char);
+    static void CopyDebugTags(Tuple *to, Tuple *from);
+    static Tuple *MakeMultiSrc(unsigned long, TupleType, Tuple *, Tuple *, Tuple *, Tuple *, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
+    static void AppendSrcInstrMemRefRegs(Tuple *t);
+    static Tuple *PrependDst(Tuple *, Tuple *);
+    __forceinline bool isSymbol() const { unsigned char k = kind; __assume(this != 0); unsigned symbolic = (1u << k) & 6; __assume(this != 0); return symbolic != 0; }
+    static Tuple *InsertBeforeSrc(Tuple *, Tuple *, Tuple *);
+    static unsigned char QuerySideEffectDst(Tuple *t);
+    static void TransferSrcs(Tuple *to, Tuple *from);
+    static Tuple *MakeEntry(tagFUNC *);
+    static Tuple *MakeExit(tagFUNC *);
+    static Tuple *GetListTailBeforeVolatilePas(Tuple *t);
+    static int __fastcall CmpIval(Tuple *, __int64);
+    static void __fastcall ReverseCBranch(Tuple *);
+    static Tuple *MakeCaseListNext(Tuple *, Tuple *, long, long, Tuple *);
+    static __int64 MinValForType(TupleType type);
+    __forceinline int HasSymbol() const { if ((1 << kind) & 6) return (1 << kind) & 6; return 0; }
+    static Tuple *MakePhi(TupleType type);
+    static Tuple *FindProperDefSymBBLimited(Tuple *, tagSYM *, Tuple **, int);
+    static Tuple *MakeTernary(unsigned long, TupleType, Tuple *, Tuple *, Tuple *, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
+    static int IsSttniCmp(Tuple *t);
+    __forceinline Tuple *Dst() const { return dst; }
+    static __declspec(noinline) unsigned char IsOpcodeSignSensitive(unsigned long opcode);
+    static tagSYMBOL *GetFeSym(Tuple *);
+    __forceinline int IsKind(unsigned mask) const { unsigned char k = kind; __assume(this != 0); int bit = (1 << k) & mask; return bit; }
+    static void *operator new(unsigned size, tagMEMPOOL pool);
+    static void __fastcall ChangeMbOpToOp(Tuple *t, unsigned long op);
+    static Tuple *CopyList(Tuple *);
+    static int __fastcall ReadsVolatile(Tuple *t);
+    static Tuple *MakeTmpCall(unsigned long, TupleType, Tuple *, unsigned char, void (*)(Tuple *, Tuple *), Tuple *);
+    static unsigned char IsOpcodeBinary(unsigned long op);
+    static void MarkAsManagedPtrType(Tuple *);
+    static Tuple *MakeTupList(unsigned long, TupleType);
+    unsigned char get_isRefPtr();
+    static Tuple *ReplaceDstVolatile(Tuple *, Tuple *, int, Tuple *, int);
+    static int __fastcall IsAnnotation(Tuple *);
+    static void ReplaceJumpTableTarget(Tuple *, Tuple *, Tuple *);
+    static Tuple *SetSymbolTagAcrossAssignsInBlock(Tuple *t, tagSYM *sym);
+    static unsigned long CallSideEffectCardinality(Tuple *);
+    static void __fastcall AttachInstrMemRefRegs(Tuple *t);
+    static void ReplaceMemRefReg(Tuple *t, Tuple *old, Tuple *nw);
+    static void RemoveMemRefRegs(Tuple *t, Tuple *mem);
+    static void __fastcall RemoveVolatilePASes(Tuple *, int);
+    static Tuple *MakePhysRegInline(unsigned long number, TupleType type);
+    static Tuple *FindRegDefExtendedBB(Tuple *t, tagSYM *reg, Tuple **leaf);
+    __forceinline Tuple *Next() { Tuple *&link = next; return link; }
+    __forceinline Tuple *Src() { return src; }
+    __forceinline tagSYM *Sym() { return sym; }
+    const s_realt *Real() const { return (const s_realt *)&sym; }
+    static unsigned char IsOpcodeUnary(unsigned long op);
+    static Tuple *__fastcall AppendMemRefReg(Tuple *t, Tuple *reg);
+    __forceinline bool IsDouble() const { return type.bits == 0x5008; }
+    static void ClearRenameTmpSyms(Tuple *t);
+    static Tuple *CopyOneUnique(Tuple *t, Tuple *where);
+    static Tuple *MakeTextConst(char *);
+    static __int64 __fastcall MaxValForType(TupleType type);
+    static Tuple *ReplaceRefInstrLeaf(Tuple *, Tuple *, Tuple *);
+    static Tuple *ExtractLeaf(Tuple *, TupleType, unsigned, void (*)(Tuple *, Tuple *), Tuple *);
+    static Tuple *__fastcall ReplaceSrcVolatile(Tuple *t, Tuple *oldSrc, int n, Tuple *newSrc, int extra);
 };

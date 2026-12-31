@@ -1,9 +1,5 @@
+#include "tuple.h"
 class Tuple;
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 struct tagTUPSTACK {
     char field_0[0xc];
     unsigned short flags;

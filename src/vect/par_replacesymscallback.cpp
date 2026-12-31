@@ -1,11 +1,7 @@
 // Replaces a walked symbol by its promoted copy, through an equivalent symbol when it is part of a larger one.
+#include "tuple.h"
 #include "context.h"
 struct tagBV;
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 struct tagSYM {
     TupleType type;
     int field_4;

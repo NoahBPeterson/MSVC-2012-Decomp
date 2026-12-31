@@ -1,13 +1,10 @@
 // build: /Zc:wchar_t-
 // Prints the directives that open a segment, after those that close the one before.
+#include "tuple.h"
 #include <intrin.h>
 #include "context.h"
 int __cdecl LiPrint(const char *format, ...);
 extern const char szNewline[];
-class TupleType {
-public:
-    unsigned bits;
-};
 struct tagMOD;
 #pragma pack(push, 1)
 struct tagSYMBOL {

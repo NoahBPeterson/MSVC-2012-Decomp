@@ -1,55 +1,14 @@
 // build: /GS
 // Three functions of reader.obj, wpabu.obj and wpautl.obj together. Each part
 // declares the shared records as its own object file sees them.
+#include "tuple.h"
 #include "real_constant.h"
 
-class TupleType {
-public:
-    unsigned bits;                                  // bits 12..16: the base type, 0..11: the size
-    TupleType() : bits(0) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-};
 
 struct tagSYM;
 struct tagFUNC;
 struct tagTUPSTACK;
 
-class Tuple {
-public:
-    void *vtable;                                   // +0
-    Tuple *next;                                    // +4
-    int opcode;                                     // +8
-    unsigned char kind;                             // +0xc
-    unsigned char flags;                            // +0xd
-    unsigned char field_e;                          // +0xe
-    unsigned char condition;                        // +0xf
-    TupleType type;                                 // +0x10
-    int field_14;                                   // +0x14
-    union { Tuple *prev; Tuple *ud_link; };          // +0x18
-    union { int field_1c; unsigned operandFlags; };  // +0x1c
-    unsigned short line;                            // +0x20
-    unsigned short field_22;                        // +0x22
-    union { int field_24; tagSYM *sym; };            // +0x24
-    union { int field_28; tagSYM *reg; };            // +0x28
-    union { int field_2c; tagSYM *indirectSym; };    // +0x2c
-    Tuple *src;                                     // +0x30
-    Tuple *dst;                                     // +0x34
-
-    static Tuple *__fastcall MakeIntConst(TupleType type, __int64 value);
-    static __int64 __fastcall MaxValForType(TupleType type);
-    static __int64 __fastcall MinValForType(TupleType type);
-    static Tuple *__fastcall MakeFloatConst(TupleType type, s_realt *r);
-    static Tuple *__fastcall MakeTmpUnary(unsigned long opcode, TupleType type, Tuple *t,
-                                         void (__fastcall *fn)(Tuple *, Tuple *), Tuple *where);
-    static void __fastcall InsertListAfter(Tuple *where, Tuple *list);
-    static void __fastcall InsertListAfter(Tuple *where, Tuple *list, Tuple *tail);
-    static Tuple *__fastcall AppendSrc(Tuple *t, Tuple *a);
-    static Tuple *__fastcall GetListTail(Tuple *t);
-    static Tuple *__fastcall MakeIntrinsic(unsigned long opcode, TupleType type, Tuple *a, Tuple *b,
-                                           Tuple *c, Tuple *d, Tuple *e, unsigned short n,
-                                           void (__fastcall *fn)(Tuple *, Tuple *), Tuple *where);
-};
 
 // ---------------------------------------------------------------------------
 // wpautl.obj: the low/high tuple range implied by a comparison.

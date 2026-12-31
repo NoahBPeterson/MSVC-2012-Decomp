@@ -55,9 +55,9 @@ static __forceinline Tuple *Next(Tuple *t) { Tuple *next = t->next; __assume(t !
 void Tuple::MoveRangeBefore(Tuple *first, Tuple *where, Tuple *last)
 {
     if (Prev(where))
-        Prev(where)->next = Next(last);
-    if (Next(last))
-        Next(last)->prev = Prev(where);
+        Prev(where)->next = ::Next(last);
+    if (::Next(last))
+        ::Next(last)->prev = Prev(where);
     where->prev = Prev(first);
     first->prev = last;
     last->next = first;

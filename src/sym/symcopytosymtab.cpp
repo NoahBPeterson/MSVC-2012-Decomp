@@ -1,15 +1,10 @@
 // Copies a variable and its parts to another symbol table.
+#include "tuple.h"
 #include "context.h"
 struct tagBV;
 #pragma pack(push, 1)
 struct tagSYMBOL { char field_0[0x18]; int offset; char field_1c[0x26]; unsigned char field_42_0 : 5; unsigned char isSpilled : 1; };
 #pragma pack(pop)
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 struct tagSYM {
     TupleType type;
     tagSYMBOL *symbol;              // 0x04

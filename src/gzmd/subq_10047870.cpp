@@ -2,14 +2,9 @@
 // gzmd.obj: the call of the run-time check of a function's stack variables, _RTC_CheckStackVars(frame, descriptor), or
 // _RTC_CheckStackVars2(frame, descriptor, list of _alloca blocks), before the epilog. The function's result is saved
 // around the call. The marker of the epilog's start moves behind the new code, and is returned.
+#include "tuple.h"
 #include "context.h"
 struct tagSYMBOL;
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
 struct tagSYM {
     char field_0[0x20];
@@ -26,29 +21,6 @@ struct tagFUNC {
     unsigned flags2;                                // 0xe8
 };
 
-class Tuple {
-public:
-    typedef void (*Insert)(Tuple *, Tuple *);
-    void *field_0;
-    Tuple *next;                                    // 0x04
-    int opcode;                                     // 0x08
-    unsigned char kind;                             // 0x0c
-    char field_d[0x18 - 0xd];
-    Tuple *prev;                                    // 0x18
-    static Tuple *MakePhysReg(unsigned long, TupleType);
-    static Tuple *MakeUserVar(tagSYMBOL *);
-    static Tuple *MakeDataAddr(unsigned long, tagSYM *);
-    static Tuple *MakeCodeAddr(unsigned long, tagSYMBOL *);
-    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *, Tuple *, Insert, Tuple *);
-    static Tuple *MakeBinary(unsigned long, TupleType, Tuple *, Tuple *, Tuple *, Insert, Tuple *);
-    static Tuple *MakeCall(unsigned long, TupleType, Tuple *, Tuple *, unsigned char, Insert, Tuple *);
-    static Tuple *MakeIndir(unsigned long, TupleType, tagSYM *, long, Tuple *, Tuple *, unsigned, unsigned char);
-    static Tuple *MakeEa(unsigned long, TupleType, tagSYM *, long, Tuple *, Tuple *);
-    static void InsertAfter(Tuple *, Tuple *);
-    static void MoveAfter(Tuple *, Tuple *);
-    static Tuple *AppendDst(Tuple *, Tuple *);
-    static Tuple *AppendSrc(Tuple *, Tuple *);
-};
 
 // Registers of the x64 code this c2 makes, by their numbers in its table.
 enum { REG_RAX = 1, REG_RCX = 2, REG_RDX = 3, REG_RSP = 5, REG_RDI = 8, REG_R8 = 9, REG_EDX = 0x13, REG_R8D = 0x19, REG_FLAGS = 0x161 };

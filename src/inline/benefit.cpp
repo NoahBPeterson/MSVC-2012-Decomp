@@ -2,6 +2,7 @@
 // What inlining one call would save, for the inliner's cost model (InlCallGraphDecision) and for the
 // profile's call graph: the call and its argument set-up, constant arguments that decide compares in the
 // callee, code and data addresses passed, a result compared with a constant, and pure callees already inlined.
+#include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 
@@ -15,7 +16,6 @@ extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag, Ltcg;
 struct tagSYMBOL;
 struct tagPARAMCMP;
 typedef tagPARAMCMP CMPARR[];
-class Tuple;
 
 struct tagCONSTPARAMINFO {
     unsigned char param;            // 1-based number of a parameter that whole-program analysis found constant
@@ -70,22 +70,6 @@ struct tagSYM {
     Tuple *def;                     // +0x18  the single definition
 };
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                    // +4
-    int opcode;                     // +8
-    unsigned char kind;             // +0xc
-    char pad_d[0x17];
-    tagSYM *sym;                    // +0x24
-    char pad_28[8];
-    Tuple *src;                     // +0x30
-    Tuple *dst;                     // +0x34
-
-    static Tuple *__fastcall FindUse(Tuple *t, Tuple **leaf);
-    static tagSYMBOL *__fastcall GetFeSym(Tuple *t);
-    static int __fastcall QueryCallSsrSideEffect(tagSYMBOL *s);
-};
 
 // Leaf kinds: 1 and 2 carry a symbol, 3 is a data address, 4 a code address, 7 and 8 constants. The original keeps
 // each masked bit as a value (an and, not a test; as in ncolor/combine.cpp), so the tests return it.

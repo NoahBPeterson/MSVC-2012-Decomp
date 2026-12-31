@@ -1,7 +1,7 @@
 // refcounting.obj: builds the reference instruction that stands for a call of a reference-count helper, from the
 // call's operands and their definitions.
+#include "tuple.h"
 #include "context.h"
-class Tuple;
 struct tagSYMBOL {
     char field_0[0x50];
     unsigned field_50;                                  // 0x50
@@ -9,37 +9,6 @@ struct tagSYMBOL {
 struct tagSYM {
     char field_0[0x18];
     Tuple *definition;                                  // 0x18
-};
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                                        // 0x04
-    unsigned opcode;                                    // 0x08
-    unsigned char kind, flags, field_e, condition;      // 0x0c
-    TupleType type;                                     // 0x10
-    int field_14;
-    Tuple *prev;                                        // 0x18
-    unsigned operandFlags;                              // 0x1c
-    int field_20;
-    tagSYM *sym;                                        // 0x24
-    int field_28, field_2c;
-    Tuple *src;                                         // 0x30
-    Tuple *dst;                                         // 0x34
-
-    static Tuple *MakeTupList(unsigned long opcode, TupleType type);
-    static Tuple *AppendSrc(Tuple *, Tuple *);
-    static Tuple *AppendDst(Tuple *, Tuple *);
-    static int HasVolatile(Tuple *);
-    static Tuple *UseLeaf(Tuple *);
-    static void ChangeToExtract(Tuple *);
-    static void InsertAfter(Tuple *, Tuple *);
-    static Tuple *ExtractLeaf(Tuple *, TupleType, unsigned, void (*)(Tuple *, Tuple *), Tuple *);
-    static Tuple *Volatilize(Tuple *, int);
 };
 
 class RefCountingOpt {

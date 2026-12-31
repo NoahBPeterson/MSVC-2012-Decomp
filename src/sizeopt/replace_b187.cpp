@@ -4,43 +4,12 @@
 //
 // The whole-program link: SmdCanResizeReg reads none of its arguments, so the original loads neither its first nor its
 // third one, and it keeps sizeA in edx over the call. Its body is here for that.
+#include "tuple.h"
 #include "context.h"
 struct tagSYM;
 
 // With these two constructors the class is not plain data, so an argument of this type is built in its slot.
-class TupleType {
-public:
-    unsigned bits;                                  // the low 12 bits are the size
 
-    TupleType() : bits(0) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned short size() const { return (unsigned short)bits & 0xfff; }
-    static bool EquivType(const TupleType &a, const TupleType &b);
-};
-
-class Tuple {
-public:
-    void *vtable;                                   // 0x00
-    Tuple *next;                                    // 0x04
-    unsigned opcode;                                // 0x08
-    unsigned char kind;                             // 0x0c
-    unsigned char flags;                            // 0x0d
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;                                 // 0x10
-    int field_14;
-    Tuple *prev;
-    unsigned operandFlags;
-    int field_20;
-    tagSYM *sym;                                    // 0x24
-    int field_28;
-    int field_2c;
-    Tuple *src;                                     // 0x30
-    Tuple *dst;                                     // 0x34
-
-    static Tuple *ReplaceDst(Tuple *t, Tuple *a, Tuple *b);
-    static Tuple *FindDstSym(Tuple *t, tagSYM *sym);
-};
 
 struct tagSYM {
     int field_0;

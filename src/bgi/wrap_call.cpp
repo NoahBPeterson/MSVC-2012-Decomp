@@ -1,15 +1,8 @@
 // Calling a function through its checking wrapper (bgi.obj).
+#include "tuple.h"
 #include "context.h"
 struct tagSYMBOL;
 
-class Tuple {
-public:
-    char field_0[0x20];
-    unsigned short line;                            // 0x20
-
-    static Tuple *MakeCodeAddr(unsigned long opcode, tagSYMBOL *sym);
-    static Tuple *ReplaceSrc(Tuple *t, Tuple *old, Tuple *src);
-};
 
 struct tagFUNC {
     char field_0[0x48];

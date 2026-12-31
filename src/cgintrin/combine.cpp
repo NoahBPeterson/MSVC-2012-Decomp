@@ -1,22 +1,4 @@
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &t) : bits(t.bits) {}
-};
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    unsigned long opcode;
-    unsigned field_c;
-    TupleType type;
-    char field_14[0x20];
-    Tuple *dst;
-    char field_38[0x10];
-    unsigned short intrinNum;
-    static Tuple *PrependDst(Tuple *, Tuple *);
-    static Tuple *AppendSrc(Tuple *, Tuple *);
-};
+#include "tuple.h"
 struct tagINTRINOPCODEMAP {
     unsigned opcode;
     unsigned flags;                 // 0x400: the operands change places; 0x2c800: info is a type

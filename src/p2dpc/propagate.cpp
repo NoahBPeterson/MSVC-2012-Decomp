@@ -1,10 +1,5 @@
 // Points-to analysis: propagation of address-of facts over a symbol list.
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() : bits(0) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
+#include "tuple.h"
 
 struct tagSYM {
     int field_0;
