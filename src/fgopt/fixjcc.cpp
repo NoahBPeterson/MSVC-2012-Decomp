@@ -1,34 +1,12 @@
 // Fixing conditional branches whose target is another conditional branch.
+#include "tuple.h"
+#include "symbol.h"
 #include "context.h"
-class Tuple;
 #pragma pack(push, 1)
 // The record a branch target operand names: the label stands unaligned at 0x37.
 struct BranchTarget { char pad[0x37]; Tuple *label; };
 #pragma pack(pop)
 
-class Tuple {
-public:
-    void *vtable;                  // 0x00
-    Tuple *next;                   // 0x04
-    int opcode;                    // 0x08
-    unsigned char kind;            // 0x0c
-    unsigned char flags;           // 0x0d
-    unsigned char field_e;         // 0x0e
-    unsigned char condition;       // 0x0f
-    char pad_10[0x24 - 0x10];
-    BranchTarget *target;          // 0x24
-    int field_28;                  // 0x28
-    int field_2c;                  // 0x2c
-    Tuple *src;                    // 0x30
-    Tuple *dst;                    // 0x34
-    int field_38;                  // 0x38
-    int field_3c;                  // 0x3c: set on a branch that tests a condition
-
-    static Tuple *FindNextInstr(Tuple *t);
-    static Tuple *FindOrMakeAnAdjacentLabel(Tuple *t);
-    static int HasBranchLabel(Tuple *t);
-    static void ReplaceBranchTarget(Tuple *t, Tuple *dest, int flag);
-};
 
 extern const unsigned long TupCCChain[];
 extern const unsigned long TupCCExclude[];
@@ -46,7 +24,7 @@ static __forceinline bool IsOtherBranch(unsigned op)
 
 static __forceinline Tuple *TargetOf(Tuple *branch)
 {
-    return branch->src->target->label;
+    return branch->src->sym->label;
 }
 
 static __forceinline Tuple *NextInstr(Tuple *t)

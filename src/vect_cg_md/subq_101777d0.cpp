@@ -3,57 +3,14 @@
 // Vectors of two elements of some types go to the helpers of load_pair_b167.cpp,
 // declared here by address. They return the tuple that they build: the original
 // jumps past the load of the result after each of them.
+#include "tuple.h"
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
 
 enum ISA_AVAILABILITY { ISA_NONE = 0 };
 
-class TupleType {
-public:
-    // The original reads the size as a 16-bit word and masks it with 0xfff
-    // (`mov ax,[...] / and ax,cx`), so the size is a 12-bit field.
-    union {
-        unsigned bits;
-        struct { unsigned short size : 12; unsigned short base : 4; };
-    };
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned short Size() const { return size; }
-    static bool EquivType(const TupleType &a, const TupleType &b);
-};
 
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    tagBLOCK *block;
-    int line;
-    union { tagSYM *sym; unsigned char size; };
-    union { int field_28; tagSYM *reg; tagBLOCK *start; tagPROBEINFO *probe; };
-    union { int field_2c; tagSYM *indirect; };
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-    int field_3c;
-    int field_40;
-    int field_44;
-    unsigned short intrinNum;
-    static void InsertBefore(Tuple *, Tuple *);
-    static Tuple *MakeTmpUnary(unsigned long, TupleType, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
-    static Tuple *MakeTmpIntrinsic(unsigned short, TupleType, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
-    static Tuple *MakeTmpIntrinsic(unsigned short, TupleType, void (*)(Tuple *, Tuple *), Tuple *);
-    static Tuple *MakeIndir(unsigned long, TupleType, tagSYM *, long, Tuple *, Tuple *, unsigned int, unsigned char);
-    static Tuple *PrependSrc(Tuple *, Tuple *);
-};
 
 namespace std {
 template<class _Ty, class _Alloc> class vector {
@@ -96,7 +53,7 @@ Tuple *sub_10254da0(BaseVector &, Tuple *, Tuple *, int, int);
 Tuple *sub_10254e90(BaseVector &, Tuple *, Tuple *, int, int);
 Tuple *sub_10178da0(BaseVector &, Tuple *, Tuple *, int, int);
 
-// @ 0x101777d0 forced 0,9,10,11,12,13,1,3,4,5,6,7/2,8; conv ?MakeTmpIntrinsic@Tuple@@SIPAV1@GVTupleType@@P6IXPAV1@1@Z1@Z dead=2; conv ?match@VectorOpcodeTable@@QBEGKVTupleType@@0HW4ISA_AVAILABILITY@@@Z dead=0,5; conv ?sub_10254da0@@YIPAVTuple@@AAV?$vector@PAVTuple@@V?$UTCPoolAllocator@$07PAVTuple@@@@@std@@PAV1@1HH@Z dead=2,4; conv ?sub_10254e90@@YIPAVTuple@@AAV?$vector@PAVTuple@@V?$UTCPoolAllocator@$07PAVTuple@@@@@std@@PAV1@1HH@Z dead=2; conv ?sub_10178da0@@YIPAVTuple@@AAV?$vector@PAVTuple@@V?$UTCPoolAllocator@$07PAVTuple@@@@@std@@PAV1@1HH@Z dead=2; reg t406 edx; reg t407 eax; spill _offset$1
+// @ 0x101777d0 forced 0,9,10,11,12,13,1,3,4,5,6,7/2,8; conv ?MakeTmpIntrinsic@Tuple@@SIPAV1@GVTupleType@@P6IXPAV1@1@Z1@Z dead=2; conv ?match@VectorOpcodeTable@@QBEGKVTupleType@@0HW4ISA_AVAILABILITY@@@Z dead=0,5; conv ?sub_10254da0@@YIPAVTuple@@AAV?$vector@PAVTuple@@V?$UTCPoolAllocator@$07PAVTuple@@@@@std@@PAV1@1HH@Z dead=2,4; conv ?sub_10254e90@@YIPAVTuple@@AAV?$vector@PAVTuple@@V?$UTCPoolAllocator@$07PAVTuple@@@@@std@@PAV1@1HH@Z dead=2; conv ?sub_10178da0@@YIPAVTuple@@AAV?$vector@PAVTuple@@V?$UTCPoolAllocator@$07PAVTuple@@@@@std@@PAV1@1HH@Z dead=2; reg t438 edx; reg t439 eax; spill _offset$1
 Tuple *__fastcall VECT_CgMdLoadNoncontiguous(BaseVector &bases, Tuple *t, int width,
                                              int pair_width, int stride, ISA_AVAILABILITY isa)
 {

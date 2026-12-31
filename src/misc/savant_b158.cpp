@@ -1,51 +1,12 @@
 // misc.obj: MscCxxGenChkHelper and MscFixGotoLinenumber; getflags.obj: substr.
+#include "tuple.h"
 #include "context.h"
 
 struct tagFUNC;
 struct tagSYMBOL;
 struct tagSYM;
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
-class Tuple {
-public:
-    void *vtable;                               // 0x00
-    Tuple *next;                                // 0x04
-    unsigned long opcode;                       // 0x08
-    unsigned char kind;                         // 0x0c
-    unsigned char flags;                        // 0x0d
-    unsigned char field_e;                      // 0x0e
-    unsigned char condition;                    // 0x0f
-    TupleType type;                             // 0x10
-    int field_14;                               // 0x14
-    Tuple *prev;                                // 0x18
-    void *field_1c;                             // 0x1c
-    unsigned short line;                        // 0x20
-    unsigned short field_22;                    // 0x22
-    tagSYM *sym;                                // 0x24
-    int field_28;                               // 0x28
-    int field_2c;                               // 0x2c
-    Tuple *src;                                 // 0x30
-    Tuple *dst;                                 // 0x34
-    int field_38;                               // 0x38
-    int field_3c;                               // 0x3c
-
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static Tuple *MakeLabel(tagSYMBOL *sym);
-    static Tuple *MakeIntConst(TupleType type, __int64 value);
-    static Tuple *MakeTmpCompare(unsigned long opcode, TupleType type, Tuple *a, Tuple *b,
-                                 void (__fastcall *fn)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *MakeBranch(unsigned long opcode, unsigned char cond, Tuple *a, Tuple *b, Tuple *c,
-                             void (__fastcall *fn)(Tuple *, Tuple *), Tuple *extra);
-    static Tuple *MakeUnary(unsigned long opcode, TupleType type, Tuple *a, Tuple *b,
-                            void (__fastcall *fn)(Tuple *, Tuple *), Tuple *c);
-    static Tuple *FindNextInstr(Tuple *t);
-    static unsigned long FindPrevLineOffset(Tuple *t);
-};
 
 // A reference to a label: one per branch that targets it, listed from the label tuple's src (+0x30).
 struct BranchRef {
@@ -100,15 +61,15 @@ enum {
     KIND_RETURN = 0x0f,
     KIND_BRANCH = 0x11,
     KIND_SWITCH = 0x13,
-    KIND_BLOCK = 0x19,
-    KIND_LABEL = 0x1a,
+
+
 };
 enum { OPCBRANCH = 0x54d };
 
 #define IS_CBRANCH_OP(op)                                                                       \
     ((op) == OPCBRANCH || ((op) > 0x5bb && (op) < 0x71d && (op) != 0x627 && (op) != 0x63f &&   \
                            (op) != 0x6ae && (op) != 0x6af))
-#define IS_CBRANCH(t) ((t)->field_3c || IS_CBRANCH_OP((unsigned long)(t)->opcode))
+#define IS_CBRANCH(t) ((t)->field_3c || IS_CBRANCH_OP((unsigned long)(t)->opcode_u32))
 #define IS_GOTO(t) ((t)->kind == KIND_BRANCH && !IS_CBRANCH(t))
 
 tagSYMBOL *funcnewlabel(tagFUNC *);

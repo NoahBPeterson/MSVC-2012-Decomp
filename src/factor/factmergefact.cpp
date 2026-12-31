@@ -1,31 +1,6 @@
 // Merges two operands that share a factor into one product of the factor and the combined rest.
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
+#include "tuple.h"
 struct tagSYM;
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    unsigned long opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    char field_14[0x10];
-    union { tagSYM *sym; unsigned char mode; };
-    __int64 value;
-    Tuple *src;
-    Tuple *dst;
-    static Tuple *UnlinkSrc(Tuple *, Tuple *);
-    static Tuple *MakeTmpBinary(unsigned long, TupleType, Tuple *, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
-    static Tuple *MakeTmpCompare(unsigned long, TupleType, Tuple *, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
-    static void DetachInstrMemRefRegs(Tuple *);
-    static void CopyDebugTags(Tuple *, Tuple *);
-};
 static __forceinline bool IsKind(unsigned char kind, int wanted) { return kind == wanted; }
 // Whether the leaf's kind is one of the kinds in the mask.
 static __forceinline int In(unsigned kind, int kinds)
@@ -48,10 +23,10 @@ void FactMergeFact(Tuple *expr, Tuple *a, Tuple *b, unsigned long opcode, unsign
     Tuple *remA = FactGetRem(a, factor, opcode, wrapper);
     Tuple *remB = FactGetRem(b, factor, opcode, wrapper);
     Tuple *rest;
-    if (expr->opcode == 0x53d)
+    if (expr->opcode_u32 == 0x53d)
         rest = Tuple::MakeTmpCompare(0x53d, expr->type, remA, remB, 0, 0);
     else
-        rest = Tuple::MakeTmpBinary(expr->opcode, expr->type, remA, remB, 0, 0);
+        rest = Tuple::MakeTmpBinary(expr->opcode_u32, expr->type, remA, remB, 0, 0);
     if (!In(rest->kind, 0xffe)) {
         Tuple::DetachInstrMemRefRegs(rest);
         rest->mode = 2;

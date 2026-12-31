@@ -1,10 +1,7 @@
+#include "tuple.h"
 struct tagCALLSIGNATURETYPE {
     int type;
     int kind;
-};
-class Tuple {
-public:
-    static int SameArgsInCallSignature(int count, tagCALLSIGNATURETYPE *a, tagCALLSIGNATURETYPE *b);
 };
 
 // 1 when the first `count` arguments of two call signatures agree.

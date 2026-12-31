@@ -1,42 +1,7 @@
 // Lowering of the alloca intrinsic: rounds the size up to 16 bytes, probes the stack and reads the new stack pointer.
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
+#include "tuple.h"
 struct tagSYM;
 struct tagSYMBOL;
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;             // 7: a constant
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    int field_1c;
-    int line;
-    tagSYM *sym;
-    __int64 value;
-    Tuple *src;
-    Tuple *dst;
-
-    static void InsertAfter(Tuple *where, Tuple *t);
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static Tuple *MakeBinary(unsigned long, TupleType, Tuple *dst, Tuple *, Tuple *, void (*)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *MakeBranch(unsigned long, unsigned char condition, Tuple *label, Tuple *flags, Tuple *compare,
-                             void (*)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *MakeEa(unsigned long, TupleType, tagSYM *, long offset, Tuple *base, Tuple *index);
-    static Tuple *MakeIntConst(TupleType, __int64);
-    static Tuple *MakeLabel(tagSYMBOL *);
-    static Tuple *MakePhysReg(unsigned long, TupleType);
-    static Tuple *MakeTmpCompare(unsigned long, TupleType, Tuple *, Tuple *, void (*)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *dst, Tuple *, void (*)(Tuple *, Tuple *), Tuple *where);
-};
 extern TupleType g_103fa5bc, g_103fa5e8;
 
 Tuple *LoForceOprToType(Tuple *, TupleType, Tuple *where);

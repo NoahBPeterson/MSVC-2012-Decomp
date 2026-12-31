@@ -1,36 +1,5 @@
 // FgPretendToRemoveExitGoto (fgopt.obj).
-class Tuple {
-public:
-    void *vtable;                 // 0
-    Tuple *next;                  // 4
-    int opcode;                   // 8
-    unsigned char kind;           // 0xc
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    int type;                     // 0x10
-    int field_14;                 // 0x14
-    Tuple *prev;                  // 0x18
-    void *block;                  // 0x1c
-    unsigned short line;          // 0x20
-    unsigned short field_22;
-    int field_24;                 // 0x24
-    void *reg;                    // 0x28
-    int field_2c;                 // 0x2c
-    Tuple *src;                   // 0x30
-    Tuple *dst;                   // 0x34
-    int field_38;                 // 0x38
-    int field_3c;                 // 0x3c
-    int field_40;
-    int field_44;
-    unsigned short field_48;
-    unsigned short field_4a;
-    int field_4c;
-    int field_50;                 // 0x50
-
-    static Tuple *FindPrevLabelOrInstr(Tuple *t);
-    static void RemoveCaseList(Tuple *t);
-};
+#include "tuple.h"
 
 struct tagSYM_FG { int field_0; int field_4; };
 struct tagBLOCK_FG { int field_0; int field_4; int field_8; };
@@ -52,7 +21,7 @@ int __fastcall FgPretendToRemoveExitGoto(Tuple *t)
         t = Tuple::FindPrevLabelOrInstr(t);
         if (!t)
             return 0;
-    } while (t->kind == 0x14 && t->opcode == 0x58f && ((tagSYM_FG *)t->reg)->field_4 == 5);
+    } while (t->kind == 0x14 && t->opcode == 0x58f && ((tagSYM_FG *)t->reg_ptr)->field_4 == 5);
     if (t->kind != 0x1a)
         return 0;
 
@@ -67,7 +36,7 @@ int __fastcall FgPretendToRemoveExitGoto(Tuple *t)
             if (c->kind == 0x13 || c->kind == 0x1d) {
                 if (c->kind == 0x13)
                     *(unsigned char *)&c->field_50 |= 2;
-                else if (((tagBLOCK_FG *)c->block)->field_8 != 0x551)
+                else if (((tagBLOCK_FG *)c->block_ptr)->field_8 != 0x551)
                     Tuple::RemoveCaseList(c);
             }
         }

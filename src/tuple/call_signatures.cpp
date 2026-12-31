@@ -1,4 +1,5 @@
 // build: ltcg /Ob1 /EHs-c-
+#include "tuple.h"
 #include <string.h>
 class rwlock {
 public:
@@ -24,12 +25,6 @@ public:
 // The constructors are here for the link: it drops their unread location arguments.
 AutoReadLock::AutoReadLock(rwlock *l, char *, int) : lock(l), held(true) { lock->AcquireShared(); }
 AutoWriteLock::AutoWriteLock(rwlock *l, char *, int) : lock(l), held(true) { lock->AcquireExclusive(); }
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    static bool EquivType(const TupleType &, const TupleType &);
-};
 struct tagCALLSIGNATURETYPE {
     TupleType type;
     int kind;
@@ -45,12 +40,6 @@ struct tagCALLSIGNATURE {
 template<class T, rwlock *&Lock> class LockedAccess { public: T ptr; };
 extern LockedAccess<tagCALLSIGNATURE *, global_symtab_lock> TupCallSignatureList[];
 char *getmem(unsigned, unsigned);
-class Tuple {
-public:
-    static int SameArgsInCallSignature(int, tagCALLSIGNATURETYPE *, tagCALLSIGNATURETYPE *);
-    static tagCALLSIGNATURE *LookUpCallSignature(unsigned char, int, tagCALLSIGNATURETYPE, tagCALLSIGNATURETYPE *, unsigned);
-    static tagCALLSIGNATURE *EnterCallSignature(unsigned char, int, tagCALLSIGNATURETYPE, tagCALLSIGNATURETYPE *);
-};
 
 // Matched in src/fgopt/equivtype.cpp. With its body here the link knows that the call writes no memory, so that
 // LookUpCallSignature may keep result.kind over it.

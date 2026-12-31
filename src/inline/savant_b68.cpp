@@ -2,6 +2,7 @@
 // callee's formal parameters.
 // Declarations are local: only what the function reads is declared, at the offsets the code shows.
 
+#include "tuple.h"
 #include <string.h>
 #include <new>
 #include "context.h"
@@ -16,18 +17,7 @@ struct tagGRAPHNODE;
 struct tagGRAPH;
 struct tagBLOCK;
 
-class Tuple;
 
-class TupleType {
-public:
-    unsigned bits;                                   // 0x0  base type in bits 12..16, size in 0..11
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-    unsigned short Size() const { return (unsigned short)(bits & 0xfff); }
-    int IsCompatibleWith(TupleType other) const;
-    static bool __fastcall EquivType(const TupleType &a, const TupleType &b);
-};
 
 // A backend symbol: the offset-0 type is the one of the value, +0xc the symbol it belongs to,
 // +0x10 the next of that chain, +0x18 the tuple that defines it.
@@ -55,47 +45,6 @@ struct tagSYM {
     unsigned char field_3c;                          // 0x3c
 };
 
-class Tuple {
-public:
-    void *vtable;                                    // 0x0
-    Tuple *next;                                     // 0x4
-    int opcode;                                      // 0x8
-    unsigned char kind;                              // 0xc
-    unsigned char flags;                             // 0xd
-    unsigned char field_e;                           // 0xe
-    unsigned char condition;                         // 0xf
-    TupleType type;                                  // 0x10
-    int field_14;                                    // 0x14
-    Tuple *prev;                                     // 0x18
-    unsigned field_1c;                               // 0x1c
-    unsigned short line;                             // 0x20
-    unsigned short field_22;                          // 0x22
-    tagSYM *sym;                                     // 0x24
-    tagSYM *reg;                                     // 0x28
-    union { void *indirectSym; Tuple *field_2c; };    // 0x2c
-    Tuple *src;                                      // 0x30
-    Tuple *dst;                                      // 0x34
-    Tuple *field_38;                                 // 0x38
-    int field_3c;                                    // 0x3c
-    int field_40;                                    // 0x40
-    int field_44;                                    // 0x44
-    unsigned short field_48;                         // 0x48
-    unsigned short field_4a;                         // 0x4a
-    Tuple(unsigned char k) : kind(k) {}
-    static Tuple *__fastcall Copy(Tuple *t, tagMEMPOOL pool);
-    static Tuple *__fastcall FindUse(Tuple *t, Tuple **out);
-    static Tuple *__fastcall FindPrevLabelOrInstrBB(Tuple *t);
-    static int __fastcall HasBranchLabel(Tuple *t);
-    static unsigned char __fastcall AreSameFinalLeaf(Tuple *a, Tuple *b);
-    static void __fastcall RemoveBranch(Tuple *t);
-    static void __fastcall Unlink(Tuple *t);
-    static void __fastcall InsertBefore(Tuple *where, Tuple *t);
-    static void __fastcall InsertAfter(Tuple *where, Tuple *t);
-    static void __fastcall InvertCBranch(Tuple *t);
-    static void __fastcall ReplaceBranchTarget(Tuple *t, Tuple *target, int a);
-    static void __fastcall Remove(Tuple *t, int how);
-    static void __fastcall MoveBefore(Tuple *where, Tuple *t);
-};
 
 // The block marker's real class; its vtable carries the public name the original stores.
 class BlockTuple : public Tuple {
@@ -307,7 +256,7 @@ tagARGMAP *__fastcall BuildArgMap(tagFUNC *func, Tuple *callee, Tuple *call)
     }
 
     arg = arg->next;
-    for (Tuple *param = callee->field_2c; arg; param = param->next, arg = arg->next) {
+    for (Tuple *param = callee->parameters; arg; param = param->next, arg = arg->next) {
         if (!HasDefinition(arg))
             break;
         Tuple *source = DefinitionOf(arg);
@@ -378,10 +327,10 @@ tagARGMAP *__fastcall BuildArgMap(tagFUNC *func, Tuple *callee, Tuple *call)
                     || KilledAsTree(ReadDefinition(kept), call))
                     map->field_c = 0;
             } else if (value->kind == 2) {
-                if ((value->field_1c & 0x100) || KilledBetween(value, def, call))
+                if ((value->operandFlags & 0x100) || KilledBetween(value, def, call))
                     map->field_c = 0;
             } else if (value->kind == 6) {
-                if ((func->field_e4 & 0x40) || (value->field_1c & 0x100) || KilledBetween(value, def, call)) {
+                if ((func->field_e4 & 0x40) || (value->operandFlags & 0x100) || KilledBetween(value, def, call)) {
                     map->field_c = 0;
                 } else {
                     Tuple *address = map->field_c->src;
@@ -389,7 +338,7 @@ tagARGMAP *__fastcall BuildArgMap(tagFUNC *func, Tuple *callee, Tuple *call)
                         if (KilledAsTree(DefinitionOf(address), call))
                             map->field_c = 0;
                     } else if (address->kind == 2) {
-                        if ((address->field_1c & 0x100) || KilledBetween(address, map->field_4, call))
+                        if ((address->operandFlags & 0x100) || KilledBetween(address, map->field_4, call))
                             map->field_c = 0;
                     }
                 }

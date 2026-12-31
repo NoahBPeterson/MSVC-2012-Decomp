@@ -55,7 +55,7 @@ static __forceinline unsigned char DimensionMask(Subscript *s)
 
 // Start with one group per real dimension. Coefficients that mention
 // the same loop join groups and no longer use the separable test.
-// @ 0x100ed150 forced 0,1,11,12,14,15,2,3,4,5,6,16,17,20,21,27,28,22,23,24,18,19,7,8,9,10,13,25,26/29,30,31,32; counts entry=1000 fill L7#2=1/9 L32#1=1/99; speed off; reg _bit$1 ebx; reg _i$1 esi; prio _first$1 16; slot tv493 -12; slot _y$2$9612 -8; order 2 2 < 1
+// @ 0x100ed150 forced 0,1,11,12,14,15,2,3,4,5,6,16,17,20,21,27,28,22,23,24,18,19,7,8,9,10,13,25,26/29,30,31,32; counts entry=1000 fill L7#2=1/9 L32#1=1/99; speed off; reg _bit$1 ebx; reg _i$1 esi; prio _first$1 16; slot tv493 -12; slot _y$2$9796 -8; order 2 2 < 1
 int DataDependence::DD_PartitionSubscripts(unsigned char *const groups, tagDDReference *a,
                                           tagDDReference *b, int depth, Tuple **const)
 {
@@ -188,7 +188,7 @@ void DataDependence::DD_TestAndAddEdges(tagDDReference *a, tagDDReference *b, Tu
     DD_CreateReferencePairEdges2(a, b, depth, loops, list, loop, dimension);
 }
 
-// @ 0x100ec9f0 forced 0,1,2,3,4,5,10,6,7,8,9,11,12,13,14,20,23,24,25,26,27,28,29,30,16,17,18,19,22,15,31,32,21; frame align pad; counts entry=1000 fill L29#1=1/999 L29#2=1/999 L29#3=999/1; speed off; slot _scratch$1$9656 -8; slot _fallback$1$9659 -12; slot tv387 -16; order 0 8 < 6
+// @ 0x100ec9f0 forced 0,1,2,3,4,5,10,6,7,8,9,11,12,13,14,20,23,24,25,26,27,28,29,30,16,17,18,19,22,15,31,32,21; frame align pad; counts entry=1000 fill L29#1=1/999 L29#2=1/999 L29#3=999/1; speed off; slot _scratch$1$9840 -8; slot _fallback$1$9843 -12; slot tv387 -16; order 0 8 < 6
 void DataDependence::DD_TestReferences(tagFUNC *, Tuple *loop, bool *failed)
 {
     AliasClass *table = (AliasClass *)((VectInfo *)loop->field_3c)->field_a4;

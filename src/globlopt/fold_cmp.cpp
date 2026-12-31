@@ -1,50 +1,14 @@
 // build: ltcg
 // Folding the comparison of two tuples to a constant (globlopt.obj): `(a op b) ? 1 : 0` is built on the calculation
 // list and folded there.
+#include "tuple.h"
 #include "context.h"
 struct tagBLOCK;
 struct tagFUNC;
 struct tagSYM;
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() : bits(0) {}
-    // TupleType arguments are copy-constructed into their stack slots.
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
-class Tuple {
-public:
-    typedef void (__fastcall *Insert)(Tuple *, Tuple *);
-
-    void *vtable;                   // 0x00
-    Tuple *next;                    // 0x04
-    unsigned opcode;                // 0x08
-    unsigned char kind;             // 0x0c
-    unsigned char field_d[3];
-    TupleType type;                 // 0x10
-    unsigned field_14;
-    Tuple *prev;                    // 0x18
-    unsigned char field_1c[8];
-    tagSYM *sym;                    // 0x24: the symbol a temporary stands for
-    unsigned char field_28[8];
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-
-    static Tuple *Copy(Tuple *t, tagMEMPOOL pool);
-    static Tuple *MakeIntConst(TupleType type, __int64 value);
-    static Tuple *MakeTmpReg(TupleType type);
-    static Tuple *MakeTmpCompare(unsigned long op, TupleType type, Tuple *left, Tuple *right, Insert insert,
-                                 Tuple *where);
-    static Tuple *MakeQuestion(unsigned long op, TupleType type, Tuple *dst, Tuple *cond, Tuple *yes, Tuple *no,
-                               unsigned char condition, Insert insert, Tuple *where);
-    static Tuple *MakeTmpQuestion(unsigned long op, TupleType type, Tuple *cond, Tuple *yes, Tuple *no,
-                                  unsigned char condition, Insert insert, Tuple *where);
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static void InsertAfter(Tuple *where, Tuple *t);
-};
 
 struct tagSYM {
     unsigned char field_0[0x18];
@@ -110,7 +74,7 @@ Tuple *LoptFoldCmp(Tuple *a, Tuple *b, unsigned char condition)
                            Tuple::MakeIntConst(g_103e7908, 0), condition, Tuple::InsertBefore, end);
     GoptConstantFold(compare, 0, 0);
     Tuple *result = 0;
-    if (LastCalculated()->opcode == 0x510)
+    if (LastCalculated()->opcode_u32 == 0x510)
         result = Tuple::Copy(LastCalculated()->src, MEMPOOL_DEFAULT);
     return result;
 }

@@ -1,41 +1,16 @@
+#include "tuple.h"
 enum ISA_AVAILABILITY { ISA_NONE = 0 };
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 class VectorOpcodeTable {
 public:
     static unsigned long GetOpcode(unsigned short);
     unsigned short match(unsigned long, TupleType, int, ISA_AVAILABILITY) const;
 };
 extern const VectorOpcodeTable vectorOpcodeTable;
-class Tuple;
 struct tagSYM {
     int field_0[6];
     Tuple *def;
 };
 typedef void (*Insert)(Tuple *, Tuple *);
-class Tuple {
-public:
-    int field_0;
-    Tuple *next;
-    int field_8[2];
-    TupleType type;
-    int field_14[4];
-    tagSYM *sym;
-    int field_28[2];
-    Tuple *src, *dst;
-    int field_38[4];
-    unsigned short intrinNum;
-    static Tuple *UseLeaf(Tuple *);
-    static Tuple *AppendSrc(Tuple *, Tuple *);
-    static void InsertBefore(Tuple *, Tuple *);
-    static Tuple *MakeTmpUnary(unsigned long, TupleType, Tuple *, Insert, Tuple *);
-    static Tuple *MakeTmpIntrinsic(unsigned short, TupleType, Insert, Tuple *);
-    static Tuple *MakeIntrinsic(unsigned short, TupleType, Tuple *, Tuple *, Insert, Tuple *);
-};
 TupleType VECT_CgVectorizeType(TupleType, int, TupleType *);
 Tuple *VECT_CgGetVectorSource(Tuple *);
 

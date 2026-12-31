@@ -1,6 +1,7 @@
 // Makes the implicit definition of a register visible to the debug info: the destination of a tuple gets the symbol
 // tag of the tuple, and its register is narrowed to the alias that holds the symbol.
 // A file of its own: the original calls GetNormalizedSym, which is defined with the other generator methods.
+#include "tuple.h"
 struct tagSYM {
     unsigned short number;                          // 0x0: the low 12 bits are the register number
     char field_2[6];
@@ -14,21 +15,6 @@ struct tagSYM {
     unsigned attrib;                                // 0x20: index into RegAttrib
     int offset;                                     // 0x24; for a symbol, its register
     int size;                                       // 0x28
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;                             // 0xc
-    char field_d[0x17];
-    tagSYM *sym;                                    // 0x24
-    tagSYM *reg;                                    // 0x28
-    char field_2c[4];
-    Tuple *src;                                     // 0x30
-    Tuple *dst;                                     // 0x34
-    static tagSYM *__fastcall GetSymbolTag(Tuple *t);
-    static Tuple *__fastcall FindRegUseBB(Tuple *t, tagSYM *sym, Tuple **out);
 };
 int __fastcall MscIsTupCopy(Tuple *t, int);
 extern const unsigned long RegAttrib[];            // one attribute byte every 4 bytes
@@ -49,7 +35,7 @@ protected:
     void ExposeImplicitDefinition(Tuple *t);
 };
 
-// @ 0x101dbd50 forced conv ?MscIsTupCopy@@YIHPAVTuple@@H@Z dead=1; spill _whole$1; slot _number$1$2682 8; slot tv464 -4
+// @ 0x101dbd50 forced conv ?MscIsTupCopy@@YIHPAVTuple@@H@Z dead=1; spill _whole$1; slot _number$1$8130 8; slot tv464 -4
 void CDbgInfoGenerator::ExposeImplicitDefinition(Tuple *t)
 {
     if (!Tuple::GetSymbolTag(t))

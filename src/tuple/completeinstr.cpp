@@ -1,13 +1,7 @@
 // tuple.obj: finishing a new instruction.
+#include "tuple.h"
 #include "context.h"
 
-class Tuple {
-    char field_0[0x20];
-    unsigned short line;                           // 0x20: the source line, stamped on at the end
-public:
-    static void CompleteInstr(Tuple *instr, Tuple *src, void (__fastcall *finish)(Tuple *, Tuple *));
-    static void AppendSrcInstrMemRefRegs(Tuple *src);
-};
 
 // Gives the source's memory-reference registers to the instruction, lets `finish` do the rest, and stamps the
 // instruction with the line.

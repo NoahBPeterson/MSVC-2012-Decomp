@@ -1,42 +1,10 @@
 // Makes the compare and the jump for one region of a split, in a block of their own in front of the current one.
+#include "tuple.h"
 struct tagSYM;
 struct tagBLOCK;
 struct tagFUNC;
-class Tuple;
 typedef void (*Insertion)(Tuple *, Tuple *);
 
-class TupleType {
-public:
-    unsigned bits;
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-};
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    char field_14[0x1c];
-    Tuple *src;
-    Tuple *dst;
-
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static void InsertAfter(Tuple *where, Tuple *t);
-    static Tuple *MakeBlock();
-    static Tuple *MakeSym(unsigned long, TupleType, tagSYM *);
-    static Tuple *MakeIntConst(TupleType, __int64);
-    static Tuple *MakeTmpVar(TupleType);
-    static Tuple *MakeBinary(unsigned long, TupleType, Tuple *dst, Tuple *, Tuple *, Insertion, Tuple *where);
-    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *dst, Tuple *, Insertion, Tuple *where);
-    static Tuple *MakeTmpBinary(unsigned long, TupleType, Tuple *, Tuple *, Insertion, Tuple *where);
-    static Tuple *MakeTmpCompare(unsigned long, TupleType, Tuple *, Tuple *, Insertion, Tuple *where);
-    static Tuple *MakeBranch(unsigned long, unsigned char condition, Tuple *label, Tuple *flags, Tuple *compare,
-                             Insertion, Tuple *where);
-};
 
 struct tagARC {
     tagARC *nextOut;

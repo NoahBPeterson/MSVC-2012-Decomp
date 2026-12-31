@@ -3,6 +3,7 @@
 // has to see for that.
 // The Tuple layout is read off 17.00.61030, as in src/include/tuple.h; the
 // members are declared here so their public names come out right.
+#include "tuple.h"
 #include "context.h"
 
 struct tagSYM;
@@ -10,56 +11,7 @@ struct tagSYM;
 enum TyBaseType { TY_NONE };
 enum TyFEAlign { TY_ALIGN };
 
-class TupleType {
-public:
-    unsigned bits;                  // 0x00
 
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    TupleType(TyBaseType base, unsigned short size) { Init(base, size, TY_ALIGN); }
-    TyBaseType Base() const { return (TyBaseType)(bits >> 12 & 0x1f); }
-    unsigned short Size() const { return bits & 0xfff; }
-
-private:
-    void Init(TyBaseType base, unsigned short size, TyFEAlign align);
-};
-
-class Tuple {
-public:
-    void *vtable;                   // 0x00
-    Tuple *next;                    // 0x04
-    unsigned opcode;                // 0x08
-    unsigned char kind;             // 0x0c
-    unsigned char flags;            // 0x0d
-    unsigned char field_e;          // 0x0e
-    unsigned char condition;        // 0x0f
-    TupleType type;                 // 0x10
-    unsigned field_14;              // 0x14
-    union { Tuple *prev; Tuple *udLink; };          // 0x18
-    union { void *block; unsigned operandFlags; };  // 0x1c
-    unsigned field_20;              // 0x20
-    union { void *field_24; Tuple *symTuple; tagSYM *sym; }; // 0x24
-    union {
-        __int64 value;              // 0x28
-        struct {
-            tagSYM *reg;            // 0x28
-            union { int field_2c; Tuple *parameters; }; // 0x2c
-        };
-    };
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-
-    static Tuple *FindNext(Tuple *t, unsigned char kind);
-    static Tuple *ReplaceSrc(Tuple *t, Tuple *a, Tuple *b);
-    static Tuple *ChangeLeafType(Tuple *t, TupleType type);
-    static Tuple *UseLeaf(Tuple *t);
-    static void RemoveSrc(Tuple *t, Tuple *src);
-    static Tuple *PrependSrc(Tuple *t, Tuple *a);
-    static Tuple *InsertSrc1(Tuple *instr, Tuple *leaf);
-    static Tuple *InsertSrc2(Tuple *instr, Tuple *leaf);
-    static Tuple *MakeIntConst(TupleType type, __int64 value);
-    void set_ssa_DefNo(unsigned value);
-};
 
 #pragma pack(push, 1)
 struct tagSYM {
@@ -108,7 +60,7 @@ Tuple *__fastcall SzoRetypeLeaf(Tuple *t, TupleType type, int extra);
 // The body of Tuple::set_ssa_DefNo (tupleGetSet/operands.cpp): it leaves ecx alone, and PpSsaMov uses that.
 __declspec(noinline) void Tuple::set_ssa_DefNo(unsigned value)
 {
-    field_14 = (field_14 & 3) | (value << 2);
+    field_14_u32 = (field_14_u32 & 3) | (value << 2);
 }
 
 // Another caller, with a value that is not 0: without one the link takes the argument for a constant and drops it.
@@ -231,9 +183,9 @@ __forceinline unsigned Number(tagSYM *reg)
 __forceinline int IgnoresHigh(Tuple *t, Tuple *src)
 {
     int high = 0;
-    if (t->opcode == 0x13b || (t->opcode == 0x161 && SsaDef(src) && PpSsaSimpleHigh32BitsZero(src)))
+    if (t->opcode_u32 == 0x13b || (t->opcode_u32 == 0x161 && SsaDef(src) && PpSsaSimpleHigh32BitsZero(src)))
         return 1;
-    int zero = t->opcode == 0x13b || (t->opcode == 0x161 && SsaDef(src) && PpSsaHigh32BitsZero(src, 0, &high));
+    int zero = t->opcode_u32 == 0x13b || (t->opcode_u32 == 0x161 && SsaDef(src) && PpSsaHigh32BitsZero(src, 0, &high));
     return high ? 0 : zero;
 }
 
@@ -256,7 +208,7 @@ int __fastcall PpSsaMov(Tuple *t, Tuple **out)
         tagSYM *sym = dst->sym;
         if (dst->operandFlags & 0x2100)
             return 0;
-        if (tlsContext.uses[dst->field_14 >> 2].count == 0 && PpSsaMdCanDelete(t) && sym->kind == 4 &&
+        if (tlsContext.uses[dst->field_14_u32 >> 2].count == 0 && PpSsaMdCanDelete(t) && sym->kind == 4 &&
             !(sym->flags_9 & 2)) {
             *out = t->next;
             PpSsaTupRemove(t);
@@ -273,7 +225,7 @@ int __fastcall PpSsaMov(Tuple *t, Tuple **out)
 
     Tuple *srcDef = src->prev;
     int result = 0;
-    unsigned idx = dst->field_14 >> 2;
+    unsigned idx = dst->field_14_u32 >> 2;
     int size = src->type.Size();
     int ignoreHigh = IgnoresHigh(t, src);
 
@@ -284,15 +236,15 @@ int __fastcall PpSsaMov(Tuple *t, Tuple **out)
         Tuple *name = *sym;
         do {
             if (name->type.Size() > size) {
-                if (size != 4 || t->opcode != 0x161)
+                if (size != 4 || t->opcode_u32 != 0x161)
                     break;
-                if (use->opcode != 0x13b && !(name->operandFlags & 0x80))
+                if (use->opcode_u32 != 0x13b && !(name->operandFlags & 0x80))
                     break;
             }
             if (!(name->operandFlags & 0x80) || !ignoreHigh) {
                 if (!PpSsaCanReplaceByAnotherRegister(use, name))
                     break;
-                if (!IsPhysReg(use->dst) && (t->opcode != 0x13b || tlsContext.uses[idx].count != 1))
+                if (!IsPhysReg(use->dst) && (t->opcode_u32 != 0x13b || tlsContext.uses[idx].count != 1))
                     break;
                 if (t->field_2c != use->field_2c)
                     break;
@@ -303,7 +255,7 @@ int __fastcall PpSsaMov(Tuple *t, Tuple **out)
             SsaRemoveAllUses(use);
             Tuple *leaf = *sym;
             if (!(leaf->operandFlags & 0x80) && leaf->type.Size() > size) {
-                use->opcode = MapOpcode(0x161);
+                use->opcode_u32 = MapOpcode(0x161);
                 Tuple::ChangeLeafType(use->src, g_103fa300);
                 Tuple *wide = use->src;
                 wide->reg = RegGetSubReg(&tlsContext.registers[wide->reg->root->number], 0x20, 0);
@@ -317,7 +269,7 @@ int __fastcall PpSsaMov(Tuple *t, Tuple **out)
                     Tuple *replaced = Tuple::ReplaceSrc(use, p, t->src);
                     if (replaced->type.Size() != type.Size())
                         SzoRetypeLeaf(replaced, type, 0);
-                    replaced->field_14 &= ~3u;
+                    replaced->field_14_u32 &= ~3u;
                     replaced->set_ssa_DefNo(0);
                     replaced->prev = srcDef;
                     result = 1;

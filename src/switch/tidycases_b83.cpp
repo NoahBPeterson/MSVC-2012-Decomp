@@ -1,39 +1,13 @@
 // build: ltcg
 // Dropping cases of a switch that need no test of their own: they go where the default goes, or continue the range of
 // the case before them.
+#include "tuple.h"
 #include "context.h"
 struct tagSYM {
     int field_0;
     int field_4;
 };
 
-class Tuple {
-public:
-    void *vtable;              // 0x00
-    Tuple *next;               // 0x04
-    unsigned opcode;           // 0x08
-    unsigned char kind;        // 0x0c
-    unsigned char flags;       // 0x0d
-    unsigned char field_e;     // 0x0e
-    unsigned char condition;   // 0x0f
-    int field_10;              // 0x10
-    int field_14;              // 0x14
-    Tuple *prev;               // 0x18
-    int field_1c;              // 0x1c
-    int field_20;              // 0x20
-    Tuple *label;              // 0x24
-    union {                    // 0x28
-        __int64 value;
-        struct { tagSYM *sym; Tuple *field_2c; };
-    };
-    Tuple *src;                // 0x30
-    Tuple *dst;                // 0x34
-    int field_38;              // 0x38
-    Tuple *field_3c;           // 0x3c
-
-    static Tuple *FindNextInstr(Tuple *t);
-    static void Remove(Tuple *t, int how);
-};
 
 // A case node of a switch's case list: the values low to high go to the label t.
 struct casenode_st {
@@ -78,16 +52,16 @@ static __forceinline bool IsBranchOpcode(unsigned op)
     return false;
 }
 
-static __forceinline Tuple *LabelOf(Tuple *t) { __assume(t != 0); return t->label; }
+static __forceinline Tuple *LabelOf(Tuple *t) { __assume(t != 0); return t->first; }
 
 // A branch without a condition of its own: 0x11 with nothing in field_3c.
-#define IS_PLAIN_BRANCH(t) ((t) && (t)->kind == 0x11 && !(t)->field_3c && IsBranchOpcode((t)->opcode))
+#define IS_PLAIN_BRANCH(t) ((t) && (t)->kind == 0x11 && !(t)->condSetterList && IsBranchOpcode((t)->opcode_u32))
 
 // Whether one of the operands of an assumption is the constant 0: this case cannot happen.
 static __forceinline bool IsAssumeZero(Tuple *assume)
 {
-    for (Tuple *c = assume->field_3c; c; c = c->next)
-        if (c->opcode == 0x58e && c->src->kind == 7 && c->src->value == 0)
+    for (Tuple *c = assume->condSetterList; c; c = c->next)
+        if (c->opcode_u32 == 0x58e && c->src->kind == 7 && c->src->value == 0)
             return true;
     return false;
 }
@@ -97,11 +71,11 @@ long SwTidyCases(casenode_st *node, int flag)
 {
     Tuple *t = node->t;
     Tuple *instr = Tuple::FindNextInstr(t);
-    if (instr && instr->opcode == 0x54e)
+    if (instr && instr->opcode_u32 == 0x54e)
         instr = Tuple::FindNextInstr(instr);
     Tuple *target;
     if (IS_PLAIN_BRANCH(instr))
-        target = instr->src->label;
+        target = instr->src->first;
     else
         target = 0;
 
@@ -112,9 +86,9 @@ long SwTidyCases(casenode_st *node, int flag)
         ++n;
         if (next) {
             Tuple *ti = Tuple::FindNextInstr(next->t);
-            if (ti && ti->kind == 0x14 && ti->opcode == 0x58f && ti->sym->field_4 == 5)
+            if (ti && ti->kind == 0x14 && ti->opcode_u32 == 0x58f && ti->reg->field_4 == 5)
                 ti = ti->next;
-            if (tlsContext.optimizing && !FWvmSafe.value && ti && ti->opcode == 0x58d) {
+            if (tlsContext.optimizing && !FWvmSafe.value && ti && ti->opcode_u32 == 0x58d) {
                 if (IsAssumeZero(ti)) {
                     if (tlsContext.profileMode == 2)
                         PogoSwCombineCase(next, node, 2);
@@ -125,12 +99,12 @@ long SwTidyCases(casenode_st *node, int flag)
                 }
                 do
                     ti = Tuple::FindNextInstr(ti);
-                while (ti && ti->opcode == 0x58d && ti->next);
-                if (ti && ti->opcode == 0x54e)
+                while (ti && ti->opcode_u32 == 0x58d && ti->next);
+                if (ti && ti->opcode_u32 == 0x54e)
                     ti = Tuple::FindNextInstr(ti);
                 if (IS_PLAIN_BRANCH(ti)) {
                     Tuple *assume = ti;
-                    while (assume && assume->opcode == 0x58d) {
+                    while (assume && assume->opcode_u32 == 0x58d) {
                         Tuple *dead = assume;
                         assume = Tuple::FindNextInstr(assume);
                         Tuple::Remove(dead, 0);
@@ -138,7 +112,7 @@ long SwTidyCases(casenode_st *node, int flag)
                 }
             }
             if (next->t == t ||
-                (IS_PLAIN_BRANCH(ti) && (LabelOf(ti->src) == t->field_2c || (target && LabelOf(ti->src) == target)))) {
+                (IS_PLAIN_BRANCH(ti) && (LabelOf(ti->src) == t->parameters || (target && LabelOf(ti->src) == target)))) {
                 if (tlsContext.profileMode == 2)
                     PogoSwCombineCase(next, node, 1);
                 node->next = next->next;

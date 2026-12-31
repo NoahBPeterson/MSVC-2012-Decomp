@@ -1,15 +1,9 @@
 // build: /GS
 // OpenMP lowering: the static loop schedule and the helpers that build calls of the runtime.
+#include "tuple.h"
 #include "context.h"
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() : bits(0) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
-class Tuple;
 struct tagSYMBOL {
     char field_0[4];
     char *name;
@@ -26,55 +20,6 @@ struct tagSYM {
     Tuple *def; // the tuple that computes it
 };
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    void *block;
-    unsigned short line;
-    unsigned short field_22;
-    union { int field_24; tagSYM *sym; };
-    union {
-        struct { tagSYM *locals; int field_2c; };
-        __int64 value;
-    };
-    Tuple *src;
-    Tuple *dst;
-
-    static void InsertAfter(Tuple *where, Tuple *t);
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static void Remove(Tuple *t, int flags);
-    static void RemoveSrc(Tuple *t, Tuple *leaf);
-    static Tuple *InsertSrc2(Tuple *t, Tuple *leaf);
-    static Tuple *UseLeaf(Tuple *t);
-    static Tuple *MakeDataAddr(unsigned long opcode, tagSYM *sym);
-    static Tuple *MakeUserAddr(tagSYMBOL *sym);
-    static Tuple *MakeTmpUnary(unsigned long, TupleType, Tuple *, void (__fastcall *)(Tuple *, Tuple *), Tuple *);
-    static Tuple *MakeCall(unsigned long, TupleType, Tuple *, Tuple *, unsigned char,
-                           void (__fastcall *)(Tuple *, Tuple *), Tuple *);
-    static Tuple *ChangeToCall(Tuple *, unsigned long, Tuple *, unsigned char);
-    static Tuple *MakeIntrinsic(unsigned long, TupleType, Tuple *, Tuple *, Tuple *, Tuple *, Tuple *, unsigned short,
-                                void (__fastcall *)(Tuple *, Tuple *), Tuple *);
-    static Tuple *MakeIntConst(TupleType type, __int64 value);
-    static Tuple *MakeSymSimple(tagSYM *sym);
-    static Tuple *MakeUnary(unsigned long opcode, TupleType type, Tuple *a, Tuple *b,
-                            void (__fastcall *insert)(Tuple *, Tuple *), Tuple *c);
-    static Tuple *MakeTmpCompare(unsigned long, TupleType, Tuple *, Tuple *,
-                                 void (__fastcall *)(Tuple *, Tuple *), Tuple *);
-    static Tuple *MakeTmpBinary(unsigned long, TupleType, Tuple *, Tuple *,
-                                void (__fastcall *)(Tuple *, Tuple *), Tuple *);
-    static Tuple *MakeLabel(tagSYMBOL *);
-    static Tuple *MakeBranch(unsigned long, unsigned char, Tuple *, Tuple *, Tuple *,
-                             void (__fastcall *)(Tuple *, Tuple *), Tuple *);
-};
 struct SymList { tagSYM *next; };
 struct tagBLKNEST {
     char field_0[0x10];
