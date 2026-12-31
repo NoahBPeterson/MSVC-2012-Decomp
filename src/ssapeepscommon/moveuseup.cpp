@@ -1,35 +1,9 @@
 // The copy operation here takes tagMEMPOOL, and the operand can hold an immediate.
+#include "tuple.h"
 #include "context.h"
 enum tagMEMPOOL { MEMPOOL_DEFAULT };
-enum { KIND_REG = 1, TUPLE_IS_INSTR = 1 };
+enum { };
 struct tagSYM;
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-};
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    unsigned opcode;
-    unsigned char kind, flags, field_e, condition;
-    TupleType type;
-    unsigned field_14;
-    union { Tuple *prev, *ud_link; };
-    unsigned operandFlags;
-    char field_20[8];
-    union {
-        struct { tagSYM *reg; void *parent; };
-        __int64 value;
-    };
-    Tuple *src, *dst;
-
-    static void Unlink(Tuple *);
-    static void InsertAfter(Tuple *, Tuple *);
-    static Tuple *Copy(Tuple *, tagMEMPOOL);
-};
 #include "accessors.h"
 
 struct tagSYM {
@@ -107,10 +81,10 @@ int PpSsaMoveUseUp(Tuple *t, Tuple **out)
     unsigned char kind = src->kind;
     if (!IsRegister(src) && kind != 7)
         return 0;
-    if ((t->opcode == 0x151 || t->opcode == 0x33c) && Size(dst->type) < 8)
+    if ((t->opcode_u32 == 0x151 || t->opcode_u32 == 0x33c) && Size(dst->type) < 8)
         return 0;
 
-    unsigned id = (unsigned)dst->field_14 >> 2;
+    unsigned id = (unsigned)dst->ssaBits >> 2;
     if (UseCount(tlsContext.uses, id) != 1)
         return 0;
     Tuple **link = tlsContext.uses[id].list->link;
@@ -118,10 +92,10 @@ int PpSsaMoveUseUp(Tuple *t, Tuple **out)
     if (use->parent != t->parent || Size(use->type) > Size(t->type) ||
         use->type.BaseType() == 5)
         return 0;
-    if (t->opcode == 0x161 && (Size(use->type) > Size(src->type) || ((*link)->operandFlags & 0x80)))
+    if (t->opcode_u32 == 0x161 && (Size(use->type) > Size(src->type) || ((*link)->operandFlags & 0x80)))
         return 0;
     if (!(use->flags & TUPLE_IS_INSTR) || use->kind != 0xc ||
-        use->opcode == 0x529 || use->opcode == 0x52a)
+        use->opcode_u32 == 0x529 || use->opcode_u32 == 0x52a)
         return 0;
     Tuple *useDst = use->dst;
     if (!useDst || !HasDefinition(useDst))

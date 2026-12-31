@@ -1,6 +1,7 @@
 // build: ltcg
 // Global optimiser: a jump to a compare whose result is known on that path goes straight to
 // where the compare would go.
+#include "tuple.h"
 #include "context.h"
 
 struct tagSYMBOL;
@@ -17,42 +18,6 @@ enum tagMEMPOOL { tagMEMPOOL_0 = 0 };
 enum TupleKind { TK_BRANCH = 0x11, TK_SWITCH = 0x13, TK_LABEL = 0x1a };
 
 #pragma pack(push, 1)
-class Tuple {
-public:
-    void *vtable;                                   // 0x00
-    Tuple *next;                                    // 0x04
-    unsigned long opcode;                           // 0x08
-    unsigned char kind;                             // 0x0c
-    unsigned char flags;                            // 0x0d: 1: an instruction
-    char field_e[0xa];                              // 0x0e
-    union {
-        Tuple *prev;                                // 0x18
-        Tuple *caseLabel;                           // of a switch's case
-    };
-    int field_1c;                                   // 0x1c
-    unsigned short line;                            // 0x20
-    unsigned short field_22;                        // 0x22
-    tagSYMBOL *symbol;                              // 0x24
-    tagBLOCK *labelBlock;                           // 0x28: of a label
-    int field_2c;                                   // 0x2c
-    Tuple *src;                                     // 0x30
-    Tuple *dst;                                     // 0x34
-    int field_38;                                   // 0x38
-    union {
-        Tuple *field_3c;                            // 0x3c: of a branch: set when it is conditional
-        Tuple *defaultLabel;                        // of a switch
-    };
-    Tuple *cases;                                   // 0x40: of a switch
-
-    static Tuple *FindPrevLabelOrInstrBB(Tuple *t);
-    static Tuple *FindPrevInstrBB(Tuple *t);
-    static Tuple *FindNextInstr(Tuple *t);
-    static void InsertAfter(Tuple *where, Tuple *t);
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static void ReplaceBranchTarget(Tuple *t, Tuple *dest, int flag);
-    static Tuple *Copy(Tuple *t, tagMEMPOOL pool);
-    static Tuple *MakeLabel(tagSYMBOL *sym);
-};
 
 struct tagSYMBOL {
     char field_0[0x37];                             // 0x00
@@ -92,9 +57,9 @@ void __fastcall PogoFgFixRedirectedCompare(Tuple *branch, Tuple *instr, int a, i
 
 static __forceinline int IsCondBranch(Tuple *t)
 {
-    return t->field_3c || t->opcode == 0x54d
-        || (t->opcode > 0x5bb && t->opcode < 0x71d && t->opcode != 0x627 && t->opcode != 0x63f
-            && t->opcode != 0x6ae && t->opcode != 0x6af);
+    return t->condSetterList || t->opcode_u32 == 0x54d
+        || (t->opcode_u32 > 0x5bb && t->opcode_u32 < 0x71d && t->opcode_u32 != 0x627 && t->opcode_u32 != 0x63f
+            && t->opcode_u32 != 0x6ae && t->opcode_u32 != 0x6af);
 }
 
 static __forceinline int IsGoto(Tuple *t)
@@ -160,7 +125,7 @@ tagARC *__fastcall GoptRedirectConstantCompareJump(tagFUNC *func, tagARC *arc, T
     if (branch && IsGoto(branch)) {
         Tuple *prev = Tuple::FindPrevInstrBB(branch);
         if (BranchLabel(branch) != label) {
-            if (prev->opcode == 0x512)
+            if (prev->opcode_u32 == 0x512)
                 prev = Tuple::FindPrevInstrBB(prev);
             branch = prev;
         } else if (prev && prev->kind == TK_BRANCH && IsCondBranch(prev) && BranchLabel(prev) == label) {

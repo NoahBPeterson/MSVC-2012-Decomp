@@ -1,26 +1,11 @@
 // build: /O2
 // The renaming of one instruction's operands while a loop is walked: only those nothing else can reach.
+#include "tuple.h"
 #include "accessors.h"
 CHECKED_READ(kind)
 
 struct tagSYM;
 struct tagBLOCK;
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;             // 0x0c: 1 a register, 2 a symbol
-    unsigned char flags;
-    char field_e[0x18 - 0xe];
-    Tuple *ud_link;                 // 0x18
-    char field_1c[8];
-    tagSYM *sym;                    // 0x24
-    union { tagSYM *reg; int hash; };
-    int field_2c;
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-};
 struct tagSYMBOL {
     char field_0[0x10];
     int field_10;
@@ -109,7 +94,7 @@ void SsaLoptRenameInstrUnaliased(Tuple *t, tagBLOCK *block, int reads)
         unsigned char kind = leaf->kind;
         if (IsTracked(leaf) && IsUnaliasedDst(leaf)) {
             if (kind == 7) {
-                SsaOptPushDefRename(t, SSA_CONTEXT_TWO, leaf, leaf->hash, block);
+                SsaOptPushDefRename(t, SSA_CONTEXT_TWO, leaf, leaf->access, block);
             } else {
                 int hash = SsaOptHshLeaf(leaf);
                 leaf->ud_link = t;

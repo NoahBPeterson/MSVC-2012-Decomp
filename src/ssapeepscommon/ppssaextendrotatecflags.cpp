@@ -1,46 +1,11 @@
 // Replaces the carry flag a rotate writes by a fresh physical register when the flags are not live.
+#include "tuple.h"
 #include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 union tagYMMVALTYPE { unsigned words[8]; };
 enum TyBaseType { TY_NONE };
 enum TyFEAlign { TY_ALIGN };
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned short Size() const { return bits & 0xfff; }
-    TupleType(TyBaseType base, unsigned short size) { Init(base, size, TY_ALIGN); }
-private:
-    void Init(TyBaseType, unsigned short, TyFEAlign);
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    unsigned opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char field_f;
-    TupleType type;
-    unsigned field_14;
-    Tuple *def;
-    unsigned field_1c;
-    int field_20;
-    tagSYM *sym;
-    union {
-        tagSYM *reg;
-        __int64 value;
-        struct { int field_28; tagBLOCK *blk; };
-        struct { int low; int high; };
-    };
-    Tuple *src;
-    Tuple *dst;
-    static Tuple *MakePhysReg(unsigned long, TupleType);
-    void set_ssa_DefNo(unsigned);
-};
 struct tagSYM {
     int field_0;
     int field_4;
@@ -76,8 +41,8 @@ int PpSsaExtendRotateCFlags(Tuple *t, Tuple **out)
     if (PpCcLiveAtTuple(t))
         return 0;
     Tuple *reg = Tuple::MakePhysReg(0x161, g_103fa2d8);
-    reg->field_14 = reg->field_14 & ~1 | 2;
-    reg->set_ssa_DefNo(flags->field_14 >> 2);
+    reg->ssaBits = reg->ssaBits & ~1 | 2;
+    reg->set_ssa_DefNo(flags->ssaBits >> 2);
     if ((1 << reg->kind & 6) && reg->sym->field_18)
         reg->sym = flags->sym;
     PpSsaTupReplaceSpecificDst(t, flags, reg);

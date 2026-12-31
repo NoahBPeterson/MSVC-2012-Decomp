@@ -1,49 +1,12 @@
 // ECGExamineFunc: walk a function's instruction list, count what the extended call graph
 // records, and note whether a call/address pattern was seen.
+#include "tuple.h"
 struct tagSYMBOL;
 struct tagFUNCDATA;
 struct tagCALLGRAPHNODE;
 struct tagSYM;
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
-class Tuple {
-public:
-    void *vtable;               // 0x00
-    Tuple *next;                // 0x04
-    unsigned long opcode;       // 0x08
-    unsigned char kind;         // 0x0c
-    unsigned char flags;        // 0x0d
-    char pad_0e[2];
-    TupleType type;             // 0x10
-    char pad_14[0x10];          // 0x14..0x23
-    tagSYM *sym;                // 0x24
-    char pad_28[8];             // 0x28..0x2f
-    Tuple *src;                 // 0x30
-    Tuple *dst;                 // 0x34
-    union {
-        struct {
-            char pad_38[3];
-            unsigned long field_3b;   // 0x3b
-        };
-        struct {
-            char pad_38b[4];
-            unsigned long field_3c;   // 0x3c
-        };
-    };
-
-    // Read again at each use.
-    __forceinline unsigned char Kind() const { return *(const volatile unsigned char *)&kind; }
-
-    static int __fastcall CmpLeafs(Tuple *a, Tuple *b);
-    static tagSYMBOL *__fastcall GetCallFeSym(Tuple *t);
-    static int __fastcall HasBranchLabel(Tuple *t);
-    static Tuple *__fastcall FindNextLabelOrInstr(Tuple *t);
-};
 
 #pragma pack(push, 1)
 struct tagCALLGRAPHNODE {
@@ -116,7 +79,7 @@ int __fastcall MscNumFormalParameters(tagSYMBOL *);
 // Whether an instruction counts towards the size of the function: not the ones that make no code.
 static __forceinline int IsCounted(Tuple *t)
 {
-    unsigned long op = t->opcode;
+    unsigned long op = t->opcode_u32;
     unsigned char labKind;
     if (op == 0x547) {
         if (!Tuple::HasBranchLabel(t))
@@ -142,7 +105,7 @@ static __forceinline int IsCounted(Tuple *t)
     return 1;
 }
 
-// @ 0x101875c0 forced 0,1,7,8,9,26,27,28,45,10,11,12,3,2,4,5,6,13,14,19,20,36,37,59,21,15,16,17,18,38,22,23,24,25,33,34,35,43,44,29,30,31,32,41,42,46,47,54/39,48,40,49,50,55,51,52,53,56,57,58~; counts entry=1000 fill; speed off; reg _count$1 ebx; prio _count$1 first; prio _next$1 4; prio _t$1 3; reg _t$1 esi; prio _extra$1 2; reg _extra$1 edi; reg _call$1 edx; reg _next$1 edi; reg t465 eax; reg t470 eax
+// @ 0x101875c0 forced 0,1,7,8,9,26,27,28,45,10,11,12,3,2,4,5,6,13,14,19,20,36,37,59,21,15,16,17,18,38,22,23,24,25,33,34,35,43,44,29,30,31,32,41,42,46,47,54/39,48,40,49,50,55,51,52,53,56,57,58~; counts entry=1000 fill; speed off; reg _count$1 ebx; prio _count$1 first; prio _next$1 4; prio _t$1 3; reg _t$1 esi; prio _extra$1 2; reg _extra$1 edi; reg _call$1 edx; reg _next$1 edi; reg t477 eax; reg t482 eax
 void __fastcall ECGExamineFunc(tagFUNC *func, tagCALLGRAPHNODE *node)
 {
     node->field_d3 = MscNumFormalParameters(func->symbol) + 1;
@@ -173,9 +136,9 @@ void __fastcall ECGExamineFunc(tagFUNC *func, tagCALLGRAPHNODE *node)
             }
         }
         if (seen == 0) {
-            if ((t->kind == 0x11 && (t->field_3c != 0 || t->opcode == 0x54d ||
-                                 (t->opcode > 0x5bb && t->opcode < 0x71d && t->opcode != 0x627 &&
-                                  t->opcode != 0x63f && t->opcode != 0x6ae && t->opcode != 0x6af))) ||
+            if ((t->kind == 0x11 && (t->flags3 != 0 || t->opcode_u32 == 0x54d ||
+                                 (t->opcode_u32 > 0x5bb && t->opcode_u32 < 0x71d && t->opcode_u32 != 0x627 &&
+                                  t->opcode_u32 != 0x63f && t->opcode_u32 != 0x6ae && t->opcode_u32 != 0x6af))) ||
                 t->kind == 0x14 || t->kind == 0x12 || t->kind == 0x13)
                 seen = 1;
         }

@@ -1,15 +1,7 @@
 // Computes the block size in bytes for a memory intrinsic tuple.
+#include "tuple.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
-class Tuple {
-public:
-    char pad_00[0x0c];
-    unsigned char kind;    // 0x0c
-    char pad_0d[0x1b];
-    __int64 imm;           // 0x28
-    char pad_30[0x10];
-    unsigned short elem;   // 0x40
-};
 
 // @ 0x101537b0 forced 0,1,2,5,3,4; reg size edi
 unsigned __int64 __fastcall CgiFindMemIntrinBlockSizeInBytes(unsigned short op, Tuple *t, Tuple **const args)

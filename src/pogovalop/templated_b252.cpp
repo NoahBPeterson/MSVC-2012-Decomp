@@ -1,28 +1,11 @@
 // build: ltcg
 // Turns the profile of a switch into a list of cases, and takes out those worth a test of their own.
+#include "tuple.h"
 #include "context.h"
 struct tagPROBEINFO;
 struct tagSYMBOL;
 
-class TupleType {
-public:
-    unsigned bits;
-    __forceinline unsigned Base() const { return bits >> 12 & 0x1f; }
-};
 
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;                                    // 0x4
-    unsigned long opcode;                           // 0x8
-    unsigned char kind;                             // 0xc
-    char field_d[3];
-    TupleType type;                                 // 0x10
-    int field_14;
-    Tuple *prev;                                    // 0x18
-    char field_1c[0xc];
-    tagPROBEINFO *probe;                            // 0x28
-};
 
 // A case of a switch, or a range of values between two cases that go to the default target.
 struct casenode_st {

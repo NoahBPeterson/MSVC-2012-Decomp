@@ -1,13 +1,7 @@
 // Return stubs of managed exception handlers, in sehgenw.obj.
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() : bits(0) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
+#include "tuple.h"
 
 struct tagCORSIG;
-class Tuple;
 #pragma pack(push, 1)
 struct tagSYMBOL {
     char pad_0[0x20];
@@ -44,37 +38,7 @@ struct tagFUNC {
 };
 enum tagMEMPOOL { MP_HEAP = 0 };
 
-class Tuple {
-public:
-    typedef void (__fastcall *Insert)(Tuple *, Tuple *);
-    char pad_0[8];
-    int opcode;                       // 0x08
-    unsigned char kind;               // 0x0c
-    unsigned char flags;              // 0x0d
-    char pad_e[2];
-    TupleType type;                   // 0x10
-    char pad_14[0x10];
-    tagSYM *sym;                      // 0x24
-    char pad_28[8];
-    Tuple *src;                       // 0x30
-
-    static Tuple *FindOrMakeAnAdjacentLabel(Tuple *t);
-    static Tuple *FindPrevLabelOrInstr(Tuple *t);
-    static Tuple *FindNextLabelOrInstr(Tuple *t);
-    static Tuple *FindNextInstr(Tuple *t);
-    static void ReplaceBranchTarget(Tuple *t, Tuple *dest, int);
-    static void Remove(Tuple *t, int how);
-    static Tuple *MakeLabel(tagSYMBOL *sym);
-    static void InsertAfter(Tuple *where, Tuple *t);
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static Tuple *MakeSym(unsigned long op, TupleType type, tagSYM *sym);
-    static Tuple *MakeUnaryNoDst(unsigned long opcode, TupleType type, Tuple *t,
-                                 void (__fastcall *fn)(Tuple *, Tuple *), Tuple *extra);
-    static Tuple *MakeBranch(unsigned long opcode, unsigned char cond, Tuple *a, Tuple *b, Tuple *c,
-                             void (__fastcall *fn)(Tuple *, Tuple *), Tuple *extra);
-    static Tuple *MakeReturn(unsigned long opcode, TupleType type, Tuple *unused, Tuple *source, Insert insert, Tuple *where);
-};
-enum { TUPLE_IS_INSTR = 1 };
+enum { };
 
 extern TupleType g_103fa154;
 extern const unsigned long SymExtractOpcode[];

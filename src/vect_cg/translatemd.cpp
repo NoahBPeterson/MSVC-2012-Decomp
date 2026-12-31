@@ -1,26 +1,8 @@
 // Expands the vector intrinsics that this machine has no single instruction for.
 // @ 0x10097700 forced 0,1,2,3,4,5,8,9,10,6,7
 // build: ltcg
+#include "tuple.h"
 struct tagSYM;
-class Tuple {
-public:
-    Tuple *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char isInstr : 1;
-    unsigned char field_d_1 : 7;
-    char field_e[0xa];
-    Tuple *prev;
-    char field_1c[8];
-    tagSYM *sym;
-    char field_28[8];
-    Tuple *src;
-    Tuple *dst;
-    char field_38[4];
-    void *info;
-    static void Remove(Tuple *t, int flag);
-};
 struct tagBLOCK {
     char field_0[0x1c];
     Tuple *first;

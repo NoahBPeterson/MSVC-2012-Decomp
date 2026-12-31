@@ -1,4 +1,5 @@
 // Lowering: deciding whether a call's return can become a jump.
+#include "tuple.h"
 #include "context.h"
 struct tagBLOCK;
 struct tagPAS;
@@ -18,45 +19,7 @@ struct tagPAS {
     tagSYM *sym;
 };
 
-class TupleType {
-public:
-    unsigned bits;
-};
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    tagBLOCK *block;
-    unsigned short line;
-    unsigned short field_22;
-    union { tagSYM *sym; unsigned pas; };
-    tagSYM *reg;
-    int field_2c;
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-    Tuple *field_3c;
-    int field_40;
-    int field_44;
-    unsigned argumentBytes;         // 0x48: of a call
-    int field_4c;
-    int field_50;
-    int field_54;
-
-    static Tuple *FindNext(Tuple *, unsigned char);
-    static tagSYM *GetParameter(Tuple *, int);
-    static Tuple *MakeSymSimple(tagSYM *);
-    static void Free(Tuple *);
-};
 
 struct tagMOD {
     char pad_0[0x394];
@@ -102,7 +65,7 @@ template <int Pool, class T> T *AllocateArray(unsigned count);
 // Whether a memory reference may touch a local, a parameter or a symbol of another kind that lives on the stack.
 static __forceinline int TouchesStack(Tuple *leaf)
 {
-    tagPAS *pas = ItfGetPas(leaf->pas);
+    tagPAS *pas = ItfGetPas(leaf->address);
     tagPAS *outer = 0;
     while (pas) {
         tagSYM *sym = pas->sym;

@@ -1,15 +1,8 @@
 // Choose the opcode of the move (or lea) that brings an operand into a register.
+#include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 
-class TupleType {
-public:
-    unsigned bits;                 // bits 0..11: the size in bytes, bits 12..16: the base type
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned BaseType() const { return bits >> 12 & 0x1f; }
-    unsigned short Size() const { return (unsigned short)bits & 0xfff; }
-};
 
 struct tagSYM {
     char field_0[8];
@@ -18,19 +11,6 @@ struct tagSYM {
     unsigned char alignment;       // 0x30: log2 + 1, or 0
 };
 
-class Tuple {
-public:
-    void *vtable;                  // 0x00
-    Tuple *next;                   // 0x04
-    int opcode;                    // 0x08
-    unsigned char kind;            // 0x0c
-    char field_d[3];
-    TupleType type;                // 0x10
-    char field_14[0x10];
-    tagSYM *sym;                   // 0x24
-    char field_28[0x14];
-    unsigned char alignment;       // 0x3c: log2 + 1
-};
 
 CHECKED_READ(sym)
 CHECKED_READ(storage)

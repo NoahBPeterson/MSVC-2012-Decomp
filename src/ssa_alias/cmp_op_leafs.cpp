@@ -1,5 +1,6 @@
 // build: ltcg
 // Whether two leafs have the same value: the same definition, or definitions of the same value (ssa_alias.obj).
+#include "tuple.h"
 struct tagSYM {
     unsigned char field_0[8];
     unsigned char kind;             // 0x08: 1 a machine register
@@ -7,24 +8,6 @@ struct tagSYM {
     unsigned number;                // 0x20: its attribute in RegAttrib
 };
 
-class Tuple {
-public:
-    unsigned char field_0[8];
-    unsigned opcode;                // 0x08
-    unsigned char kind;             // 0x0c
-    unsigned char field_d[7];
-    union {
-        struct { unsigned tag : 2; unsigned valueNumber : 30; };
-        Tuple *instruction;        // 0x14: a pointer when both tag bits are clear
-    };
-    Tuple *udLink;                  // 0x18
-    unsigned char field_1c[0x28 - 0x1c];
-    tagSYM *reg;                    // 0x28
-    unsigned char field_2c[4];
-    Tuple *src;                     // 0x30
-
-    static int CmpLeafs(Tuple *a, Tuple *b);
-};
 
 extern const unsigned long RegAttrib[];
 
@@ -44,9 +27,9 @@ __declspec(noinline) Tuple *SsaRipThroughLoad(Tuple *t)
 __declspec(noinline) Tuple *SsaDeriveLvalDef(Tuple *t)
 {
     Tuple *p = t->udLink;
-    if (!p || p->opcode != 0x529) {
+    if (!p || p->opcode_u32 != 0x529) {
         if (p->valueNumber) {
-            if (p->opcode == 0x512)
+            if (p->opcode_u32 == 0x512)
                 return SsaRipThroughLoad(p);
             return SsaDeriveInstrDef(p);
         }

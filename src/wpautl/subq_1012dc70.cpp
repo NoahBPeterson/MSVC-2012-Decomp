@@ -1,31 +1,11 @@
 // @ 0x1012dc70 forced 0,1,19,20,2,3,4,8,10,11,12,16,9/5,6,7,13,14,15,17,18; reg t372 ecx; reg t359 eax; reg t371 edx; reg s448 al; reg _n$1 esi
 // WpaGenRangeFromAssume from wpautl.obj (also in the 2005 compiler, wpautl.c 10c031f0):
 // the range of an assume/compare pair.
+#include "tuple.h"
 #include <utility>
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
-class Tuple {
-public:
-    void *vtable;                            // 0x00
-    Tuple *next;                             // 0x04
-    union {
-        int opcode;                          // 0x08
-        unsigned char opcodeBytes[4];
-    };
-    unsigned char kind;                      // 0x0c
-    char field_d[7];
-    int field_14;                            // 0x14
-    Tuple *field_18;                         // 0x18
-    char field_1c[4];
-    unsigned field_20;                       // 0x20
-    char field_24[4];
-    Tuple *field_28;                         // 0x28
-    char field_2c[4];
-    Tuple *src;                              // 0x30
-    char field_34[8];
-    unsigned char field_3c;                  // 0x3c
-};
 
 struct tagWPACONSTINFO {
     unsigned char kind;
@@ -54,7 +34,7 @@ extern const unsigned char TupCCReverse[];
 extern const unsigned long RegAttrib[];
 
 // The assertion after the read keeps the load ahead of the stores that initialise the locals below.
-static __forceinline unsigned char ConditionOf(Tuple *q) { unsigned char condition = q->field_3c; __assume(q != 0); return condition; }
+static __forceinline unsigned char ConditionOf(Tuple *q) { unsigned char condition = q->align; __assume(q != 0); return condition; }
 
 static __forceinline void SetSides(tagWPARANGEDESC *d, unsigned char positive, unsigned char negative)
 {
@@ -90,11 +70,11 @@ unsigned char __fastcall WpaGenRangeFromAssume(Tuple *t, tagWPACONSTINFO *constT
             SetSides(d, swapped == 0, swapped);
             if ((1 << var->kind) & 0x66) {       // register or symbol kinds
                 if (var->kind == 1) {
-                    Tuple *x = var->field_28;
-                    if (x != 0 && x->opcodeBytes[0] == 1 && (RegAttrib[x->field_20] & 4) != 0)
+                    Tuple *x = var->branches;
+                    if (x != 0 && x->opcodeBytes[0] == 1 && (RegAttrib[x->lineAndTag] & 4) != 0)
                         return 1;
                 }
-                Tuple *def = var->field_18;
+                Tuple *def = var->prev;
                 if (def != 0 && (unsigned)def->field_14 >> 2 != 0) {
                     unsigned n = (unsigned)def->field_14 >> 2;
                     d->next = rangeTab[n];

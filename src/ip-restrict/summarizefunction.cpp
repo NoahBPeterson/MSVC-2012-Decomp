@@ -1,5 +1,5 @@
 // Collects what one function does to the restrict qualifiers of its symbols, before the bottom-up pass.
-class Tuple;
+#include "tuple.h"
 struct tagSYM {
     char field_0[8];
     unsigned char kind;
@@ -12,22 +12,6 @@ public:
     T value;
 };
 struct tagSYMBOL;
-class Tuple {
-public:
-    int field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    char field_e[0x16];
-    tagSYM *sym;                // 0x24
-    int field_28;
-    Tuple *args;                // 0x2c
-    Tuple *src;                 // 0x30
-    static Tuple *FindNext(Tuple *t, unsigned char kind);
-    static Tuple *MakeDataAddr(unsigned long opcode, tagSYM *sym);
-    static Tuple *ReplaceSrc(Tuple *t, Tuple *old, Tuple *src);
-};
 struct BODY {
     struct {
         char field_0[0x1c];

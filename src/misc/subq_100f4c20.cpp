@@ -1,31 +1,9 @@
 // MscGlobalCtorPrePass: for a function that initializes this module's globals, makes the call that stands for the
 // effects of all initializers, and remembers the object that the function constructs. From misc.obj.
+#include "tuple.h"
 #include "context.h"
-class TupleType {
-    unsigned bits;
-public:
-    TupleType() : bits(0) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
 struct tagSYMBOL;
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;             // 0x04
-    int opcode;              // 0x08
-    unsigned char kind;      // 0x0c
-    char field_d[0x17];
-    tagSYMBOL *sym;          // 0x24
-    char field_28[8];
-    Tuple *src;              // 0x30
-    Tuple *dst;              // 0x34
-
-    static Tuple *FindUse(Tuple *t, Tuple **leaf);
-    static Tuple *MakeCodeAddr(unsigned long opcode, tagSYMBOL *sym);
-    static Tuple *MakeCall(unsigned long opcode, TupleType type, Tuple *dst, Tuple *callee, unsigned char,
-                           void (*insert)(Tuple *, Tuple *), Tuple *where);
-};
 
 class rwlock {
 public:
@@ -138,7 +116,7 @@ void MscGlobalCtorPrePass(tagFUNC *f)
         case 0x50d: {
             if (t->src->kind != 3)
                 continue;
-            sym = t->src->sym;
+            sym = t->src->feSym;
             if (sym->kind != 8 && sym->kind != 7)
                 continue;
             if (!sym->type->target || !(sym->type->target->field_20 & 0x4000))
@@ -153,14 +131,14 @@ void MscGlobalCtorPrePass(tagFUNC *f)
         case 0x525: {
             Tuple *dst = t->dst;
             if (dst->kind == 6 &&
-                (!dst->src || ((1 << dst->src->kind & 6) && dst->src->sym->def)) &&
-                (!dst->dst || ((1 << dst->dst->kind & 6) && dst->dst->sym->def)) &&
-                dst->src->sym->def->kind == 0x12) {
-                Tuple *from = dst->src->sym->def->src->sym->def->src;
+                (!dst->src || ((1 << dst->src->kind & 6) && dst->src->feSym->def)) &&
+                (!dst->dst || ((1 << dst->dst->kind & 6) && dst->dst->feSym->def)) &&
+                dst->src->feSym->def->kind == 0x12) {
+                Tuple *from = dst->src->feSym->def->src->feSym->def->src;
                 if (from->kind == 3)
-                    sym = from->sym;
+                    sym = from->feSym;
             } else if (dst->kind == 2) {
-                sym = dst->sym;
+                sym = dst->feSym;
             } else {
                 continue;
             }

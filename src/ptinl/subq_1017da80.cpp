@@ -1,31 +1,12 @@
 // build: ltcg
 // PtInlPropAssertion (ptinl.obj): a compare of a symbol with a constant tells something about the symbol on each side of
 // the branch. The assertion is written into the block it holds in.
+#include "tuple.h"
 struct tagBLOCK;
 struct tagSYM;
 
 struct tagBV;
 
-class Tuple {
-public:
-    void *vtable;                                   // 0x00
-    Tuple *next;                                    // 0x04
-    unsigned opcode;                                // 0x08
-    unsigned char kind;                             // 0x0c
-    unsigned char flags;                            // 0x0d
-    unsigned char field_e;
-    unsigned char condition;                        // 0x0f
-    int field_10[5];
-    tagSYM *sym;                                    // 0x24
-    int field_28[2];
-    Tuple *src;                                     // 0x30
-    Tuple *dst;                                     // 0x34
-    int field_38;
-    int field_3c;
-
-    static Tuple *FindUse(Tuple *, Tuple **);
-    static void InsertAfter(Tuple *, Tuple *);
-};
 
 struct tagARC {
     tagARC *nextSuccessor;                       // 0x00
@@ -140,9 +121,9 @@ void PtInlPropAssertion(Tuple *compare, tagBV *known, tagBLOCK *block, tagBLOCK 
     Tuple *branch = Tuple::FindUse(compare, &use);
     if (branch->kind != 0x11)
         return;
-    if (branch->field_3c == 0 && branch->opcode != 0x54d
-        && (branch->opcode <= 0x5bb || branch->opcode >= 0x71d || branch->opcode == 0x627
-            || branch->opcode == 0x63f || branch->opcode == 0x6ae || branch->opcode == 0x6af))
+    if (branch->field_3c == 0 && branch->opcode_u32 != 0x54d
+        && (branch->opcode_u32 <= 0x5bb || branch->opcode_u32 >= 0x71d || branch->opcode_u32 == 0x627
+            || branch->opcode_u32 == 0x63f || branch->opcode_u32 == 0x6ae || branch->opcode_u32 == 0x6af))
         return;
     if (!block->successors || !block->successors->nextSuccessor)
         return;

@@ -1,45 +1,13 @@
 // Turns the pointer arguments of the SSE load and store intrinsics into indirections.
+#include "tuple.h"
 #include "accessors.h"
 
 struct tagSYM;
-class Tuple;
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 extern TupleType g_103fa5e8;
 typedef void (*Insertion)(Tuple *, Tuple *);
 
 enum { KIND_CONST = 7, KIND_SYMSET = 0xb };        // Tuple::kind
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                                   // 0x04
-    int opcode;
-    unsigned char kind;                            // 0x0c
-    char field_d[3];
-    TupleType type;                                // 0x10
-    char field_14[8];
-    unsigned scale : 4;                            // 0x1c, of an indirection: the logarithm of the index's factor
-    unsigned memFlags : 28;
-    int line;
-    unsigned pasIndex;                             // 0x24, of a symbol set
-    __int64 value;                                 // 0x28
-    Tuple *src;                                    // 0x30
-    Tuple *dst;                                    // 0x34
-
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static Tuple *MakeIndir(unsigned long, TupleType, tagSYM *base, long offset, Tuple *, Tuple *index,
-                            unsigned pasIndex, unsigned char);
-    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *dst, Tuple *, Insertion, Tuple *where);
-    static Tuple *PrependDst(Tuple *, Tuple *);
-    static void RemoveDst(Tuple *, Tuple *);
-    static void RemoveSrc(Tuple *, Tuple *);
-    static Tuple *ReplaceSrc(Tuple *, Tuple *old, Tuple *leaf);
-    static Tuple *UnlinkSrc(Tuple *, Tuple *);
-};
 
 typedef unsigned short wchar16;
 #define CGINTRIN_FILE ((const wchar16 *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\cgintrin.c")

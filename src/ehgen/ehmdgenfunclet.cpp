@@ -1,6 +1,6 @@
 // Generates the code of an exception handler funclet as a function of its own, once.
+#include "tuple.h"
 #include "context.h"
-class Tuple;
 struct tagBLOCK {
     char field_0[0x1c];
     Tuple *head;                    // 0x1c
@@ -41,11 +41,6 @@ struct tagEHSTATE {
 struct tagEHINFO {
     int field_0;
     tagEHSTATE *state;              // 0x04
-};
-class Tuple {
-public:
-    char field_0[0x3c];
-    tagEHINFO *eh;                  // 0x3c
 };
 enum FG_MERGE_ENUM { FG_MERGE_NONE };
 class ValidateNoWorkerWrite {};

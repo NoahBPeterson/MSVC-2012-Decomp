@@ -1,26 +1,6 @@
 // Whether the constant of a sum or product can be moved to the other side of a comparison (globlopt.obj).
-class TupleType {
-public:
-    unsigned bits;                  // bits 12 to 16: 1 a signed integer, 2 an unsigned one
-    TupleType() : bits(0) {}
-    // TupleType arguments are copy-constructed into their stack slots.
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
+#include "tuple.h"
 
-class Tuple {
-public:
-    void *vtable;                   // 0x00
-    Tuple *next;                    // 0x04
-    unsigned opcode;                // 0x08
-    unsigned char kind;             // 0x0c: 3 and 4 an address
-    unsigned char field_d[3];
-    TupleType type;                 // 0x10
-    unsigned char field_14[0x28 - 0x14];
-    __int64 ival;                   // 0x28
-    Tuple *src;                     // 0x30
-
-    static __int64 FixIval(__int64 value, TupleType type);
-};
 
 // The conditions 3 to 6 order their operands; the others test for equality.
 static __forceinline int IsOrdering(unsigned char condition)

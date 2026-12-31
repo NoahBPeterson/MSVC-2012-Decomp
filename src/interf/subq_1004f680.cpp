@@ -1,6 +1,7 @@
 // build: ltcg /Ob1
 // ItfSummarizeFuncInterf (interf.obj): after a function is compiled, records for its callers which parameters it
 // dereferences, writes through and returns, and whether it touches memory that the parameters do not lead to.
+#include "tuple.h"
 #include "bitvector.h"
 #include "accessors.h"
 #include "context.h"
@@ -80,32 +81,6 @@ struct PointsTo {
     PasEntry *entries;              // 0x08
 };
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                    // 0x04
-    int opcode;                     // 0x08
-    unsigned char kind;             // 0x0c
-    unsigned char flags;            // 0x0d
-    char field_e[0x1c - 0xe];
-    unsigned operandFlags;          // 0x1c: 0x100 volatile
-    unsigned short line;            // 0x20
-    char field_22[2];
-    union {
-        tagSYM *sym;                // 0x24
-        unsigned setIndex;          // of an operand of kind 0xb
-        struct {
-            unsigned char noKills;  // 0x24, of an instruction: none that a caller could see
-            unsigned char noRefs;   // 0x25
-        };
-    };
-    unsigned pas;                   // 0x28
-    Tuple *parameters;              // 0x2c
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-
-    static tagSYMBOL *GetCallFeSym(Tuple *);
-};
 
 struct ParamInfo;
 struct tagSYM {

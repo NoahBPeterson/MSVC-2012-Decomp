@@ -1,34 +1,10 @@
 // Placing a phi for a definition that is only known by its hash value.
-class Tuple;
+#include "tuple.h"
 struct tagBLOCK;
 enum tagMEMPOOL { MEMPOOL_0 };
 enum SSACLASS { SSACLASS_ONE = 1 };
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
-class Tuple {
-public:
-    void *vtable;                   // 0x00
-    Tuple *next;                    // 0x04
-    int opcode;                     // 0x08
-    int field_c;                    // 0x0c
-    TupleType type;                 // 0x10
-    int field_14;                   // 0x14
-    Tuple *ud_link;                 // 0x18
-    int field_1c[4];                // 0x1c
-    tagBLOCK *phiBlock;             // 0x2c
-
-    static Tuple *MakePhi(TupleType type);
-    static Tuple *MakeIntConst(TupleType type, __int64 value);
-    static Tuple *AppendDst(Tuple *t, Tuple *dst);
-    static Tuple *AppendSrc(Tuple *t, Tuple *src);
-    static Tuple *Copy(Tuple *t, tagMEMPOOL pool);
-};
 
 struct tagARC {
     tagARC *nextOut;                // 0x00

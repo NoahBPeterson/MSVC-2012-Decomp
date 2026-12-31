@@ -1,5 +1,6 @@
 // build: ltcg
 // Move the definition of one component ahead of a group of tuples, following the source chain of copies.
+#include "tuple.h"
 struct tagSYM {
     char field_0[0xc];
     tagSYM *root;
@@ -7,32 +8,8 @@ struct tagSYM {
     int size, offset;
 };
 
-class Tuple {
-public:
-    void *vtable;                                   // 0x0
-    Tuple *next;                                    // 0x4
-    int opcode;                                     // 0x8
-    unsigned char kind;                             // 0xc
-    unsigned char flags;                            // 0xd
-    unsigned char field_e;                          // 0xe
-    unsigned char condition;                        // 0xf
-    int type;                                       // 0x10
-    int field_14;                                   // 0x14
-    Tuple *prev;                                    // 0x18
-    void *block;                                    // 0x1c
-    unsigned short line;                            // 0x20
-    unsigned short field_22;                        // 0x22
-    tagSYM *sym;                                    // 0x24
-    int field_28;                                   // 0x28
-    int field_2c;                                   // 0x2c
-    Tuple *src;                                     // 0x30
-    Tuple *dst;                                     // 0x34
 
-    static Tuple *FindDstSym(Tuple *t, tagSYM *sym);
-    static void MoveBefore(Tuple *where, Tuple *t);
-};
-
-enum { TUPLE_IS_INSTR = 1, KIND_REG = 1 };
+enum { };
 
 // In the original this callee is in the same link unit, so the compiler knows it leaves edx alone.
 Tuple *Tuple::FindDstSym(Tuple *t, tagSYM *sym)

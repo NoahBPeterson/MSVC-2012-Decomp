@@ -1,9 +1,9 @@
 // @ 0x101abcc0 forced 0,1,2,3,4,27,28,29,5,6,7,9,10,17,24,25,8,11,12,13,14,15,16,26/18,19,20,21,22,23
 // misc.obj: whether a tuple can lie in the loop between two statements.
+#include "tuple.h"
 #include "context.h"
 
 struct tagSYMBOL;
-class Tuple;
 
 class BottomUpInformation {
 public:
@@ -28,27 +28,6 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 
-class Tuple {
-public:
-    void *vtable;                   // 0x00
-    Tuple *next;                    // 0x04
-    int opcode;                     // 0x08
-    unsigned char kind;             // 0x0c
-    unsigned char flags;            // 0x0d
-    unsigned char field_e;          // 0x0e
-    unsigned char condition;        // 0x0f
-    int type;                       // 0x10
-    int field_14;                   // 0x14
-    Tuple *prev;                    // 0x18
-    int field_1c;                   // 0x1c
-    int field_20;                   // 0x20
-    tagSYMBOL *sym;                    // 0x24
-    int field_28;                   // 0x28
-    tagSYMBOL *indirectSym;            // 0x2c
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-    static tagSYMBOL *GetCallFeSym(Tuple *t);
-};
 
 char *__fastcall getmem(unsigned pool, unsigned size);
 
@@ -72,7 +51,7 @@ static __forceinline unsigned char KindOf(Tuple *t)
 static __forceinline bool Contains(SymListNode *node, Tuple *t)
 {
     if (node) {
-        tagSYMBOL *sym = t->src->sym;
+        tagSYMBOL *sym = t->src->feSym;
         do {
             if (sym == node->sym)
                 return true;
@@ -101,7 +80,7 @@ unsigned char __fastcall MscTupleCouldBeInLoop(Tuple *a, Tuple *b, Tuple *c)
                 }
                 if (t->kind == 0x1a) {
                     SymListNode *node = (SymListNode *)getmem(8, 8);
-                    node->sym = t->indirectSym;
+                    node->sym = t->labelSym;
                     node->next = list;
                     list = node;
                 }

@@ -1,42 +1,10 @@
 // Whether a tuple can be moved back to an earlier one without crossing a use or definition on any path.
+#include "tuple.h"
 struct tagSYM;
 struct tagBLOCK;
 union tagYMMVALTYPE { unsigned words[8]; };
 enum TyBaseType { TY_NONE };
 enum TyFEAlign { TY_ALIGN };
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    unsigned short Size() const { return bits & 0xfff; }
-    TupleType(TyBaseType base, unsigned short size) { Init(base, size, TY_ALIGN); }
-private:
-    void Init(TyBaseType, unsigned short, TyFEAlign);
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    unsigned opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char field_f;
-    TupleType type;
-    unsigned field_14;
-    Tuple *def;
-    unsigned field_1c;
-    int field_20;
-    int field_24;
-    union {
-        tagSYM *reg;
-        __int64 value;
-        struct { int field_28; tagBLOCK *blk; };
-        struct { int low; int high; };
-    };
-    Tuple *src;
-    Tuple *dst;
-};
 struct tagSYM {
     int field_0;
     int field_4;

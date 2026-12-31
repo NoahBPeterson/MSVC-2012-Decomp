@@ -1,4 +1,5 @@
 // Number definition operands and remember their numbers in the symbol's sparse vector. The optional second vector collects flagged definitions.
+#include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
 struct DefInfo {
@@ -11,20 +12,6 @@ struct tagSYM {
     unsigned char flags_b;
     char pad_c[0x2c];
     DefInfo *info;
-};
-class Tuple {
-public:
-    char pad_0[4];
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    char pad_e[0xa];
-    unsigned defNumber;
-    char pad_1c[8];
-    tagSYM *sym;
-    char pad_28[0xc];
-    Tuple *dst;
 };
 static __forceinline CContext *State()
 {
@@ -66,13 +53,13 @@ unsigned __fastcall EnumerateDefinitions(Tuple *t, unsigned next)
         for (Tuple *d = t->dst; d; d = d->next) {
             if (d->kind == 2 && (d->sym->flags & 8)) {
                 DefInfo *info = d->sym->info;
-                d->defNumber = next;
+                d->candidate = next;
                 AddDefinition(info->defs, next);
                 if (d->sym->flags_b & 0x20)
                     AddDefinition(State()->tls_ec8c, next);
                 ++next;
             } else {
-                d->defNumber = 0;
+                d->candidate = 0;
             }
         }
     }

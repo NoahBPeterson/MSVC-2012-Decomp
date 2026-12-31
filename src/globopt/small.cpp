@@ -1,25 +1,7 @@
 // Small helpers of the global optimiser: list pool set-up, condition codes, whether a tuple can be CSEd.
+#include "tuple.h"
 #include "context.h"
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition : 5;                  // the condition code
-    unsigned char : 3;
-    char pad_10[0x1c];
-    int field_2c;
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-    unsigned char field_3c;                       // on a kind 0x10 use: the condition code
-    static Tuple *FindUse(Tuple *t, Tuple **def);
-    static unsigned char QuerySideEffectHelper(Tuple *t, unsigned char flag);
-};
 
 enum tagMEMPOOL { POOL_GOPTLIST = 6 };
 void freemem(tagMEMPOOL pool);
@@ -37,8 +19,8 @@ unsigned char GoptGetCondCode(Tuple *t)
     Tuple *def;
     Tuple *use = Tuple::FindUse(t, &def);
     if (use->kind != 0x10)
-        return use->condition;
-    return use->field_3c;
+        return use->cc;
+    return use->align;
 }
 
 // @ 0x1009c210 exact

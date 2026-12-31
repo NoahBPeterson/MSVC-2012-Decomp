@@ -1,19 +1,6 @@
+#include "tuple.h"
 struct tagSYM;
 
-class Tuple {
-public:
-    void *vtable;                   // 0x00
-    Tuple *next;                    // 0x04
-    unsigned opcode;                // 0x08
-    unsigned char kind;             // 0x0c
-    char pad[0xb];                  // 0x0d..0x17
-    Tuple *udLink;                  // 0x18
-    unsigned char flag_1c;          // 0x1c
-    char pad2[7];
-    void *field_24;                 // 0x24
-    static Tuple *__fastcall UnlinkDst(Tuple *, Tuple *);
-    static Tuple *__fastcall ReplaceDst(Tuple *, Tuple *, Tuple *);
-};
 
 struct Field10 { char pad[0x10]; int field_10; };
 struct SymLike {
@@ -43,7 +30,7 @@ void __fastcall PpSsaTupReplaceSpecificDst(Tuple *a, Tuple *b, Tuple *t)
     Tuple::ReplaceDst(a, b, t);
     t->udLink = a;
     if (RegKindMask(t)) {
-        SymLike *sym = (SymLike *)t->field_24;
+        SymLike *sym = (SymLike *)t->field_24_ptr;
         if (sym->field_18) {
             if (!sym->field_c->field_10)
                 sym->field_18 = a;

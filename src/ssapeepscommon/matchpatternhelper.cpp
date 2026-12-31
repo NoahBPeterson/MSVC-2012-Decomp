@@ -1,45 +1,11 @@
 // Whether an operand is defined by a single-use load of the store's destination with no side effects.
+#include "tuple.h"
 #include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 union tagYMMVALTYPE { unsigned words[8]; };
 enum TyBaseType { TY_NONE };
 enum TyFEAlign { TY_ALIGN };
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    unsigned short Size() const { return bits & 0xfff; }
-    TupleType(TyBaseType base, unsigned short size) { Init(base, size, TY_ALIGN); }
-private:
-    void Init(TyBaseType, unsigned short, TyFEAlign);
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    unsigned opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char field_f;
-    TupleType type;
-    unsigned field_14;
-    Tuple *def;
-    unsigned field_1c;
-    int field_20;
-    int field_24;
-    union {
-        tagSYM *reg;
-        __int64 value;
-        struct { int field_28; tagBLOCK *blk; };
-        struct { int low; int high; };
-    };
-    Tuple *src;
-    Tuple *dst;
-    static int CmpLeafs(Tuple *, Tuple *);
-    static unsigned char QuerySideEffectHelper(Tuple *, unsigned char);
-};
 struct tagSYM {
     int field_0;
     int field_4;
@@ -79,7 +45,7 @@ bool MatchPatternHelper(Tuple *, Tuple *store, Tuple *&load, Tuple *operand)
     load = candidate;
     if (!IsLoad(candidate) || Tuple::CmpLeafs(candidate->src, store->dst))
         return false;
-    if (tlsContext.uses[def->field_14 >> 2].count != 1)
+    if (tlsContext.uses[def->ssaBits >> 2].count != 1)
         return false;
     return Tuple::QuerySideEffectHelper(load, 1) ? false : true;
 }

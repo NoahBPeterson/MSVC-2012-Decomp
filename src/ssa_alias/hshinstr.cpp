@@ -1,5 +1,6 @@
 // The hash value of an instruction: its opcode and the values of its operands.
 // build: ltcg
+#include "tuple.h"
 #include "context.h"
 struct tagSYM {
     int field_0[2];                                     // 0x00
@@ -12,30 +13,6 @@ struct tagSYM {
     unsigned number;                                    // 0x20
 };
 
-class Tuple {
-public:
-    void *vtable;                                       // 0x00
-    Tuple *next;                                        // 0x04
-    unsigned opcode;                                    // 0x08
-    unsigned char kind;                                 // 0x0c
-    unsigned char flags;                                // 0x0d
-    unsigned char field_e[6];                           // 0x0e
-    union {
-        struct {
-            unsigned ssaState : 2;                      // 0x14
-            unsigned defNo : 30;                        // 0x14, the number of the definition, 0: none
-        };
-        Tuple *instruction;                             // 0x14, a pointer when both state bits are clear
-    };
-    Tuple *ud_link;                                     // 0x18
-    int field_1c[2];                                    // 0x1c
-    tagSYM *sym;                                        // 0x24
-    tagSYM *reg;                                        // 0x28
-    int field_2c;                                       // 0x2c
-    Tuple *src;                                         // 0x30
-
-    static unsigned char IsOpcodeCommutative(unsigned long op);
-};
 
 struct HshEntry {
     HshEntry *next;                                     // 0x00
@@ -69,9 +46,9 @@ __declspec(noinline) Tuple *SsaRipThroughLoad(Tuple *t)
 __declspec(noinline) Tuple *SsaDeriveLvalDef(Tuple *t)
 {
     Tuple *p = t->ud_link;
-    if (!p || p->opcode != 0x529) {
+    if (!p || p->opcode_u32 != 0x529) {
         if (p->defNo) {
-            if (p->opcode == 0x512)
+            if (p->opcode_u32 == 0x512)
                 return SsaRipThroughLoad(p);
             return SsaDeriveInstrDef(p);
         }
@@ -108,13 +85,13 @@ int SsaOptHshInstr(Tuple *t)
         }
         sum += tlsContext.definitionHash[defNo];
     }
-    unsigned bucket = (t->opcode + sum) % 0xd3;
+    unsigned bucket = (t->opcode_u32 + sum) % 0xd3;
     int found = 0;
     HshEntry *e = tlsContext.tls_11494[bucket];
-    if (Tuple::IsOpcodeCommutative(t->opcode)) {
+    if (Tuple::IsOpcodeCommutative(t->opcode_u32)) {
         // Each operand of the earlier instruction must be among the operands of this one.
         for (; e; e = e->next) {
-            if (e->tuple->opcode != t->opcode)
+            if (e->tuple->opcode_u32 != t->opcode_u32)
                 continue;
             Tuple *a = e->tuple->src;
             for (;;) {
@@ -134,7 +111,7 @@ int SsaOptHshInstr(Tuple *t)
         }
     } else {
         for (; e; e = e->next) {
-            if (e->tuple->opcode != t->opcode)
+            if (e->tuple->opcode_u32 != t->opcode_u32)
                 continue;
             Tuple *a = e->tuple->src;
             Tuple *b = t->src;

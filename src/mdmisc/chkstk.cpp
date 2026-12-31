@@ -1,11 +1,6 @@
 // Growing the stack by an amount that may need its pages touched (mdmisc.obj).
+#include "tuple.h"
 #include "context.h"
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() : bits(0) {}
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-};
 extern TupleType g_103fa808;        // the type of an address
 extern TupleType g_103fa810;        // the type of the condition codes
 
@@ -14,32 +9,6 @@ struct tagSYM {
     unsigned char field_0[0x64];
 };
 
-class Tuple {
-public:
-    void *vtable;                   // 0x00
-    Tuple *next;                    // 0x04
-    unsigned opcode;                // 0x08
-    unsigned char kind;             // 0x0c: 7 a constant
-    unsigned char flags;            // 0x0d: bit 0: an instruction
-    unsigned char field_e[0x28 - 0xe];
-    union {
-        tagSYM *reg;                // 0x28
-        struct { unsigned long low, high; } value;
-    };
-
-    static Tuple *MakePhysReg(unsigned long reg, TupleType type);
-    static Tuple *MakeUnary(unsigned long opcode, TupleType type, Tuple *dst, Tuple *src,
-                            void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *MakeBinary(unsigned long opcode, TupleType type, Tuple *dst, Tuple *left, Tuple *right,
-                             void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *MakeCall(unsigned long opcode, TupleType type, Tuple *dst, Tuple *address, unsigned char convention,
-                           void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *MakeCodeAddr(unsigned long opcode, tagSYMBOL *symbol);
-    static Tuple *AppendSrc(Tuple *t, Tuple *src);
-    static Tuple *AppendDst(Tuple *t, Tuple *dst);
-    static void InsertAfter(Tuple *where, Tuple *t);
-    static void InsertBefore(Tuple *where, Tuple *t);
-};
 
 tagSYMBOL *libentry(const char *name, int, unsigned long);
 Tuple *LoMakeTmpVarReg(TupleType type);

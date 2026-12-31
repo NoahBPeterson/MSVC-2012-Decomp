@@ -2,21 +2,14 @@
 // TupleType has a user-declared copy constructor, so a TupleType passed by value is built in a stack
 // temporary (docs/codegen.md, CreateRestrictUserVarDef). This file declares its own Tuple: the shared one has no
 // TupleType::GetIndex.
+#include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
 struct tagSYMBOL;
 struct tagBLOCK;
 struct tagREGION;
 struct tagFUNC;
-class Tuple;
 
-class TupleType {
-public:
-    unsigned bits;                              // bits 0..11: the size, bits 12..16: the base type
-    TupleType() : bits(0) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    int GetIndex() const;
-};
 template <class T> class TypeMap {              // one value for each type; TupleType::GetIndex gives the place
 public:
     T values[64];
@@ -44,57 +37,6 @@ struct tagSYM {
 };
 #pragma pack(pop)
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    unsigned opcode;
-    unsigned char kind;
-    unsigned char flags;                        // 1: an instruction
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    tagREGION *region;
-    unsigned short line;
-    unsigned short field_22;
-    union { int field_24; tagSYM *sym; unsigned short segment; unsigned char epilogueKind; };
-    union { struct { int field_28; int field_2c; }; __int64 value; };   // value: of a constant
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-    int field_3c;
-
-    void set_region(tagREGION *);
-
-    typedef void (__fastcall *InsertFn)(Tuple *, Tuple *);
-    static Tuple *MakePhysReg(unsigned long reg, TupleType type);
-    static Tuple *MakeIntConst(TupleType type, __int64 value);
-    static Tuple *MakeSym(unsigned long op, TupleType type, tagSYM *sym);
-    static Tuple *MakeDataAddr(unsigned long op, tagSYM *sym);
-    static Tuple *MakeUserAddr(tagSYMBOL *sym);
-    static Tuple *MakeIndir(unsigned long op, TupleType type, tagSYM *sym, long offset, Tuple *base, Tuple *index,
-                            unsigned scale, unsigned char align);
-    static Tuple *MakeInstr(unsigned long op, TupleType type, InsertFn insert, Tuple *where);
-    static Tuple *MakeUnary(unsigned long op, TupleType type, Tuple *dst, Tuple *src, InsertFn insert, Tuple *where);
-    static Tuple *MakeBinary(unsigned long op, TupleType type, Tuple *dst, Tuple *src1, Tuple *src2, InsertFn insert,
-                             Tuple *where);
-    static Tuple *MakeCall(unsigned long op, TupleType type, Tuple *dst, Tuple *target, unsigned char,
-                           InsertFn insert, Tuple *where);
-    static Tuple *MakeRegSet(tagBV *);
-    static Tuple *Copy(Tuple *, enum tagMEMPOOL);
-    static Tuple *ChangeToReg(Tuple *, tagSYM *);
-    static Tuple *AppendDst(Tuple *, Tuple *);
-    static Tuple *AppendSrc(Tuple *, Tuple *);
-    static Tuple *FindPrev(Tuple *, unsigned char kind);
-    static Tuple *FindNextInstr(Tuple *);
-    static Tuple *FindSrcRegInterf(Tuple *, tagSYM *);
-    static void InsertBefore(Tuple *, Tuple *);
-    static void InsertAfter(Tuple *, Tuple *);
-    static void InsertListAfter(Tuple *where, Tuple *first, Tuple *last);
-    static void Free(Tuple *);
-};
 
 struct tagFUNCBody { char pad[0x1c]; Tuple *first; };
 struct tagFUNC { char pad[8]; struct { tagFUNCBody *body; } *field_8; };
@@ -162,9 +104,9 @@ static __forceinline bool IsPlainJump(Tuple *t)
 {
     unsigned char kind = t->kind;
     __assume(kind != 0);                        // keeps the load apart from the compare
-    return kind == 0x11 && t->field_3c == 0 && t->opcode != 0x54d
-        && (t->opcode <= 0x5bb || t->opcode >= 0x71d || t->opcode == 0x627 || t->opcode == 0x63f
-            || t->opcode == 0x6ae || t->opcode == 0x6af);
+    return kind == 0x11 && t->field_3c == 0 && t->opcode_u32 != 0x54d
+        && (t->opcode_u32 <= 0x5bb || t->opcode_u32 >= 0x71d || t->opcode_u32 == 0x627 || t->opcode_u32 == 0x63f
+            || t->opcode_u32 == 0x6ae || t->opcode_u32 == 0x6af);
 }
 
 // @ 0x1021e570 exact
@@ -177,7 +119,7 @@ void __fastcall PogoMdProbeFinallyCall(Tuple *from, Tuple *to)
 // @ 0x1021e6c0 exact
 int __fastcall PogoMdValueProfileOpcode(Tuple *t)
 {
-    unsigned op = t->opcode;
+    unsigned op = t->opcode_u32;
     return op >= 0x534 && op <= 0x536;
 }
 
@@ -193,7 +135,7 @@ int __fastcall PogoMdIntrinIsCall(unsigned short op)
 void __fastcall PogoMdAddProbeInterf(tagFUNC *func)
 {
     for (Tuple *t = func->field_8->body->first; t; t = t->next) {
-        if (t->kind == 0x14 && t->opcode == 0x58f) {
+        if (t->kind == 0x14 && t->opcode_u32 == 0x58f) {
             TupleType type = g_103fa2a0;
             Tuple::AppendDst(t, Tuple::MakePhysReg(0x161, type));
             TupleType type2 = g_103fa2a0;
@@ -220,12 +162,12 @@ void __fastcall PogoMdLegalize(Tuple *t)
         return;
     __int64 value = 0;
     tagPROBEINFO *info = 0;
-    if (t->field_3c == 0 && t->opcode != 0x54d) {
-        if ((unsigned)t->opcode <= 0x5bb)
+    if (t->field_3c == 0 && t->opcode_u32 != 0x54d) {
+        if ((unsigned)t->opcode_u32 <= 0x5bb)
             return;
-        if ((unsigned)t->opcode >= 0x71d)
+        if ((unsigned)t->opcode_u32 >= 0x71d)
             return;
-        unsigned op = t->opcode;
+        unsigned op = t->opcode_u32;
         if (op == 0x627 || op == 0x63f || op == 0x6ae || op == 0x6af)
             return;
     }
@@ -308,7 +250,7 @@ Tuple *__fastcall PogoMdFallThroughProbeLoc(Tuple *t)
             if (!(next->flags & 1))
                 next = Tuple::FindNextInstr(next);
             for (; next; next = Tuple::FindNextInstr(next)) {
-                if (next->kind == 0x14 && next->opcode == 0x58f)
+                if (next->kind == 0x14 && next->opcode_u32 == 0x58f)
                     break;
                 if (!Tuple::FindSrcRegInterf(next, &tlsContext.registers[0x161]))
                     break;
@@ -330,22 +272,22 @@ void __fastcall PogoMdFixFalseEpilogues(tagFUNC *func)
     int segment = current;
     for (Tuple *t = func->field_8->body->first; t; t = t->next) {
         if (t->kind == 0x1a)
-            t->segment = segment;
-        else if (t->kind == 0x16 && t->opcode == 0x59f)
+            t->rangeNumber = segment;
+        else if (t->kind == 0x16 && t->opcode_u32 == 0x59f)
             ++segment;
     }
     for (Tuple *t = func->field_8->body->first; t; t = t->next) {
-        if (t->kind == 0x16 && t->opcode == 0x59f)
+        if (t->kind == 0x16 && t->opcode_u32 == 0x59f)
             ++current;
         if (t->kind != 0xe)
             continue;
         Tuple *jump = t;
         do
             jump = Tuple::FindNextInstr(jump);
-        while (jump && !(jump->opcode > 0 && jump->opcode < 0x4f5));
-        if (jump && IsPlainJump(jump) && jump->opcode == 0x103) {
+        while (jump && !(jump->opcode_u32 > 0 && jump->opcode_u32 < 0x4f5));
+        if (jump && IsPlainJump(jump) && jump->opcode_u32 == 0x103) {
             Tuple *label = jump->src->sym->label;
-            if (label && label->segment != current) {
+            if (label && label->rangeNumber != current) {
                 Tuple *mark = Tuple::MakeInstr(0x16a, g_103fa2a8, Tuple::InsertAfter, t);
                 mark->epilogueKind = 1;
                 mark->set_region(mark->prev->region);
@@ -532,7 +474,7 @@ void __fastcall PogoMdPassProbeCookie(Tuple *cookie, Tuple *call)
                                    Tuple::InsertBefore, call);
     Tuple::AppendSrc(call, move->dst);
     Tuple::AppendSrc(call, Tuple::MakePhysReg(0xb, g_103fa294));
-    if (move->opcode != 0x13b)
+    if (move->opcode_u32 != 0x13b)
         return;
     if (cookie->kind == 7 && cookie->value == 0) {
         LoFinalXorRegReg(move, 1);
@@ -544,7 +486,7 @@ void __fastcall PogoMdPassProbeCookie(Tuple *cookie, Tuple *call)
             if (sub && sub->kind == 1 && (sub->flags & 0x1000))
                 return;
         }
-        move->opcode = MapOpcode(0x114);
+        move->opcode_u32 = MapOpcode(0x114);
     }
 }
 

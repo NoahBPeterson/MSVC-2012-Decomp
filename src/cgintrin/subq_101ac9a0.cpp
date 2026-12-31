@@ -1,45 +1,14 @@
+#include "tuple.h"
 #include "accessors.h"
 
 enum tagMEMPOOL { NoPool = 0 };
-enum { KIND_LABEL = 0x1a };                        // Tuple::kind
-enum { TUPLE_IS_INSTR = 1 };                       // Tuple::flags
+enum { };                        // Tuple::kind
+enum { };                       // Tuple::flags
 
 struct tagSYM;
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
 // Declared here for Copy, which tuple.h has with an int.
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                                   // 0x04
-    unsigned long opcode;                          // 0x08
-    unsigned char kind;                            // 0x0c
-    unsigned char flags;                           // 0x0d
-    char field_e[2];
-    TupleType type;                                // 0x10
-    int field_14;
-    Tuple *prev;                                   // 0x18
-    char field_1c[8];
-    tagSYM *sym;                                   // 0x24
-    int field_28;
-    tagSYM *indirectSym;                           // 0x2c
-    Tuple *src;                                    // 0x30
-    Tuple *dst;                                    // 0x34
-    int field_38;                                  // 0x38
-    int field_3c;                                  // 0x3c
-
-    static Tuple *FindNext(Tuple *, unsigned char kind);
-    static int CmpLeafs(Tuple *, Tuple *);         // 0: equal
-    static Tuple *Copy(Tuple *, tagMEMPOOL);
-    static void InsertBefore(Tuple *, Tuple *);
-    static Tuple *MakeInstr(unsigned long opcode, TupleType, void (*insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *AppendSrc(Tuple *, Tuple *);
-};
 
 #pragma pack(push, 1)
 struct tagSYM {
@@ -76,7 +45,7 @@ void CgiAddPrefetchWForLockCmpXchg(Tuple *instr, Tuple **args)
     if (!next)
         return;
     if (!next->field_3c) {
-        unsigned opcode = next->opcode;
+        unsigned opcode = next->opcode_u32;
         if (opcode != 0x54d) {
             if (opcode <= 0x5bb)
                 return;
@@ -111,7 +80,7 @@ void CgiAddPrefetchWForLockCmpXchg(Tuple *instr, Tuple **args)
         }
         if (t->flags & TUPLE_IS_INSTR) {
             for (Tuple *src = t->src; src; src = src->next) {
-                if (src->kind == 6 && src->opcode == 0x4fe && src->src && !src->indirectSym && !src->field_38
+                if (src->kind == 6 && src->opcode_u32 == 0x4fe && src->src && !src->indirectSym && !src->field_38
                     && !Tuple::CmpLeafs(src->src, args[0])) {
                     address = src;
                     load = t;

@@ -1,31 +1,9 @@
 // Break a scheduling dependence by folding the other instruction into
 // the base, index, scale or displacement of a memory operand.
+#include "tuple.h"
 #include "accessors.h"
 enum tagMEMPOOL : int;
 struct tagSYM;
-class Tuple {
-public:
-    int field_0;
-    Tuple *next;
-    unsigned long opcode;
-    unsigned char kind, flags;
-    char pad_e[0x1c - 0xe];
-    union {
-        unsigned operandFlags;
-        struct { unsigned exponent : 4; };      // log2 of the index's scale
-    };
-    int field_20;
-    tagSYM *sym;
-    union { tagSYM *reg; int immediate; };
-    int field_2c;
-    Tuple *src, *dst;
-    int displacement;
-
-    static Tuple *UnlinkSrc(Tuple *, Tuple *);
-    static void Free(Tuple *);
-    static Tuple *AppendSrc(Tuple *, Tuple *);
-    static Tuple *Copy(Tuple *, tagMEMPOOL);
-};
 
 // Read again at each use, as the original does.
 CHECKED_READ(exponent)
@@ -96,7 +74,7 @@ static __forceinline void appendRegister(Tuple *mem, Tuple *instruction, Tuple *
         setExponent(mem, 0);
         mem->dst = copy;
     }
-    mem->opcode = MapOpcode(0x4ff);
+    mem->opcode_u32 = MapOpcode(0x4ff);
 }
 
 // Take the operand op of a memory operand off instruction.
@@ -143,10 +121,10 @@ int __fastcall SchmdBreakDep(tagDAGEDGE *edge)
 
     switch (edge->action) {
     case 1:
-        ADJUST(mem, +=, producer, producer->src->next->immediate)
+        ADJUST(mem, +=, producer, producer->src->next->access)
         break;
     case 3:
-        ADJUST(mem, -=, producer, producer->src->next->immediate)
+        ADJUST(mem, -=, producer, producer->src->next->access)
         break;
     case 11:
         ADJUST(mem, +=, producer, 1)
@@ -155,10 +133,10 @@ int __fastcall SchmdBreakDep(tagDAGEDGE *edge)
         ADJUST(mem, -=, producer, 1)
         break;
     case 16:
-        ADJUST(mem, -=, consumer, consumer->src->next->immediate)
+        ADJUST(mem, -=, consumer, consumer->src->next->access)
         break;
     case 17:
-        ADJUST(mem, +=, consumer, consumer->src->next->immediate)
+        ADJUST(mem, +=, consumer, consumer->src->next->access)
         break;
     case 21:
         ADJUST(mem, -=, consumer, 1)
@@ -173,7 +151,7 @@ int __fastcall SchmdBreakDep(tagDAGEDGE *edge)
         appendRegister(mem, producer, consumer);
         break;
     case 4: {
-        unsigned factor = producer->src->next->immediate;
+        unsigned factor = producer->src->next->access;
         if (!mem->dst) {
             mem->dst = mem->src;
             setExponent(mem, exponentOf(factor));
@@ -191,7 +169,7 @@ int __fastcall SchmdBreakDep(tagDAGEDGE *edge)
         UNLINK_OPERAND(consumer, mem->dst)
         COPY_OPERAND(consumer, mem->src, addr->src)
         COPY_OPERAND(consumer, mem->dst, addr->dst)
-        mem->opcode = MapOpcode(addr->opcode);
+        mem->opcode_u32 = MapOpcode(addr->opcode_u32);
         setExponent(mem, Read_exponent(addr));
         mem->field_2c = addr->field_2c;
         mem->displacement += addr->displacement;

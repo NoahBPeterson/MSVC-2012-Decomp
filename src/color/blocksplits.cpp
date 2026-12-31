@@ -1,4 +1,5 @@
 // Placing the split points of one global register inside a block, in the old register allocator.
+#include "tuple.h"
 #include "bitvector.h"
 
 // A global register, a physical register, or a variable.
@@ -18,33 +19,7 @@ struct tagSYM {
 };
 enum SymKind { SYM_PHYSREG = 1, SYM_GLOBREG = 2, SYM_KIND_3 = 3 };
 
-class TupleType {
-public:
-    unsigned bits;
-};
 
-class Tuple {
-public:
-    int field_0;                                        // 0x00
-    Tuple *next;                                        // 0x04
-    int opcode;                                         // 0x08
-    unsigned char kind;                                 // 0x0c
-    unsigned char flags;                                // 0x0d  1: an instruction
-    unsigned short field_e;                             // 0x0e
-    TupleType type;                                     // 0x10
-    int field_14;                                       // 0x14
-    Tuple *prev;                                        // 0x18
-    unsigned flags2;                                    // 0x1c
-    int field_20;                                       // 0x20
-    union {
-        tagSYM *sym;                                    // 0x24  operand: the variable
-        tagBV *killed;                                  // 0x24  operand of kind 10: the registers it destroys
-    };
-    tagSYM *reg;                                        // 0x28
-    int field_2c;                                       // 0x2c
-    Tuple *src;                                         // 0x30
-    Tuple *dst;                                         // 0x34
-};
 enum { OP_LOAD = 0x518, OP_STORE = 0x519 };
 enum { OPND_REG = 1, OPND_CALL_KILLS = 0xa };
 enum { OPND_SUBREG = 0xf, OPND_NOT_REALLY_LAST = 0x200, OPND_LAST_USE = 0x4000 };

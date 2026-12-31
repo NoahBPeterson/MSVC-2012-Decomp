@@ -2,29 +2,7 @@
 // SsaPotentialPRE (ssa_alias). The whole-program link knows that Tuple::set_ssa_DefNo leaves ecx (the tuple) alone,
 // so t1 stays in ecx over the call; the body below is the real set_ssa_DefNo (tupleGetSet/operands.cpp,
 // 0x1008f5b0), which does the same.
-class Tuple {
-public:
-    void *vtable;                   // 0x00
-    Tuple *next;                    // 0x04
-    int opcode;                     // 0x08
-    unsigned char kind;             // 0x0c
-    unsigned char flags;            // 0x0d
-    unsigned char field_e;          // 0x0e
-    unsigned char condition;        // 0x0f
-    unsigned short type;            // 0x10
-    unsigned short field_12;        // 0x12
-    int field_14;                   // 0x14
-    Tuple *prev;                    // 0x18
-    void *block;                    // 0x1c
-    unsigned short line;            // 0x20
-    unsigned short field_22;        // 0x22
-    union { int field_24; unsigned char field_24_byte; }; // 0x24
-    int field_28;                   // 0x28
-    int field_2c;                   // 0x2c
-    Tuple *src;                     // 0x30
-
-    void set_ssa_DefNo(unsigned value);
-};
+#include "tuple.h"
 
 __declspec(noinline) void Tuple::set_ssa_DefNo(unsigned value)
 {

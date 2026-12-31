@@ -1,39 +1,9 @@
 // Whether two calls run the same destructor over the same object.
+#include "tuple.h"
 #include "accessors.h"
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    tagBLOCK *block;
-    int line;
-    union { tagSYM *sym; unsigned char size; };
-    __int64 value;
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-    int field_3c;
-    int field_40;
-    int field_44;
-    unsigned short intrinNum;
-    static tagSYMBOL *GetCallFeSym(Tuple *);
-};
 struct tagSYMLINK {
     int field_0;
     int field_4;

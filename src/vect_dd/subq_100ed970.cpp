@@ -1,24 +1,7 @@
 // DD_Test_SIV (vect_dd.obj): single-index-variable dependence test.
+#include "tuple.h"
 #include <stdlib.h>
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-class Tuple {
-public:
-    char field_0[0xc];
-    unsigned char kind;            // 0x0c
-    char field_d[3];
-    TupleType type;                // 0x10
-    char field_14[0x14];
-    __int64 value;                 // 0x28
-    char field_30[0xc];
-    void *field_3c;                // 0x3c
-    static __int64 FixIval(__int64, TupleType);
-};
 struct VectInfo {
     Tuple *lowerBound;
     Tuple *upperBound;
@@ -47,10 +30,10 @@ static __forceinline int kindMask(unsigned char kind)
     return mask;
 }
 
-static __forceinline VectInfo *loopInfo(Tuple *loop) { __assume(loop != 0); return (VectInfo *)loop->field_3c; }
+static __forceinline VectInfo *loopInfo(Tuple *loop) { __assume(loop != 0); return (VectInfo *)loop->scope; }
 static __forceinline unsigned char kindOf(Tuple *t) { unsigned char kind = t->kind; __assume(t != 0); return kind; }
 // volatile: the original loads the record again for the bound it reads.
-static __forceinline VectInfo *reloadInfo(Tuple *loop) { return *(VectInfo *volatile *)&loop->field_3c; }
+static __forceinline VectInfo *reloadInfo(Tuple *loop) { return *(VectInfo *volatile *)&loop->scope; }
 static __forceinline Tuple *upperBound(VectInfo *info) { __assume(info != 0); return info->upperBound; }
 static __forceinline Tuple *upperAgain(Tuple *loop, VectInfo *&info) { info = reloadInfo(loop); return info->upperBound; }
 static __forceinline Tuple *lowerBound(VectInfo *info) { __assume(info != 0); return info->lowerBound; }

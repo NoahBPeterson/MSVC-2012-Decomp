@@ -2,6 +2,7 @@
 // MscShrinkWrap from misc.obj: moves the saves of the callee-saved registers from the start of the function to the blocks
 // that need them, and the restores from its end. Works out the live registers of every block, asks the MscSW helpers for
 // the places, moves them until nothing changes any more, and writes the saves and restores. The shape is the 2005 source's.
+#include "tuple.h"
 #include <intrin.h>
 #include <string.h>
 #include "context.h"
@@ -10,7 +11,6 @@
 struct tagBLOCK;
 struct tagBV;
 struct tagSYMBOL;
-class Tuple;
 
 struct tagARC {
     tagARC *next;                                   // 0x00
@@ -63,21 +63,6 @@ struct tagSHRINKLOC {
     tagARC *arc;                                    // 0x0c
 };
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                                    // 0x04
-    int opcode;                                     // 0x08
-    unsigned char kind;                             // 0x0c
-    unsigned char flags;                            // 0x0d, 1: an instruction
-    char field_e[0xa];
-    Tuple *prev;                                    // 0x18
-    char field_1c[0x20];
-    int field_3c;                                   // 0x3c
-    static int HasFallThrough(Tuple *t);
-    static Tuple *FindPrevInstr(Tuple *t);
-    static Tuple *FindNextLabelOrInstrBB(Tuple *t);
-};
 
 struct tagSYM {
     char field_0[9];
@@ -89,7 +74,7 @@ struct tagSYM {
 
 enum tagMEMPOOL { POOL_8 = 8 };
 enum LG_OPTIONS { LG_ALL = -1 };
-enum { KIND_BRANCH = 0x11, KIND_BLOCK = 0x19, KIND_LABEL = 0x1a };
+enum { KIND_BRANCH = 0x11, };
 enum { FIRST_XMM = 0x90, LAST_REG = 0x9f, REG_COUNT = 161 };
 
 extern const unsigned long RegAttrib[];

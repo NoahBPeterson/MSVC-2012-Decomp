@@ -1,15 +1,10 @@
 // build: /GS
 // sehgenw.obj: turns the try/catch/finally tuples of the common exception model into the ones for native exceptions.
+#include "tuple.h"
 #include <malloc.h>
 #include "context.h"
 
-class Tuple;
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
 struct tagEXCEPTINFO {
     char field_0[0x14];
@@ -17,22 +12,6 @@ struct tagEXCEPTINFO {
     char field_18[4];
 };
 
-class Tuple {
-public:
-    void *vtable;                       // 0x00
-    Tuple *next;                        // 0x04
-    int opcode;                         // 0x08
-    char field_c[0x14];
-    unsigned short line;                // 0x20
-    unsigned short field_22;
-    unsigned char field_24;             // 0x24
-    char field_25[0x17];
-    tagEXCEPTINFO *except;              // 0x3c
-
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static void InsertAfter(Tuple *where, Tuple *t);
-    static Tuple *MakeExcept(unsigned long opcode, TupleType type);
-};
 
 struct tagBLOCK {
     char field_0[0x1c];
@@ -83,10 +62,10 @@ void ComEHTryCatchFinallyTransform(tagFUNC *func)
     tlsContext.handlerCount = 0;
     Tuple *t;
     for (t = func->body->entry->first; t; t = t->next)
-        t->field_24 = 0;
+        t->barrierFlag = 0;
 
     for (t = func->body->entry->first; t; t = t->next) {
-        unsigned char done = t->field_24;
+        unsigned char done = t->barrierFlag;
         if (done)
             continue;
         switch (t->opcode) {

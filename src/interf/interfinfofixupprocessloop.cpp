@@ -1,17 +1,6 @@
 // Reuse one PAS per value number for all blocks at the loop's level.
+#include "tuple.h"
 #include "context.h"
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind, flags;
-    char pad_e[0x1a];
-    unsigned pas;
-    char pad_2c[4];
-    Tuple *src;
-    Tuple *dst;
-};
 struct tagBLOCK {
     tagBLOCK *next;
     char pad_4[0x18];

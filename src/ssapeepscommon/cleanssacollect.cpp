@@ -1,6 +1,7 @@
 // build: ltcg /GS
 // CleanSSA's walk that collects what each block defines: the definition made last in it for each tracked register, and
 // the operand that belongs to each SSA definition number.
+#include "tuple.h"
 #include "bitvector.h"
 #include <intrin.h>
 #include "accessors.h"
@@ -12,7 +13,7 @@
 enum { TRACKED_REGS = 33, REG_COUNT = 0x160 };
 
 // Tuple::kind
-enum { KIND_REG = 1, KIND_REGSET = 0x0a, KIND_CALL = 0x14 };
+enum { KIND_REGSET = 0x0a, KIND_CALL = 0x14 };
 
 struct tagSYM {
     char pad_0[8];
@@ -24,23 +25,6 @@ struct tagSYM {
     char pad_24[0x64 - 0x24];       // 0x24
 };
 
-class Tuple {
-public:
-    void *vtable;                   // 0x00
-    Tuple *next;                    // 0x04
-    unsigned opcode;                // 0x08
-    unsigned char kind;             // 0x0c
-    unsigned char flags;            // 0x0d: 1 for an instruction
-    char pad_e[0x14 - 0x0e];        // 0x0e
-    unsigned field_14;              // 0x14: the SSA definition number from bit 2 on
-    Tuple *prev;                    // 0x18: of an operand, its instruction
-    char pad_1c[0x24 - 0x1c];       // 0x1c
-    tagBV *regSet;                  // 0x24
-    tagSYM *reg;                    // 0x28
-    char pad_2c[0x30 - 0x2c];       // 0x2c
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-};
 
 // A set of register numbers: a sorted list of 64-bit words, or a flat array.
 #pragma pack(push, 4)
@@ -209,7 +193,7 @@ static __forceinline bool HasSsaDefNumber(Tuple *t)
 // An instruction after which no register has a known value.
 static __forceinline bool ClobbersAll(Tuple *t)
 {
-    return (t->kind == KIND_CALL && t->opcode != 0x577) || t->opcode == 0x548;
+    return (t->kind == KIND_CALL && t->opcode_u32 != 0x577) || t->opcode_u32 == 0x548;
 }
 
 void __fastcall CleanSsaMdUpdateSets(Tuple *);
@@ -231,12 +215,12 @@ void __fastcall CleanSsaCollectLocalInfo(tagFUNC *func)
             }
             for (Tuple *op = t->dst; op; op = op->next) {
                 if (HasSsaDef(op))
-                    State()->tls_11cd0[op->field_14 >> 2] = op;
+                    State()->tls_11cd0[op->ssaBits >> 2] = op;
                 if (IsReg(op) &&
                     IsTracked(tlsContext, op->reg->root->number)) {
                     int index = tlsContext.trackedIndex[Read_root(op->reg)->number];
                     if (HasSsaDefNumber(op))
-                        tlsContext.made[index][number] = op->field_14 >> 2;
+                        tlsContext.made[index][number] = op->ssaBits >> 2;
                     else
                         tlsContext.made[index][number] = ~0u;
                 } else if (op->kind == KIND_REGSET) {

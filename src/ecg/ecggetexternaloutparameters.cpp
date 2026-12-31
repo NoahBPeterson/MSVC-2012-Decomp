@@ -1,10 +1,10 @@
 // Gives the set of stack parameters that hold a function's external out parameters.
+#include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
 struct tagMOD;
 struct tagSYMBOL;
 struct tagCALLGRAPHNODE;
-class Tuple;
 struct tagRICHTYPE;
 enum tagMEMPOOL { POOL_FUNC = 8, POOL_WPA = 0x12 };
 struct tagSBVNEXTPOS { unsigned state[3]; };
@@ -80,23 +80,6 @@ struct tagSYM {
     char field_9[0x17];
     int number;
 };
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind, flags;
-    char field_e[6];
-    unsigned field_14;
-    char field_18[0x10];
-    tagSYM *reg;
-    Tuple *params;
-    char field_30[0x13];
-    unsigned char callFlags;
-    char field_44[8];
-    unsigned short site;
-    static Tuple *FindNext(Tuple *, unsigned char);
-};
 struct tagFUNC {
     tagSYMBOL *symbol;
     int field_4;
@@ -133,7 +116,7 @@ tagBV *ECGGetExternalOutParameters(tagFUNC *func)
             if (p && (1 << p->kind & 0x66)) {
                 if (p->kind == 1 && p->reg && p->reg->kind == 1 && (RegAttrib[p->reg->number] & 4))
                     continue;
-                FbvSetBit(bits, p->field_14 >> 2);
+                FbvSetBit(bits, p->ssaBits >> 2);
             }
         }
         result = FbvIsEmpty(bits) ? 0 : bits;

@@ -1,43 +1,9 @@
 // Makes a short branch long when its target is out of reach; returns how much it grew.
+#include "tuple.h"
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
 struct tagPROBEINFO;
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    unsigned short Size() const { return bits & 0xfff; }
-    unsigned Base() const { return bits >> 12 & 0x1f; }
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    unsigned ssaKind : 2;
-    unsigned defNo : 30;
-    Tuple *prev;
-    union { tagBLOCK *block; unsigned leafFlags; };
-    unsigned short line;
-    unsigned short field_22;
-    union { tagSYM *sym; struct { unsigned char size; unsigned char state; }; };
-    union { int field_28; tagSYM *reg; tagBLOCK *start; tagPROBEINFO *probe; };
-    union { int field_2c; tagBLOCK *phiBlock; tagSYM *indirect; };
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-    int field_3c;
-    int field_40;
-    int field_44;
-    unsigned short intrinNum;
-};
 #pragma pack(push, 1)
 struct tagSYMBOL { char field_0[0x36]; unsigned char field_36 : 5; unsigned char comdat : 1; };
 struct tagSECTION { char field_0[0x24]; unsigned char number; char field_25[7]; tagSYMBOL *symbol; };

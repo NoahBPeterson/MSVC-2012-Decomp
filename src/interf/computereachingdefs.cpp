@@ -1,6 +1,7 @@
 // build: ltcg
 // ComputeReachingDefs: the GEN, KILL, IN and OUT sets of every block and the table of all definitions. The helpers are
 // the sparse bit vector operations that the original has in line.
+#include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
 
@@ -20,19 +21,6 @@ struct tagSYM {
     char field_3c[0x28];
 };
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    unsigned opcode;
-    unsigned char kind, flags;
-    char field_e[0xa];
-    unsigned definition;
-    char field_1c[8];
-    tagSYM *sym;
-    char field_28[8];
-    Tuple *src, *dst;
-};
 
 struct DEFINFO {
     tagSYM *sym;

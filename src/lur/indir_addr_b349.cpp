@@ -1,45 +1,13 @@
 // build: ltcg
 // Lowering an operand of managed code: pushing the address it stands for (lowerw.obj).
+#include "tuple.h"
 #include "accessors.h"
 
 struct tagFUNC;
 struct tagSYM;
 struct tagSYMBOL;
 
-class TupleType {
-public:
-    unsigned bits;                          // bits 0..11: the size, 12..16: the base type
-    TupleType() {}
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                            // 0x04
-    unsigned long opcode;                   // 0x08
-    unsigned char kind;                     // 0x0c
-    unsigned char flags;                    // 0x0d; 0x80: unaligned
-    unsigned char field_e, condition;
-    TupleType type;                         // 0x10
-    char field_14[4];
-    Tuple *prev;                            // 0x18
-    unsigned operandFlags;                  // 0x1c; 0x100: volatile
-    char field_20[4];
-    union { tagSYM *sym; tagSYMBOL *symbol; };  // 0x24
-    char field_28[8];
-    Tuple *src;                             // 0x30: an address: the base
-    Tuple *dst;                             // 0x34: an address: the index
-    int offset;                             // 0x38
-    unsigned char field_3c;                 // 0x3c
-    char field_3d[0xb];
-    unsigned short intrinsic;               // 0x48
-
-    static void ChangeToExtract(Tuple *);
-    static void SetKind(Tuple *, unsigned char);
-    static Tuple *ChangeLeafType(Tuple *, TupleType);
-    static Tuple *MakeIntConst(TupleType, __int64);
-};
 
 struct tagSYM {
     TupleType type;                         // 0x00
@@ -109,7 +77,7 @@ unsigned char WvmLoIndirAddr(tagFUNC *func, Tuple *t, int wantAddress)
 {
     Tuple *address = t->src;
     Tuple *src = address;
-    unsigned char result = t->field_3c;
+    unsigned char result = t->align;
     tagSYM *sym;
     if (IsRegister(src) && (sym = src->sym)->def != 0 && Read_kind(Read_def(sym)) == 0x12) {
         if (Read_intrinsic(Read_def(sym)) == 0xba5) {

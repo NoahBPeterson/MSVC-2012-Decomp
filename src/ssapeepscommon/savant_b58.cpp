@@ -1,6 +1,7 @@
 // build: /O2 /GS
 // The removal of dead stores in SSA form. Reconstructed from the disassembly of
 // ssapeepscommon.obj.
+#include "tuple.h"
 #include "bitvector.h"
 #include <malloc.h>
 #include "accessors.h"
@@ -14,31 +15,9 @@ enum tagMEMPOOL { MEMPOOL_SSA = 8 };
 enum { TRACKED_REGS = 33, REG_COUNT = 0x160 };
 
 // Tuple::kind
-enum { KIND_REG = 1, KIND_SYM = 2, KIND_INDIR = 6, KIND_CONST = 7, KIND_REGSET = 0x0a, KIND_PAS = 0x0b, KIND_CALL = 0x14 };
+enum { KIND_SYM = 2, KIND_INDIR = 6, KIND_CONST = 7, KIND_REGSET = 0x0a, KIND_CALL = 0x14 };
 
-struct TupleType {
-    unsigned bits;                  // bits 0..11 the size, 12..16 the base type
-};
 
-class Tuple {
-public:
-    void *vtable;                   // 0x00
-    Tuple *next;                    // 0x04
-    unsigned opcode;                // 0x08
-    unsigned char kind;             // 0x0c
-    unsigned char flags;            // 0x0d: 1 for an instruction
-    char pad_e[2];                  // 0x0e
-    TupleType type;                 // 0x10
-    unsigned field_14;              // 0x14: the SSA definition number from bit 2 on
-    Tuple *prev;                    // 0x18: of an operand, its instruction
-    char pad_1c[0x24 - 0x1c];       // 0x1c
-    struct tagBV *regSet;           // 0x24
-    union { tagSYM *reg; unsigned pas; };           // 0x28
-    union { tagSYM *baseSym; tagBLOCK *block; };    // 0x2c
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-    int offset;                     // 0x38
-};
 
 // A set of symbol numbers: a sorted list of 64-bit words, or a flat array.
 
@@ -333,7 +312,7 @@ int __fastcall PpSsaStKillDead(tagFUNC *func, tagTUPLIST *list)
     bit = 0;
     while (list) {
         Tuple *t = list->tuple;
-        if (!SbvTestBit(liveOut[t->block->number], bit)) {
+        if (!SbvTestBit(liveOut[t->blk->number], bit)) {
             PpSsaTupRemove(t);
             removed = 1;
         }

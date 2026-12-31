@@ -1,16 +1,9 @@
 // build: /Zc:wchar_t-
+#include "tuple.h"
 #include "accessors.h"
 
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() : bits(0) {}
-    // TupleType arguments are copy-constructed into their stack slots.
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    int IsCompatibleWith(TupleType other) const;
-};
 
 // Which leaves an unrolled copy of the body names the induction variable by, and their new names (lur.obj).
 struct SymBase {
@@ -31,36 +24,6 @@ struct tagSYM {
     unsigned char field_44;         // 0x44
 };
 
-class Tuple {
-public:
-    typedef void (__fastcall *Insert)(Tuple *, Tuple *);
-
-    void *vtable;                   // 0x00
-    Tuple *next;                    // 0x04
-    unsigned opcode;                // 0x08
-    unsigned char kind;             // 0x0c: 1 a register, 2 a symbol, 5 and 6 memory through a base, 7 a constant
-    unsigned char field_d[3];
-    TupleType type;                 // 0x10
-    unsigned field_14;
-    Tuple *udLink;                  // 0x18
-    unsigned field_1c;
-    unsigned short line;            // 0x20
-    unsigned short field_22;
-    tagSYM *sym;                    // 0x24
-    union { __int64 ival; unsigned align; };    // 0x28
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-    long offset;                    // 0x38
-    unsigned char field_3c;         // 0x3c
-
-    static Tuple *Copy(Tuple *t, tagMEMPOOL pool);
-    static Tuple *MakeIntConst(TupleType type, __int64 value);
-    static Tuple *MakeTmpUnary(unsigned long opcode, TupleType type, Tuple *src, Insert insert, Tuple *where);
-    static Tuple *MakeIndir(unsigned long opcode, TupleType type, tagSYM *sym, long offset, Tuple *base, Tuple *index,
-                            unsigned align, unsigned char flag);
-    static Tuple *ReplaceSrc(Tuple *instr, Tuple *old, Tuple *with);
-    static void InsertBefore(Tuple *where, Tuple *t);
-};
 
 class ValidateNoWorkerWrite;
 template<class T, class Validate> class AccessControlled { public: T value; };
@@ -193,10 +156,10 @@ Tuple *LurInsertIntermediateIv(Tuple *instr, Tuple *iv, Tuple *src, __int64 delt
         sum = LurGenBinary(0x52d, 0, Tuple::Copy(iv, MEMPOOL_DEFAULT), Tuple::MakeIntConst(type, -delta), instr);
     sum->line = LineOf(instr);
     if (src->kind == 6 || src->kind == 5) {
-        unsigned char flag = src->field_3c;
+        unsigned char flag = src->align;
         long offset = src->offset;
         Tuple::ReplaceSrc(instr, src, Tuple::MakeIndir(0x4fe, src->type, 0, offset,
-                                                       Tuple::Copy(sum->dst, MEMPOOL_DEFAULT), 0, src->align, flag));
+                                                       Tuple::Copy(sum->dst, MEMPOOL_DEFAULT), 0, src->indirPas, flag));
     } else {
         Tuple::ReplaceSrc(instr, src, Tuple::Copy(sum->dst, MEMPOOL_DEFAULT));
     }

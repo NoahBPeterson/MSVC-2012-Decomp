@@ -1,5 +1,6 @@
 // build: ltcg /O1 /Ob1
 // Removing the instructions of a deleted block.
+#include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 
@@ -11,30 +12,11 @@ struct SymType {
     char pad_0[0x10];
     int other;                   // 0x10
 };
-class Tuple;
 struct tagSYM {
     char pad_0[0xc];
     SymType *info;               // 0xc
     char pad_10[8];
     Tuple *def;                  // 0x18
-};
-class Tuple {
-public:
-    char pad_0[4];
-    Tuple *next;                 // 0x4
-    unsigned opcode;             // 0x8
-    unsigned char kind;          // 0xc
-    unsigned char listed : 1;    // 0xd
-    char pad_e[0x16];
-    tagSYM *sym;                 // 0x24
-    char pad_28[8];
-    Tuple *src;                  // 0x30
-
-    static void Remove(Tuple *t, int flag);
-    static void RemoveBranch(Tuple *t);
-    static void RemoveSwitch(Tuple *t);
-    static void RemoveLabel(Tuple *t);
-    static Tuple *__fastcall ChangeToSym(Tuple *t);
 };
 struct tagBLOCK {
     char pad_0[0x1c];
@@ -102,7 +84,7 @@ void __fastcall GoptDeleteTuples(tagBLOCK *block, int noteStores)
                 Tuple::RemoveLabel(t);
             break;
         default:
-            if (t->opcode != 0x528) {
+            if (t->opcode_u32 != 0x528) {
                 Tuple::Remove(t, 0);
                 break;
             }

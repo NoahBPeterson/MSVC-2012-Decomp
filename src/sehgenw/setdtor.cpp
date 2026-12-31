@@ -1,27 +1,7 @@
 // build: ltcg
 // Sets the flag that says whether an object has to be destroyed when an exception is thrown.
+#include "tuple.h"
 #include "context.h"
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-class Tuple {
-public:
-    char field_0[4];
-    Tuple *next;            // 0x04
-    char field_8[5];
-    unsigned char flags;    // 0x0d
-    char field_e[10];
-    Tuple *prev;            // 0x18
-    char field_1c[0x10];
-    Tuple *enclosingTry;    // 0x2c
-    Tuple *src;             // 0x30
-    static Tuple *FindNextInstr(Tuple *);
-    static Tuple *MakeInstr(unsigned long, TupleType, void (*)(Tuple *, Tuple *), Tuple *);
-    static Tuple *MakeUnaryNoDst(unsigned long, TupleType, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
-    static void InsertAfter(Tuple *, Tuple *);
-};
 struct Handler {
     char field_0[0x1c];
     Tuple *first;       // 0x1c

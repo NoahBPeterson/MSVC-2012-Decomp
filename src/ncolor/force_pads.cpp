@@ -1,5 +1,6 @@
 // build: ltcg
 // Split a hot-zone boundary and redirect branches that cross it.
+#include "tuple.h"
 #include "context.h"
 struct tagFUNC;
 struct tagSYMBOL;
@@ -8,25 +9,6 @@ struct tagBLOCK;
 struct tagGRAPHNODE;
 struct tagGRAPHEDGE;
 
-class Tuple {
-public:
-    char pad_00[4];
-    Tuple *next;
-    char pad_08[4];
-    unsigned char kind;
-    char pad_0d[0xb];
-    Tuple *prev;
-    char pad_1c[8];
-    tagSYMBOL *symbol;
-    char pad_28[4];
-    tagSYMBOL *label;
-    Tuple *src;
-    char pad_34[8];
-    Tuple *defaultLabel;
-    Tuple *cases;
-
-    static void ReplaceBranchTarget(Tuple *, Tuple *, int);
-};
 
 struct tagARC {
     tagARC *nextOut;

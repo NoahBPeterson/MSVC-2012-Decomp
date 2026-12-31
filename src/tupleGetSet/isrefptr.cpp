@@ -1,16 +1,7 @@
+#include "tuple.h"
 struct tagSYM {
     char field_0[0x31];
     unsigned char flags_31;
-};
-class Tuple {
-    char field_0[0xc];
-    unsigned char kind;
-    char field_d;
-    unsigned char flags_e;
-    char field_f[0x15];
-    tagSYM *sym;
-public:
-    unsigned char get_isRefPtr();
 };
 
 // 1 when the operand holds a reference-counted pointer: marked itself, or through its symbol.

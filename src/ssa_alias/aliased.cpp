@@ -1,30 +1,11 @@
 // Rewriting the operands that may be aliased, before the SSA form is taken away.
+#include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 
 struct tagBLOCK;
 
-class TupleType {
-public:
-    unsigned bits;
-    int CanEnreg() const;
-};
 
-class Tuple {
-public:
-    void *vtable;                                       // 0x00
-    Tuple *next;                                        // 0x04
-    unsigned opcode;                                    // 0x08
-    unsigned char kind;                                 // 0x0c
-    unsigned char flags;                                // 0x0d
-    unsigned char field_e[2];                           // 0x0e
-    TupleType type;                                     // 0x10
-    unsigned ssaState : 2;                              // 0x14
-    unsigned defNo : 30;                                // 0x14, the number of the definition, 0: none
-    Tuple *ud_link;                                     // 0x18
-    int field_1c[5];                                    // 0x1c
-    Tuple *src;                                         // 0x30
-};
 
 struct tagBLOCK {
     tagBLOCK *next;                                     // 0x00
@@ -56,12 +37,12 @@ void SsaAliasedRewrite(tagFUNC *func)
         for (Tuple *t = block->last->ud_link; t != block->first; t = t->ud_link) {
             if (!(t->flags & 1))
                 continue;
-            if (t->opcode == 0x529)                     // the phis stand first in the block
+            if (t->opcode_u32 == 0x529)                     // the phis stand first in the block
                 break;
             for (Tuple *leaf = t->src; leaf; ) {
                 Tuple *next = leaf->next;
                 if (!leaf->ssaState
-                    && (leaf->kind == 6 || (t->opcode == 0x529 && leaf->kind == 7))
+                    && (leaf->kind == 6 || (t->opcode_u32 == 0x529 && leaf->kind == 7))
                     && leaf->ud_link) {
                     if (leaf->type.CanEnreg())
                         next = SsaRewriteAliasedUse(t, leaf, SsaRewriteAliasedDef(leaf->ud_link, variables))->next;

@@ -1,11 +1,6 @@
 // Making a prolog shorter by addressing its saves from another register (mdmisc.obj).
+#include "tuple.h"
 #include "context.h"
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() : bits(0) {}
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-};
 extern TupleType g_103fa808;        // the type of an address
 
 extern "C" void _ReadWriteBarrier();
@@ -20,28 +15,6 @@ struct tagSYM {
     unsigned char field_24[0x64 - 0x24];
 };
 
-class Tuple {
-public:
-    void *vtable;                   // 0x00
-    Tuple *next;                    // 0x04
-    unsigned long opcode;           // 0x08
-    unsigned char kind;             // 0x0c: 1 a register
-    unsigned char field_d[0x20 - 0xd];
-    unsigned short line;            // 0x20
-    unsigned char field_22[6];
-    union {
-        tagSYM *reg;                // 0x28
-        long value;                 // 0x28: of a constant, the lower half
-    };
-    unsigned char field_2c[4];
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-
-    static Tuple *MakePhysReg(unsigned long reg, TupleType type);
-    static Tuple *MakeUnary(unsigned long opcode, TupleType type, Tuple *dst, Tuple *src,
-                            void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-    static void InsertBefore(Tuple *where, Tuple *t);
-};
 
 struct tagBLOCK {
     unsigned char field_0[0x1c];
@@ -118,7 +91,7 @@ int MdmOptimizeProlog(tagFUNC *func)
     long pushed = 0;
     for (int i = 0; i < count; i++) {
         Tuple *t = best[i];
-        unsigned long opcode = t->opcode;
+        unsigned long opcode = t->opcode_u32;
         if (opcode == 0x29e) {
             Tuple *dst = t->dst;
             unsigned char kind = dst->kind;

@@ -2,48 +2,12 @@
 // GSOptCheckOffsetAndScale (gs.obj): decompose an address operand into symbol, offset and scale.
 // Recursive over the definition of a register operand; the constants found are folded into *poffset / *pscale.
 
+#include "tuple.h"
 #include "accessors.h"
 
 struct tagSYM;
 
-class TupleType {
-public:
-    unsigned bits;
-    __forceinline TupleType() {}
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    __forceinline unsigned base() const { return (bits >> 12) & 0x1f; }
-    __forceinline unsigned size() const { return bits & 0xfff; }
-};
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                                    // 0x4
-    unsigned long opcode;                           // 0x8
-    unsigned char kind;                             // 0xc
-    unsigned char flags;                            // 0xd
-    unsigned char allocationFlags;                  // 0xe
-    unsigned char field_f;
-    TupleType type;                                 // 0x10
-    int field_14;
-    Tuple *prev;                                    // 0x18
-    unsigned operandFlags;                          // 0x1c
-    unsigned short line;                            // 0x20
-    unsigned short field_22;
-    tagSYM *sym;                                    // 0x24
-    union {
-        __int64 value;                              // 0x28
-        struct {
-            int offset;
-            union { int field_2c; tagSYM *valueSym; };
-        };
-    };
-    Tuple *src;                                     // 0x30
-    Tuple *dst;                                     // 0x34
-    int field_38;
-
-    static __int64 FixIval(__int64 value, TupleType type);
-};
 
 struct tagSYM {
     unsigned type;                                  // 0
@@ -93,7 +57,7 @@ int __fastcall GSOptCheckOffsetAndScale(Tuple *t, tagSYM **psym, unsigned __int6
     Tuple *operand;
     Tuple *constant;
     do {
-        switch (def->opcode) {
+        switch (def->opcode_u32) {
         case 0x514:
             if (!((1 << def->dst->type.base()) & 0x1e) || !((1 << def->src->type.base()) & 0x1e))
                 return 0;
@@ -120,7 +84,7 @@ int __fastcall GSOptCheckOffsetAndScale(Tuple *t, tagSYM **psym, unsigned __int6
             return 0;
         if (!GSOptCheckOffsetAndScale(operand, psym, poffset, pscale))
             return 0;
-        switch (def->opcode) {
+        switch (def->opcode_u32) {
         case 0x52c:
             *poffset += constant->value;
             break;

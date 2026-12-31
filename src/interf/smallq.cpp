@@ -1,18 +1,8 @@
 // Small queries of the interference pass: a PAS operand's direction, the global-count limit, value numbers and
 // the WPA entry point.
+#include "tuple.h"
 #include "context.h"
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    char pad_d[0xf];
-    unsigned field_1c;                            // on a PAS operand: bit 8 set when the set is volatile
-    static int HasVolatileSrc(Tuple *t);
-    static int HasVolatileDst(Tuple *t);
-};
 
 struct tagFUNCBODY { char pad_0[0x1c]; Tuple *first; };
 struct tagFUNC { char pad_0[8]; tagFUNCBODY **body; };
@@ -28,7 +18,7 @@ void ItfWPASetPasIndexTupList(Tuple *list, WPA_PHASE phase);
 int ItfPasDirection(Tuple *t, Tuple *pas)
 {
     int direction;
-    if (pas->kind == 0xb && (pas->field_1c & 0x100))
+    if (pas->kind == 0xb && (pas->operandFlags & 0x100))
         direction = Tuple::HasVolatileSrc(t) - Tuple::HasVolatileDst(t);
     else
         direction = 0;

@@ -1,23 +1,9 @@
 // build: /O2
 // ssa_alias.obj. Process the leading phis, then recurse through unvisited successors.
+#include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
 struct tagBLOCK;
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                                    // 0x04
-    unsigned opcode;                                // 0x08
-    unsigned char kind;                             // 0x0c
-    char pad_d[0x14 - 0xd];
-    unsigned tag;                                   // 0x14
-    Tuple *link;                                    // 0x18
-    char pad_1c[0x24 - 0x1c];
-    unsigned char mark, state;                      // 0x24, 0x25
-    char pad_26[0x2c - 0x26];
-    tagBLOCK *block;                                // 0x2c
-    Tuple *src;                                     // 0x30
-};
 
 struct tagARC {
     tagARC *next;
@@ -158,19 +144,19 @@ static __forceinline int MarkRoot(Tuple *phi, tagBV *visited)
         return 1;
     if (StateOf(phi))
         return 0;
-    if (TestBit(visited, phi->block->number))
+    if (TestBit(visited, phi->blk->number))
         return 0;
-    SetBit(visited, phi->block->number);
+    SetBit(visited, phi->blk->number);
     for (Tuple *leaf = phi->src; leaf; leaf = leaf->next) {
         Tuple *def = leaf->link;
         if (!def) {
             phi->mark = 1;
             __assume(0);        // every operand has a definition here
         }
-        if ((def->tag & 3) != 2)
+        if ((def->ssaBits & 3) != 2)
             continue;
         def = def->link;
-        if (def && def->opcode == 0x529 && SsaMarkWeb(def, visited)) {
+        if (def && def->opcode_u32 == 0x529 && SsaMarkWeb(def, visited)) {
             phi->mark = 1;
             return 1;
         }
@@ -182,7 +168,7 @@ static __forceinline int MarkRoot(Tuple *phi, tagBV *visited)
 void SsaMarkWebsOfUselessPhis(tagBLOCK *block, tagBV *bv)
 {
     for (Tuple *t = block->first->next; t != block->last; t = t->next) {
-        if (t->opcode != 0x529) {
+        if (t->opcode_u32 != 0x529) {
             if (t->kind == 0x1a)
                 continue;
             break;

@@ -1,21 +1,11 @@
 // How a function uses the four stack slots its caller leaves for the register parameters (mdmisc.obj).
+#include "tuple.h"
 #include "context.h"
 struct tagSYM {
     unsigned char field_0[9];
     unsigned char field_9;          // 0x09: bit 1: its address is taken
 };
 
-class Tuple {
-public:
-    void *vtable;                   // 0x00
-    Tuple *next;                    // 0x04
-    unsigned char field_8[0x24 - 8];
-    tagSYM *sym;                    // 0x24
-    unsigned char field_28[4];
-    Tuple *params;                  // 0x2c
-
-    static Tuple *FindNext(Tuple *t, unsigned char kind);
-};
 
 struct FuncSymbol {
     unsigned char field_0[0x20];

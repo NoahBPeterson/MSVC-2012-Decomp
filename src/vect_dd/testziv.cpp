@@ -1,8 +1,4 @@
-class Tuple {
-public:
-    char field_0[0x28];
-    __int64 value;
-};
+#include "tuple.h"
 struct Term {
     char field_0[8];
     Tuple *constant;

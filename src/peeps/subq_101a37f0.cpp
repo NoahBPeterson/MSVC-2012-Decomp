@@ -1,29 +1,10 @@
 // Fold earlier tests of the same operand by combining their constant masks.
+#include "tuple.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
-enum { KIND_BLOCK = 0x19, KIND_LABEL = 0x1a, TUPLE_IS_INSTR = 1 };
+enum { };
 struct tagSYM;
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind, flags, field_e, condition;
-    char field_10[8];
-    Tuple *prev;
-    char field_1c[8];
-    tagSYM *sym;
-    unsigned __int64 value;
-    Tuple *src;
-    Tuple *dst;
-
-    static int CmpLeafs(Tuple *, Tuple *);
-    static void InvertCBranch(Tuple *);
-    static void ReplaceBranchTarget(Tuple *, Tuple *, int);
-    static void Remove(Tuple *, int);
-    static void RemoveBranch(Tuple *);
-};
 #pragma pack(push, 1)
 struct tagSYM {
     char field_0[0x37];
@@ -47,7 +28,7 @@ static __forceinline Tuple *Target(Tuple *branch)
 static __forceinline unsigned __int64 Value(Tuple *t)
 {
     __assume(t != 0);
-    return t->value;
+    return t->val64;
 }
 
 // The caller only passes a tuple that is not null, and the test of t here shows that it does not see that: `<=`
@@ -111,7 +92,7 @@ Tuple *__fastcall PpTestFold(Tuple *t, Tuple *next)
         Tuple *other = test->src->next;
         if (Tuple::CmpLeafs(test->src, t->src) || other->kind != 7)
             continue;
-        other->value = Value(other) | Value(mask);
+        other->val64 = Value(other) | Value(mask);
 
         // A mismatched operand can have skipped a test. The branch to
         // retarget is the one immediately preceding the test being removed.

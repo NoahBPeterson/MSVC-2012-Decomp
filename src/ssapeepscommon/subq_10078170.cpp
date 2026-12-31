@@ -1,6 +1,7 @@
 // build: ltcg
 // Folds a load into every use of its result, when each use accepts the memory operand in place of the register. The
 // load goes away then.
+#include "tuple.h"
 #include "context.h"
 
 struct tagSYM {
@@ -12,32 +13,7 @@ struct tagSYM {
     unsigned char alignment;                     // 0x30: of a variable
 };
 
-struct TupleType {
-    unsigned bits;
-    __forceinline unsigned short Size() const { return (unsigned short)bits & 0xfff; }
-};
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                                 // 0x04
-    unsigned opcode;                             // 0x08
-    unsigned char kind;                          // 0x0c
-    char field_d[3];
-    TupleType type;                              // 0x10
-    unsigned ssaKind : 2;                        // 0x14
-    unsigned ssa : 30;                           // the SSA definition number
-    union { Tuple *def; Tuple *prev; };          // 0x18
-    unsigned flags;                              // 0x1c
-    int field_20;
-    tagSYM *sym;                                 // 0x24
-    union { tagSYM *reg; unsigned low; };        // 0x28
-    int field_2c;                                // 0x2c
-    Tuple *src;                                  // 0x30
-    Tuple *dst;                                  // 0x34
-    long offset;                                 // 0x38: of an address
-    unsigned char alignment;                     // 0x3c: of an address
-};
 
 struct SsaUse { Tuple **link; Tuple *instr; };
 struct SsaDefUses { unsigned count, capacity; SsaUse *list; };
@@ -228,13 +204,13 @@ int __fastcall PpSsaMovIndir(Tuple *t, unsigned, Tuple **out)
         return 0;
     if (!HasDefinition(dst))
         return 0;
-    if (src->flags & 0x100)
+    if (src->operandFlags & 0x100)
         return 0;
 
     long offset;
     unsigned char kind = KindRef(src);
     if (kind == 6) {
-        if (src->opcode == 0x504)
+        if (src->opcode_u32 == 0x504)
             return 0;
         if (src->src && IsConstant(src->src))
             return 0;
@@ -266,14 +242,14 @@ int __fastcall PpSsaMovIndir(Tuple *t, unsigned, Tuple **out)
         Tuple **link = State()->uses[id].list[i].link;
         Tuple *use = State()->uses[id].list[i].instr;
         Tuple *leaf = *link;
-        if (leaf->flags & 0x80)
+        if (leaf->operandFlags & 0x80)
             return 0;
-        unsigned op = use->opcode;
+        unsigned op = use->opcode_u32;
         // The size has to be the same, but for these two: there it is the third source that must be small enough.
         if (op == 0x248 || op == 0x316) {
-            if (src->type.Size() == 4 && (use->src->next->next->low & 0xc0))
+            if (src->type.Size() == 4 && (use->src->next->next->indirPas & 0xc0))
                 return 0;
-            if (src->type.Size() == 8 && (use->src->next->next->low & 0x80))
+            if (src->type.Size() == 8 && (use->src->next->next->indirPas & 0x80))
                 return 0;
         } else if (((unsigned short)leaf->type.bits ^ (unsigned short)src->type.bits) & 0xfff) {
             return 0;
@@ -288,7 +264,7 @@ int __fastcall PpSsaMovIndir(Tuple *t, unsigned, Tuple **out)
         // By opcode: which of the sources can be a memory operand, and what the others have to be. Read again here:
         // with `op` the compiler builds the tree with constants in registers.
         Tuple *other;
-        switch (use->opcode) {
+        switch (use->opcode_u32) {
         case 0x2: case 0x3: case 0xa: case 0xf5: case 0x16d: case 0x21b: case 0x29e: case 0x2b5:
             if (!WritesPhysReg(use))
                 return 0;
@@ -423,7 +399,7 @@ int __fastcall PpSsaMovIndir(Tuple *t, unsigned, Tuple **out)
             break;
         }
 
-        if (MscOpcodeFaultsIfNot16ByteAligned(use->opcode)) {
+        if (MscOpcodeFaultsIfNot16ByteAligned(use->opcode_u32)) {
             unsigned vector = VectorAlignment();
             if (needed <= vector)
                 needed = vector;

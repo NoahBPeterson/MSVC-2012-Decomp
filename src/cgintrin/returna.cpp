@@ -1,10 +1,6 @@
 // Lowering of _ReturnAddress intrinsic (cgintrin.obj).
+#include "tuple.h"
 #include "context.h"
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &o) : bits(o.bits) {}
-};
 
 struct tagSYM {
     char pad_00[0x09];
@@ -28,23 +24,6 @@ enum tagMEMPOOL {
     MEMPOOL_0 = 0
 };
 
-class Tuple {
-public:
-    char pad_00[0x10];
-    TupleType type;            // 0x10
-    char pad_14[0x08];
-    unsigned int flags_1c;     // 0x1c
-    char pad_20[0x14];
-    Tuple *dst;                // 0x34
-    char pad_38[0x10];
-    unsigned short intrinNum;  // 0x48
-
-    static void __fastcall InsertBefore(Tuple *a, Tuple *b);
-    static Tuple *__fastcall MakeUserVar(tagSYMBOL *sym);
-    static Tuple *__fastcall MakeDataAddr(unsigned long op, tagSYM *sym);
-    static Tuple *__fastcall MakeUnary(unsigned long op, TupleType type, Tuple *dst, Tuple *src, void (__fastcall *fn)(Tuple *, Tuple *), Tuple *pos);
-    static Tuple *__fastcall Volatilize(Tuple *t, int v);
-};
 
 int __fastcall iltype(TupleType type);
 tagSYMBOL *__fastcall newname(unsigned int il, long len, unsigned short flags, tagMEMPOOL pool, int a, unsigned long b);

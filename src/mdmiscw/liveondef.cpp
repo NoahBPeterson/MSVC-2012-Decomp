@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // Live sets at managed variable definitions.
+#include "tuple.h"
 #include "bitvector.h"
 
 struct tagBLOCK;
@@ -11,19 +12,6 @@ struct tagSYM {
     tagSYM *next;                        // 0x34
     tagBV *liveOnDef;
     unsigned long bit;                   // 0x3c
-};
-class Tuple {
-public:
-    char pad[8];
-    unsigned opcode;
-    unsigned char kind;
-    char pad_d[0xb];
-    Tuple *prev;
-    char pad_1c[8];
-    tagSYM *sym;
-    tagBLOCK *block;                     // 0x28
-    int field_2c;                        // 0x2c
-    Tuple *src;
 };
 struct tagBLOCK {
     tagBLOCK *next, *prev;
@@ -69,18 +57,18 @@ void WvmComputeLiveOnDef(tagFUNC *func, tagSYM *symbols)
     block->kill = kill;
     for (Tuple *t = func->blocks->last->last; t; t = t->prev) {
         if (t->kind == 0x19) {
-            if (t->block && t->block->prev) {
-                block = t->block->prev;
+            if (t->bb && t->bb->prev) {
+                block = t->bb->prev;
                 gen = NewSet();
                 kill = NewSet();
                 block->gen = gen;
                 block->kill = kill;
             }
-        } else if (t->opcode == 0x5c8) {
+        } else if (t->opcode_u32 == 0x5c8) {
             tagSYM *sym = t->src->sym->base;
             if (sym->bit)
                 SbvSetBit(gen, sym->bit);
-        } else if (t->opcode == 0x5ce) {
+        } else if (t->opcode_u32 == 0x5ce) {
             tagSYM *sym = t->src->sym->base;
             if (sym->bit) {
                 SbvSetBit(kill, sym->bit);
@@ -96,13 +84,13 @@ void WvmComputeLiveOnDef(tagFUNC *func, tagSYM *symbols)
     tagBV *live = func->blocks->last->liveOut;
     for (Tuple *t = func->blocks->last->last; t; t = t->prev) {
         if (t->kind == 0x19) {
-            if (t->block && t->block->prev)
-                live = t->block->prev->liveOut;
-        } else if (t->opcode == 0x5c8) {
+            if (t->bb && t->bb->prev)
+                live = t->bb->prev->liveOut;
+        } else if (t->opcode_u32 == 0x5c8) {
             tagSYM *sym = t->src->sym->base;
             if (sym->bit)
                 SbvSetBit(live, sym->bit);
-        } else if (t->opcode == 0x5ce) {
+        } else if (t->opcode_u32 == 0x5ce) {
             tagSYM *sym = t->src->sym->base;
             if (sym->bit) {
                 SbvOr(sym->liveOnDef, live);

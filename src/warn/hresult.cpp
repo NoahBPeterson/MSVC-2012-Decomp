@@ -2,37 +2,10 @@
 // WarnFindNextHresultConstraint from warn.obj, in a file of its own: it needs Tuple's static helpers, which the
 // warning header's Tuple does not declare. The whole-program link has to see Tuple::FindBlock's body: the original
 // keeps the branch condition in dl across the call.
+#include "tuple.h"
 struct tagBLOCK;
 struct tagBLOCKLIST;
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                    // 0x04
-    int opcode;                     // 0x08
-    unsigned char kind;             // 0x0c
-    unsigned char flags;            // 0x0d
-    unsigned char field_e;
-    unsigned char condition;        // 0x0f: bits 0..4, the condition of a branch
-    int type;                       // 0x10
-    int field_14;
-    Tuple *prev;                    // 0x18
-    tagBLOCK *block;                // 0x1c
-    int field_20;
-    int field_24;
-    union {
-        __int64 value;              // 0x28: the value of a constant
-        tagBLOCK *blockOf;          // 0x28: the block a block-start tuple begins
-    };
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-    int field_38;
-    int field_3c;                   // 0x3c
-
-    static int __fastcall CmpLeafs(Tuple *a, Tuple *b);
-    static Tuple *__fastcall FindUse(Tuple *t, Tuple **from);
-    static tagBLOCK *__fastcall FindBlock(Tuple *t);
-};
 
 // A block's list of successors.
 struct tagBLOCKLIST {

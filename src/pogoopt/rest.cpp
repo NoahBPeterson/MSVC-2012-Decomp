@@ -1,5 +1,6 @@
 // Profile-guided optimisation of the flow graph: the larger passes.
 // The source here is a readable transcription of the disassembly; the ones that are not byte-exact are left open.
+#include "tuple.h"
 #include <string.h>
 #include "accessors.h"
 #include "context.h"
@@ -7,45 +8,6 @@
 CHECKED_READ(liveOut)
 CHECKED_READ(line)
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    unsigned opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    unsigned bits;
-    int field_14;
-    Tuple *prev;
-    struct tagREGION *region;
-    unsigned short line;
-    unsigned short field_22;
-    int field_24;
-    int field_28;
-    int field_2c;
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-    int field_3c;
-    static void Remove(Tuple *, int);
-    static Tuple *FindPrevInstr(Tuple *);
-    static Tuple *FindNextInstr(Tuple *);
-    static Tuple *FindNextInstrBB(Tuple *);
-    static Tuple *FindNextOpcodeBB(Tuple *, unsigned long);
-    static Tuple *FindOrMakeAnAdjacentLabel(Tuple *);
-    static Tuple *MakePragma(unsigned long);
-    static void InsertAfter(Tuple *, Tuple *);
-    static int HasFallThrough(Tuple *);
-    static int HasBranchLabel(Tuple *);
-    static void MoveAfter(Tuple *, Tuple *);
-    static Tuple *FindPrevLabelOrInstr(Tuple *);
-    static Tuple *FindPrevLabelOrInstrBB(Tuple *);
-    void set_region(struct tagREGION *);
-    static void Unlink(Tuple *);
-    static void Free(Tuple *);
-};
 // The block that a region's start or end tuple stands for: its label tuple's block.
 static __forceinline struct tagBLOCK *LabelBlock(Tuple *t) { return (struct tagBLOCK *)t->prev->field_28; }
 
@@ -102,9 +64,9 @@ typedef void (__fastcall *REGIONCALLBACK)(Tuple *, tagREGION *);
 // An unconditional branch.
 static __forceinline bool IsGoto(Tuple *t)
 {
-    return t->kind == 0x11 && !t->field_3c && t->opcode != 0x54d &&
-           (t->opcode <= 0x5bb || t->opcode >= 0x71d || t->opcode == 0x627 || t->opcode == 0x63f ||
-            t->opcode == 0x6ae || t->opcode == 0x6af);
+    return t->kind == 0x11 && !t->field_3c && t->opcode_u32 != 0x54d &&
+           (t->opcode_u32 <= 0x5bb || t->opcode_u32 >= 0x71d || t->opcode_u32 == 0x627 || t->opcode_u32 == 0x63f ||
+            t->opcode_u32 == 0x6ae || t->opcode_u32 == 0x6af);
 }
 
 void __fastcall RgnPropagateRegionsThruFlowGraph(tagFUNC *);
@@ -177,7 +139,7 @@ void __fastcall PogoOptRemoveCodesegInRegions(tagFUNC *func, int flag)
     Tuple *end = func->graph->last->last;
     for (Tuple *p = func->graph->first->first->next; p != end; ) {
         Tuple *next = p->next;
-        if (p->opcode == 0x5a0) {
+        if (p->opcode_u32 == 0x5a0) {
             tagREGION *r = PogoOptTupleGetRegion(p);
             if (flag) {
                 do {
@@ -245,9 +207,9 @@ void __fastcall PogoOptSeparateDeadCode(tagFUNC *func, tagBLOCK *b)
     Tuple *t = Tuple::FindPrevInstr(last->last);
     if (!(t->flags & 1) || Tuple::HasFallThrough(t)) {
         Tuple *next = Tuple::FindNextInstr(last->last);
-        if (next->kind == 0x11 && !next->field_3c && next->opcode != 0x54d &&
-            (next->opcode <= 0x5bb || next->opcode >= 0x71d || next->opcode == 0x627 || next->opcode == 0x63f ||
-             next->opcode == 0x6ae || next->opcode == 0x6af)) {
+        if (next->kind == 0x11 && !next->field_3c && next->opcode_u32 != 0x54d &&
+            (next->opcode_u32 <= 0x5bb || next->opcode_u32 >= 0x71d || next->opcode_u32 == 0x627 || next->opcode_u32 == 0x63f ||
+             next->opcode_u32 == 0x6ae || next->opcode_u32 == 0x6af)) {
             last = last->next;
         } else {
             tlsContext.line = next->line;
@@ -265,14 +227,14 @@ void __fastcall PogoOptSeparateDeadCode(tagFUNC *func, tagBLOCK *b)
 
 void __fastcall PogoOptHandleCodesegInFuncEntrance(tagFUNC *func);
 
-// @ 0x10213730 forced 0,1,2,3,4,6,5,7,8,9,10,11,13,14,12,15,16,17,18,19,20,21,22,23,24,25,26,27,28; conv ?FgBuildFlowGraphMinimal@@YIXPAUtagFUNC@@_N@Z dead=1; prio _segs$1 first; reg _segs$1 ebx; reg t338 ecx; slot _firstSeg$1$5152 -8; slot _found$1$5153 -4
+// @ 0x10213730 forced 0,1,2,3,4,6,5,7,8,9,10,11,13,14,12,15,16,17,18,19,20,21,22,23,24,25,26,27,28; conv ?FgBuildFlowGraphMinimal@@YIXPAUtagFUNC@@_N@Z dead=1; prio _segs$1 first; reg _segs$1 ebx; reg t338 ecx; slot _firstSeg$1$10367 -8; slot _found$1$10368 -4
 void __fastcall PogoOptAnnotationDirectedCodeMotion(tagFUNC *func)
 {
     if (!tlsContext.tls_1077c)
         return;
     // Move each code segment pragma behind the labels that follow it.
     for (Tuple *t = func->graph->first->first; t; t = t->next) {
-        if (t->kind == 0x16 && t->opcode == 0x59e) {
+        if (t->kind == 0x16 && t->opcode_u32 == 0x59e) {
             while (t->next->kind == 0x1a)
                 Tuple::MoveAfter(t->next, t);
         }
@@ -324,7 +286,7 @@ int __fastcall PogoOptCanonBlock(tagFUNC *func, tagBLOCK *b, int flag)
         return 0;
     Tuple *t = next->first->next;
     if (t->kind != 0x1a) {
-        if (IsGoto(t) && t->opcode != 0x54f) {
+        if (IsGoto(t) && t->opcode_u32 != 0x54f) {
             if (Tuple::HasBranchLabel(t) && !(t->flags & 8))
                 FgChangeSource(next->succs, b, func);
             Tuple::MoveAfter(last, t);

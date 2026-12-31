@@ -1,5 +1,6 @@
 // build: ltcg
 // Register uses introduced by folding a load's component operands.
+#include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
 struct tagSYM {
@@ -11,21 +12,6 @@ struct tagSYM {
     unsigned references;
 };
 enum tagMEMPOOL { MP_8 = 8 };
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    char pad_d[0xb];
-    unsigned position;                           // +0x18 in a copied source
-    unsigned operandFlags;
-    int field_20;
-    tagSYM *sym;
-    char pad_28[8];
-    Tuple *src;
-    static Tuple *AppendSrc(Tuple *, Tuple *);
-};
 struct tagNCOLTUPNUMLIST {
     tagNCOLTUPNUMLIST *next;
     unsigned position;

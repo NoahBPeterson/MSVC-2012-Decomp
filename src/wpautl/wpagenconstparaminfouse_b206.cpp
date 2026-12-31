@@ -2,6 +2,7 @@
 // WpaGenConstParamInfoUse (wpautl.obj): puts the constants that the whole-program analysis found for a function's
 // parameters into the function: an assignment after its entry, or, for the address of a symbol, the address itself in
 // place of each use.
+#include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
 class ValidateNoWorkerWrite;
@@ -32,42 +33,6 @@ struct tagSYM {
     unsigned char field_a[2];
     tagSYM *owner;                  // 0x0c
     int field_10;                   // 0x10
-};
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    static bool EquivType(const TupleType &, const TupleType &);
-};
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                    // 0x04
-    int opcode;                     // 0x08
-    unsigned char kind;             // 0x0c
-    unsigned char flags;            // 0x0d
-    unsigned char field_e[2];
-    TupleType type;                 // 0x10
-    int field_14[4];
-    tagSYM *sym;                    // 0x24
-    int field_28;
-    Tuple *params;                  // 0x2c: of the entry tuple
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-    int field_38;
-    Tuple *members;                 // 0x3c: the tuples a group (0x555) stands for
-
-    typedef void (*Insert)(Tuple *, Tuple *);
-    static void InsertAfter(Tuple *, Tuple *);
-    static Tuple *FindNext(Tuple *, unsigned char kind);
-    static Tuple *ReplaceSrc(Tuple *, Tuple *, Tuple *);
-    static Tuple *MakeIntConst(TupleType, __int64);
-    static Tuple *MakeFloatConst(TupleType, s_realt *);
-    static Tuple *MakeUserAddr(tagSYMBOL *);
-    static Tuple *MakeUserVar(tagSYMBOL *);
-    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *, Tuple *, Insert, Tuple *);
-    static Tuple *MakeTmpUnary(unsigned long, TupleType, Tuple *, Insert, Tuple *);
 };
 struct tagBLOCK { int field_0[7]; Tuple *first; };
 struct tagFUNCBODY { tagBLOCK *first; };

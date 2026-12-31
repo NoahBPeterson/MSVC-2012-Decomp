@@ -1,5 +1,6 @@
 // build: ltcg
 // Whether a call may be inlined in a function that has a profile.
+#include "tuple.h"
 #include "context.h"
 struct tagSYMBOL;
 struct tagMOD;
@@ -51,13 +52,6 @@ struct tagPROBEINFO {
     unsigned char madeDirect : 1;                       //       a virtual call
     unsigned char noCounts : 1;                         //       inlined without counts of its own
     unsigned char : 5;
-};
-class Tuple {
-public:
-    char field_0[0x28];
-    tagPROBEINFO *probe;                                // 0x28
-
-    static tagSYMBOL *GetCallFeSym(Tuple *);
 };
 struct tagFUNC {
     tagSYMBOL *symbol;                                  // 0x0

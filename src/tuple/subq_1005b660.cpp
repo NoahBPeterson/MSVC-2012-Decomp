@@ -1,5 +1,6 @@
 // build: /O2
 // Tuple::QuerySideEffectHelper: whether evaluating a tuple may have a side effect (tuple.obj).
+#include "tuple.h"
 #include "context.h"
 struct tagINTR_INFO {
     __int64 flags;                  // 0x40: may be treated as a common subexpression; 0x10: no side effect
@@ -17,28 +18,6 @@ struct tagFUNC {
     unsigned char field_e4_0 : 5, field_e4_5 : 1, field_e4_6 : 2;
 };
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    unsigned opcode;
-    unsigned char kind;
-    char field_d[0xf];
-    unsigned operandFlags;
-    char field_20[4];
-    union { tagSYM *sym; Tuple *first; };
-    char field_28[8];
-    Tuple *src;
-    Tuple *dst;
-    char field_38[4];
-    union { Tuple *list; unsigned char field_3c; };
-    char field_40[8];
-    unsigned short intrinNum;
-
-    static int QueryCallSideEffect(Tuple *t);
-    static unsigned char QuerySideEffect(Tuple *t);
-    static unsigned char QuerySideEffectHelper(Tuple *t, unsigned char withOperands);
-};
 int MscCanCSEIntrin(unsigned short intrinsic, Tuple *t);
 int MscWantToCSEIntrin(Tuple *t);
 
@@ -87,26 +66,26 @@ unsigned char Tuple::QuerySideEffectHelper(Tuple *t, unsigned char withOperands)
         return 1;
     }
     case 0x14:
-        if (t->opcode == 0x581)
+        if (t->opcode_u32 == 0x581)
             return !tlsContext.func->field_e4_5;
-        if (t->opcode == 0x577 && (t->field_3c & 1))
+        if (t->opcode_u32 == 0x577 && (t->align & 1))
             return 0;
         return 1;
     case 0x15:
-        if (t->kind == 0x15 && t->opcode == 0x555)    // the original tests the kind again here
+        if (t->kind == 0x15 && t->opcode_u32 == 0x555)    // the original tests the kind again here
             return 1;
         return ListHasSideEffect(t->list);
     case 0x1f:
         return ListHasSideEffect(t->list->first);
     case 0xc: {
-        unsigned long opcode = t->opcode;
+        unsigned long opcode = t->opcode_u32;
         if (opcode == 0x577 || opcode == 0x51b)
             return 1;
         if (opcode != 0 && opcode < 0x4f5) {
             if (Opcode_dope[opcode] & 0xc000000000000000)
                 return 1;
             if (!(opcode >= 0x13b && opcode < 0x168)) {
-                switch (t->opcode) {            // read again: with `opcode` c2 adds the negative bias of each table
+                switch (t->opcode_u32) {            // read again: with `opcode` c2 adds the negative bias of each table
                 case 0x1f: case 0x59: case 0x8b: case 0xb4: case 0xb5: case 0xbf: case 0xcd: case 0xe4:
                 case 0xe7: case 0xe8: case 0xe9: case 0xea: case 0xf2: case 0xf8: case 0xf9: case 0xfa:
                 case 0xfc: case 0xfd: case 0x116: case 0x11a: case 0x135:

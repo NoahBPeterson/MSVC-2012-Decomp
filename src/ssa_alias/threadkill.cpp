@@ -1,4 +1,5 @@
 // Hang a renamed definition on the definitions its operands come from, so that killing one of them kills it too.
+#include "tuple.h"
 #include "context.h"
 struct tagSYM {
     int field_0[2];                                     // 0x00
@@ -14,23 +15,6 @@ struct tagSYM {
     unsigned char field_44;                             // 0x44
 };
 
-class Tuple {
-public:
-    void *vtable;                                       // 0x00
-    Tuple *next;                                        // 0x04
-    unsigned opcode;                                    // 0x08
-    unsigned char kind;                                 // 0x0c
-    unsigned char flags;                                // 0x0d
-    unsigned char field_e[6];                           // 0x0e
-    unsigned ssaState : 2;                              // 0x14
-    unsigned defNo : 30;                                // 0x14, the number of the definition, 0: none
-    Tuple *ud_link;                                     // 0x18
-    int field_1c[2];                                    // 0x1c
-    tagSYM *sym;                                        // 0x24
-    tagSYM *reg;                                        // 0x28
-    int field_2c;                                       // 0x2c
-    Tuple *src;                                         // 0x30
-};
 
 struct tagOPTRENAME;
 

@@ -1,4 +1,5 @@
 // Warning passes (warn.obj): walk a function's blocks and warn about uses of variables that nothing has initialised yet.
+#include "tuple.h"
 #include "bitvector.h"
 #include "accessors.h"
 #include "context.h"
@@ -13,22 +14,10 @@ struct tagSYM {
     unsigned long index;                                // 0x38
 };
 
-enum { TUPLE_IS_INSTR = 1 };
+enum { };
 enum { KIND_SYM = 2, KIND_ADDR = 3 };
 enum { OP_ASSIGN_ADDR = 0x50d, OP_LOAD_ADDR = 0x52b };
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                                        // 0x04
-    int opcode;                                         // 0x08
-    unsigned char kind;                                 // 0x0c
-    unsigned char flags;                                // 0x0d
-    char field_e[0x24 - 0x0e];
-    tagSYM *sym;                                        // 0x24
-    char field_28[8];
-    Tuple *src;                                         // 0x30
-};
 
 struct tagBLOCK {
     tagBLOCK *next;                                     // 0x00

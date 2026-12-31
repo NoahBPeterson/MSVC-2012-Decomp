@@ -1,23 +1,8 @@
 // Fold a register, symbol or signed displacement into an effective address.
+#include "tuple.h"
 struct tagSYM;
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
 #pragma pack(push, 4)
-class Tuple {
-public:
-    char field_0[0xc];
-    unsigned char kind;
-    char field_d[3];
-    TupleType type;
-    char field_14[0x10];
-    tagSYM *sym;
-    __int64 ival;
-    static Tuple *MakeEa(unsigned long, TupleType, tagSYM *, long, Tuple *, Tuple *);
-};
 #pragma pack(pop)
 
 // @ 0x100e8380 forced 0,1,12,13,15,2,3,4,5,6,7,8,9,10,11,14; frame align pad; recalc k0 off; reg k0#1 edx; recalcload k0 off; prio _sym$1 first; reg _a$1 edi; reg k0#2 eax; reg k0#3 eax

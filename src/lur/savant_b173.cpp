@@ -1,4 +1,5 @@
 // Lowering an operand of managed code: pushing its value (lowerw.obj); indir_addr_b349.cpp pushes the address it stands for.
+#include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 #include "typemap.h"
@@ -13,43 +14,7 @@ public:
     __forceinline operator T() const { return value; }
 };
 
-class TupleType {
-public:
-    unsigned bits;                          // bits 0..11: the size, 12..16: the base type
-    TupleType() {}
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    int GetIndex() const;
-    static bool EquivType(const TupleType &, const TupleType &);
-};
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                            // 0x04
-    unsigned long opcode;                   // 0x08
-    unsigned char kind;                     // 0x0c
-    unsigned char flags;                    // 0x0d; 0x80: unaligned
-    unsigned char field_e, condition;
-    TupleType type;                         // 0x10
-    char field_14[4];
-    Tuple *prev;                            // 0x18
-    unsigned operandFlags;                  // 0x1c; 0x100: volatile
-    char field_20[4];
-    union { tagSYM *sym; tagSYMBOL *symbol; };  // 0x24
-    char field_28[8];
-    Tuple *src;                             // 0x30: an address: the base
-    Tuple *dst;                             // 0x34: an address: the index
-    int offset;                             // 0x38
-    unsigned char field_3c;                 // 0x3c
-    char field_3d[0xb];
-    unsigned short intrinsic;               // 0x48
-
-    static void ChangeToExtract(Tuple *);
-    static Tuple *ChangeLeafType(Tuple *, TupleType);
-    static Tuple *AppendSrc(Tuple *, Tuple *);
-    static Tuple *MakeIntConst(TupleType, __int64);
-    static Tuple *MakeUserVar(tagSYMBOL *);
-};
 
 struct tagSYM {
     TupleType type;                         // 0x00
@@ -158,7 +123,7 @@ void WvmLoOperand(tagFUNC *func, Tuple *t)
         return;
     case 4: {
         tagSYM *user = SymMakeUserVar(t->symbol);
-        if (t->opcode != 0x505)
+        if (t->opcode_u32 != 0x505)
             return;
         if (!ClrCallIL && !(CurrentThread()->module->field_398 & 1)) {
             tagSYMBOL *symbol = user->symbol;

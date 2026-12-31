@@ -1,37 +1,10 @@
 // build: ltcg
 // Comparisons: the difference of two pointers, of two doubles, and everything that HLSL compares itself.
+#include "tuple.h"
 #include <vector>
 #include <intrin.h>
 #include "pool.h"
-class TupleType {
-public:
-    unsigned bits;                       // 0x5008: a double
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 struct tagSYM;
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;                         // 0x4
-    unsigned long opcode;                // 0x8
-    unsigned char kind;                  // 0xc
-    char field_d[2];
-    unsigned char condition;             // 0xf
-    TupleType type;                      // 0x10
-    char field_14[0x10];
-    tagSYM *sym;                         // 0x24
-    int field_28, hasClasses;            // 0x2c
-    Tuple *src, *dst;                    // 0x30
-    char field_38[4];
-    union {
-        int field_3c;                    // 0x3c
-        unsigned char operandCondition;
-    };
-
-    __forceinline bool IsSymbol() const { return ((1 << kind) & 6) != 0; }
-    __forceinline bool IsDouble() const { return type.bits == 0x5008; }
-    static Tuple *FindUse(Tuple *, Tuple **);
-};
 extern TupleType g_103fa598;             // the type of an unsigned
 typedef std::vector<Tuple *, UTCPoolAllocator<8, Tuple *> > TupleVector;
 template<> void TupleVector::push_back(Tuple *const &);
@@ -91,9 +64,9 @@ static __forceinline int ConditionOperand(const Tuple *t)
 static __forceinline bool HasCondition(const Tuple *t)
 {
     return t->kind == 0x11 &&
-        (ConditionOperand(t) || t->opcode == 0x54d ||
-         (t->opcode > 0x5bb && t->opcode < 0x71d && t->opcode != 0x627 && t->opcode != 0x63f &&
-          t->opcode != 0x6ae && t->opcode != 0x6af));
+        (ConditionOperand(t) || t->opcode_u32 == 0x54d ||
+         (t->opcode_u32 > 0x5bb && t->opcode_u32 < 0x71d && t->opcode_u32 != 0x627 && t->opcode_u32 != 0x63f &&
+          t->opcode_u32 != 0x6ae && t->opcode_u32 != 0x6af));
 }
 
 // A comparison whose only use is the select behind it is written into that one: there `inSelect` is set.
@@ -105,7 +78,7 @@ void DPCCodeEmitter::GenOpCmp(Tuple *t, int declare, int isUnsigned, int inSelec
     Tuple *dst = t->dst;
     Tuple *select = t->next;
     Tuple *right = left->next;
-    if (!left->IsDouble() && select->opcode == 0x546) {
+    if (!left->IsDouble() && select->opcode_u32 == 0x546) {
         Tuple *operand = select->src;
         tagSYM *symbol = dst->sym;
         _ReadWriteBarrier();             // the original reads this symbol before the next operand
@@ -131,7 +104,7 @@ void DPCCodeEmitter::GenOpCmp(Tuple *t, int declare, int isUnsigned, int inSelec
         Tuple *use = Tuple::FindUse(t, &operand);
         condition = HasCondition(use) ? use->condition & 0x1f : use->operandCondition;
     }
-    int mode = usesClasses && t->hasClasses ? 1 : 0;
+    int mode = usesClasses && t->indirectSym ? 1 : 0;
     if (pointers == 1 && (condition == 2 || condition == 1)) {
         text.Append((char *)"{");
         GenDefaultPrimType();

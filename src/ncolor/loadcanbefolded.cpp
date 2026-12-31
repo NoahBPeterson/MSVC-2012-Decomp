@@ -1,4 +1,5 @@
 // Whether the memory source of a load lifetime can be folded across a region's defs and uses.
+#include "tuple.h"
 #include "context.h"
 
 struct tagSYM {
@@ -8,25 +9,6 @@ struct tagSYM {
     unsigned char align;                            // 0x30
 };
 
-class Tuple {
-public:
-    void *vtable;                                   // 0x00
-    Tuple *next;                                    // 0x04
-    int opcode;                                     // 0x08
-    unsigned char kind;                             // 0x0c
-    unsigned char flags;                            // 0x0d
-    char pad_e[0xa];
-    Tuple *prev;                                    // 0x18
-    char pad_1c[0x8];
-    tagSYM *sym;                                    // 0x24
-    char pad_28[0x8];
-    Tuple *src;                                     // 0x30
-    Tuple *dst;                                     // 0x34
-    char pad_38[0x4];
-    unsigned char align;                            // 0x3c
-
-    static int __fastcall CmpLeafs(Tuple *, Tuple *);
-};
 
 struct tagNCOLTUPNUMLIST {
     tagNCOLTUPNUMLIST *next;                        // 0x00

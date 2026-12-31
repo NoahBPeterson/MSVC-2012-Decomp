@@ -1,8 +1,8 @@
 // LoptRemoveEmptyLoop: delete a loop whose body only steps induction variables toward a
 // region-constant bound (globlopt.obj). Adapted from the 2005 source.
+#include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
-class Tuple;
 struct tagSYM;
 struct tagGOPTLIST;
 struct tagGRAPHNODE;
@@ -32,46 +32,6 @@ struct tagFUNC {
     tagGRAPH *fg;          // 8
 };
 
-class Tuple {
-public:
-    void *vtable;          // 0
-    Tuple *next;           // 4
-    unsigned long opcode;  // 8
-    unsigned char kind;    // 0xc
-    unsigned char flags;   // 0xd
-    unsigned char field_e;
-    unsigned char condition;
-    unsigned type;         // 0x10
-    int field_14;
-    Tuple *prev;           // 0x18
-    void *block;           // 0x1c
-    unsigned short line;
-    unsigned short field_22;
-    union { tagSYM *sym; unsigned char field_24b[4]; };  // 0x24
-    tagSYM *reg;           // 0x28
-    int field_2c;
-    Tuple *src;            // 0x30
-    Tuple *dst;            // 0x34
-    int field_38;
-    int field_3c;
-    int field_40;
-    int field_44;
-    unsigned short field_48;
-    unsigned short field_4a;
-    int field_4c;
-    int field_50;
-    int field_54;
-    int field_58;
-    int field_5c;
-    int field_60;
-
-    static Tuple *FindUse(Tuple *t, Tuple **out);
-    static Tuple *FindNextInstrBB(Tuple *t);
-    static void Remove(Tuple *t, int flag);
-    static void RemoveBranch(Tuple *branch);
-    static int CmpLeafs(Tuple *a, Tuple *b);
-    static void Free(Tuple *t);
-};
 
 struct tagSYM {
     char field_0[0x18];
@@ -114,12 +74,12 @@ static __forceinline bool FindLoopTest(tagLOOP *loop, tagBLOCK *&block, Tuple *&
         for (test = block->first->next; test != block->end; test = test->next) {
             if (!(test->flags & 1))
                 continue;
-            unsigned char group = test->field_24b[1];
+            unsigned char group = test->sideEffects[1];
             if (group != 4 && group != 1 && group != 2 && group != 0x12)
                 return true;
             // The only value that may live on is the one the final-value assignment replaces.
             if (test->dst && LoptIsLoopLiveOut(test->dst)) {
-                if (test->opcode != 0x510)
+                if (test->opcode_u32 != 0x510)
                     return false;
                 if (!FinalValue())
                     return false;
@@ -135,7 +95,7 @@ static __forceinline bool StepsToConstant(tagLOOP *loop, tagBLOCK *&b, Tuple *&t
 {
     if (!FindLoopTest(loop, b, t))
         return false;
-    if (t->opcode != 0x53d)
+    if (t->opcode_u32 != 0x53d)
         return false;
     src = t->src;
     if (!LoptIsInductionVariable(src) || !LoptIsRegionConstant(src->next))
@@ -165,7 +125,7 @@ unsigned char LoptRemoveEmptyLoop(tagLOOP *loop, tagFUNC *func)
     if (StepsToConstant(loop, b, t, src, br)) {
         // Only call arguments may stand between the comparison and its branch.
         Tuple *n = t->next;
-        while (n->field_24b[1] == 4) {
+        while (n->sideEffects[1] == 4) {
             if (LoptIsLoopLiveOut(n->dst))
                 break;
             n = n->next;
@@ -195,8 +155,8 @@ unsigned char LoptRemoveEmptyLoop(tagLOOP *loop, tagFUNC *func)
     tlsContext.rebuildGraph = 1;
     b = tail->next;
     for (Tuple *n = b->first->next; n != b->end; n = n->next)
-        if (n->field_24b[1] == 1 && n->dst->sym == sym)
-            n->field_24b[1] = 0;
+        if (n->sideEffects[1] == 1 && n->dst->sym == sym)
+            n->sideEffects[1] = 0;
     if (loop->count)
         Tuple::Free(loop->count);
     loop->count = 0;

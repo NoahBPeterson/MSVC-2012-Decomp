@@ -1,23 +1,7 @@
 // Whether a register operand of an instruction can become an immediate (mdmisc.obj).
+#include "tuple.h"
 #include "context.h"
-class TupleType {
-public:
-    unsigned bits;                  // bits 0 to 11: the size in bytes
-};
 
-class Tuple {
-public:
-    void *vtable;                   // 0x00
-    Tuple *next;                    // 0x04
-    unsigned opcode;                // 0x08
-    unsigned char field_c[4];
-    TupleType type;                 // 0x10
-    unsigned char field_14[8];
-    unsigned field_1c;              // 0x1c
-    unsigned char field_20[8];
-    __int64 ival;                   // 0x28
-    Tuple *src;                     // 0x30
-};
 
 struct tagMOD {
     unsigned char field_0[0x398];
@@ -40,9 +24,9 @@ int MdmCanReplaceRegWithImmed(Tuple *t, Tuple *leaf, Tuple *immed)
         ;
     else
         return 0;
-    if (leaf->field_1c & 0x80)
+    if (leaf->operandFlags & 0x80)
         return 0;
-    switch (t->opcode) {
+    switch (t->opcode_u32) {
     case 3:
     case 0xa:
     case 0x16d:

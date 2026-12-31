@@ -1,11 +1,12 @@
 // Turns the probes of an instrumented function into code, and writes what each of them counts to the program database.
+#include "tuple.h"
 #include "context.h"
 struct tagSYMBOL;
 struct tagPROBEINFO;
 struct tagPOGOVALUETEMPLATE;
 
-enum { KIND_CALL = 0x0e, KIND_RETURN = 0x0f, KIND_BRANCH = 0x11, KIND_VALUEOP = 0x13, KIND_PRAGMA = 0x14, KIND_LABEL = 0x1a };
-enum { TUPLE_IS_INSTR = 1 };
+enum { KIND_CALL = 0x0e, KIND_RETURN = 0x0f, KIND_BRANCH = 0x11, KIND_VALUEOP = 0x13, KIND_PRAGMA = 0x14, };
+enum { };
 enum { OP_PROBE = 0x58f };
 enum _pogo_probe_type {
     PROBE_CALL = 0,
@@ -38,20 +39,6 @@ enum POGO_VECTOR_ENUM {         // which of the runtime's helpers a probe calls
 enum POGO_PROBE_FLAVORS { PPF_1 = 1 };
 enum { WRITE_AFTER = 0x20000000, WRITE_SHARED = 0x40000000, WRITE_SWITCH = 0x40000000 };
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                                        // 0x4
-    int opcode;                                         // 0x8
-    unsigned char kind;                                 // 0xc
-    unsigned char flags;                                // 0xd
-    char field_e[0x20 - 0xe];
-    unsigned short line;                                // 0x20
-    char field_22[6];
-    tagPROBEINFO *probe;                                // 0x28
-
-    static void Remove(Tuple *t, int how);
-};
 enum { PROBE_NEEDS_CODE = 1, PROBE_ONCE = 4 };
 struct tagPROBEINFO {
     int field_0;
@@ -167,7 +154,7 @@ static __forceinline int IsProbe(Tuple *t)
     return t->kind == KIND_PRAGMA && t->opcode == OP_PROBE;
 }
 
-// @ 0x10204dd0 forced conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; conv ?PogoMdLowerPathProbe@@YIXPAUtagFUNC@@PAVTuple@@@Z dead=0; conv ?PogoMdLowerValueProbe@@YIPAVTuple@@PAV1@0W4POGO_VECTOR_ENUM@@@Z dead=2; frame align pad; csplit _next$1; slot _values$1$4286 -8; slot _entry$1$4284 -24; slot _next$1$4269 -24; slot _entryCounter$1$4259 -28; slot _flavor$1$4264 -36; slot _written$1$4265 -44; slot _value$1$4287 -12; reg s1507 edx; reg t1299 edx; reg _value$1 edx
+// @ 0x10204dd0 forced conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; conv ?PogoMdLowerPathProbe@@YIXPAUtagFUNC@@PAVTuple@@@Z dead=0; conv ?PogoMdLowerValueProbe@@YIPAVTuple@@PAV1@0W4POGO_VECTOR_ENUM@@@Z dead=2; frame align pad; csplit _next$1; slot _values$1$9542 -8; slot _entry$1$9540 -24; slot _next$1$9525 -24; slot _entryCounter$1$9515 -28; slot _flavor$1$9520 -36; slot _written$1$9521 -44; slot _value$1$9543 -12; reg s1507 edx; reg t1299 edx; reg _value$1 edx
 void PogoLowerProbeTuples(tagFUNC *func)
 {
     unsigned long entryCounter = 0;

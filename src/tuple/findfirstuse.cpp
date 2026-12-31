@@ -1,25 +1,11 @@
 // build: ltcg
+#include "tuple.h"
 struct tagSYM {
     int field_0[3];
     tagSYM *base;                  // 0x0c
     int field_10[5];
     int size;                      // 0x24
     int offset;                    // 0x28
-};
-class Tuple {
-public:
-    int field_0;
-    Tuple *next;                   // 0x04
-    int opcode;
-    unsigned char kind;            // 0x0c
-    unsigned char instr : 1;       // 0x0d
-    unsigned char field_d : 7;
-    char field_e[0x16];
-    tagSYM *sym;                   // 0x24
-    int field_28[2];
-    Tuple *src;                    // 0x30
-    Tuple *dst;                    // 0x34
-    static Tuple *FindUse(Tuple *t, Tuple **use);
 };
 
 extern "C" void _ReadWriteBarrier();

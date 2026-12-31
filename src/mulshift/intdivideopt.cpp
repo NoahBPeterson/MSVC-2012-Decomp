@@ -1,14 +1,6 @@
 // mulshift.obj: when an integer divide by a constant can be rewritten as a multiply and shifts.
+#include "tuple.h"
 
-class Tuple {
-public:
-    char field_0[4];
-    Tuple *next;                    // 0x04: the divisor
-    char field_8[0x28 - 0x08];
-    int low;                        // 0x28: the low word of the divisor's value
-    int high;                       // 0x2c
-    Tuple *src;                     // 0x30
-};
 
 inline int Abs(int v)
 {

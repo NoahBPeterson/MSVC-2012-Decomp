@@ -1,6 +1,7 @@
 // @ 0x1007b220 forced 0,1,15,2,3,4,5,14,6,7,11,12,13/8,9,10; shrinkwrap off; prio _tab$1 first; reg _formal$1 edi; reg _ssa$1 ebx; reg _info$1 eax; reg _f$1 edi
 // build: ltcg
 // wpatd.obj: the value ranges the call graph recorded for the formals, indexed by SSA name.
+#include "tuple.h"
 #include "context.h"
 
 struct tagWPARANGEDESC;
@@ -24,27 +25,6 @@ struct tagSYMBOL {
     tagCALLGRAPHNODE *cg;           // 0x58
 };
 
-class Tuple {
-public:
-    void *vtable;                   // 0x00
-    Tuple *next;                    // 0x04
-    int opcode;                     // 0x08
-    unsigned char kind;             // 0x0c
-    unsigned char flags;            // 0x0d
-    unsigned char field_e;          // 0x0e
-    unsigned char condition;        // 0x0f
-    int type;                       // 0x10
-    unsigned field_14;              // 0x14
-    Tuple *prev;                    // 0x18
-    int field_1c;                   // 0x1c
-    int field_20;                   // 0x20
-    int field_24;                   // 0x24
-    tagSYM *reg;                    // 0x28
-    Tuple *parameters;              // 0x2c
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-    static Tuple *FindNext(Tuple *t, unsigned char kind);
-};
 
 struct tagBLOCK {
     char field_0[0x1c];
@@ -136,7 +116,7 @@ void __fastcall WpaTDPrepareFuncForRangePropAnalysis(tagFUNC *f)
             if (reg && reg->kind == 1 && (RegAttrib[reg->number] & 4))
                 continue;
         }
-        unsigned ssa = formal->field_14 >> 2;
+        unsigned ssa = formal->ssaBits >> 2;
         if (!ssa)
             continue;
         tab[ssa] = WpaGetRangeParameterInfo(info, pos);

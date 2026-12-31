@@ -1,13 +1,8 @@
 // build: ltcg
 // Recognize broadcast sources during SSA store combining.
+#include "tuple.h"
 #include "context.h"
 
-class TupleType {
-public:
-    unsigned bits;
-    __forceinline unsigned Base() const { return (bits >> 12) & 0x1f; }
-    __forceinline unsigned short Size() const { return (unsigned short)bits & 0xfff; }
-};
 
 struct tagSYM {
     TupleType type;                              // 0x00
@@ -23,24 +18,6 @@ struct tagSYM {
     char field_2c[0x38];
 };
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                                 // 0x04
-    unsigned long opcode;                        // 0x08
-    unsigned char kind;                          // 0x0c
-    char field_d[3];
-    TupleType type;                              // 0x10
-    unsigned ssa;
-    Tuple *ud_link;                              // 0x18
-    char field_1c[0xc];
-    union {
-        tagSYM *reg;                             // 0x28
-        __int64 value;                           // of an integer constant
-    };
-    Tuple *src;                                  // 0x30
-    Tuple *dst;
-};
 
 extern const TupleType g_103e8184, g_103e8188, g_103e818c;
 extern const unsigned long RegAttrib[];
@@ -136,14 +113,14 @@ int PpSsaIsBroadcast(Tuple *t, int width)
 {
     switch (width) {
     case 2: case 4: case 8:
-        if (t->opcode == 0x2b5 && t->type.Size() >= 4) {
+        if (t->opcode_u32 == 0x2b5 && t->type.Size() >= 4) {
             Tuple *a = t->src;
             if (a->kind == 1 && a->next->kind == 1 && a->reg->number == a->next->reg->number)
                 return 1;
         }
         return 0;
     case 16:
-        switch (t->opcode) {
+        switch (t->opcode_u32) {
         case 0x13f: case 0x329:
             return 1;
         case 0x1ff: case 0x2b6: case 0x2b7:
@@ -173,7 +150,7 @@ int PpSsaIsBroadcast(Tuple *t, int width)
         break;
     }
 
-    switch (t->opcode) {
+    switch (t->opcode_u32) {
     case 0x2eb: case 0x2ec:
         return 1;
     case 0x315: {

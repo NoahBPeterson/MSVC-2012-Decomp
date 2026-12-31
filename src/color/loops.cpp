@@ -1,4 +1,5 @@
 // Loop hoisting and block-splitting helpers.
+#include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
 struct tagCOMPONENT {
@@ -32,23 +33,6 @@ struct tagSYM {
     RegInfo *reg;
     char pad_3c[0xc];
     unsigned order;
-};
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    unsigned opcode;
-    unsigned char kind, flags;
-    char pad_e[0xa];
-    Tuple *prev;
-    unsigned operandFlags;
-    char pad_20[4];
-    union { tagSYM *sym; tagBV *clobbers; };
-    union { tagSYM *reg; tagBV *split; };
-    int field_2c;                        // 0x2c
-    Tuple *src, *dst;
-    static Tuple *Copy(Tuple *, tagMEMPOOL);
-    static void InsertBefore(Tuple *, Tuple *);
 };
 struct tagARC {
     tagARC *nextSucc, *nextPred;
@@ -97,7 +81,7 @@ static __forceinline bool HasCopy(tagBLOCK *block, tagSYM *sym, tagSYM *reg)
         for (Tuple *src = q->src; src; src = src->next)
             if (src->kind == 2 && src->sym == sym)
                 return false;
-        if (q->opcode == 0x519 && q->dst->sym == sym && q->src->reg == reg)
+        if (q->opcode_u32 == 0x519 && q->dst->sym == sym && q->src->reg == reg)
             return true;
     }
     return false;
@@ -306,7 +290,7 @@ static __forceinline tagSYM *RegOf(Tuple *opr)
 // A complete definition of sym resets the available registers and ends the first pass.
 static __forceinline bool StopsAtDefinition(Tuple *t, tagSYM *sym, tagBV *live, tagBV *avail, int pass, tagBV *all)
 {
-    if (t->opcode != 0x518) {
+    if (t->opcode_u32 != 0x518) {
         for (Tuple *dst = t->dst; dst; dst = dst->next) {
             if (KindOf(dst) == 1 && dst->reg == sym) {
                 if (dst->operandFlags & 15)
@@ -333,7 +317,7 @@ int __fastcall BlockSplitsOne(tagSYM *sym, tagBLOCK *block, tagBV *bv, int pass,
                 block->field_3c = block->field_38;
             if (!avail->head) {
                 if (t->prev->kind == 0x1b)
-                    SbvSetBit(t->prev->split, sym->bit);
+                    SbvSetBit(t->prev->splitSet, sym->bit);
                 else
                     ColMakeSplitPointOne(t->prev, sym->bit);
                 block->flags |= SplitChanged;
@@ -345,7 +329,7 @@ int __fastcall BlockSplitsOne(tagSYM *sym, tagBLOCK *block, tagBV *bv, int pass,
             break;
         }
         if (!(t->flags & 1)) {
-            if (KindOf(t) == 0x1b && SbvTestBit(t->split, sym->bit)) {
+            if (KindOf(t) == 0x1b && SbvTestBit(t->splitSet, sym->bit)) {
                 if (!pass) {
                     SbvFree(live);
                     SbvFree(avail);
@@ -355,7 +339,7 @@ int __fastcall BlockSplitsOne(tagSYM *sym, tagBLOCK *block, tagBV *bv, int pass,
             }
             continue;
         }
-        if (t->opcode != 0x519) {
+        if (t->opcode_u32 != 0x519) {
             for (Tuple *src = t->src; src; src = src->next) {
                 if (KindOf(src) == 1 && src->reg == sym) {
                     if (!avail->head) {

@@ -1,6 +1,7 @@
 // build: ltcg
 // fgopt.obj: a function's call of itself in tail position becomes a jump to its entry. Built at link time: the
 // original knows that get_kind leaves ecx alone, and which arguments Remove and PogoFgHandleTRE do not read.
+#include "tuple.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -20,68 +21,7 @@ template<class T, class V> class AccessControlled { public: T value; };
 
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() : bits(0) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-    unsigned short Size() const { return (unsigned short)bits & 0xfff; }
-    static bool EquivType(const TupleType &a, const TupleType &b);
-};
 
-class Tuple {
-public:
-    void *vtable;                  // 0x00
-    Tuple *next;                   // 0x04
-    int opcode;                    // 0x08
-    unsigned char kind;            // 0x0c
-    unsigned char flags;           // 0x0d
-    unsigned char field_e;         // 0x0e
-    unsigned char condition;       // 0x0f
-    TupleType type;                // 0x10
-    int field_14;                  // 0x14
-    Tuple *prev;                   // 0x18
-    union { tagBLOCK *block; int field_1c; };                    // 0x1c
-    unsigned short line;           // 0x20
-    unsigned short field_22;       // 0x22
-    union { int field_24; tagSYM *sym; };                        // 0x24
-    union { int field_28; tagSYM *reg; };                        // 0x28
-    union { int field_2c; tagSYM *indirectSym; Tuple *parameters; };  // 0x2c
-    Tuple *src;                    // 0x30
-    Tuple *dst;                    // 0x34
-    int field_38;                  // 0x38
-    union { int field_3c; Tuple *condSetterList; };              // 0x3c
-    int field_40;                  // 0x40
-    int field_44;                  // 0x44
-    unsigned short field_48;       // 0x48
-    unsigned short field_4a;       // 0x4a
-    int field_4c;                  // 0x4c
-    int field_50;                  // 0x50
-    int field_54;                  // 0x54
-
-    unsigned char get_kind();
-    static Tuple *FindNext(Tuple *t, unsigned char kind);
-    static Tuple *MakeTmpVar(TupleType type);
-    static Tuple *MakeUnary(unsigned long opcode, TupleType type, Tuple *a, Tuple *b,
-                                       void (*fn)(Tuple *, Tuple *), Tuple *c);
-    static Tuple *MakeMbUnary(unsigned long opcode, TupleType type, Tuple *a, Tuple *b, Tuple *c,
-                                         void (*fn)(Tuple *, Tuple *), Tuple *d);
-    static Tuple *SetSymbolTagAcrossAssignsInBlock(Tuple *t, tagSYM *sym);
-    static void Remove(Tuple *t, int flags);
-    static Tuple *MakeBranch(unsigned long opcode, unsigned char cc, Tuple *a, Tuple *b, Tuple *c,
-                                        void (*fn)(Tuple *, Tuple *), Tuple *extra);
-    static void MoveBefore(Tuple *where, Tuple *t);
-    static void Replace(Tuple *t, Tuple *with);
-    static Tuple *MakeIntConst(TupleType type, __int64 value);
-    static Tuple *MakeDataAddr(unsigned long op, tagSYM *sym);
-    static Tuple *MakeTmpUnary(unsigned long opcode, TupleType type, Tuple *t,
-                                          void (*fn)(Tuple *, Tuple *), Tuple *extra);
-    static Tuple *InsertBeforeSrc(Tuple *t, Tuple *a, Tuple *b);
-    static void RemoveDst(Tuple *t, Tuple *dst);
-    static void Free(Tuple *t);
-    static void InsertBefore(Tuple *where, Tuple *t);
-};
 
 struct tagBLOCK {
     tagBLOCK *next;                // 0x00
