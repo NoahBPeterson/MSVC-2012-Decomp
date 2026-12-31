@@ -1,5 +1,6 @@
 // build: ltcg /O2
 // SsaGoptPageInPhis (ssa_alias.obj): the phis at the start of a block, for the names that wait there.
+#include "bitvector.h"
 #include <intrin.h>
 #pragma intrinsic(_BitScanForward)
 #include "accessors.h"
@@ -8,7 +9,6 @@
 CHECKED_READ(src)
 CHECKED_READ(dst)
 
-typedef unsigned __int64 BitWord;
 enum SSACLASS { SSACLASS_ONE = 1, SSACLASS_TWO = 2, SSACLASS_THREE = 3 };
 enum tagMEMPOOL { MP_HEAP = 0, MP_17 = 0x17, MP_OP = 0x1b };
 enum { OP_PHI = 0x529 };
@@ -65,10 +65,6 @@ struct tagARC {
     tagARC *nextOut;                                    // 0x00
     tagARC *nextIn;                                     // 0x04
 };
-struct tagBV {
-    void *head;                                         // 0x00
-    unsigned char pool;                                 // 0x04
-};
 struct tagBLOCK {
     tagBLOCK *next;                                     // 0x00
     tagBLOCK *prev;                                     // 0x04
@@ -90,11 +86,6 @@ struct tagOPTRENAME {
 };
 
 #pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;                             // 0x00
-    BitWord bits;                                       // 0x04
-    tagSBV *next;                                       // 0x0c
-};
 struct tagSBVNEXTPOS {
     tagSBV *node;                                       // 0x00
     BitWord bits;                                       // 0x04, not visited yet

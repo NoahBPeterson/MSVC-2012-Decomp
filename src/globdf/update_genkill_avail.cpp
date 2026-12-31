@@ -4,6 +4,7 @@
 // The layouts are the field offsets read off c2.dll 17.00.61030; the sparse bit-vector steps that the original has in
 // line are the library's (src/bitvect).
 
+#include "bitvector.h"
 #include "accessors.h"
 #include "context.h"
 CHECKED_READ(assignKind)
@@ -14,20 +15,6 @@ CHECKED_READ(opcode)
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
-typedef unsigned __int64 BitWord;
-
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    BitWord bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
-struct tagBV {
-    tagSBV *head;
-    int pool : 8;
-    unsigned bitCount : 24;
-};
 struct VectorPools {
     tagSBV *first[47];
     tagSBV *last[47];

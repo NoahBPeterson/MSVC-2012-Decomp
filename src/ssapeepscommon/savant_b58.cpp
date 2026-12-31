@@ -1,6 +1,7 @@
 // build: /O2 /GS
 // The removal of dead stores in SSA form. Reconstructed from the disassembly of
 // ssapeepscommon.obj.
+#include "bitvector.h"
 #include <malloc.h>
 #include "accessors.h"
 #include "context.h"
@@ -40,23 +41,6 @@ public:
 };
 
 // A set of symbol numbers: a sorted list of 64-bit words, or a flat array.
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;         // 0x00
-    unsigned __int64 bits;          // 0x04
-    tagSBV *next;                   // 0x0c
-};
-#pragma pack(pop)
-
-struct tagBV {
-    union {
-        unsigned __int64 *words;
-        tagSBV *head;
-        tagBV *nextFree;
-    };
-    int pool : 8;
-    unsigned bitCount : 24;
-};
 
 // An entry of a block's list of predecessors or successors.
 struct BlockEdge {

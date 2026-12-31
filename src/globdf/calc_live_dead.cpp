@@ -3,25 +3,8 @@
 // nothing changes. Both are backward problems: live is joined with "or" over the successors, dead with "and".
 // The layouts are the field offsets read off c2.dll 17.00.61030; the sparse bit-vector steps that the original has in
 // line are the library's (src/bitvect).
+#include "bitvector.h"
 #include "context.h"
-
-typedef unsigned __int64 BitWord;
-
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    BitWord bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
-struct tagBV {
-    union {
-        tagSBV *head;
-        tagBV *nextFree;
-    };
-    int pool : 8;
-    unsigned bitCount : 24;
-};
 
 // The state through an accessor. Some of the steps below use it and some name tlsContext itself: that decides where c2 keeps
 // the address for the next use and where it works it out again.

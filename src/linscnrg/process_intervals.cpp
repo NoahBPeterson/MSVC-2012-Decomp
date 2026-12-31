@@ -1,5 +1,6 @@
 // build: ltcg
 // Linear scan runs independently for each of the three machine register classes.
+#include "bitvector.h"
 #include <string.h>
 #include "context.h"
 
@@ -14,23 +15,12 @@ public:
 struct tagSYMBOL;
 struct tagFUNC;
 
-typedef unsigned __int64 BitWord;
 #pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    BitWord bits;
-    tagSBV *next;
-};
 struct tagSBVNEXTPOS {
     tagSBV *node;
     BitWord remaining;
 };
 #pragma pack(pop)
-struct tagBV {
-    tagSBV *head;
-    int pool : 8;
-    unsigned bitCount : 24;
-};
 extern const BitWord BIT_masks[], BIT_clear_masks[];
 tagSBV *SbvAlloc(tagBV *);
 void SbvFreeNode(tagBV *, tagSBV *);
@@ -81,7 +71,6 @@ struct tagLSRAPRIQ {
     int count, capacity;
     Compare compare;
 };
-
 
 extern TupleType g_103fa330[];
 char *getmem(unsigned, unsigned);

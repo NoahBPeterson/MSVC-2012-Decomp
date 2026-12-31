@@ -1,20 +1,7 @@
 // build: ltcg
 // Searching the other lifetimes' regions for one whose register is free over a window (a "gap").
+#include "bitvector.h"
 #include "context.h"
-typedef unsigned __int64 BitWord;
-
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    BitWord bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
-
-struct tagBV {
-    tagSBV *head;
-    signed char pool;
-};
 
 struct tagSBVNEXTPOS {
     void *node;
