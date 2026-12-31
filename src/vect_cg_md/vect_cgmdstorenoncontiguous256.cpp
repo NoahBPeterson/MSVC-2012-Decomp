@@ -2,48 +2,13 @@
 // VECT_CgMdStoreNoncontiguous256 from vect_cg_md.obj: a 256-bit store to separate addresses done as two 128-bit
 // stores, the low half straight from a copy, the high half after a lane permute. The permute intrinsic is chosen
 // by VECT_CgMdGetPermuteIntrinsic, a call of its own (noinline) in this whole-program file.
+#include "tuple.h"
 enum TyBaseType { TY_UNKNOWN = 0 };
 enum TyFEAlign { TY_ALIGN_DEFAULT = 0 };
 
-class TupleType {
-    void Init(TyBaseType base, unsigned short size, TyFEAlign align);
 
-public:
-    unsigned bits;
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-    unsigned short Size() const { return (unsigned short)bits & 0xfff; }
-    TupleType(TyBaseType base, unsigned short size, TyFEAlign align) { Init(base, size, align); }
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-
-class Tuple;
 typedef void (__fastcall *InsertFn)(Tuple *, Tuple *);
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;                                 // +0x10
-    char field_14[0x1c];
-    Tuple *src;                                     // +0x30
-    Tuple *dst;                                     // +0x34
-
-    static void __fastcall InsertBefore(Tuple *where, Tuple *t);
-    static Tuple *__fastcall MakeTmpVar(TupleType type);
-    static Tuple *__fastcall MakeUnary(unsigned long opcode, TupleType type, Tuple *dst, Tuple *src, InsertFn insert,
-        Tuple *where);
-    static Tuple *__fastcall MakeTmpUnary(unsigned long opcode, TupleType type, Tuple *src, InsertFn insert,
-        Tuple *where);
-    static Tuple *__fastcall MakeIntConst(TupleType type, __int64 value);
-    static Tuple *__fastcall MakeTmpIntrinsic(unsigned short intrinsic, TupleType type, Tuple *a, Tuple *b, Tuple *c,
-        InsertFn insert, Tuple *where);
-};
 
 extern const TupleType g_103fa87c;                        // the type of a shuffle control
 

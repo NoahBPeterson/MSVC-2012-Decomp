@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // Computes the first value of a strength-reduced induction variable in front of the loop.
+#include "tuple.h"
 #include "context.h"
 enum SR_Action { SR_None = 0 };
 enum TyBaseType { TY_INT = 1 };
@@ -9,52 +10,6 @@ struct tagBLOCK;
 struct tagLOOP;
 struct tagBV;
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    TupleType(TyBaseType base, unsigned short size) { Init(base, size, TY_ALIGN_DEFAULT); }
-    int IsCompatibleWith(TupleType other) const;
-    unsigned BaseType() const { return bits >> 12 & 0x1f; }
-    unsigned short Size() const { return bits & 0xfff; }
-private:
-    void Init(TyBaseType base, unsigned short size, TyFEAlign align);
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    unsigned link : 2;
-    unsigned defNo : 30;
-    Tuple *prev;                    // 0x18: for an operand, the instruction that defines it
-    unsigned field_1c : 6;
-    unsigned isAddress : 1;
-    unsigned short line;
-    unsigned short field_22;
-    tagSYM *sym;
-    int field_28;
-    tagBLOCK *owner;                // 0x2c
-    Tuple *src;
-    Tuple *dst;
-    void set_ssa_DefNo(unsigned value);
-    static void InsertAfter(Tuple *where, Tuple *t);
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static Tuple *MakeIntConst(TupleType type, __int64 value);
-    static Tuple *MakeSym(unsigned long op, TupleType type, tagSYM *sym);
-    static Tuple *MakeUnary(unsigned long opcode, TupleType type, Tuple *dst, Tuple *src,
-                            void (*insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *MakeTmpUnary(unsigned long opcode, TupleType type, Tuple *src,
-                               void (*insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *MakeIntrinsic(unsigned long opcode, TupleType type, Tuple *dst, Tuple *a, Tuple *b, Tuple *c, Tuple *d,
-                                unsigned short number, void (*insert)(Tuple *, Tuple *), Tuple *where);
-};
 struct tagSYM {
     char field_0[8];
     unsigned char kind;
@@ -98,39 +53,39 @@ Tuple *LurStrengthReduceInitialValue(tagLOOP *, Tuple *iv, Tuple *leaf, tagBLOCK
         } else
             result = Tuple::MakeUnary(0x514, type, iv, leaf, Tuple::InsertAfter, where);
         result->src->prev = leaf;
-        result->src->link = 0;
+        result->src->defFlags = 0;
     } else {
         Tuple *one = Tuple::MakeTmpUnary(0x50d, type, Tuple::MakeIntConst(type, 1), Tuple::InsertAfter, where);
-        one->owner = block;
+        one->blk = block;
         one->dst->set_ssa_DefNo(++tlsContext.lastDefinition);
-        one->dst->link = 2;
+        one->dst->defFlags = 2;
         one->dst->prev = one;
         Tuple *value = leaf;
         if (!g_103e7fc0.IsCompatibleWith(leaf->type)) {
             Tuple *convert = Tuple::MakeTmpUnary(0x514, g_103e7fc0, leaf, Tuple::InsertBefore, one);
-            convert->owner = block;
+            convert->blk = block;
             convert->src->prev = leaf;
-            convert->src->link = 0;
+            convert->src->defFlags = 0;
             convert->dst->set_ssa_DefNo(++tlsContext.lastDefinition);
-            convert->dst->link = 2;
+            convert->dst->defFlags = 2;
             convert->dst->prev = convert;
             value = convert->dst;
         }
         Tuple *count = Tuple::MakeTmpUnary(0x50d, g_103e7fc0, value, Tuple::InsertAfter, one);
-        one->owner = block;
+        one->blk = block;
         count->src->prev = value;
-        count->src->link = 0;
+        count->src->defFlags = 0;
         count->dst->set_ssa_DefNo(++tlsContext.lastDefinition);
-        count->dst->link = 2;
+        count->dst->defFlags = 2;
         count->dst->prev = count;
         TupleType copy(type);
         result = Tuple::MakeIntrinsic(0x553, copy, iv, one->dst, count->dst, 0, 0, LurGetRotateOpcode(copy.Size(), 1),
                                       Tuple::InsertAfter, count);
         one->src->prev = one->dst;
-        one->src->link = 0;
+        one->src->defFlags = 0;
         count->src->prev = count->dst;
-        count->src->link = 0;
+        count->src->defFlags = 0;
     }
-    result->owner = block;
+    result->blk = block;
     return result;
 }

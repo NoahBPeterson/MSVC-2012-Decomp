@@ -1,50 +1,14 @@
 // build: /Zc:wchar_t-
 // MscTypeIntrinArgs from misc.obj: gives the arguments of an intrinsic call the types that the intrinsic takes.
+#include "tuple.h"
 enum TyBaseType {};
 enum TyFEAlign {};
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    __forceinline TupleType(TyBaseType base, unsigned short size, TyFEAlign align) { Init(base, size, align); }
-    __forceinline unsigned short Size() const { return (unsigned short)bits & 0xfff; }
-private:
-    void Init(TyBaseType, unsigned short, TyFEAlign);
-};
-class Tuple;
 struct tagSYM {
     TupleType type;                                 // 0x00
     char field_4[0x18 - 4];
     Tuple *definition;                              // 0x18
     char field_1c[0x24 - 0x1c];
     unsigned size;                                  // 0x24
-};
-class Tuple {
-public:
-    char field_0[4];
-    Tuple *next;                                    // 0x04
-    int opcode;                                     // 0x08
-    char field_c[0x10 - 0xc];
-    TupleType type;                                 // 0x10
-    int field_14;
-    Tuple *prev;                                    // 0x18
-    char field_1c[0x24 - 0x1c];
-    tagSYM *sym;                                    // 0x24
-    char field_28[0x30 - 0x28];
-    Tuple *src;                                     // 0x30
-    Tuple *dst;                                     // 0x34
-    char field_38[0x48 - 0x38];
-    unsigned short intrinNum;                       // 0x48
-
-    static Tuple *ChangeLeafType(Tuple *leaf, TupleType type);
-    static Tuple *MakeTmpUnary(unsigned long opcode, TupleType type, Tuple *t,
-                               void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static void Remove(Tuple *t, int how);
-    static Tuple *ReplaceSrc(Tuple *t, Tuple *old, Tuple *nw);
-    static Tuple *UnlinkSrc(Tuple *t, Tuple *src);
-    static Tuple *AppendSrc(Tuple *t, Tuple *src);
 };
 
 struct tagINTR_INFO {

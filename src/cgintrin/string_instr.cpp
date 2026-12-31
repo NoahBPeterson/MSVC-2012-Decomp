@@ -1,22 +1,6 @@
+#include "tuple.h"
 enum TyBaseType { IntegerType = 1 };
 enum TyFEAlign { DefaultAlign = 0 };
-class TupleType {
-    void Init(TyBaseType, unsigned short, TyFEAlign);
-public:
-    unsigned bits;
-    TupleType(TyBaseType base, unsigned short size) { Init(base, size, DefaultAlign); }
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-class Tuple {
-public:
-    char field_0[0x40];
-    unsigned short elementSize;
-    static Tuple *MakeMultiSrc(unsigned long, TupleType, Tuple *, Tuple *, Tuple *, Tuple *, Tuple *,
-                               void (*)(Tuple *, Tuple *), Tuple *);
-    static Tuple *MakeSymSet(unsigned);
-    static Tuple *AppendSrc(Tuple *, Tuple *);
-    static Tuple *AppendDst(Tuple *, Tuple *);
-};
 extern TupleType g_103fa5e8;
 Tuple *LoForceOprToType(Tuple *, TupleType, Tuple *);
 unsigned MscGetSrcPasIndex(Tuple *);

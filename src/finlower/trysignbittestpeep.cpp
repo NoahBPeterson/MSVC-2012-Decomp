@@ -1,47 +1,11 @@
 // Turns a test of only the sign bit into a comparison with zero, and the branches after it into sign tests.
+#include "tuple.h"
 #include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
 enum TyBaseType { TY_2 = 2 };
 enum TyFEAlign { ALIGN_NONE };
-class TupleType {
-    void Init(TyBaseType, unsigned short, TyFEAlign);
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(TyBaseType base, unsigned short size, TyFEAlign align = ALIGN_NONE) { Init(base, size, align); }
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    tagBLOCK *block;
-    int line;
-    union { tagSYM *sym; unsigned char size; };
-    union { int field_28; tagSYM *reg; tagBLOCK *start; tagPROBEINFO *probe; };
-    union { int field_2c; tagSYM *indirect; };
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-    int field_3c;
-    int field_40;
-    int field_44;
-    unsigned short intrinNum;
-    static Tuple *ReplaceSrc(Tuple *, Tuple *, Tuple *);
-    static __int64 FixIval(__int64, TupleType);
-    static Tuple *FindDstRegInterf(Tuple *, tagSYM *);
-    static Tuple *FindSrcRegInterf(Tuple *, tagSYM *);
-};
 struct REGTEMP {
     char field_0[0x64];
 };

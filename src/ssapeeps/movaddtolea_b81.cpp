@@ -1,48 +1,11 @@
 // An SSA peephole of ssapeeps.obj: a move followed by an addition becomes a lea.
+#include "tuple.h"
 #include "context.h"
 struct tagSYM;
 enum TyBaseType { TYPE_NONE };
 enum TyFEAlign { ALIGN_NONE };
 
-class TupleType {
-    void Init(TyBaseType base, unsigned short size, TyFEAlign align);
-public:
-    unsigned bits;                                      // bits 0..11: the size in bytes, 12..16: the base type
-    __forceinline unsigned short Size() const { return bits & 0xfff; }
-    __forceinline unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-    __forceinline TupleType() {}
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    __forceinline TupleType(TyBaseType base, unsigned short size, TyFEAlign align) { Init(base, size, align); }
-};
 
-class Tuple {
-public:
-    void *vtable;                                       // 0x00
-    Tuple *next;                                        // 0x04
-    unsigned opcode;                                    // 0x08
-    unsigned char kind;                                 // 0x0c: 1: register, 7: integer constant
-    unsigned char flags;                                // 0x0d
-    unsigned char field_e;                              // 0x0e
-    unsigned char condition;                            // 0x0f
-    TupleType type;                                     // 0x10
-    unsigned linkKind : 2;                              // 0x14: 2: ud_link leads to the definition
-    unsigned defNumber : 30;
-    union { Tuple *prev; Tuple *ud_link; };             // 0x18
-    int field_1c;                                       // 0x1c
-    int field_20;                                       // 0x20
-    int field_24;                                       // 0x24
-    union { __int64 value; struct { tagSYM *reg; int field_2c; }; };  // 0x28
-    Tuple *src;                                         // 0x30
-    Tuple *dst;                                         // 0x34
-
-    void set_ssa_DefNo(unsigned value);
-    static Tuple *FindDstRegInterf(Tuple *t, tagSYM *sym);
-    static void MoveAfter(Tuple *where, Tuple *t);
-    static Tuple *MakeEa(unsigned long opcode, TupleType type, tagSYM *sym, long offset, Tuple *a, Tuple *b);
-    static void RemoveSrc(Tuple *t, Tuple *src);
-    static void RemoveDst(Tuple *t, Tuple *dst);
-    static Tuple *ReplaceSrc(Tuple *t, Tuple *old, Tuple *nw);
-};
 
 struct tagSYM {
     TupleType type;                                     // 0x00
@@ -134,7 +97,7 @@ int __fastcall PpSsaMovAddToLea(Tuple *t, Tuple **out)
 {
     if (tlsContext.profileMode == 1)
         return 0;
-    if (t->opcode == 0x29e && !IsIntConst(NextOf(t->src)))
+    if (t->opcode_u32 == 0x29e && !IsIntConst(NextOf(t->src)))
         return 0;
 
     Tuple *flags = Tuple::FindDstRegInterf(t, &tlsContext.registers[353]);
@@ -157,7 +120,7 @@ int __fastcall PpSsaMovAddToLea(Tuple *t, Tuple **out)
         return 0;
 
     Tuple *move = DefinitionOf(t->src);
-    if (!move || move->opcode != 0x13b)
+    if (!move || move->opcode_u32 != 0x13b)
         return 0;
     if (move->dst->next)
         return 0;
@@ -193,7 +156,7 @@ int __fastcall PpSsaMovAddToLea(Tuple *t, Tuple **out)
     }
 
     __int64 offset;
-    switch (t->opcode) {
+    switch (t->opcode_u32) {
     case 3:
         offset = IsIntConst(NextOf(t->src)) ? ValueOf(NextOf(t->src)) : 0;
         break;
@@ -252,7 +215,7 @@ int __fastcall PpSsaMovAddToLea(Tuple *t, Tuple **out)
     }
     t->type = type;
     Tuple::RemoveDst(t, flags);
-    t->opcode = MapOpcode(0x114);
+    t->opcode_u32 = MapOpcode(0x114);
     SsaAddAllUses(t);
     PpSsaTupRemove(move);
     *out = next->prev;

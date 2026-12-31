@@ -1,5 +1,6 @@
 // PpSsaCanCreatePackedConstLeafChainTable (storecombine.obj): can the two constants of a chain be packed into one
 // of the combined size?
+#include "tuple.h"
 enum TyBaseType { TyInt = 2 };
 enum TyFEAlign { TyAlignDefault = 0 };
 struct tagSYM {
@@ -10,44 +11,6 @@ struct tagSYM {
     tagSYM *base;                   // 0x0c
     char field_10[0x10];
     unsigned number;                // 0x20
-};
-class TupleType {
-    void Init(TyBaseType, unsigned short, TyFEAlign);
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    TupleType(TyBaseType base, unsigned short size, TyFEAlign align) { Init(base, size, align); }
-    unsigned short size() const { return (unsigned short)bits & 0xfff; }
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    unsigned long opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char field_f;
-    TupleType type;                 // 0x10
-    unsigned defFlags : 2;          // 0x14
-    unsigned defNo : 30;
-    Tuple *def;                     // 0x18
-    unsigned field_1c_lo : 4;       // 0x1c
-    unsigned field_1c_hi : 28;
-    unsigned short line;            // 0x20
-    short field_22;
-    tagSYM *sym;                    // 0x24
-    union { tagSYM *reg; unsigned pas; };   // 0x28
-    tagSYM *indirect;               // 0x2c
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-    long field_38;
-    unsigned char field_3c;
-    void set_ssa_DefNo(unsigned number);
-    static __int64 FixIval(__int64 value, TupleType type);
-    static Tuple *MakeIntConst(TupleType type, __int64 value);
-    static Tuple *MakePhysReg(unsigned long reg, TupleType type);
 };
 // A table of store chains: rows of stores to combine, one column per element.
 struct Chaintbl {

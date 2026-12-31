@@ -1,30 +1,10 @@
+#include "tuple.h"
 #include "context.h"
 enum TyBaseType {};
 enum TyFEAlign {};
-class TupleType {
-    void Init(TyBaseType, unsigned short, TyFEAlign);
-public:
-    unsigned bits;
-    TupleType(TyBaseType base, unsigned short size, TyFEAlign align) { Init(base, size, align); }
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned short size() const { return (unsigned short)bits & 0xfff; }
-};
 struct tagSYM {
     char field_0[12];
     int id;
-};
-class Tuple {
-public:
-    char field_0[8];
-    unsigned long opcode;
-    unsigned char kind;
-    char field_d[3];
-    TupleType type;
-    unsigned def;
-    char field_18[0x10];
-    tagSYM *reg;
-    int field_2c;
-    Tuple *src, *dst;
 };
 struct Use {
     Use *next;
@@ -46,10 +26,10 @@ int LmdDeadExtendToMoveWorthIt(Tuple *t)
         return 0;
     int worthIt = 0;
     unsigned count = 0;
-    Use *use = ((Use **&)tlsContext.chains)[dst->def >> 2];
+    Use *use = ((Use **&)tlsContext.chains)[dst->ssaBits >> 2];
     if (use) {
         do {
-            if (t->opcode != use->instr->opcode)
+            if (t->opcode_u32 != use->instr->opcode_u32)
                 return 1;
             ++count;
             use = use->next;
@@ -68,7 +48,7 @@ void LmdTryDeadExtendOpt(Tuple *t, unsigned width)
     if (LgoGetDstHighDead(t->dst) < 64 - width)
         return;
     if (LmdDeadExtendToMoveWorthIt(t)) {
-        t->opcode = MapOpcode(0x13b);
+        t->opcode_u32 = MapOpcode(0x13b);
         unsigned short size = t->src->type.size();
         TyBaseType base = TyBaseType((t->type.bits >> 12) & 31);
         t->type = TupleType(base, size, TyFEAlign(size));

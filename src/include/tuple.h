@@ -44,7 +44,9 @@ public:
     __forceinline unsigned Base() const { return (bits >> 12) & 0x1f; }
     unsigned short size() const { return (unsigned short)bits & 0xfff; }
     __forceinline unsigned short Size() const { return (unsigned short)bits & 0xfff; }
+private:
     void Init(TyBaseType base, unsigned short size, TyFEAlign align);
+public:
     __forceinline TupleType(TyBaseType base, unsigned short size) { Init(base, size, (TyFEAlign)0); }
     __forceinline TupleType(TyBaseType base, unsigned short size, TyFEAlign align) { Init(base, size, align); }
     int CanEnreg() const;
@@ -842,7 +844,9 @@ public:
     static __declspec(noinline) unsigned char IsOpcodeSignSensitive(unsigned long opcode);
     static tagSYMBOL *GetFeSym(Tuple *);
     __forceinline int IsKind(unsigned mask) const { unsigned char k = kind; __assume(this != 0); int bit = (1 << k) & mask; return bit; }
+private:
     static void *operator new(unsigned size, tagMEMPOOL pool);
+public:
     static void __fastcall ChangeMbOpToOp(Tuple *t, unsigned long op);
     static Tuple *CopyList(Tuple *);
     static int __fastcall ReadsVolatile(Tuple *t);
@@ -885,7 +889,9 @@ public:
 
     // The other functions of this class that the DLL names.
     static void AddVolatilePAS(Tuple *, int, Tuple *(*)(Tuple *, unsigned));
+protected:
     static Tuple *Alloc(unsigned char, tagMEMPOOL);
+public:
     static void AppendTmpregDst(Tuple *, Tuple *);
     static int CallHasIEEE(Tuple *);
     static int CmpInstrsRename(Tuple *, Tuple *);
