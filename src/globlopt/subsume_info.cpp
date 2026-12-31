@@ -2,6 +2,7 @@
 // candidate (the add or subtract that undoes it) dominates the loop's instruction, keep a copy of the candidate on the
 // loop, its first operand replaced by the value that operand has in the region when that is another tuple.
 // Tuple::Copy's pool argument is a tagMEMPOOL enum in the public symbol, not the int of the shared header.
+#include "tuple.h"
 #include "accessors.h"
 
 CHECKED_READ(src)
@@ -10,22 +11,6 @@ enum tagMEMPOOL { MP_HEAP = 0 };
 
 struct tagSYM;
 
-class Tuple {
-public:
-    void *vtable;                                  // 0x00
-    Tuple *next;                                   // 0x04
-    unsigned opcode;                               // 0x08
-    char pad_c[0xc];                               // 0x0c
-    Tuple *candidate;                              // 0x18: of an add, the add or subtract that undoes it
-    char pad_1c[8];
-    union { int field_24; tagSYM *sym; };          // 0x24 (the byte at 0x25 is read on its own)
-    char pad_28[8];
-    Tuple *src;                                    // 0x30
-    Tuple *dst;                                    // 0x34
-
-    static Tuple *Copy(Tuple *t, tagMEMPOOL pool);
-    static Tuple *ReplaceSrc(Tuple *t, Tuple *old, Tuple *nw);
-};
 
 // The uses of a symbol that add to or subtract from it.
 struct AddSubUse {
@@ -95,7 +80,7 @@ void LoptSaveSubsumeInductionVariableInfo(tagLOOP *loop)
         Tuple *add = use->add;
         if (field25(add) != 4)
             continue;
-        Tuple *cand = add->candidate;
+        Tuple *cand = add->prev;
         if (field25(cand) != 4)
             continue;
         if (cand->opcode != 0x52c && cand->opcode != 0x52d)

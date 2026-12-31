@@ -1,10 +1,10 @@
 // build: ltcg
 // RdrGetCondCode: turns the top expression into a condition code (compares it
 // with 0 when it is not a compare already), reader.obj.
+#include "tuple.h"
 #include "context.h"
 #pragma warning(disable: 4091)
 
-class Tuple;
 
 struct tagTUPSTACK {
     tagTUPSTACK *next;                              // +0
@@ -26,43 +26,8 @@ struct tagSYM {
 
 struct s_realt { float value; };
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() : bits(0) {}
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    __forceinline unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-    bool operator==(const TupleType &other) const { return bits == other.bits; }
-    static bool EquivType(const TupleType &a, const TupleType &b) { return a.bits == b.bits; }
-};
 
 struct tagBLOCK;
-class Tuple {
-public:
-    void *vtable;                                   // +0
-    Tuple *next;                                    // +4
-    int opcode;                                     // +8
-    unsigned char kind;                             // +0xc
-    unsigned char flags;                            // +0xd
-    unsigned char field_e;                          // +0xe
-    unsigned char condition;                        // +0xf
-    TupleType type;                                 // +0x10
-    int field_14;                                   // +0x14
-    union { Tuple *prev; Tuple *ud_link; };          // +0x18
-    union { tagBLOCK *block; unsigned operandFlags; }; // +0x1c
-    unsigned short line;                            // +0x20
-    unsigned short field_22;                        // +0x22
-    union { int field_24; tagSYM *sym; };            // +0x24
-    union { int field_28; tagSYM *reg; };            // +0x28
-    union { int field_2c; tagSYM *indirectSym; };    // +0x2c
-    Tuple *field_30;                                // +0x30
-    Tuple *dst;                                     // +0x34
-
-    static Tuple *MakeIntConst(TupleType, __int64);
-    static Tuple *MakeFloatConst(TupleType, s_realt *);
-    static void InsertListAfter(Tuple *, Tuple *, Tuple *);
-    static void SetManagedInfoFromTuple(Tuple *, Tuple *);
-};
 
 struct ComparisonFlags {
     unsigned : 14;

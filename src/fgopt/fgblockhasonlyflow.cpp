@@ -1,9 +1,9 @@
 // Whether a block holds nothing but a label and a jump.
+#include "tuple.h"
 #include "accessors.h"
 struct tagREGION;
 struct tagPROBEINFO { int field_0; int type; };
 struct tagARC;
-class Tuple;
 #pragma pack(push, 1)
 struct tagSYMBOL {
     char field_0[0x37];
@@ -27,29 +27,6 @@ struct tagBLOCK {
 };
 struct FlowGraph { tagBLOCK *head; tagBLOCK *tail; };
 struct tagFUNC { int field_0[2]; FlowGraph *graph; };
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;                    // 0x04
-    int opcode;                     // 0x08
-    unsigned char kind;             // 0x0c
-    unsigned char flags;            // 0x0d
-    unsigned char field_e;
-    unsigned char condition;
-    Tuple *user;                    // 0x10
-    int field_14;
-    Tuple *prev;                    // 0x18
-    tagBLOCK *block;                // 0x1c
-    int line;
-    tagSYMBOL *sym;                 // 0x24
-    union { tagPROBEINFO *probe; tagBLOCK *start; };    // 0x28
-    tagSYMBOL *labelSym;            // 0x2c
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-    int field_38;
-    int field_3c;
-    void __thiscall set_region(tagREGION *);
-};
 // Whether the branch keeps its condition with it: a compare-and-branch, or one that is more than a jump.
 static __forceinline bool IsCompound(Tuple *t)
 {

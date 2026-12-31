@@ -1,10 +1,6 @@
 // Lowering of __readeflags / eflags helper (cgintrin.obj).
+#include "tuple.h"
 #include "context.h"
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &o) : bits(o.bits) {}
-};
 
 struct tagSYM {
     char pad_00[0x09];
@@ -28,17 +24,6 @@ enum tagMEMPOOL {
     MEMPOOL_0 = 0
 };
 
-class Tuple {
-public:
-    char pad_00[0x10];
-    TupleType type;            // 0x10
-    char pad_14[0x20];
-    Tuple *dst;                // 0x34
-
-    static void __fastcall InsertBefore(Tuple *a, Tuple *b);
-    static Tuple *__fastcall MakeUserVar(tagSYMBOL *sym);
-    static Tuple *__fastcall MakeUnary(unsigned long op, TupleType type, Tuple *dst, Tuple *src, void (__fastcall *fn)(Tuple *, Tuple *), Tuple *pos);
-};
 
 int __fastcall iltype(TupleType type);
 tagSYMBOL *__fastcall newname(unsigned int il, long len, unsigned short flags, tagMEMPOOL pool, int a, unsigned long b);

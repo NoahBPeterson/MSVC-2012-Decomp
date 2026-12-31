@@ -1,19 +1,9 @@
 // build: ltcg
 // Redirects an arc to a new block: rewrites the branch that reaches the old
 // destination (or breaks the fall-through and inserts a jump).
+#include "tuple.h"
 struct tagFUNC;
 
-class Tuple {
-public:
-    char pad_00[0x0c];
-    unsigned char kind;     // 0x0c
-    unsigned char flags;    // 0x0d
-    char pad_0e[0x0a];
-    Tuple *prev;            // 0x18
-    static Tuple *__fastcall FindNextBB(Tuple *t, unsigned char kind);
-    static Tuple *__fastcall FindPrevInstrBB(Tuple *t);
-    static void __fastcall ReplaceBranchTarget(Tuple *branch, Tuple *label, int flag);
-};
 
 struct tagARC {
     char pad_00[8];

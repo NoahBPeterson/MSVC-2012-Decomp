@@ -1,5 +1,6 @@
 // build: ltcg
 // Attempting to sink a store out of a hot zone to after the zone's exit block.
+#include "tuple.h"
 #include "context.h"
 
 class ValidateNoWorkerWrite;
@@ -17,20 +18,6 @@ struct tagSYM {
     tagSYM *home;                                   // 0x0c
 };
 
-class Tuple {
-public:
-    void *vtable;                                   // 0x00
-    Tuple *next;                                    // 0x04
-    int opcode;                                     // 0x08
-    unsigned char kind;                             // 0x0c
-    char pad_d[0xb];
-    Tuple *prev;                                    // 0x18
-    char pad_1c[0x8];
-    tagSYM *sym;                                    // 0x24
-    char pad_28[0x8];
-    Tuple *src;                                     // 0x30
-    Tuple *dst;                                     // 0x34
-};
 
 struct tagBLOCK;
 struct tagHOTZONE;

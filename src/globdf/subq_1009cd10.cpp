@@ -6,13 +6,13 @@
 // block's live-out and joins its dead-out.
 // Ported from the 2005 compiler's globdf.c (globdf.obj), with the helpers the
 // 2012 build inlines written out as statics.
+#include "tuple.h"
 #include "bitvector.h"
 #include <intrin.h>
 #include "context.h"
 #pragma intrinsic(_BitScanForward)
 
 struct tagSYM;
-class Tuple;
 struct tagBLOCK;
 struct tagLOOP;
 struct tagSYMTAB;
@@ -89,20 +89,6 @@ struct tagSYMTAB {
     tagBV *frameKeys;               // +0x40
 };
 
-class Tuple {
-public:
-    void *vtable;                   // 0
-    Tuple *next;                    // 4
-    unsigned opcode;                // 8
-    unsigned char kind;             // 0xc
-    unsigned char iflags;           // 0xd
-    char field_e[0x12];
-    unsigned field_20;
-    char field_24[0xc];
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-    static int __fastcall CmpLeafs(Tuple *, Tuple *);
-};
 
 // A leaf operand: kind at +0xc, next at +4, the symbol at +0x24.
 struct Leaf {
@@ -290,7 +276,7 @@ void __fastcall GdfModifyLoopBottomLiveOut(tagBLOCK *b)
                 Tuple *t;
                 for (t = blk->first->next; t != blk->end; t = t->next) {
                     Leaf *l;
-                    if (!(t->iflags & 1))
+                    if (!(t->flags & 1))
                         continue;
                     for (l = (Leaf *)t->src; l; l = l->next) {
                         if (!LEAF_IS_SYM(l))

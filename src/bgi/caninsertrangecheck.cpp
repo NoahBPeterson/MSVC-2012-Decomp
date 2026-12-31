@@ -1,41 +1,9 @@
 // Whether a check of a buffer access against the size of the buffer can go before it.
+#include "tuple.h"
 #include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned short Size() const { return bits & 0xfff; }
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    int bits;
-    int line;
-    union { tagSYM *sym; unsigned char size; };
-    union { int field_28; tagSYM *reg; tagBLOCK *start; tagPROBEINFO *probe; };
-    union { int field_2c; tagSYM *indirect; };
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-    int field_3c;
-    int field_40;
-    int field_44;
-    unsigned short intrinNum;
-    static Tuple *FindDefSymBBLimited(Tuple *, tagSYM *, Tuple **, int);
-};
 struct tagSYMLINK {
     int field_0;
     int field_4;
@@ -97,7 +65,7 @@ int CanInsertRangeCheck(tagFUNC *func, Tuple *t, Tuple *leaf, __int64 size)
     __int64 offset = leaf->field_38;
     if (offset > 0)
         return 0;
-    tagSYM *pointer = leaf->indirect;
+    tagSYM *pointer = leaf->indirectSym;
     if (pointer) {
         if (leaf->reg && pointer->first != ItfSimplePasIndex((unsigned)leaf->reg))
             return 0;
@@ -113,8 +81,8 @@ int CanInsertRangeCheck(tagFUNC *func, Tuple *t, Tuple *leaf, __int64 size)
         Tuple *def = Tuple::FindDefSymBBLimited(t, base->sym, &found, 0);
         if (def && def->opcode == 0x114) {
             Tuple *address = def->src;
-            if (address->indirect)
-                return CanInsertRangeCheckForFixupSym(func, address->indirect, def, address, size - offset);
+            if (address->indirectSym)
+                return CanInsertRangeCheckForFixupSym(func, address->indirectSym, def, address, size - offset);
         }
     }
     return CanInsertRangeCheckForSym(func, index, t, leaf, size);

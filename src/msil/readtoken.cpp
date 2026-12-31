@@ -1,11 +1,8 @@
 // MSIL byte-code readers for the operands that name something: a metadata token, and an address in the image.
+#include "tuple.h"
 #include "context.h"
 struct tagCILMETASCOPE;
 struct tagSYMBOL;
-class Tuple {
-public:
-    static Tuple *MakeUserAddr(tagSYMBOL *);
-};
 
 // A place in the image that the byte code refers to by its address. The list is sorted by that address.
 struct RVAMapElem {

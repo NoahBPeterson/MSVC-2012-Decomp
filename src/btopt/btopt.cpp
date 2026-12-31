@@ -1,13 +1,5 @@
 // Branch tuning: a qsort comparator, arc lookup and the Pogo profile fields.
-class Tuple {
-public:
-    unsigned char pad[8];
-    unsigned long opcode;
-    unsigned char pad_18[0x18 - 0xc];
-    void *field_18;
-    unsigned char pad_28[0x28 - 0x1c];
-    void *field_28;
-};
+#include "tuple.h"
 
 struct OrderItem {
     unsigned char pad[0x10];

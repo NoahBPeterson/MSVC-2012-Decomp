@@ -1,4 +1,5 @@
 // The set of values whose variables overlap one another: what a new definition does to it.
+#include "tuple.h"
 #include "context.h"
 struct tagSYM {
     unsigned size12 : 12;           // 0x00: the size in bytes
@@ -12,14 +13,6 @@ struct tagSYM {
     unsigned number;                // 0x20
     int size;                       // 0x24, in bits
     int offset;                     // 0x28, in bits
-};
-class Tuple {
-public:
-    char field_0[0xc];
-    unsigned char kind;             // 0x0c
-    char field_d[0x17];
-    tagSYM *sym;                    // 0x24
-    tagSYM *reg;                    // 0x28
 };
 struct tagBLOCK;
 struct tagOPTRENAME {

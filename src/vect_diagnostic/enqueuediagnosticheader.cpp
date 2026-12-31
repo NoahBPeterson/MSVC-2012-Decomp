@@ -1,11 +1,7 @@
 // build: /Zc:wchar_t-
 // Queues the header of a vectorizer diagnostic: the file and line of the tuple.
+#include "tuple.h"
 #include "context.h"
-class Tuple {
-public:
-    char field_0[0x20];
-    unsigned short line;
-};
 struct tagSOURCEHASH;
 struct tagFUNCINFO {
     char field_0[0x48];

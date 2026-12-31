@@ -1,10 +1,5 @@
 // Adds up the stack space that the arguments of a call need.
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) { bits = other.bits; }
-};
-class Tuple;
+#include "tuple.h"
 struct tagSYMBOL;
 struct tagSYM {
     char field_0[8];
@@ -19,34 +14,6 @@ struct tagSYM {
     int field_3c;
     unsigned defs;
     unsigned refs;
-};
-class Tuple {
-public:
-    int field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char marks;
-    char field_e[2];
-    TupleType type;
-    char field_14[4];
-    Tuple *prev;
-    unsigned flags;
-    int field_20;
-    tagSYM *sym;
-    union {
-        __int64 value;
-        struct {
-            tagSYM *reg;
-            int field_2c;
-        };
-    };
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-    Tuple *loop;
-    char field_40[8];
-    unsigned short id;
 };
 static __forceinline int In(unsigned kind, int kinds)
 {
@@ -74,7 +41,7 @@ unsigned SizeOfArgs(Tuple *t)
             Tuple *src = def->src;
             tagSYM *sym;
             Tuple *call;
-            if (In(src->kind, 6) && (sym = src->sym)->def && IsKind(sym->def->kind, 0x12) && (call = sym->def)->id == 0xba0)
+            if (In(src->kind, 6) && (sym = src->sym)->def && IsKind(sym->def->kind, 0x12) && (call = sym->def)->intrinNum == 0xba0)
                 size += (int)call->src->next->sym->def->src->reg;
             else
                 size += GetSize(def);

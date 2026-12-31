@@ -1,45 +1,11 @@
 // Finds a free bit in the flag variables that tell which objects need their destructor, and makes a new variable when all are used.
+#include "tuple.h"
 #include "context.h"
 enum tagMEMPOOL { POOL_0, POOL_SYMBOLS = 0x12 };
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
 struct tagPROBEINFO;
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    tagBLOCK *block;
-    int line;
-    union { tagSYM *sym; unsigned char size; };
-    union { int field_28; tagSYM *reg; tagBLOCK *start; tagPROBEINFO *probe; };
-    union { int field_2c; tagSYM *indirect; };
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-    int field_3c;
-    int field_40;
-    int field_44;
-    unsigned short intrinNum;
-    static void InsertAfter(Tuple *, Tuple *);
-    static Tuple *MakeSym(unsigned long, TupleType, tagSYM *);
-    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
-    static Tuple *MakeIntConst(TupleType, __int64);
-};
 struct tagSYMLINK {
     int field_0;
     int field_4;

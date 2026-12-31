@@ -1,5 +1,6 @@
 // build: ltcg
 // Profile-guided optimisation of the flow graph: traces, regions and separate code segments.
+#include "tuple.h"
 #include <stddef.h>
 #include "context.h"
 
@@ -16,54 +17,8 @@ struct tagTRACE;
 struct tagPOGOSEPCODE;
 struct tagSEGMENT;
 
-struct TupleType {
-    unsigned bits;
-};
 
 // The instruction tuple. The layout is the one in include/tuple.h.
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    void *block;
-    unsigned short line;
-    unsigned short field_22;
-    int field_24;
-    int field_28;
-    int field_2c;
-    Tuple *src;
-    Tuple *dst;
-    char pad_38[0x3c - 0x38];
-    int field_3c;
-
-    static Tuple *FindNextInstrBB(Tuple *);
-    static Tuple *FindPrevLabelOrInstr(Tuple *);
-    static Tuple *FindNextLabelOrInstrBB(Tuple *);
-    static Tuple *FindPrevInstr(Tuple *);
-    static Tuple *FindNextInstr(Tuple *);
-    static Tuple *FindNextOpcodeBB(Tuple *, unsigned);
-    static Tuple *FindPrevPragmaEBB(Tuple *);
-    static Tuple *FindPrevLabelOrInstrBB(Tuple *);
-    static int HasFallThrough(Tuple *);
-    static int HasBranchLabel(Tuple *);
-    static void InvertCBranch(Tuple *);
-    static void ReplaceBranchTarget(Tuple *, Tuple *, int);
-    static void MoveAfter(Tuple *, Tuple *);
-    static Tuple *MakePragma(unsigned);
-    static void InsertAfter(Tuple *, Tuple *);
-    static void Remove(Tuple *, int);
-    static void Free(Tuple *);
-    static void Unlink(Tuple *);
-    void set_region(tagREGION *);
-};
 
 typedef void (__fastcall *REGIONCALLBACK)(Tuple *, tagREGION *);
 

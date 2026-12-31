@@ -1,22 +1,8 @@
 // build: ltcg /Ob1
 // The top-level scheduler: cut the function into blocks, build a dependency graph for each, schedule it, then splice
 // the new instruction order back into the tuple chain.
+#include "tuple.h"
 #include "context.h"
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                // 4
-    int opcode;                 // 8
-    unsigned char kind;         // c
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    int type;
-    int field_14;
-    Tuple *prev;                // 18
-    int field_1c;
-    unsigned short line;        // 20, source line within the function
-};
 
 struct Block {
     char pad[0x1c];

@@ -1,17 +1,7 @@
 // Lowering: the source and destination operands of a call.
 // This file declares its own Tuple to give the static callee its public name.
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() : bits(0) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
+#include "tuple.h"
 
-class Tuple {
-public:
-    static Tuple *__fastcall MakePhysReg(unsigned long reg, TupleType type);
-    static Tuple *__fastcall AppendSrc(Tuple *t, Tuple *src);
-};
 
 extern TupleType g_103fa7b8;
 void __fastcall LoAddCallScratchRegs(Tuple *t);

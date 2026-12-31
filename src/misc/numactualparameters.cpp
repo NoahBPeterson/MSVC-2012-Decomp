@@ -1,20 +1,5 @@
+#include "tuple.h"
 struct tagSYM;
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    char field_e[10];
-    Tuple *prev;
-    int type;
-    char field_20[4];
-    tagSYM *sym;
-    char field_28[8];
-    Tuple *src;
-    Tuple *dst;
-};
 struct tagSYM {
     char field_0[0x18];
     Tuple *def;

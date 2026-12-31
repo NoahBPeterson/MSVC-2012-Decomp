@@ -1,24 +1,10 @@
 // Remembering the indirect operands of a conditional move.
+#include "tuple.h"
 #include "context.h"
 struct tagFUNC;
 struct tagBLOCK;
 char *getmem(unsigned pool, unsigned size);
 
-class Tuple {
-public:
-    void *vtable;                                       // 0x00
-    Tuple *next;                                        // 0x04
-    unsigned opcode;                                    // 0x08
-    unsigned char kind;                                 // 0x0c
-    unsigned char field_d[11];                          // 0x0d
-    Tuple *ud_link;                                     // 0x18
-    unsigned operandFlags;                              // 0x1c
-    int field_20[4];                                    // 0x20
-    Tuple *src;                                         // 0x30
-    Tuple *dst;                                         // 0x34
-
-    static int HasBranchLabel(Tuple *t);
-};
 
 struct tagBLOCK {
     char field_0[0x20];

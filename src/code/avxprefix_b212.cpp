@@ -1,12 +1,8 @@
 // build: /Zc:wchar_t-
 // The VEX and XOP prefixes of the x64 code generator.
+#include "tuple.h"
 #include "accessors.h"
 
-class TupleType {
-public:
-    unsigned bits;                                  // bits 12..16: the base type
-    static bool EquivType(const TupleType &a, const TupleType &b);
-};
 
 struct tagSYM {
     char field_0[0x20];
@@ -15,21 +11,6 @@ struct tagSYM {
     unsigned char encoding;                         // 0x2c: the register's number in an instruction
 };
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                                    // 0x04
-    unsigned opcode;                                // 0x08
-    unsigned char kind;                             // 0x0c
-    unsigned char flags;
-    unsigned short field_e;
-    TupleType type;                                 // 0x10
-    int field_14[5];
-    tagSYM *reg;                                    // 0x28
-    int field_2c;
-    Tuple *src;                                     // 0x30
-    Tuple *dst;                                     // 0x34
-};
 
 extern const long long Opcode_dope[];
 extern const TupleType g_103e8184, g_103e8188, g_103e818c;  // the three 256-bit types

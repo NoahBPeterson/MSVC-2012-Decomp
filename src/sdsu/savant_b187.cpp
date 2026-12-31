@@ -1,59 +1,14 @@
 // build: ltcg /Oi /Zc:wchar_t-
 // Batch 187: SduReplicateDeftree (sdsu.obj), libentry (p2symtab.obj), LmdBegin (lglobmd.obj).
+#include "tuple.h"
 #include "bitvector.h"
 #include "access.h"
 
 struct tagSYM;
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() : bits(0) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
 enum tagMEMPOOL { MEMPOOL_ZERO = 0 };
 
-class Tuple {
-public:
-    void *vtable;                                  // 0x00
-    Tuple *next;                                   // 0x04
-    unsigned long opcode;                          // 0x08
-    unsigned char kind;                            // 0x0c
-    unsigned char flags;                           // 0x0d
-    unsigned char field_e;                         // 0x0e
-    unsigned char condition;                       // 0x0f
-    TupleType type;                                // 0x10
-    int field_14;                                  // 0x14
-    Tuple *prev;                                   // 0x18
-    unsigned operandFlags;                         // 0x1c
-    unsigned short line;                           // 0x20
-    unsigned short field_22;                       // 0x22
-    tagSYM *sym;                                   // 0x24
-    union { int field_28; tagSYM *reg; };           // 0x28
-    tagSYM *indirectSym;                           // 0x2c
-    Tuple *src;                                    // 0x30
-    Tuple *dst;                                    // 0x34
-    int field_38;                                  // 0x38
-    unsigned char field_3c;                        // 0x3c
-    char field_3d[0x1b];                           // 0x3d
-
-    static unsigned char __fastcall QuerySideEffectHelper(Tuple *t, unsigned char f);
-    static Tuple *__fastcall MakeTmpVar(TupleType type);
-    static Tuple *__fastcall MakeUnary(unsigned long op, TupleType type, Tuple *a, Tuple *b,
-                                       void (__fastcall *fn)(Tuple *, Tuple *), Tuple *c);
-    static Tuple *__fastcall MakeIndir(unsigned long op, TupleType type, tagSYM *sym, long off,
-                                       Tuple *a, Tuple *b, unsigned int n, unsigned char cc);
-    static unsigned char __fastcall QueryDefsLeaf(Tuple *instr, Tuple *leaf);
-    static Tuple *__fastcall ReplaceDst(Tuple *t, Tuple *a, Tuple *b);
-    static Tuple *__fastcall ReplaceSrc(Tuple *t, Tuple *a, Tuple *b);
-    static Tuple *__fastcall Copy(Tuple *t, tagMEMPOOL pool);
-    static Tuple *__fastcall MakeExcept(unsigned long code, TupleType type);
-    static Tuple *__fastcall MakeSym(unsigned long op, TupleType type, tagSYM *sym);
-    static Tuple *__fastcall AppendDst(Tuple *a, Tuple *b);
-    static void __fastcall InsertAfter(Tuple *where, Tuple *t);
-    void set_isGcPtrRef(unsigned char v);
-};
 
 // A symbol, as the SDSU and LMD code sees it.
 struct tagSYM {

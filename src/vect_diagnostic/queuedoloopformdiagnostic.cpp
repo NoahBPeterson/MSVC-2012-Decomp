@@ -1,11 +1,7 @@
 // build: /Zc:wchar_t-
 // Queues the vectorizer's and the parallelizer's messages for a loop that is not in a form they handle.
+#include "tuple.h"
 struct TupleInfo { char field_0[0xb0]; unsigned char flags_b0; };
-class Tuple {
-public:
-    char field_0[0x3c];
-    TupleInfo *field_3c;
-};
 struct tagLOOP;
 enum LUR_ANALYSIS_RESULT { LUR_NONE };
 extern const int g_1001d758[107];

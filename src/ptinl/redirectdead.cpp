@@ -1,15 +1,8 @@
 // Redirects conditional branches targeting a dead block to the fallback block.
+#include "tuple.h"
 struct tagSYMBOL;
 struct tagBLOCK;
 
-class Tuple {
-public:
-    char pad_00[0x0c];
-    unsigned char kind;    // 0x0c
-    static Tuple *__fastcall FindNextBB(Tuple *t, unsigned char kind);
-    static Tuple *__fastcall FindPrevInstrBB(Tuple *t);
-    static void __fastcall ReplaceBranchTarget(Tuple *branch, Tuple *label, int flag);
-};
 
 struct tagARCLIST {
     void *arc;             // 0x00

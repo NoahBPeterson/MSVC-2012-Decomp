@@ -1,4 +1,5 @@
 // Deciding whether a tuple may be deleted after global optimisation.
+#include "tuple.h"
 #include "context.h"
 
 struct tagSYMBOL {
@@ -18,25 +19,6 @@ struct tagSYM {
     unsigned char flags_44;                 // +0x44
 };
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                            // +4
-    unsigned long opcode;                   // +8
-    unsigned char kind;                     // +0xc
-    unsigned char flags;
-    unsigned char field_e, condition;
-    unsigned type;                          // +0x10
-    int defNumber;                          // +0x14, two flag bits and an index into the table of values
-    Tuple *ud_link;
-    unsigned operandFlags;                  // +0x1c
-    int field_20;
-    tagSYM *sym;                            // +0x24
-    tagSYM *reg;                            // +0x28
-    int field_2c;
-    Tuple *src;                             // +0x30
-    Tuple *dst;                             // +0x34
-};
 
 struct tagVALTABLEENTRY {
     int field_0;
@@ -116,7 +98,7 @@ int __fastcall LgoCanDeleteTup(Tuple *t)
             { result = 0; break; }
         if (kind == 1 && dst->reg && dst->reg->storage == 1 && (RegAttrib[dst->reg->regNumber] & 4))
             { result = 0; break; }
-        unsigned index = (unsigned)dst->defNumber >> 2;
+        unsigned index = (unsigned)dst->field_14 >> 2;
         if (!index)
             { result = 0; break; }
         if (dst->operandFlags & 0x2100)

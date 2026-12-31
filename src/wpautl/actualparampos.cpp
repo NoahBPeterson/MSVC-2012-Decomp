@@ -1,18 +1,7 @@
-class Tuple;
+#include "tuple.h"
 struct tagSYM {
     char field_0[0x18];
     Tuple *def;
-};
-class Tuple {
-public:
-    int field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    char field_d[0x17];
-    tagSYM *sym;
-    char field_28[8];
-    Tuple *src;
 };
 
 // The number of an argument of a call, from 1.

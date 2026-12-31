@@ -1,16 +1,7 @@
 // build: /O2
+#include "tuple.h"
 #include "context.h"
 
-class Tuple {
-public:
-    void *vtable;               // 0x00
-    Tuple *next;                // 0x04
-    unsigned opcode;            // 0x08
-    unsigned char kind;         // 0x0c
-    unsigned char flags;        // 0x0d
-
-    static void __fastcall Remove(Tuple *t, int);
-};
 
 struct tagBESYMTAB {
     char field_0[0x10];

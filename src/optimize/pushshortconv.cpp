@@ -1,13 +1,5 @@
 // Recursively pushes short-conversion operations down through operand trees.
-class Tuple {
-public:
-    int pad_00;
-    Tuple *next;        // 0x04
-    int opcode;         // 0x08
-    unsigned char kind; // 0x0c
-    char pad_0d[0x23];
-    Tuple *srcs;        // 0x30
-};
+#include "tuple.h"
 
 Tuple *__fastcall OptPushShortConvert(Tuple *t, Tuple *parent);
 
@@ -17,7 +9,7 @@ Tuple *__fastcall OptPushShortConvertWayDown(Tuple *t, Tuple *parent)
     Tuple *res = OptPushShortConvert(t, parent);
     if ((1 << res->kind) & 0xffe)
         return res;
-    for (Tuple *s = res->srcs; s; ) {
+    for (Tuple *s = res->src; s; ) {
         Tuple *next = s->next;
         if (s->opcode == 0x514)
             OptPushShortConvertWayDown(s, res);

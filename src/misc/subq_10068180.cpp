@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // Is a leaf a float or vector constant, and what is its value? Returns the constant's size in bytes, 0 when it is none.
+#include "tuple.h"
 #include <string.h>
 
 
@@ -21,20 +22,7 @@ struct tagSYM {
     long offset;                                    // 0x28
 };
 
-class TupleType {
-public:
-    unsigned bits;                                  // the size in bits 0..11, the base type in bits 12..16
-};
 
-class Tuple {
-public:
-    char field_0[0xc];
-    unsigned char kind;                             // 0x0c
-    char field_d[3];
-    TupleType type;                                 // 0x10
-    char field_14[0x10];
-    tagSYM *sym;                                    // 0x24
-};
 
 extern const TupleType g_103e7370, g_103e736c, g_103e7368;
 

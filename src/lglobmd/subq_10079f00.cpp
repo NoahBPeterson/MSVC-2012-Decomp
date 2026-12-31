@@ -1,6 +1,7 @@
 // LmdBegin: gives the late global optimizer's SSA passes something to chew on (lglobmd.obj).
 // Inserts the entry/return pseudo instructions and one OPSIDEEFFECT definition per local
 // symbol the function references.
+#include "tuple.h"
 #include "bitvector.h"
 #include "accessors.h"
 
@@ -8,39 +9,7 @@ struct tagFUNC;
 struct tagBLOCK;
 struct tagSYM;
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() : bits(0) { }
-    __forceinline TupleType(const TupleType &o) : bits(o.bits) { }
-};
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    void *block;
-    unsigned short line;
-    unsigned short field_22;
-    tagSYM *sym;
-    tagSYM *reg;
-    int field_2c;
-    Tuple *src;
-    Tuple *dst;
-
-    static Tuple *__fastcall MakeExcept(unsigned long code, TupleType type);
-    static Tuple *__fastcall MakeSym(unsigned long op, TupleType type, tagSYM *sym);
-    static Tuple *__fastcall AppendDst(Tuple *a, Tuple *b);
-    static void __fastcall InsertAfter(Tuple *where, Tuple *t);
-};
 
 struct tagSYM {
     TupleType type;

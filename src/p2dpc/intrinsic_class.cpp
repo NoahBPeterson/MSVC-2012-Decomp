@@ -1,13 +1,5 @@
 // Tests on the numbers of the DPC intrinsics.
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    unsigned opcode;
-    unsigned char kind, flags;
-    char field_e[0x48 - 0xe];
-    unsigned short intrinsic;
-};
+#include "tuple.h"
 struct tagINTR_INFO {
     unsigned __int64 flags;                         // bits 0..3: the class
     char field_8[0x10];
@@ -26,7 +18,7 @@ int sub_10234800(Tuple *t)
 {
     int result = 0;
     if (t->kind == 0x12) {
-        switch (t->intrinsic) {
+        switch (t->intrinNum) {
         case 0x958: case 0x963: case 0x998:
             result = 1;
         }

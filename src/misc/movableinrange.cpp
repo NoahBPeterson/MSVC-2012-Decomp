@@ -1,11 +1,7 @@
 // misc.obj: whether a tuple may move within a range.
+#include "tuple.h"
 #include "context.h"
 
-class Tuple {
-public:
-    char field_0[4];
-    Tuple *next;                         // 0x04
-};
 
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };

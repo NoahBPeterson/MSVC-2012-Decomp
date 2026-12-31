@@ -1,35 +1,11 @@
 // @ 0x1007cbf0 forced 0,1,2,3,13,4,6,7,14,9,8,10,11,12,15,16,17,18,19,22,5,20,21; counts entry=1000 bi@41.0=0:0:0 fill; speed off; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; reg p ecx; reg root eax
 // ehexcept.obj: canonicalize an OPPOPSTATE tuple.
+#include "tuple.h"
 
 struct _eh_info;
 struct _eh_list;
 struct tagSYM;
 
-class Tuple {
-public:
-    void *vtable;                   // 0x00
-    Tuple *next;                    // 0x04
-    int opcode;                     // 0x08
-    unsigned char kind;             // 0x0c
-    unsigned char flags;            // 0x0d
-    unsigned char field_e;          // 0x0e
-    unsigned char condition;        // 0x0f
-    int type;                       // 0x10
-    int field_14;                   // 0x14
-    Tuple *prev;                    // 0x18
-    Tuple *field_1c;                // 0x1c
-    int field_20;                   // 0x20
-    tagSYM *sym;                    // 0x24
-    int field_28;                   // 0x28
-    int field_2c;                   // 0x2c
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-    int field_38;                   // 0x38
-    void *field_3c;                 // 0x3c
-    static Tuple *FindUse(Tuple *t, Tuple **out);
-    static void FreeList(Tuple *list);
-    static void Remove(Tuple *t, int how);
-};
 
 struct tagSYM {
     char field_0[0x18];

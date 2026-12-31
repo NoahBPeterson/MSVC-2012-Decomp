@@ -1,6 +1,7 @@
 // build: ltcg /GS
 // Five of the six kinds of memory operation (the sixth is in genmemoryop.cpp): one read or write when the address
 // has a single target, a switch over the targets otherwise.
+#include "tuple.h"
 #include <map>
 #include <vector>
 #include <intrin.h>
@@ -17,17 +18,6 @@ struct tagSYM {
     char field_0[0x38];
     unsigned number;                    // 0x38
     tagBV *targets;                     // 0x3c
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;                        // 0x4
-    char field_8[0x1c];
-    tagSYM *sym;                        // 0x24
-    char field_28[8];
-    Tuple *src, *dst;                   // 0x30
-    char field_38[0x10];
-    unsigned short intrinNum;           // 0x48
 };
 struct ptrInfo {
     int isBuffer;

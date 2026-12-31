@@ -1,3 +1,4 @@
+#include "tuple.h"
 struct msnode;
 enum MulOp {
     MO_NONE = 0,
@@ -19,24 +20,6 @@ struct msnode {
     unsigned cost;      // +0x10
     MulOp op;           // +0x14
     msnode *next;       // +0x18
-};
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-class Tuple {
-public:
-    char field_0[0x10];
-    TupleType type;
-    char field_14[0x1c];
-    Tuple *src;
-    Tuple *dst;
-    static Tuple *MakeIntConst(TupleType, __int64);
-    static Tuple *MakeTmpBinary(unsigned long, TupleType, Tuple *, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
-    static Tuple *MakeTmpUnary(unsigned long, TupleType, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
-    static void InsertBefore(Tuple *, Tuple *);
 };
 extern TupleType g_103e81c0;
 void MsCreateRealCopy(Tuple **, Tuple **, int);

@@ -1,41 +1,10 @@
 // Adds the symbols a list of instructions reads and writes to the points-to sets of an inline assembly block.
+#include "tuple.h"
 #include "bitvector.h"
 
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    tagBLOCK *block;
-    int line;
-    union { tagSYM *sym; unsigned char size; };
-    union { int field_28; tagSYM *reg; tagBLOCK *start; tagPROBEINFO *probe; };
-    union { int field_2c; tagSYM *indirect; };
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-    int field_3c;
-    int field_40;
-    int field_44;
-    unsigned short intrinNum;
-    static Tuple *MakeSym(unsigned long, TupleType, tagSYM *);
-};
 struct tagSYMLINK {
     int field_0;
     int field_4;
@@ -116,7 +85,7 @@ void BuildTupleListPointsAtSets(Tuple *first, Tuple *last, tagBV *global, int wr
                 else if (src->kind > 6)
                     continue;
                 else
-                    sym = src->indirect;
+                    sym = src->indirectSym;
                 if (sym && sym->kind != 3) {
                     info->read = AddToPas(info->read, (tagSYM *)sym->owner, 0);
                     if (global)
@@ -133,7 +102,7 @@ void BuildTupleListPointsAtSets(Tuple *first, Tuple *last, tagBV *global, int wr
                     sym = dst->sym;
                     break;
                 case 6:
-                    sym = dst->indirect;
+                    sym = dst->indirectSym;
                     if (indirs && dst->field_28) {
                         if (!info->indirs) {
                             tagBV *bv = BvAllocPbv(POOL_8);

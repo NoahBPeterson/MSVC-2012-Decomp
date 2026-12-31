@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // How many instructions deep the chain of definitions behind an operand is.
+#include "tuple.h"
 #include "accessors.h"
 
 struct tagSYM {
@@ -8,34 +9,18 @@ struct tagSYM {
     char field_9[0x20 - 9];
     int reg;                // 0x20
 };
-class Tuple {
-public:
-    int field_0;
-    Tuple *next;            // 0x04
-    int opcode;             // 0x08
-    unsigned char kind;     // 0x0c
-    unsigned char flags;    // 0x0d
-    char field_e[0x14 - 0xe];
-    unsigned field_14;
-    Tuple *definition;      // 0x18
-    unsigned char operandFlags; // 0x1c
-    char field_1d[0x28 - 0x1d];
-    tagSYM *reg;            // 0x28
-    int field_2c;
-    Tuple *src;             // 0x30
-};
 extern const unsigned long RegAttrib[];
 
 // Same PpSsaFindDef as in ssapeepscommon/definitions.cpp, kept visible for LTCG's analysis of the output pointer.
 Tuple *PpSsaFindDef(Tuple *use, Tuple **definition)
 {
-    Tuple *def = use->definition;
+    Tuple *def = use->prev;
     *definition = def;
     if (def) {
         int tag = def->field_14 & 3;
         __assume(tag <= 3);
         if ((unsigned char)tag == 2)
-            return def->definition;
+            return def->prev;
     }
     return 0;
 }
@@ -44,7 +29,7 @@ CHECKED_READ(kind)
 
 static __forceinline Tuple *DefinitionOf(Tuple *t)
 {
-    Tuple *definition = t->definition;
+    Tuple *definition = t->prev;
     __assume(t != 0);
     return definition;
 }

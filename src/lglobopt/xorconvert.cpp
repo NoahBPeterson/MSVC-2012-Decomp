@@ -1,4 +1,5 @@
 // Removing a tuple or replacing it with an xor of its XMM halves.
+#include "tuple.h"
 #include "context.h"
 struct tagBV;
 struct tagSYM {
@@ -9,37 +10,7 @@ struct tagSYM {
 };
 struct tagBLOCK;
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() : bits(0) {}
-    TupleType(const TupleType &o) : bits(o.bits) {}
-    static bool __fastcall EquivType(const TupleType &, const TupleType &);
-};
 
-class Tuple {
-public:
-    void *vtable;                                      // 0x00
-    Tuple *next;                                       // 0x04
-    int opcode;                                        // 0x08
-    unsigned char kind, flags, field_e, condition;     // 0x0c
-    TupleType type;                                    // 0x10
-    int field_14;                                      // 0x14
-    Tuple *prev;                                       // 0x18
-    tagBLOCK *block;                                   // 0x1c
-    unsigned short line, field_22;                     // 0x20
-    int field_24;                                      // 0x24
-    tagSYM *reg;                                       // 0x28
-    int field_2c;                                      // 0x2c
-    Tuple *src;                                        // 0x30
-    Tuple *dst;                               // 0x34
-
-    static Tuple *__fastcall MakeBinary(unsigned long, TupleType, Tuple *, Tuple *, Tuple *,
-                                        void (__fastcall *)(Tuple *, Tuple *), Tuple *);
-    static Tuple *__fastcall MakePhysReg(unsigned long, TupleType);
-    static void __fastcall InsertBefore(Tuple *, Tuple *);
-    static void __fastcall Remove(Tuple *, int);
-};
 
 extern const TupleType g_103e8184, g_103e8188, g_103e818c;    // the types a register is not cleared for
 extern TupleType g_103fa2b8;                                  // the type of a whole XMM register

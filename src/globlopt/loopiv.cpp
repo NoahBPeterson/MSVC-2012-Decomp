@@ -1,17 +1,12 @@
 // Making, combining and counting with the loop optimiser's induction variables (globlopt.obj).
+#include "tuple.h"
 #include "context.h"
 struct tagBV;
 struct tagFUNC;
 struct tagLOOP;
-class Tuple;
 
 enum tagMEMPOOL { MEMPOOL_0 = 0 };
 
-class TupleType {
-public:
-    unsigned bits;                          // bits 12..16: the base type
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
 struct tagSYM {
     char pad_0[0xb];
@@ -26,34 +21,6 @@ struct tagSYM {
     unsigned short flags;                   // 0x3a  1: induction variable, 2: region constant, 4: needs a register
 };
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                            // 0x04
-    unsigned long opcode;                   // 0x08
-    unsigned char kind;                     // 0x0c
-    unsigned char flags;
-    char pad_e[2];
-    TupleType type;                         // 0x10
-    int field_14;
-    Tuple *prev;                            // 0x18
-    char pad_1c[8];
-    tagSYM *sym;                            // 0x24
-    char pad_28[8];
-    Tuple *src;                             // 0x30
-    Tuple *dst;                             // 0x34
-
-    static Tuple *Copy(Tuple *t, tagMEMPOOL pool);
-    static void Free(Tuple *t);
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static Tuple *ChangeLeafType(Tuple *t, TupleType type);
-    static Tuple *MakeIntConst(TupleType type, __int64 value);
-    static Tuple *MakeSym(unsigned long op, TupleType type, tagSYM *sym);
-    static Tuple *MakeHshSym(unsigned long op, TupleType type, Tuple *a, Tuple *b);
-    static Tuple *MakeTmpBinary(unsigned long op, TupleType type, Tuple *a, Tuple *b,
-                                void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *ReplaceDst(Tuple *t, Tuple *old, Tuple *leaf);
-};
 
 struct IVCombineData {
     Tuple *tuple;                           // 0x00

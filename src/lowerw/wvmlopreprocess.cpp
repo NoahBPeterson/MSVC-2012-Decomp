@@ -1,16 +1,8 @@
 // A pre-pass over the instructions of a function before lowering.
+#include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 CHECKED_READ(line)
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    char field_d[0x13];
-    unsigned short line;
-};
 struct tagREGION { char field_0[4]; Tuple *first; char field_8[0x18]; Tuple *last; };
 struct tagBLOCKX { char field_0[0x1c]; tagREGION *entry; };
 struct tagGRAPH { tagBLOCKX *head; tagREGION *tail; };

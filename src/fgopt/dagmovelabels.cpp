@@ -1,17 +1,5 @@
 // Moving user labels before a tuple in the fg DAG.
-class TupleType { public: unsigned bits; };
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind, flags, field_e, condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    // ...
-    static void __fastcall MoveBefore(Tuple *where, Tuple *t);
-};
+#include "tuple.h"
 
 // @ 0x1019dd20 forced 0,1,2,7,10,3,4,5,6,8,9
 int __fastcall FgDagMoveUserLabels(Tuple *t, Tuple *where, Tuple **out)

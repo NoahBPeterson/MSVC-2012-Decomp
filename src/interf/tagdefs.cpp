@@ -1,4 +1,5 @@
 // Propagate a symbol tag through assignments and their reaching definitions.
+#include "tuple.h"
 #include "context.h"
 struct tagBV;
 struct tagSBV;
@@ -7,19 +8,6 @@ struct tagSBVNEXTPOS {
     unsigned low, high;
 };
 struct tagSYM;
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    char pad_d[0x15];
-    unsigned short tag;
-    tagSYM *sym;
-    char pad_28[8];
-    Tuple *src;
-    static void __fastcall SetSymbolTag(Tuple *, tagSYM *);
-};
 #pragma pack(push, 1)
 struct tagSYMBOL {
     char pad_0[4];
@@ -71,7 +59,7 @@ static __forceinline bool CanTag(tagSYMBOL *s)
 void __fastcall TagDefinitions(Tuple *t, tagSYM *tag, tagBV *defs)
 {
     while (tag->info->symbol->owner) {
-        t->tag = (unsigned short)(tag->number > 0xffff ? 0xffff : tag->number);
+        t->symbolTag = (unsigned short)(tag->number > 0xffff ? 0xffff : tag->number);
         Tuple *src = t->src;
         if (!((1u << src->kind) & 6))
             return;
@@ -89,7 +77,7 @@ void __fastcall TagDefinitions(Tuple *t, tagSYM *tag, tagBV *defs)
             tagSBVNEXTPOS pos;
             for (unsigned i = SbvNextEx(reaching, &pos); i != ~0u; i = SbvNextEx(0, &pos)) {
                 Tuple *d = table[i].tuple;
-                if (!d || (d->tag && d->tag <= (unsigned)tag->number))
+                if (!d || (d->symbolTag && d->symbolTag <= (unsigned)tag->number))
                     continue;
                 if (d->opcode == 0x510)
                     TagDefinitions(d, tag, defs);

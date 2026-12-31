@@ -1,5 +1,6 @@
 // The first passes over a function: buffer checks, inlining, exception handling set-up, warnings and the run-time
 // checks, then the flow graph when the global optimiser is on.
+#include "tuple.h"
 #include "context.h"
 class ValidateNoWorkerWrite;
 template <class T, class V> class AccessControlled { public: T value; };
@@ -8,14 +9,6 @@ struct tagSYMBOL {
     const char *name;                       // 0x04
     char field_8[0x20 - 8];
     unsigned flags;                         // 0x20
-};
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                            // 0x04
-    unsigned opcode;                        // 0x08
-    unsigned char kind;                     // 0x0c
-    unsigned char flags;                    // 0x0d: bit 0: an instruction
 };
 struct Block {
     char field_0[0x1c];

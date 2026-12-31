@@ -1,7 +1,7 @@
 // misc.obj: turns the flow graphs that came from ?: back into QUESTION tuples.
+#include "tuple.h"
 #include "context.h"
 
-class Tuple;
 struct tagFUNC;
 
 struct FuncBlock {
@@ -18,30 +18,6 @@ struct tagFUNC {
     FuncData *field_8;         // 0x08
 };
 
-class Tuple {
-public:
-    void *vtable;              // 0x00
-    Tuple *next;               // 0x04
-    int opcode;                // 0x08
-    unsigned char kind;        // 0x0c
-    unsigned char flags;       // 0x0d
-    unsigned char field_e;
-    unsigned char condition;
-    unsigned field_10;         // 0x10
-    int field_14;              // 0x14
-    Tuple *prev;               // 0x18
-    unsigned field_1c;         // 0x1c
-    unsigned short field_20;
-    unsigned short field_22;
-    int field_24;
-    int field_28;
-    int field_2c;              // 0x2c
-    Tuple *src;                // 0x30
-    Tuple *dst;                // 0x34
-    int field_38;
-    int field_3c;              // 0x3c
-    static Tuple *__fastcall FindNextInstr(Tuple *t);
-};
 
 // The compiler's module state, reached through the thread block at TLS offset 8.
 struct tagMOD {

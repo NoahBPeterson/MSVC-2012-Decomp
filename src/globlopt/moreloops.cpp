@@ -1,4 +1,5 @@
 // Assorted loop-optimisation helpers.
+#include "tuple.h"
 #include "context.h"
 
 // Tuple::Copy's pool argument is a tagMEMPOOL enum in the public symbol, not the int of the shared header.
@@ -8,15 +9,6 @@ struct tagBV;
 struct tagBLOCK;
 struct tagSBVNEXTPOS { char pad[12]; };
 
-class Tuple {
-public:
-    char pad_0[4];                              // vtable
-    Tuple *next;                                // +4
-    int opcode;                                 // +8
-    char pad_c[0x34 - 0xc];
-    Tuple *dst;                                 // +0x34
-    static Tuple *Copy(Tuple *t, tagMEMPOOL pool);
-};
 
 #pragma pack(push, 1)
 struct tagSYM {

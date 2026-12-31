@@ -1,18 +1,8 @@
 // gz.obj: record an uninitialised definition for the runtime check.
+#include "tuple.h"
 #include "context.h"
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &o) : bits(o.bits) {}
-};
 
-class Tuple {
-public:
-    static void InsertBefore(Tuple *, Tuple *);
-    static Tuple *MakeIntConst(TupleType, __int64);
-    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *, Tuple *, void (__fastcall *)(Tuple *, Tuple *), Tuple *);
-};
 
 struct tagSYM {};
 

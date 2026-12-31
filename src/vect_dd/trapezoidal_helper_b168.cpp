@@ -1,4 +1,5 @@
 // vect_dd.obj: the trapezoidal analysis of one bound of a do-loop.
+#include "tuple.h"
 #include "accessors.h"
 #include <intrin.h>
 
@@ -7,38 +8,8 @@ struct tagBLOCK;
 struct tagFUNC;
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() : bits(0) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
 // Its own class: Copy takes a tagMEMPOOL, which the shared header declares as int.
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                                    // 0x04
-    int opcode;                                     // 0x08
-    unsigned char kind;                             // 0x0c
-    unsigned char flags;                            // 0x0d
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;                                 // 0x10
-    int field_14;                                   // 0x14: the SSA definition number above two flags
-    union { Tuple *prev; Tuple *ud_link; };         // 0x18
-    int field_1c;
-    int field_20;
-    tagSYM *sym;                                    // 0x24
-    int field_28;                                   // 0x28: with the next, a constant's value
-    int field_2c;
-    Tuple *src;                                     // 0x30
-    Tuple *dst;                                     // 0x34
-    int field_38;
-    int field_3c;                                   // 0x3c
-
-    static Tuple *Copy(Tuple *t, tagMEMPOOL pool);
-};
 
 enum { DEPENDENCE_POOL = 0x21 };
 enum { KIND_SYMBOL = 2, KIND_CONST = 7, KIND_BRANCH_1F = 0x1f };

@@ -1,16 +1,8 @@
 // build: /Zc:wchar_t-
 // Vectorizer diagnostic messages: headers and message queues.
+#include "tuple.h"
 #include "context.h"
 
-class Tuple {
-public:
-    unsigned char pad_8[8];
-    unsigned long opcode;
-    unsigned char pad_18[0x18 - 0xc];
-    Tuple *field_18;
-    unsigned char pad_20[4];
-    unsigned short word_20;
-};
 
 struct LoopInfo {
     unsigned char pad_1c[0x1c];

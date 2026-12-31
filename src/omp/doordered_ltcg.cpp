@@ -1,18 +1,8 @@
 // build: ltcg
 // omp.obj: OmpDoOrdered, with Tuple::Remove's body in the file: Remove never reads its second argument, so the
 // whole-program link leaves edx alone at the call (pass 10, rule R).
+#include "tuple.h"
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    char field_8[0x10];
-    Tuple *prev;
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static void InsertAfter(Tuple *where, Tuple *t);
-    static void Remove(Tuple *t, int flags);
-    static void Free(Tuple *t);
-};
 struct tagBLKNEST {
     char pad[0x14];
     Tuple *field_14;

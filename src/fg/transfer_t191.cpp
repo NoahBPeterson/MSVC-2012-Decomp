@@ -1,29 +1,5 @@
 // Transferring label references between tuples.
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    struct { unsigned bits; } type;
-    int field_14;
-    Tuple *prev;
-    void *block;
-    unsigned short line;
-    unsigned short field_22;
-    int field_24;
-    int field_28;
-    int field_2c;
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-    int field_3c;
-
-    static void RemoveLabel(Tuple *);
-};
+#include "tuple.h"
 
 // tagBLOCK's flag word at +0x47.
 #pragma pack(push, 1)

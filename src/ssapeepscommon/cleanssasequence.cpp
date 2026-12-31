@@ -3,20 +3,12 @@
 // info, global info, optimize, end. CleanSsaEnd is defined here (copy of the
 // body in cleanssaend.cpp) so the whole-file link sees that its argument is
 // never read: the original drops the argument from the tail call.
+#include "tuple.h"
 #include "context.h"
 
 struct tagBV;
 struct tagFUNC;
 
-class Tuple {
-public:
-    void *vtable;                   // 0x00
-    Tuple *next;                    // 0x04
-    unsigned opcode;                // 0x08
-    unsigned char kind;             // 0x0c
-    char pad[0x2b];                 // 0x0d..0x37
-    static void __fastcall FreeList(Tuple *);
-};
 
 void __fastcall BvFreePbv(tagBV *);
 

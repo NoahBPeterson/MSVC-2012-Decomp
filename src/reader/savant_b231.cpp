@@ -3,6 +3,7 @@
 // The back-end types these functions read are declared here as the code uses them, with
 // 17.00.61030's offsets; the static members keep the compiler's own signatures so the calls
 // carry the original names.
+#include "tuple.h"
 #include "context.h"
 
 struct tagFUNC;
@@ -25,53 +26,7 @@ struct tagSYM;
 struct tagSYMTAB;
 struct Graph;
 
-class TupleType {
-public:
-    unsigned bits;                                  // 0x00: bits 0..11 the size, 12..16 the base type
-    TupleType() : bits(0) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    explicit TupleType(unsigned value) : bits(value) {}
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-    unsigned short size() const { return (unsigned short)bits & 0xfff; }
-};
 
-class Tuple {
-public:
-    void *vtable;                                   // 0x00
-    Tuple *next;                                    // 0x04
-    int opcode;                                     // 0x08
-    unsigned char kind;                             // 0x0c
-    unsigned char flags;                            // 0x0d
-    unsigned char field_e;                          // 0x0e
-    unsigned char condition;                        // 0x0f
-    TupleType type;                                 // 0x10
-    int field_14;                                   // 0x14
-    Tuple *prev;                                    // 0x18
-    void *block;                                    // 0x1c
-    unsigned short line;                            // 0x20
-    unsigned short field_22;                         // 0x22
-    tagSYM *sym;                                    // 0x24
-    tagSYM *reg;                                    // 0x28
-    void *field_2c;                                 // 0x2c
-    Tuple *src;                                     // 0x30
-    Tuple *dst;                                     // 0x34
-    int field_38;                                   // 0x38
-    int field_3c;                                   // 0x3c
-
-    typedef void (__fastcall *Insert)(Tuple *, Tuple *);
-
-    static Tuple *__fastcall MakeTmpVar(TupleType);
-    static Tuple *__fastcall MakeTmpReg(TupleType);
-    static Tuple *__fastcall MakeUserVar(tagSYMBOL *);
-    static Tuple *__fastcall MakeIntConst(TupleType, __int64);
-    static Tuple *__fastcall MakeUnary(unsigned long, TupleType, Tuple *, Tuple *, Insert, Tuple *);
-    static Tuple *__fastcall MakeTmpUnary(unsigned long, TupleType, Tuple *, Insert, Tuple *);
-    static Tuple *__fastcall MakeMbUnary(unsigned long, TupleType, Tuple *, Tuple *, Tuple *, Insert, Tuple *);
-    static void __fastcall InsertListAfter(Tuple *, Tuple *);
-    static void __fastcall InsertListAfter(Tuple *, Tuple *, Tuple *);
-    static int __fastcall HasVolatile(Tuple *);
-    static Tuple *__fastcall FindUseSym(Tuple *, tagSYM *, Tuple **);
-};
 
 struct tagSYM {
     char field_0[8];                                // 0x00
@@ -327,7 +282,7 @@ static __forceinline Tuple *NextOf(Tuple *t)
     return next;
 }
 
-// @ 0x1012d5b0 forced 0,2,3,38,39,1~,4,7,9,10,11,13,17,18,19,20,21,23,24,26,27,29,30,31,36,37,25,40,5,6,8,14,15,12,28,22/16,32,33,34,35; conv ?WpaGenRangeFromAssume@@YIEPAVTuple@@PAUtagWPACONSTINFO@@PAPAUtagWPARANGEDESC@@@Z dead=1; spill k0x180; reg _t$1 esi; reg _value$1 edi; prio _swapped$1 after:_condition$1; prio k1 after:_swapped$1; reg k1 edx; prio t493 last; reg t498 eax; reg t497 ecx; corder _low$1 < _high$1; corder _high$1 < _constant$1$4178; corder _constant$1$4178 < _relation$1
+// @ 0x1012d5b0 forced 0,2,3,38,39,1~,4,7,9,10,11,13,17,18,19,20,21,23,24,26,27,29,30,31,36,37,25,40,5,6,8,14,15,12,28,22/16,32,33,34,35; conv ?WpaGenRangeFromAssume@@YIEPAVTuple@@PAUtagWPACONSTINFO@@PAPAUtagWPARANGEDESC@@@Z dead=1; spill k0x180; reg _t$1 esi; reg _value$1 edi; prio _swapped$1 after:_condition$1; prio k1 after:_swapped$1; reg k1 edx; prio t493 last; reg t498 eax; reg t497 ecx; corder _low$1 < _high$1; corder _high$1 < _constant$1$4820; corder _constant$1$4820 < _relation$1
 void __fastcall WpaRangeGlobopt(tagFUNC *func)
 {
     tagWPARANGEDESC **ranges = (tagWPARANGEDESC **)getmem(0, (((int &)tlsContext.lastDefinition) + 1) * 4);

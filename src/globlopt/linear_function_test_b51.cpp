@@ -1,56 +1,12 @@
 // build: ltcg /Ob1
 // Linear function test replacement: the loop ends on a test of another variable than the one it counted with, so that the
 // counter can go away. LoptTranslateOpcode is here because the original knows which registers it leaves alone.
+#include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
 struct tagSYM;
 
-class TupleType {
-public:
-    union {
-        unsigned bits;
-        unsigned short half;
-        struct { unsigned size : 12; unsigned rest : 20; };
-    };
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned short Size() const { return bits & 0xfff; }
-};
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                    // 0x04
-    int opcode;                     // 0x08
-    unsigned char kind;             // 0x0c
-    unsigned char flags;            // 0x0d
-    short field_e;
-    TupleType type;                 // 0x10
-    int field_14;
-    Tuple *prev;                    // 0x18
-    int field_1c;
-    unsigned short line;            // 0x20
-    unsigned short field_22;
-    union {
-        tagSYM *sym;                // 0x24, of an operand
-        struct { char field_24; unsigned char state; };     // of an instruction: 4 when an increment is optimised away
-    };
-    tagSYM *reg;
-    tagSYM *indirectSym;            // 0x2c
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-
-    static Tuple *FindNextInstr(Tuple *t);
-    static Tuple *FindUse(Tuple *instr, Tuple **use);
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static int CmpLeafs(Tuple *a, Tuple *b);
-    static Tuple *UseLeaf(Tuple *leaf);
-    static Tuple *MakeTmpVar(TupleType type);
-    static Tuple *MakeSym(unsigned long opcode, TupleType type, tagSYM *sym);
-    static Tuple *MakeUnary(unsigned long opcode, TupleType type, Tuple *dst, Tuple *src,
-                            void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *MakeTmpBinary(unsigned long opcode, TupleType type, Tuple *a, Tuple *b,
-                                void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-};
 
 struct tagGOPTLIST;
 

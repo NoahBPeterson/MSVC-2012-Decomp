@@ -1,4 +1,5 @@
 // Local memory colouring in bgi.obj.
+#include "tuple.h"
 struct tagFUNC;
 struct tagSYMBOL { char pad[0x24]; int size; };
 struct tagSYM {
@@ -8,15 +9,6 @@ struct tagSYM {
 };
 struct tagSYMLIST { tagSYMLIST *next; tagSYMBOL *sym; };
 struct _tag_NSYMLIST { unsigned count; tagSYMLIST *head; };
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-class Tuple {
-public:
-    static Tuple *MakeIntConst(TupleType, __int64);
-};
 enum MemoryType { MT_UNKNOWN, MT_ONE };
 extern TupleType g_103e79ac;
 tagSYM *SSGetBESym(tagSYMBOL *);

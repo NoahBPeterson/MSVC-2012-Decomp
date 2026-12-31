@@ -2,24 +2,8 @@
 // RdrFindDefSymFromTheInstr (reader.obj). The whole-program link knows that Tuple::FindDstSym leaves edx (the
 // symbol) alone, so the walk passes sym in edx without saving it; the body below is the real FindDstSym
 // (tuple/finddstsym.cpp, 0x10069360), which does the same.
+#include "tuple.h"
 struct tagSYM;
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    char field_e[10];
-    Tuple *prev;
-    int type;
-    char field_20[4];
-    tagSYM *sym;
-    char field_28[8];
-    Tuple *src;
-    Tuple *dst;
-    static Tuple *FindDstSym(Tuple *t, tagSYM *sym);
-};
 struct tagSYM {
     char field_0[0xc];
     void *base;

@@ -1,32 +1,10 @@
 // build: /GS
 // Converting a tuple's integer constant to the type of an instruction.
+#include "tuple.h"
 #include "real_constant.h"
 
-class TupleType {
-public:
-    unsigned bits;                                  // bits 12..16: the base type
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
 // Declared here, not in tuple.h: one more declaration there changes the code c2 makes for NColSubsumption (0x1009ab40).
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    unsigned operandFlags;
-    int field_20;
-    int field_24;
-    int field_28;
-    int field_2c;
-    static __int64 FixIval(__int64 value, TupleType type);
-    static Tuple *MakeFloatConst(TupleType type, s_realt *r);
-};
 
 extern TupleType g_103e7930;
 extern TupleType g_103e7920;

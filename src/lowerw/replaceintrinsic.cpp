@@ -1,11 +1,6 @@
 // build: ltcg
 // Gives an intrinsic's results to the call that takes its place, and removes the intrinsic.
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) { bits = other.bits; }
-};
-class Tuple;
+#include "tuple.h"
 struct tagSYMBOL;
 struct tagSYM {
     char field_0[8];
@@ -15,25 +10,6 @@ struct tagSYM {
     Tuple *uses;
     char field_10[8];
     Tuple *def;
-};
-class Tuple {
-public:
-    int field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char marks;
-    char field_e[2];
-    TupleType type;
-    char field_14[4];
-    Tuple *prev;
-    unsigned flags;
-    char field_20[4];
-    tagSYM *sym;
-    char field_28[8];
-    Tuple *src;
-    Tuple *dst;
-    static void Remove(Tuple *t, int flag);
 };
 void Opaque(const void *);
 // Stand-in: the real one does not read its second argument.

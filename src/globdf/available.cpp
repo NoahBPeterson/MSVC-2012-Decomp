@@ -1,4 +1,5 @@
 // Global data-flow: walk the blocks and update the available-expression sets.
+#include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
 struct SbvFreePools {
@@ -6,13 +7,6 @@ struct SbvFreePools {
     tagSBV *last[47];
 };
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                                // +4
-    char pad_8[5];
-    unsigned char flags;                        // +0xd, 1: an instruction
-};
 
 struct tagBLOCK {
     tagBLOCK *next;

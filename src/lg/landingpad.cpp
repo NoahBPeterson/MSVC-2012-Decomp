@@ -1,14 +1,10 @@
 // build: ltcg
 // lg.obj: whether a loop has, or can get, a landing pad.
+#include "tuple.h"
 
 struct tagFUNC;
 struct tagBLOCK;
 struct tagLOOP;
-class Tuple {
-public:
-    char field_0[4];
-    Tuple *next;
-};
 struct tagGRAPHNODE;
 struct tagGRAPHEDGE {
     tagGRAPHEDGE *nextOut;                             // +0

@@ -1,4 +1,5 @@
 // Extracts the raw bytes pointer and length from a string literal tuple.
+#include "tuple.h"
 #include "accessors.h"
 
 CHECKED_READ(kind)
@@ -31,12 +32,5 @@ struct tagSYM {
     unsigned char flags;   // 0x0b
 };
 
-class Tuple {
-public:
-    char pad_00[0x0c];
-    unsigned char kind;    // 0x0c
-    char pad_0d[0x17];
-    tagSYM *sym;           // 0x24
-};
 
 int __fastcall IsStringLiteral(tagSYMBOL *sym);

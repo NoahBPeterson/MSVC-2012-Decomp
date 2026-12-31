@@ -1,5 +1,6 @@
 // Visit the source and destination operands of an instruction, including
 // symbols reached through an indirect reference.
+#include "tuple.h"
 struct tagSYMBOL {
     char pad_0[0x20];
     unsigned flags;
@@ -10,21 +11,6 @@ struct tagSYM {
     unsigned char kind, flags;
     char pad_a[2];
     tagSYM *base;
-};
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    char pad_d[0xb];
-    unsigned field_18;
-    char pad_1c[8];
-    tagSYM *sym;
-    char pad_28[4];
-    tagSYM *indirect;
-    Tuple *src;
-    Tuple *dst;
 };
 class StackPack {
     void StkAllocateInstrLocals(Tuple *, int);
@@ -40,9 +26,9 @@ void StackPack::StkAllocateInstrLocals(Tuple *t, int automatic)
     Tuple *r = t->src;
     while (r || (!pass++ && (r = t->dst))) {
         if (r->opcode == 0x4fc || r->opcode == 0x500)
-            r->field_18 = 0;
-        if (((1u << r->kind) & 12) || ((r->kind == 6 || r->kind == 5) && r->indirect)) {
-            tagSYM *s = (((1u << r->kind) & 12) ? r->sym : r->indirect)->base;
+            r->prev = 0;
+        if (((1u << r->kind) & 12) || ((r->kind == 6 || r->kind == 5) && r->indirectSym)) {
+            tagSYM *s = (((1u << r->kind) & 12) ? r->sym : r->indirectSym)->base;
             if (!(s->flags & 0x20)) {
                 if (s->kind == 3)
                     StkAllocateTemp(s);

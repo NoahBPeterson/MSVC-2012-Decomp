@@ -1,5 +1,6 @@
 // build: ltcg /EHs-c-
 // dpcdbg.obj: the line annotations of the functions that were inlined into a shader.
+#include "tuple.h"
 #include "containers_b215.h"
 #include "context.h"
 
@@ -25,13 +26,6 @@ struct tagLOCBLK {
 struct tagFUNC {
     char field_0[0x28];
     tagLOCBLK *blocks;                              // +0x28
-};
-class Tuple {
-public:
-    char field_0[0xd];
-    unsigned char flags;                            // +0xd
-    char field_e[0x12];
-    unsigned short line;                            // +0x20
 };
 struct tagLINERANGE {
     tagLINERANGE *next;

@@ -1,15 +1,10 @@
 // Functions of bp.obj, sehgenw.obj and ptinl.obj. The instruction list and the
 // thread state are declared here as each function reads them.
+#include "tuple.h"
 #include "bitvector.h"
 #include "accessors.h"
 #include "context.h"
 
-class TupleType {
-public:
-    unsigned bits;           // 0x00
-    TupleType() : bits(0) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
 struct tagSYM;
 struct tagSYMBOL;
@@ -21,56 +16,6 @@ struct tagEXCEPTINFO;
 struct casenode_st;
 struct tagPROBEINFO;
 
-class Tuple {
-public:
-    void *vtable;                                      // 0x00
-    Tuple *next;                                       // 0x04
-    int opcode;                                        // 0x08
-    unsigned char kind;                                // 0x0c
-    unsigned char flags;                               // 0x0d
-    unsigned char field_e;                             // 0x0e
-    unsigned char condition;                           // 0x0f
-    TupleType type;                                    // 0x10
-    int field_14;                                      // 0x14
-    union { Tuple *prev; Tuple *ud_link; };             // 0x18
-    union { tagBLOCK *block; unsigned field_1c; };      // 0x1c
-    unsigned short line;                               // 0x20
-    unsigned short field_22;                            // 0x22
-    union { int field_24; tagSYM *sym; };               // 0x24
-    int field_28;                                      // 0x28
-    union { int field_2c; tagSYM *indirectSym; Tuple *parameters; };  // 0x2c
-    Tuple *src;                                        // 0x30
-    Tuple *dst;                                        // 0x34
-    int field_38;                                      // 0x38
-    union { int field_3c; Tuple *condSetterList; };     // 0x3c
-    int field_40;                                      // 0x40
-    int field_44;                                      // 0x44
-    unsigned short field_48;                           // 0x48
-    unsigned short field_4a;                            // 0x4a
-    int field_4c;                                      // 0x4c
-    int field_50;                                      // 0x50
-    int field_54;                                      // 0x54
-
-    static Tuple *__fastcall FindNext(Tuple *, unsigned char);
-    static Tuple *__fastcall FindNextLabelOrInstr(Tuple *);
-    static Tuple *__fastcall MakeLabel(tagSYMBOL *);
-    static void __fastcall InsertBefore(Tuple *, Tuple *);
-    static void __fastcall InsertAfter(Tuple *, Tuple *);
-    static void __fastcall ReplaceBranchTarget(Tuple *, Tuple *, int);
-    static void __fastcall MoveRangeBefore(Tuple *, Tuple *, Tuple *);
-    static Tuple *__fastcall MakeBranch(unsigned long, unsigned char, Tuple *, Tuple *, Tuple *,
-                                        void (__fastcall *)(Tuple *, Tuple *), Tuple *);
-    static Tuple *__fastcall MakeIntConst(TupleType, __int64);
-    static Tuple *__fastcall MakeSym(unsigned long, TupleType, tagSYM *);
-    static Tuple *__fastcall MakeUnary(unsigned long, TupleType, Tuple *, Tuple *,
-                                       void (__fastcall *)(Tuple *, Tuple *), Tuple *);
-    static Tuple *__fastcall MakeTmpCompare(unsigned long, TupleType, Tuple *, Tuple *,
-                                            void (__fastcall *)(Tuple *, Tuple *), Tuple *);
-    static Tuple *__fastcall MakeTmpVar(TupleType);
-    static Tuple *__fastcall FindDstSym(Tuple *, tagSYM *);
-    static void __fastcall Remove(Tuple *, int);
-    static Tuple *__fastcall FindOrMakeAnAdjacentLabel(Tuple *);
-};
 
 // A symbol, as the tuple fields see it
 #pragma pack(push, 1)

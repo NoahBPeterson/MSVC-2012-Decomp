@@ -1,3 +1,4 @@
+#include "tuple.h"
 struct tagSYM {
     char field_0[8];
     unsigned char storage;
@@ -7,24 +8,6 @@ struct tagSYM {
     int uses;
     int field_40;
     unsigned char flags_44;
-};
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    char field_e[2];
-    unsigned type;
-    char field_14[4];
-    Tuple *prev;
-    unsigned operandFlags;
-    char field_20[4];
-    struct tagSYM *sym;
-    char field_28[8];
-    Tuple *src;
-    Tuple *dst;
 };
 
 // 1 when no result of an instruction is a pointer that is still needed.

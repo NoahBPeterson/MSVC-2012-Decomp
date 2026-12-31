@@ -1,33 +1,8 @@
 // Legality of folding a single-use copy (globopt.obj).
+#include "tuple.h"
 #include "context.h"
 struct tagSYM;
 
-class Tuple {
-public:
-    void *vtable;                                   // 0x00
-    Tuple *next;                                    // 0x04
-    int opcode;                                     // 0x08
-    unsigned char kind;                             // 0x0c
-    unsigned char flags;                            // 0x0d
-    unsigned char field_e;
-    unsigned char condition;
-    unsigned bits;                                  // 0x10, TupleType
-    int field_14;
-    Tuple *prev;                                    // 0x18
-    void *block;                                    // 0x1c
-    unsigned short line;                            // 0x20
-    unsigned short field_22;
-    tagSYM *sym;                                    // 0x24
-    void *reg;                                      // 0x28
-    int field_2c;                                   // 0x2c
-    Tuple *src;                                     // 0x30
-    Tuple *dst;                                     // 0x34
-    char rest[0x24];
-
-    static Tuple *__fastcall FindSrcSym(Tuple *, tagSYM *);
-    static void __fastcall RemoveSrc(Tuple *, Tuple *);
-    static void __fastcall Free(Tuple *);
-};
 
 struct tagSYM {
     char field_0[0x30];

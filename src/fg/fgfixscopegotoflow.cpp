@@ -1,40 +1,9 @@
 // Redirects scope gotos and scope exits in the flow graph to the blocks they really reach; says whether it changed anything.
+#include "tuple.h"
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
 struct tagPROBEINFO;
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    tagBLOCK *block;
-    unsigned short line;
-    unsigned short field_22;
-    union { tagSYM *sym; unsigned char size; };
-    union { int field_28; tagSYM *reg; tagBLOCK *start; tagPROBEINFO *probe; };
-    union { int field_2c; tagSYM *indirect; };
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-    int field_3c;
-    int field_40;
-    int field_44;
-    unsigned short intrinNum;
-};
 struct tagGRAPH;
 struct tagGRAPHEDGE;
 struct tagGRAPHNODE;
@@ -112,7 +81,7 @@ int __fastcall FgFixScopeGotoFlow(tagFUNC *func)
     for (b = func->graph->first; b; b = b->next) {
         Tuple *t = b->last->prev;
         if (t && (t->opcode == 0x54b || t->opcode == 0x54c)) {
-            tagGRAPHEDGE *edge = GrFindEdge((tagGRAPHNODE *)b, (tagGRAPHNODE *)((LabelSym *)t->src->sym)->target->start);
+            tagGRAPHEDGE *edge = GrFindEdge((tagGRAPHNODE *)b, (tagGRAPHNODE *)((LabelSym *)t->src->sym)->target->reg);
             FgAddArc(func, b, FgGetScopeGotoArc(t)->destination);
             GrDeleteEdge((tagGRAPH *)func->graph, edge);
             changed = 1;
@@ -124,8 +93,8 @@ int __fastcall FgFixScopeGotoFlow(tagFUNC *func)
             continue;
         changed = 1;
         if (t->field_3c) {
-            GrDeleteEdge((tagGRAPH *)func->graph, GrFindEdge((tagGRAPHNODE *)b, (tagGRAPHNODE *)((Tuple *)t->field_3c)->start));
-            FgAddArc(func, b, (tagBLOCK *)((Tuple *)t->field_3c)->start);
+            GrDeleteEdge((tagGRAPH *)func->graph, GrFindEdge((tagGRAPHNODE *)b, (tagGRAPHNODE *)((Tuple *)t->field_3c)->reg));
+            FgAddArc(func, b, (tagBLOCK *)((Tuple *)t->field_3c)->reg);
             tagARC *arc = b->outgoing;
             while (arc->nextOut)
                 GrDeleteEdge((tagGRAPH *)func->graph, (tagGRAPHEDGE *)arc->nextOut);

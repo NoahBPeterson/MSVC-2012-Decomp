@@ -2,10 +2,10 @@
 // RefCounting::GetLifetimeFromPushState from refcounting.obj: the lifetime of the
 // operand a push-state tuple pushes, using the funclet's tuple list.
 
+#include "tuple.h"
 #include "pool.h"
 #include <map>
 
-class Tuple;
 
 struct tagSYM {
     char field_0[8];
@@ -37,36 +37,7 @@ typedef UTCPoolAllocator<8, std::pair<int, RefLifetimeInfo *> > LifetimeAllocato
 typedef std::map<int, RefLifetimeInfo *, std::less<int>, LifetimeAllocator> LifetimeMap;
 template<> RefLifetimeInfo *&LifetimeMap::operator[](const int &);
 
-class TupleType {
-public:
-    unsigned bits;
-};
 
-class Tuple {
-public:
-    void *vtable;                   // +0x00
-    Tuple *next;                    // +0x04
-    int opcode;                     // +0x08
-    unsigned char kind;             // +0x0c
-    unsigned char flags;            // +0x0d
-    unsigned char field_e;          // +0x0e
-    unsigned char condition;        // +0x0f
-    TupleType type;                 // +0x10
-    int field_14;                   // +0x14
-    Tuple *prev;                    // +0x18
-    void *block;                    // +0x1c
-    unsigned short line;            // +0x20
-    unsigned short field_22;        // +0x22
-    union { int field_24; tagSYM *sym; };            // +0x24
-    int field_28;                   // +0x28
-    int field_2c;                   // +0x2c
-    Tuple *src;                     // +0x30
-    Tuple *dst;                     // +0x34
-    int field_38;                   // +0x38
-    union { int field_3c; void *clause; };           // +0x3c
-
-    static tagSYMBOL *GetCallFeSym(Tuple *t);
-};
 
 struct Clause {
     void *handler;                  // +0x00
@@ -82,7 +53,7 @@ struct Clause {
 // Its body stands in ehexcept/states.cpp. It is here because the linked caller knows that it leaves edx alone.
 __declspec(noinline) Tuple *EhFuncletTuples(Tuple *t)
 {
-    Clause *clause = (Clause *)t->clause;
+    Clause *clause = (Clause *)t->condSetterList;
     return clause->funclet->function->graph->first->marker;
 }
 
@@ -114,7 +85,7 @@ static __forceinline int LifetimeOf(Tuple *t)
 // @ 0x10191380 forced 0,8,9,1,4,5,6,7,2,10,11,12,15,16,17,18,19,20,21,22,23,3,25,29,30,33,35,36,41,34,31,32~,26,37,38,39,40,28,42,43,44,45,46,47,13,14,24,48,49,27; cse L4#3 off; cse L30#13 off; speed off; counts entry=1000 bi@73.0=0:0:0 fill; cjoin pass this; corder pass < tv449 < info
 int RefCounting::GetLifetimeFromPushState(Tuple *t)
 {
-    Clause *clause = (Clause *)t->clause;
+    Clause *clause = (Clause *)t->condSetterList;
     Tuple *instr = (Tuple *)clause->handler;
     if (clause->funclet && clause->funclet->function)
         instr = EhFuncletTuples(t);

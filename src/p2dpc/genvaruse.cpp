@@ -1,8 +1,4 @@
-class Tuple {
-public:
-    char pad[0xc];
-    unsigned char kind;
-};
+#include "tuple.h"
 
 struct DPCCodeEmitter {
     struct TextBuffer {

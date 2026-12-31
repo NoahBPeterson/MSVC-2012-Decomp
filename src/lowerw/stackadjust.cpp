@@ -1,22 +1,10 @@
 // Stack-adjust instruction lowering in lowerw.obj.
+#include "tuple.h"
 #include "context.h"
-class Tuple;
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() : bits(0) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
 extern TupleType g_103f99c4;
 
-class Tuple {
-public:
-    static Tuple *__fastcall MakeInstr(unsigned long op, TupleType type,
-                                       void (__fastcall *cb)(Tuple *, Tuple *), Tuple *tail);
-    static void __fastcall InsertBefore(Tuple *, Tuple *);
-};
 
 // @ 0x10183070 forced frame align pad
 void __fastcall WvmMakeStackAdjust(int x)

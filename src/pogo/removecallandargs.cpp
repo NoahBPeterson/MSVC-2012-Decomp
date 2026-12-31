@@ -1,6 +1,6 @@
 // Removes a call and the instructions that compute its arguments.
 // build: ltcg
-class Tuple;
+#include "tuple.h"
 struct tagHASH {
     char field_0[0xc];
     Tuple *tup;
@@ -9,19 +9,6 @@ struct tagSYM {
     char field_0[0x18];
     Tuple *def;
     tagHASH *hash;
-};
-class Tuple {
-public:
-    int field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    char field_d[0x17];
-    tagSYM *sym;
-    char field_28[8];
-    Tuple *src;
-    Tuple *dst;
-    static void Remove(Tuple *t, int flag);
 };
 void Opaque(const void *);
 // Stand-in: the real one does not read its second argument.

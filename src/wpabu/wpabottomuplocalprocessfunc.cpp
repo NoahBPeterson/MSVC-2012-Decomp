@@ -1,40 +1,9 @@
 // Marks the parameters that are not restrict, then processes the definitions and uses of every instruction of a function.
+#include "tuple.h"
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
 struct tagPROBEINFO;
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    tagBLOCK *block;
-    int line;
-    union { tagSYM *sym; unsigned char size; };
-    union { int field_28; tagSYM *reg; tagBLOCK *start; tagPROBEINFO *probe; };
-    union { int field_2c; tagSYM *indirect; };
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-    int field_3c;
-    int field_40;
-    int field_44;
-    unsigned short intrinNum;
-    static Tuple *FindNext(Tuple *, unsigned char);
-};
 struct tagSYMLINK {
     int field_0;
     int field_4;
@@ -126,7 +95,7 @@ void WpaBottomUpLocalProcessFunc(tagFUNC *func)
 {
     ReturnList *returns = 0;
     WpaBUEnterFunc(func, WPAP_BOTTOMUP);
-    for (Tuple *param = (Tuple *)Tuple::FindNext(func->graph->first->marker, 0x17)->indirect; param; param = param->next) {
+    for (Tuple *param = (Tuple *)Tuple::FindNext(func->graph->first->marker, 0x17)->indirectSym; param; param = param->next) {
         tagSYM *sym = param->sym;
         if (!WpaIsRestrictByDesignParam(func, sym)) {
             tagSYMBOL *symbol = (tagSYMBOL *)sym->owner->field_4;

@@ -1,3 +1,4 @@
+#include "tuple.h"
 #include "context.h"
 struct tagSYMWALKDATA;
 extern "C" void _ReadWriteBarrier();
@@ -15,7 +16,6 @@ struct NameRef { unsigned field_0; NameInfo *info; };
 struct SymInfo { char pad[0x37]; NameRef *ref; };
 #pragma pack(pop)
 
-class Tuple;
 struct tagSYM {
     unsigned type;
     SymInfo *info;
@@ -25,21 +25,6 @@ struct tagSYM {
     char field_1c[0x20];
     unsigned index;
     char field_40[0x24];
-};
-class Tuple {
-public:
-    unsigned field_0;
-    Tuple *next;
-    unsigned field_8;
-    unsigned char kind;
-    char pad[0x13];
-    unsigned short field_20;
-    tagSYM *sym;
-    char field_28[8];
-    Tuple *src;
-    char field_34[0x14];
-    unsigned short op;
-    static void Remove(Tuple *, int);
 };
 struct tagBLOCK {
     char pad[0x1c];
@@ -56,9 +41,9 @@ void DPPrepareForInlining(tagFUNC *func)
     Tuple *end = func->blocks->last->last;
     for (Tuple *t = func->blocks->first->first->next; t != end; ) {
         Tuple *next = t->next;
-        t->field_20 = 0;
+        t->line = 0;
         if (t->kind == 0x12) {
-            unsigned short op = t->op;
+            unsigned short op = t->intrinNum;
             _ReadWriteBarrier(); // Keep the separate zero-extending load before the word comparison.
             if (op != 0xb91) {
                 t = next;

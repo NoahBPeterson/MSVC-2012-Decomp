@@ -1,6 +1,6 @@
 // build: ltcg /Oi
 // Replaces the length call on a constant string by the count of characters before its terminator.
-class Tuple;
+#include "tuple.h"
 
 #pragma pack(push, 1)
 // One piece of a symbol's initial value.
@@ -37,39 +37,9 @@ struct tagSYM {
     long offset;                            // +28
 };
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
 enum { KIND_INTCONST = 7 };
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                            // +04
-    int opcode;                             // +08
-    unsigned char kind;                     // +0c
-    unsigned char field_d[3];
-    TupleType type;                         // +10
-    int field_14;
-    Tuple *prev;                            // +18
-    int field_1c;
-    int field_20;
-    tagSYM *sym;                            // +24
-    union { __int64 value; int value32; unsigned short value16; };  // +28
-    Tuple *src;                             // +30
-    Tuple *dst;                             // +34
-    char field_38[0x10];
-    unsigned short intrinsic;               // +48
-
-    static Tuple *MakeIntConst(TupleType type, __int64 value);
-    static Tuple *MakeUnary(unsigned long opcode, TupleType type, Tuple *dst, Tuple *src,
-                            void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *UnlinkDst(Tuple *t, Tuple *dst);
-    static void InsertAfter(Tuple *where, Tuple *t);
-};
 
 // Its body stands in sym/setdef.cpp. It is here because the linked callers keep the tuple in edx over the call.
 __declspec(noinline) void SymSetSyDef(tagSYM *sym, Tuple *def)

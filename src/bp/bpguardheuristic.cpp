@@ -1,25 +1,9 @@
 // Predicts a branch that guards the use of a pointer; it never decides.
+#include "tuple.h"
 #include "accessors.h"
 CHECKED_READ(opcode)
 struct tagBLOCK;
-class Tuple;
 struct tagSYM { char field_0[0x18]; Tuple *def; };
-class Tuple {
-public:
-    int field_0;
-    Tuple *next;                    // 0x04
-    unsigned opcode;                // 0x08
-    unsigned char kind;             // 0x0c
-    unsigned char flags;            // 0x0d
-    char field_e[0xa];
-    Tuple *prev;                    // 0x18
-    char field_1c[8];
-    tagSYM *sym;                    // 0x24
-    char field_28[8];
-    Tuple *src;                     // 0x30
-    char field_34[8];
-    int field_3c;
-};
 struct tagBLOCK { char field_0[0x20]; Tuple *last; };
 extern const __int64 Opcode_dope[];
 // Whether an instruction is one of the machine's compares.

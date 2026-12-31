@@ -1,6 +1,7 @@
 // GSOpt (gs.obj): works out whether a function needs its /GS cookie at all, and records for its callers which of its
 // pointer parameters are written through within known bounds.
 // build: ltcg /GS /Ob1
+#include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
 struct tagSYM;
@@ -69,19 +70,6 @@ struct tagSYM {
     tagSYM *base;                           // 0x0c
     char field_10[0x10];
     unsigned long number;                   // 0x20
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;                            // 0x04
-    char field_8[0x1c];
-    tagSYM *sym;                            // 0x24
-    int field_28;
-    Tuple *parameters;                      // 0x2c
-
-    static Tuple *FindNext(Tuple *t, unsigned char kind);
-    static tagSYM *GetParameter(Tuple *entry, int index);
-    static int GetParameterNumberFromSym(Tuple *entry, tagSYM *sym);
 };
 struct tagBLOCK {
     char field_0[0x1c];

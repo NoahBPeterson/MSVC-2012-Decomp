@@ -1,42 +1,10 @@
 // build: ltcg /Zc:wchar_t-
 // The additions of the strides go back to the end of the loop, and each induction variable gets its sum from a move
 // after them (lur.obj).
+#include "tuple.h"
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() : bits(0) {}
-    // TupleType arguments are copy-constructed into their stack slots.
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    int IsCompatibleWith(TupleType other) const;
-};
 
-class Tuple {
-public:
-    typedef void (__fastcall *Insert)(Tuple *, Tuple *);
-
-    void *vtable;                   // 0x00
-    Tuple *next;                    // 0x04
-    unsigned opcode;                // 0x08
-    unsigned char kind;             // 0x0c
-    unsigned char field_d[3];
-    TupleType type;                 // 0x10
-    unsigned field_14;
-    Tuple *prev;                    // 0x18
-    unsigned field_1c;
-    unsigned short line;            // 0x20
-    unsigned short field_22;
-    struct tagSYM *sym;             // 0x24
-    __int64 ival;                   // 0x28
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-
-    static Tuple *Copy(Tuple *t, tagMEMPOOL pool);
-    static Tuple *MakeUnary(unsigned long opcode, TupleType type, Tuple *src, Tuple *dst, Insert insert, Tuple *where);
-    static Tuple *ChangeLeafType(Tuple *t, TupleType type);
-    static void InsertAfter(Tuple *where, Tuple *t);
-};
 
 #pragma pack(push, 1)
 struct tagSYM {

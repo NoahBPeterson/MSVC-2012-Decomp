@@ -1,4 +1,5 @@
 // Merge the callee's killed globals into the points-at set of a call.
+#include "tuple.h"
 #include "bitvector.h"
 #include "accessors.h"
 #include "context.h"
@@ -8,10 +9,6 @@ CHECKED_READ(info)
 struct tagSYMBOL;
 struct tagSSRTREE;
 struct tagPAS;
-class Tuple {
-public:
-    static tagSYMBOL *GetCallFeSym(Tuple *);
-};
 struct BottomUpInformation {
     bool get_ipSafeGlobalNotKilled();
     tagSSRTREE *get_ipKilledSafeGlobs();

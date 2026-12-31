@@ -1,11 +1,5 @@
 // Reversing the condition of a branch tuple whose probe says it is inverted (pogo.obj).
-class Tuple {
-public:
-    char pad_0[0xf];
-    unsigned char condition;   // 0x0f
-    char pad_10[0x18];
-    void *field_28;            // 0x28: the branch's probe
-};
+#include "tuple.h"
 
 struct tagPOGOBRANCHPROBE {
     char pad_0[0x15];

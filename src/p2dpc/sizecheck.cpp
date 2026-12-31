@@ -1,16 +1,8 @@
 // build: ltcg
 // Size checks for tuple operands, intrinsic pointers and typed elements.
 struct tagSYM;
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    char field_8[0x28];
-    Tuple *src, *dst;
-    char field_38[0x10];
-    unsigned short intrinsic;
-};
 
+#include "tuple.h"
 #include "pool.h"
 #include <map>
 
@@ -26,7 +18,7 @@ struct VecOwner7 {
 // Keep the operand selector visible: the math-size query reuses its input.
 __declspec(noinline) Tuple *sub_10234230(Tuple *t, unsigned which)
 {
-    switch (t->intrinsic) {
+    switch (t->intrinNum) {
     case 0x94e:
     case 0x96d: case 0x96e: case 0x96f: case 0x970: case 0x971: case 0x972:
     case 0xb7e: case 0xb7f: case 0xb80: case 0xb81:

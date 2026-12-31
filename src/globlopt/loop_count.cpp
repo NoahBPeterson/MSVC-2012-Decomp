@@ -1,17 +1,7 @@
 // Conversion of a loop count into a tuple.
+#include "tuple.h"
 #include "context.h"
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() : bits(0) {}
-    TupleType(const TupleType &o) : bits(o.bits) {}
-};
-class Tuple {
-public:
-    char pad_0[0x18];
-    Tuple *field_18;
-};
 struct tagLOOP;
 struct tagFUNC;
 Tuple *__fastcall LoptMakeLoopCountTemp(tagLOOP *loop, tagFUNC *fn);
@@ -23,7 +13,7 @@ Tuple *__fastcall LoptConvertLoopCount(tagLOOP *loop, TupleType type, tagFUNC *f
     LoptMakeLoopCountTemp(loop, fn);
     Tuple *slots[3];
     slots[2] = tlsContext.tls_ddf8;
-    slots[1] = tlsContext.initializerPlace->field_18;
+    slots[1] = tlsContext.initializerPlace->prev;
     RdrAddCvts(&slots[2], type, &slots[1]);
     return slots[2];
 }

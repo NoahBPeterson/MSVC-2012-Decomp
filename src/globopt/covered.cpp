@@ -1,23 +1,10 @@
 // Whether a use's side effects cover those of an expression.
+#include "tuple.h"
 struct tagSYM {
     char pad_0[0x18];
     void *field_18;
 };
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                                    // 0x04
-    int opcode;
-    unsigned char kind;                             // 0x0c
-    char pad_d[0x17];                               // 0x0d..0x23
-    tagSYM *sym;                                    // 0x24
-    char pad_28[8];                                 // 0x28..0x2f
-    Tuple *src;                                     // 0x30
-    Tuple *dst;                                     // 0x34
-    static unsigned char QuerySideEffectHelper(Tuple *, unsigned char);
-    static Tuple *FindUse(Tuple *, Tuple **);
-};
 
 // @ 0x1019b170 forced 0,2,4,5,6,7,8,9,10,11,1,3
 unsigned char __fastcall GoptCoveredBySideEffect(Tuple *t, Tuple *u)
