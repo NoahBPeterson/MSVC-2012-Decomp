@@ -27,6 +27,8 @@ enum { TUPLE_IS_INSTR = 1 };
 #define TUPLETYPE_COPY
 #endif
 
+enum TyBaseType;     // the files give these two their enumerators: they do not agree on the names yet
+enum TyFEAlign;
 class TupleType {
 public:
     unsigned bits;                                  // bits 12..16: the base type
@@ -40,6 +42,7 @@ public:
     __forceinline unsigned Base() const { return (bits >> 12) & 0x1f; }
     unsigned short size() const { return (unsigned short)bits & 0xfff; }
     __forceinline unsigned short Size() const { return (unsigned short)bits & 0xfff; }
+    void Init(TyBaseType base, unsigned short size, TyFEAlign align);
     int CanEnreg() const;
     int GetIndex() const;
     __int64 MaxInt() const;
@@ -72,7 +75,7 @@ public:
     union { tagBLOCK *block; unsigned operandFlags; tagREGION *region; };
     unsigned short line;
     union { unsigned short field_22; unsigned short symbolTag; };
-    union { int field_24; tagSYM *sym; unsigned short rangeNumber; };
+    union { int field_24; tagSYM *sym; unsigned short rangeNumber; struct { unsigned char field_24b; union { unsigned char field_25; unsigned char cseState; }; }; };
     union { int field_28; tagSYM *reg; };
     union { int field_2c; tagSYM *indirectSym; Tuple *parameters; };
     Tuple *src;
@@ -389,4 +392,10 @@ public:
     static Tuple *ReplaceRefInstrLeaf(Tuple *, Tuple *, Tuple *);
     static Tuple *ExtractLeaf(Tuple *, TupleType, unsigned, void (*)(Tuple *, Tuple *), Tuple *);
     static Tuple *__fastcall ReplaceSrcVolatile(Tuple *t, Tuple *oldSrc, int n, Tuple *newSrc, int extra);
+    static Tuple *MakeMbUnary(unsigned long, TupleType, Tuple *, Tuple *, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
+    static Tuple *MakeReturn(unsigned long, TupleType, Tuple *, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
+    static Tuple *MakeInstrNoSrc(unsigned long, TupleType, Tuple *dst, void (*)(Tuple *, Tuple *), Tuple *where);
+    static Tuple *MakeTmpInstrNoSrc(unsigned long, TupleType, void (*)(Tuple *, Tuple *), Tuple *where);
+    static Tuple *MakeQuestion(unsigned long, TupleType, Tuple *, Tuple *, Tuple *, Tuple *, unsigned char, void (*)(Tuple *, Tuple *), Tuple *);
+    static Tuple *MakeHshUnary(unsigned long opcode, TupleType type, Tuple *a, void (*)(Tuple *, Tuple *), Tuple *where);
 };

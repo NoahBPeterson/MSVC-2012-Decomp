@@ -3,6 +3,7 @@
 // overlapping) sym s? Per the marks WrnUninitGenKill left in t. Logic from the
 // 2005 source of the same name (2012 takes the tuple first, and the catch
 // object's sym comes from SSGetBESym).
+#include "tuple.h"
 
 struct tagSYMBOL;
 
@@ -17,34 +18,12 @@ struct tagSYM {
 };
 typedef tagSYM SYM;
 
-class Tuple {
-public:
-    char pad_0[4];
-    Tuple *next;        // 0x04
-    char pad_8[4];
-    unsigned char kind; // 0x0c
-    char pad_d[0x17];
-    union {
-        SYM *sym;       // 0x24
-        struct {
-            unsigned char f24;
-            unsigned char b1d;  // 0x25
-            unsigned char f26;
-            unsigned char f27;
-        };
-    };
-    char pad_28[8];
-    Tuple *src;         // 0x30
-    Tuple *dst;         // 0x34
-    char pad_38[4];
-    void *ehaux;        // 0x3c
-};
 
 tagSYM *__fastcall SSGetBESym(tagSYMBOL *obj);
 
 int __fastcall WrnHasDefOfAutoSym(Tuple *t, tagSYM *s)
 {
-    unsigned char fl = t->b1d;
+    unsigned char fl = t->cseState;
     Tuple *l;
 
     if (fl & 8)
@@ -64,7 +43,7 @@ int __fastcall WrnHasDefOfAutoSym(Tuple *t, tagSYM *s)
             }
         }
     } else if (fl & 4) {
-        SYM *m = SSGetBESym(*(tagSYMBOL **)(*(char **)t->ehaux + 0x14));
+        SYM *m = SSGetBESym(*(tagSYMBOL **)(*(char **)t->condSetterList + 0x14));
         if (m->base == s->base) {
             if (m != s) {
                 if (m->offset >= s->size + s->offset)

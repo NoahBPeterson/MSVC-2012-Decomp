@@ -1,25 +1,8 @@
 // build: ltcg /Ob1
+#include "tuple.h"
 #include "managed.h"
 #include "context.h"
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 typedef void (*Insert)(Tuple *, Tuple *);
-class Tuple {
-public:
-    char field_0[0x34];
-    Tuple *dst;
-    static Tuple *MakeLabel(tagSYMBOL *);
-    static Tuple *MakeUserVar(tagSYMBOL *);
-    static Tuple *MakeBranch(unsigned long, unsigned char, Tuple *, Tuple *, Tuple *, Insert, Tuple *);
-    static Tuple *MakeTmpInstrNoSrc(unsigned long, TupleType, Insert, Tuple *);
-    static Tuple *MakePhysRegTmpReg(unsigned long, TupleType);
-    static Tuple *MakeReg(unsigned long, TupleType, tagSYM *, tagSYM *);
-    static Tuple *ReplaceDst(Tuple *, Tuple *, Tuple *);
-    static void InsertAfter(Tuple *, Tuple *);
-};
 extern TupleType g_103fa140, g_103fa144;
 tagSYMBOL *funcnewlabel(tagFUNC *);
 void WvmChangeNativeToManagedThunkSegment(tagSYMBOL *);

@@ -1,4 +1,5 @@
 // Warning C4700, use of an uninitialised variable: the walk over one block (warn.obj).
+#include "tuple.h"
 #include "bitvector.h"
 #include "accessors.h"
 #include "context.h"
@@ -16,7 +17,6 @@ struct tagSYMBOL {
     char pad_0[4];
     tagSYMBOL *ssr;             // 4
 };
-class Tuple;
 struct TupleList {
     void *field_0;
     Tuple *first;               // 4
@@ -31,22 +31,6 @@ struct tagFUNC {
     int field_48;               // 0x48
     char pad_4c[0x9c];
     int flags2;                 // 0xe8
-};
-class Tuple {
-public:
-    void *vtable;               // 0
-    Tuple *next;                // 4
-    int opcode;                 // 8
-    unsigned char kind;         // c
-    unsigned char flags;        // d
-    char pad_e[0x12];            // e..1f
-    unsigned short line;        // 0x20
-    unsigned short field_22;    // 0x22
-    union { tagSYM *sym; unsigned char field_24b; };  // 0x24
-    int field_28;               // 0x28
-    int field_2c;               // 0x2c
-    Tuple *src;                 // 0x30
-    Tuple *dst;                 // 0x34
 };
 
 unsigned char __fastcall SbvTestBit(tagBV *, unsigned long);

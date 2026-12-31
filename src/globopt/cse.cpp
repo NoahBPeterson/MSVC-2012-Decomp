@@ -1,9 +1,5 @@
 // build: ltcg /Ob1
-class Tuple {
-public:
-    unsigned char field_0[0x25];
-    unsigned char cseState;
-};
+#include "tuple.h"
 
 struct tagGOPTLIST {
     tagGOPTLIST *next;

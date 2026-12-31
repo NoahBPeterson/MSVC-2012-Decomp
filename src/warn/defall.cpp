@@ -1,9 +1,5 @@
+#include "tuple.h"
 struct tagBV;
-class Tuple {
-public:
-    char field_0[0x25];
-    unsigned char flags_25;
-};
 void SbvSetAll(tagBV *bv, unsigned long count);
 void SbvFreeList(tagBV *bv);
 
@@ -13,5 +9,5 @@ void WrnUninitGenKillDefAll(Tuple *t, tagBV *gen, tagBV *kill, unsigned long las
 {
     SbvSetAll(gen, last + 1);
     SbvFreeList(kill);
-    t->flags_25 |= 8;
+    t->cseState |= 8;
 }

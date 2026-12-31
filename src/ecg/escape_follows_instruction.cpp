@@ -1,14 +1,6 @@
 // Whether ECGEscapeAnalysisWalkSSAUses, its only known caller here, goes on from an instruction to its results.
+#include "tuple.h"
 #include "context.h"
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind, flags;
-    char field_e[0x17];
-    unsigned char field_25;
-};
 
 // @ 0x1018abd0 forced 0,1,3,4,5,6,7,15,17,16,18,19/2,8,9,10,11,12,13,14
 int sub_1018abd0(Tuple *t)

@@ -1,5 +1,6 @@
 // build: ltcg
 // Moves the final values of induction variables behind the loop: x = init + count * step.
+#include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 struct tagLOOP;
@@ -7,44 +8,12 @@ struct tagFUNC;
 struct tagBV;
 struct tagSYM;
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
 struct tagSBVNEXTPOS {            // an iterator over the bits of a sparse bit vector
     void *node;
     unsigned bits[2];
 };
 
-class Tuple {
-public:
-    int field_0;
-    Tuple *next;                  // 0x04
-    unsigned long opcode;         // 0x08
-    unsigned char kind;           // 0x0c
-    unsigned char field_d[3];
-    TupleType type;               // 0x10
-    char field_14[0x10];
-    union {
-        tagSYM *sym;              // 0x24: of a leaf
-        struct {
-            unsigned char field_24;
-            unsigned char duKind; // 0x25: of an instruction
-        };
-    };
-    char field_28[8];
-    Tuple *src;                   // 0x30
-    Tuple *dst;                   // 0x34
-    static Tuple *MakeTmpBinary(unsigned long op, TupleType type, Tuple *a, Tuple *b,
-                                void (*insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *MakeUnary(unsigned long op, TupleType type, Tuple *dst, Tuple *src,
-                            void (*insert)(Tuple *, Tuple *), Tuple *where);
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static void MoveBefore(Tuple *where, Tuple *t);
-    static void ChangeSDSUtoSDMU(Tuple *t);
-};
 
 struct tagGOPTLIST {
     tagGOPTLIST *next;            // 0x00
@@ -132,7 +101,7 @@ void LoptHoistFinalValues(tagLOOP *loop, tagFUNC *func)
         if (sym->defs && !sym->defs->next) {
             Tuple *def = sym->defs->tuple;
             Tuple *use = sym->uses->tuple;
-            if (def->duKind != 4 || use->duKind != 4)
+            if (def->cseState != 4 || use->cseState != 4)
                 continue;
             if (def->opcode != 0x52c || use->opcode != 0x510)
                 continue;
@@ -157,7 +126,7 @@ void LoptHoistFinalValues(tagLOOP *loop, tagFUNC *func)
             if (HasSym(src) && Read_def(src->sym))
                 Tuple::ChangeSDSUtoSDMU(Read_def(src->sym));
             GoptRemove(use);
-            def->duKind = 0;
+            def->cseState = 0;
             Tuple::MoveBefore(State()->initializerPlace, def);
         } else if (sym->defs) {
             tagGOPTLIST *second = sym->defs->next;
@@ -167,7 +136,7 @@ void LoptHoistFinalValues(tagLOOP *loop, tagFUNC *func)
             Tuple *sum = sym->defs->tuple;
             if (sum == loop->branch)
                 sum = second->tuple;
-            if (sum->duKind != 4 || copy->duKind != 4)
+            if (sum->cseState != 4 || copy->cseState != 4)
                 continue;
             if (sum->opcode != 0x52c || copy->opcode != 0x510)
                 continue;

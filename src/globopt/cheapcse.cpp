@@ -1,35 +1,8 @@
 // Reject CSEs that would be cheaper to recompute (globopt.obj).
+#include "tuple.h"
 #include "context.h"
 struct tagSYM;
 
-class Tuple {
-public:
-    void *vtable;                                   // 0x00
-    Tuple *next;                                    // 0x04
-    int opcode;                                     // 0x08
-    unsigned char kind;                             // 0x0c
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    struct { unsigned bits; } type;                  // 0x10
-    int field_14;
-    Tuple *prev;                                    // 0x18
-    void *block;                                    // 0x1c
-    unsigned short line;                            // 0x20
-    unsigned short field_22;
-    union {                                         // 0x24
-        tagSYM *sym;
-        struct { unsigned char field_24; unsigned char cseState;
-                 unsigned char field_26; unsigned char field_27; };
-    };
-    void *reg;                                      // 0x28
-    int field_2c;
-    Tuple *src;                                     // 0x30
-    Tuple *dst;                                     // 0x34
-    char rest[0x24];
-
-    static Tuple *__fastcall FindUse(Tuple *, Tuple **);
-};
 
 struct tagSig {
     char field_0[0x20];

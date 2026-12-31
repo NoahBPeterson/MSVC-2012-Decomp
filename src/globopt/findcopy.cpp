@@ -1,21 +1,16 @@
 // build: ltcg
 // Look for a value that a copy can propagate into an operand (globopt.obj).
+#include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
-class Tuple;
 struct tagSYM;
 struct tagFUNC;
 struct tagSYMBOL;
 struct tagGOPTLIST;
 
-class TupleType {
-public:
-    unsigned bits;
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
 struct tagHSHENTRY {
     void *field_0;
@@ -46,35 +41,6 @@ struct tagSYM {
     tagGOPTLIST *copies;                            // 0x44
 };
 
-class Tuple {
-public:
-    void *vtable;                                   // 0x00
-    Tuple *next;                                    // 0x04
-    int opcode;                                     // 0x08
-    unsigned char kind;                             // 0x0c
-    unsigned char flags;                            // 0x0d
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;                                 // 0x10
-    int field_14;
-    Tuple *prev;                                    // 0x18
-    unsigned operandFlags;                          // 0x1c
-    unsigned short line;                            // 0x20
-    unsigned short field_22;
-    union {                                         // 0x24
-        tagSYM *sym;
-        struct {
-            unsigned char pendingFolds;
-            unsigned char cseState;
-        };
-    };
-    int field_28;
-    int field_2c;
-    Tuple *src;                                     // 0x30
-    Tuple *dst;                                     // 0x34
-
-    static unsigned char __fastcall QuerySideEffectHelper(Tuple *t, unsigned char);
-};
 
 struct tagGOPTLIST {
     tagGOPTLIST *next;                              // 0x00
