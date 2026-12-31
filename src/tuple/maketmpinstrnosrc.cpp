@@ -1,23 +1,9 @@
 // tuple.obj: a temporary instruction that has no source of its own.
+#include "tuple.h"
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
 struct tagSYM;
 
-class Tuple {
-    char field_0[0x24];
-    union { int field_24; tagSYM *sym; };          // 0x24: the symbol a temporary stands for
-public:
-    static Tuple *MakeTmpReg(TupleType type);
-    static Tuple *MakeInstrNoSrc(unsigned long op, TupleType type, Tuple *reg,
-                                 void (__fastcall *fill)(Tuple *, Tuple *), Tuple *extra);
-    static Tuple *MakeTmpInstrNoSrc(unsigned long op, TupleType type, void (__fastcall *fill)(Tuple *, Tuple *),
-                                    Tuple *extra);
-};
 
 // The symbol as the tuple makers read it.
 struct tagSYM {

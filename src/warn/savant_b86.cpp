@@ -1,9 +1,9 @@
 // Functions of warn.obj, except.obj and encode.obj, gathered in one file for batch 86.
+#include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
 
 struct tagSYM;
-struct Tuple;
 
 struct tagBLOCK {
     tagBLOCK *next;                                // 0x00
@@ -29,16 +29,6 @@ struct tagFUNC {
     tagBLOCKLIST *blocks;                          // 0x08
 };
 
-class Tuple {
-public:
-    void *vtable;                                  // 0x00
-    Tuple *next;                                   // 0x04
-    int opcode;                                    // 0x08
-    unsigned char kind;                            // 0x0c
-    unsigned char flags;                           // 0x0d
-    char field_0e[0x17];
-    unsigned char field_25;                         // 0x25
-};
 
 extern const unsigned __int64 BIT_masks[];
 

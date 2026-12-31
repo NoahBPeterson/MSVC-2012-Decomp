@@ -1,4 +1,5 @@
 // Notes the variables that are used although no definition reaches them.
+#include "tuple.h"
 #include "context.h"
 static __forceinline bool IsKind(unsigned char kind, int wanted)
 {
@@ -9,39 +10,6 @@ static __forceinline bool IsKind(unsigned char kind, int wanted)
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    unsigned ssaKind : 2;
-    unsigned defNo : 30;
-    Tuple *prev;
-    union { tagBLOCK *block; unsigned leafFlags; };
-    unsigned short line;
-    unsigned short field_22;
-    union { tagSYM *sym; struct { unsigned char size; unsigned char state; }; };
-    union { int field_28; tagSYM *reg; tagBLOCK *start; tagPROBEINFO *probe; };
-    union { int field_2c; tagSYM *indirect; };
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-    int field_3c;
-    int field_40;
-    int field_44;
-    unsigned short intrinNum;
-};
 struct tagSYM { char field_0[8]; unsigned char kind; unsigned char bits9; unsigned char bitsA; char field_b; tagSYM *owner; tagSYM *field_10; char field_14[4]; Tuple *def; Tuple *use; unsigned number; char field_24[0x20]; unsigned char bits44; };
 struct tagBV;
 struct FLOWARC { FLOWARC *next; int field_4[2]; tagBLOCK *block; };
@@ -92,7 +60,7 @@ void SsaOptIncludeAllUnaliasedUses(tagFUNC *func)
             if (opcode != 0x577 && opcode != 0x574 && opcode != 0x58f && opcode != 0x583 && kind == 0x14
                 && opcode != 0x571 && opcode != 0x56f && opcode != 0x573)
                 continue;
-            if (tlsContext.haveDead && IsKind(t->state, 0x12))
+            if (tlsContext.haveDead && IsKind(t->cseState, 0x12))
                 continue;
             for (Tuple *leaf = t->src; leaf; leaf = leaf->next)
                 if (IsTemp(leaf) && !leaf->prev)

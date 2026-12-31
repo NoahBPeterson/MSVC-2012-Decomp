@@ -1,15 +1,8 @@
 // build: ltcg
 // SymSetSyDef leaves edx alone, which its caller here relies on: its body stands in this file.
+#include "tuple.h"
 struct tagSYM;
-class Tuple;
 
-class TupleType {
-public:
-    unsigned bits;                                  // bits 0..11: the size
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned Size() const { return bits & 0xfff; }
-};
 struct tagSYM {
     char field_0[0xc];
     tagSYM *root;
@@ -23,33 +16,6 @@ struct tagSYM {
 };
 typedef void (*Insertion)(Tuple *, Tuple *);
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    unsigned memFlags;
-    int line;
-    tagSYM *sym;
-    union {
-        struct { tagSYM *reg, *indirect; };
-        __int64 value;
-    };
-    Tuple *src;
-    Tuple *dst;
-
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static Tuple *MakeInstrNoSrc(unsigned long, TupleType, Tuple *dst, Insertion, Tuple *where);
-    static Tuple *MakeTmpInstrNoSrc(unsigned long, TupleType, Insertion, Tuple *where);
-    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *dst, Tuple *, Insertion, Tuple *where);
-};
 
 // Records the definition for a symbol and everything that overlaps it. src/sym/setdef.cpp has the function itself.
 __declspec(noinline) void SymSetSyDef(tagSYM *sym, Tuple *def)

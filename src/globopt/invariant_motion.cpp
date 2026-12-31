@@ -2,11 +2,11 @@
 // iteration (GoptInvariantCodeMotion).
 
 // build: ltcg
+#include "tuple.h"
 #include "bitvector.h"
 #include "accessors.h"
 #include "context.h"
 
-class Tuple;
 struct tagSYM;
 
 enum tagMEMPOOL { Mempool_0 = 0 };
@@ -30,36 +30,6 @@ struct tagSYM {
     unsigned long number;                           // 0x20: its bit in the symbol vectors
 };
 
-class Tuple {
-public:
-    void *vtable;                                   // 0x00
-    Tuple *next;                                    // 0x04
-    int opcode;                                     // 0x08
-    unsigned char kind;                             // 0x0c
-    unsigned char flags;
-    char field_e[0x12];
-    unsigned short line;                            // 0x20
-    unsigned short field_22;
-    union {                                         // 0x24
-        tagSYM *sym;                                //   operands
-        struct {                                    //   instructions
-            unsigned char pendingFolds;
-            unsigned char cseState;                 //     0x12: do not move; 3: copy rather than move
-        };
-    };
-    int field_28;
-    tagSYM *resultSym;                              // 0x2c: what an assignment computes
-    Tuple *src;                                     // 0x30
-    Tuple *dst;                                     // 0x34
-    char field_38[0x10];
-    unsigned short intrinNum;                       // 0x48
-
-    static int __fastcall CmpLeafs(Tuple *a, Tuple *b);
-    static unsigned char __fastcall QuerySideEffectHelper(Tuple *t, unsigned char flags);
-    static Tuple *__fastcall Copy(Tuple *t, tagMEMPOOL pool);
-    static void __fastcall Unlink(Tuple *t);
-    static void __fastcall InsertBefore(Tuple *where, Tuple *t);
-};
 
 struct tagBLOCK {
     tagBLOCK *next;                                 // 0x00
@@ -176,7 +146,7 @@ Tuple *__fastcall GoptInvariantCodeMotion(Tuple *t, tagLOOP *loop, unsigned char
     } else {
         if (IsSymRef(dst) && dst->sym->definition)
             return t;
-        sym = t->resultSym;
+        sym = t->indirectSym;
         if (!IsSymRef(dst) || GoptEquivClassIsLive(dst->sym, tlsContext.tls_de18, tlsContext.tls_de38))
             return t;
     }

@@ -1,50 +1,10 @@
 // Makes a new induction variable for an expression, set before the loop and updated after each update of the old one.
+#include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
-class TupleType {
-public:
-    union { unsigned bits; unsigned size : 12; };
-    unsigned short Size() const { return bits & 0xfff; }
-    unsigned Base() const { return bits & 0x1f000; }
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    tagBLOCK *block;
-    unsigned short line;
-    union { tagSYM *sym; struct { unsigned char size, mark; }; };
-    union { __int64 value; struct {
-    union { int field_28; tagSYM *reg; tagBLOCK *start; tagPROBEINFO *probe; };
-    union { int field_2c; tagSYM *indirect; }; }; };
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-    int field_3c;
-    int field_40;
-    int field_44;
-    unsigned short intrinNum;
-    static void Free(Tuple *);
-    static void Unlink(Tuple *);
-    static void InsertAfter(Tuple *, Tuple *);
-    static void InsertBefore(Tuple *, Tuple *);
-    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
-    static Tuple *MakeTmpBinary(unsigned long, TupleType, Tuple *, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
-    static Tuple *MakeBlock();
-};
 struct tagGOPTLIST {
     tagGOPTLIST *next;
     Tuple *item;
@@ -124,10 +84,10 @@ Tuple *LoptRegenIV(Tuple *iv, TupleType type, Tuple *step, unsigned long opcode,
     Tuple::Free(end);
     for (tagGOPTLIST *use = old->uses; use; use = use->next) {
         Tuple *update = Tuple::MakeTmpBinary(opcode, type, iv, step, Tuple::InsertAfter, use->item);
-        update->mark = 4;
+        update->cseState = 4;
         sym->folded = GoptListPush(sym->folded, update);
         Tuple *copy = Tuple::MakeUnary(0x510, type, iv, update->dst, Tuple::InsertAfter, update);
-        copy->mark = 4;
+        copy->cseState = 4;
         sym->uses = GoptListPush(sym->uses, copy);
     }
     return candidate;

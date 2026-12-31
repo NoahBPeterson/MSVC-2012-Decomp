@@ -1,35 +1,10 @@
 // Stack merging at MSIL branch targets.
-class Tuple;
+#include "tuple.h"
 enum tagMEMPOOL { MP_DEFAULT };
 typedef void (__fastcall *InsertFn)(Tuple *, Tuple *);
-class TupleType {
-public:
-    unsigned bits;
-    unsigned BaseType() const { return (bits >> 12) & 31; }
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 struct tagSYM {
     char pad[0xa];
     unsigned char gcFlags;               // 0xa
-};
-class Tuple {
-public:
-    char pad[0xc];
-    unsigned char kind, flags;
-    char pad_e[2];
-    TupleType type;
-    int field_14;                        // 0x14
-    Tuple *prev;
-    char pad_1c[8];
-    tagSYM *sym;                         // 0x24
-
-    static Tuple *MakeTmpVar(TupleType);
-    static Tuple *Copy(Tuple *, tagMEMPOOL);
-    static Tuple *MakeIntConst(TupleType, __int64);
-    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *, Tuple *, InsertFn, Tuple *);
-    static Tuple *MakeMbUnary(unsigned long, TupleType, Tuple *, Tuple *, Tuple *, InsertFn, Tuple *);
-    static void InsertAfter(Tuple *, Tuple *);
-    void set_isGcPtrRef(unsigned char);
 };
 struct tag_TARGETFIXUPLIST {
     tag_TARGETFIXUPLIST *next;

@@ -1,42 +1,11 @@
 // Optimizes the expressions of a run of instructions, then propagates copies in it.
+#include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 CHECKED_READ(line)
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    tagBLOCK *block;
-    unsigned short line;
-    unsigned short field_22;
-    union { tagSYM *sym; struct { unsigned char size; unsigned char state; }; };
-    union { int field_28; tagSYM *reg; tagBLOCK *start; tagPROBEINFO *probe; };
-    union { int field_2c; tagSYM *indirect; };
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-    int field_3c;
-    int field_40;
-    int field_44;
-    unsigned short intrinNum;
-};
 struct tagBLOCK { tagBLOCK *next; char field_4[0x14]; unsigned flags; Tuple *first; Tuple *last; };
 struct BlockList { tagBLOCK *head; tagBLOCK *tail; };
 struct tagFUNC { char field_0[8]; BlockList *blocks; char field_c[0x3c]; int firstLine; };
@@ -55,7 +24,7 @@ void GoptOptimizeExpressionRange(Tuple *first, Tuple *last, tagFUNC *func)
         ((unsigned &)tlsContext.line) = t->line;
         if (Read_line(t))
             ((unsigned &)tlsContext.sourceLine) = Read_line(t) + func->firstLine;
-        if (t->flags & 1 && t->state != 2)
+        if (t->flags & 1 && t->cseState != 2)
             OptInstrExpr(t);
     }
     end = last->next;

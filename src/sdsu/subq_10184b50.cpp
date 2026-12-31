@@ -1,16 +1,9 @@
 // SduRemoveNoEffectLeaf (sdsu.obj): removes a leaf that is used as a statement, with the tree it is the root of. A
 // leaf with a side effect stays, as the source of an assignment to a temporary.
+#include "tuple.h"
 #include <intrin.h>
 
-class Tuple;
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() : bits(0) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-};
 
 struct tagSYM {
     TupleType type;
@@ -25,41 +18,6 @@ struct tagSYM {
     Tuple *def;                                     // +0x18
 };
 
-class Tuple {
-public:
-    void *vtable;                                   // +0
-    Tuple *next;                                    // +4
-    int opcode;                                     // +8
-    unsigned char kind;                             // +0xc
-    unsigned char flags;                            // +0xd
-    unsigned char field_e;                          // +0xe
-    unsigned char condition;                        // +0xf
-    TupleType type;                                 // +0x10
-    int field_14;                                   // +0x14
-    union { Tuple *prev; Tuple *ud_link; };          // +0x18
-    union { void *block; unsigned operandFlags; };   // +0x1c
-    int line;                                       // +0x20
-    union { tagSYM *sym; int field_24; };            // +0x24
-    union { tagSYM *reg; int field_28; };            // +0x28
-    union { int field_2c; tagSYM *indirectSym; };    // +0x2c
-    union { Tuple *src; Tuple *base; };              // +0x30
-    union { Tuple *dst; Tuple *index; };             // +0x34
-
-    static unsigned char QuerySideEffectHelper(Tuple *, unsigned char);
-    static void Unlink(Tuple *);
-    static void Free(Tuple *);
-    static void InsertListAfter(Tuple *, Tuple *);
-    static void InsertListAfter(Tuple *, Tuple *, Tuple *);
-    static Tuple *AppendSrc(Tuple *, Tuple *);
-    static Tuple *MakeTmpVar(TupleType);
-    static Tuple *MakeTmpReg(TupleType);
-    static Tuple *MakeIntConst(TupleType, __int64);
-    static Tuple *MakeExcept(unsigned long, TupleType);
-    static Tuple *MakeMbUnary(unsigned long, TupleType, Tuple *, Tuple *, Tuple *,
-                              void (__fastcall *)(Tuple *, Tuple *), Tuple *);
-    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *, Tuple *,
-                            void (__fastcall *)(Tuple *, Tuple *), Tuple *);
-};
 
 Tuple *SduRemoveNoEffectDef(Tuple *);
 extern TupleType g_103f336c;

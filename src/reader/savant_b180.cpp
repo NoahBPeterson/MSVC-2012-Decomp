@@ -3,6 +3,7 @@
 // The back-end types these functions read are declared here as the code uses them, with
 // 17.00.61030's offsets; the static members keep the compiler's own signatures so the calls
 // carry the original names.
+#include "tuple.h"
 #include "context.h"
 
 struct tagSYM;
@@ -17,61 +18,7 @@ public:
     T value;
 };
 
-class TupleType {
-public:
-    unsigned bits;                                  // 0x00: bits 0..11 the size, 12..16 the base type
-    TupleType() : bits(0) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-    unsigned short size() const { return (unsigned short)bits & 0xfff; }
-};
 
-class Tuple {
-public:
-    void *vtable;                                   // 0x00
-    Tuple *next;                                    // 0x04
-    unsigned long opcode;                           // 0x08
-    unsigned char kind;                             // 0x0c
-    unsigned char flags;                            // 0x0d
-    unsigned char field_e;                          // 0x0e
-    unsigned char condition;                        // 0x0f
-    TupleType type;                                 // 0x10
-    int field_14;                                   // 0x14
-    Tuple *prev;                                    // 0x18
-    union { void *block; unsigned operandFlags; };  // 0x1c
-    unsigned short line;                            // 0x20
-    unsigned short field_22;                        // 0x22
-    union { tagSYM *sym; int field_24; };            // 0x24
-    union { tagSYM *reg; int field_28; };            // 0x28
-    union { tagSYM *indirectSym; Tuple *parameters; }; // 0x2c
-    Tuple *src;                                     // 0x30
-    Tuple *dst;                                     // 0x34
-    int field_38;                                   // 0x38
-    int field_3c;                                   // 0x3c
-    int field_40;                                   // 0x40
-    int field_44;                                   // 0x44
-    unsigned short field_48;                        // 0x48
-    unsigned short field_4a;                        // 0x4a
-
-    typedef void (__fastcall *Insert)(Tuple *, Tuple *);
-
-    static Tuple *__fastcall MakeTmpVar(TupleType);
-    static Tuple *__fastcall MakeTmpReg(TupleType);
-    static Tuple *__fastcall MakeUserVar(tagSYMBOL *);
-    static void __fastcall InsertBefore(Tuple *, Tuple *);
-    static void __fastcall InsertAfter(Tuple *, Tuple *);
-    static void __fastcall Unlink(Tuple *);
-    static void __fastcall Free(Tuple *);
-    static Tuple *__fastcall FindUse(Tuple *, Tuple **);
-    static Tuple *__fastcall UseLeaf(Tuple *);
-    static Tuple *__fastcall ReplaceSrc(Tuple *, Tuple *, Tuple *);
-    static Tuple *__fastcall ReplaceDst(Tuple *, Tuple *, Tuple *);
-    static Tuple *__fastcall MakeUnary(unsigned long, TupleType, Tuple *, Tuple *, Insert, Tuple *);
-    static Tuple *__fastcall MakeTmpUnary(unsigned long, TupleType, Tuple *, Insert, Tuple *);
-    static Tuple *__fastcall MakeMbUnary(unsigned long, TupleType, Tuple *, Tuple *, Tuple *, Insert, Tuple *);
-    static Tuple *__fastcall MakeTmpMbUnary(unsigned long, TupleType, Tuple *, Tuple *, Insert, Tuple *);
-    static Tuple *__fastcall MakeIntConst(TupleType, __int64);
-};
 
 // The symbol behind a register, variable or address operand.
 struct tagSYM {

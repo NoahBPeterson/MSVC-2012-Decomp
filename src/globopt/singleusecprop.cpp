@@ -1,14 +1,5 @@
 // Single-use copy propagation definitions (globopt.obj).
-class Tuple {
-public:
-    char field_0[8];
-    int opcode;                                     // 0x08
-    char field_c[0x19];
-    unsigned char field_25;                         // 0x25: kind of use found by copy propagation
-    char field_26[0xa];
-    Tuple *dst;                                     // 0x30 (read: 0x34 of a use)
-    Tuple *field_34;                                // 0x34
-};
+#include "tuple.h"
 
 struct tagGOPTLIST {
     tagGOPTLIST *next;                              // 0x00
@@ -37,7 +28,7 @@ void __fastcall GoptSingleUseCpropDef(tagSYM *sym, Tuple *def, Tuple *use, unsig
     }
     for (tagGOPTLIST *n = sym->uses; n; n = n->next) {
         Tuple *t = n->tuple;
-        if (!ItfTotalInterf(def, t->field_34))
+        if (!ItfTotalInterf(def, t->dst))
             t->field_25 = 0xb;
     }
     GoptListFree(&sym->uses);

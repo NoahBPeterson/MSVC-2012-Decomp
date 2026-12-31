@@ -1,28 +1,7 @@
 // build: ltcg
 // globdf.obj: removing assertion and artificial-assignment tuples.
+#include "tuple.h"
 
-class Tuple {
-public:
-    void *vtable;                 // 0
-    Tuple *next;                  // 4
-    int opcode;                   // 8
-    unsigned char kind;            // 0xc
-    unsigned char flags;           // 0xd
-    unsigned char field_e;         // 0xe
-    unsigned char condition;       // 0xf
-    unsigned type;                 // 0x10
-    int field_14;                  // 0x14
-    Tuple *prev;                   // 0x18
-    void *block;                   // 0x1c
-    int field_20;                  // 0x20
-    unsigned char field_24;        // 0x24
-    unsigned char field_25;        // 0x25
-    unsigned char field_26;        // 0x26
-    unsigned char field_27;        // 0x27
-
-    static void __fastcall Remove(Tuple *t, int n);
-    static void __fastcall Free(Tuple *t);
-};
 
 struct tagFUNC {
     char field_0[8];
