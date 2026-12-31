@@ -1,9 +1,9 @@
 // build: /Zc:wchar_t-
+#include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 CHECKED_READ(kind)
 // Copies a list of tuples and points the copied branches and switches at the copied labels.
-class Tuple;
 struct tagSYM { char field_0[12]; tagSYM *base; char field_10[16]; int number; long size, offset; };
 class BottomUpInformation {
 };
@@ -22,35 +22,6 @@ struct tagSYMBOL {
     unsigned field_5c;
 };
 #pragma pack(pop)
-class TupleType { public: unsigned bits; TupleType() {} TupleType(const TupleType &o) : bits(o.bits) {} };
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind, flags, field_e, condition;
-    TupleType type;
-    int field_14;
-    union { Tuple *prev; Tuple *caseTarget; };
-    unsigned operandFlags;
-    unsigned short line, field_22;
-    union { tagSYM *sym; tagSYMBOL *symbol; };
-    int field_28;
-    int field_2c;
-    Tuple *src, *dst;
-    int field_38;
-    union { int field_3c; Tuple *target; };
-    union { Tuple *cases; unsigned char field_40[4]; };
-    unsigned IsLeaf() const { return (1u << kind) & 0xffe; }
-    static int HasBranchLabel(Tuple *);
-    static void ClearRenameTmpSyms(Tuple *);
-    static Tuple *CopyUniqueTupleList(Tuple *, Tuple **);
-    static Tuple *CopyUniqueList(Tuple *, Tuple **);
-    static Tuple *GetCopiedLabel(Tuple *, Tuple *, Tuple *);
-    static void ReplaceBranchTarget(Tuple *, Tuple *, int);
-    static void RemoveFromBranchList(Tuple *, Tuple *);
-    static Tuple *AddToBranchList(Tuple *, Tuple *);
-};
 __declspec(noreturn) void assert(const unsigned short *, int);
 // @ 0x1004b520 forced 0,1,2,5,6,7,12,18,19,21,3,4,8,9,10,11/13,14,15,16,17,20
 Tuple *Tuple::CopyUniqueList(Tuple *list, Tuple **map)

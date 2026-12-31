@@ -1,47 +1,13 @@
 // build: ltcg
 // The value-profile passes over a function: specialise operands for their usual value, split virtual calls,
 // expand the switches kept until now.
+#include "tuple.h"
 #include "context.h"
 struct tagSYM;
 struct tagPROBEINFO;
 struct tagPOGOVALUEPROBE;
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;                                    // 0x4
-    unsigned long opcode;                           // 0x8
-    unsigned char kind;                             // 0xc
-    unsigned char flags;                            // 0xd
-    unsigned char field_e[2];
-    TupleType type;                                 // 0x10
-    int field_14;
-    Tuple *prev;                                    // 0x18
-    int field_1c;
-    unsigned short line;                            // 0x20
-    unsigned short field_22;
-    tagSYM *sym;                                    // 0x24
-    union { tagPROBEINFO *probe; struct tagBLOCK *block; }; // 0x28
-    int field_2c;
-    Tuple *src;                                     // 0x30
-    Tuple *dst;                                     // 0x34
-
-    static Tuple *MakeIntConst(TupleType, __int64);
-    static Tuple *MakeLabel(struct tagSYMBOL *);
-    static Tuple *MakeTmpCompare(unsigned long, TupleType, Tuple *, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
-    static Tuple *MakeBranch(unsigned long, unsigned char, Tuple *, Tuple *, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
-    static void InsertListAfter(Tuple *, Tuple *);
-    static void InsertAfter(Tuple *, Tuple *);
-    static void MoveAfter(Tuple *, Tuple *);
-    static void Remove(Tuple *, int);
-    static void RemoveSwitch(Tuple *);
-};
 
 struct tagSYM {
     char field_0[8];
@@ -231,7 +197,7 @@ static __forceinline Tuple *DefOf(tagSYM *sym)
 // Its marked definition is in src/pogomd/probe.cpp. It is here because the loop below relies on edx after the call.
 __declspec(noinline) int PogoMdValueProfileOpcode(Tuple *t)
 {
-    unsigned op = t->opcode;
+    unsigned op = t->opcode_u32;
     return op >= 0x534 && op <= 0x536;
 }
 
@@ -243,8 +209,8 @@ void PogoOptimizeValueProbes(tagFUNC *func)
     Tuple *t = head->first;
     __int64 count = head->count;
     for (; t; t = t->next) {
-        if (t->kind == 0x19 && t->block)
-            count = t->block->count;
+        if (t->kind == 0x19 && t->bb)
+            count = t->bb->count;
         if (!(t->flags & 1))
             continue;
         tagPROBEINFO *info = t->probe;
@@ -277,7 +243,7 @@ static __forceinline bool IsReusableTarget(Tuple *target)
 static __forceinline bool HasSource57a(Tuple *src)
 {
     for (; src; src = src->next)
-        if (KindIn(src->kind, 6) && src->sym->def && DefOf(src->sym)->opcode == 0x57a)
+        if (KindIn(src->kind, 6) && src->sym->def && DefOf(src->sym)->opcode_u32 == 0x57a)
             return true;
     return false;
 }
@@ -409,7 +375,7 @@ void PogoSwExpandSwitches(tagFUNC *func)
         Tuple::RemoveSwitch(sw);
         if (!probe->isDefaultOnly && tlsContext.profileMode)
             Tuple::MoveAfter(probe->label, probe->probe);
-        else if (probe->probe && probe->probe->kind == 0x14 && probe->probe->opcode == 0x58f)
+        else if (probe->probe && probe->probe->kind == 0x14 && probe->probe->opcode_u32 == 0x58f)
             Tuple::Remove(probe->probe, 0);
     }
     tlsContext.compilingInlinee--;

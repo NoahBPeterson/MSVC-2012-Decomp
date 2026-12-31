@@ -1,23 +1,15 @@
 // build: ltcg /O2
 // The driver of the lowering: every instruction of a function, last to first, then the legalization and the
 // condition codes.
+#include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
-class Tuple;
 struct tagFUNC;
 enum tagMEMPOOL { MEMPOOL_9 = 9 };
 
-class TupleType {
-public:
-    unsigned bits;                                  // bits 0..11: size, 12..16: base type
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    __forceinline TupleType &operator=(const TupleType &other) { bits = other.bits; return *this; }
-    __forceinline unsigned Base() const { return bits >> 12 & 0x1f; }
-    __forceinline unsigned short Size() const { return (unsigned short)bits & 0xfff; }
-};
 
 #pragma pack(push, 1)
 struct tagSYMBOL {
@@ -42,28 +34,6 @@ struct tagSYM {
     int offset;                                     // 0x28: in its root
 };
 
-class Tuple {
-public:
-    int vtable;
-    Tuple *next;                                    // 0x04
-    unsigned long opcode;                           // 0x08
-    unsigned char kind, flags;                      // 0x0c, 0x0d
-    unsigned char field_e, condition;
-    TupleType type;                                 // 0x10
-    int field_14;
-    Tuple *prev;                                    // 0x18
-    unsigned operandFlags;                          // 0x1c
-    unsigned short line;                            // 0x20
-    unsigned short symbolTag;                       // 0x22: the key of a symbol, or 0xffff
-    union { tagSYM *sym; tagSYMBOL *symbol; };      // 0x24
-    tagSYM *reg;                                    // 0x28
-    int field_2c;
-    Tuple *src;                                     // 0x30
-    Tuple *dst;                                     // 0x34
-
-    static Tuple *ReassociateSymbolTagSearchBackward(Tuple *t, tagSYM *sym, tagSYM *tag);
-    static void Remove(Tuple *t, int);
-};
 
 struct tagBLOCK {
     char field_0[0x1c];
@@ -202,7 +172,7 @@ static __forceinline void ForgetDef(Tuple *src)
     if ((src->type.Base() == 6 || src->type.Base() == 7) && !LoTrulySmallMB(src))
         return;
     Tuple *def = sym->def;
-    if (def->opcode == 0x50d || def->opcode == 0x524)
+    if (def->opcode_u32 == 0x50d || def->opcode_u32 == 0x524)
         return;
     if (kind == 1 && src->reg && src->reg->kind != kind) {
         Tuple *other;
@@ -268,7 +238,7 @@ void Lower(tagFUNC *func)
         if (!(t->flags & 1))
             continue;
         SetLine(func, t);
-        if (t->opcode == 0x510 || t->opcode == 0x525)
+        if (t->opcode_u32 == 0x510 || t->opcode_u32 == 0x525)
             MscAssignWarning(t->dst, t->type.Size());
         for (Tuple *src = t->src; src; src = src->next)
             ForgetDef(src);
@@ -295,7 +265,7 @@ void Lower(tagFUNC *func)
         nextRaw = raw->next;
         if (!(raw->flags & 1))
             continue;
-        if (raw->opcode == 0x4f6) {
+        if (raw->opcode_u32 == 0x4f6) {
             Tuple::Remove(raw, 0);
             continue;
         }

@@ -1,4 +1,5 @@
 // Vectoriser: a run-time test in front of a vector loop for the instruction set that it needs.
+#include "tuple.h"
 #include "context.h"
 template <class T, class V> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
@@ -6,18 +7,12 @@ class ValidateNoWorkerWrite;
 struct tagSYMBOL;
 struct tagSYM;
 struct tagFUNC;
-class Tuple;
 
 // The values of __isa_available in the C library. The names of the members are ours.
 enum ISA_AVAILABILITY { ISA_X86 = 0, ISA_SSE2 = 1, ISA_SSE42 = 2, ISA_AVX = 3 };
 enum POGOBRANCHTYPE { PogoBranchDefault, PogoBranchTaken, PogoBranchNotTaken, PogoBranchOther };
 enum { OP_COMPARE = 0x53d, OP_BRANCH = 0x546 };
 
-class TupleType {
-public:
-    unsigned bits;
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
 struct tagSYM {
     TupleType type;
@@ -39,24 +34,6 @@ struct tagPROBEINFO {
     __int64 count;                      // 0x28
 };
 
-class Tuple {
-public:
-    typedef void (*Inserter)(Tuple *, Tuple *);
-    void *vtable;
-    Tuple *next;                        // 4
-    char field_8[0x1c];
-    tagSYM *sym;                        // 0x24
-    char field_28[0xc];
-    Tuple *dst;                         // 0x34
-
-    static tagBLOCK *FindBlock(Tuple *);
-    static void InsertBefore(Tuple *, Tuple *);
-    static Tuple *MakeBranch(unsigned long opcode, unsigned char condition, Tuple *target, Tuple *leaf, Tuple *compare,
-                             Inserter, Tuple *where);
-    static Tuple *MakeIntConst(TupleType, __int64);
-    static Tuple *MakeTmpCompare(unsigned long opcode, TupleType, Tuple *, Tuple *, Inserter, Tuple *where);
-    static Tuple *MakeUserVar(tagSYMBOL *);
-};
 
 struct ArchExtensionSupport {           // what the command line lets the compiler use
     bool field_0, field_1, field_2;

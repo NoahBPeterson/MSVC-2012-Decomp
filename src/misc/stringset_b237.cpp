@@ -1,64 +1,11 @@
 // Expands a string fill intrinsic (_strset, _wcsset): a loop that stores the value until it finds the terminator.
+#include "tuple.h"
 #include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
 struct tagPROBEINFO;
 enum tagMEMPOOL { MPOOL_0 };
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition : 5;
-    TupleType type;
-    unsigned ssaState : 2;
-    unsigned ssaNumber : 30;
-    Tuple *prev;
-    tagBLOCK *block;
-    unsigned short line;
-    unsigned short field_22;
-    union { tagSYM *sym; unsigned char size; };
-    union { int field_28; tagSYM *reg; tagBLOCK *start; tagPROBEINFO *probe; };
-    union { int field_2c; tagSYM *indirect; };
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-    int field_3c;
-    int field_40;
-    int field_44;
-    unsigned short intrinNum;
-    static void Free(Tuple *);
-    static Tuple *UnlinkDst(Tuple *, Tuple *);
-    static void Unlink(Tuple *);
-    static Tuple *ReplaceSrc(Tuple *, Tuple *, Tuple *);
-    static Tuple *UseLeaf(Tuple *);
-    static Tuple *Copy(Tuple *, tagMEMPOOL);
-    static Tuple *MakeUnaryNoDst(unsigned long, TupleType, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
-    static Tuple *MakeTmpUnary(unsigned long, TupleType, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
-    static Tuple *MakeTmpBinary(unsigned long, TupleType, Tuple *, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
-    static Tuple *ChangeLeafType(Tuple *, TupleType);
-    static Tuple *MakeTmpVar(TupleType);
-    static Tuple *MakeIndir(unsigned long, TupleType, tagSYM *, long, Tuple *, Tuple *, unsigned, unsigned char);
-    static Tuple *MakeTmpCompare(unsigned long, TupleType, Tuple *, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
-    static Tuple *MakeBranch(unsigned long, unsigned char, Tuple *, Tuple *, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
-    static Tuple *MakeLabel(tagSYMBOL *);
-    static Tuple *MakeBinary(unsigned long, TupleType, Tuple *, Tuple *, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
-    static void InsertAfter(Tuple *, Tuple *);
-    static void InsertBefore(Tuple *, Tuple *);
-    static void ChangeSDSUtoSDMU(Tuple *);
-    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
-    static Tuple *MakeIntConst(TupleType, __int64);
-};
 #pragma pack(push, 1)
 struct tagSYMLINK {
     char field_0[0x10];

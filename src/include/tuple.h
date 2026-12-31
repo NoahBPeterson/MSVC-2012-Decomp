@@ -29,12 +29,14 @@ enum { TUPLE_IS_INSTR = 1 };
 
 enum TyBaseType;     // the files give these two their enumerators: they do not agree on the names yet
 enum TyFEAlign;
+struct tagCALLSIGNATURE;
+struct tagCALLSIGNATURETYPE;
 class TupleType {
 public:
     unsigned bits;                                  // bits 12..16: the base type
     static bool EquivType(const TupleType &a, const TupleType &b);
     unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-    TupleType() : bits(0) {}
+    TupleType() {}                                  // sets nothing
     TUPLETYPE_COPY TupleType(const TupleType &other) : bits(other.bits) {}
     int IsCompatibleWith(TupleType other) const;    // ?IsCompatibleWith@TupleType@@QBEHV1@@Z
 
@@ -43,6 +45,8 @@ public:
     unsigned short size() const { return (unsigned short)bits & 0xfff; }
     __forceinline unsigned short Size() const { return (unsigned short)bits & 0xfff; }
     void Init(TyBaseType base, unsigned short size, TyFEAlign align);
+    __forceinline TupleType(TyBaseType base, unsigned short size) { Init(base, size, (TyFEAlign)0); }
+    __forceinline TupleType(TyBaseType base, unsigned short size, TyFEAlign align) { Init(base, size, align); }
     int CanEnreg() const;
     int GetIndex() const;
     __int64 MaxInt() const;
@@ -78,6 +82,9 @@ struct tagSYMLIST;
 struct tagTUPLELIST;
 class Tuple {
 public:
+    typedef void (*Insert)(Tuple *, Tuple *);         // InsertBefore, InsertAfter ...: where a new tuple goes
+    __forceinline Tuple() {}
+    __forceinline Tuple(unsigned char k) { kind = k; }
     union {
         struct {
             void *vtable;
@@ -651,7 +658,6 @@ public:
                                  void (__fastcall *fn)(Tuple *, Tuple *), Tuple *extra);
     static Tuple *MakeExcept(unsigned long code, TupleType type);
     static Tuple *Copy(Tuple *t, tagMEMPOOL pool);
-    static Tuple *AppendSrc(Tuple *t, Tuple *a, Tuple *b);
     static Tuple *__fastcall MakeRegSet(tagBV *bv);
     static Tuple *__fastcall AppendDst(Tuple *a, Tuple *b);
     static void __fastcall RemoveDst(Tuple *a, Tuple *b);
@@ -746,21 +752,14 @@ public:
     static Tuple *CopyUniqueList(Tuple *t, Tuple **p);
     static Tuple *MakeInstr(unsigned long op, TupleType type,
                             void (__fastcall *insert)(Tuple *, Tuple *), Tuple *t);
-    static Tuple *MakeIntrinsic(unsigned short op, TupleType type, Tuple *a,
-                                void (__fastcall *insert)(Tuple *, Tuple *, Tuple *), Tuple *t);
     static Tuple *AppendSrc(Tuple *a, Tuple *b);
     static Tuple *FindUse(Tuple *t, Tuple **out);
     static void RemoveFromBranchList(Tuple *list, Tuple *t);
     static Tuple *AddToBranchList(Tuple *a, Tuple *b);
     static Tuple *MakeTmpBinary(unsigned long opcode, TupleType type, Tuple *a, Tuple *b,
                                 void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *MakeIntrinsic(unsigned long opcode, TupleType type, Tuple *a, Tuple *b,
-                                Tuple *c, Tuple *d, Tuple *e, Tuple *f, unsigned short n);
     static Tuple *MakeTmpReg(TupleType type);
     static Tuple *MakeTmpVar(TupleType type);
-    static Tuple *MakeTmpCompare(TupleType type, Tuple *a, Tuple *b,
-                                 void (__fastcall *fn)(Tuple *, Tuple *), Tuple *where);
-
     // Fleet wave 4b: what the functions of that wave call, in the form their public names give. Declarations only;
     // no change to the layout above.
     static int CmpInstrs(Tuple *a, Tuple *b);
@@ -883,4 +882,48 @@ public:
     static Tuple *MakeTmpInstrNoSrc(unsigned long, TupleType, void (*)(Tuple *, Tuple *), Tuple *where);
     static Tuple *MakeQuestion(unsigned long, TupleType, Tuple *, Tuple *, Tuple *, Tuple *, unsigned char, void (*)(Tuple *, Tuple *), Tuple *);
     static Tuple *MakeHshUnary(unsigned long opcode, TupleType type, Tuple *a, void (*)(Tuple *, Tuple *), Tuple *where);
+
+    // The other functions of this class that the DLL names.
+    static void AddVolatilePAS(Tuple *, int, Tuple *(*)(Tuple *, unsigned));
+    static Tuple *Alloc(unsigned char, tagMEMPOOL);
+    static void AppendTmpregDst(Tuple *, Tuple *);
+    static int CallHasIEEE(Tuple *);
+    static int CmpInstrsRename(Tuple *, Tuple *);
+    static int CmpMemRefFields(Tuple *, Tuple *);
+    static void CompleteInstr(Tuple *, Tuple *, void (*)(Tuple *, Tuple *));
+    static Tuple *CopyCondSetterList(Tuple *);
+    static Tuple *CopyUniqueTupleList(Tuple *, Tuple **);
+    static tagCALLSIGNATURE *EnterCallSignature(unsigned char, int, tagCALLSIGNATURETYPE, tagCALLSIGNATURETYPE *);
+    static Tuple *FindNextUseBB(Tuple *, tagSYM *);
+    static unsigned long FindPrevLineOffset(Tuple *);
+    static Tuple *FindRegUseBB(Tuple *, tagSYM *, Tuple **);
+    static tagCALLSIGNATURE *GetCallSignature(Tuple *);
+    static tagSYM *GetRenameTmpSym(tagSYM *);
+    static unsigned char IsStatementRoot(Tuple *);
+    static tagCALLSIGNATURE *LookUpCallSignature(unsigned char, int, tagCALLSIGNATURETYPE, tagCALLSIGNATURETYPE *, unsigned);
+    static Tuple *MakeCondSetterList(Tuple *, Tuple *);
+    static Tuple *MakeDoLoop(unsigned long, void (*)(Tuple *, Tuple *), Tuple *);
+    static Tuple *MakeIntrinsic(unsigned short, TupleType, Tuple *, Tuple *, Tuple *, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
+    static Tuple *MakeIntrinsic(unsigned short, TupleType, Tuple *, Tuple *, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
+    static Tuple *MakeIntrinsic(unsigned short, TupleType, Tuple *, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
+    static Tuple *MakeIntrinsic(unsigned short, TupleType, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
+    static Tuple *MakeIntrinsicNoDst(unsigned short, TupleType, void (*)(Tuple *, Tuple *), Tuple *);
+    static Tuple *MakePhysRegTmpVar(unsigned long, TupleType);
+    static Tuple *MakeRho(TupleType);
+    static Tuple *MakeSplit(tagBV *);
+    static Tuple *MakeTmpCompare(unsigned long, TupleType, Tuple *, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
+    static Tuple *MakeTmpIntrinsic(unsigned short, TupleType, void (*)(Tuple *, Tuple *), Tuple *);
+    static Tuple *MakeTmpIntrinsic(unsigned short, TupleType, Tuple *, Tuple *, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
+    static Tuple *MakeTmpIntrinsic(unsigned short, TupleType, Tuple *, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
+    static Tuple *MakeTmpIntrinsic(unsigned long, TupleType, Tuple *, Tuple *, Tuple *, Tuple *, unsigned short, void (*)(Tuple *, Tuple *), Tuple *);
+    static unsigned char QuerySideEffectForDeadStore(Tuple *);
+    static Tuple *ReassociateSymbolTagSearchBackward(Tuple *, tagSYM *, tagSYM *);
+    static void RemoveCaseList(Tuple *);
+    static int SameArgsInCallSignature(int, tagCALLSIGNATURETYPE *, tagCALLSIGNATURETYPE *);
+    static tagSYM *SetRenameTmpSym(tagSYM *);
+    static int TransferAnnotationsInRange(Tuple *, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
+    unsigned char get_scopeEntryKill();
+    unsigned char get_securitySideEffect();
+    TyBaseType get_tupleTypeBaseType();
+    void set_isRefPtr(unsigned char);
 };

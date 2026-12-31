@@ -1,4 +1,5 @@
 // build: ltcg /Ob1
+#include "tuple.h"
 struct tagSYMBOL {
     int field_0;
     char *name;
@@ -14,23 +15,6 @@ struct tagSYM {
     tagSYM *base, *next;
     char field_14[12];
     int number;
-};
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    unsigned opcode;
-    unsigned char kind, flags;
-    char field_e[10];
-    Tuple *prev;
-    char field_1c[6];
-    unsigned short symbolTag;
-    tagSYM *sym;
-    char field_28[8];
-    Tuple *src;
-    static void SetSymbolTag(Tuple *, tagSYM *);
-    static Tuple *ReassociateSymbolTagSearchBackward(Tuple *, tagSYM *, tagSYM *);
-    static Tuple *SetSymbolTagAcrossAssignsInBlock(Tuple *, tagSYM *);
 };
 int MscIsTupCopy(Tuple *, int);
 
@@ -49,7 +33,7 @@ Tuple *Tuple::SetSymbolTagAcrossAssignsInBlock(Tuple *t, tagSYM *tag)
     if (!(t->flags & 1))
         return 0;
     SetSymbolTag(t, tag);
-    if (t->opcode == 0x510 || MscIsTupCopy(t, 0)) {
+    if (t->opcode_u32 == 0x510 || MscIsTupCopy(t, 0)) {
         Tuple *src = t->src;
         if ((1u << src->kind) & 6) {
             tagSYM *sym = src->sym;

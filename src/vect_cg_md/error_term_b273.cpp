@@ -3,16 +3,10 @@
 // result is copied from another, so that both can be read again:
 //   1/x:       y = (y + y) - y * y * x
 //   1/sqrt(x): y = y * (x * y * y - 3) * -0.5
+#include "tuple.h"
 struct s_realt;
 
-class TupleType {
-public:
-    unsigned bits;
-    unsigned Size() const { return bits & 0xfff; }
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
-class Tuple;
 typedef void (__fastcall *InsertFn)(Tuple *, Tuple *);
 
 struct tagSYMOWNER {
@@ -27,43 +21,6 @@ struct tagSYM {
     Tuple *def;                                     // +0x18
 };
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;                                 // +0x10
-    char field_14[0x10];
-    tagSYM *sym;                                    // +0x24
-    char field_28[8];
-    Tuple *src;                                     // +0x30
-    Tuple *dst;                                     // +0x34
-    char field_38[0x10];
-    unsigned short intrinsic;                       // +0x48
-
-    static void __fastcall InsertBefore(Tuple *where, Tuple *t);
-    static void __fastcall InsertAfter(Tuple *where, Tuple *t);
-    static Tuple *__fastcall UnlinkSrc(Tuple *t, Tuple *src);
-    static Tuple *__fastcall UnlinkDst(Tuple *t, Tuple *dst);
-    static Tuple *__fastcall AppendSrc(Tuple *t, Tuple *src);
-    static Tuple *__fastcall AppendDst(Tuple *t, Tuple *dst);
-    static Tuple *__fastcall MakeTmpVar(TupleType type);
-    static Tuple *__fastcall MakeUnary(unsigned long opcode, TupleType type, Tuple *dst, Tuple *src, InsertFn insert,
-        Tuple *where);
-    static Tuple *__fastcall MakeTmpUnary(unsigned long opcode, TupleType type, Tuple *src, InsertFn insert,
-        Tuple *where);
-    static Tuple *__fastcall MakeFloatConst(TupleType type, s_realt *value);
-    static Tuple *__fastcall MakeIntrinsic(unsigned short intrinsic, TupleType type, Tuple *dst, Tuple *a, Tuple *b,
-        InsertFn insert, Tuple *where);
-    static Tuple *__fastcall MakeTmpIntrinsic(unsigned short intrinsic, TupleType type, Tuple *a, InsertFn insert,
-        Tuple *where);
-    static Tuple *__fastcall MakeTmpIntrinsic(unsigned short intrinsic, TupleType type, Tuple *a, Tuple *b,
-        InsertFn insert, Tuple *where);
-};
 
 enum ISA_AVAILABILITY { ISA_NONE };
 class VectorOpcodeTable {

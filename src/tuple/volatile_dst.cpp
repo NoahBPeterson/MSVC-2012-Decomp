@@ -1,26 +1,5 @@
+#include "tuple.h"
 #include "context.h"
-class Tuple {
-public:
-    int field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    int field_10[3];
-    unsigned operandFlags;
-    int field_20[5];
-    Tuple *dst;
-    static int HasVolatileDst(Tuple *);
-    static int HasVolatileSrc(Tuple *);
-    static void AddVolatilePAS(Tuple *, int, Tuple *(*)(Tuple *, unsigned));
-    static void RemoveVolatilePASes(Tuple *, int);
-    static Tuple *AppendDstSymSet(Tuple *, unsigned);
-    static Tuple *AppendSrcSymSet(Tuple *, unsigned);
-    static Tuple *Volatilize(Tuple *, int);
-    static Tuple *UseLeaf(Tuple *);
-    static void AppendSrcMemRefRegs(Tuple *, Tuple *);
-    static void UnlinkMemRefRegs(Tuple *, Tuple *);
-    static Tuple *ReplaceAndUnlinkDst(Tuple *, Tuple *, Tuple *);
-};
 void GCSetPtrRefTuple(Tuple *);
 
 // @ 0x10099400 forced 0,5,6,8,10,11,12,7,9,1,2,3,4

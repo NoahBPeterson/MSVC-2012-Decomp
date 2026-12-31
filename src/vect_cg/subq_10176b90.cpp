@@ -1,15 +1,10 @@
 // build: ltcg
 // Scalar reduction code generation for a vectorised reduction (vect_cg.obj).
+#include "tuple.h"
 struct tagSYM;
 struct s_realt;
 
 enum ISA_AVAILABILITY { ISA_NONE = 0 };
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 class VectorOpcodeTable {
 public:
     unsigned short match(unsigned long, TupleType, int, ISA_AVAILABILITY) const;
@@ -22,7 +17,6 @@ struct tagSYM {
     int field_20;
 };
 
-class Tuple;
 
 // The record a reduction tuple points at (Tuple +0x3c), read at +0xc/+0x1c/+0x28/+0x5c.
 struct tagReduction {
@@ -36,38 +30,7 @@ struct tagReduction {
     Tuple *field_5c;
 };
 
-class Tuple;
 typedef void (*Insert)(Tuple *, Tuple *);
-class Tuple {
-public:
-    int field_0;
-    Tuple *next;                    // 0x04
-    int opcode;                     // 0x08
-    unsigned char kind;             // 0x0c
-    char field_d[3];
-    TupleType type;                 // 0x10
-    int field_14;
-    Tuple *prev;                    // 0x18
-    int field_1c;
-    int line;
-    tagSYM *sym;                    // 0x24
-    int field_28;
-    int field_2c;
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-    int field_38;
-    int field_3c;                   // 0x3c
-    static void InsertBefore(Tuple *, Tuple *);
-    static Tuple *MakeTmpVar(TupleType);
-    static Tuple *MakeIntrinsic(unsigned short, TupleType, Tuple *, Insert, Tuple *);
-    static Tuple *MakeTmpUnary(unsigned long, TupleType, Tuple *, Insert, Tuple *);
-    static Tuple *AppendSrc(Tuple *, Tuple *);
-    static Tuple *MakeIntConst(TupleType, __int64);
-    static Tuple *MakeFloatConst(TupleType, s_realt *);
-    static Tuple *ReplaceAndUnlinkSrc(Tuple *, Tuple *, Tuple *);
-    static Tuple *ReplaceAndUnlinkDst(Tuple *, Tuple *, Tuple *);
-    static void Remove(Tuple *, int);
-};
 
 unsigned char __fastcall sub_10176e50(Tuple *, Tuple *);
 TupleType VECT_CgVectorizeType(TupleType, int, TupleType *);

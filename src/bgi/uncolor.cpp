@@ -1,51 +1,15 @@
 // Clear BGI stack marks on the return paths of a function.
+#include "tuple.h"
 #include "context.h"
 struct tagSYMBOL;
 struct tagBLOCK;
 struct tagFUNC;
 struct SymbolLink { SymbolLink *next; tagSYMBOL *symbol; };
 struct _tag_NSYMLIST { unsigned count; SymbolLink *head; };
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 struct tagSYM { TupleType type; };
 enum tagMEMPOOL { POOL_0 };
 enum MemoryType { MT_ALLOCA = 3 };
 enum PadType { PAD_1 = 1 };
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    char field_c[0x14];
-    unsigned short line;
-    char field_22[0x12];
-    Tuple *dst;
-
-    typedef void (*Insert)(Tuple *, Tuple *);
-    static void InsertBefore(Tuple *, Tuple *);
-    static void InsertAfter(Tuple *, Tuple *);
-    static Tuple *Copy(Tuple *, tagMEMPOOL);
-    static Tuple *FindPrev(Tuple *, unsigned char);
-    static Tuple *MakeSym(unsigned long, TupleType, tagSYM *);
-    static Tuple *MakeSymSimple(tagSYM *);
-    static Tuple *MakeTmpVar(TupleType);
-    static Tuple *MakeLabel(tagSYMBOL *);
-    static Tuple *MakeIntConst(TupleType, __int64);
-    static Tuple *MakeTmpBinary(unsigned long, TupleType, Tuple *, Tuple *, Insert, Tuple *);
-    static Tuple *MakeTmpCompare(unsigned long, TupleType, Tuple *, Tuple *, Insert, Tuple *);
-    static Tuple *MakeTmpUnary(unsigned long, TupleType, Tuple *, Insert, Tuple *);
-    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *, Tuple *, Insert, Tuple *);
-    static Tuple *MakeBinary(unsigned long, TupleType, Tuple *, Tuple *, Tuple *, Insert, Tuple *);
-    static Tuple *MakeBranch(unsigned long, unsigned char, Tuple *, Tuple *, Tuple *, Insert, Tuple *);
-    static Tuple *MakeIndir(unsigned long, TupleType, tagSYM *, long, Tuple *, Tuple *, unsigned, unsigned char);
-    static Tuple *MakeIntrinsic(unsigned long, TupleType, Tuple *, Tuple *, Tuple *, Tuple *, Tuple *,
-                                unsigned short, Insert, Tuple *);
-    static Tuple *MakeSymSet(unsigned);
-    static Tuple *AppendDst(Tuple *, Tuple *);
-};
 
 struct tagBLOCK {
     int field_0[7];

@@ -1,41 +1,10 @@
 // build: ltcg
 // MSIL lowering: the exception instruction 0x574, which the reader makes for operator 0x6ac (msil/bytes.cpp), becomes a
 // return tuple with that operator.
+#include "tuple.h"
 #include "context.h"
-class Tuple;
 enum tagMEMPOOL { MP_HEAP = 0 };
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-class Tuple {
-    virtual int virtual_function_to_aid_debuggability();
-    static void *operator new(unsigned, tagMEMPOOL);
-public:
-    typedef void (__fastcall *Insert)(Tuple *, Tuple *);
-    Tuple *next;
-    unsigned long opcode;
-    unsigned char kind, flags;
-    char field_e[2];
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    int field_1c;
-    unsigned short line, field_22;
-    char field_24[4];
-
-    Tuple(unsigned char k) : kind(k) {}
-    static void InsertBefore(Tuple *, Tuple *);
-    static void InsertAfter(Tuple *, Tuple *);
-    static void Free(Tuple *);
-    static void Remove(Tuple *, int);
-    static Tuple *UseLeaf(Tuple *);
-    static void AppendSrcInstrMemRefRegs(Tuple *);
-    static Tuple *MakeReturn(unsigned long, TupleType, Tuple *, Tuple *, Insert, Tuple *);
-};
 class OpTuple : public Tuple {
     virtual int virtual_function_to_aid_debuggability();
 public:
@@ -74,7 +43,7 @@ __declspec(noinline) Tuple *Tuple::MakeReturn(unsigned long op, TupleType type, 
 {
     ReturnTuple *t = new (MP_HEAP) ReturnTuple;
     t->flags |= 1;
-    t->opcode = MapOpcode(op);
+    t->opcode_u32 = MapOpcode(op);
     t->type = type;
     if (src)
         t->src = UseLeaf(src);
@@ -107,7 +76,7 @@ void MSILLower(tagFUNC *func)
     Tuple *last = func->graph->last->last;
     for (Tuple *t = func->graph->first->marker->next, *next; t != last; t = next) {
         next = t->next;
-        if (t->opcode == 0x574) {
+        if (t->opcode_u32 == 0x574) {
             Tuple::MakeReturn(0x6ac, g_103fa180, 0, 0, Tuple::InsertBefore, t);
             Tuple::Remove(t, 0);
         }

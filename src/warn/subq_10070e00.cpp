@@ -2,6 +2,7 @@
 // Marks the blocks and edges that lead to a return without a value, and those that reach a call of the function
 // itself (warn.obj).
 
+#include "tuple.h"
 #include "bottomup.h"
 #include "context.h"
 
@@ -9,7 +10,6 @@ struct tagSYM;
 struct tagBV;
 struct tagBLOCK;
 struct tagCILMETASCOPE;
-class Tuple;
 
 struct tagFUNCINFO {
     unsigned char field_0[0x50];
@@ -95,35 +95,8 @@ struct tagFUNC {
     unsigned ignoresReturnUdt : 1;
 };
 
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;                            // 0x04
-    unsigned opcode;                        // 0x08
-    unsigned char kind;                     // 0x0c
-    unsigned char flags;                    // 0x0d
-    unsigned char field_e[0xa];
-    Tuple *prev;                            // 0x18
-    int field_1c[2];
-    tagSYMBOL *symbol;                      // 0x24
-    tagGRAPHNODE *block;                    // 0x28
-    int field_2c;
-    Tuple *src;                             // 0x30
-    int field_34[2];
-    Tuple *condSetterList;                  // 0x3c
 
-    unsigned long get_opcode();
-    unsigned char get_kind();
-    Tuple *get_condSetterList();
-
-    static Tuple *FindNext(Tuple *, unsigned char);
-    static Tuple *FindNextInstrBB(Tuple *);
-    static Tuple *FindPrevInstrBB(Tuple *);
-    static Tuple *FindSrcSym(Tuple *, tagSYM *);
-    static tagSYMBOL *GetFeSym(Tuple *);
-};
-
-enum { TUPLE_IS_INSTR = 1, TUPLE_ENDS_BLOCK = 8 };
+enum { TUPLE_ENDS_BLOCK = 8 };
 
 enum {
     BLOCK_REACHED = 1, BLOCK_NO_INSTR = 2,
@@ -151,7 +124,7 @@ __forceinline bool BottomUpInformation::get_ipIsNoReturn()
     return false;
 }
 
-__declspec(noinline) unsigned long Tuple::get_opcode() { return opcode; }
+__declspec(noinline) unsigned long Tuple::get_opcode() { return opcode_u32; }
 __declspec(noinline) unsigned char Tuple::get_kind() { return kind; }
 __declspec(noinline) Tuple *Tuple::get_condSetterList() { return condSetterList; }
 
@@ -217,11 +190,11 @@ int __fastcall WrnMarkReturnBlocks(tagFUNC *func, tagBV *exits)
         Tuple *t = PrevInstrBB(b->last);
         unsigned bits = 0;
         Tuple *last = t;
-        if (t && t->kind == 0x11 && !t->condSetterList && t->opcode != 0x54d && IsMachineOpcode(t->opcode)
+        if (t && t->kind == 0x11 && !t->condSetterList && t->opcode_u32 != 0x54d && IsMachineOpcode(t->opcode_u32)
             && !(t->flags & TUPLE_ENDS_BLOCK))
             t = PrevInstrBB(t);
-        while (t && (t->kind == 0x14 || t->opcode == 0x54d || t->opcode == 0x551 || t->opcode == 0x54b
-                     || t->opcode == 0x578))
+        while (t && (t->kind == 0x14 || t->opcode_u32 == 0x54d || t->opcode_u32 == 0x551 || t->opcode_u32 == 0x54b
+                     || t->opcode_u32 == 0x578))
             t = Tuple::FindPrevInstrBB(t);
         if (!t) {
             b->flags |= BLOCK_NO_INSTR;
@@ -250,12 +223,12 @@ int __fastcall WrnMarkReturnBlocks(tagFUNC *func, tagBV *exits)
                     }
                 } else {
                     unsigned ignores = func->ignoresReturnUdt;
-                    if (t->kind == 0xf || (t->kind == 0x15 && t->opcode == 0x555)
+                    if (t->kind == 0xf || (t->kind == 0x15 && t->opcode_u32 == 0x555)
                         || (!ignores && udt && (t->flags & TUPLE_IS_INSTR) && Tuple::FindSrcSym(t, udt))
-                        || t->opcode == 0x54e || t->opcode == 0x54a) {
+                        || t->opcode_u32 == 0x54e || t->opcode_u32 == 0x54a) {
                         bits |= PATH_SETS_RETURN;
                         found = 1;
-                        if (last->opcode == 0x54b
+                        if (last->opcode_u32 == 0x54b
                             || (last->get_kind() == 0x11 && !last->get_condSetterList() && last->get_opcode() != 0x54d
                                 && (last->get_opcode() <= 0x5bb || last->get_opcode() >= 0x71d
                                     || last->get_opcode() == 0x627 || last->get_opcode() == 0x63f
@@ -266,7 +239,7 @@ int __fastcall WrnMarkReturnBlocks(tagFUNC *func, tagBV *exits)
                         }
                     }
                 }
-                if (!(bits & PATH_SETS_RETURN) && (func->flags_e4 & 0x4000000) && t->opcode == 0x56f)
+                if (!(bits & PATH_SETS_RETURN) && (func->flags_e4 & 0x4000000) && t->opcode_u32 == 0x56f)
                     bits |= PATH_SETS_RETURN;
             }
         }
@@ -281,20 +254,20 @@ int __fastcall WrnMarkReturnBlocks(tagFUNC *func, tagBV *exits)
             e->flags = flags;
         }
         if (last && (last->flags & TUPLE_ENDS_BLOCK)) {
-            if (last->opcode == 0x54d) {
-                tagGRAPHEDGE *e = GrFindEdge(b, last->src->symbol->label->block);
+            if (last->opcode_u32 == 0x54d) {
+                tagGRAPHEDGE *e = GrFindEdge(b, last->src->symbol->label->node);
                 if (e)
                     e->flags |= PATH_EXCEPTIONAL;
-            } else if (last->opcode == 0x54e) {
+            } else if (last->opcode_u32 == 0x54e) {
                 b->succs->flags |= PATH_EXCEPTIONAL;
-            } else if (last->opcode == 0x54c) {
+            } else if (last->opcode_u32 == 0x54c) {
                 Tuple *scope = last->prev;
                 while (scope) {
-                    if (scope->opcode == 0x578)
+                    if (scope->opcode_u32 == 0x578)
                         break;
                     scope = scope->prev;
                 }
-                GrFindEdge(b, SehGetScopeGotoLabel(0, last->src->symbol->label, (int)scope->condSetterList, 0)->block)
+                GrFindEdge(b, SehGetScopeGotoLabel(0, last->src->symbol->label, (int)scope->condSetterList, 0)->node)
                     ->flags |= PATH_EXCEPTIONAL;
             }
         }
@@ -322,8 +295,8 @@ int __fastcall WrnMarkReturnBlocks(tagFUNC *func, tagBV *exits)
             Tuple *t = b->first;
             do
                 t = Tuple::FindNextInstrBB(t);
-            while (t && t->opcode == 0x581);
-            if (t && (t->opcode == 0x57e || t->opcode == 0x571))
+            while (t && t->opcode_u32 == 0x581);
+            if (t && (t->opcode_u32 == 0x57e || t->opcode_u32 == 0x571))
                 all = 0;
         }
         if ((all & PATH_RECURSES) && !(flags & PATH_RECURSES)) {

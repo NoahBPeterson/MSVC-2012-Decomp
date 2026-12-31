@@ -1,58 +1,17 @@
 // build: ltcg
 // Finishing the remainder of a partially inlined function: replace the inlinee's
 // body with the remainder and wire the entries through a switch.
+#include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
 
-enum { TUPLE_IS_INSTR = 1 };            // Tuple::flags
+enum { };            // Tuple::flags
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
 // tuple.h's layout, declared here because that header has no MakeTmpCompare that takes the opcode.
-class Tuple {
-public:
-    typedef void (*Insert)(Tuple *where, Tuple *t);
-
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;             // 0x0c
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;                 // 0x10
-    int field_14;
-    Tuple *prev;                    // 0x18
-    unsigned operandFlags;          // 0x1c
-    unsigned short line;            // 0x20
-    unsigned short field_22;
-    tagSYM *sym;                    // 0x24
-    int field_28;
-    Tuple *parameters;              // 0x2c
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-
-    static Tuple *FindNext(Tuple *t, unsigned char kind);
-    static Tuple *FindDstSym(Tuple *t, tagSYM *sym);
-    static void Remove(Tuple *t, int how);
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static void InsertAfter(Tuple *where, Tuple *t);
-    static Tuple *FindOrMakeAnAdjacentLabel(Tuple *t);
-    static Tuple *MakeIntConst(TupleType type, __int64 value);
-    static Tuple *MakeSym(unsigned long opcode, TupleType type, tagSYM *sym);
-    static Tuple *MakeTmpVar(TupleType type);
-    static Tuple *MakeUnary(unsigned long opcode, TupleType type, Tuple *a, Tuple *b, Insert insert, Tuple *where);
-    static Tuple *MakeBranch(unsigned long opcode, unsigned char condition, Tuple *a, Tuple *b, Tuple *c, Insert insert,
-                             Tuple *where);
-    static Tuple *MakeTmpCompare(unsigned long opcode, TupleType type, Tuple *a, Tuple *b, Insert insert, Tuple *where);
-};
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)

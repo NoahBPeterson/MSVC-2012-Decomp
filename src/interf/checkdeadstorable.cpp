@@ -1,5 +1,6 @@
 // Check whether a function has no externally visible stores or calls, marking BottomUpInformation::ipIsDeadStoreable.
 // build: ltcg
+#include "tuple.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -71,11 +72,6 @@ __declspec(noinline) void BottomUpInformation::set_ipIsDeadStoreable(bool value)
         byte_3a |= 4;
 }
 
-class Tuple {
-public:
-    static tagSYMBOL *__fastcall GetCallFeSym(Tuple *t);
-    static unsigned char __fastcall QuerySideEffectForDeadStore(Tuple *t);
-};
 
 int __fastcall ItfIsAggregatePasIndex(unsigned int pas);
 void __fastcall ItfCheckConservAggregatePasIndex(unsigned int pas, int *outA, int *outB);

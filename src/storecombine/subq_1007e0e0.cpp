@@ -1,10 +1,11 @@
 // build: ltcg /GS
 // Looks for stores after `t` that together write one vector, and rewrites the whole chain of each into packed
 // instructions.
+#include "tuple.h"
 #include "context.h"
 
-enum { KIND_REG = 1 };
-enum { TUPLE_IS_INSTR = 1 };
+enum { };
+enum { };
 
 struct tagSYM {
     int field_0;
@@ -14,45 +15,6 @@ struct tagSYM {
     tagSYM *base;                   // 0x0c
     char field_10[0x10];
     unsigned number;                // 0x20
-};
-class Tuple;
-class TupleType {
-public:
-    unsigned bits;                  // bits 12..16: the base type
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned BaseType() const { return bits >> 12 & 0x1f; }
-    unsigned short Size() const { return (unsigned short)bits & 0xfff; }
-    static bool EquivType(const TupleType &a, const TupleType &b);
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    unsigned long opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char field_f;
-    TupleType type;                 // 0x10
-    unsigned defFlags : 2;          // 0x14
-    unsigned defNo : 30;
-    union { Tuple *def; Tuple *prev; };     // 0x18
-    int field_1c;
-    unsigned short line;            // 0x20
-    short field_22;
-    tagSYM *sym;                    // 0x24
-    tagSYM *reg;                    // 0x28
-    union { tagSYM *indirect; int field_2c; };      // 0x2c
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-
-    void set_ssa_DefNo(unsigned number);
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static Tuple *MakeInstr(unsigned long opcode, TupleType type, void (*insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *MakePhysReg(unsigned long reg, TupleType type);
-    static Tuple *AppendSrc(Tuple *t, Tuple *leaf);
-    static Tuple *AppendDst(Tuple *t, Tuple *leaf);
 };
 // A table of store chains: rows of stores to combine, one column per element.
 struct Chaintbl {
@@ -155,7 +117,7 @@ static __forceinline bool ModuleFlagIsClear()
 
 static __forceinline bool IsBinary(Tuple *t)
 {
-    return (Opcode_dope[t->opcode] & 0x800) && Opcode_oprnum[t->opcode] == 2;
+    return (Opcode_dope[t->opcode_u32] & 0x800) && Opcode_oprnum[t->opcode_u32] == 2;
 }
 
 static __forceinline void SetSsaDef(Tuple *leaf, int flags, Tuple *def)
@@ -183,7 +145,7 @@ int PpSsaBlockSIMD(Tuple *t, Tuple **out)
             break;
         if (seen++ > 0x32)
             break;
-        if (t->opcode != p->opcode)
+        if (t->opcode_u32 != p->opcode_u32)
             continue;
         if (((unsigned short)t->type.bits ^ (unsigned short)p->type.bits) & 0xfff)
             continue;

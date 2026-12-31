@@ -1,20 +1,5 @@
 // build: ltcg /Ob1
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    unsigned opcode;
-    unsigned char kind;
-    char field_d[11];
-    Tuple *prev;
-    static int TransferAnnotationsInRange(Tuple *, Tuple *, void (__fastcall *)(Tuple *, Tuple *), Tuple *);
-    static void RemoveBranch(Tuple *);
-    static void Remove(Tuple *, int);
-    static void Free(Tuple *);
-    static void InsertBefore(Tuple *, Tuple *);
-    static int IsAnnotation(Tuple *);
-    static void Unlink(Tuple *);
-};
+#include "tuple.h"
 struct QuestionInfo {
     Tuple *branch, *otherBranch, *keep, *field_c, *end;
 };

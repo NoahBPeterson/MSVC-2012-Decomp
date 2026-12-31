@@ -1,31 +1,8 @@
 // The SSA peephole that folds the compare, increment or decrement after an XADD into a locked instruction.
+#include "tuple.h"
 #include "context.h"
 struct tagSYM { char field_0[0x64]; };
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                    // 0x04
-    unsigned opcode;                // 0x08
-    unsigned char kind;             // 0x0c
-    unsigned char flags;            // 0x0d
-    unsigned char field_e;
-    unsigned char condition;        // 0x0f
-    unsigned type;                  // 0x10
-    unsigned field_14;              // 0x14: the SSA definition number above two flag bits
-    union { Tuple *prev; Tuple *ud_link; };     // 0x18
-    char pad_1c[0xc];
-    union {
-        __int64 value;              // 0x28
-        struct { int low; int field_2c; };
-    };
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-
-    static Tuple *FindDstRegInterf(Tuple *t, tagSYM *reg);
-    static void RemoveDst(Tuple *t, Tuple *dst);
-    static int CmpLeafs(Tuple *a, Tuple *b);
-};
 
 struct SsaUse {
     Tuple **leaf;                   // the link that holds the use
@@ -50,10 +27,10 @@ void PpSsaTupReplaceSpecificDst(Tuple *t, Tuple *old, Tuple *dst);
 
 static __forceinline __int64 ValueOf(Tuple *leaf) { __assume(leaf != 0); return leaf->value; }
 #define Magnitude(leaf) (ValueOf(leaf) >= 0 ? ValueOf(leaf) : -ValueOf(leaf))
-static __forceinline unsigned OpcodeOf(Tuple *t) { __assume(t != 0); return t->opcode; }
+static __forceinline unsigned OpcodeOf(Tuple *t) { __assume(t != 0); return t->opcode_u32; }
 #define IsLocked(t) (Opcode_dope[OpcodeOf(t)] & 0x10000)
 static __forceinline unsigned char KindOf(Tuple *leaf) { unsigned char v = leaf->kind; __assume(leaf != 0); return v; }
-#define USES(leaf) tlsContext.uses[(leaf)->field_14 >> 2]
+#define USES(leaf) tlsContext.uses[(leaf)->field_14_u32 >> 2]
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -63,13 +40,13 @@ int PpSsaXADD(Tuple *t, Tuple **out)
 {
     Tuple *link = t->dst->next;
     for (unsigned i = 0; ; ++i) {
-        unsigned number = link->field_14 >> 2;
+        unsigned number = link->field_14_u32 >> 2;
         if (i >= tlsContext.uses[number].count)
             return 0;
         Tuple **leaf = tlsContext.uses[number].uses()[i].leaf;
         _ReadWriteBarrier();            // the table is read again here
         Tuple *use = tlsContext.uses[number].uses()[i].instr;
-        unsigned opcode = use->opcode;
+        unsigned opcode = use->opcode_u32;
         if (opcode != 0xf7 && opcode != 0x75 && opcode != 3)
             continue;
         _ReadWriteBarrier();
@@ -88,14 +65,14 @@ int PpSsaXADD(Tuple *t, Tuple **out)
 
         // The original reuses the variable that the loop condition reads.
         link = t->src->next->ud_link;
-        if (!link || (link->field_14 & 3) != 2)
+        if (!link || (link->field_14_u32 & 3) != 2)
             continue;
         Tuple *def = link->ud_link;
         do {
-            if (def->opcode != 0x13b || def->src->kind != 1)
+            if (def->opcode_u32 != 0x13b || def->src->kind != 1)
                 break;
             link = def->src->ud_link;
-            if (!link || (link->field_14 & 3) != 2)
+            if (!link || (link->field_14_u32 & 3) != 2)
                 break;
             def = link->ud_link;
         } while (def);
@@ -104,10 +81,10 @@ int PpSsaXADD(Tuple *t, Tuple **out)
         Tuple *addend = def->src;
         if (addend->kind != 7)
             continue;
-        if (use->opcode == 3) {
+        if (use->opcode_u32 == 3) {
             if (Tuple::CmpLeafs(addend, other))
                 continue;
-        } else if (use->opcode == 0xf7) {
+        } else if (use->opcode_u32 == 0xf7) {
             if (addend->value != 1)
                 continue;
         } else if (addend->value != -1)
@@ -134,7 +111,7 @@ int PpSsaXADD(Tuple *t, Tuple **out)
                 opcode = 3;
             if (USES(useFlags).count == 1) {
                 Tuple *branch = USES(useFlags).uses()[0].instr;
-                if (branch->opcode == 0xff && def->src->kind == 7 && Magnitude(def->src) == 1) {
+                if (branch->opcode_u32 == 0xff && def->src->kind == 7 && Magnitude(def->src) == 1) {
                     unsigned char condition = branch->condition & 0x1f;
                     if (condition == 2 || condition == 1) {
                         unary = 1;
@@ -152,7 +129,7 @@ int PpSsaXADD(Tuple *t, Tuple **out)
                     }
                 }
             }
-            t->opcode = MapOpcode(opcode);
+            t->opcode_u32 = MapOpcode(opcode);
             if (unary)
                 PpSsaTupRemoveSrc(t, t->src->next);
             else

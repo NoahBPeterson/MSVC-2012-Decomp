@@ -1,11 +1,11 @@
 // Pogo value-profile optimisation: reading the value counts, choosing the value an instruction is specialised
 // for, and the test for that value. The remaining passes are still being reconstructed.
+#include "tuple.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 
 enum tagMEMPOOL { PoolZero };
-class Tuple;
 struct tagSYMBOL;
 struct tagCALLGRAPHNODE;
 struct tagPOGOVALUEPROBE;
@@ -60,43 +60,9 @@ struct tagPROBEINFO {
     __int64 ratio;                                  // 0x30  its share of the total, in 1/100000000
 };
 
-class TupleType {
-public:
-    unsigned bits;
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
 typedef void (__fastcall *Insert)(Tuple *, Tuple *);
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                                    // 0x4
-    unsigned long opcode;                           // 0x8
-    unsigned char kind;                             // 0xc
-    char field_d[3];
-    TupleType type;                                 // 0x10
-    char field_14[0xc];
-    unsigned short line;                            // 0x20
-    unsigned short field_22;
-    tagSYM *sym;                                    // 0x24
-    tagPROBEINFO *probe;                            // 0x28
-    int field_2c;
-    Tuple *src;                                     // 0x30
-    Tuple *dst;                                     // 0x34
-
-    static Tuple *__fastcall MakeIntConst(TupleType, __int64);
-    static void __fastcall ChangeSDSUtoSDMU(Tuple *);
-    static Tuple *__fastcall MakeLabel(tagSYMBOL *);
-    static void __fastcall InsertBefore(Tuple *, Tuple *);
-    static void __fastcall InsertAfter(Tuple *, Tuple *);
-    static Tuple *__fastcall FindNextLabelOrInstr(Tuple *);
-    static Tuple *__fastcall MakeTmpCompare(unsigned long, TupleType, Tuple *, Tuple *, Insert, Tuple *);
-    static Tuple *__fastcall MakeBranch(unsigned long, unsigned char, Tuple *, Tuple *, Tuple *, Insert, Tuple *);
-    static Tuple *__fastcall Copy(Tuple *, tagMEMPOOL);
-    static Tuple *__fastcall ReplaceSrc(Tuple *, Tuple *, Tuple *);
-    static void __fastcall RemoveDst(Tuple *, Tuple *);
-};
 
 tagPGDVALUEPROBERECORD *__fastcall PogoReadValueProbe(tagPGDVALUEPROBERECORD *probe, tagPGDVALUECOUNTRECORD **count);
 tagPGDVALUEDATARECORD *__fastcall PogoPrepReadValueCountAux(tagPGDVALUECOUNTRECORD *count, unsigned int *out);
@@ -233,7 +199,7 @@ void __fastcall PogoAnalyzeValueProbe(tagFUNC *func, Tuple *t)
     __int64 best = 0;
     unsigned set, index;
     unsigned i;
-    if (t->opcode != 0x52e) {
+    if (t->opcode_u32 != 0x52e) {
         for (i = 0; i < info->count[0]; i++) {
             if (info->values[0][i] == 0) {
                 best = info->counts[0][i];
@@ -327,14 +293,14 @@ void __fastcall PogoInsertValueCheck(tagFUNC *func, Tuple *t, tagPROBEINFO *info
     copy->probe = 0;
     Tuple::InsertAfter(branch, copy);
     Tuple::ReplaceSrc(copy, second ? copy->src->next : copy->src, constant);
-    if (t->opcode == 0x536) {
+    if (t->opcode_u32 == 0x536) {
         // a division that gives quotient and remainder: one instruction for each
-        copy->opcode = MapOpcode(0x534);
+        copy->opcode_u32 = MapOpcode(0x534);
         Tuple::InsertAfter(copy, Tuple::Copy(copy, PoolZero));
         Tuple::RemoveDst(copy, copy->dst->next);
         OptInstrExpr(copy);
         copy = copy->next;
-        copy->opcode = MapOpcode(0x535);
+        copy->opcode_u32 = MapOpcode(0x535);
         Tuple::RemoveDst(copy, copy->dst);
         Tuple::ReplaceSrc(copy, second ? copy->src->next : copy->src, constant);
     }

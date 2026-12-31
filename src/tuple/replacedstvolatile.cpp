@@ -1,6 +1,6 @@
 // Replaces a destination operand and brings the volatile memory sets of the instruction up to date.
+#include "tuple.h"
 #include "context.h"
-class Tuple;
 struct tagSYM { char field_0[12]; tagSYM *base; char field_10[16]; int number; long size, offset; };
 class BottomUpInformation {
 };
@@ -19,34 +19,6 @@ struct tagSYMBOL {
     unsigned field_5c;
 };
 #pragma pack(pop)
-class TupleType { public: unsigned bits; TupleType() {} TupleType(const TupleType &o) : bits(o.bits) {} };
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind, flags, field_e, condition;
-    TupleType type;
-    int field_14;
-    union { Tuple *prev; Tuple *caseTarget; };
-    unsigned operandFlags;
-    unsigned short line, field_22;
-    union { tagSYM *sym; tagSYMBOL *symbol; };
-    int field_28;
-    int field_2c;
-    Tuple *src, *dst;
-    int field_38;
-    union { int field_3c; Tuple *target; };
-    union { Tuple *cases; unsigned char field_40[4]; };
-    unsigned IsLeaf() const { return (1u << kind) & 0xffe; }
-    static int HasVolatile(Tuple *);
-    static Tuple *ReplaceDst(Tuple *, Tuple *, Tuple *);
-    static Tuple *ReplaceDstVolatile(Tuple *, Tuple *, int, Tuple *, int);
-    static Tuple *AppendSrcSymSet(Tuple *, unsigned);
-    static Tuple *AppendDstSymSet(Tuple *, unsigned);
-    static void AddVolatilePAS(Tuple *, int, Tuple *(__fastcall *)(Tuple *, unsigned));
-    static void RemoveVolatilePASes(Tuple *, int);
-};
 // @ 0x101a2440 forced 0,1,2,3,5,8,10,4/6,7,9; frame align pad
 Tuple *Tuple::ReplaceDstVolatile(Tuple *t, Tuple *old, int, Tuple *dst, int)
 {

@@ -1,8 +1,4 @@
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
+#include "tuple.h"
 struct tagSYM {
     TupleType type;
     char field_4[8];
@@ -11,10 +7,6 @@ struct tagSYM {
     unsigned long size;
     long offset;
     tagSYM *renamed;
-};
-class Tuple {
-public:
-    static tagSYM *GetRenameTmpSym(tagSYM *sym);
 };
 tagSYM *SymMakeEquiv(tagSYM *root, TupleType type, unsigned long size, long offset);
 

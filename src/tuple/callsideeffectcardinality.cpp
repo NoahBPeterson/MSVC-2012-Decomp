@@ -1,6 +1,6 @@
 // Counts the globals a call may change, or gives -1 when that is unknown.
+#include "tuple.h"
 #include "context.h"
-class Tuple;
 struct tagSYM { char field_0[12]; tagSYM *base; char field_10[16]; int number; long size, offset; };
 struct tagSSRTREE;
 class BottomUpInformation {
@@ -23,30 +23,6 @@ struct tagSYMBOL {
     unsigned field_5c;
 };
 #pragma pack(pop)
-class TupleType { public: unsigned bits; TupleType() {} TupleType(const TupleType &o) : bits(o.bits) {} };
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind, flags, field_e, condition;
-    TupleType type;
-    int field_14;
-    union { Tuple *prev; Tuple *caseTarget; };
-    unsigned operandFlags;
-    unsigned short line, field_22;
-    union { tagSYM *sym; tagSYMBOL *symbol; };
-    int field_28;
-    int field_2c;
-    Tuple *src, *dst;
-    int field_38;
-    union { int field_3c; Tuple *target; };
-    union { Tuple *cases; unsigned char field_40[4]; };
-    unsigned IsLeaf() const { return (1u << kind) & 0xffe; }
-    static tagSYMBOL *GetCallFeSym(Tuple *);
-    static int CallHasIEEE(Tuple *);
-    static unsigned long CallSideEffectCardinality(Tuple *);
-};
 #include "accessors.h"
 struct tagCALLGRAPHNODE;
 class ValidateNoWorkerWrite;
@@ -63,7 +39,7 @@ unsigned long Tuple::CallSideEffectCardinality(Tuple *t)
 {
     if (CGnodes.value && !tlsContext.tls_dd00) {
         tagSYMBOL *fe = GetCallFeSym(t);
-        if (fe && fe->storage == 4 && (fe->bits & 0x8000) && !(fe->field_5c & 0x20000) && !(t->field_40[1] & 4)) {
+        if (fe && fe->storage == 4 && (fe->bits & 0x8000) && !(fe->field_5c & 0x20000) && !(t->field_40_40[1] & 4)) {
             if (!FPMOperationIsAllowed(FPM_OP_29) || !CallHasIEEE(t)) {
                 if (Read_info(fe)->bottomUp.get_ipNoGlobalStateMods())
                     return 0;

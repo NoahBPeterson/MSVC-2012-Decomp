@@ -1,41 +1,10 @@
 // VECT_CgMdStoreNoncontiguous_f32x4 from vect_cg_md.obj: stores the four lanes of a vector to four addresses. The low
 // lane is stored straight from a copy; the vector is then shuffled so that the next lane comes to the bottom, three
 // times, each followed by a store of the low lane.
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    static bool EquivType(const TupleType &a, const TupleType &b);
-};
+#include "tuple.h"
 
-class Tuple;
 typedef void (__fastcall *InsertFn)(Tuple *, Tuple *);
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;                                 // +0x10
-    char field_14[0x1c];
-    Tuple *src;                                     // +0x30
-    Tuple *dst;                                     // +0x34
-
-    static void __fastcall InsertBefore(Tuple *where, Tuple *t);
-    static Tuple *__fastcall MakeTmpUnary(unsigned long opcode, TupleType type, Tuple *src, InsertFn insert,
-        Tuple *where);
-    static Tuple *__fastcall MakeIntConst(TupleType type, __int64 value);
-    static Tuple *__fastcall MakeIntrinsic(unsigned short intrinsic, TupleType type, Tuple *a, Tuple *b,
-        InsertFn insert, Tuple *where);
-    static Tuple *__fastcall MakeIntrinsic(unsigned short intrinsic, TupleType type, Tuple *a, Tuple *b, Tuple *c,
-        InsertFn insert, Tuple *where);
-    static Tuple *__fastcall MakeIntrinsic(unsigned short intrinsic, TupleType type, Tuple *a, Tuple *b, Tuple *c, Tuple *d,
-        InsertFn insert, Tuple *where);
-};
 
 extern const TupleType g_103fa874;                        // the scalar float type
 extern const TupleType g_103fa87c;                        // the type of a shuffle control

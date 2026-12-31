@@ -1,4 +1,6 @@
 // Building the def-use chains of a function (lglobopt.obj).
+#include "tuple.h"
+#include "symbol.h"
 #include "context.h"
 struct RegisterInfo {
     unsigned char field_0[8];
@@ -7,24 +9,6 @@ struct RegisterInfo {
     unsigned long number;           // 0x20
 };
 
-class Tuple {
-public:
-    void *vtable;                   // 0x00
-    Tuple *next;                    // 0x04
-    unsigned long opcode;           // 0x08
-    unsigned char kind;             // 0x0c
-    unsigned char flags;            // 0x0d: bit 0: an instruction
-    unsigned char field_e[0x14 - 0xe];
-    unsigned long tag : 2;          // 0x14: of a leaf: what udLink is
-    unsigned long index : 30;       //       of an instruction: its number
-    Tuple *udLink;                  // 0x18: the definition a leaf uses
-    unsigned char field_1c[0x25 - 0x1c];
-    unsigned char field_25;         // 0x25
-    unsigned char field_26[2];
-    RegisterInfo *reg;              // 0x28
-    unsigned char field_2c[4];
-    Tuple *src;                     // 0x30
-};
 
 struct tagBLOCK {
     unsigned char field_0[0x1c];
@@ -61,9 +45,9 @@ void LgoGenerateDUChains(tagFUNC *func)
     for (Tuple *t = func->blocks->head->first; t; t = t->next) {
         if (!(t->flags & 1))
             continue;
-        if (t->kind == 0x15 && t->opcode == 0x555)
+        if (t->kind == 0x15 && t->opcode_u32 == 0x555)
             continue;
-        unsigned long opcode = t->opcode;
+        unsigned long opcode = t->opcode_u32;
         if (opcode != 0x577) {
             if (opcode == 0x54e || opcode == 0x54d || opcode == 0x54c || opcode == 0x547)
                 continue;
@@ -86,8 +70,8 @@ void LgoGenerateDUChains(tagFUNC *func)
             Use *use = (Use *)getmem(8, sizeof(Use));
             use->leaf = leaf;
             use->user = t;
-            use->next = (Use *)tlsContext.chains[definition->index];
-            tlsContext.chains[definition->index] = use;
+            use->next = (Use *)tlsContext.chains[definition->defNo];
+            tlsContext.chains[definition->defNo] = use;
         }
     }
 }

@@ -1,5 +1,6 @@
 // Whether a call may have side effects, asking the call graph summary of the callee when there is one.
 // Whether the leaf's kind is one of the kinds in the mask.
+#include "tuple.h"
 #include "context.h"
 static __forceinline int In(unsigned kind, int kinds)
 {
@@ -33,24 +34,6 @@ struct tagSYM {
     int field_8;
     tagSYM *base;
 };
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    unsigned long opcode;
-    unsigned char kind, flags, field_e, condition;
-    char field_10[0x14];
-    union { tagSYM *sym; tagSYMBOL *symbol; };
-    char field_28[8];
-    Tuple *src, *dst;
-    char field_38[9];
-    unsigned char callFlags;
-    char field_42[6];
-    unsigned char field_48;
-    static int CallHasIEEE(Tuple *);
-    static int QueryCallSsrSideEffect(tagSYMBOL *);
-    static int QueryCallSideEffect(Tuple *);
-};
 enum FPMOperation { FPM_OP_29 = 0x1d };
 unsigned char FPMOperationIsAllowed(FPMOperation);
 // The function a call goes to, when it is known.
@@ -79,11 +62,11 @@ int Tuple::QueryCallSideEffect(Tuple *t)
     if (!CGnodes.value || tlsContext.tls_dd00)
         return 1;
     tagSYMBOL *fe = CalleeOf(t);
-    if (!fe || (t->callFlags & 1))
+    if (!fe || (t->callFlags_u8 & 1))
         return 1;
     if (FPMOperationIsAllowed(FPM_OP_29) && CallHasIEEE(t))
         return 1;
-    if ((t->callFlags & 4) || fe->storage != 4 || !(fe->bits & 0x8000))
+    if ((t->callFlags_u8 & 4) || fe->storage != 4 || !(fe->bits & 0x8000))
         return 1;
     if (!WpaBUPass.value && SummaryHasNoSideEffects(fe) && !(t->field_48 & 1))
         return 1;
