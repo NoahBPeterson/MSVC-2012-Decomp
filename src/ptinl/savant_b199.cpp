@@ -1,5 +1,6 @@
 // Functions of ptinl.obj, bp.obj and optimize.obj: the benefit of a partial inline,
 // and Pogo's post-dominator sets.
+#include "callgraph.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
@@ -170,22 +171,8 @@ void __fastcall PogoFindPostDominators(tagFUNC *func)
 // PtInlComputeBenefit (ptinl.obj): the inlining benefit of every call site
 // whose callee is a partial-inline candidate, weighted by the profile counts.
 
-struct tagNODEDATA {
-    tagBV *params;          // 0x00: the parameters of the call, as a bit vector
-    int *weights;           // 0x04: one weight per parameter
-    int field_8;            // 0x08
-    int field_c;            // 0x0c
-    __int64 field_10;       // 0x10
-    __int64 field_18;       // 0x18
-};
 
 #pragma pack(push, 1)
-struct tagCALLGRAPHNODE {
-    char field_0[0x9a];
-    tagNODEDATA *field_9a;   // 0x9a
-    char field_9e[0x51];
-    unsigned char field_ef; // 0xef
-};
 #pragma pack(pop)
 
 #pragma pack(push, 1)

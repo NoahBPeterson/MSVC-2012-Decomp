@@ -1,3 +1,4 @@
+#include "callgraph.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -55,7 +56,6 @@ struct tagCALLGRAPHCALLSITE {
     unsigned short line_0c;     // 0x0c
 };
 
-struct tagCALLGRAPHNODE;
 
 struct tagCALLGRAPHEDGE {
     tagCALLGRAPHEDGE *next;         // 0x00
@@ -64,22 +64,6 @@ struct tagCALLGRAPHEDGE {
     tagCALLGRAPHCALLSITE *sites_10; // 0x10
 };
 
-struct tagCALLGRAPHNODE {
-    tagCALLGRAPHNODE *next;    // 0x00
-    tagSYMBOL *sym_04;         // 0x04
-    tagSYMBOL *alias_08;       // 0x08
-    tagCALLGRAPHEDGE *edges_0c;// 0x0c
-    char pad_10[0xb7];
-    unsigned int field_c7;     // 0xc7
-    unsigned int field_cb;     // 0xcb
-    char pad_cf[0x04];
-    unsigned int field_d3;     // 0xd3
-    unsigned int field_d7;     // 0xd7
-    char pad_db[0x08];
-    unsigned int id_e3;        // 0xe3
-    char pad_e7[0x15];
-    unsigned int flags_fc;     // 0xfc
-};
 #pragma pack(pop)
 
 struct initil {

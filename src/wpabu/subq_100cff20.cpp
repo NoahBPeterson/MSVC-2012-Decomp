@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // Whole-program alias analysis: the value ranges of the parameters a tuple compares or passes (wpabu.obj).
+#include "callgraph.h"
 #include "fesymbol.h"
 #include "accessors.h"
 extern "C" void _ReadWriteBarrier();
@@ -42,10 +43,6 @@ public:
 enum tagMEMPOOL { POOL_WPA = 0x12 };
 struct tagWPARANGEPARAMINFO;
 struct tagWPARANGEDESC;
-struct tagCALLGRAPHNODE {
-    char field_0[0x34];
-    tagWPARANGEPARAMINFO *ranges;   // 0x34
-};
 #pragma pack(push, 1)
 #pragma pack(pop)
 struct tagSYM {

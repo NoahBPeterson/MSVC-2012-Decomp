@@ -2,12 +2,12 @@
 // bottom-up mark that a symbol may not be restrict, and whether a call tuple
 // has a side effect the analysis knows.
 // build: ltcg
+#include "callgraph.h"
 #include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 
 struct tagBV;
-struct tagCALLGRAPHNODE;
 #pragma pack(push, 1)
 #pragma pack(pop)
 
@@ -42,10 +42,6 @@ struct tagSSRTREE {
     tagBV *writes;
 };
 #pragma pack(push, 1)
-struct tagCALLGRAPHNODE {
-    char field_0[0x96];
-    tagSSRTREE *unaliased;                          // 0x96
-};
 #pragma pack(pop)
 
 class ValidateNoWorkerWrite;

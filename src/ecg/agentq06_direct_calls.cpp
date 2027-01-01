@@ -1,11 +1,11 @@
 // @ 0x100fc8a0 forced frame align pad
 // Process the direct calls of a call graph node into the work list (ecg.obj).
+#include "callgraph.h"
 #include "pool.h"
 #include <list>
 
 struct tagSYMBOL;
 struct WorkItem;
-struct tagCALLGRAPHNODE;
 
 void ECGAddToWorkList(std::list<WorkItem, UTCPoolAllocator<41, WorkItem> > &worklist, tagSYMBOL *symbol, int indirect);
 
@@ -16,8 +16,8 @@ struct CallEdge {
 };
 
 // One entry of the node's direct call list.
-struct DirectCall {
-    DirectCall *next;    // 0x00
+struct tagCALLGRAPHEDGE {
+    tagCALLGRAPHEDGE *next;    // 0x00
     int field_4;
     int field_8;
     CallEdge *edge;      // 0x0c
@@ -25,16 +25,10 @@ struct DirectCall {
     unsigned char flags; // 0x14
 };
 
-struct tagCALLGRAPHNODE {
-    tagCALLGRAPHNODE *next; // 0x00
-    tagSYMBOL *symbol;      // 0x04
-    int field_8;
-    DirectCall *calls;      // 0x0c
-};
 
 void ECGProcessDirectCalls(tagCALLGRAPHNODE *node, std::list<WorkItem, UTCPoolAllocator<41, WorkItem> > &worklist)
 {
-    for (DirectCall *call = node->calls; call; call = call->next) {
+    for (tagCALLGRAPHEDGE *call = node->calls; call; call = call->next) {
         unsigned char indirect = ~call->flags;
         unsigned bits = indirect;
         __assume(bits < 256);           // keeps the zero extension apart from the shift (docs/codegen.md)

@@ -1,4 +1,5 @@
 // Turns the virtual calls of a function into the direct calls that were decided on.
+#include "callgraph.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
@@ -7,7 +8,6 @@
 #include "bitvector.h"
 #include "context.h"
 struct tagMOD;
-struct tagCALLGRAPHNODE;
 struct tagRICHTYPE;
 struct tagSBVNEXTPOS { unsigned state[3]; };
 struct TypeModifier {
@@ -47,18 +47,6 @@ struct CallGraphInfo {
     tagBV *outParams;
 };
 #pragma pack(push, 1)
-struct tagCALLGRAPHNODE {
-    char field_0[0x96];
-    CallGraphInfo *info;
-    char field_9a[0x19];
-    unsigned flags;
-    char field_b7[0x18];
-    int size;
-    char field_d3[0x21];
-    unsigned short firstSite, endSite;
-    tagVirtualCalleeMapEntry *sites;
-    unsigned field_fc;
-};
 #pragma pack(pop)
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
@@ -78,7 +66,7 @@ void ECGDevirtualizeFunction(tagFUNC *func)
     if (!state->optimizing || FWvmSafe.value)
         return;
     tagCALLGRAPHNODE *node = func->symbol->node;
-    if (!(node->flags & 2))
+    if (!(node->flags_b3_u & 2))
         return;
     int notSelf = ECGDontSelfDevirtualize(func);
     Tuple *next;

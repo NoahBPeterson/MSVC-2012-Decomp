@@ -1,6 +1,7 @@
 // build: ltcg
 // WpaFinalizeRestrictParamInfo (wpatd.obj). The callees' bodies stand in this file because the whole-program link
 // knows which registers they leave alone: entry stays in ecx and the second set in edx across all of them.
+#include "callgraph.h"
 #include "fesymbol.h"
 struct tagBV;
 class ValidateNoWorkerWrite;
@@ -8,11 +9,6 @@ template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 
-struct tagCALLGRAPHNODE {
-    char field_0[0x38];
-    tagBV *restrictParams;          // 0x38
-    tagBV *almostRestrictParams;    // 0x3c
-};
 #pragma pack(push, 1)
 #pragma pack(pop)
 void SbvAnd(tagBV *dst, tagBV *src);

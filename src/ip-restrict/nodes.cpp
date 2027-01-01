@@ -1,3 +1,4 @@
+#include "callgraph.h"
 #include "bottomup.h"
 #include "nodes.h"
 
@@ -7,12 +8,6 @@ tagSYMBOL *symtablook(tagSYMTAB *, unsigned long);
 unsigned SSSetIsWpaNoRestrict(tagSYMBOL *, unsigned);
 
 
-struct tagCALLGRAPHNODE {
-    void *field_0;
-    tagSYMBOL *symbol;
-    char field_8[0x48];
-    BottomUpInformation summary;
-};
 
 __forceinline bool ReadRestrictness(tagCALLGRAPHNODE *entry)
 {

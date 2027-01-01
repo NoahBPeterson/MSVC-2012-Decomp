@@ -1,5 +1,5 @@
 // build: ltcg /Ob1
-struct tagCALLGRAPHNODE;
+#include "callgraph.h"
 #pragma pack(push, 1)
 struct tagSYMBOL {
     char field_0[0x3b];
@@ -16,12 +16,6 @@ struct tagCALLGRAPHEDGE {
     tagCALLGRAPHEDGE *next;
     char field_4[8];
     tagCALLGRAPHNODE *callee;
-};
-struct tagCALLGRAPHNODE {
-    tagCALLGRAPHNODE *next;
-    tagSYMBOL *symbol;
-    int field_8;
-    tagCALLGRAPHEDGE *callees;
 };
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };

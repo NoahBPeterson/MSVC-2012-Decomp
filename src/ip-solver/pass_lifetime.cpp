@@ -1,11 +1,7 @@
 // build: /EHs-c-
+#include "callgraph.h"
 #include "callgraph_pass.h"
 tagBV *FbvCreate(tagMEMPOOL, unsigned long);
-struct tagCALLGRAPHNODE {
-    tagCALLGRAPHNODE *next;
-    char field_4[0xaf];
-    unsigned char flags;
-};
 
 namespace InterProceduralSolver {
 inline CallGraphPass::WorkList::WorkList(unsigned n) : bits(FbvCreate(SolverPool, n)), size(n) {}
@@ -53,7 +49,7 @@ bool CallGraphSolver::IsEnabled()
 void CallGraphPass::Finalize()
 {
     for (tagCALLGRAPHNODE *node = CGnodes.value; node; node = node->next) {
-        if (graph->IsValidNode(node) && !(node->flags & 8)) {
+        if (graph->IsValidNode(node) && !(node->flags_b3 & 8)) {
             Solvers::Link *link = solvers.head;
             while ((link = link->next) != solvers.head) {
                 CallGraphSolver *solver = link->value;

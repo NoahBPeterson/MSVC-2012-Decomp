@@ -1,36 +1,10 @@
 // Counts the instructions and probes of a function and lists the functions it calls and the ranges of its probes.
+#include "callgraph.h"
 #include "fesymbol.h"
 struct tagBLOCK;
 struct tagBV;
-struct tagCALLGRAPHNODE;
 struct tagFLOWGRAPH;
 #pragma pack(push, 1)
-struct PgdInfo {
-    __int64 count;                  // 0x00
-    int hasBody;
-    int field_c[3];
-    unsigned symbolCount;           // 0x18
-    tagBV *symbolUses;
-    int field_20[3];
-    int probeCount;                 // 0x2c
-    struct ProbeRange *probes;
-    unsigned short simpleCount;     // 0x34
-    unsigned short valueCount;
-    tagSYMBOL **symbols;            // 0x38
-    int field_3c[7];
-    tagFLOWGRAPH *graph;            // 0x58
-    unsigned staticInstructions;    // 0x5c
-    __int64 dynamicInstructions;    // 0x60
-    unsigned index;                 // 0x68
-};
-struct tagCALLGRAPHNODE {
-    int field_0;
-    tagSYMBOL *symbol;
-    char field_8[0x96];
-    PgdInfo *pgd;                   // 0x9e
-    char field_a2[0x5a];
-    unsigned flags;                 // 0xfc
-};
 #pragma pack(pop)
 enum tagMEMPOOL { MP_POGO = 0x14 };
 struct ProbeRange {
@@ -100,16 +74,16 @@ void PogoPrepStaticInfo(tagCALLGRAPHNODE *node, tagFLOWGRAPH *graph)
             break;
         }
     }
-    node->pgd->probeCount = probes;
+    node->profile->probeCount = probes;
     if (probes)
-        node->pgd->probes = (ProbeRange *)getmem(0x14, probes * sizeof(ProbeRange));
+        node->profile->probes = (ProbeRange *)getmem(0x14, probes * sizeof(ProbeRange));
     else
-        node->pgd->probes = 0;
+        node->profile->probes = 0;
     unsigned symbols = node->symbol->field_ae & 0x800 ? 0 : last;
-    node->pgd->symbolCount = symbols;
+    node->profile->symbolCount = symbols;
     if (symbols) {
-        node->pgd->symbols = (tagSYMBOL **)getmem(0x14, symbols * sizeof(tagSYMBOL *));
-        node->pgd->symbolUses = FbvCreate(MP_POGO, symbols);
+        node->profile->symbols = (tagSYMBOL **)getmem(0x14, symbols * sizeof(tagSYMBOL *));
+        node->profile->symbolUses = FbvCreate(MP_POGO, symbols);
     }
     if (probes || symbols) {
         int at = 0;
@@ -121,15 +95,15 @@ void PogoPrepStaticInfo(tagCALLGRAPHNODE *node, tagFLOWGRAPH *graph)
                         if (link->callee) {
                             tagSYMBOL *callee = PogoCgMapPogoSymIdToSsr(link->callee);
                             if (callee)
-                                node->pgd->symbols[site - 1] = callee;
+                                node->profile->symbols[site - 1] = callee;
                         }
                     }
             switch (block->probes->kind) {
             case 0: {
                 tagPROBEINFO *probe = block->probes->probe;
                 if (probe->flags & 0x800) {
-                    node->pgd->probes[at].first = probe->first;
-                    node->pgd->probes[at].count = probe->count;
+                    node->profile->probes[at].first = probe->first;
+                    node->profile->probes[at].count = probe->count;
                     at++;
                 }
                 break;
@@ -137,8 +111,8 @@ void PogoPrepStaticInfo(tagCALLGRAPHNODE *node, tagFLOWGRAPH *graph)
             case 2: {
                 tagPROBEINFO *probe = block->probes->probe;
                 if (probe->valueFlags & 1) {
-                    node->pgd->probes[at].first = probe->first;
-                    node->pgd->probes[at].count = -1;
+                    node->profile->probes[at].first = probe->first;
+                    node->profile->probes[at].count = -1;
                     at++;
                 }
                 break;
@@ -146,6 +120,6 @@ void PogoPrepStaticInfo(tagCALLGRAPHNODE *node, tagFLOWGRAPH *graph)
             }
         }
     }
-    node->pgd->staticInstructions = instructions;
+    node->profile->staticInstructions = instructions;
     PogoPrepTotalStaInst += instructions;
 }

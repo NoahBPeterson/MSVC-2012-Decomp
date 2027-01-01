@@ -1,11 +1,7 @@
+#include "callgraph.h"
 #include "fesymbol.h"
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
-struct tagCALLGRAPHNODE {
-    tagCALLGRAPHNODE *next;
-    char field_4[0x88];
-    unsigned index : 31;
-};
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> Eentry_list;
 class CallGraph {

@@ -1,4 +1,5 @@
 // build: /Ob1 /Oi
+#include "callgraph.h"
 #include "coffemit.h"
 #include <string.h>
 
@@ -6,9 +7,6 @@ class Tuple;
 struct tagTUPLIST {
     tagTUPLIST *next;
     Tuple *tuple;
-};
-struct tagCALLGRAPHNODE {
-    tagCALLGRAPHNODE *next;
 };
 struct tagSYMKEYLIST {
     tagSYMKEYLIST *next;

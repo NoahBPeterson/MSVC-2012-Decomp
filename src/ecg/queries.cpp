@@ -1,4 +1,5 @@
 // Extended call graph: virtual call sites and types entering the program.
+#include "callgraph.h"
 #include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -28,16 +29,6 @@ struct tagVirtualCalleeMapEntry {
     unsigned flags;
 };
 
-struct tagCALLGRAPHNODE {
-    char field_0[0xb3];
-    unsigned char flags;
-    char field_b4[0x40];
-    unsigned short firstSite, endSite;
-    union {
-        tagVirtualCalleeMapEntry *sites;
-        tagSYMBOL *target;
-    };
-};
 
 #pragma pack(push, 1)
 #pragma pack(pop)
@@ -91,7 +82,7 @@ void ECGAddUnknownVirtualCallee(tagCALLGRAPHNODE *node, unsigned short site)
 // @ 0x100fcc40 forced 0,4,1,2,3; frame align pad
 void ECGUniqueizeVirtualCallees(tagCALLGRAPHNODE *node)
 {
-    if (node->flags & 2)
+    if (node->flags_b3 & 2)
         for (unsigned short i = node->firstSite; i != node->endSite; ++i)
             ECGUniqueizeVirtualCallees(node, i);
 }
@@ -101,7 +92,7 @@ tagCALLGRAPHNODE *ECGGetFunctionSymbolNode(tagSYMBOL *function)
 {
     tagCALLGRAPHNODE *node = function->node;
     if (node) {
-        if (!(node->flags & 8))
+        if (!(node->flags_b3 & 8))
             return node;
         return node->target->node;
     }

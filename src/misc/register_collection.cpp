@@ -1,4 +1,5 @@
 // build: /Ob1
+#include "callgraph.h"
 #include "fesymbol.h"
 #include "bitvector.h"
 #include "flowblocks.h"
@@ -10,10 +11,6 @@ void SbvOr(tagBV *, tagBV *);
 void SbvFree(tagBV *);
 void SbvSetBit(tagBV *, unsigned long);
 
-struct tagCALLGRAPHNODE {
-    char field_0[0x50];
-    BottomUpInformation info;
-};
 struct SymbolDetails {
     char field_0[0x62];
     unsigned char field_62;

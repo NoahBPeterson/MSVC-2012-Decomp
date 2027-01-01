@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // Lists the blocks where the part of a function that stays behind is entered.
+#include "callgraph.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "symbol.h"
@@ -19,7 +20,6 @@ struct BlockNumbers {
     unsigned char number;
 };
 struct tagEDGE;
-struct tagCALLGRAPHNODE;
 #pragma pack(push, 1)
 #pragma pack(pop)
 struct BlockEnd {
@@ -72,20 +72,6 @@ struct tagPOGODATASET {
     tagBV *params;
     int *remainders;
 };
-struct PogoNodeData {
-    char field_0[8];
-    tagPOGODATASET *first;
-    int field_c;
-    tagPOGODATASET *current;
-    int field_14;
-    unsigned callees;
-    tagBV *indirect;
-    char field_20[0x18];
-    tagSYMBOL **symbols;
-    char field_3c[0x1c];
-    struct tagFLOWGRAPH *graph;
-    unsigned size;
-};
 struct tagCALLGRAPHCALLSITE {
     tagCALLGRAPHCALLSITE *next;
     int field_4;
@@ -98,19 +84,6 @@ struct tagCALLGRAPHEDGE {
     tagCALLGRAPHCALLSITE *sites;
 };
 #pragma pack(push, 1)
-struct tagCALLGRAPHNODE {
-    tagCALLGRAPHNODE *next;
-    char field_4[8];
-    tagCALLGRAPHEDGE *callees;
-    char field_10[0x8e];
-    PogoNodeData *data;
-    char field_a2[0x25];
-    unsigned long id;
-    char field_cb[8];
-    int depth;
-    char field_d7[0x25];
-    union { unsigned flags; struct { unsigned char field_fc; unsigned char field_fd; unsigned char field_fe; }; };
-};
 #pragma pack(pop)
 struct tagSBVNEXTPOS { int field_0[3]; };
 template <class T, class Validation> class AccessControlled { public: T value; };

@@ -1,4 +1,5 @@
 // Drops the arguments of every call that the called function is known not to read.
+#include "callgraph.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "symbol.h"
@@ -21,20 +22,6 @@ static __forceinline int In(unsigned kind, int kinds)
         found = 1;
     return found;
 }
-struct tagCALLGRAPHNODE;
-class BottomUpInformation {
-public:
-    unsigned get_deadParamMap();
-    static bool IsReadDeterministic(tagSYMBOL *);
-};
-struct tagCALLGRAPHNODE {
-    int field_0;
-    tagSYMBOL *sym;
-    char field_8[0x48];
-    BottomUpInformation summary;
-    char field_51[0x2b];
-    unsigned flags;
-};
 #pragma pack(push, 1)
 #pragma pack(pop)
 struct tagBLOCK { char field_0[0x1c]; Tuple *first; };
@@ -64,7 +51,7 @@ static __forceinline unsigned KnownFlags(tagCALLGRAPHNODE *node)
         CContext *state = &tlsContext;
         __assume(state != 0);
         if (!state->tls_dd00 && BottomUpInformation::IsReadDeterministic(node->sym))
-            return node->flags;
+            return node->flags_7c;
     }
     return 0;
 }

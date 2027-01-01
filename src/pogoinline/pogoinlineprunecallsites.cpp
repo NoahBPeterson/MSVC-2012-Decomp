@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // Drops the call sites that the profile database has no record of.
+#include "callgraph.h"
 #include "fesymbol.h"
 #include "symbol.h"
 #include "bitvector.h"
@@ -12,7 +13,6 @@ struct BlockNumbers {
     char field_c[8];
     unsigned char number;
 };
-struct tagCALLGRAPHNODE;
 #pragma pack(push, 1)
 #pragma pack(pop)
 struct tagPOGODATASET {
@@ -27,20 +27,6 @@ struct tagPOGODATASET {
     tagBV *params;
     int *remainders;
 };
-struct PogoNodeData {
-    char field_0[8];
-    tagPOGODATASET *first;
-    int field_c;
-    tagPOGODATASET *current;
-    int field_14;
-    unsigned callees;
-    tagBV *indirect;
-    char field_20[0x18];
-    tagSYMBOL **symbols;
-    char field_3c[0x1c];
-    struct tagFLOWGRAPH *graph;
-    unsigned size;
-};
 struct tagCALLGRAPHCALLSITE {
     tagCALLGRAPHCALLSITE *next;
     int field_4;
@@ -53,19 +39,6 @@ struct tagCALLGRAPHEDGE {
     tagCALLGRAPHCALLSITE *sites;
 };
 #pragma pack(push, 1)
-struct tagCALLGRAPHNODE {
-    tagCALLGRAPHNODE *next;
-    char field_4[8];
-    tagCALLGRAPHEDGE *callees;
-    char field_10[0x8e];
-    PogoNodeData *data;
-    char field_a2[0x25];
-    unsigned long id;
-    char field_cb[8];
-    int depth;
-    char field_d7[0x25];
-    union { unsigned flags; struct { unsigned char field_fc; unsigned char field_fd; unsigned char field_fe; }; };
-};
 #pragma pack(pop)
 static __forceinline int Bit(unsigned flags, int at)
 {
@@ -96,9 +69,9 @@ static __forceinline int IndexOf(int number)
     __assume(number != 0x7fffffff);
     return number - 1;
 }
-static __forceinline tagSYMBOL *Called(PogoNodeData *data, int number)
+static __forceinline tagSYMBOL *Called(FunctionProfile *data, int number)
 {
-    if (IndexOf(number) >= 0 && (unsigned)IndexOf(number) < data->callees)
+    if (IndexOf(number) >= 0 && (unsigned)IndexOf(number) < data->symbolCount)
         return data->symbols[IndexOf(number)];
     return 0;
 }
@@ -117,7 +90,7 @@ void PogoInlinePruneCallSites()
         unsigned flags = node->flags;
         if ((flags & 0x10000) || !(flags & 0x2000))
             continue;
-        unsigned count = node->data->callees;
+        unsigned count = node->profile->symbolCount;
         if (!count)
             continue;
         if (capacity < count) {
@@ -126,8 +99,8 @@ void PogoInlinePruneCallSites()
         } else
             memset(found, 0, count * 4 + 4);
         for (PogoDbCallee *callee = PogoDbReadCallGraphCallee(0, record); callee; callee = PogoDbReadCallGraphCallee(callee, record)) {
-            PogoNodeData *data = node->data;
-            if (callee->number > data->callees)
+            FunctionProfile *data = node->profile;
+            if (callee->number > data->symbolCount)
                 continue;
             tagSYMBOL *target = Called(data, callee->number);
             if (!target)
@@ -142,7 +115,7 @@ void PogoInlinePruneCallSites()
         for (tagCALLGRAPHEDGE *edge = node->callees; edge; edge = edge->next)
             for (tagCALLGRAPHCALLSITE *site = edge->sites; site; site = site->next) {
                 unsigned number = site->number;
-                if (number && number <= node->data->callees && !found[number])
+                if (number && number <= node->profile->symbolCount && !found[number])
                     site->id = -1;
             }
     }

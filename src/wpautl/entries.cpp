@@ -1,4 +1,5 @@
 // build: ltcg /Ob1
+#include "callgraph.h"
 #include "fesymbol.h"
 #include "tuple.h"
 
@@ -9,17 +10,6 @@ struct tagSSRTREE {
 };
 
 #pragma pack(push, 1)
-struct tagCALLGRAPHNODE {
-    tagCALLGRAPHNODE *next;
-    char field_4[0x1c];
-    unsigned scratch;
-    char field_24[0x72];
-    tagSSRTREE *unaliased;
-    char field_9a[0x18];
-    unsigned char flags;
-    char field_b3[0x36];
-    unsigned short scratchLow, scratchHigh; // cleared together with a single store at +0xe9
-};
 
 #pragma pack(pop)
 
@@ -114,14 +104,14 @@ int WpaTupIsCtorCall(Tuple *call)
 int WpaCallHasUnknownUnaliasedSideEffect(Tuple *call)
 {
     tagCALLGRAPHNODE *node = WpaChkCallCG(call);
-    return node ? (node->flags >> 2) & 1 : 1;
+    return node ? (node->flags_b2 >> 2) & 1 : 1;
 }
 
 // @ 0x10137790 exact
 int WpaEntryHasUnknownUnaliasedSideEffect(tagSYMBOL *sym)
 {
     tagCALLGRAPHNODE *node = WpaChkEntryCG(sym);
-    return node ? (node->flags >> 2) & 1 : 1;
+    return node ? (node->flags_b2 >> 2) & 1 : 1;
 }
 
 // @ 0x1016a590 forced 0,1,3,2,4,5

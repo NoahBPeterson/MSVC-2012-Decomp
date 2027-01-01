@@ -1,4 +1,5 @@
 // Adds the types that can come in through a value of a type, base classes included, to a set.
+#include "callgraph.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "symbol.h"
@@ -6,7 +7,6 @@
 #include "bitvector.h"
 #include "context.h"
 struct tagMOD;
-struct tagCALLGRAPHNODE;
 struct tagRICHTYPE;
 enum tagMEMPOOL { POOL_FUNC = 8, POOL_WPA = 0x12 };
 struct tagSBVNEXTPOS { unsigned state[3]; };
@@ -47,18 +47,6 @@ struct CallGraphInfo {
     tagBV *outParams;
 };
 #pragma pack(push, 1)
-struct tagCALLGRAPHNODE {
-    char field_0[0x96];
-    CallGraphInfo *info;
-    char field_9a[0x19];
-    unsigned flags;
-    char field_b7[0x18];
-    int size;
-    char field_d3[0x21];
-    unsigned short firstSite, endSite;
-    tagVirtualCalleeMapEntry *sites;
-    unsigned field_fc;
-};
 #pragma pack(pop)
 tagBV *BvAllocPbv(tagMEMPOOL);
 void SbvSetBit(tagBV *, unsigned long);

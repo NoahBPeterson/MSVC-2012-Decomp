@@ -1,12 +1,9 @@
 // Gives the native entry symbol that stands for a managed function's formal, creating it on first use.
+#include "callgraph.h"
 #include "fesymbol.h"
 #include "context.h"
 struct tagCILMETASCOPE {
     int field_0;
-};
-struct tagCALLGRAPHNODE {
-    int field_0;
-    struct tagSYMBOL *sym;          // 0x04
 };
 struct tagMOD {
     char field_0[0x2f4];

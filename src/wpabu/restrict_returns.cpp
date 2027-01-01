@@ -1,11 +1,8 @@
+#include "callgraph.h"
 #include "bottomup.h"
 #include "fesymbol.h"
 #include "symbol.h"
 #include "flowblocks.h"
-struct tagCALLGRAPHNODE {
-    char field_0[0x50];
-    BottomUpInformation info;
-};
 #pragma pack(push, 1)
 #pragma pack(pop)
 bool WpaReturnIsRestrict(Tuple *);

@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // Whether the whole-program analysis found a parameter constant, and its place in the function's table of constants.
+#include "callgraph.h"
 #include "fesymbol.h"
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
@@ -11,12 +12,6 @@ struct tagCONSTPARAMINFO {
 };
 struct tagMEMREFALIGNPARAMINFO {
     unsigned char param, alignment;
-};
-struct tagCALLGRAPHNODE {
-    char field_0[0x28];
-    tagCONSTPARAMINFO *constants;
-    int field_2c;
-    tagMEMREFALIGNPARAMINFO *alignments;
 };
 #pragma pack(push, 1)
 #pragma pack(pop)

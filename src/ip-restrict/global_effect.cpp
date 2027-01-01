@@ -1,9 +1,6 @@
 // build: ltcg /Ob1
+#include "callgraph.h"
 #include "fesymbol.h"
-struct tagCALLGRAPHNODE {
-    char field_0[0xb2];
-    unsigned char flags;
-};
 #pragma pack(push, 1)
 #pragma pack(pop)
 struct tagBV;
@@ -21,7 +18,7 @@ tagCALLGRAPHNODE *WpaChkEntryCG(tagSYMBOL *sym);
 int WpaEntryHasUnknownUnaliasedSideEffect(tagSYMBOL *sym)
 {
     tagCALLGRAPHNODE *node = WpaChkEntryCG(sym);
-    return node ? (node->flags >> 2) & 1 : 1;
+    return node ? (node->flags_b2 >> 2) & 1 : 1;
 }
 tagBV *WpaGetEntryUnaliasedGlobalsAccessed(tagSYMBOL *, int);
 int WpaSbvTestBit(tagBV *, unsigned long);

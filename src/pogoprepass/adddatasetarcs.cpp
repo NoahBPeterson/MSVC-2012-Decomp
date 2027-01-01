@@ -1,8 +1,8 @@
 // Gives the counts of a data set to the arcs of the function's flow graph and to the layout's call edges.
+#include "callgraph.h"
 #include "fesymbol.h"
 #include "func.h"
 class Tuple;
-struct tagCALLGRAPHNODE;
 
 struct tagPROBEVALUES {
     unsigned count;                     // +0x00
@@ -17,16 +17,6 @@ struct tagPROBEINFO {
     tagPROBERECORDS *hits;              // +0x18
 };
 #pragma pack(push, 1)
-struct tagPOGOFUNCDATA {
-    char field_0[0x18];
-    int blockCount;                     // +0x18
-    char field_1c[0x38 - 0x1c];
-    tagSYMBOL **callees;                // +0x38, the callee of each block, or null
-};
-struct tagCALLGRAPHNODE {
-    char field_0[0x9e];
-    tagPOGOFUNCDATA *pogo;              // +0x9e
-};
 #pragma pack(pop)
 struct tagPOGODATASET {
     tagPOGODATASET *next;               // +0x00
@@ -77,7 +67,7 @@ tagSYMBOL *PogoGetVCallSymbol(unsigned);
 void LayoutAddEdge(tagSYMBOL *from, tagSYMBOL *to, __int64 weight, int unused);
 void PogoLayoutAddArc(tagSYMBOL *from, tagSYMBOL *to, __int64 weight);
 
-static __forceinline tagPOGOFUNCDATA *PogoOf(tagCALLGRAPHNODE *node) { __assume(node != 0); return node->pogo; }
+static __forceinline FunctionProfile *PogoOf(tagCALLGRAPHNODE *node) { __assume(node != 0); return node->profile; }
 
 // Does a function have this block (numbered from 1)? The number minus 1 is computed again for the second test.
 static __forceinline bool HasBlock(tagCALLGRAPHNODE *node, int block)
@@ -91,7 +81,7 @@ static __forceinline bool HasBlockPlain(tagCALLGRAPHNODE *node, int block)
 {
     int i = block - 1;
     __assume(i < 0x7fffffff);
-    return i >= 0 && (unsigned)(block - 1) < (unsigned)node->pogo->blockCount;
+    return i >= 0 && (unsigned)(block - 1) < (unsigned)node->profile->blockCount;
 }
 
 // @ 0x10217710 forced frame align on; conv ?LayoutAddEdge@@YIXPAUtagSYMBOL@@0_JH@Z dead=3; prio callee last

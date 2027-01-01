@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // A work list represented by one bit per call graph node.
+#include "callgraph.h"
 #include "bitvector.h"
 
 extern const unsigned __int64 BIT_masks[];
@@ -7,13 +8,6 @@ void FbvClrBit(tagBV *, unsigned long);
 void FbvSetBit(tagBV *, unsigned long);
 unsigned char FbvIsEmpty(tagBV *);
 
-struct tagCALLGRAPHNODE {
-    char field_0[0x8c];
-    unsigned index : 31;
-    unsigned : 1;
-    char field_90[0x23];
-    unsigned char flags;
-};
 
 class CallGraph {
 public:
@@ -121,7 +115,7 @@ public:
 // @ 0x101383f0 forced 0,2,3,1
 bool CallGraphPass::IsEntryPoint(tagCALLGRAPHNODE *node) const
 {
-    if (node->flags & 8)
+    if (node->flags_b3 & 8)
         return false;
     return graph->IsEntryPoint(node);
 }

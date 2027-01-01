@@ -1,12 +1,9 @@
 // Turns a managed entry point into an unmanaged one, moving its call graph node to the new entry symbol.
+#include "callgraph.h"
 #include "fesymbol.h"
 #include "context.h"
 struct tagCILMETASCOPE {
     int field_0;
-};
-struct tagCALLGRAPHNODE {
-    int field_0;
-    struct tagSYMBOL *sym;          // 0x04
 };
 struct tagMOD {
     char field_0[0x2f4];

@@ -1,4 +1,5 @@
 // cg.obj and cinfo.obj: entry-list ordering and native entry symbols.
+#include "callgraph.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "context.h"
@@ -15,18 +16,6 @@ struct tagGLOBALSTATE;
 #pragma pack(pop)
 
 #pragma pack(push, 1)
-struct tagCALLGRAPHNODE {
-    tagCALLGRAPHNODE *next;
-    tagSYMBOL *symbol;           // 0x04
-    char field_8[4];
-    tagCALLGRAPHEDGE *callees;   // 0x0c
-    void *field_10;              // 0x10
-    void *field_14;              // 0x14
-    char field_18[0xb7];         // 0x18
-    unsigned field_cf;           // 0xcf
-    char field_d3[0x29];         // 0xd3
-    unsigned flags_fc;           // 0xfc
-};
 #pragma pack(pop)
 
 struct tagCALLGRAPHEDGE {

@@ -1,4 +1,5 @@
 // Security and MSIL capability checks in mdmiscw.obj.
+#include "callgraph.h"
 #include "func.h"
 #include "accessors.h"
 
@@ -37,10 +38,6 @@ struct tagCALLGRAPHEDGE {
     char field_8[2];
     unsigned char isSymbol : 1;                      // +0xa
 };
-struct tagCALLGRAPHNODE {
-    char field_0[0x14];
-    tagCALLGRAPHEDGE *callees;
-};
 
 class ValidateNoWorkerWrite;
 template <class T, class Policy> class AccessControlled { public: T value; operator T() const { return value; } };
@@ -58,7 +55,7 @@ int WvmContainsSecurityCheckedCall(tagFUNC *func)
 {
     tagSYMBOL *sym = func->symbol;
     if (CGnodes) {
-        for (tagCALLGRAPHEDGE *edge = CgFindNode(sym)->callees; edge; edge = edge->next) {
+        for (tagCALLGRAPHEDGE *edge = CgFindNode(sym)->callees_14; edge; edge = edge->next) {
             tagSYMBOL *callee;
             if (edge->isSymbol)
                 callee = edge->callee;

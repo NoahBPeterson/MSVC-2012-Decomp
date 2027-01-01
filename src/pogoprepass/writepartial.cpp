@@ -1,4 +1,5 @@
 // Writing the partially inlined functions for a data set.
+#include "callgraph.h"
 extern "C" {
     __declspec(dllimport) unsigned __stdcall PogoDbLookupId(const void *key, unsigned flags, unsigned hint);
     __declspec(dllimport) void __stdcall PogoDbWritePartialInlineesStart(unsigned id, unsigned count);
@@ -21,15 +22,11 @@ struct tagPOGODATASET {
     unsigned *entries;
 };
 
-struct tagCALLGRAPHNODE {
-    char field_0[4];
-    void *field_4;
-};
 
 // @ 0x1021ac90 exact
 void __fastcall PogoPrepWritePartialInlinee(tagCALLGRAPHNODE *node, tagPOGODATASET *ds)
 {
-    void *field4 = node->field_4;
+    void *field4 = node->symbol;
     void *mod = *(void **)((char *)field4 + 8);
     void *name = *(void **)((char *)mod + 0x2f0);
     tagSBVNEXTPOS state;

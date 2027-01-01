@@ -1,4 +1,5 @@
 // Counts how often the inlined part of a function uses its parameters and records what the outlined call must pass.
+#include "callgraph.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
@@ -22,14 +23,6 @@ struct tagSBVNEXTPOS {
 };
 #pragma pack(push, 1)
 // What partial inlining knows of a function.
-struct PARTIALINFO {
-    tagBV *params;
-    int *counts;
-    int cost;
-    int field_c;
-    __int64 calls;
-    __int64 benefit;
-};
 struct tagCALLGRAPHEDGE {
     tagCALLGRAPHEDGE *next;
     int field_4;
@@ -37,15 +30,6 @@ struct tagCALLGRAPHEDGE {
     struct tagCALLGRAPHNODE *callee;
     int field_10;
     unsigned char flags;
-};
-struct tagCALLGRAPHNODE {
-    char field_0[0xc];
-    tagCALLGRAPHEDGE *edges;
-    char field_10[0x40];
-    char bottomUp[0x4a];
-    PARTIALINFO *partial;           // 0x9a
-    char field_9e[0x51];
-    unsigned char field_ef;
 };
 #pragma pack(pop)
 

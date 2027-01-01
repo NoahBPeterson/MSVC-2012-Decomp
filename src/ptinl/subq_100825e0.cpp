@@ -1,6 +1,7 @@
 // build: ltcg
 // Estimates, for each call of a partial-inline candidate, the benefit of inlining its hot part, and adds it to the
 // callee's bottom-up information.
+#include "callgraph.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
@@ -20,24 +21,7 @@ struct tagSBVNEXTPOS {
 #pragma pack(pop)
 
 // The bottom-up information of a call-graph node.
-struct BottomUpInformation {
-    tagBV *params;              // 0x00: the parameters the partial inlinee tests
-    int *weights;               // 0x04: by parameter
-    int cost;                   // 0x08
-    int field_0c;
-    __int64 count;              // 0x10
-    __int64 benefit;            // 0x18
-};
 #pragma pack(push, 1)
-struct tagCALLGRAPHNODE {
-    char field_0[0x9a];
-    BottomUpInformation *info;  // 0x9a
-    char field_9e[0x51];
-    unsigned char loopWeight;   // 0xef
-    char field_f0[0xc];
-    unsigned : 8;               // 0xfc
-    unsigned alwaysPartial : 1;
-};
 struct tagSYMBOL {
     char field_0[0x3b];
     unsigned : 15;              // 0x3b
@@ -74,7 +58,7 @@ int WpaWpaParamIsConst(unsigned param, tagSYMBOL *sym, unsigned char *index);
 __declspec(noinline) bool SSGetEEAlwaysPartialInline(tagSYMBOL *sym)
 {
     if (CGnodes.value && !tlsContext.tls_dd00 && sym->node)
-        return sym->node->alwaysPartial;
+        return (sym->node->flags >> 8) & 1;    // always inlined in part
     return false;
 }
 
@@ -127,10 +111,10 @@ void PtInlComputeBenefit(tagFUNC *func)
             int constants = savings->constants;
             int work = savings->argumentCost;
             int benefit = savings->benefit;
-            int cost = node->info->cost;
+            int cost = node->partial->cost;
             Tuple *arg = t->src->next;
             tagSBVNEXTPOS pos;
-            for (unsigned param = SbvNextEx(callee->node->info->params, &pos); param != -1; param = SbvNextEx(0, &pos)) {
+            for (unsigned param = SbvNextEx(callee->node->partial->params, &pos); param != -1; param = SbvNextEx(0, &pos)) {
                 unsigned char constant;
                 if (WpaWpaParamIsConst(param + 1, callee, &constant)) {
                     cost -= tlsContext.tls_eb34;
@@ -147,25 +131,25 @@ void PtInlComputeBenefit(tagFUNC *func)
                 unsigned char kind = arg->sym->def->src->kind;
                 if (kind == 3) {
                     dataAddresses--;
-                    benefit += node->info->weights[param];
+                    benefit += node->partial->weights[param];
                     work += tlsContext.tls_eb34 - tlsContext.tls_eb38;
                 } else if (kind == 4) {
                     codeAddresses--;
-                    benefit += node->info->weights[param];
+                    benefit += node->partial->weights[param];
                     work += tlsContext.tls_eb34 - tlsContext.tls_eb38;
                 } else if (kind <= 6) {
                     _ReadWriteBarrier();    // keeps this test apart from the next one
                     continue;
                 } else if (kind <= 8) {
                     constants--;
-                    benefit += node->info->weights[param];
+                    benefit += node->partial->weights[param];
                     work += tlsContext.tls_eb34 - tlsContext.tls_eb38;
                 }
             }
             unsigned char loopWeight = node->loopWeight;
             __assume(node != 0);
             int multiplier = loopWeight ? loopWeight : 1;
-            BottomUpInformation *info = node->info;
+            PartialInlineInfo *info = node->partial;
             __int64 total = tlsContext.tls_eb4c * codeAddresses + tlsContext.tls_eb48 * dataAddresses + benefit
                 + savings->loops * multiplier * tlsContext.tls_eb60 + savings->calls * tlsContext.tls_eaf0 + savings->compares * tlsContext.tls_eaec
                 + tlsContext.tls_eb44 * constants + work;

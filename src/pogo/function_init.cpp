@@ -1,4 +1,5 @@
 // The start of a function: clears what Pogo keeps for it, and finds its profile.
+#include "callgraph.h"
 #include "fesymbol.h"
 #include "context.h"
 #pragma pack(push, 1)
@@ -7,10 +8,6 @@ struct tagMOD {
     char *name;                                         // 0x4
     char field_8[0x2f0 - 8];
     void *database;                                     // 0x2f0: the module in the profile database
-};
-struct tagCALLGRAPHNODE {
-    char field_0[0xfc];
-    unsigned flags_fc;                                  // 0xfc
 };
 #pragma pack(pop)
 enum { CGN_800 = 0x800, CGN_NO_DECISIONS = 0x10000 };

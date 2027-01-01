@@ -2,6 +2,7 @@
 // ECGBuildVirtualCalleeMap: builds the virtual callee map of one call-graph node
 // (ecg.obj, 700 bytes).
 // build: ltcg /Ob1 /EHs-c-
+#include "callgraph.h"
 #include "fesymbol.h"
 #include "bitvector.h"
 #include "pool.h"
@@ -9,7 +10,6 @@
 #include <vector>
 #include "context.h"
 
-struct tagCALLGRAPHNODE;
 struct tagRICHTYPE;
 struct VirtualCall;
 struct WorkItem;
@@ -27,20 +27,6 @@ struct tagVirtualCalleeMapEntry {
 };
 
 #pragma pack(push, 1)
-struct tagCALLGRAPHNODE {
-    tagCALLGRAPHNODE *next;
-    tagSYMBOL *symbol;
-    char field_8[0x8e];
-    char field_96[0x1d];
-    unsigned flags;                     // 0xb3
-    char field_b7[0x3d];
-    unsigned short firstSite, endSite;   // 0xf4, 0xf6
-    union {
-        tagVirtualCalleeMapEntry *sites; // 0xf8
-        tagSYMBOL *target;               // the function a thunk jumps to
-    };
-    unsigned char flags_fc;             // 0xfc
-};
 struct tagMODIFIER;
 struct tagRICHTYPE {
     unsigned long id;
@@ -120,7 +106,7 @@ __declspec(noinline) tagCALLGRAPHNODE *ECGGetFunctionSymbolNode(tagSYMBOL *sym)
 {
     tagCALLGRAPHNODE *node = sym->node;
     if (node) {
-        if (node->flags & 8)
+        if (node->flags_b3_u & 8)
             return node->target->node;
         return node;
     }
@@ -158,10 +144,10 @@ static __forceinline void MarkOpen(tagCALLGRAPHNODE *node, unsigned site)
 void __fastcall ECGBuildVirtualCalleeMap(tagCALLGRAPHNODE *node, WorkList &worklist,
                                         tagBV *bv, VirtualCall *&vcalls)
 {
-    if (!(node->flags & 4))
+    if (!(node->flags_b3_u & 4))
         return;
 
-    node->flags |= 2;
+    node->flags_b3_u |= 2;
     tagBV *live = NewSet(GraphPool);
     tagBV *targets = NewSet(GraphPool);
     std::vector<TypeSystem::Vftable *, UTCPoolAllocator<8, TypeSystem::Vftable *> > tables;
@@ -219,7 +205,7 @@ void __fastcall ECGBuildVirtualCalleeMap(tagCALLGRAPHNODE *node, WorkList &workl
             tagSBVNEXTPOS pos;
             for (unsigned long i = SbvNextEx(targets, &pos); i != -1; i = SbvNextEx(0, &pos)) {
                 tagCALLGRAPHNODE *callee = ECGGetFunctionSymbolNode(TypeSystem::builder.value->LookUpSymbol(i));
-                if (callee && !(callee->flags_fc & 0xc))
+                if (callee && !(callee->flags_fc_u8 & 0xc))
                     ECGAddToWorkList(worklist, callee->symbol, 0);
             }
             method = method->next;

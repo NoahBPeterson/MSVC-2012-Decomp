@@ -1,12 +1,12 @@
 // build: /O2 /Zc:wchar_t-
 // SsrFree (p2symtab.obj): takes a symbol out of every list and table that names it and puts its record on the free
 // list of its type.
+#include "callgraph.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 struct tagMOD;
 struct tagSYMBOL;
-struct tagCALLGRAPHNODE;
 
 enum tagSSR_TYPE {
     SSR_VARIABLE = 1, SSR_VARIABLE_2 = 2, SSR_FUNCTION = 4, SSR_SEGMENT = 9, SSR_DEFINED_FUNCTION = 0xe,
@@ -23,13 +23,6 @@ struct tagCALLGRAPHEDGE {
     tagCALLGRAPHNODE *node;     // 0x0c
 };
 #pragma pack(push, 1)
-struct tagCALLGRAPHNODE {
-    tagCALLGRAPHNODE *next;
-    int field_4[2];
-    tagCALLGRAPHEDGE *edges;    // 0x0c
-    char field_10[0x9a];
-    int wpaAnalysis;            // 0xaa
-};
 struct Initializer {
     char field_0[0x18];
     unsigned freed : 1;

@@ -1,5 +1,6 @@
 // build: ltcg /Zc:wchar_t-
 // The scan of the instructions that stay in a partially inlined function (ptinl.obj).
+#include "callgraph.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "symbol.h"
@@ -11,8 +12,8 @@ extern "C" void _ReadWriteBarrier();
 struct tagBV;
 
 
-struct tagCALL {
-    tagCALL *next;                                  // 0x00
+struct tagCALLGRAPHEDGE {
+    tagCALLGRAPHEDGE *next;                                  // 0x00
     char field_4[8];
     struct tagCALLGRAPHNODE *callee;                // 0x0c
     int field_10;
@@ -20,10 +21,6 @@ struct tagCALL {
     unsigned char partiallyInlined : 1;
 };
 
-struct tagCALLGRAPHNODE {
-    char field_0[0xc];
-    tagCALL *calls;                                 // 0x0c
-};
 
 
 
@@ -133,7 +130,7 @@ void PtInlProcessInstr(tagFUNC *func, Tuple *t, tagBV *parameters, tagBV *locals
 
     if (t->kind == 0xe && State()->compilingInlinee && InlIsNormalCall(t)) {
         tagCALLGRAPHNODE *callee = GetCandidateEntry(t)->node;
-        for (tagCALL *call = func->symbol->node->calls; call; call = call->next)
+        for (tagCALLGRAPHEDGE *call = func->symbol->node->calls; call; call = call->next)
             if (call->callee == callee) {
                 call->partiallyInlined = 1;
                 break;

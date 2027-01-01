@@ -5,6 +5,7 @@
 //
 // The pieces of <list> the function uses are written out here, with the library's names. The members that the original
 // inlines are __forceinline: with a profile forced, c2 leaves the library's own inline members as calls.
+#include "callgraph.h"
 template <int Pool, class T> class UTCPoolAllocator { };
 
 namespace std {
@@ -69,14 +70,13 @@ public:
 } // namespace std
 
 struct tagRICHTYPE;
-struct tagCALLGRAPHNODE;
 
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<unsigned, ValidateNoWorkerWrite> g_103e72b0;      // generation counter
 
-struct CallSite {
-    CallSite *next;             // 0x00
+struct tagCALLGRAPHEDGE {
+    tagCALLGRAPHEDGE *next;             // 0x00
     char field_4[8];            // 0x04
     tagCALLGRAPHNODE *target;   // 0x0c
     char field_10[4];           // 0x10
@@ -88,26 +88,13 @@ struct CalleeLink {
     tagCALLGRAPHNODE *target;   // 0x04
 };
 
-struct SiteEntry {
+struct tagVirtualCalleeMapEntry {
     char field_0[0x10];         // 0x00
     CalleeLink *callees;        // 0x10
     char field_14[4];           // 0x14
 };
 
 #pragma pack(push, 1)
-struct tagCALLGRAPHNODE {
-    char field_0[0xc];
-    CallSite *calls;            // 0x0c
-    char field_10[0x80];        // 0x10
-    unsigned mark : 31;         // 0x90
-    unsigned field_93_7 : 1;
-    char field_94[0x1f];        // 0x94
-    unsigned char flags;        // 0xb3
-    char field_b4[0x40];        // 0xb4
-    unsigned short firstSite;   // 0xf4
-    unsigned short endSite;     // 0xf6
-    SiteEntry *sites;           // 0xf8
-};
 #pragma pack(pop)
 
 typedef std::list<tagCALLGRAPHNODE *, UTCPoolAllocator<8, tagCALLGRAPHNODE *> > NodeList;
@@ -135,7 +122,7 @@ void __fastcall ECGUpdateConstructorVftableCallTargets(tagCALLGRAPHNODE *node, t
     node->mark = ++g_103e72b0.value;
     seen->push_back(item);
 
-    for (CallSite *site = node->calls; site; site = site->next) {
+    for (tagCALLGRAPHEDGE *site = node->calls; site; site = site->next) {
         if (site->flags_14 & 8)
             AddUnmarked(work, item, site->target);
     }
@@ -147,12 +134,12 @@ void __fastcall ECGUpdateConstructorVftableCallTargets(tagCALLGRAPHNODE *node, t
         work->erase(top);
         seen->push_back(item);
 
-        for (CallSite *site = current->calls; site; site = site->next)
+        for (tagCALLGRAPHEDGE *site = current->calls; site; site = site->next)
             AddUnmarked(work, item, site->target);
 
-        if (current->flags & 2) {
+        if (current->flags_b3 & 2) {
             for (unsigned short i = current->firstSite; i < current->endSite; i++) {
-                SiteEntry *entry = &current->sites[i - current->firstSite];
+                tagVirtualCalleeMapEntry *entry = &current->sites[i - current->firstSite];
                 __assume(entry != 0);
                 for (CalleeLink *link = entry->callees; link; link = link->next)
                     AddUnmarked(work, item, link->target);

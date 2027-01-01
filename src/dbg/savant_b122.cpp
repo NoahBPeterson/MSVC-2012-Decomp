@@ -2,6 +2,7 @@
 // PogoInlinePruneBadPICallSites (pogoinline.obj). Each object file sees its own layout of
 // the shared records, so every function declares here what it needs.
 // build: /GS
+#include "callgraph.h"
 #include "fesymbol.h"
 #include "buffer.h"
 #include "context.h"
@@ -144,30 +145,8 @@ struct tagPOGODATASET {
     tagBV *field_40;                        // +0x40
 };
 
-struct tagPGD {
-    char field_0[8];
-    tagPOGODATASET *datasets;                // +8
-    char field_c[0xc];
-    unsigned num_entries;                   // +0x18
-    tagBV *entry_bits;                      // +0x1c
-    char field_20[0x18];
-    struct tagSYMBOL **entries;             // +0x38
-};
 
 
-struct tagCALLGRAPHNODE {
-    tagCALLGRAPHNODE *next;                 // +0
-    char field_4[0x9a];
-    tagPGD *pgd;                            // +0x9e
-    char field_a2[0x25];
-    unsigned long field_c7;                 // +0xc7
-    char field_cb[0x31];
-    // The word at 0xfc, seen whole and as its third byte.
-    union {
-        unsigned flags;                     // +0xfc
-        struct { unsigned short low; unsigned char field_fe, field_ff; } bytes;
-    };
-};
 #pragma pack(pop)
 
 struct tagCALLGRAPHEDGE;

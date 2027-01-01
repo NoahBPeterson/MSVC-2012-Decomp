@@ -2,6 +2,7 @@
 // WpaBUCollectRestrictParams (wpabu.obj): which arguments of a call can be restrict parameters of the callee.
 // The callees' bodies stand in this file because the whole-program link knows which registers they leave alone:
 // the callee symbol stays in ecx and edx across the trackable tests, and the symbol in edx across the list test.
+#include "callgraph.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "context.h"
@@ -11,11 +12,6 @@ template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 
-struct tagCALLGRAPHNODE {
-    char field_0[0x38];
-    tagBV *restrictParams;          // 0x38
-    tagBV *almostRestrictParams;    // 0x3c
-};
 #pragma pack(push, 1)
 #pragma pack(pop)
 

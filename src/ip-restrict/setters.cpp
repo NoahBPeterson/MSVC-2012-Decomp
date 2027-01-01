@@ -1,12 +1,8 @@
 // build: ltcg /Ob1
+#include "callgraph.h"
 #include "nodes.h"
 
 struct tagBV;
-struct tagCALLGRAPHNODE {
-    char field_0[0x38];
-    tagBV *restrictParams;
-    tagBV *almostRestrictParams;
-};
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg, PogoMasterFlag;

@@ -2,6 +2,7 @@
 // WpaGenConstGlobInfoUse(tagFUNC *): at the top of a function, assign the constants the WPA
 // pass proved its read globals hold. Shape from the 2005 source (c2/wpautl.c); helper names
 // and offsets from the 2012 listing.
+#include "callgraph.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
@@ -12,11 +13,6 @@ struct s_realt;
 
 
 
-struct tagCALLGRAPHNODE {
-    char field_0[0x28];
-    void *constParams;                  // 0x28
-    tagCONSTGLOBINFO *constGlobals;      // 0x2c
-};
 
 
 

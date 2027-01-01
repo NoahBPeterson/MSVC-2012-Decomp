@@ -1,6 +1,6 @@
 // Records the paged code segment a function runs in and passes it on to the functions that call it.
+#include "callgraph.h"
 #include "fesymbol.h"
-struct tagCALLGRAPHNODE;
 struct tagMOD {
     int field_0;
     int field_4;
@@ -13,18 +13,10 @@ struct tagMOD {
 #pragma pack(push, 1)
 #pragma pack(pop)
 #pragma pack(push, 1)
-struct tagCALLEDGE {
-    tagCALLEDGE *next;
+struct tagCALLGRAPHEDGE {
+    tagCALLGRAPHEDGE *next;
     char field_4[8];
     tagCALLGRAPHNODE *caller;       // 0x0c
-};
-struct tagCALLGRAPHNODE {
-    int field_0;
-    tagSYMBOL *symbol;              // 0x04
-    int field_8;
-    tagCALLEDGE *callers;           // 0x0c
-    char field_10[0x92];
-    tagSYMBOL *pagedSegment;        // 0xa2; -1: more than one
 };
 #pragma pack(pop)
 extern "C" __declspec(dllimport) int __cdecl strncmp(const char *, const char *, unsigned);
@@ -56,7 +48,7 @@ void WpaBUMarkPagedCaller(tagCALLGRAPHNODE *node, tagSYMBOL *segment)
         }
     }
     if (node->pagedSegment != segment) {
-        tagCALLEDGE *edge = node->callers;
+        tagCALLGRAPHEDGE *edge = node->callees;
         node->pagedSegment = segment;
         for (; edge; edge = edge->next) {
             tagSYMBOL *caller = edge->caller->symbol;

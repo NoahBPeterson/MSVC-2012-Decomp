@@ -1,4 +1,5 @@
 enum tagMEMPOOL { };
+#include "callgraph.h"
 #include "bottomup.h"
 #include "fesymbol.h"
 #include "symbol.h"
@@ -13,15 +14,6 @@ enum tagMEMPOOL { };
 // The instruction-level summary of a function. Its ip flags stand at +0x50 of the call graph node;
 // src/globopt/savant_b2.cpp has the same layout.
 
-struct tagCALLGRAPHNODE {
-    char field_0[4];                    // 0x00
-    void *field_4;                      // 0x04 the symbol it belongs to
-    char field_8[0x48];                  // 0x08
-    BottomUpInformation ip;             // 0x50
-    char field_60[0xc];                 // 0x60
-    tagBV *field_6c;                    // 0x6c
-    tagBV *field_70;                    // 0x70
-};
 
 // A symbol as the symbol table code sees it. Packed: the flags dword at 0x3b is unaligned.
 #pragma pack(push, 1)
@@ -76,7 +68,7 @@ static __forceinline unsigned short SizeOf(TupleType *t)
 // Functions
 // ---------------------------------------------------------------------------
 
-// @ 0x1008cdc0 forced 0,1,2,3,5,6,7,14,8,9,10,11,13,15,4,12; frame align on; prio _b$1 first; reg _b$1 ebx; reg t392 ecx; reg _next$1 edi; reg _src$1 esi; prio _next$1 1; reg _r$1#1 eax; reg _r$1#2 eax; slot _old$1$11800 -12
+// @ 0x1008cdc0 forced 0,1,2,3,5,6,7,14,8,9,10,11,13,15,4,12; frame align on; prio _b$1 first; reg _b$1 ebx; reg t392 ecx; reg _next$1 edi; reg _src$1 esi; prio _next$1 1; reg _r$1#1 eax; reg _r$1#2 eax; slot _old$1$12877 -12
 Tuple *__fastcall SduReplicatePureTree(tagSYM *sym, Tuple **a, Tuple **b)
 {
     Tuple *t = Tuple::Copy(sym->definition, (tagMEMPOOL)0);

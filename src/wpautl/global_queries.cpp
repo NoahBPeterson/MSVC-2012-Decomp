@@ -1,12 +1,9 @@
 // build: /Ob1
+#include "callgraph.h"
 #include "bottomup.h"
 #include "fesymbol.h"
 #include "context.h"
 struct tagSSRTREE;
-struct tagCALLGRAPHNODE {
-    char field_0[0x50];
-    BottomUpInformation info;
-};
 #pragma pack(push, 1)
 #pragma pack(pop)
 

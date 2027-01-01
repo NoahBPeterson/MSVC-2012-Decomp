@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // Notes the types that a cast between a pointer to a class and a plain value can let in or out.
+#include "callgraph.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "symbol.h"
@@ -9,7 +10,6 @@
 
 struct tagMOD;
 namespace TypeSystem { struct Vftable; }
-struct tagCALLGRAPHNODE;
 struct tagRICHTYPE;
 enum tagMEMPOOL { POOL_FUNC = 8, POOL_WPA = 0x12 };
 struct tagSBVNEXTPOS { unsigned state[3]; };
@@ -52,20 +52,6 @@ struct CallGraphInfo {
     tagBV *invadingTypes;
 };
 #pragma pack(push, 1)
-struct tagCALLGRAPHNODE {
-    int field_0;
-    tagSYMBOL *function;
-    char field_8[0x8e];
-    CallGraphInfo *info;
-    char field_9a[0x19];
-    unsigned flags;
-    char field_b7[0x18];
-    int size;
-    char field_d3[0x21];
-    unsigned short firstSite, endSite;
-    tagVirtualCalleeMapEntry *sites;
-    unsigned field_fc;
-};
 #pragma pack(pop)
 tagBV *BvAllocPbv(tagMEMPOOL);
 static __forceinline tagBV *NewSet(tagMEMPOOL pool)
@@ -109,10 +95,10 @@ void ECGAddUnsafeCastInvadingType(tagRICHTYPE *from, tagRICHTYPE *to, int local,
             type = SkipModifiers(type);
             tagBV *types;
             if (local && node) {
-                types = node->info->invadingTypes;
+                types = node->escapes->invadingTypes;
                 if (!types) {
                     types = NewSet(POOL_WPA);
-                    node->info->invadingTypes = types;
+                    node->escapes->invadingTypes = types;
                 }
             } else
                 types = g_103e7290.value;

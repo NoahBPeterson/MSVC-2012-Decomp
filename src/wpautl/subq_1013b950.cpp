@@ -1,5 +1,6 @@
 // wpautl: whole-program analysis utilities.
 // @ 0x1013b950 forced 0,1,31,32,2,3,11,18,19,20,21,22,23,26,29,30,4,5,6,8,9,10,12,16,17,7,13,15,14,24,25,28,27; shrinkwrap off; prio _q$1 first; reg _q$1 ebx; reg _p$1#2 ecx
+#include "callgraph.h"
 
 struct tagWPARANGEDESC;
 struct tagCONSTPARAMINFO;
@@ -22,12 +23,6 @@ struct tagWPARANGEPARAMINFO {
     tagWPARANGEDESC *range;         // 0x4
 };
 
-struct tagCALLGRAPHNODE {
-    unsigned char field_0[0x28];
-    tagCONSTPARAMINFO *constParams; // 0x28
-    char field_2c[8];
-    tagWPARANGEPARAMINFO *ranges;   // 0x34
-};
 
 char *getmem(unsigned pool, unsigned size);
 int WpaParamIsConstProped(unsigned number, tagCONSTPARAMINFO *info);

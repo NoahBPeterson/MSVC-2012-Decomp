@@ -4,6 +4,7 @@
 // and its valid real callees for the bottom-up pass.
 struct tagCALLGRAPHEDGE;
 
+#include "callgraph.h"
 #include "restrict_solver.h"
 namespace InterProceduralRestrictAnalysis {
 class RestrictToRestrictDependencyEdge {
@@ -26,12 +27,6 @@ struct RestrictInfo {
     DependencyList *dependencies;                   // +0x14
 };
 #pragma pack(push, 1)
-struct tagCALLGRAPHNODE {
-    char field_0[0xc];
-    tagCALLGRAPHEDGE *callees, *callers;
-    char field_14[0x82];
-    RestrictInfo *restrict_info;                    // +0x96
-};
 #pragma pack(pop)
 struct tagCALLGRAPHEDGE {
     tagCALLGRAPHEDGE *nextCallee, *nextCaller;
@@ -101,7 +96,7 @@ bool RestrictSolver::PropagateToCaller(tagCALLGRAPHNODE *node, tagCALLGRAPHEDGE 
         return false;
     if (a) {
         changed = false;
-        DependencyList *deps = node->restrict_info->dependencies;
+        DependencyList *deps = node->restrictInfo->dependencies;
         if (deps) {
             for (DependencyList::iterator it = deps->begin(); it != deps->end(); ++it)
                 changed |= (*it)->UpdateRestrictness();
@@ -117,7 +112,7 @@ bool RestrictSolver::PropagateToCaller(tagCALLGRAPHNODE *node, tagCALLGRAPHEDGE 
             }
         }
     }
-    DependencyList *callerDeps = edge->caller->restrict_info->dependencies;
+    DependencyList *callerDeps = edge->caller->restrictInfo->dependencies;
     if (callerDeps && !callerDeps->empty())
         return changed;
     return false;

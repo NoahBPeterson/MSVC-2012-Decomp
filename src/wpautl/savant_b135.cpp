@@ -1,5 +1,6 @@
 ﻿// Functions of wpautl.obj, misc.obj and sizemd.obj brought together in one file.
 // build: ltcg /GS
+#include "callgraph.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
@@ -30,15 +31,6 @@ struct tagWPARANGEPARAMINFO {
     tagWPARANGEDESC *range;
 };
 
-struct tagCALLGRAPHNODE {
-    char field_0[0x28];
-    tagCONSTPARAMINFO *constants;
-    void *field_2c;
-    tagMEMREFALIGNPARAMINFO *alignments;
-    tagWPARANGEPARAMINFO *ranges;
-    tagBV *restrictParams;
-    tagBV *almostRestrictParams;
-};
 
 #pragma pack(push, 1)
 #pragma pack(pop)

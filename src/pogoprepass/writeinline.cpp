@@ -1,4 +1,5 @@
 // Writing the list of inlined functions for a call-graph node.
+#include "callgraph.h"
 extern "C" {
     __declspec(dllimport) unsigned __stdcall PogoDbLookupId(void *key, unsigned flags, unsigned hint);
     __declspec(dllimport) void __stdcall PogoDbWriteLinearFlowInlineesStart(unsigned id, unsigned count);
@@ -13,17 +14,13 @@ struct tagPOGODATASET {
     unsigned short *inlinees;
 };
 
-struct tagCALLGRAPHNODE {
-    char field_0[4];
-    void *field_4;
-};
 
 // @ 0x1021ac30 exact
 void __fastcall PogoPrepWriteLinearFlowInlinees(tagCALLGRAPHNODE *node, tagPOGODATASET *ds)
 {
     if (!ds->inlinees || !*ds->inlinees)
         return;
-    void *nodeInfo = node->field_4;
+    void *nodeInfo = node->symbol;
     void *mod = *(void **)((char *)nodeInfo + 8);
     void *name = *(void **)((char *)mod + 0x2f0);
     unsigned id = PogoDbLookupId(*(void **)((char *)nodeInfo + 4), 0xfffff, *(unsigned *)name);

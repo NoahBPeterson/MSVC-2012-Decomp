@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // ip-solver.obj: CallGraphPass::Run - runs the solvers over the work lists.
+#include "callgraph.h"
 #include "bitvector.h"
 #include "callgraph_solver.h"
 
@@ -16,14 +17,6 @@ public:
 };
 }
 
-struct tagCALLGRAPHNODE {
-    tagCALLGRAPHNODE *next;
-    char field_4[0x8c];
-    unsigned index : 31;
-    unsigned : 1;
-    char field_90[0x23];
-    unsigned char flags;
-};
 
 namespace InterProceduralSolver {
 
