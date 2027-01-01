@@ -1,14 +1,8 @@
 // How often to unroll a do loop (lur.obj).
+#include "loop.h"
 #include "context.h"
 
-struct tagLUR {
-    int field_0;                                     // 0: why the loop is not unrolled
-};
 
-struct tagLOOP {
-    char field_0[0x40];
-    tagLUR *lur;                                     // 0x40
-};
 
 // noalias: the original was linked as a whole program and knew that this callee keeps none of the addresses it gets
 // (its body is in counttuples.cpp), so it does not read the counts again after the call of LurCompletelyUnroll.

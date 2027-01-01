@@ -5,6 +5,7 @@
 // The whole-program link knows that LurGuardAndPeel and LurGenUpperCheck do not keep the addresses they get, so `guard` and
 // `last` are read once and share their stack slots with later values, and that LurRenameResetReductionRenaming leaves edx
 // alone. Bodies for the three stand here for that.
+#include "loop.h"
 #include "fesymbol.h"
 #include "block.h"
 #include "context.h"
@@ -71,19 +72,7 @@ public:
 
 
 // The loop unroller's record of the loop: the test `iv < limit` and the step.
-struct tagLUR {
-    char field_0[0x40];
-    Tuple *limit;                   // 0x40
-    Tuple *stride;                  // 0x44
-    Tuple *iv;                      // 0x48
-};
 
-struct tagLOOP {
-    char field_0[0x18];
-    tagBLOCK *latch;                // 0x18
-    char field_1c[0x24];
-    tagLUR *lur;                    // 0x40
-};
 
 tagSYMBOL *newlabel();
 void SduRemoveTree(Tuple *t);

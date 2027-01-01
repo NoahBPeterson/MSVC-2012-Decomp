@@ -1,6 +1,7 @@
 // build: ltcg /Ob1
 // Linear function test replacement: the loop ends on a test of another variable than the one it counted with, so that the
 // counter can go away. LoptTranslateOpcode is here because the original knows which registers it leaves alone.
+#include "loop.h"
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
@@ -36,17 +37,6 @@ struct BlockList {
     tagBLOCK *block;                // 0x08
 };
 
-struct tagLOOP {
-    tagLOOP *next;
-    tagLOOP *inner;                 // 0x04
-    tagLOOP *parent;                // 0x08
-    tagBLOCK *header;               // 0x0c
-    tagBLOCK *preheader;            // 0x10
-    tagBLOCK *firstBlock;           // 0x14
-    tagBLOCK *lastBlock;            // 0x18
-    char field_1c[0xc];
-    Tuple *count;                   // 0x28
-};
 
 
 
@@ -112,7 +102,7 @@ unsigned long LoptTranslateOpcode(unsigned long op)
 void LoptLinearFunctionTestReplace(tagLOOP *loop, tagFUNC *func)
 {
     *(Tuple *volatile *)&tlsContext.initializerPlace = loop->preheader->last;    // stored before the header is read
-    int line = Tuple::FindNextInstr(loop->header->first)->line;
+    int line = Tuple::FindNextInstr(loop->landingPad->first)->line;
     ResetIVState();
     if (!LoptFindCandidates(loop, 2))
         return;

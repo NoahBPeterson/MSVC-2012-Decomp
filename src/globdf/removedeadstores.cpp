@@ -7,6 +7,7 @@
 //
 // The number that the small templates take (At) means nothing: uses with different numbers are functions of their own
 // and can have their own profile counts.
+#include "loop.h"
 #include "fesymbol.h"
 #include "bottomup.h"
 #include "func.h"
@@ -121,11 +122,6 @@ public:
 struct tagARC {
     tagARC *nextOut, *nextIn;
     tagBLOCK *source, *destination;
-};
-struct tagLOOP {
-    char field_0[0x10];
-    tagBLOCK *first;
-    tagBLOCK *last;
 };
 
 struct VectorPools {
@@ -744,8 +740,8 @@ void GdfRemoveDeadStores(tagBLOCK *first, tagBLOCK *last)
         if (closesLoop) {
             tagBLOCK *start = GdfFindStartOfLoop(block);
             tagLOOP *loop = start->loop;
-            if (loop && loop->last == start && loop->first)
-                start = loop->first;
+            if (loop && loop->head == start && loop->preheader)
+                start = loop->preheader;
             tagBLOCK *before = start->prev;
             for (tagBLOCK *body = block; body != before; body = body->prev)
                 BlockLiveDead(body);

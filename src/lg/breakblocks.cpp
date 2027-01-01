@@ -1,24 +1,14 @@
 // build: ltcg
 // Moves blocks that stand between a loop's blocks without belonging to it, such as the target of a break, out of it.
+#include "loop.h"
 #include "func.h"
 #include "block.h"
 
-struct tagLOOP;
 struct tagARC {
     tagARC *nextOutgoing;
     tagARC *nextIncoming;
     tagBLOCK *source;
     tagBLOCK *sink;
-};
-struct tagLOOP {
-    tagLOOP *next;
-    tagLOOP *nested;
-    tagLOOP *parent;
-    char field_c[8];
-    tagBLOCK *header;                                  // +14
-    tagBLOCK *latch;                                   // +18
-    char field_1c[0x30];
-    unsigned flags;                                    // +4c
 };
 
 int LgIsParentLoop(tagLOOP *, tagLOOP *);

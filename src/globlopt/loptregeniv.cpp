@@ -1,4 +1,5 @@
 // Makes a new induction variable for an expression, set before the loop and updated after each update of the old one.
+#include "loop.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -15,19 +16,6 @@ struct tagHSH {
     unsigned long opcode;           // 0x04
     TupleType type;                 // 0x08
     Tuple *src;                     // 0x0c
-};
-struct tagLOOP {
-    tagLOOP *next;
-    tagLOOP *inner;                 // 0x04
-    int field_8;
-    tagBLOCK *preheader;            // 0x0c
-    tagBLOCK *body;                 // 0x10
-    tagBLOCK *head;                 // 0x14
-    tagBLOCK *tail;                 // 0x18
-    int field_1c[3];
-    Tuple *count;                   // 0x28
-    int field_2c;
-    int hasCount;                   // 0x30
 };
 
 struct tagFUNC;

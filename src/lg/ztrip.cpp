@@ -1,5 +1,6 @@
 // build: ltcg
 // Loop rotation: the zero-trip test.
+#include "loop.h"
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
@@ -42,7 +43,6 @@ struct FLAGSYM {
     Tuple *def;                     // 18
 };
 
-struct tagLOOP;
 
 
 struct tagARC {
@@ -52,15 +52,6 @@ struct tagARC {
     tagBLOCK *dst;                  // 0c
 };
 
-struct tagLOOP {
-    char field_0[8];
-    tagLOOP *parent;                // 08
-    char field_c[0x14 - 0xc];
-    tagBLOCK *head;                 // 14
-    tagBLOCK *tail;                 // 18
-    char field_1c[0x4c - 0x1c];
-    unsigned flags;                 // 4c: 1 irreducible, 2 rotated
-};
 
 
 enum {

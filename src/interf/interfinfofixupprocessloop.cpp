@@ -1,12 +1,8 @@
 // Reuse one PAS per value number for all blocks at the loop's level.
+#include "loop.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
-struct tagLOOP {
-    char pad_0[0x14];
-    tagBLOCK *first;
-    tagBLOCK *last;
-};
 char *__fastcall getmem(unsigned, unsigned);
 extern "C" void *__cdecl memset(void *, int, unsigned);
 unsigned __fastcall ItfGetValueNum(unsigned);

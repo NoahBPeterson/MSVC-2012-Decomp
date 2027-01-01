@@ -1,3 +1,4 @@
+#include "loop.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
@@ -152,12 +153,6 @@ void PointsToAnalysis::WalkSDSU(tagSYM *target, Tuple *t, int store, int address
     }
 }
 
-struct tagLOOP {
-    unsigned field_0;
-    tagLOOP *child, *parent;
-    char pad[8];
-    tagBLOCK *first, *last;
-};
 struct LoopInfo { char pad[0x18]; int fast; char field_1c[0x14]; };
 unsigned sub_10233c40(unsigned);
 class DPCCodeEmitter {

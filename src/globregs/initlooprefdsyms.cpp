@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // Finds the symbols no block of each loop uses, and lists the loops with an indexed switch over such a symbol.
+#include "loop.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -14,25 +15,6 @@ struct tagSYMLINK {
     int field_10;
 };
 enum tagMEMPOOL { POOL_9 = 9 };
-struct tagEXIT {
-    tagBLOCK *block;
-    tagEXIT *next;
-};
-struct tagLOOP {
-    tagLOOP *next;
-    tagLOOP *child;
-    char field_8[0xc];
-    tagBLOCK *head;
-    tagBLOCK *tail;
-    char field_1c[8];
-    tagEXIT *exits;
-    char field_28[8];
-    tagLOOP *link;
-    int field_34;
-    tagBV *unused;
-    char field_3c[0x10];
-    unsigned char flags;
-};
 tagBV *BvAllocPbv(tagMEMPOOL pool);
 void SbvFree(tagBV *bv);
 void SbvSetAll(tagBV *bv, unsigned long count);
@@ -74,11 +56,11 @@ void InitLoopRefdSyms(tagLOOP *loop, unsigned long count)
     tagBV *refd = NewSet();
     for (; loop; loop = loop->next) {
         tagBV *unused = NewSet();
-        loop->unused = unused;
+        loop->field_38 = unused;
         SbvSetAll(unused, count);
-        if (!(loop->flags & 1) && !LoopSharesExits(loop) && !LoopTailsBadFlow(loop)) {
+        if (!(loop->flags_4c & 1) && !LoopSharesExits(loop) && !LoopTailsBadFlow(loop)) {
             SbvCopy(refd, loop->head->field_48);
-            for (tagEXIT *exit = loop->exits; exit; exit = exit->next)
+            for (tagBLOCKLIST *exit = loop->exits; exit; exit = exit->next)
                 SbvAnd(refd, exit->block->field_4c);
             SbvMinus(unused, refd);
             tagBLOCK *head = loop->head;

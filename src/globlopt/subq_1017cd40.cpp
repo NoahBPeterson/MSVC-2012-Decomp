@@ -1,4 +1,5 @@
 // Making the references to parts of an induction variable refer to the whole variable (globlopt.obj).
+#include "loop.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
@@ -33,11 +34,6 @@ struct tagSYM {
     unsigned key;                  // 0x20
     int size;                      // 0x24
     int offset;                    // 0x28
-};
-struct tagLOOP {
-    char field_0[0x14];
-    tagBLOCK *head;                // 0x14
-    tagBLOCK *tail;                // 0x18
 };
 
 

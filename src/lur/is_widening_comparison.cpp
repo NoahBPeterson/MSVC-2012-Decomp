@@ -3,6 +3,7 @@
 // register or symbol leaf whose definition is known, stands for a symbol of the kind at bit 12 and is not marked at
 // +0x14 as 1; the induction variable of such a definition must be in the hash or not belong to the loop, and at least
 // one source's symbol has bit 1 at +0xa.
+#include "loop.h"
 struct tagBLOCK;
 struct tagSYM;
 enum SR_Action { SR_None = 0 };
@@ -44,10 +45,6 @@ public:
     Tuple *src;                     // 0x30
 };
 
-struct tagLOOP {
-    unsigned char pad_0[0x10];
-    tagBLOCK *field_10;             // 0x10
-};
 
 extern const unsigned long RegAttrib[];
 

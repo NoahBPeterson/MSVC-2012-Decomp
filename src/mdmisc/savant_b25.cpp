@@ -1,4 +1,5 @@
 // mdmisc.obj and lur.obj: XMM retype-fault avoidance, MSIL instruction optimisation and loop conversion hoisting.
+#include "loop.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -118,16 +119,6 @@ struct LurSym {
 
 // A basic block: the links of the loop's block chain and its tuple list.
 
-struct tagLOOP {
-    char pad_0[0x10];
-    tagBLOCK *field_10;             // 10
-    tagBLOCK *header;               // 14
-    tagBLOCK *latch;                // 18
-    char pad_1c[0x24];
-    int field_40;                   // 40
-    char pad_44[8];
-    unsigned char flags_4c;         // 4c
-};
 
 extern int RegAttrib[];
 

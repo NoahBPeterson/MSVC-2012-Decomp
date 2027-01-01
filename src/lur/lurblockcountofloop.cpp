@@ -1,20 +1,6 @@
 // Counts the blocks that belong to a loop, plus those of its inner loops, times the copies each inner loop gets.
+#include "loop.h"
 #include "block.h"
-struct tagLOOP;
-struct UnrollInfo {
-    char field_0[0x10];
-    int factor;
-    int remainder;
-};
-struct tagLOOP {
-    tagLOOP *next;
-    tagLOOP *inner;
-    char field_8[0xc];
-    tagBLOCK *first;
-    tagBLOCK *last;
-    char field_1c[0x24];
-    UnrollInfo *unroll;
-};
 // @ 0x101a03b0 forced 0,4,1,2,3,5,11,12,6,7,8,10,9
 int LurBlockCountOfLoop(tagLOOP *loop)
 {
@@ -26,7 +12,7 @@ int LurBlockCountOfLoop(tagLOOP *loop)
             count++;
     for (tagLOOP *child = loop->inner; child; child = child->next) {
         int blocks = LurBlockCountOfLoop(child);
-        UnrollInfo *unroll = child->unroll;
+        tagLUR *unroll = child->unroll;
         int factor = 0;
         int remainder = 0;
         if (unroll) {

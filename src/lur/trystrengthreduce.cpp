@@ -1,5 +1,6 @@
 // Strength-reduces one variable of a loop: checks that everything the variable is computed from can be reduced, then
 // builds the reduced instructions and hands back the new induction variable.
+#include "loop.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -14,10 +15,6 @@ struct FLOWEDGE {
 struct tagBLOCK {
     char field_0[8];
     FLOWEDGE *preds;                // 0x08
-};
-struct tagLOOP {
-    char field_0[0x10];
-    tagBLOCK *top;                  // 0x10
 };
 static __forceinline CContext *State()
 {
@@ -55,7 +52,7 @@ static __forceinline int IsRegOrSym(Tuple *leaf)
 // @ 0x1004a8c0 forced 0,1,2,3,4,5,6,9,7,8,10,11,13,14,16,17,18,19,20,21,22,23,24,25,26,27,30,31,32,33,34,12,35,15,28,29; frame align pad; conv ?LurIsIvSrc@@YIHPAUtagLOOP@@PAVTuple@@1PAPAV2@PAHW4SR_Action@@@Z dead=0; conv ?LurStrengthReduceInitialValue@@YIPAVTuple@@PAUtagLOOP@@PAV1@1PAUtagBLOCK@@VTupleType@@W4SR_Action@@@Z dead=0
 Tuple *LurTryStrengthReduceVar(tagLOOP *loop, Tuple *t, TupleType type, SR_Action action)
 {
-    tagBLOCK *block = loop->top;
+    tagBLOCK *block = loop->preheader;
     if (block)
         block = block->preds->block;
     Tuple *found = LurFindInIvHash(t->dst, block, 1, action);

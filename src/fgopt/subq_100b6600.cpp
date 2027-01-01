@@ -2,6 +2,7 @@
 // FgFlowOpts: one walk over the blocks of a function. A branch that only leads to the next block goes, a conditional
 // branch around a jump is turned round, neighbouring labels become one, unused labels go, and a block that only the one
 // before it enters is joined to it. Returns whether anything changed.
+#include "loop.h"
 #include "fesymbol.h"
 #include "context.h"
 class Tuple;
@@ -53,13 +54,6 @@ public:
     static void RemoveLabel(Tuple *);
     static void Unlink(Tuple *);
     static void Free(Tuple *);
-};
-struct tagLOOP {
-    char field_0[8];
-    tagLOOP *parent;                // 0x08
-    char field_c[8];
-    tagBLOCK *head;                 // 0x14
-    tagBLOCK *last;                 // 0x18
 };
 struct tagARC : tagGRAPHEDGE {
     tagARC *next;                   // 0x00

@@ -1,39 +1,12 @@
 // Gives the copies of a reduction their own temporary and returns it.
+#include "loop.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 enum tagMEMPOOL { POOL_NONE };
 struct tagPROBEINFO;
-struct tagLOOP;
 struct tagSYMLINK { char field_0[0x10]; int field_10; };
 struct tagTUPLIST { Tuple *instr; char field_4[0x10]; tagTUPLIST *next; };
-struct LURINFO {
-    char field_0[0x10];
-    int peeled;
-    int unrolled;
-    char field_18[0x20];
-    Tuple *first;
-    int field_3c;
-    Tuple *limit;
-    Tuple *step;
-    Tuple *induction;
-    Tuple *increment;
-    char field_50[0xc];
-    tagTUPLIST *modified;
-};
-struct tagLOOP {
-    tagLOOP *next;
-    tagLOOP *inner;
-    tagLOOP *outer;
-    char field_c[8];
-    tagBLOCK *head;
-    tagBLOCK *tail;
-    char field_1c[0x24];
-    LURINFO *lur;
-    tagTUPLIST *ivs;
-    char field_48[4];
-    int flags;
-};
 
 int LurSymsEqual(tagSYM *, tagSYM *);
 void SymPromoteTmpvar(tagSYM *, int);

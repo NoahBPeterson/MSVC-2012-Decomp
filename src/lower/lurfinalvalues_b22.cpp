@@ -2,6 +2,7 @@
 //
 // Tuple and TupleType are declared here rather than taken from tuple.h: the copies of a TupleType have to be inlined
 // under a profile too, which only happens to a __forceinline copy constructor.
+#include "loop.h"
 
 class Tuple;
 struct tagSYM;
@@ -48,28 +49,9 @@ public:
 };
 
 // A secondary induction variable of the loop.
-struct tagSEC {
-    Tuple *variable;                                // 0
-    Tuple *stride;                                  // 4
-    char field_8[0xc];
-    tagSEC *next;                                    // 0x14
-};
 
 // The primary induction variable of the loop: from initial to final by step.
-struct tagLUR {
-    char field_0[0x38];
-    Tuple *initial;                                 // 0x38
-    int field_3c;
-    Tuple *final;                                   // 0x40
-    Tuple *step;                                    // 0x44
-    Tuple *variable;                                // 0x48
-};
 
-struct tagLOOP {
-    char field_0[0x40];
-    tagLUR *lur;                                    // 0x40
-    tagSEC *secondary;                               // 0x44
-};
 
 Tuple *__fastcall LurGenBinary(unsigned long op, Tuple *dst, Tuple *a, Tuple *b, Tuple *where);
 int __fastcall LurCanRenameSecondaryIV(tagSEC *iv);

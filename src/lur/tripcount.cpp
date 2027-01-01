@@ -1,6 +1,7 @@
 // build: ltcg /Ob1
 // Puts the code that computes a loop's trip count in front of the loop: (limit - first + step) / step, with the
 // variants for the four comparisons, and a second zero-trip test where one is needed.
+#include "loop.h"
 #include "fesymbol.h"
 #include "block.h"
 #include "context.h"
@@ -56,20 +57,6 @@ public:
 };
 #pragma pack(push, 1)
 #pragma pack(pop)
-struct tagLUR {
-    char field_0[0x38];
-    Tuple *first;                   // 0x38
-    int field_3c;
-    Tuple *limit;                   // 0x40
-    Tuple *step;                    // 0x44
-    Tuple *iv;                      // 0x48
-};
-struct tagLOOP {
-    char field_0[0x18];
-    tagBLOCK *latch;                // 0x18
-    char field_1c[0x24];
-    tagLUR *lur;                    // 0x40
-};
 
 static __forceinline CContext *State()
 {

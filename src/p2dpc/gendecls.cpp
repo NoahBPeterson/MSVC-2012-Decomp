@@ -1,4 +1,5 @@
 // Writes the declarations at the start of the shader's main function.
+#include "loop.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
@@ -48,12 +49,6 @@ struct tagSBVNEXTPOS {
     int field_0[3];
 };
 struct tagSYMWALKDATA;
-struct tagLOOP {
-    char field_0[8];
-    int field_8;
-    char field_c[8];
-    tagBLOCK *head;
-};
 struct callStubInfo {
     char field_0[0x24];
     tagSYM *sym;

@@ -1,4 +1,5 @@
 // Second phase of optimizing a landing pad: rebuild the available set over a range.
+#include "loop.h"
 #include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
@@ -10,10 +11,6 @@ struct tagFUNC {
     Tuple *last;
     char pad2[0x2c];
     tagBV *field_50;
-};
-struct tagLOOP {
-    char pad[0x10];
-    tagFUNC *func;
 };
 
 tagBV *__fastcall BvAllocPbv(tagMEMPOOL pool);

@@ -1,9 +1,6 @@
 // Whether a loop's counter may wrap around, from its first value, its limit and its step.
+#include "loop.h"
 #include "tuple.h"
-struct tagLOOP {
-    char field_0[0x4c];
-    int flags;                  // 0x4c
-};
 enum { KIND_INTCONST = 7 };
 enum { COND_NE = 2, COND_LT, COND_GT, COND_LE, COND_GE };
 
@@ -41,14 +38,14 @@ bool LurIVMayOverflow(tagLOOP *loop, unsigned char condition, Tuple *first, Tupl
         to = 0;
     }
 
-    if ((int)by == 1 && (loop->flags & 2)) {
+    if ((int)by == 1 && (loop->flags_int & 2)) {
         if (condition == COND_LT)
             return false;
         if (firstKnown && from == 0 && (condition == COND_LE || condition == COND_NE))
             return false;
         if (limitKnown && to == 0xffffffff && (condition == COND_NE || condition == COND_LE))
             return false;
-    } else if ((int)by == -1 && (loop->flags & 2)) {
+    } else if ((int)by == -1 && (loop->flags_int & 2)) {
         if (condition == COND_GT)
             return false;
         if (firstKnown && from == 0xffffffff && (condition == COND_NE || condition == COND_GE))

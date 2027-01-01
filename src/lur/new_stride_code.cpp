@@ -1,31 +1,14 @@
 // build: ltcg
+#include "loop.h"
 #include "tuple.h"
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
 
 
 // The strides of an unrolled loop (lur.obj): the code that adds n steps at once.
 
-struct tagLUR {
-    unsigned char field_0[0x44];
-    Tuple *step;                    // 0x44: the constant the induction variable grows by
-    Tuple *iv;                      // 0x48
-};
 
 // A secondary induction variable of the loop.
-struct tagSEC {
-    Tuple *iv;                      // 0x00
-    Tuple *step;                    // 0x04
-    unsigned field_8;
-    unsigned field_c;               // 0x0c
-    unsigned field_10;              // 0x10
-    tagSEC *next;                   // 0x14
-};
 
-struct tagLOOP {
-    unsigned char field_0[0x40];
-    tagLUR *lur;                    // 0x40
-    tagSEC *secondary;              // 0x44
-};
 
 // The line number of t. The assumption makes c2 read it as an unsigned (movzx), as the original does.
 static __forceinline unsigned LineOf(Tuple *t)
@@ -40,7 +23,7 @@ void LurRestoreIvStrides(tagLOOP *loop);
 // The body src/lur/small.cpp matches: it leaves ecx alone, which the caller below relies on.
 __declspec(noinline) int LurCanRenameSecondaryIV(tagSEC *sec)
 {
-    if (sec->field_c || sec->field_10)
+    if (sec->field_c_u || sec->field_10_u)
         return 1;
     return 0;
 }

@@ -1,4 +1,5 @@
 // Marking the conversions in a loop that can be hoisted out of it (globlopt.obj).
+#include "loop.h"
 #include "block.h"
 #include "bitvector.h"
 #include "context.h"
@@ -57,12 +58,6 @@ struct tagARC {
 };
 
 
-struct tagLOOP {
-    char pad_0[0x10];
-    tagBLOCK *preheader;                    // 0x10
-    tagBLOCK *first;                        // 0x14
-    tagBLOCK *last;                         // 0x18
-};
 
 tagBV *BvAllocPbv(tagMEMPOOL pool);
 void SbvFree(tagBV *bv);

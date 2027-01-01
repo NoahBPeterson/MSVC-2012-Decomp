@@ -1,5 +1,6 @@
 // build: ltcg
 // Gather the register masks that limit which saves can be shrink-wrapped.
+#include "loop.h"
 #include "func.h"
 #include "block.h"
 #include "bitvector.h"
@@ -12,12 +13,6 @@ struct tagARC {
     tagBLOCK *target;
 };
 
-struct tagLOOP {
-    char field_0[8];
-    tagLOOP *parent;
-    char field_c[8];
-    tagBLOCK *header;
-};
 
 extern const BitWord BIT_masks[];
 

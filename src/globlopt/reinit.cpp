@@ -1,16 +1,9 @@
 // Re-initialise induction variables and register constants inside a loop.
+#include "loop.h"
 #include "globopt.h"
 #include "context.h"
 
 struct tagBLOCK;
-struct tagLOOP {
-    int field_0;
-    int field_4;
-    int field_8;
-    int field_c;
-    tagBLOCK *field_10;
-    tagBLOCK *header;                           // 0x14
-};
 
 Tuple *__fastcall LoptUseOrDefInRange(Tuple *first, Tuple *end, Tuple *probe);
 Tuple *__fastcall LoptGenExpression(TupleType type, Tuple *a, Tuple *b, unsigned char c);

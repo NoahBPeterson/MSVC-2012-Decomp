@@ -1,11 +1,10 @@
 // build: ltcg
 // LurLoopIsOneIfIteration: do { if (cond) body } while (once) - the loop body runs at most one iteration.
+#include "loop.h"
 #include "block.h"
 
 enum LUR_ANALYSIS_RESULT { LUR_OK = 0, LUR_KILLED = 0x1d, LUR_MAY_CHANGE = 0x1e };
 
-struct tagLUR;
-struct tagLOOP;
 struct tagSYM;
 struct SsrLabel;
 struct tagARC;
@@ -73,24 +72,7 @@ struct tagARC {
 };
 
 
-struct tagLUR {
-    char field_0[0x44];                                 // 0x00
-    Tuple *step;                                        // 0x44
-    Tuple *iv;                                          // 0x48
-};
 
-struct tagLOOP {
-    tagLOOP *next;                                      // 0x00
-    tagLOOP *child;                                     // 0x04
-    char field_8[8];                                    // 0x08
-    void *field_10;                                     // 0x10
-    tagBLOCK *head;                                     // 0x14
-    tagBLOCK *tail;                                     // 0x18
-    char field_1c[0x24];                                // 0x1c
-    tagLUR *lur;                                        // 0x40
-    char field_44[4];                                   // 0x44
-    Tuple *limit;                                       // 0x48
-};
 
 extern const unsigned long RegAttrib[];
 

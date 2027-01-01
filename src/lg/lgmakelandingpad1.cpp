@@ -1,27 +1,9 @@
 // build: ltcg
 // Gives a loop a landing pad block in front of its header, splitting the edge into the loop.
+#include "loop.h"
 #include "block.h"
 #include "tuple.h"
-struct tagLOOP;
 struct tagARC;
-struct BlockList {
-    struct tagBLOCK *block;
-    BlockList *next;
-};
-struct tagLOOP {
-    int field_0;
-    int field_4;
-    tagLOOP *parent;
-    tagBLOCK *field_c;
-    tagBLOCK *field_10;
-    tagBLOCK *header;
-    tagBLOCK *field_18;
-    tagBLOCK *field_1c;
-    int field_20;
-    BlockList *exits;
-    char field_28[0x4c - 0x28];
-    unsigned flags;
-};
 struct tagARC {
     tagARC *next;
     int field_4;

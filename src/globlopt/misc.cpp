@@ -1,12 +1,12 @@
 // Other global-optimisation helpers.  The bodies below are the right shape but
 // the compiler's register/block choices still differ from the original.
+#include "loop.h"
 #include "context.h"
 
 class TupleType { public: unsigned bits; TupleType() : bits(0) {} TupleType(const TupleType &o) : bits(o.bits) {} };
 struct tagSYM;
 struct tagFUNC;
 struct tagBLOCK;
-struct tagLOOP { char pad_0[0x10]; tagBLOCK *block; };
 struct tagGOPTLIST;
 
 class Tuple {
@@ -38,7 +38,7 @@ void __fastcall GoptOptimizeBlock(tagBLOCK *blk, tagFUNC *fn);
 // @ 0x1015bb20 forced frame align pad; conv ?GoptRehashLexicalBlock@@YIXPAUtagBLOCK@@EE@Z dead=1,2
 void __fastcall LoptOptimizeLandingPadPhase2(tagLOOP *loop, tagFUNC *fn)
 {
-    tagBLOCK *blk = loop->block;
+    tagBLOCK *blk = loop->preheader;
     GoptSimpleConstantFoldBlock(blk, fn);
     GoptRehashLexicalBlock(blk, 0, 0);
     tlsContext.sharesCse = 0;

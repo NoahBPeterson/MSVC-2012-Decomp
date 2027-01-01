@@ -1,4 +1,5 @@
 // build: ltcg /Ob1
+#include "loop.h"
 #include "fesymbol.h"
 #include "context.h"
 enum TyBaseType { TyInteger = 2 };
@@ -78,28 +79,9 @@ public:
     static __int64 FixIval(__int64, TupleType);
 };
 
-struct LoopBlock {
+struct tagBLOCK {
     char field_0[0x1c];
     Tuple *first, *last;
-};
-struct PrimaryIV {
-    char field_0[0x38];
-    Tuple *initialValue;
-    char field_3c[8];
-    Tuple *stride, *variable;
-};
-struct tagSEC {
-    Tuple *variable, *stride;
-    char field_8[12];
-    tagSEC *next;
-};
-struct tagLOOP {
-    char field_0[0xc];
-    LoopBlock *guard, *preheader, *header, *latch;
-    char field_1c[0x24];
-    PrimaryIV *primary;
-    tagSEC *secondary;
-    Tuple *bound;
 };
 
 int __fastcall ItfPartialInterf(Tuple *, Tuple *);
@@ -117,9 +99,9 @@ static __forceinline unsigned integralType(const TupleType &type)
 // @ 0x101d3580 forced reg src ecx; reg t998 esi; reg t1001 eax
 int __fastcall LurTransformDoLoopWithOneIfIteration(tagLOOP *loop)
 {
-    Tuple *iv = loop->primary->variable;
+    Tuple *iv = loop->lur->variable;
     Tuple *bound = loop->bound;
-    Tuple *guard = Tuple::FindPrevInstrBB(loop->guard->last);
+    Tuple *guard = Tuple::FindPrevInstrBB(loop->landingPad->last);
     if (!guard || guard->kind != 0x11)
         return 0;
 
@@ -146,7 +128,7 @@ int __fastcall LurTransformDoLoopWithOneIfIteration(tagLOOP *loop)
     if (ItfDefInRange(def->next, test->prev, start))
         return 0;
 
-    unsigned char direction = loop->primary->stride->ival == 1 ? 3 : 4;
+    unsigned char direction = loop->lur->stride->ival == 1 ? 3 : 4;
     unsigned char condition = guard->condition & 31;
     Tuple *backEdge = loop->latch->last->prev;
     Tuple *oldLabel = backEdge->src->symbol->label;
@@ -174,10 +156,10 @@ int __fastcall LurTransformDoLoopWithOneIfIteration(tagLOOP *loop)
     TupleType diffType(TyInteger, iv->type.size());
     for (tagSEC *sec = loop->secondary; sec; sec = sec->next) {
         Tuple *delta;
-        if (loop->primary->stride->ival == 1)
-            delta = Tuple::MakeTmpBinary(0x52d, diffType, bound, loop->primary->initialValue, Tuple::InsertAfter, loop->preheader->first);
+        if (loop->lur->stride->ival == 1)
+            delta = Tuple::MakeTmpBinary(0x52d, diffType, bound, loop->lur->initialValue, Tuple::InsertAfter, loop->preheader->first);
         else
-            delta = Tuple::MakeTmpBinary(0x52d, diffType, loop->primary->initialValue, bound, Tuple::InsertAfter, loop->preheader->first);
+            delta = Tuple::MakeTmpBinary(0x52d, diffType, loop->lur->initialValue, bound, Tuple::InsertAfter, loop->preheader->first);
         Tuple *src = delta->get_src1();
         if (src->kind == 7) {
             Tuple::FixIval(delta->get_src1()->ival, diffType);

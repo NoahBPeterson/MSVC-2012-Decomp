@@ -1,21 +1,15 @@
 // build: /Zc:wchar_t-
 // Vectorizer diagnostic messages: headers and message queues.
+#include "loop.h"
 #include "tuple.h"
 #include "context.h"
 
 
-struct LoopInfo {
+struct tagBLOCK {
     unsigned char pad_1c[0x1c];
     Tuple *field_1c;
 };
 
-struct tagLOOP {
-    unsigned char pad_14[0x14];
-    LoopInfo *field_14;
-    struct { unsigned char pad_20[0x20]; Tuple *field_20; } *field_18;
-    unsigned char pad_4c[0x4c - 0x1c];
-    unsigned char flags_4c;
-};
 
 unsigned short *__fastcall __NMSG_TEXT(unsigned);
 

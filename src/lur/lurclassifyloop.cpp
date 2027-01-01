@@ -1,39 +1,12 @@
 // Sorts a loop into the class that says how it may be unrolled.
+#include "loop.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 struct tagPROBEINFO;
-struct tagLOOP;
 struct tagSYMLINK { char field_0[0x10]; int field_10; };
 struct tagTUPLIST { Tuple *instr; char field_4[0x10]; tagTUPLIST *next; };
-struct LURINFO {
-    char field_0[0x10];
-    int peeled;
-    int unrolled;
-    char field_18[0x20];
-    Tuple *first;
-    int field_3c;
-    Tuple *limit;
-    Tuple *step;
-    Tuple *induction;
-    Tuple *increment;
-    char field_50[0xc];
-    tagTUPLIST *modified;
-};
-struct tagLOOP {
-    tagLOOP *next;
-    tagLOOP *inner;
-    tagLOOP *outer;
-    char field_c[8];
-    tagBLOCK *head;
-    tagBLOCK *tail;
-    char field_1c[0x24];
-    LURINFO *lur;
-    tagTUPLIST *ivs;
-    char field_48[4];
-    int flags;
-};
 enum lurClassTag { LUR_NONE, LUR_DO, LUR_2, LUR_3, LUR_4, LUR_5, LUR_C = 0xc, LUR_D, LUR_E, LUR_F, LUR_14 = 0x14 };
 
 enum LUR_ANALYSIS_RESULT { LUR_ANALYSIS_NONE };
@@ -50,12 +23,12 @@ int LurNothingToRename(tagLOOP *);
 lurClassTag LurClassifyLoop(tagLOOP *loop, __int64 *step)
 {
     *step = 0;
-    if (loop->flags & 1)
+    if (loop->flags_int & 1)
         return LUR_C;
-    if (loop->flags & 4)
+    if (loop->flags_int & 4)
         return LUR_D;
     if (FgInArcCount(loop->head) == 2) {
-        if (loop->flags & 2) {
+        if (loop->flags_int & 2) {
             Tuple *branch = loop->tail->last->prev;
             LUR_ANALYSIS_RESULT result;
             if (LurCanonicalBottomTestedWithAnalysis(loop, branch, 1, &result)) {

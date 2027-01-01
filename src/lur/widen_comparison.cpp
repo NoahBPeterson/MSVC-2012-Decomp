@@ -3,6 +3,7 @@
 // new assignment of opcode 0x514 after the loop's insertion point), and the constants are fixed up for the type.
 // The type is the global at 0x103e7fc4; the line worked on is noted for the thread, and the bits of the induction
 // variables in use get the variable's bit.
+#include "loop.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
@@ -12,12 +13,6 @@ enum SR_Action { SR_None = 0 };
 
 
 
-struct tagLOOP {
-    unsigned char pad_0[0x10];
-    tagBLOCK *field_10;             // 0x10: where the new assignment goes after
-    unsigned char pad_14[0x4c - 0x14];
-    unsigned char field_4c;         // 0x4c: bit 1: the sources are two loops further in
-};
 
 extern TupleType g_103e7fc4;
 

@@ -1,10 +1,7 @@
 // Walk a region's instruction list for the value that defines a region constant.
+#include "loop.h"
 #include "globopt.h"
 
-struct tagLOOP {
-    char pad_0[0x10];
-    void *field_10;                             // +0x10
-};
 
 struct ConstRegion {
     char pad_0[0x1c];
@@ -17,7 +14,7 @@ Tuple *LoptGetRegionConstantValue(Tuple *t, tagLOOP *loop)
 {
     if ((1u << t->kind) & 0x180)
         return t;
-    ConstRegion *region = (ConstRegion *)loop->field_10;
+    ConstRegion *region = (ConstRegion *)loop->field_10_void;
     for (Tuple *p = region->first->next; p != region->last; p = p->next) {
         if (p->opcode == 0x510 && !Tuple::CmpLeafs(p->dst, t)) {
             Tuple *src = p->src;

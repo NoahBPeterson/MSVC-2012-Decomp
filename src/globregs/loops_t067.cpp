@@ -1,4 +1,5 @@
 // Loop and liveness helpers of the global-register pass.
+#include "loop.h"
 
 struct tagBV;
 
@@ -10,12 +11,6 @@ struct tagSYM {
     tagSYM *field_3c;
 };
 
-struct tagLOOP {
-    char pad_0[8];
-    tagLOOP *field_8;
-    char pad_c[0x2c];
-    tagBV *field_38;
-};
 
 void __fastcall SbvSetBit(tagBV *bv, unsigned long bit);
 
@@ -29,6 +24,6 @@ void GrgUpdateLoopRefs(tagLOOP *loop, tagSYM *sym)
         sym = inner;
     do {
         SbvSetBit(loop->field_38, *(unsigned int *)sym->field_38);
-        loop = loop->field_8;
+        loop = loop->parent;
     } while (loop);
 }

@@ -1,4 +1,5 @@
 // Whether a leaf keeps its value throughout a loop (lur.obj), and what stands in the way.
+#include "loop.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -13,11 +14,6 @@ struct SymbolInfo {
 
 
 
-struct tagLOOP {
-    unsigned char field_0[0x14];
-    tagBLOCK *head;                 // 0x14
-    tagBLOCK *tail;                 // 0x18
-};
 
 class ValidateNoWorkerWrite;
 template<class T, class Validate> class AccessControlled {

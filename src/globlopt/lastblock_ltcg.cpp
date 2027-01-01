@@ -1,16 +1,10 @@
 // Finding the block a loop ends at (whole-program link shows callees keep ecx/edx).
 // build: ltcg
+#include "loop.h"
 struct tagBLOCK {
     int field_0;
 };
 
-struct tagLOOP {
-    int field_0, field_4, field_8, field_c;
-    void *field_10;
-    tagBLOCK *header;
-    void *field_18;
-    tagBLOCK *field_1c;
-};
 
 struct tagGRAPHNODE;
 struct tagGRAPHEDGE;
@@ -39,7 +33,7 @@ tagBLOCK *__fastcall LoptGetLastBlock(tagLOOP *loop)
 {
     tagBLOCK *b = loop->field_1c;
     if (!b)
-        b = (tagBLOCK *)loop->field_18;
+        b = (tagBLOCK *)loop->field_18_void;
     tagBLOCK *next = (tagBLOCK *)b->field_0;
     if (!GrFindEdge((tagGRAPHNODE *)b, (tagGRAPHNODE *)next))
         return b;

@@ -1,26 +1,8 @@
 // Splits a sink block off a loop's single exit so code can be sunk out of the loop.
+#include "loop.h"
 #include "block.h"
 #include "tuple.h"
-struct tagLOOP;
 struct tagARC;
-struct BlockList {
-    struct tagBLOCK *block;
-    BlockList *next;
-};
-struct tagLOOP {
-    int field_0;
-    int field_4;
-    tagLOOP *parent;
-    tagBLOCK *field_c;
-    tagBLOCK *field_10;
-    tagBLOCK *header;
-    tagBLOCK *field_18;
-    tagBLOCK *field_1c;
-    int field_20;
-    BlockList *exits;
-    char field_28[0x4c - 0x28];
-    unsigned flags;
-};
 struct tagARC {
     tagARC *next;
     int field_4;
@@ -56,7 +38,7 @@ int LgMakeSinkPad1(tagLOOP *loop, tagFUNC *func)
 {
     if (!loop || (loop->flags & 1))
         return 0;
-    BlockList *exits = loop->exits;
+    tagBLOCKLIST *exits = loop->exits;
     if (!exits || exits->next)
         return 0;
     tagBLOCK *only = exits->block;

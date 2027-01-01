@@ -1,13 +1,13 @@
 // build: ltcg
 // Reordering blocks and restoring scope exits share the same graph links.
 // A following graph routine separates the cold inversion path at link time.
+#include "loop.h"
 #include "func.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
 struct tagARC;
-struct tagLOOP;
 struct tagBLOCK {
     tagBLOCK *next, *prev;
     tagARC *incoming, *outgoing;
@@ -32,10 +32,6 @@ __declspec(noinline) Tuple *FgFindLastTuple(tagBLOCK *block)
 }
 tagBLOCK *FgBreakFallThrough(tagBLOCK *, tagBLOCK *, Tuple *, tagFUNC *);
 void FgMoveBlock(tagBLOCK *, tagBLOCK *, tagFUNC *);
-struct tagLOOP {
-    char field_0[8];
-    tagLOOP *parent;
-};
 
 __declspec(noinline) int LgIsParentLoop(tagLOOP *loop, tagLOOP *parent)
 {

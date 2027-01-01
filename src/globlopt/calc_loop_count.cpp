@@ -1,5 +1,6 @@
 // build: ltcg
 // Works out how often a loop runs, from the comparison at its end (globlopt.obj).
+#include "loop.h"
 #include "block.h"
 #include "context.h"
 
@@ -49,20 +50,7 @@ struct CondSetterNode {
     unsigned char field_8[8];
     Tuple *cond;                    // 0x10
 };
-struct ExitList {
-    tagBLOCK *block;                // 0x00
-    ExitList *next;                 // 0x04
-};
 
-struct tagLOOP {
-    unsigned char field_0[0x14];
-    tagBLOCK *first;                // 0x14
-    tagBLOCK *last;                 // 0x18
-    unsigned char field_1c[8];
-    ExitList *exits;                // 0x24
-    Tuple *count;                   // 0x28: how often the loop runs, or none
-    Tuple *compare;                 // 0x2c: the comparison that ends it
-};
 
 unsigned char LoptHasContinue(tagLOOP *loop);
 unsigned char LoptIsInductionVariable(Tuple *t);
@@ -103,7 +91,7 @@ __declspec(noinline) Tuple *LoptLoopTailCompare(tagBLOCK *block, Tuple **branch)
 }
 
 // Whether the block is where the loop is left, and nowhere else.
-static __forceinline int IsOnlyExit(ExitList *exit, tagBLOCK *block)
+static __forceinline int IsOnlyExit(tagBLOCKLIST *exit, tagBLOCK *block)
 {
     int count = 0;
     if (!exit)

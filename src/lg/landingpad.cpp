@@ -1,10 +1,10 @@
 // build: ltcg
 // lg.obj: whether a loop has, or can get, a landing pad.
+#include "loop.h"
 #include "tuple.h"
 
 struct tagFUNC;
 struct tagBLOCK;
-struct tagLOOP;
 struct tagGRAPHNODE;
 struct tagGRAPHEDGE {
     tagGRAPHEDGE *nextOut;                             // +0
@@ -26,15 +26,6 @@ struct tagBLOCK {
     Tuple *last;                                       // +20
     char field_24[0xac - 0x24];
     tagLOOP *loop;                                     // +ac
-};
-struct tagLOOP {
-    char field_0[8];
-    tagLOOP *parent;                                   // +8
-    tagBLOCK *landingPad;                              // +c
-    tagBLOCK *field_10;                                // +10
-    tagBLOCK *header;                                  // +14
-    char field_18[0x4c - 0x18];
-    unsigned flags;                                    // +4c
 };
 
 // The body is that of graph.obj (src/graph/links.cpp): the link has to see which registers it leaves alone.

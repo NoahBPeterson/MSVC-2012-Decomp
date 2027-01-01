@@ -1,14 +1,9 @@
+#include "loop.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
 struct tagARC {
     tagARC *nextSucc, *nextPred;
-};
-struct tagLOOP {
-    char field_0[0x14];
-    tagBLOCK *head;
-    char field_18[0x34];
-    unsigned flags;
 };
 int LgHasZtripTest(tagLOOP *, tagBLOCK *);
 

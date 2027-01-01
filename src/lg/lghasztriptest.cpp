@@ -1,29 +1,11 @@
 // build: ltcg
 // Whether the branch that ends a block tests a loop's trip count and leaves to the loop's parent.
+#include "loop.h"
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
-struct tagLOOP;
 struct tagARC;
-struct BlockList {
-    struct tagBLOCK *block;
-    BlockList *next;
-};
-struct tagLOOP {
-    int field_0;
-    int field_4;
-    tagLOOP *parent;
-    tagBLOCK *field_c;
-    tagBLOCK *field_10;
-    tagBLOCK *header;
-    tagBLOCK *field_18;
-    tagBLOCK *field_1c;
-    int field_20;
-    BlockList *exits;
-    char field_28[0x4c - 0x28];
-    unsigned flags;
-};
 struct tagARC {
     tagARC *next;
     int field_4;

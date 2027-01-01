@@ -2,6 +2,7 @@
 //
 // For a load of [p] whose address p moves from one iteration to the next, the distance p moved is measured at run
 // time: a variable outside the loop remembers the last p, and the prefetch goes to p + (p - last) * 4.
+#include "loop.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -14,14 +15,6 @@
 enum { OP_ASSIGN = 0x510, OP_ADD = 0x52c, OP_SUB = 0x52d, OP_MUL = 0x52e };
 
 
-struct tagLOOP {
-    char field_0[8];
-    tagLOOP *outer;                                  // 0x8
-    char field_c[4];
-    tagBLOCK *preheader;                             // 0x10
-    char field_14[0x38];
-    unsigned char flags_4c;                          // 0x4c
-};
 
 void SymSetSyDef(tagSYM *sym, Tuple *def);
 void SymPromoteTmpvar(tagSYM *sym, int);

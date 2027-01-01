@@ -1,21 +1,12 @@
 // The candidate assignment `*a = *b` can become a block move when the two ranges cannot overlap (lur.obj).
+#include "loop.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 
 
-struct tagLUR {
-    char field_0[8];
-    int f08;                        // 0x08
-};
 
-struct tagLOOP {
-    char field_0[8];
-    tagLOOP *parent;                // 0x08
-    char field_c[0x34];
-    tagLUR *lur;                    // 0x40
-};
 
 Tuple *SduReplicatePureTree(tagSYM *t, Tuple **outList, Tuple **outTail);
 Tuple *OptExpr(Tuple *t);
@@ -42,7 +33,7 @@ int __fastcall LurBlockCandidateValid(Tuple *instr, tagLOOP *loop)
     Tuple *sub;
     Tuple *r;
 
-    if (lur->f08 != 0) {
+    if (lur->field_8 != 0) {
         if (loop->parent == 0) {
             if (((unsigned short)instr->type.bits & 0xfff) >= 8)
                 return 0;

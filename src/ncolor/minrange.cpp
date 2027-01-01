@@ -1,5 +1,6 @@
 // build: /O2
 // What a split region keeps of its pieces: the per-block marks NColRangesToMinTupleRegions turns into tuple ranges.
+#include "loop.h"
 #include "block.h"
 #include "context.h"
 
@@ -34,13 +35,6 @@ struct tagARC {
     tagBLOCK *to;                                   // 0xc
 };
 
-struct tagLOOP {
-    char field_0[8];
-    tagLOOP *parent;                                // 0x8
-    char field_c[8];
-    tagBLOCK *header;                               // 0x14
-    tagBLOCK *last;                                 // 0x18
-};
 
 
 // Per-block data of the allocator (TLS 0xf648, 0x34 bytes a block).

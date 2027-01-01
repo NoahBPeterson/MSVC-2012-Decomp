@@ -1,11 +1,8 @@
 // Assorted DPC emitter queries.
+#include "loop.h"
 #include "block.h"
 #include "fleet/tuple_s015.h"
 
-struct tagLOOP {
-    char field_0[8];
-    tagLOOP *next;
-};
 
 
 class DPCCodeEmitter {
@@ -20,7 +17,7 @@ protected:
 // (also written as 0x102343e0 in src/p2dpc/loops.cpp, exact there; that one counts)
 int __fastcall DPCCodeEmitter::InLoopNest(tagLOOP *loop, tagBLOCK *block)
 {
-    for (tagLOOP *l = block->loops; l; l = l->next) {
+    for (tagLOOP *l = block->loops; l; l = l->parent) {
         if (l == loop)
             return 1;
     }

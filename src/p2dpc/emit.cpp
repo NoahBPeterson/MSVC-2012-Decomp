@@ -1,4 +1,5 @@
 // DPC/HLSL emitter methods.
+#include "loop.h"
 #include <sstream>
 #include "pool.h"
 
@@ -11,10 +12,6 @@ struct TextBufferView {
     int field_b0, field_b4, field_b8, field_bc;
 };
 
-struct tagLOOP {
-    tagLOOP *field_0;
-    tagLOOP *field_4;
-};
 
 class Tuple;
 struct ptrInfo;
@@ -74,8 +71,8 @@ void DPCCodeEmitter::TextBuffer::NewLine()
 // @ 0x10234c60 exact
 void DPCCodeEmitter::LoopFastOptCheckNests(tagLOOP *loop)
 {
-    for (; loop; loop = loop->field_0) {
-        LoopFastOptCheckNests(loop->field_4);
+    for (; loop; loop = loop->next) {
+        LoopFastOptCheckNests(loop->child);
         LoopFastOptCheck(loop);
     }
 }

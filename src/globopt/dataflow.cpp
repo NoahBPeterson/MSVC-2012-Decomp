@@ -1,5 +1,6 @@
 // Update the available expressions for a loop. Large loops use a filtered
 // copy of the predecessor set on each incoming edge.
+#include "loop.h"
 #include "bitvector.h"
 #include "flowblocks.h"
 #include "context.h"
@@ -21,15 +22,6 @@ struct tagSYM {
     char field_0[0x1c];
     Expression *expression;
     unsigned long index;
-};
-struct tagLOOP {
-    char field_0[0x14];
-    tagBLOCK *first;
-    tagBLOCK *last;
-    char field_1c[0x18];
-    tagBV *invariant;
-    char field_38[0x14];
-    unsigned flags;
 };
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };

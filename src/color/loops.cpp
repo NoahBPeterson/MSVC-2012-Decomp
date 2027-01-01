@@ -1,4 +1,5 @@
 // Loop hoisting and block-splitting helpers.
+#include "loop.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
@@ -8,7 +9,6 @@ struct tagCOMPONENT {
 };
 struct tagFUNC;
 struct tagBLOCK;
-struct tagLOOP;
 enum tagMEMPOOL { Permanent };
 struct RegInfo { unsigned long bit; };
 struct tagSYM {
@@ -56,18 +56,6 @@ struct tagBLOCK {
     char pad_b0[0xe];
     unsigned short field_be;             // 0xbe
 };
-struct LoopExit {
-    tagBLOCK *block;
-    LoopExit *next;
-};
-struct tagLOOP {
-    char pad[8];
-    tagLOOP *parent;
-    char pad_c[0x18];
-    LoopExit *exits;                     // 0x24
-    char pad_28[0x10];
-    tagBV *bv38;
-};
 unsigned char SbvTestBit(tagBV *, unsigned long);
 void SbvSetBit(tagBV *, unsigned long);
 tagBV *SbvCreateFrom(tagBV *);
@@ -94,17 +82,17 @@ int __fastcall HoistOutOfLoop(tagLOOP *loop, Tuple *t, tagSYM *sym, tagFUNC *fun
     if (loop->parent) {
         unsigned long bit = sym->reg->bit;
         for (tagLOOP *parent = loop->parent; parent; parent = parent->parent) {
-            if (SbvTestBit(parent->bv38, bit))
+            if (SbvTestBit(parent->field_38, bit))
                 break;
             loop = parent;
         }
     }
-    LoopExit *exits = loop->exits;
-    for (LoopExit *p = exits; p; p = p->next)
+    tagBLOCKLIST *exits = loop->exits;
+    for (tagBLOCKLIST *p = exits; p; p = p->next)
         if (!SbvTestBit(p->block->bv4c, reg->bit))
             return 0;
 
-    for (LoopExit *p = exits; p; p = p->next) {
+    for (tagBLOCKLIST *p = exits; p; p = p->next) {
         tagBLOCK *from = p->block;
         tagARC *next;
         for (tagARC *arc = from->succ; arc; arc = next) {

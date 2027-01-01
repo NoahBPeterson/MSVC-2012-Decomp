@@ -1,9 +1,9 @@
 // Avoiding lousy loads in loops, for the global-register pass.
+#include "loop.h"
 #include "bitvector.h"
 #include "context.h"
 
 enum tagMEMPOOL { tagMEMPOOL_9 = 9 };
-struct tagLOOP;
 struct tagFUNC;
 
 tagBV *__fastcall BvAllocPbv(tagMEMPOOL pool);
@@ -13,22 +13,13 @@ void __fastcall SbvOr(tagBV *dst, tagBV *src);
 void __fastcall SbvMinus(tagBV *dst, tagBV *src);
 void __fastcall SbvAnd(tagBV *dst, tagBV *src);
 
-struct LoopBlock {
+struct tagBLOCK {
     char pad_0[4];
-    LoopBlock *next;
+    tagBLOCK *next;
     char pad_8[0x24];
     tagBV *field_2c;
     tagBV *field_30;
     tagBV *field_34;
-};
-struct tagLOOP {
-    tagLOOP *next;
-    tagLOOP *child;
-    char pad_8[0xc];
-    LoopBlock *last;
-    LoopBlock *first;
-    char pad_1c[0x30];
-    unsigned char flags;
 };
 
 static __forceinline tagBV *NewLoopSet()
@@ -46,12 +37,12 @@ void __fastcall GrgAvoidLousyLoadsInLoops(tagFUNC *func, tagLOOP *loop)
     for (; loop; loop = loop->next) {
         if (loop->child)
             GrgAvoidLousyLoadsInLoops(func, loop->child);
-        if (loop->flags & 1)
+        if (loop->flags_4c & 1)
             continue;
         SbvFreeList(seen);
         SbvFreeList(loads);
-        LoopBlock *stop = loop->last->next;
-        for (LoopBlock *b = loop->first; b != stop; b = b->next) {
+        tagBLOCK *stop = loop->head->next;
+        for (tagBLOCK *b = loop->tail; b != stop; b = b->next) {
             SbvOr(seen, b->field_2c);
             SbvOr(seen, b->field_30);
             SbvOr(loads, b->field_34);
@@ -59,7 +50,7 @@ void __fastcall GrgAvoidLousyLoadsInLoops(tagFUNC *func, tagLOOP *loop)
         SbvMinus(loads, seen);
         SbvAnd(loads, tlsContext.tls_df28);
         if (loads->head)
-            SbvOr(loop->last->field_34, loads);
+            SbvOr(loop->head->field_34, loads);
     }
     SbvFree(seen);
     SbvFree(loads);

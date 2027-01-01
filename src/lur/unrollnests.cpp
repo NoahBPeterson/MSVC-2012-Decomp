@@ -1,9 +1,6 @@
 // Unrolling of a loop nest, lur.obj.
+#include "loop.h"
 struct tagFUNC;
-struct tagLOOP {
-    tagLOOP *next;                  // 0x00
-    tagLOOP *child;                 // 0x04
-};
 
 void __fastcall LoptCalcInit();
 void __fastcall LoptScratchInit();

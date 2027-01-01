@@ -1,21 +1,12 @@
 // build: ltcg
 // Rebuilds the loop forest of a function and what hangs off it (exit blocks, break blocks, landing and sink pads).
+#include "loop.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagLOOP;
-struct tagLOOP {
-    tagLOOP *next;                 // 0x00
-    tagLOOP *nested;               // 0x04
-    char field_8[0xc];
-    tagBLOCK *first;               // 0x14
-    tagBLOCK *last;                // 0x18
-    char field_1c[0x30];
-    unsigned flags;                // 0x4c
-};
 enum LG_OPTIONS { LG_NONE = 0 };
 
 int LgFlowGraphMayHaveLoops(tagFUNC *);

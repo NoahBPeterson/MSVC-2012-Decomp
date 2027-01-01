@@ -1,4 +1,5 @@
 // Makes each loop's tail the last block of the loop in layout order, splitting off a new tail block that jumps back to the header where an inner loop ends later.
+#include "loop.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
@@ -7,14 +8,6 @@ struct tagFUNC;
 struct tagARC;
 struct tagGRAPHEDGE;
 struct tagGRAPHNODE;
-struct tagLOOP;
-struct tagLOOP {
-    tagLOOP *next;
-    tagLOOP *inner;
-    char field_8[0xc];
-    tagBLOCK *header;           // 0x14
-    tagBLOCK *tail;             // 0x18
-};
 tagGRAPHEDGE *GrFindEdge(tagGRAPHNODE *, tagGRAPHNODE *);
 tagBLOCK *FgBreakFallThrough(tagBLOCK *, tagBLOCK *, Tuple *, tagFUNC *);
 tagSYMBOL *newlabel();

@@ -1,4 +1,5 @@
 // Moving the conversions of an address calculation out of a loop (lur.obj).
+#include "loop.h"
 #include "block.h"
 struct SsaRegister {
     unsigned char field_0[8];
@@ -12,10 +13,6 @@ struct tagSYM {
     unsigned char field_b;          // 0x0b
 };
 
-struct tagLOOP {
-    unsigned char field_0[8];
-    tagLOOP *parent;                // 0x08
-};
 
 
 class Tuple {

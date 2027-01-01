@@ -5,6 +5,7 @@
 // Some callees stand in this file under their own names because the link used what it knew of them: which arguments
 // they do not read (the original pushes whatever is in ecx there), which registers they leave alone, and that
 // LurPeelBody only stores through its third parameter.
+#include "loop.h"
 #include "block.h"
 #include "accessors.h"
 #include "context.h"
@@ -64,35 +65,11 @@ enum { KIND_BRANCH = 0x11, KIND_INTRINSIC = 0x12 };  // Tuple::kind
 enum { OP_ASSIGN = 0x510, OP_ADD = 0x52c, OP_JUMP = 0x547, INTRIN_PREFETCH = 0x20b };
 
 
-struct tagSEC;
-struct tagLUR;
 
-struct tagLOOP {
-    tagLOOP *next;
-    char pad_4[0x10];
-    tagBLOCK *header;                                // 0x14
-    tagBLOCK *latch;                                 // 0x18
-    char pad_1c[0x24];
-    tagLUR *lur;                                     // 0x40
-    tagSEC *secondaryIvs;                            // 0x44
-};
 
 // The loop unroller's record of the loop, as far as this function reads it.
-struct tagLUR {
-    char pad_0[0x44];
-    Tuple *stride;                             // 0x44
-    Tuple *iv;                                       // 0x48
-};
 
 // A secondary induction variable.
-struct tagSEC {
-    Tuple *iv;                                       // 0x0
-    Tuple *stride;                             // 0x4
-    char pad_8[4];
-    int field_c;                                     // 0xc
-    int field_10;                                    // 0x10
-    tagSEC *next;                                    // 0x14
-};
 
 #pragma pack(push, 1)
 struct LabelSymbol {

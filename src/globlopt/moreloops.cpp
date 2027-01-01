@@ -1,4 +1,5 @@
 // Assorted loop-optimisation helpers.
+#include "loop.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -14,18 +15,6 @@ struct tagSBVNEXTPOS { char pad[12]; };
 #pragma pack(push, 1)
 #pragma pack(pop)
 
-struct tagLOOP {
-    int field_0;
-    int field_4;
-    int field_8;
-    int field_c;
-    tagBLOCK *field_10;
-    tagBLOCK *header;                           // 0x14
-    char pad_18[0x1c - 0x18];
-    tagBLOCK *field_1c;                         // 0x1c
-    char pad_20[0x3c - 0x20];
-    void *field_3c;                             // 0x3c
-};
 
 unsigned char SbvTestBit(tagBV *bv, unsigned long bit);
 unsigned long SbvNextEx(tagBV *bv, tagSBVNEXTPOS *pos);

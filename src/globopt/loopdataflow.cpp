@@ -1,6 +1,6 @@
 // Run the data-flow passes over a loop: availability, live out, altered symbols and exit availability.
+#include "loop.h"
 #include "context.h"
-struct tagLOOP;
 struct tagBV;
 
 void __fastcall GdfCalcLoopAvail(tagLOOP *loop, int flag);
@@ -9,7 +9,7 @@ void __fastcall GoptCalcLoopAltered(tagLOOP *loop);
 void __fastcall GoptCalcLoopExitAvailOut(tagLOOP *loop);
 void __fastcall SbvFreeList(tagBV *bv);
 
-struct Inner {
+struct tagBLOCK {
     char pad_0[4];
     void *field_4;                          // 4
 };
@@ -18,10 +18,6 @@ struct Inner2 {
     void *field_30;                         // 0x30
     char pad_34[8];
     void *field_3c;                         // 0x3c
-};
-struct tagLOOP {
-    char pad_0[0x14];
-    Inner *field_14;                        // 0x14
 };
 
 // @ 0x1015cdd0 forced frame align pad

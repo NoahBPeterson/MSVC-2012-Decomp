@@ -1,5 +1,6 @@
 // build: ltcg /Ob1 /Zc:wchar_t-
 // Rewriting pseudo-registers and split global registers.
+#include "loop.h"
 #include "func.h"
 #include "block.h"
 #include "bitvector.h"
@@ -40,13 +41,6 @@ public:
     static void Free(Tuple *);
     static void Remove(Tuple *, int);
     __forceinline unsigned short Size() const { return type & 0xfff; }
-};
-struct LoopExit { void *block; LoopExit *next; };
-struct tagLOOP {
-    char pad[0x24];
-    LoopExit *exits;
-    char pad_28[0x10];
-    tagBV *bv38;
 };
 struct tagCOBLOCKLIST { tagCOBLOCKLIST *next, *prev; tagBLOCK *block; };
 // The thread's state starts at offset 8 of its block. The standalone link shows offsets in the block, so the block is
@@ -106,7 +100,7 @@ void __fastcall RewriteAsReal(tagFUNC *func)
                 if (t->opcode == 0x519) {
                     tagSYM *sym = t->dst->sym;
                     tagLOOP *loop = b->loop;
-                    if (loop && sym->reg && !SbvTestBit(loop->bv38, sym->reg->bit) &&
+                    if (loop && sym->reg && !SbvTestBit(loop->field_38, sym->reg->bit) &&
                         (FavorSpeed() || (loop->exits && !loop->exits->next)) &&
                         !(t->dst->flags2 & 0x2000) && HoistOutOfLoop(loop, t, t->dst->sym, func)) {
                         Tuple::Remove(t, 0);
