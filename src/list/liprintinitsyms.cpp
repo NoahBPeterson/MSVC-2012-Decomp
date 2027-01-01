@@ -1,17 +1,13 @@
 // Prints the initial values of the symbols in a list, each in the module it belongs to.
+#include "module.h"
 #include "fesymbol.h"
 #include "context.h"
-struct tagMOD;
 struct initil;
 #pragma pack(push, 1)
 #pragma pack(pop)
 struct tagSYMLIST {
     tagSYMLIST *next;
     tagSYMBOL *sym;
-};
-struct tagMOD {
-    char field_0[0x394];
-    unsigned char flags;
 };
 struct tagListFuncTable {
     void *field_0[4];
@@ -32,10 +28,10 @@ void LiPrintInitSyms(tagSYMLIST *list)
         tlsContext.sourceLine = 0;
         for (; list; list = list->next) {
             tlsContext.module = list->sym->mod;
-            if (!Ltcg.value || (tlsContext.module->flags & 1))
+            if (!Ltcg.value || (tlsContext.module->flags_u8 & 1))
                 tlsContext.tls_98a4->printInit(list->sym->init);
         }
-        if (tlsContext.module && (tlsContext.module->flags & 1))
+        if (tlsContext.module && (tlsContext.module->flags_u8 & 1))
             tlsContext.segment = LiPrintSegEnd(tlsContext.segment);
         tlsContext.module = saved;
     }

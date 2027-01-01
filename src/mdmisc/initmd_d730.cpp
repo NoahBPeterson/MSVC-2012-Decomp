@@ -1,14 +1,9 @@
 // Pulls in _fltused when floating point is used, and the OpenMP link check when the function asks for it.
+#include "module.h"
 #include "func.h"
 #include "context.h"
 struct tagSYMBOL;
 tagSYMBOL *libname(char *, unsigned int, long, int);
-struct tagMOD {
-    char field_0[0x394];
-    unsigned field_394;
-    unsigned bit0 : 1;
-    unsigned bit1 : 1;
-};
 // @ 0x1011d730 forced 0,6,8,1,3,5,2,4/7; frame align pad
 void initMD()
 {

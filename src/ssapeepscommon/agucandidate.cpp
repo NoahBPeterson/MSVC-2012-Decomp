@@ -1,3 +1,4 @@
+#include "module.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -48,10 +49,6 @@ static __forceinline bool HasDefinition(Tuple *operand)
     return true;
 }
 
-struct tagMOD {
-    char field_0[0x398];
-    unsigned char flags;
-};
 // The compiler's thread block; the members stand at their offsets.
 
 // Read the active SSA table at each use, as in the source and destination walks.
@@ -126,7 +123,7 @@ int PpSsaIsAGUOperationCandidate(Tuple *t)
         if (!producer || (producer->opcode != 0x529 && producer->opcode != 0x114))
             return 0;
         if (producer->field_2c != t->field_2c) {
-            if (!(CurrentOptions()->flags & 0x40))
+            if (!(CurrentOptions()->flags_398_u8 & 0x40))
                 return 0;
         } else if (HasOtherUse(Read_ud_link(src), t)) {
             return 0;
@@ -142,14 +139,14 @@ int PpSsaIsAGUOperationCandidate(Tuple *t)
         if (use->opcode != 0x529)
             return 0;
         if (use->field_2c != t->field_2c) {
-            if (!(tlsContext.module->flags & 0x40))
+            if (!(tlsContext.module->flags_398_u8 & 0x40))
                 return 0;
         } else if (HasOtherUse(use->dst, t)) {
             return 0;
         }
     }
 
-    if (!(tlsContext.module->flags & 0x40)) {
+    if (!(tlsContext.module->flags_398_u8 & 0x40)) {
         tagBLOCK *block = (tagBLOCK *)t->field_2c;
         for (Tuple *p = block->first->next; p != block->last; p = p->next) {
             if (!(p->flags & TUPLE_IS_INSTR))

@@ -1,12 +1,9 @@
 // MSIL symbol lookup: the address of an argument.
+#include "module.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "tuple.h"
 #include "context.h"
-struct tagMOD {
-    char field_0[4];
-    const char *name;
-};
 
 __declspec(noreturn) void __cdecl fatal_sz(int, ...);
 
@@ -17,6 +14,6 @@ Tuple *MSILGetArgSym(unsigned index)
         return 0;
     tagFUNC *func = tlsContext.tls_dcd0;
     if ((unsigned)func->symbol->argumentCount <= index)
-        fatal_sz(0x160, func->symbol->name, tlsContext.module->name);
+        fatal_sz(0x160, func->symbol->name, tlsContext.module->name_4);
     return Tuple::MakeUserAddr(func->arguments[index]);
 }

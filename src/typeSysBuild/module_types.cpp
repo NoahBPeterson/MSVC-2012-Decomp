@@ -1,22 +1,9 @@
 // build: /Ob1
+#include "module.h"
 #include "type_builder.h"
 
-struct tagILMAP { char *cursor, *start; };
 struct tagFILEMAPLIST;
 struct tagOBJMAPLIST;
-struct tagMOD {
-    char field_0[0x254];
-    tagFILEMAPLIST *files;
-    tagOBJMAPLIST *objects;
-    char field_25c[0x30];
-    tagILMAP debugIL;
-    char field_294[0xbc];
-    int field_350, field_354;
-    char field_358[0x30];
-    unsigned flags;
-    char field_38c[12];
-    unsigned char flags_398;
-};
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg, P2IsCOM, Fcvtcil, PogoMasterFlag;
@@ -32,9 +19,9 @@ int Builder::ShouldBuildTypes(tagMOD *mod)
 {
     if (!field_0 || !Ltcg.value || !P2IsCOM.value || Fcvtcil.value || PogoMasterFlag.value)
         return 0;
-    if ((mod->flags & 4) || !mod->field_354 || (mod->flags_398 & 3))
+    if ((mod->flags_388_u & 4) || !mod->hasTypeIndex || (mod->flags_398_u8 & 3))
         return 0;
-    if (!(mod->flags & 8) || (!mod->field_350 && !fEasyDebugHelper.value))
+    if (!(mod->flags_388_u & 8) || (!mod->field_350 && !fEasyDebugHelper.value))
         return 0;
     return 1;
 }

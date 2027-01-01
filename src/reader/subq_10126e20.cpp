@@ -1,6 +1,7 @@
 // build: ltcg /O2 /Zc:wchar_t-
 // RdrReadProc (reader.obj): reads one function: makes its tagFUNC and an empty flow graph, turns its IL into tuples, and
 // runs the passes that belong to the reader.
+#include "module.h"
 #include "block.h"
 #include "context.h"
 extern "C" void *__cdecl memset(void *, int, unsigned);
@@ -139,20 +140,8 @@ struct tagFUNC {
     unsigned e8_0 : 1, e8_1 : 1, e8_2 : 1, e8_3 : 1, e8_4 : 10, e8_14 : 1, e8_15 : 16, e8_31 : 1;   // 0xe8
     char field_ec[0x20];
 };
-struct tagILMAP { char *current; unsigned base; unsigned field_8; };
 struct tagFILEMAPLIST;
 struct tagOBJMAPLIST;
-struct tagMOD {
-    char field_0[0x254];
-    tagFILEMAPLIST *files;                              // 0x254
-    tagOBJMAPLIST *objects;                             // 0x258
-    char field_25c[0xc];
-    tagILMAP symbolMap;                                 // 0x268
-    tagILMAP codeMap;                                   // 0x274
-    char field_280[0x394 - 0x280];
-    unsigned m0 : 12, m12 : 1, m13 : 1, m14 : 18;       // 0x394
-    unsigned char flags_398;                            // 0x398
-};
 struct tagTUPSTACK {
     tagTUPSTACK *next;
     Tuple *head;
@@ -408,7 +397,7 @@ tagFUNC *__fastcall RdrReadProc(tagSYMBOL *sym)
     f->e4_27 = sym->flags_5c & 0x80000 ? 1 : 0;
     f->e4_3 = sym->flags_5c & 0x200000 ? 1 : 0;
     f->e4_5 = tlsContext.module->m13;
-    if (FWvmSafe || (tlsContext.module->flags_398 & 4))
+    if (FWvmSafe || (tlsContext.module->flags_398_u8 & 4))
         f->e8_14 = 1;
     f->e8_1 = sym->flags_5c & 0x8000 ? 1 : 0;
     if (tlsContext.module->m12)
@@ -431,7 +420,7 @@ tagFUNC *__fastcall RdrReadProc(tagSYMBOL *sym)
     }
     int isThunk = sym->isThunk;
     if (isThunk) {
-        if (tlsContext.module->flags_398 & 1)
+        if (tlsContext.module->flags_398_u8 & 1)
             assert(READER_C, 0x103);
         RdrGenerateThunk(f, WvmMdMakeUnmanagedThunk);
         return f;
@@ -455,7 +444,7 @@ tagFUNC *__fastcall RdrReadProc(tagSYMBOL *sym)
     else
         source = ModGetILMap(&ModuleRef()->symbolMap, Files(tlsContext.module), Objects(ModuleRef()), 1);
     map = *source;
-    map.current = (char *)(sym->symbolOffset + map.base);
+    map.cur = (char *)(sym->symbolOffset + map.base);
     getsym(&map, f);
     while (tlsContext.scope->parent)
         tlsContext.scope = ScopeRef()->parent;
@@ -466,7 +455,7 @@ tagFUNC *__fastcall RdrReadProc(tagSYMBOL *sym)
     else
         source = ModGetILMap(&ModuleRef()->codeMap, Files(tlsContext.module), Objects(ModuleRef()), 2);
     map = *source;
-    map.current = (char *)(sym->codeOffset + map.base);
+    map.cur = (char *)(sym->codeOffset + map.base);
     tlsContext.tls_dd2c = 1;
 
     char *labels = ((char * &)tlsContext.funcSymtab);
@@ -525,7 +514,7 @@ tagFUNC *__fastcall RdrReadProc(tagSYMBOL *sym)
     tlsContext.tls_dd2c = 0;
 
     if (!NoCodeGenPass) {
-        if (tlsContext.module->flags_398 & 8) {
+        if (tlsContext.module->flags_398_u8 & 8) {
             for (Tuple *t = f->graph->first->first; t; t = t->next) {
                 if (t->opcode == 0x579 && (((ParameterTuple *)t)->info->flags & 0x200))
                     RefCounting::RemoveParameterBirthIfRequested(t);

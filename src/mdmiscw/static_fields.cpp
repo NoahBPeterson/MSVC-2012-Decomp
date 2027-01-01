@@ -1,13 +1,8 @@
-struct tagCILMETASCOPE { char field_0[0x34]; };
+#include "module.h"
 struct tagOOHASH;
 struct tagOONODE {
     char field_0[0x34];
     unsigned flags;
-};
-struct tagMOD {
-    char field_0[0x2f4];
-    tagCILMETASCOPE scope;
-    tagOOHASH *types;
 };
 int IMetaIsStaticField(tagCILMETASCOPE *, unsigned);
 unsigned IMetaGetClassFromMember(tagCILMETASCOPE *, unsigned);

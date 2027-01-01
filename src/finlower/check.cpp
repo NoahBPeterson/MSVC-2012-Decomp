@@ -1,4 +1,5 @@
 // Lowering: deciding whether a call's return can become a jump.
+#include "module.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -13,11 +14,6 @@ struct tagPAS {
 
 
 
-struct tagMOD {
-    char pad_0[0x394];
-    unsigned flags394;
-    unsigned flags398;
-};
 
 struct FunctionSymbol { char field_0[0x20]; unsigned char flags20; };
 struct FunctionBody { struct Entry { char field_0[0x1c]; Tuple *first; } *entry; };

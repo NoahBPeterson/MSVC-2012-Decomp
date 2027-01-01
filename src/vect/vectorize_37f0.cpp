@@ -1,4 +1,5 @@
 // Runs the vectorizer over a function: rebuilds the loop graph, builds the dependence graph and walks the loops with each transformation.
+#include "module.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
@@ -12,10 +13,6 @@ struct tagINLINE {
     int field_4;
 };
 #pragma pack(pop)
-struct tagMOD {
-    char field_0[0x398];
-    unsigned flags;
-};
 class VectorizerDiagnosticManager {
 public:
     static VectorizerDiagnosticManager *Init();
@@ -66,7 +63,7 @@ void Vectorize(tagFUNC *func)
         } else
             failed = 1;
         ((unsigned char &)tlsContext.tls_f5d4) = failed;
-        if (tlsContext.module->flags & 0x400000) {
+        if (tlsContext.module->flags_398 & 0x400000) {
             sub_101e8880(func);
             if (tlsContext.tls_f5b6)
                 VNF_RepairDoLoops(func);

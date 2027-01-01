@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t-
 // coff_start opens the object file and fills the block that CoffInit reads (coff.obj).
+#include "module.h"
 #include "fesymbol.h"
 #include "context.h"
 typedef unsigned short wchar;
@@ -15,16 +16,6 @@ public:
 #pragma pack(push, 1)
 #pragma pack(pop)
 
-struct tagMOD {
-    tagMOD *next;                 // 0x00
-    wchar *name;                  // 0x04
-    char field_8[0x348 - 8];
-    int glByte;                   // 0x348
-    char field_34c[0x388 - 0x34c];
-    unsigned flags388;            // 0x388
-    char field_38c[0x394 - 0x38c];
-    unsigned flags394;            // 0x394
-};
 
 enum COFF_ERROR;
 void coff_fatal(COFF_ERROR, wchar *const, int);
@@ -121,7 +112,7 @@ void coff_start()
         tlsContext.module = next;
         if (!next)
             break;
-        ((wchar * volatile&)tlsContext.moduleName) = next->name;
+        ((wchar * volatile&)tlsContext.moduleName) = next->name_4_unsignedshort;
         if (tlsContext.module->flags394 & 0x1000) {
             ci->ltcgMeta = 1;
             break;

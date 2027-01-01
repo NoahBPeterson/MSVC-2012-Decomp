@@ -2,6 +2,7 @@
 // SsaRewriteRval and SsaRewriteNonPhiLval. The whole-program link knows that Tuple::set_ssa_DefNo and MapOpcode leave ecx alone, so the
 // callers keep the copied tuple and the opcode there over the calls. The two bodies are the real ones
 // (tupleGetSet/operands.cpp, tuple/builder_symbols.cpp).
+#include "module.h"
 #include "tuple.h"
 #include "context.h"
 struct tagBLOCK;
@@ -10,7 +11,6 @@ enum SSA_CONTEXT { SSA_CONTEXT_2 = 2 };
 
 
 
-struct tagMOD { char field_0[0x364]; unsigned char vex; };
 extern const int Vex_Opcodes[];
 int SsaRewriteAndStoreForward(Tuple *t, Tuple *dst, Tuple *def, int hash, Tuple **out);
 void SsaOptPushDef(Tuple *t, SSA_CONTEXT context, Tuple *def, int hash);

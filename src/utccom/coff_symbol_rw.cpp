@@ -1,4 +1,5 @@
 // build: /GS
+#include "module.h"
 #include "fesymbol.h"
 #include <excpt.h>
 #include <stddef.h>
@@ -10,10 +11,6 @@ int ComExceptFilter(unsigned long, _EXCEPTION_POINTERS *);
 extern volatile long AbortInProgress;
 extern "C" void __fastcall ExitPass(unsigned long);
 
-struct tagMOD {
-    char field_0[0x2d8];
-    unsigned __int64 fileToken;
-};
 
 // @ 0x10187cf0 forced 0,1,2,5,7,11,3,4,6/8,9,10
 long __stdcall CCOFFSym::XCOFFSymRW::StorageClass(unsigned char *out)

@@ -2,6 +2,7 @@
 // Copy propagation on one instruction (globopt.obj): replace each source operand that GoptFindCopyValue has a
 // value for with that value, turn a store-value whose operand allows it back into an assignment, and do the
 // bookkeeping a changed instruction needs.
+#include "module.h"
 #include "context.h"
 
 class Tuple;
@@ -142,10 +143,6 @@ struct tagGOPTLIST {
 struct tagBV;
 
 // The module's settings.
-struct tagMOD {
-    char field_0[0x398];
-    unsigned flags_398;                             // 0x398
-};
 
 CHECKED_READ(kind)
 CHECKED_READ(sym)

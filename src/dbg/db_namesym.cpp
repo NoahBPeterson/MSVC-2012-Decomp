@@ -6,15 +6,12 @@ static __forceinline int Bit(unsigned flags, int at)
         found = 1;
     return found;
 }
+#include "module.h"
 #include "fesymbol.h"
 #include <string.h>
 char *und_name_aux(tagSYMBOL *, int, int);
 char *sub_101a6910(char *);
 #pragma pack(push, 1)
-struct tagMOD {
-    char field_0[0x394];
-    unsigned flags;
-};
 struct SEGINFO {
     char field_0[0x4c];
     unsigned char kind;

@@ -1,13 +1,10 @@
 // The shuffle that puts a loaded or stored MMX/SSE vector into the order that its intrinsic asks for.
+#include "module.h"
 #include "tuple.h"
 #include "context.h"
 typedef void (*Insertion)(Tuple *, Tuple *);
 
 
-struct tagMOD {
-    char field_0[0x363];
-    unsigned char hasMovddup;                      // 0x363: SSE3, or a newer instruction set
-};
 
 extern TupleType g_103fa5b4, g_103fa5c4, g_103fa600, g_103fa604;
 

@@ -1,15 +1,12 @@
 // build: /O2 /GS /Zc:wchar_t-
 // The encoder of the x64 code generator (code.obj): writes the machine code of one instruction.
+#include "module.h"
 #include "tuple.h"
 #include "context.h"
 #include "access.h"
 
 
 struct tagFUNC;
-struct tagMOD {
-    char field_0[0x398];
-    unsigned char field_398;                        // 0x398
-};
 
 struct _IMAGE_RELOCATION;
 struct tagRELOC_HASH {

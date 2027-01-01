@@ -1,4 +1,5 @@
 // cap.obj: insert probe calls into a function.
+#include "module.h"
 #include "fesymbol.h"
 #include "bottomup.h"
 #include "func.h"
@@ -44,10 +45,6 @@ public:
                                 unsigned short number, void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
     static Tuple *MakeTmpUnary(unsigned long opcode, TupleType type, Tuple *src,
                                void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-};
-struct tagMOD {
-    char field_0[0x398];
-    unsigned flags;                                     // 0x398
 };
 extern TupleType g_103fa348;                            // the type of a pointer
 extern TupleType g_103fa34c;                            // the type of the probe intrinsics
@@ -120,7 +117,7 @@ void CapInsertProbes(tagFUNC *func)
         if (!start)
             start = t->prev;
         CContext *state = &tlsContext;
-        if (!(state->module->flags & 0x1000) || t->kind != 0xe)
+        if (!(state->module->flags_398 & 0x1000) || t->kind != 0xe)
             continue;
         Tuple *callee = t->src;
         if (HasDefinition(callee))

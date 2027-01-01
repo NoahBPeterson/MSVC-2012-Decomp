@@ -1,3 +1,4 @@
+#include "module.h"
 #include "fesymbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -21,15 +22,11 @@ void AddEITToEmitList(tagEIT *item)
     ++((unsigned &)tlsContext.tls_12424);
 }
 
-struct tagMOD {
-    char field_0[0x388];
-    unsigned char flags;
-};
 
 // @ 0x100c5750 forced 0,2,3,1,4,5
 int WvmEHIsUnmanaged(tagSYMBOL *sym)
 {
-    if ((!sym || !(sym->flags & 0x1000000)) && !(tlsContext.module->flags & 4))
+    if ((!sym || !(sym->flags & 0x1000000)) && !(tlsContext.module->flags_388 & 4))
         return 1;
     return 0;
 }

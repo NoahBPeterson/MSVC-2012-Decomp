@@ -1,5 +1,6 @@
 // p2symtab.obj: for a dllimport symbol, make its "__imp_" twin
 // (2005 reference: p2symtab.c:1513, adapted to the 17.00 helpers).
+#include "module.h"
 #include "fesymbol.h"
 #include "context.h"
 
@@ -13,10 +14,6 @@ struct import_st {
 };
 
 struct tagSYMTAB;
-struct tagMOD {
-    char field_0[0x398];
-    unsigned flags;                 // +0x398
-};
 
 enum tagMEMPOOL { MEMPOOL_ZERO = 0, MEMPOOL_FOUR = 4 };
 tagSYMBOL *__fastcall dupsym(tagSYMBOL *s, tagMEMPOOL pool);
@@ -43,7 +40,7 @@ tagSYMBOL *__fastcall add_import(tagSYMBOL *s)
 
     tagMOD *m = tlsContext.module;
     __assume(m != 0);
-    if ((m->flags & 2) != 0 && s->kind == 4)
+    if ((m->flags_398 & 2) != 0 && s->kind == 4)
         return 0;
 
     d = dupsym(s, MEMPOOL_FOUR);

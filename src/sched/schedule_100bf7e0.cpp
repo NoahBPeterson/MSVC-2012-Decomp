@@ -1,6 +1,7 @@
 // build: ltcg /Ob1
 // The top-level scheduler: cut the function into blocks, build a dependency graph for each, schedule it, then splice
 // the new instruction order back into the tuple chain.
+#include "module.h"
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
@@ -33,10 +34,6 @@ struct tagLINERANGE {
     unsigned long firstLine;    // 10
 };
 
-struct tagMOD {
-    char field_0[0x394];
-    unsigned flags;             // 394
-};
 
 typedef void (__fastcall *DagWalkFn)(tagDAGNODE *);
 typedef void (__fastcall *DagDepFn)(tagDAGNODE *, tagDAGNODE *, tagDAGEDGE *, unsigned);

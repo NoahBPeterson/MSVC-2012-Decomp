@@ -1,4 +1,5 @@
 // Finishes the signature of the function's local variables and writes it to the metadata.
+#include "module.h"
 #include "fesymbol.h"
 #include "context.h"
 struct tagCILMETASCOPE;
@@ -7,11 +8,6 @@ struct tagCILMETASCOPE;
 struct tagCORSIG {
     unsigned length;
     unsigned char bytes[1];
-};
-struct tagMOD {
-    char field_0[0x2f4];
-    char scope[0xa0];
-    unsigned flags;
 };
 enum tagMEMPOOL {};
 extern "C" void *__cdecl memcpy(void *, const void *, unsigned);
@@ -41,7 +37,7 @@ void WvmVarSigEnd()
             sym = newname(7, 0, 2, PoolOf(Ltcg.value), 4, 0x200000);
             tlsContext.funcSymbol->localSignature = sym->key;
         }
-        sym->field_4d = IMetaEmitSig((tagCILMETASCOPE *)tlsContext.module->scope, tlsContext.wvmBuffer + start, tlsContext.wvmLength - start);
+        sym->field_4d = IMetaEmitSig(&tlsContext.module->scope, tlsContext.wvmBuffer + start, tlsContext.wvmLength - start);
     } else
         tlsContext.funcSymbol->localSignature = 0;
 }

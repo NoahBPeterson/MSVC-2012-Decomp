@@ -1,5 +1,6 @@
 // build: ltcg
 // The epilogue of a function: releases the frame, restores the saved registers and returns (mdmisc.obj).
+#include "module.h"
 #include "block.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier(void);
@@ -101,12 +102,6 @@ struct tagFUNC {
     unsigned long field_e8;         // 0xe8
 };
 
-struct tagMOD {
-    unsigned char field_0[0x394];
-    unsigned long field_394 : 16;   // 0x394
-    unsigned long securityCheck : 1; // the stack is checked with a cookie
-    unsigned long field_394b : 15;
-};
 
 tagSYMBOL *libentry(const char *name, int, unsigned long);
 Tuple *RtcEmitFrameDescriptor(tagFUNC *func, Tuple *where);

@@ -1,12 +1,9 @@
 // @ 0x10153860 forced 0,1,2,7,8,11,13,14,15,16,17,18,19,21,3,20/4,5,6,9,10,12
 // Is an aligned memcpy block move worth unrolling with 16-byte XMM moves?
+#include "module.h"
 #include "memory_args.h"
 #include "context.h"
 
-struct tagMOD {
-    char field_0[0x363];
-    unsigned char field_363;                       // 0x363
-};
 
 int CgiGcpuBlockIntrinBreakAlignOracle(Tuple *, Tuple *[]);
 int CgiFloatCopyCandidate(int, unsigned __int64, Tuple *[]);

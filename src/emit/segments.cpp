@@ -1,14 +1,10 @@
+#include "module.h"
 #include "fesymbol.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 #pragma pack(push, 1)
 #pragma pack(pop)
-struct tagMOD {
-    char field_0[0x2e8];
-    tagSYMBOL *symbols;
-    tagSYMBOL *types;
-};
 tagSYMBOL *newseg(const char *, char *, unsigned long, int, int);
 tagSYMBOL *seginit(tagSYMBOL *);
 tagSYMBOL *symadd(tagSYMBOL *, int);
@@ -21,7 +17,7 @@ void build_Symbols_seg()
     tagSYMBOL *seg = newseg("$$SYMBOLS", "DEBSYM", 7, 0x13, 1);
     seg->alignment_u = 1;
     seg->segmentKind = 0;
-    tlsContext.module->symbols = seg;
+    tlsContext.module->symbols_2e8 = seg;
 }
 
 // @ 0x101b3aa0 forced frame align pad
@@ -30,7 +26,7 @@ void build_Types_seg()
     tagSYMBOL *seg = newseg("$$TYPES", "DEBTYP", 8, 0x14, 1);
     seg->alignment_u = 1;
     seg->segmentKind = 0;
-    tlsContext.module->types = seg;
+    tlsContext.module->types_2ec = seg;
 }
 
 // @ 0x10100d60 forced frame align pad

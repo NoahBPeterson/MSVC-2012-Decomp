@@ -1,4 +1,5 @@
 // Whole-program-link (LTCG) helpers in ltcg.obj.
+#include "module.h"
 #include "context.h"
 #include "access.h"
 
@@ -208,7 +209,6 @@ struct WinMdModule {
 };
 
 // ?ModListHead@@3V?$AccessControlled@PAUtagMOD@@VValidateNoWorkerWrite@@@@A
-struct tagMOD;
 class ValidateNoWorkerWrite { };
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
 
@@ -317,20 +317,6 @@ extern "C" size_t strlen(const char *);
 extern AccessControlled<int, ValidateNoWorkerWrite> MSILLowered;
 extern AccessControlled<int, ValidateNoWorkerWrite> MSILLoweredReader;
 
-struct tagMOD {
-    char field_0[4];
-    void *field_4;          // 4
-    void *field_8;          // 8
-    char field_c[0x2cc];    // 0xc
-    unsigned __int64 token; // 0x2d8
-    char field_2e0[0xa8];   // 0x2e0
-    unsigned flags_388;     // 0x388
-    char field_38c[8];      // 0x38c
-    unsigned flags_394;     // 0x394
-    unsigned flags_398;     // 0x398
-    char field_39c[0x14bc]; // 0x39c
-    char name_buf[0x1020];  // 0x1858
-};
 
 tagMOD *__fastcall ModNew(unsigned short *name, int);
 void __fastcall ModSetModuleFlags(tagMOD *);
@@ -347,11 +333,11 @@ void *__fastcall LtcgProcessMSIlExe(unsigned short *name, unsigned long, unsigne
 {
     ((void *&)tlsContext.module) = ModNew(name, 1);
     ((tagMOD *)((void *&)tlsContext.module))->token = token;
-    ((tagMOD *)((void *&)tlsContext.module))->flags_388 |= 2;
+    ((tagMOD *)((void *&)tlsContext.module))->flags_388_u |= 2;
     ModSetModuleFlags((tagMOD *)((void *&)tlsContext.module));
     MSILLowered.value = MSILLoweredReader.value;
-    ((tagMOD *)((void *&)tlsContext.module))->field_8 = ((tagMOD *)((void *&)tlsContext.module))->field_4;
-    ((tagMOD *)((void *&)tlsContext.module))->flags_388 |= 4;
+    ((tagMOD *)((void *&)tlsContext.module))->metadata = ((tagMOD *)((void *&)tlsContext.module))->context;
+    ((tagMOD *)((void *&)tlsContext.module))->flags_388_u |= 4;
     ((tagMOD *)((void *&)tlsContext.module))->flags_398 |= 2;
     ((tagMOD *)((void *&)tlsContext.module))->flags_398 |= 1;
     ((tagMOD *)((void *&)tlsContext.module))->flags_394 &= 0xfffbffff;

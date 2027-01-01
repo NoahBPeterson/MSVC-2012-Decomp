@@ -1,12 +1,7 @@
+#include "module.h"
 #include "tuple.h"
 #include "context.h"
 struct tagSYM { char field_0[0x28]; long offset; };
-struct tagMOD {
-    char field_0[0x363];
-    unsigned char field_363;
-    char field_364[0x30];
-    unsigned flags;
-};
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 int CgiBlkMovToCallLegal(Tuple *, Tuple **const);

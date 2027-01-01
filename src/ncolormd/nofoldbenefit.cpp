@@ -1,6 +1,7 @@
 // What a use costs when the definition of a spilled candidate is put into the instruction itself: extra bytes of code,
 // or NoFold when it cannot be done. The definition is an address computation, a constant, an address or a load.
 // build: ltcg /GS
+#include "module.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "symbol.h"
@@ -9,10 +10,6 @@
 #include "context.h"
 CHECKED_READ(kind)
 
-struct tagMOD {
-    char field_0[0x398];
-    unsigned flags;
-};
 
 extern const TupleType g_103e7370, g_103e736c, g_103e7368;
 
@@ -161,7 +158,7 @@ int NColMdNoFoldBenefit(Tuple *t, Tuple *def, tagSYM *candidate, unsigned char e
                 return NoFold;
             if (!NColCanReplaceCandWithImmed(t, candidate))
                 return NoFold;
-            if (!(tlsContext.module->flags & 0x40) && SizeOf(def->type) != 2 &&
+            if (!(tlsContext.module->flags_398 & 0x40) && SizeOf(def->type) != 2 &&
                 SizeOf(Tuple::FindSrcSym(t, candidate)->type) == 2)
                 return NoFold;
             if (tlsContext.favorSpeed) {

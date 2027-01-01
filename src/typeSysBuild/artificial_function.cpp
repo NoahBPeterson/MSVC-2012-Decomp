@@ -1,6 +1,6 @@
+#include "module.h"
 #include "fesymbol.h"
 #include "context.h"
-struct tagMOD { tagMOD *next; void *field_4; };
 enum tagSSR_TYPE { ArtificialFunction = 14 };
 enum tagMEMPOOL { TypePool = 39 };
 class ValidateNoWorkerWrite;
@@ -24,7 +24,7 @@ tagSYMBOL *Builder::MakeArtificialFunctionSymbol(const char *name)
     if (!module) {
         module = ModListHead.value;
         if (module)
-            tlsContext.moduleName = module->field_4;
+            tlsContext.moduleName = module->context;
         tlsContext.module = module;
     }
     tagSYMBOL *symbol = newsym(ArtificialFunction, TypePool);

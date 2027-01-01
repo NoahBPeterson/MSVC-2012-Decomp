@@ -1,9 +1,6 @@
 // Starts the object file and runs the per-module setup of segment initialisers and line info.
+#include "module.h"
 #include "context.h"
-struct tagMOD {
-    tagMOD *next;
-    void *symtab;
-};
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;

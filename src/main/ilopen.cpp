@@ -1,5 +1,6 @@
 // build: /GS
 // Opens the IL map of a module, from either the binary header or the file.
+#include "module.h"
 #include "context.h"
 class ValidateNoWorkerWrite {};
 template <class T, class V> class AccessControlled {
@@ -7,14 +8,6 @@ public:
     T value;
 };
 
-struct tagMOD {
-    tagMOD *next;
-    void *context;
-    char field_8[0x380];
-    unsigned char ilFlags;
-    char field_389[15];
-    unsigned char targetFlags;
-};
 extern AccessControlled<unsigned short *, ValidateNoWorkerWrite> Basename;
 
 // Reached through the address of the thread's state, which the assumption keeps in a register of its own
@@ -26,10 +19,6 @@ static __forceinline tagMOD *&State_850()
     return state->module;
 }
 
-struct tagILMAP {
-    void *mapping;
-    void *data;
-};
 
 extern "C" __declspec(dllimport) int __stdcall MultiByteToWideChar(
     unsigned, unsigned long, const char *, int, unsigned short *, int);

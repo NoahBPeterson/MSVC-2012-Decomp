@@ -2,6 +2,7 @@
 // tuples, and the driver that copies one in.
 // Offsets are read off 17.00.61030.
 
+#include "module.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
@@ -37,10 +38,6 @@ struct tagCANDIDATES {
     unsigned char field_18;                         // 0x18
     char pad_19[3];
     unsigned field_1c;                              // 0x1c
-};
-struct tagMOD {
-    char pad_0[0x398];
-    unsigned char field_398;                        // 0x398
 };
 
 class ValidateNoWorkerWrite {};

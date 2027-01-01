@@ -1,10 +1,7 @@
+#include "module.h"
 #include "func.h"
 #include "context.h"
 struct tagSYMBOL;
-struct tagMOD {
-    char field_0[0x398];
-    unsigned flags;
-};
 struct SymbolState {
     int field_0;
     int initialized;
@@ -83,7 +80,7 @@ void dop2_PostCodegenFlowOpts(tagFUNC *func)
 // @ 0x10097ca0 forced 0,4/1,2,3
 void dop2_InsertProfileProbes(tagFUNC *func)
 {
-    if (tlsContext.module->flags & 0x1400) {
+    if (tlsContext.module->flags_398 & 0x1400) {
         if (AbortInProgress)
             ExitPass(0x80);
         tlsContext.line = 0;

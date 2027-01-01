@@ -9,6 +9,7 @@
 //
 // Compiled for speed, as the profile had it. The macros below keep the forty cases readable; each expands to
 // the calls the original makes one after the other.
+#include "module.h"
 #include "block.h"
 #include "context.h"
 
@@ -90,12 +91,6 @@ struct tagBlkInfo {
     Node *tuples;                        // +0x10, what LgoAddTuples collects
 };
 
-struct tagMOD {
-    char pad_0[0x364];
-    unsigned char field_364;
-    char pad_365[0x398 - 0x365];
-    unsigned char flags_398;
-};
 
 // The state through a pointer that the caller takes as valid: the __assume is what an assertion leaves in a release build.
 static __forceinline CContext *State() { CContext *s = &tlsContext; __assume(s != 0); return s; }
@@ -429,7 +424,7 @@ void __fastcall LgoEvaluateZero(tagBLOCK *blk, tagBlkInfo *info, tagBV *in)
                     // falls through
                 case 0x67: case 0x416:
                     KILL(D);
-                    if (State()->module->flags_398 & 0x40) { KILL4(); } else if ((dst->type.bits & 0x1f000) != 0x5000)
+                    if (State()->module->flags_398_u8 & 0x40) { KILL4(); } else if ((dst->type.bits & 0x1f000) != 0x5000)
                         KILL4();
                     else
                         LgoCheckNConvertToPackedOperation(t, in, gen, kill, &dstNext);
@@ -439,7 +434,7 @@ void __fastcall LgoEvaluateZero(tagBLOCK *blk, tagBlkInfo *info, tagBV *in)
                     // falls through
                 case 0x65: case 0x202: case 0x219: case 0x297: case 0x414: case 0x418: case 0x419: case 0x41b:
                     KILL(D);
-                    if (State()->module->flags_398 & 0x40) { KILL4(); } else if ((dst->type.bits & 0x1f000) != 0x5000) {
+                    if (State()->module->flags_398_u8 & 0x40) { KILL4(); } else if ((dst->type.bits & 0x1f000) != 0x5000) {
                         KILL4();
                     } else if (!LgoCheckNConvertToPackedOperation(t, in, gen, kill, &dstNext) && s1 != d) {
                         if (!Flag364() || !IS_XMM(src1)) {

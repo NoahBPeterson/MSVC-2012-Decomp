@@ -1,12 +1,9 @@
 // fpmodel.obj: the floating-point model checks.
+#include "module.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "context.h"
 
-struct tagMOD {
-    char field_0[0x398];
-    unsigned flags_398;     // 0x398
-};
 
 
 

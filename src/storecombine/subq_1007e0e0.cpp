@@ -1,6 +1,7 @@
 // build: ltcg /GS
 // Looks for stores after `t` that together write one vector, and rewrites the whole chain of each into packed
 // instructions.
+#include "module.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -36,12 +37,6 @@ struct SsaDefUses {
     int count;
     int capacity;
     void *list;
-};
-struct tagMOD {
-    char field_0[0x364];
-    unsigned char field_364;
-    char field_365[0x398 - 0x365];
-    unsigned field_398;
 };
 extern const __int64 Opcode_dope[];
 extern const char Opcode_oprnum[];
@@ -174,7 +169,7 @@ int PpSsaBlockSIMD(Tuple *t, Tuple **out)
         if (table.elemSize * table.rows == table.total)
             break;
     }
-    if (tlsContext.module->field_398 & 0x40 && table.cols >= 3) {
+    if (tlsContext.module->field_398_u & 0x40 && table.cols >= 3) {
         if (TupleType::EquivType(table.type, g_103fa2e8))
             return 0;
         if (table.type.BaseType() == 0xd && table.type.Size() <= 16)

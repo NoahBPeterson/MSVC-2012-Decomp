@@ -1,6 +1,7 @@
 // build: ltcg
 // Gives every instruction, label and function its offset in its segment, and adds the padding for alignment
 // (encode.obj).
+#include "module.h"
 #include "block.h"
 #include "accessors.h"
 #include "context.h"
@@ -161,14 +162,6 @@ struct DATABUF {
     tagSYMBOL *segment;             // 18
     tagSYMBOL *function;            // 1c
     int field_20;
-};
-struct tagMOD {
-    char field_0[0x394];
-    unsigned field_394_0 : 12;      // 394
-    unsigned debugBlocks : 1;
-    unsigned field_394_13 : 12;
-    unsigned field_394_25 : 1;
-    unsigned field_394_26 : 6;
 };
 
 class SymbolEmission {

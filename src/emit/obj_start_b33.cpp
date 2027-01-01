@@ -1,5 +1,6 @@
 // build: ltcg /EHs-c- /Zc:wchar_t-
 // obj_start of emit.obj: chooses the functions that write the object file and starts it.
+#include "module.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -11,30 +12,9 @@ struct tagSYMBOL;
 struct DATABUF;
 struct comment;
 struct initil;
-struct tagMOD;
 struct tagFILEMAPLIST;
 struct tagOBJMAPLIST;
-struct tagILMAP {
-    char *start;                   // 00
-    char *cur;                     // 04
-    int end;                       // 08
-};
 class IdScopeManager;
-struct tagMOD {
-    tagMOD *next;                  // 00
-    void *context;                 // 04
-    char field_8[0x254 - 8];
-    tagFILEMAPLIST *field_254;      // 254
-    tagOBJMAPLIST *field_258;       // 258
-    char field_25c[0x28c - 0x25c];
-    tagILMAP ilmap;                // 28c
-    char field_298[0x2c8 - 0x298];
-    IdScopeManager *idScope;       // 2c8
-    char field_2cc[0x388 - 0x2cc];
-    unsigned char flags_388;       // 388
-    char field_389[0x394 - 0x389];
-    unsigned flags_394;            // 394
-};
 
 struct _GUID {
     unsigned long a;
@@ -184,7 +164,7 @@ static __forceinline void SetContext()
 
 static __forceinline tagILMAP *CurrentILMap()
 {
-    return ModGetILMap(&Module()->ilmap, Module()->field_254, Module()->field_258, 4);
+    return ModGetILMap(&Module()->debugIL, Module()->files, Module()->objects, 4);
 }
 
 // @ 0x100ffe40 forced 0,2,5,6,7,8,9,10,11,12,25,26,13,14,15,17,18,19,20,27,16,21,4,22,23,24,28,29,30,31,32,1/3,33; counts entry=1000 fill; speed off; frame align on
@@ -257,7 +237,7 @@ void obj_start()
                         process_initil(CurrentILMap());
                 } else {
                     IlOpen(CurrentILMap(), "db");
-                    if (!CurrentILMap()->start)
+                    if (!CurrentILMap()->cur)
                         assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\emit.cpp", 0x825);
                     process_initil(CurrentILMap());
                     IlClose(CurrentILMap());

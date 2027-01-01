@@ -1,5 +1,6 @@
 // build: ltcg
 // Build the instruction scheduling dependency graph (dag.obj).
+#include "module.h"
 #include "func.h"
 #include "accessors.h"      // CHECKED_READ
 #include "context.h"
@@ -121,10 +122,6 @@ struct MemQueue {
     tagDAGMEMREFLIST *head, *tail;
 };
 
-struct tagMOD {
-    char fill_0[0x398];
-    unsigned char flags;
-};
 
 
 // The sparse vector has 64-bit masks on four-byte boundaries. The x86
@@ -650,7 +647,7 @@ void __fastcall DagBuildGraph(tagDAGGRAPH *graph, Tuple *first, Tuple *last)
                                 e = NewEdge<RegFlow, false>(from, n);
                             tagDAGNODE *producer = e->from;
                             int delay = producer->latency;
-                            if (tlsContext.module->flags & 0x40) {
+                            if (tlsContext.module->flags_398_u8 & 0x40) {
                                 int loadStall = SchAtomLoadToUseStall(e, reg);
                                 int flagStall = SchAtomCCFlagStall(e, reg) + delay;
                                 delay = flagStall + loadStall;

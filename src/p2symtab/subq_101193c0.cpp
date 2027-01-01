@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t-
 // und_name_aux (p2symtab.obj): the name to show for a symbol.
+#include "module.h"
 #include "fesymbol.h"
 #include "context.h"
 extern "C" {
@@ -10,13 +11,6 @@ __declspec(dllimport) int __cdecl strcat_s(char *, unsigned, const char *);
 }
 #pragma intrinsic(strlen)
 
-struct tagMOD;
-struct tagMOD {
-    char field_0[0x388];
-    unsigned flags_388;      // 0x388: bit 2: the module has managed code
-    char field_38c[0xc];
-    unsigned flags_398;      // 0x398
-};
 enum { NAME_SIZE = 0x1020 };
 
 __declspec(noreturn) void assert(const unsigned short *file, int line);
@@ -131,7 +125,7 @@ static __forceinline char *NameOf(tagSYMBOL *sym, int a2, int a3)
         result = cxx_undname_aux(name, a2, a3);
         if (!*result)
             result = name;
-        if (*result == '?' && (tlsContext.module->flags_388 & 4))
+        if (*result == '?' && (tlsContext.module->flags_388_u & 4))
             result = ManagedName(name);
     }
     return result;

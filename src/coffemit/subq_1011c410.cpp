@@ -1,5 +1,6 @@
 // build: ltcg
 // Attaching the data buffers that were kept back to their segments (coffemit.obj).
+#include "module.h"
 #include "fesymbol.h"
 #include "context.h"
 extern "C" __declspec(dllimport) unsigned long __stdcall GetCurrentThreadId();
@@ -45,10 +46,6 @@ struct tagIFILE {
     DATABUF *tail;              // 0x00
 };
 
-struct tagMOD {
-    char field_0[0x398];
-    unsigned long target;       // 0x398
-};
 
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };

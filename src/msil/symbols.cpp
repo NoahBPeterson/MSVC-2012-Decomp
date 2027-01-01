@@ -1,5 +1,6 @@
 // build: ltcg /Ob1 /GS
 // Symbols that the MSIL reader makes: methods the metadata defines, and a function's arguments and locals.
+#include "module.h"
 #include "func.h"
 #include <new>
 #include <stdio.h>
@@ -102,10 +103,6 @@ extern tagSYMTAB Symtab0;
 extern AccessControlled<unsigned long, ValidateNoWorkerWrite> g_103fa160;                      // the token of the entry point
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> g_103fa164;                         // and its symbol
 
-struct tagMOD {
-    char field_0[0x2e4];
-    void *field_2e4;
-};
 
 extern "C" long __cdecl _InterlockedIncrement(volatile long *);
 #pragma intrinsic(_InterlockedIncrement)
@@ -143,7 +140,7 @@ void MSILCreateSsrExtEntry(char *className, char *name, unsigned flags, unsigned
         sym->managed->signature = signature;
         sym->flags |= SYMFLAG_SIGNATURE;
     }
-    sym->owner = tlsContext.module->field_2e4;
+    sym->owner = tlsContext.module->text;
     sym->section = 5;
     sym->defined = 1;
     sym->field_5c = 0x10000;
@@ -262,7 +259,7 @@ tagSYMBOL *MSILMakeTokenSym(tagCILMETASCOPE *scope, unsigned long token, int isM
                 sym->managed->signature = signature;
                 sym->flags |= SYMFLAG_SIGNATURE;
             }
-            sym->owner = tlsContext.module->field_2e4;
+            sym->owner = tlsContext.module->text;
             sym->section = 4;
             sym->managed->token = token;
             sym->managed->hasExplicitThis = IMetaGetMethodType(scope, token);

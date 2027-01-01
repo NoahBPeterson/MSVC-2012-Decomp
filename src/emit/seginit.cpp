@@ -1,11 +1,7 @@
 // Sets up a new segment and, for code, makes the unwind data sections that belong to it.
+#include "module.h"
 #include "fesymbol.h"
 #include "context.h"
-struct tagMOD;
-struct tagMOD {
-    char field_0[0x2e4];
-    tagSYMBOL *text;
-};
 #pragma pack(push, 1)
 #pragma pack(pop)
 tagSYMBOL *new_assocseg(tagSYMBOL *, tagSYMBOL *, int);

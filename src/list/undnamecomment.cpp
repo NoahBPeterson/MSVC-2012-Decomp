@@ -1,7 +1,7 @@
 // build: /GS
+#include "module.h"
 #include "fesymbol.h"
 #include "context.h"
-struct tagMOD { char pad_00[0x394]; int flags; };
 extern "C" __declspec(dllimport) int __stdcall WideCharToMultiByte(
     unsigned codePage, unsigned flags, const unsigned short *wideStr, int wideLen,
     char *multiByteStr, int multiByteLen, const char *defaultChar, int *usedDefaultChar);
@@ -14,7 +14,7 @@ int __fastcall LiUndnameComment(tagSYMBOL *sym, int flag)
 {
     char *name = sym->name;
     char buf[0x1020];
-    if (!(tlsContext.module->flags & 0x40)) {
+    if (!(tlsContext.module->flags_int & 0x40)) {
         unsigned short *undW = cxx_undnamew(name, flag);
         if (undW[0]) {
             WideCharToMultiByte(0, 0, undW, -1, buf, sizeof(buf), 0, 0);

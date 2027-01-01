@@ -1,6 +1,7 @@
 // build: /Zc:wchar_t-
 // The MMX/SSE/AVX intrinsics whose instruction needs more than its operands in place: fixed registers, narrower operand
 // types, another opcode.
+#include "module.h"
 #include "bitvector.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
@@ -74,10 +75,6 @@ public:
     static Tuple *MakeUnary(unsigned long, TupleType, Tuple *dst, Tuple *, Insertion, Tuple *where);
 };
 
-struct tagMOD {
-    char field_0[0x364];
-    unsigned char hasAvx;
-};
 
 extern TupleType g_103fa5bc, g_103fa5c4, g_103fa5d4, g_103fa5e4, g_103fa5e8, g_103fa5ec, g_103fa5f0, g_103fa600,
     g_103fa608, g_103fa60c;

@@ -1,6 +1,7 @@
 // Vectoriser: after a parallel loop body was split off into a function of its own, give that function its symbols.
 // The iterator comparison has its body here; every other callee is only declared.
 // build: ltcg
+#include "module.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
@@ -102,10 +103,6 @@ struct tagFUNC {
     SymListOuter *field_28;
 };
 
-struct tagMOD {
-    char pad_0[0x394];
-    unsigned field_394;
-};
 
 typedef std::list<tagSYM *, UTCPoolAllocator<33, tagSYM *> > SymList;
 

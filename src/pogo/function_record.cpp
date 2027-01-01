@@ -1,18 +1,13 @@
 // build: /GS
 // What the program database keeps of modules and functions: opening the module, a function's record and override, and
 // inlining by the profile's counts.
+#include "module.h"
 #include "bitvector.h"
 #include "probe_info.h"
 #include "context.h"
 
 CHECKED_READ(node)
 
-struct tagMOD {
-    int field_0[2];
-    const unsigned short *name;                         // 0x8
-    char field_c[0x2f0 - 0xc];
-    void *database;                                     // 0x2f0  the module in the program database
-};
 // A setting for one function that the program database holds.
 struct FunctionOverride {
     unsigned optimizeSpeed : 1;

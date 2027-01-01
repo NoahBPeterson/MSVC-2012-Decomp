@@ -1,5 +1,6 @@
 // build: ltcg
 // Lowering: turning an assignment into a move, or into several where memory is copied that is not aligned for one.
+#include "module.h"
 #include "context.h"
 class Tuple;
 enum TyBaseType { TY_UINT = 2 };
@@ -46,12 +47,6 @@ public:
     static void Remove(Tuple *t, int);
 };
 
-struct tagMOD {
-    char field_0[0x364];
-    bool vex;                                       // 0x364: AVX encodings
-    char field_365[0x394 - 0x365];
-    unsigned flags_394;
-};
 
 static __forceinline CContext *State() { CContext *state = &tlsContext; __assume(state != 0); return state; }
 
@@ -92,7 +87,7 @@ static __forceinline unsigned Alignment(Tuple *t) { return (unsigned)(1ui64 << (
 // MapOpcode, inline.
 static __forceinline unsigned long MapOpcodeInline(unsigned long opcode)
 {
-    if (State()->module->vex && opcode - 1 <= 0x4f3)
+    if (State()->module->vex_bool && opcode - 1 <= 0x4f3)
         return Vex_Opcodes[opcode];
     return opcode;
 }

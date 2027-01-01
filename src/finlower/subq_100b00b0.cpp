@@ -1,5 +1,6 @@
 // The final lowering pass over every instruction of the function (finlower.obj).
 // build: /O2
+#include "module.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
@@ -7,7 +8,6 @@
 #include "context.h"
 
 class Tuple;
-struct tagMOD;
 
 // The symbol a source name stands for, as far as this file reads it.
 
@@ -115,12 +115,6 @@ struct LoBlock {
 };
 struct LoBody {
     LoBlock *first, *last;
-};
-struct tagMOD {
-    char field_0[0x35c];
-    unsigned short cpu;             // 0x35c
-    char field_35e[6];
-    unsigned char field_364;        // 0x364
 };
 
 // A sparse bit vector.

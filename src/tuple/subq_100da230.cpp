@@ -1,10 +1,10 @@
 // build: /O2
 // Tuple::MakeUnary: a unary OpTuple taken from the free list, with its
 // operands attached, inserted, and finished (line stamp, GC pointer marks).
+#include "module.h"
 #include "context.h"
 
 struct tagSYM;
-struct tagMOD;
 enum tagMEMPOOL { MP_HEAP = 0 };
 
 class TupleType {
@@ -59,10 +59,6 @@ struct tagSYM {
     unsigned char gcFlags;          // +0xa
 };
 
-struct tagMOD {
-    char field_0[0x364];
-    unsigned char vex;              // +0x364
-};
 
 extern const int Vex_Opcodes[];
 

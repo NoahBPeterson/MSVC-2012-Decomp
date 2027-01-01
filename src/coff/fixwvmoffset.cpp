@@ -1,11 +1,8 @@
 // Emits a COFF WVM offset fixup for a symbol.
+#include "module.h"
 #include "fesymbol.h"
 #include "context.h"
 
-struct tagMOD {
-    char pad_00[0x398];
-    unsigned char flag0 : 1; // 0x398
-};
 
 void __fastcall coff_fixup(unsigned long off, tagSYMBOL *sym, unsigned short type);
 

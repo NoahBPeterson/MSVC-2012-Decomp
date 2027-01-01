@@ -1,11 +1,8 @@
 // build: /Zc:wchar_t-
 // Opening the profile database for a compilation.
+#include "module.h"
 #include "context.h"
 typedef unsigned short Wide;
-struct tagMOD {
-    int field_0;
-    Wide *name;                                     // 0x4
-};
 
 // A global that only validated code may write.
 class ValidateNoWorkerWrite {};
@@ -112,7 +109,7 @@ void __fastcall PogoOpenDatabase(Wide *pgd, Wide *object)
     if (!Ltcg.value)
         PogoDbGenerateModuleName(PogoPGDName.value, object, L"_LTCG_", 0x104);
     if (!PogoDbSetModule(L"_LTCG_"))
-        fatal(0x12e, tlsContext.module->name, PogoPGDName.value);
+        fatal(0x12e, tlsContext.module->name_4, PogoPGDName.value);
     if (PogoMasterFlag.value == 2) {
         int kind = 5;
         for (History *h = PogoDbReadHistory(0); h; h = PogoDbReadHistory(h))

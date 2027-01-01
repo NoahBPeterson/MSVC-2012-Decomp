@@ -1,4 +1,5 @@
 // Security and MSIL capability checks in mdmiscw.obj.
+#include "module.h"
 #include "fesymbol.h"
 #include "callgraph.h"
 #include "func.h"
@@ -6,13 +7,6 @@
 
 CHECKED_READ(module)
 
-struct tagCILMETASCOPE {
-    void *field_0;
-};
-struct tagMOD {
-    char field_0[0x2f4];
-    tagCILMETASCOPE scope;                           // +0x2f4
-};
 
 #pragma pack(push, 1)
 #pragma pack(pop)

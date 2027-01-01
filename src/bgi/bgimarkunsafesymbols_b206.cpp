@@ -1,10 +1,10 @@
 // build: ltcg
 // BGIMarkUnsafeSymbols (bgi.obj): the locals and parameters whose address an instruction takes are unsafe. The whole-program
 // link knows that Contains leaves its two arguments alone; its body is below.
+#include "module.h"
 #include "bgi_b206.h"
 #include "context.h"
 
-struct tagMOD { char field_0[0x398]; unsigned flags; };
 CHECKED_READ(module)
 
 void InsertSymbol(_tag_NSYMLIST *, tagSYMBOL *);
@@ -18,7 +18,7 @@ __declspec(noinline) int Contains(_tag_NSYMLIST *list, tagSYMBOL *sym)
     return 0;
 }
 
-static __forceinline unsigned Level() { return Read_module(&tlsContext)->flags & 0x78000000; }
+static __forceinline unsigned Level() { return Read_module(&tlsContext)->flags_398 & 0x78000000; }
 
 static __forceinline tagSYM *LeafSym(Tuple *leaf)
 {

@@ -1,14 +1,11 @@
 // build: /GS
 // Listing one instruction: its bytes, its text and, after a branch, how often the profile saw it taken.
+#include "module.h"
 #include "context.h"
 struct tagFUNC;
 struct tagSYMBOL;
 struct DATABUF;
 
-struct tagMOD {
-    char field_0[0x394];
-    unsigned char listing : 1, : 1, bytes : 1;  // +0x394
-};
 
 struct BranchCounts {
     char field_0[0x16];
@@ -87,7 +84,7 @@ Tuple *LiPrintInstr(tagFUNC *f, Tuple *t, long *offset)
         return t;
     }
     int length = 0;
-    if (State()->module->listing) {
+    if (State()->module->listing_394) {
         if (!State()->managed) {
             while (IsPrefix(last)) {
                 length += Decode(f, last, buffer, offset, length);
@@ -95,7 +92,7 @@ Tuple *LiPrintInstr(tagFUNC *f, Tuple *t, long *offset)
             }
         }
         length += Decode(f, last, buffer, offset, length);
-        if (State()->module->bytes) {
+        if (State()->module->listCode) {
             State()->tls_98a4->bytes(*offset, length, buffer);
             LiSetColumn(0x18);
         }

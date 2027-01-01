@@ -3,6 +3,7 @@
 // The back-end types these functions read are declared here as the code uses them, with
 // 17.00.61030's offsets; the static members keep the compiler's own signatures so the calls
 // carry the original names.
+#include "module.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
@@ -10,7 +11,6 @@
 #include "context.h"
 
 struct tagSYMBOL;
-struct tagMOD;
 class ValidateNoWorkerWrite;
 
 template <class T, class V> class AccessControlled {
@@ -31,10 +31,6 @@ struct tagSYMTAB;
 
 // ---- main.obj ----
 
-struct tagMOD {
-    char field_0[0x398];                            // 0x000
-    unsigned field_398;                            // 0x398
-};
 
 
 void __fastcall BGIInsertChecks(tagFUNC *);
@@ -61,7 +57,7 @@ void __fastcall LoProcessFormalParams(tagFUNC *);
 // @ 0x100971a0 forced 0,4,6,7,9,11,12,14,15,17,23,31,36,38,40,42,53,55,57,59,61,62,5,10,18,20,21,22,32,33,35,43,44,45,47,48,49,50,52,58,41,24,28,30,16,29,51/1,2,3,8,13,19,25,26,27,34,37,39,46,54,56,60; prio k0 first; reg k0 ebx; cse L102#4 off
 int __fastcall dop2_Codegen(tagFUNC *func)
 {
-    if (tlsContext.module->field_398 & 0x78000000) {
+    if (tlsContext.module->field_398_u & 0x78000000) {
         if (AbortInProgress)
             ExitPass(0x80);
         tlsContext.line = 0;
@@ -253,7 +249,7 @@ static __forceinline Tuple *NextOf(Tuple *t)
     return next;
 }
 
-// @ 0x1012d5b0 forced 0,2,3,38,39,1~,4,7,9,10,11,13,17,18,19,20,21,23,24,26,27,29,30,31,36,37,25,40,5,6,8,14,15,12,28,22/16,32,33,34,35; conv ?WpaGenRangeFromAssume@@YIEPAVTuple@@PAUtagWPACONSTINFO@@PAPAUtagWPARANGEDESC@@@Z dead=1; spill k0x180; reg _t$1 esi; reg _value$1 edi; prio _swapped$1 after:_condition$1; prio k1 after:_swapped$1; reg k1 edx; prio t493 last; reg t498 eax; reg t497 ecx; corder _low$1 < _high$1; corder _high$1 < _constant$1$11651; corder _constant$1$11651 < _relation$1
+// @ 0x1012d5b0 forced 0,2,3,38,39,1~,4,7,9,10,11,13,17,18,19,20,21,23,24,26,27,29,30,31,36,37,25,40,5,6,8,14,15,12,28,22/16,32,33,34,35; conv ?WpaGenRangeFromAssume@@YIEPAVTuple@@PAUtagWPACONSTINFO@@PAPAUtagWPARANGEDESC@@@Z dead=1; spill k0x180; reg _t$1 esi; reg _value$1 edi; prio _swapped$1 after:_condition$1; prio k1 after:_swapped$1; reg k1 edx; prio t493 last; reg t498 eax; reg t497 ecx; corder _low$1 < _high$1; corder _high$1 < _constant$1$12891; corder _constant$1$12891 < _relation$1
 void __fastcall WpaRangeGlobopt(tagFUNC *func)
 {
     tagWPARANGEDESC **ranges = (tagWPARANGEDESC **)getmem(0, (((int &)tlsContext.lastDefinition) + 1) * 4);

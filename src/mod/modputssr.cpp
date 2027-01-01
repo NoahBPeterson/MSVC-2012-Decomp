@@ -1,35 +1,13 @@
 // Enters a symbol in the current module's map of symbols, or in every module's when there is no current one.
+#include "module.h"
 #include "fesymbol.h"
 #include "context.h"
 #pragma pack(push, 1)
-struct tagMOD;
 struct tagGLOBALREF;
 #pragma pack(pop)
 struct tagGLOBALREF { tagSYMBOL *definition; };
 struct tagSSRMAP;
 struct tagPCHFILELIST;
-struct tagMOD {
-    tagMOD *next;
-    void *field_4;
-    unsigned short *name;           // 0x8
-    tagSSRMAP **ssrMap;             // 0xc
-    char field_10[0x250 - 0x10];
-    int field_250;
-    int field_254, field_258;
-    int field_25c, field_260, field_264;
-    int field_268, field_26c, field_270;
-    int field_274, field_278, field_27c;
-    int field_280, field_284, field_288;
-    int field_28c, field_290, field_294;
-    int field_298, field_29c, field_2a0;
-    int field_2a4, field_2a8, field_2ac;
-    tagPCHFILELIST *pch;            // 0x2b0
-    char field_2b4[0x388 - 0x2b4];
-    unsigned flags388;              // 0x388
-    char field_38c[0x398 - 0x38c];
-    unsigned flags398;              // 0x398
-    char field_39c[0x3b0 - 0x39c];
-};
 #include <string.h>
 #pragma intrinsic(memset)
 struct tagSSRMAP {
@@ -73,7 +51,7 @@ tagSYMBOL *ModPutSsr(tagSYMBOL *sym)
     } else {
         int first = 1;
         for (tlsContext.module = ModListHead.value; tlsContext.module; tlsContext.module = tlsContext.module->next) {
-            tlsContext.moduleName = tlsContext.module->field_4;
+            tlsContext.moduleName = tlsContext.module->context;
             if (first) {
                 sym = ModPutSsr(sym);
                 first = 0;

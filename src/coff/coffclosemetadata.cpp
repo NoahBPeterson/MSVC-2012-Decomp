@@ -1,18 +1,11 @@
 // Closes the metadata section of the object file.
+#include "module.h"
 #include "fesymbol.h"
 #include "context.h"
-struct tagMOD;
 struct initil;
 #pragma pack(push, 1)
 #pragma pack(pop)
 struct tagCILMETASCOPE;
-struct tagMOD {
-    char field_0[8];
-    void *metadata;
-    char field_c[0x2e8];
-    char scope[0x94];
-    unsigned char field_388;
-};
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<void (__fastcall *)(tagSYMBOL *), ValidateNoWorkerWrite> obj_setcurrent;
@@ -34,10 +27,10 @@ void CoffCloseMetaData()
     tagMOD *mod = tlsContext.module;
     if ((mod->field_388 & 4) || FWvmAmbientManaged.value) {
         if (mod->metadata)
-            IMetaEmit((tagCILMETASCOPE *)mod->scope, 0);
+            IMetaEmit(&mod->scope, 0);
         return;
     }
     if (mod->metadata)
-        IMetaWrite((tagCILMETASCOPE *)mod->scope);
+        IMetaWrite(&mod->scope);
     CoUninitialize();
 }

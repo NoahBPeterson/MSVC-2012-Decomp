@@ -1,14 +1,9 @@
 // build: ltcg /GS
 // Finds the L2 SSR for a symbol: the one of the same name that it can be merged with.
+#include "module.h"
 #include <string.h>
 #pragma intrinsic(strcmp)
 
-struct tagMOD {
-    int field_0;
-    unsigned short *name;               // 0x04
-    char field_8[0x390];
-    unsigned char flags;                // 0x398
-};
 
 // Bits of tagSYMBOL::flags
 enum {
@@ -186,7 +181,7 @@ tagSYMBOL *ModFindL2Ssr(tagSYMBOL *sym, unsigned long hash, int merge)
                 if (keep && Bit15Of(old) && old->segment)
                     SwapSegments(sym, old);
                 if (ScopeOf(old) == 4 || keep) {
-                    if (Bit15Of(old) && !IsManaged(old) && !(old->module->flags & 2))
+                    if (Bit15Of(old) && !IsManaged(old) && !(old->module->flags_398_u8 & 2))
                         assert((const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\mod.c", 0x3c9);
                     if (sym->module == old->module || !ModManagedGlobalDefIsNativeOnly(sym)
                         || !ModManagedGlobalRefLinkWithNativeOnlyGlobalDef(old))
@@ -212,7 +207,7 @@ tagSYMBOL *ModFindL2Ssr(tagSYMBOL *sym, unsigned long hash, int merge)
                 if (newAlign != oldAlign && !isString) {
                     tagMOD *oldModule = old->module;
                     tagMOD *newModule = sym->module;
-                    warning(1, 0x2e6, und_namew(sym, 1), newModule->name, oldModule->name,
+                    warning(1, 0x2e6, und_namew(sym, 1), newModule->name_4_unsignedshort, oldModule->name_4_unsignedshort,
                             (unsigned)(1i64 << newAlign), (unsigned)(1i64 << oldAlign));
                 }
                 if (newSize != oldSize) {
@@ -227,7 +222,7 @@ tagSYMBOL *ModFindL2Ssr(tagSYMBOL *sym, unsigned long hash, int merge)
                     } else {
                         tagMOD *oldModule = old->module;
                         tagMOD *newModule = sym->module;
-                        warning(1, 0x2e7, und_namew(sym, 1), newModule->name, oldModule->name, newSize, oldSize);
+                        warning(1, 0x2e7, und_namew(sym, 1), newModule->name_4_unsignedshort, oldModule->name_4_unsignedshort, newSize, oldSize);
                     }
                 }
                 if (TypeOf(sym) && TypeOf(old)) {
@@ -240,7 +235,7 @@ tagSYMBOL *ModFindL2Ssr(tagSYMBOL *sym, unsigned long hash, int merge)
                             ModFormatSsrTypeInfo(oldType, 128, old);
                             tagMOD *oldModule = old->module;
                             tagMOD *newModule = sym->module;
-                            warning(1, 0x2e8, und_namew(sym, 1), newModule->name, oldModule->name, newType, oldType);
+                            warning(1, 0x2e8, und_namew(sym, 1), newModule->name_4_unsignedshort, oldModule->name_4_unsignedshort, newType, oldType);
                         }
                     }
                 }

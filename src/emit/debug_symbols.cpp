@@ -1,8 +1,8 @@
 // build: /GS /EHs-c- /Zc:wchar_t-
 // Writing the debug symbols of a symbol walk's symbols (emit.obj).
+#include "module.h"
 #include "fesymbol.h"
 #include "context.h"
-struct tagMOD;
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 struct PooledMemoryAllocatorFreelist;
@@ -131,14 +131,6 @@ public:
 
 }
 
-struct tagMOD {
-    tagMOD *next;
-    void *context;                  // 0x04
-    char field_8[0x380 - 8];
-    DebugInfoClasses::ModFileHash *fileHashes;   // 0x380
-    char field_384[0x394 - 0x384];
-    unsigned flags;                 // 0x394
-};
 #pragma pack(push, 1)
 #pragma pack(pop)
 

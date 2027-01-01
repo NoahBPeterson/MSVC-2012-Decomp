@@ -1,10 +1,7 @@
 // build: ltcg /Zc:wchar_t-
 // Listing data symbols without an initial value: a COMM directive or a DUP (?) in their segment.
+#include "module.h"
 #include "context.h"
-struct tagMOD {
-    char field_0[0x394];
-    unsigned char listing : 1;                  // +0x394
-};
 
 struct SymbolType { unsigned base : 5, storage : 4; };
 
@@ -75,7 +72,7 @@ __declspec(noinline) tagSYMBOL *LiPrintSegDef(tagSYMBOL *sym, int)
 void LiPrintUninit(tagSYMBOL *sym)
 {
     tagMOD *module = sym->module;
-    if (module != State()->module || !IsDefined(sym) || IsImported(sym) || !State()->module->listing)
+    if (module != State()->module || !IsDefined(sym) || IsImported(sym) || !State()->module->listing_394)
         return;
     if (sym->kind != 1 || StorageOf(sym) == 2)
         return;

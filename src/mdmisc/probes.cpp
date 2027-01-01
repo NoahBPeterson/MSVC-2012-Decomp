@@ -1,4 +1,5 @@
 // Machine-dependent probes and helper rewrites that are not yet byte-exact.
+#include "module.h"
 #include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -38,10 +39,6 @@ struct tagFUNC {
 };
 #pragma pack(push, 1)
 #pragma pack(pop)
-struct tagMOD {
-    char field_0[0x394];
-    unsigned flags;                         // 0x394
-};
 #define LINE(t) (*(unsigned short *)&(t)->line)
 
 // Inserts the probe list after the exit tuple and gives it the exit's line.

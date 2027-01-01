@@ -1,5 +1,5 @@
+#include "module.h"
 #include "context.h"
-struct tagMOD { char field_0[0x398]; unsigned char flags; };
 struct tagSYM {
     char field_0[10];
     unsigned char flags;
@@ -22,7 +22,7 @@ public:
 // @ 0x1008cac0 forced 0,4,5,6,7,9,10,11,12,13,14,8,1,2,3
 void Tuple::SetManagedInfoFromTuple(Tuple *dst, Tuple *src)
 {
-    if (tlsContext.module->flags & 2) {
+    if (tlsContext.module->flags_398_u8 & 2) {
         dst->set_isGcPtrRef(src->flags >> 7);
         if (src->HasSymbol() && dst->HasSymbol())
             dst->sym->flags = (dst->sym->flags & ~0x40) | ((src->flags >> 1) & 0x40);

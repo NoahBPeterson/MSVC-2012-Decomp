@@ -1,14 +1,9 @@
 // The start of a function: clears what Pogo keeps for it, and finds its profile.
+#include "module.h"
 #include "callgraph.h"
 #include "fesymbol.h"
 #include "context.h"
 #pragma pack(push, 1)
-struct tagMOD {
-    int field_0;
-    char *name;                                         // 0x4
-    char field_8[0x2f0 - 8];
-    void *database;                                     // 0x2f0: the module in the profile database
-};
 #pragma pack(pop)
 enum { CGN_800 = 0x800, CGN_NO_DECISIONS = 0x10000 };
 enum { SYM_NO_POGO = 0x80, SYM_400 = 0x400, SYM_NOT_PROBED = 0x800 };
@@ -57,7 +52,7 @@ enum { LOG_ALL = 0x7f };
 static __forceinline void LogCompiling(const char *undecorated, const char *name, tagMOD *module)
 {
     PogoWriteLog("\n-------------------------------------------------\nCompiling: %s (%s)\n(CONTEXT_VAR(Module) %s)\n",
-                 undecorated, name, module->name);
+                 undecorated, name, module->name_4_char);
 }
 
 // @ 0x10203ec0 exact

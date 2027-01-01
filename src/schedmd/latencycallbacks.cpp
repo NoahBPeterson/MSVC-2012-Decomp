@@ -1,13 +1,10 @@
 // Both scheduling tables mark the opcodes that use a latency callback with
 // bit 0x10000 of the first dword. SchmdDagLatency adds one to this result.
+#include "module.h"
 #include "tuple.h"
 #include "sym.h"
 #include "context.h"
 
-struct tagMOD {
-    char pad[0x398];
-    unsigned char flags_398;
-};
 
 enum { KIND_INDIR = 4, KIND_INT_CONST = 7 };
 
@@ -32,7 +29,7 @@ int SchmdLatencyCallbacks(Tuple *atom)
     CContext *state = &tlsContext;
     // Keep the thread-block base separate from its global pointer, as in fuid.cpp.
     __assume(state != 0);
-    if (state->module->flags_398 & 0x40) {
+    if (state->module->flags_398_u8 & 0x40) {
         // OpSchedInfoAtom
         switch ((unsigned)atom->opcode) {
         case 0x12:

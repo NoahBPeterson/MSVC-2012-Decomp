@@ -1,12 +1,8 @@
 // build: /Zc:wchar_t- /Ob1
+#include "module.h"
 #include "context.h"
 struct tagFILEMAPLIST;
 struct tagOBJMAPLIST;
-struct tagMOD;
-struct tagILMAP {
-    char *cursor, *start;
-    unsigned size;
-};
 struct tagPCHFILELIST {
     tagPCHFILELIST *next;
     unsigned short *name;
@@ -16,18 +12,6 @@ struct tagPCHFILELIST {
     tagMOD *module;
     int field_20;
     char *signature;
-};
-struct tagMOD {
-    char field_0[8];
-    unsigned short *name;
-    char field_c[0x248];
-    tagFILEMAPLIST *file;
-    tagOBJMAPLIST *object;
-    char field_25c[0x48];
-    tagILMAP map;
-    tagPCHFILELIST *pch;
-    char timestamp[8];
-    unsigned timestampOffset;
 };
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
@@ -63,7 +47,7 @@ tagILMAP *ModGetPchData(tagMOD *module)
         tagMOD *owner = pch->module;
         tagMOD *saved = tlsContext.module;
         tlsContext.module = owner;
-        tagILMAP *map = ModGetILMap(&owner->map, owner->file, owner->object, 7);
+        tagILMAP *map = ModGetILMap(&owner->map_2a4, owner->file, owner->object, 7);
         tlsContext.module = saved;
         return map;
     }

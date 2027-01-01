@@ -1,22 +1,8 @@
 // build: ltcg
 // CoffInit: store the emitter's settings and create the COFF tables (coffemit.obj).
 // Adapted from the 2005 source (MSVC-2005-Decomp/c2/coffemit.c:54).
+#include "module.h"
 #include "context.h"
-struct tagMOD {
-    tagMOD *next;              // 0
-    char *name;                // 4
-    char field_8[0x380];
-    unsigned long field_388;   // 0x388
-    char field_38c[8];
-    union {
-        unsigned long field_394;   // 0x394
-        struct {
-            unsigned long : 16;
-            unsigned long field_394_16 : 1;
-        };
-    };
-    unsigned long field_398;   // 0x398
-};
 
 struct COFF_INIT {
     unsigned short version;    // 0
@@ -66,7 +52,7 @@ extern tagMOD MainMod;
 // The body of src/ltcg/module.cpp: the link sees from it which registers the call below leaves alone.
 __declspec(noinline) unsigned long LtcgGetCilObjHeaderSize()
 {
-    int flags = MainMod.field_398;
+    int flags = MainMod.field_398_u;
     int version = (flags & 2) || ((flags & 8) && flags >= 0) ? 2 : 1;
     switch (version) {
     case 1: return 0x20;
@@ -126,43 +112,43 @@ int __fastcall CoffInit(COFF_INIT *ci)
     unsigned long feat = 0;
     tagMOD *mod;
     for (mod = ModListHead; mod; mod = mod->next) {
-        tlsContext.moduleName = mod->name;
-        if (!(mod->field_398 & 1))
+        tlsContext.moduleName = mod->name_4_char;
+        if (!(mod->field_398_u & 1))
             break;
     }
     if (!mod)
         feat |= 2;
     for (mod = ModListHead; mod; mod = mod->next) {
-        tlsContext.moduleName = mod->name;
-        if (mod->field_388 & 8)
+        tlsContext.moduleName = mod->name_4_char;
+        if (mod->field_388_u & 8)
             break;
     }
     if (!mod)
         feat |= 4;
     for (mod = ModListHead; mod; mod = mod->next) {
-        tlsContext.moduleName = mod->name;
-        if ((mod->field_398 & 8) && !(mod->field_398 & 0x80000000)) {
+        tlsContext.moduleName = mod->name_4_char;
+        if ((mod->field_398_u & 8) && !(mod->field_398_u & 0x80000000)) {
             feat |= 8;
             break;
         }
     }
     feat |= 0x80000090;
     for (mod = ModListHead; mod; mod = mod->next) {
-        tlsContext.moduleName = mod->name;
-        if (!(mod->field_398 & 0x4000))
+        tlsContext.moduleName = mod->name_4_char;
+        if (!(mod->field_398_u & 0x4000))
             break;
     }
     if (!mod)
         feat |= 0x40000000;
     for (mod = ModListHead; mod; mod = mod->next) {
-        tlsContext.moduleName = mod->name;
-        if (!(mod->field_394_16))
+        tlsContext.moduleName = mod->name_4_char;
+        if (!(mod->field_394_16_1))
             break;
     }
     if (!mod)
         feat |= 0x100;
     for (mod = ModListHead; mod; mod = mod->next) {
-        tlsContext.moduleName = mod->name;
+        tlsContext.moduleName = mod->name_4_char;
         if (!(mod->field_394 & 0x20000))
             break;
     }

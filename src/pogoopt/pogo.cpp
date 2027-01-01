@@ -1,5 +1,6 @@
 // build: ltcg
 // Profile-guided optimisation of the flow graph: traces, regions and separate code segments.
+#include "module.h"
 #include "fesymbol.h"
 #include "block.h"
 #include "tuple.h"
@@ -156,12 +157,11 @@ char *__fastcall PogoOptExtractSegName(tagSYMBOL *, int);
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<unsigned short *, ValidateNoWorkerWrite> PogoLogFilename;
-struct tagMOD { char pad_0[0x394]; unsigned char flags_394; };
 // The body from pogo/pogo.cpp, here so the linked build sees that it leaves edx alone.
 __declspec(noinline) int __fastcall PogoCollectStatistics()
 {
     if (!PogoLogFilename.value) {
-        if (!(tlsContext.module->flags_394 & 2))
+        if (!(tlsContext.module->flags_394_u8 & 2))
             return 0;
     }
     return 1;

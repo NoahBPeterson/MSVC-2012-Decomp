@@ -1,5 +1,6 @@
 // MscCheckForLargeTypeCoverage from misc.obj: whether the 8-byte parts of a large symbol cover all of it.
 // The 2005 compiler has it as CgiCheckForLargeTypeCoverage.
+#include "module.h"
 #include "fesymbol.h"
 #include "context.h"
 struct tagSYM {
@@ -13,10 +14,6 @@ struct tagSYM {
     int offset;                                     // 0x28
     char field_2c[4];
     unsigned char alignCode;                        // 0x30
-};
-struct tagMOD {
-    char field_0[0x363];
-    unsigned char field_363;
 };
 
 struct tagBV;

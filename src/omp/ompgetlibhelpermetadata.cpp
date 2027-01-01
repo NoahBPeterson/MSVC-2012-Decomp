@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t-
 // Gives a library helper's symbol its metadata member reference and custom attribute.
+#include "module.h"
 #include "context.h"
 enum OMPHELPER_ENUM { OMPH_MIN = 0 };
 struct tagCORSIG;
@@ -28,7 +29,6 @@ struct tagSYMBOL {
     HelperInfo *info;
 };
 #pragma pack(pop)
-struct tagMOD { char field_0[0x2f4]; char scope[0x3c]; unsigned memberRefs; unsigned attributes; };
 tagCORSIG *__fastcall WvmEncodeOmpArg(unsigned char);
 tagCORSIG **__fastcall WvmEncodeOmpParams(char *, unsigned long);
 unsigned long __fastcall IMetaAddNewMemberRef(tagCILMETASCOPE *, char *, unsigned long, unsigned long, tagCORSIG *, tagCORSIG *, tagCORSIG **, unsigned *, unsigned char, unsigned char, unsigned);
@@ -39,11 +39,11 @@ void __fastcall OmpGetLibHelperMetadata(tagSYMBOL *sym, OMPHELPER_ENUM helper, u
     tagCORSIG *result = WvmEncodeOmpArg(OmpHelperArray[helper].returnKind);
     tagCORSIG **params = WvmEncodeOmpParams(OmpHelperArray[helper].params, OmpHelperArray[helper].paramCount);
     tagCORSIG *passed = OmpHelperArray[helper].hasMetadata ? sig : 0;
-    unsigned long token = IMetaAddNewMemberRef((tagCILMETASCOPE *)tlsContext.module->scope, OmpHelperArray[helper].name,
+    unsigned long token = IMetaAddNewMemberRef(&tlsContext.module->scope, OmpHelperArray[helper].name,
                                                OmpHelperArray[helper].paramCount, flags,
                                                passed, result, params,
                                                &tlsContext.module->memberRefs, 0, 1, 0);
-    IMetaAddCustomAttribute((tagCILMETASCOPE *)tlsContext.module->scope, token, &tlsContext.module->attributes,
+    IMetaAddCustomAttribute(&tlsContext.module->scope, token, &tlsContext.module->attributes,
                             OmpHelperArray[helper].metadataName, L"System.Runtime.CompilerServices.DecoratedNameAttribute", 0);
     if (OmpHelperArray[helper].hasMetadata)
         sym->token = token;

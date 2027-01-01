@@ -1,4 +1,5 @@
 // Lowering of integer constants, the branch opcodes, and the per-function start-up (lowerw.obj).
+#include "module.h"
 #include "tuple.h"
 #include "context.h"
 #include "typemap.h"
@@ -20,10 +21,6 @@ struct tagSYMBOL {
     NativeEntry *nativeEntry;
 };
 struct tagFUNC { tagSYMBOL *symbol; };
-struct tagMOD {
-    char field_0[0x398];
-    unsigned char flags;
-};
 
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
@@ -67,12 +64,12 @@ void WvmFuncInit(tagFUNC *func)
     }
     WvmEHLoInit();
     g_103e6fa0.value = 0x8664;
-    if (!(tlsContext.module->flags & 1)) {
+    if (!(tlsContext.module->flags_398_u8 & 1)) {
         NativeEntry *entry = func->symbol->nativeEntry;
         if (!IsPlain(entry) && entry->thunk && !entry->data)
             CiEmitManagedToNativeEntryAddrData(func->symbol, 0);
     }
-    if (!(tlsContext.module->flags & 1)) {
+    if (!(tlsContext.module->flags_398_u8 & 1)) {
         NativeEntry *entry = func->symbol->nativeEntry;
         if (!IsPlain(entry) && entry->thunk)
             CgMarkInstantiateAndPropagate(entry->thunk, 0);

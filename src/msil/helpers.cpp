@@ -1,14 +1,9 @@
 // build: ltcg /Zc:wchar_t-
 // Small msil.obj helpers.
+#include "module.h"
 #include "tuple.h"
 
 struct tagLABELOFFSETLIST;
-struct tagCILMETASCOPE {
-    void *mappedView;
-    char field_4[0x14];
-    Tuple *field_18;
-};
-struct tagMOD;
 struct tagSYMBOL;
 struct RVAMapStruct;
 
@@ -42,10 +37,6 @@ int __fastcall MSILRvaToSection(void *, void *, void *, unsigned, void **);
 
 void __fastcall set_isGcPtrRef(Tuple *t, unsigned char v);
 
-struct tagMOD {
-    char field_0[0x2f4];
-    tagCILMETASCOPE scope;
-};
 
 typedef void (__cdecl *BranchFn)(Tuple *, Tuple *);
 

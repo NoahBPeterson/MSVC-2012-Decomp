@@ -1,13 +1,12 @@
 // Makes the tuple that reports a failed write check: a library call for the size, or a trap intrinsic.
+#include "module.h"
 #include "tuple.h"
 #include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
 struct tagPROBEINFO;
-struct tagMOD;
 enum tagMEMPOOL { POOL_0 };
-struct tagMOD { char field_0[0x398]; unsigned flags; };
 extern TupleType g_103e79a8;
 extern TupleType g_103e79ac;
 tagSYMBOL *libentry(const char *, int, unsigned long);
@@ -18,7 +17,7 @@ Tuple *WriteCheckFailInstruction(Tuple *t, unsigned size, Tuple *where)
     CContext *state = &tlsContext;
     __assume(state != 0);
     Tuple *result;
-    if ((state->module->flags & 0x78000000) == 0x18000000) {
+    if ((state->module->flags_398 & 0x78000000) == 0x18000000) {
         const char *name = WriteCheckFailFunctionName(size);
         tagSYMBOL *lib = libentry(name, 0, 0);
         Tuple *code = Tuple::MakeCodeAddr(0x505, lib);

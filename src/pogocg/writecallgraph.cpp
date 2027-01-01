@@ -1,15 +1,10 @@
+#include "module.h"
 #include "fesymbol.h"
 #include "callgraph.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 // Writes the POGO call graph, virtual call targets, and inline savings to the PGD database.
-struct tagMOD {
-    char pad_00[0x04];
-    void *field_04;            // 0x04
-    char pad_08[0x2e8];
-    unsigned long id_2f0;      // 0x2f0
-};
 
 #pragma pack(push, 1)
 struct tagFOLDEDCMP {
@@ -139,7 +134,7 @@ void __fastcall PogoCgWriteCallGraph()
         if (Ltcg.value) {
             tagMOD *mod = sym->mod_08;
             tlsContext.module = mod;
-            tlsContext.moduleName = mod->field_04;
+            tlsContext.moduleName = mod->context;
             _ReadWriteBarrier();                    // the original reads the thread's module again here
             PogoDbSetLogicalModule(tlsContext.module->id_2f0);
         }

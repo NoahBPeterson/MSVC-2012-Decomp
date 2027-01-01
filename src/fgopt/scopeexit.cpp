@@ -1,4 +1,5 @@
 // Finds the next place where a jump leaves an exception scope, and the scope it goes to.
+#include "module.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
@@ -54,10 +55,6 @@ public:
     static Tuple *FindPrev(Tuple *t, unsigned char kind);
 };
 #pragma pack(push, 1)
-struct tagMOD {
-    char field_0[0x2f4];
-    struct tagCILMETASCOPE *scope;
-};
 #pragma pack(pop)
 struct tagARC {
     char field_0[8];

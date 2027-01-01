@@ -1,6 +1,7 @@
 // build: ltcg
 // RdrExtract (reader.obj): turns the address on top of the reader's stack into the memory operand it points to, with a
 // type, a size and an alignment.
+#include "module.h"
 #include "context.h"
 extern "C" void *__cdecl memset(void *, int, unsigned);
 __forceinline void *__cdecl operator new(unsigned, void *p) { return p; }
@@ -33,10 +34,6 @@ struct tagSYM {
     long offset;                                        // 0x28
     char field_2c[5];
     unsigned char field_31;                             // 0x31
-};
-struct tagMOD {
-    char field_0[0x398];
-    unsigned char field_398;
 };
 
 class Tuple {

@@ -3,6 +3,7 @@
 // temporary in front of the call. Where the argument's expression is substituted for the formal, that assignment goes
 // away; every other formal becomes a local variable of the caller, which the assignment sets. The variables kept that
 // way are bracketed by a pair of scope pragmas.
+#include "module.h"
 #include "fesymbol.h"
 #include "accessors.h"
 #include "context.h"
@@ -73,13 +74,6 @@ struct tagTUPLELIST {
 };
 enum tagMEMPOOL { MEMPOOL_0 = 0 };
 
-struct tagCILMETASCOPE {
-    int field_0;
-};
-struct tagMOD {
-    char field_0[0x2f4];
-    tagCILMETASCOPE metaScope;
-};
 
 #pragma pack(push, 1)
 #pragma pack(pop)

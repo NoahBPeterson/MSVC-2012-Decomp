@@ -1,4 +1,5 @@
 // build: /EHs-c-
+#include "module.h"
 #include "context.h"
 struct tagSYMBOL;
 struct TextVariants {
@@ -16,10 +17,6 @@ struct tagSYMBOL {
     union { TextVariants *variants; tagSYMBOL *base; };
 };
 #pragma pack(pop)
-struct tagMOD {
-    char field_0[0x2e4];
-    tagSYMBOL *text;
-};
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;

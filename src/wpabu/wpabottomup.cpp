@@ -1,16 +1,8 @@
 // Runs the bottom-up whole-program pass over every entry point, leaving the marked ones for a second round.
+#include "module.h"
 #include "callgraph.h"
 #include "fesymbol.h"
 #include "context.h"
-struct tagMOD {
-    int field_0;
-    int field_4;
-    char field_8[0x10];
-    int field_18;
-    int field_1c;
-    char field_20[0x368];
-    unsigned char field_388;
-};
 #pragma pack(push, 1)
 #pragma pack(pop)
 class ValidateNoWorkerWrite;

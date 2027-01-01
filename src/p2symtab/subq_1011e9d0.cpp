@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t- /Oi
 // init_values (p2symtab.obj): reads the values of one initializer from the IL.
+#include "module.h"
 #include "context.h"
 extern "C" {
 void *__cdecl memset(void *, int, unsigned);
@@ -26,9 +27,6 @@ enum INIT_TYPE {
 };
 enum { TYPE_REAL = 5, TYPE_POINTED = 6 };
 
-struct tagILMAP {
-    char *cur;
-};
 #pragma pack(push, 1)
 struct InitPrefix {
     InitPrefix *next;
@@ -72,12 +70,6 @@ struct initil {
     };
 };
 #pragma pack(pop)
-struct tagMOD {
-    char field_0[0x28];
-    initil *initializers;       // 0x28
-    char field_2c[0x298];
-    char *firstCountedString;   // 0x2c4
-};
 
 // Reading through accessors like these, c2 compares a field in memory and loads it again for its use, as the original does.
 template<class T> static __forceinline T Read(T &field)

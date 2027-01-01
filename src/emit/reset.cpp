@@ -1,16 +1,9 @@
+#include "module.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 struct tagSYMBOL;
 struct EmitNode;
-struct tagMOD {
-    tagMOD *next;
-    void *context;
-    char field_8[0x10];
-    EmitNode *emitHead, *emitTail;
-    char field_20[0x374];
-    unsigned flags_394, flags_398;
-};
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;

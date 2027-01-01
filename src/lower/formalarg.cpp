@@ -1,5 +1,6 @@
 // build: ltcg
 // Lowering: give a formal argument its register, and store the register where the function expects the argument.
+#include "module.h"
 #include "context.h"
 class Tuple;
 enum tagMEMPOOL { MP_HEAP = 0 };
@@ -75,10 +76,6 @@ template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
 // What is compiled for.
-struct tagMOD {
-    char field_0[0x364];
-    bool vex;                               // 0x364: AVX encodings
-};
 
 static __forceinline CContext *State() { CContext *state = &tlsContext; __assume(state != 0); return state; }
 
@@ -98,7 +95,7 @@ __declspec(noinline) unsigned long MapOpcode(unsigned long opcode)
 {
     CContext *state = &tlsContext;
     __assume(state != 0);
-    if (state->module->vex && opcode - 1 <= 0x4f3)
+    if (state->module->vex_bool && opcode - 1 <= 0x4f3)
         return Vex_Opcodes[opcode];
     return opcode;
 }

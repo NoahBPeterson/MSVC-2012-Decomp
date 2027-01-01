@@ -1,4 +1,5 @@
 // build: ltcg
+#include "module.h"
 #include "fesymbol.h"
 #include "bottomup.h"
 #include "func.h"
@@ -9,10 +10,6 @@ struct tagCALLGRAPHNODE {
 };
 #pragma pack(push, 1)
 #pragma pack(pop)
-struct tagMOD {
-    char field_0[0x396];
-    unsigned char flags;
-};
 // The linked caller keeps the function pointer in ECX across this test.
 __declspec(noinline) int GSBufferCandidate(tagFUNC *func, tagSYMBOL *sym)
 {
@@ -34,7 +31,7 @@ void GSMakeArrayPadIfNeeded(tagFUNC *func, tagSYMBOL *sym)
     default:
         return;
     }
-    if (!(tlsContext.module->flags & 1) || func->cookie)
+    if (!(tlsContext.module->flags_396 & 1) || func->cookie)
         return;
     if (!(tlsContext.tls_dcd0->flags & 0x80000)) {
         tagSYMBOL *entry = tlsContext.tls_dcd0->symbol;

@@ -1,6 +1,7 @@
 // build: ltcg /Zc:wchar_t-
 // Writes one list of initializer records (`initil`) into the segment of the symbol they belong to, through the record
 // writer of the object format in use (emit.obj).
+#include "module.h"
 #include "fesymbol.h"
 #include <intrin.h>
 #include "context.h"
@@ -13,7 +14,6 @@ public:
     __forceinline operator T() const { return value; }
 };
 
-struct tagMOD;
 struct tagSYMTAB;
 
 enum { SYMBOL_MANAGED = 0x200000, SYMBOL_NO_TOKEN = 0x400000 };
@@ -22,12 +22,6 @@ enum { SEGMENT_ABSOLUTE = 0x14 };
 #pragma pack(push, 1)
 #pragma pack(pop)
 
-struct tagMOD {
-    char field_0[0x2ec];
-    tagSYMBOL *codeSegment;     // 2ec
-    char field_2f0[0x398 - 0x2f0];
-    unsigned char flags;        // 398: 2: managed code
-};
 
 enum {
     INIT_SYMBOL = 0,
@@ -133,7 +127,7 @@ void obj_initializer(initil *first)
             if (segment) {
                 do {
                     initil *p;
-                    if (!isBss && (p = t, (tlsContext.module->flags & 2) || FWvmAmbientManaged)) {
+                    if (!isBss && (p = t, (tlsContext.module->flags_398_u8 & 2) || FWvmAmbientManaged)) {
                         // The addresses of managed functions that follow each other share one relocation.
                         int count = 0;
                         initil *last;

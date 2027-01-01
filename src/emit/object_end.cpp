@@ -1,10 +1,5 @@
+#include "module.h"
 #include "context.h"
-struct tagMOD {
-    tagMOD *next;
-    void *context;
-    char field_8[0x390];
-    int flags;
-};
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> CilToObjPass;
@@ -31,7 +26,7 @@ void obj_end()
     if (!CilToObjPass.value) {
         for (tlsContext.module = ModListHead.value; tlsContext.module; tlsContext.module = tlsContext.module->next) {
             tlsContext.moduleName = tlsContext.module->context;
-            int flags = tlsContext.module->flags;
+            int flags = tlsContext.module->flags_398_int;
             if ((flags & 2) || ((flags & 8) && flags >= 0))
                 CoffCloseMetaData();
         }

@@ -3,6 +3,7 @@
 // that builds the factored node. The whole-program link is needed for Factoring's calls: the original drops
 // FactXor's unread second argument, pushes ecx for FactIsCandidate's unread third one and counts on FactIsCandidate
 // leaving ecx and edx, and MapOpcode ecx, alone; those callees have bodies below.
+#include "module.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -24,10 +25,6 @@ enum {
 
 #define IS_LEAF(t) ((1 << (t)->kind) & 0xffe)   // kinds 1 to 11
 
-struct tagMOD {
-    char field_0[0x364];
-    unsigned char vex;              // +0x364
-};
 
 extern const int Vex_Opcodes[];
 

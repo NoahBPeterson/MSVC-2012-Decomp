@@ -1,4 +1,5 @@
 // build: /Ob1 /EHs-c-
+#include "module.h"
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
@@ -8,10 +9,6 @@
 #include "context.h"
 
 struct tagBV;
-struct tagMOD {
-    char field_0[0x398];
-    unsigned char flags;
-};
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoWinRTOpts;
@@ -93,7 +90,7 @@ void RefOptimizeLifetimes(tagFUNC *func)
 // @ 0x100ba600 forced 0,1,5,2,3,4; speed off
 bool RefCountingOpt::IsEnabled()
 {
-    return tlsContext.optimizing && (tlsContext.module->flags & 8) && !NoWinRTOpts.value && !tlsContext.profileMode;
+    return tlsContext.optimizing && (tlsContext.module->flags_398_u8 & 8) && !NoWinRTOpts.value && !tlsContext.profileMode;
 }
 
 // @ 0x1004eab0 forced 0,3,4,1,2

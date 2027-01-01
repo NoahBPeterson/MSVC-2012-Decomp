@@ -1,3 +1,4 @@
+#include "module.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "context.h"
@@ -16,17 +17,13 @@ public:
 extern InterlockedCounter<__int64> totalNumberOfFunc, totalNumberOfMnFunc;
 #pragma pack(push, 1)
 #pragma pack(pop)
-struct tagMOD {
-    char field_0[0x398];
-    unsigned flags;
-};
 
 // @ 0x10093ce0 forced 0,1,3,4,5,6,9,10,11,2~,7,8~
 void MscUpdateMnUnmRatio(tagFUNC *func)
 {
     if (func->flags_e6 & 1)
         return;
-    if ((tlsContext.module->flags & 2) && (func->symbol->flags_3b & 0x20000))
+    if ((tlsContext.module->flags_398 & 2) && (func->symbol->flags_3b & 0x20000))
         return;
     totalNumberOfFunc.Increment();
     if (tlsContext.managed)

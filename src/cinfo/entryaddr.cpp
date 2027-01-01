@@ -1,4 +1,5 @@
 // Emit a global metadata field for the managed-to-native entry address.
+#include "module.h"
 #include "context.h"
 enum INIT_TYPE { INIT_2 = 2 };
 
@@ -22,14 +23,6 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 
-struct tagCILMETASCOPE {
-    char field_0[0x1c];
-    void *emit;
-};
-struct tagMOD {
-    char field_0[0x2f4];
-    tagCILMETASCOPE scope;
-};
 tagSYMBOL *CiCreateUnmanagedEntryDataSymbol(tagSYMBOL *sym, INIT_TYPE type);
 unsigned long IMetaMakeGlobal(tagCILMETASCOPE *scope, const char *name,
                               unsigned char *sig, int size, int isPrivate);

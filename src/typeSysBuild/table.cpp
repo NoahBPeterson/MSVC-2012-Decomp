@@ -1,3 +1,4 @@
+#include "module.h"
 #include "type_builder.h"
 #include "context.h"
 
@@ -17,12 +18,6 @@ struct tagRICHTYPE {
     unsigned id;
     unsigned char kind;
     char field_5[0x2b];
-};
-struct tagMOD {
-    tagMOD *next;
-    unsigned id;
-    char field_8[0x398];
-    void *types;
 };
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
@@ -56,7 +51,7 @@ void Builder::DestroyTypes()
     typeTable.value = 0;
     for (tagMOD *mod = ModListHead.value; mod; mod = mod->next) {
         ((unsigned &)tlsContext.moduleName) = mod->id;
-        mod->types = 0;
+        mod->types_3a0_void = 0;
     }
     freemem(TypePool);
     freemem(TemporaryTypePool);

@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // MSIL opcodes that load or store a value: objects, fields and elements.
+#include "module.h"
 #include "tuple.h"
 #include <string.h>
 #include "context.h"
@@ -52,10 +53,6 @@ struct tagSYM {
 };
 
 // What the functions here read in the thread's block, seen from the state that starts at +8 there.
-struct tagMOD {
-    char field_0[0x398];
-    unsigned char flags;                              // 2: keep the signatures of fields
-};
 static __forceinline CContext *GetThreadState()
 {
     CContext *state = &tlsContext;
@@ -269,7 +266,7 @@ Tuple *MSILStoreElem(Tuple *top, TupleType type, Tuple *where, int isGcRef)
 // Gives the field's symbol a copy of its signature, once.
 static __forceinline void KeepSignature(Tuple *field, tagCORSIG *signature)
 {
-    if (GetThreadState()->module->flags & 2) {
+    if (GetThreadState()->module->flags_398_u8 & 2) {
         tagSYMBOL *symbol = field->sym->symbol;
         if (!(symbol->flags & 0x2000000)) {
             tagCORSIG *copy = (tagCORSIG *)getmem(4, signature->length + 4);

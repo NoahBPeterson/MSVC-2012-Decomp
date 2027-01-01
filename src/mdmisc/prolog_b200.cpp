@@ -1,6 +1,7 @@
 // build: ltcg
 // The code at the start of a function (mdmisc.obj). The callees with a body here are the ones the whole-program link
 // looked into: FindNextOpcode leaves its first argument in ecx, and Remove ignores its last one.
+#include "module.h"
 #include "fesymbol.h"
 #include "context.h"
 class ValidateNoWorkerWrite;
@@ -135,7 +136,6 @@ struct tagFUNC {
     unsigned flags;                 // 0xe4
     unsigned flags2;                // 0xe8
 };
-struct tagMOD { char field_0[0x396]; unsigned char flags_396; };
 
 extern AccessControlled<int, ValidateNoWorkerWrite> RTC_GZFlag;
 extern AccessControlled<long, ValidateNoWorkerWrite> StackThreshold;

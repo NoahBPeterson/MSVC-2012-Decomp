@@ -1,4 +1,5 @@
 // build: ltcg
+#include "module.h"
 #include "context.h"
 
 struct tagFUNC;
@@ -28,10 +29,6 @@ struct tagWRAPRGN {
     unsigned char flags;            // 0x58
 };
 
-struct tagMOD {
-    char field_0[0x394];
-    unsigned int flags;              // 0x394
-};
 
 // These two (0x10114df0 and 0x10254490) are here with their bodies because the original was linked as one program:
 // c2 sees that neither changes edx, where w still is.

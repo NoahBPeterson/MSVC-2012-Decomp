@@ -1,21 +1,13 @@
 // build: ltcg /O2 /GS /Zc:wchar_t-
 // getattrib (getattr.obj): reads what the IL stream holds behind an opcode into a node: type, symbol, number, ...
+#include "module.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "context.h"
 
 extern "C" __declspec(dllimport) char *__cdecl strstr(const char *, const char *);
 
-struct tagMOD {
-    char field_0[0x354];
-    int hasTypeIndex;               // 0x354: a type record is followed by a type index
-    char field_358[0x398 - 0x358];
-    unsigned flags398;              // 2: managed types are kept
-};
 struct tagSYMTAB;
-struct tagILMAP {
-    char *cursor;
-};
 enum p1opcodes_e { P1OP_0 };
 
 enum TyBaseType { TyFloat = 5, TyStruct = 6 };

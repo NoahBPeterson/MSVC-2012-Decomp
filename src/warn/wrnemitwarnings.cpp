@@ -1,4 +1,5 @@
 // Runs the warning analyses that need a flow graph.
+#include "module.h"
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
@@ -8,7 +9,6 @@ struct tagSYM;
 struct tagSYMBOL;
 struct tagPROBEINFO;
 struct tagNATURALLOOP;
-struct tagMOD { char field_0[0x388]; unsigned char flags_388; };
 struct tagEDGE { int field_0; tagEDGE *next; tagBLOCK *block; char field_c[4]; unsigned flags; };
 void FgFreeExistingGraph(tagFUNC *);
 void WrnCanonicalizeWarnPragmas(tagFUNC *);

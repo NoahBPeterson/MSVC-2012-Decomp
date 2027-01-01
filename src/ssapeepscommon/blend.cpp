@@ -1,9 +1,6 @@
+#include "module.h"
 #include "tuple.h"
 #include "context.h"
-struct tagMOD {
-    char field_0[0x363];
-    unsigned char field_363;
-};
 
 
 

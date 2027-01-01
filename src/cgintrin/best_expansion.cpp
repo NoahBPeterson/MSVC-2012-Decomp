@@ -1,4 +1,5 @@
 // Chooses how a block copy or fill is expanded.
+#include "module.h"
 #include "memory_args.h"
 #include "context.h"
 
@@ -13,10 +14,6 @@ static __forceinline int IsKind(Tuple *t, int wanted)
 class ValidateNoWorkerWrite;
 template <class T, class Validator> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
-struct tagMOD {
-    char field_0[0x363];
-    char field_363;
-};
 
 unsigned __int64 CgiFindMemIntrinBlockSizeInBytes(unsigned short op, Tuple *t, Tuple **const args);
 int CgiFindMemIntrinAlignmentInBytes(unsigned short op, Tuple *t, Tuple **const args);
@@ -76,7 +73,7 @@ int CgiBestBlockIntrinExpansionMethod(Tuple *t, Tuple **const args, int allowCal
             return STRING;
         if (XmmUnrollWorthIt(t, args, blockClass, size))
             return UNROLL_XMM;
-        if (blockClass >= 1 && blockClass <= 4 && (allowCall || tlsContext.module->field_363))
+        if (blockClass >= 1 && blockClass <= 4 && (allowCall || tlsContext.module->field_363_c))
             return FAST_CALL;
         if (CgiGcpuMemcpyUnrollWorthIt(t, args, blockClass, size, align))
             return UNROLL;

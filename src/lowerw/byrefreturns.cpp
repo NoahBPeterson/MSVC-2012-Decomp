@@ -1,5 +1,6 @@
 // build: ltcg
 // Checks where a returned reference comes from, and lets it live on the stack (lowerw.obj).
+#include "module.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
@@ -81,11 +82,6 @@ struct _eh_try_info;
 struct tagOONODE {
     char field_0[0x34];
     unsigned char flags;
-};
-struct tagMOD {
-    char field_0[0x2f4];
-    char metaScope[0x34];                   // a tagCILMETASCOPE
-    tagOOHASH *types;
 };
 
 #pragma pack(push, 1)
@@ -259,7 +255,7 @@ STATETYPE WvmCheckGeneratingInstruction(Tuple *t, int report)
             tagSYMBOL *field = t->src->sym->symbol;
             tagMOD *module = field->module;
             tagOONODE *type = ooFindType(module->types,
-                IMetaGetFieldTypeDefToken((tagCILMETASCOPE *)module->metaScope, field->token));
+                IMetaGetFieldTypeDefToken(&module->metaScope, field->token));
             if (type->flags & 2) {
                 state = WvmCheckGeneratingInstruction(t->prev, 0);
                 if (state == ST_BAD)

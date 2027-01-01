@@ -1,11 +1,8 @@
+#include "module.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "tuple.h"
 #include "context.h"
-struct tagMOD {
-    char field_0[0x398];
-    unsigned flags;
-};
 int WvmCanInlineEntry(tagSYMBOL *, tagSYMBOL *);
 int InlBadSegmentCrossing(tagSYMBOL *, tagSYMBOL *);
 int SduHasMballo(Tuple *, int);
@@ -32,7 +29,7 @@ int InlMightInlineEntry(tagSYMBOL *entry, tagSYMBOL *caller)
         return 0;
     if (!(entry->entryFlags & 0x40))
         return 0;
-    if ((tlsContext.module->flags & 2) && !WvmCanInlineEntry(entry, caller ? tlsContext.func->entry : 0))
+    if ((tlsContext.module->flags_398 & 2) && !WvmCanInlineEntry(entry, caller ? tlsContext.func->entry : 0))
         return 0;
     if (caller && InlBadSegmentCrossing(entry, caller))
         return 0;

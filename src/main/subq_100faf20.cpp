@@ -1,27 +1,10 @@
 // build: /Zc:wchar_t-
 // The back end after its options are read: opens the IL of every module, reads the global symbols, the types and the
 // initial values, then compiles.
+#include "module.h"
 #include "context.h"
 struct tagFILEMAPLIST;
 struct tagOBJMAPLIST;
-struct tagILMAP { char field_0[0xc]; };
-struct tagMOD {
-    tagMOD *next;                                   // 0x000
-    char *name;                                     // 0x004
-    unsigned short *objectName;                     // 0x008
-    char field_c[0x248];
-    tagFILEMAPLIST *files;                          // 0x254
-    tagOBJMAPLIST *objects;                         // 0x258
-    tagILMAP maps[7];                               // 0x25c: the IL streams
-    int hasPch;                                     // 0x2b0
-    char field_2b4[0x20];
-    unsigned short *temporaryFile;                  // 0x2d4
-    char field_2d8[0xb0];
-    unsigned flags388;                              // 0x388
-    int field_38c;
-    unsigned short index;                           // 0x390
-    unsigned flags394;                              // 0x394
-};
 
 // The number of a module before it is stored. A member, not a plain variable: c2 widens a 16-bit variable to 32 bits.
 struct ModuleIndex { unsigned short value; };
@@ -107,13 +90,13 @@ void MainContReal()
         return;
     tagMOD *module;
     for (module = ModListHead.value; module; module = module->next) {
-        ((char *&)tlsContext.moduleName) = module->name;
-        if (module->temporaryFile)
-            _wremove(module->temporaryFile);
+        ((char *&)tlsContext.moduleName) = module->name_4_char;
+        if (module->temporaryFile_2d4)
+            _wremove(module->temporaryFile_2d4);
     }
     unsigned short index = 0;
     for (module = ModListHead.value; module; module = module->next) {
-        ((char *&)tlsContext.moduleName) = module->name;
+        ((char *&)tlsContext.moduleName) = module->name_4_char;
         ModuleIndex number = { index++ };
         module->index = number.value;
     }
@@ -129,7 +112,7 @@ void MainContReal()
         read_globsym();
         if (!Ltcg.value) {
             for (tlsContext.module = ModListHead.value; tlsContext.module; tlsContext.module = tlsContext.module->next) {
-                ((char *&)tlsContext.moduleName) = tlsContext.module->name;
+                ((char *&)tlsContext.moduleName) = tlsContext.module->name_4_char;
                 IlOpen(ModGetILMap(&tlsContext.module->maps[3], tlsContext.module->files, tlsContext.module->objects, 3),
                        "in");
             }
@@ -137,7 +120,7 @@ void MainContReal()
     }
     AllModulesSynchronousEH.value = 1;
     for (module = ModListHead.value; module; module = module->next) {
-        ((char *&)tlsContext.moduleName) = module->name;
+        ((char *&)tlsContext.moduleName) = module->name_4_char;
         if (!(module->flags394 & 0x2000)) {
             AllModulesSynchronousEH.value = 0;
             break;
@@ -146,7 +129,7 @@ void MainContReal()
     OneModuleTargetsWinRT.value = CompileTargetsWinRT();
     TypeSystem::Builder::BuildTypesIfNeeded();
     for (tlsContext.module = ModListHead.value; tlsContext.module; tlsContext.module = tlsContext.module->next) {
-        ((char *&)tlsContext.moduleName) = tlsContext.module->name;
+        ((char *&)tlsContext.moduleName) = tlsContext.module->name_4_char;
         if (tlsContext.module->hasPch)
             ModCheckPchTimestamp(tlsContext.module);
     }

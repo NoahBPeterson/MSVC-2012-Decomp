@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t- /Oi
 // process_initil (p2symtab.obj): reads the records of the initializer stream.
+#include "module.h"
 #include "fesymbol.h"
 #include "context.h"
 extern "C" void *__cdecl memset(void *, int, unsigned);
@@ -15,11 +16,6 @@ enum INIT_TYPE {
     INIT_FIELD_2C0 = 0x16,
     INIT_VARIABLE_2 = 0x19
 };
-struct tagILMAP {
-    char *cur;                  // 0x00
-    char *start;                // 0x04
-    unsigned size;              // 0x08
-};
 #pragma pack(push, 1)
 struct initil {
     INIT_TYPE kind;
@@ -30,13 +26,6 @@ struct initil {
     char field_14[0xa];
 };
 #pragma pack(pop)
-struct tagMOD {
-    char field_0[0x10];
-    initil *firstInit;          // 0x10
-    initil *lastInit;           // 0x14
-    char field_18[0x2a8];
-    long field_2c0;
-};
 struct tagSYMTAB;
 
 class ValidateNoWorkerWrite;

@@ -1,10 +1,6 @@
 // Returns the maximum SIMD vector width in bytes based on target ISA flags.
+#include "module.h"
 #include "context.h"
-struct tagMOD {
-    char pad_00[0x363];
-    unsigned char hasSse; // 0x363
-    unsigned char hasAvx; // 0x364
-};
 
 // Reached through the address of the thread's state, which the assumption keeps in a register of its own
 // (docs/codegen.md, "Thread-local state").

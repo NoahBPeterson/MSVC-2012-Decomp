@@ -1,4 +1,5 @@
 // Finds the uses of automatic variables that no definition reaches and warns about them.
+#include "module.h"
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
@@ -8,7 +9,6 @@ struct tagSYM;
 struct tagSYMBOL;
 struct tagPROBEINFO;
 struct tagNATURALLOOP;
-struct tagMOD { char field_0[0x388]; unsigned char flags_388; };
 struct tagEDGE { int field_0; tagEDGE *next; tagBLOCK *block; char field_c[4]; unsigned flags; };
 unsigned long EnumerateAutomatics();
 char *getmem(unsigned pool, unsigned size);

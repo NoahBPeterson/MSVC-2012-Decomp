@@ -3,6 +3,7 @@
 //
 // The state's regs is the compiler's file of register symbols, 0x64 bytes each. g_100068d8, g_100068e8 and g_100068f8
 // map an argument number to the register used for a general, a floating-point and a vector argument.
+#include "module.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -40,10 +41,6 @@ extern const int Vex_Opcodes[];
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 
-struct tagMOD {
-    char field_0[0x364];
-    unsigned char field_364;
-};
 
 // The thread's state starts at offset 8 of its block. The __assume keeps the add of 8 apart from the member's offset.
 static __forceinline CContext *State()

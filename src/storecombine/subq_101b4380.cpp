@@ -1,5 +1,6 @@
 // build: ltcg /GS
 // Broadcast an SSA value to the type requested by the store chain.
+#include "module.h"
 #include <string.h>
 #include "context.h"
 
@@ -78,10 +79,6 @@ struct SsaDefUses {
 union tagYMMVALTYPE {
     unsigned char bytes[32];
     unsigned __int64 words[4];
-};
-struct tagMOD {
-    char field_0[0x363];
-    unsigned char field_363;
 };
 
 extern TupleType g_103fa2e4, g_103fa2f0;

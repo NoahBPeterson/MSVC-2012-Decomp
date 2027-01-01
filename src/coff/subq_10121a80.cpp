@@ -1,4 +1,5 @@
 // The COFF symbol of a front-end symbol (coff.obj).
+#include "module.h"
 #include "func.h"
 #include "context.h"
 extern "C" __declspec(dllimport) unsigned long __stdcall GetCurrentThreadId();
@@ -15,10 +16,6 @@ extern "C" long _InterlockedIncrement(volatile long *);
 extern "C" long _InterlockedDecrement(volatile long *);
 #pragma intrinsic(strlen, memset, _InterlockedIncrement, _InterlockedDecrement)
 
-struct tagMOD {
-    char field_0[0x38c];
-    unsigned maxSharedName;     // 0x38c
-};
 // What an initializer starts with.
 struct initil {
     int field_0;

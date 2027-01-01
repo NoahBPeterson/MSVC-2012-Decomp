@@ -1,6 +1,7 @@
 // build: ltcg /Ob1
 // MSIL operators that work on the reader's stack of operands: box, unbox, castclass, cpobj, newobj, conversions,
 // arithmetic, and the change of an address into the operand it points to.
+#include "module.h"
 #include <new>
 #include "context.h"
 
@@ -132,10 +133,6 @@ public:
 
 #define OBJECT_TYPE (((TupleType &)tlsContext.pointerType))  // the type of an object reference
 // The same, seen from the state that starts at +8 there.
-struct tagMOD {
-    char field_0[0x398];
-    unsigned char flags;                              // 2: comparisons stay expressions
-};
 static __forceinline CContext *GetThreadState()
 {
     CContext *state = &tlsContext;
@@ -399,7 +396,7 @@ Tuple *MSILCmp(Tuple *top, unsigned char condition, Tuple *where, int isUnsigned
         last = where->link;
         RdrAddCvts(&right, type, &last);
     }
-    if (below && !(GetThreadState()->module->flags & 2)) {
+    if (below && !(GetThreadState()->module->flags_398_u8 & 2)) {
         // The branches below end the block, so what is on the stack goes into variables.
         last = 0;
         for (Tuple *t = below; t; t = t->link) {
@@ -419,7 +416,7 @@ Tuple *MSILCmp(Tuple *top, unsigned char condition, Tuple *where, int isUnsigned
     }
     Tuple *compare = Tuple::MakeTmpCompare(0x53d, type, left, right, Tuple::InsertBefore, where);
     Tuple *result;
-    if (GetThreadState()->module->flags & 2) {
+    if (GetThreadState()->module->flags_398_u8 & 2) {
         result = Tuple::MakeTmpReg(g_103fa184);
         result->sym->definer = Tuple::MakeQuestion(0x54e, g_103fa184, result, compare->dst, Tuple::MakeIntConst(g_103fa184, 1),
                                                    Tuple::MakeIntConst(g_103fa184, 0), condition, Tuple::InsertBefore,

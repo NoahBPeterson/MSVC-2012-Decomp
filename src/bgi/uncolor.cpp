@@ -1,4 +1,5 @@
 // Clear BGI stack marks on the return paths of a function.
+#include "module.h"
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
@@ -11,7 +12,6 @@ enum tagMEMPOOL { POOL_0 };
 enum MemoryType { MT_ALLOCA = 3 };
 enum PadType { PAD_1 = 1 };
 
-struct tagMOD { char field_0[0x398]; unsigned flags; };
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> BGIOptTable, FWvmSafe;
@@ -85,8 +85,8 @@ void UncolorStack(tagFUNC *, _tag_NSYMLIST *list, _tag_NSYMLIST *, unsigned __in
 {
     if (!list->count)
         return;
-    if ((((tagMOD * volatile&)tlsContext.module)->flags & 0x78000000) == 0x10000000 ||
-        (((tagMOD * volatile&)tlsContext.module)->flags & 0x78000000) == 0x20000000) {
+    if ((((tagMOD * volatile&)tlsContext.module)->flags_398 & 0x78000000) == 0x10000000 ||
+        (((tagMOD * volatile&)tlsContext.module)->flags_398 & 0x78000000) == 0x20000000) {
         Tuple *end = AddressOfLocal(list->head->symbol, where);
         Tuple *base = Tuple::MakeTmpBinary(0x52d, g_103e79a4, end, Tuple::MakeIntConst(g_103e79a4, total),
                                            Tuple::InsertBefore, where)->dst;

@@ -1,4 +1,5 @@
 // Scheduler decision: whether to delay a node so a branch/test pair can macro-fuse.
+#include "module.h"
 #include "accessors.h"  // CHECKED_READ
 #include "tuple.h"      // Tuple
 #include "context.h"
@@ -7,10 +8,6 @@
 // source, and they compare the second one with a register after a constant although it cannot be both.
 CHECKED_READ(kind)
 
-struct tagMOD {
-    char pad[0x398];
-    unsigned char flags_398;
-};
 
 struct tagDAGNODE;
 
@@ -72,7 +69,7 @@ static __forceinline bool IsUnsignedCondition(unsigned char cond)
 int __fastcall SchmdShouldDelayForMacroFusion(tagDAGNODE *node)
 {
     CContext *tls = &tlsContext;
-    if (tls->module->flags_398 & 0x40)
+    if (tls->module->flags_398_u8 & 0x40)
         return 0;
     // dag/controlpoint.cpp appends to the producer's successors and increments
     // its succCount and the consumer's predCount. Only a sole outgoing edge

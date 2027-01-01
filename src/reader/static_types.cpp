@@ -1,10 +1,7 @@
+#include "module.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagMOD {
-    char field_0[0x398];
-    unsigned flags;
-};
 
 static __forceinline CContext *CurrentState()
 {
@@ -78,7 +75,7 @@ tagTUPSTACK *RdrRevArgs(tagTUPSTACK *args)
     if (!rest)
         return args;
     tagTUPSTACK *reversed = 0;
-    if (CurrentState()->module->flags & 2) {
+    if (CurrentState()->module->flags_398 & 2) {
         Tuple *intrinsic = Tuple::FindPrev(args->tail, 0x12);
         unsigned short id = 0;
         if (intrinsic)

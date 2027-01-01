@@ -1,6 +1,7 @@
 // p2symtab.obj: ProcessSegmentInits - write the segment initializers of the current module
 // and retire their records. The 2005 compiler has the same function (p2symtab.c); the 2012
 // code is rewritten, so the structure here follows the disassembly. Module is TLS+0x850.
+#include "module.h"
 #include "fesymbol.h"
 #include "pool.h"
 #include "context.h"
@@ -36,13 +37,6 @@ struct SegmentData {
 
 #define Module tlsContext.module
 
-struct tagMOD {
-    char field_0[0x10];
-    initil *initlist;             // 0x10
-    void *field_14;               // 0x14
-    char field_18[0x10];
-    initil *field_28;             // 0x28
-};
 
 class ValidateNoWorkerWrite;
 template <class T, class Validate> class AccessControlled {
@@ -58,7 +52,7 @@ initil *__fastcall find_initil(unsigned long key, tagMOD *mod);
 void __fastcall CoffWriteSegmentInit(tagSYMBOL *segment, long length, char *buffer);
 
 static __forceinline tagMOD *Mod() { tagMOD *m = Module; __assume(m != 0); return m; }
-static __forceinline initil *Segs(tagMOD *m) { __assume(m != 0); return m->field_28; }
+static __forceinline initil *Segs(tagMOD *m) { __assume(m != 0); return m->initializers; }
 
 static __forceinline tagMOD *ModNow() { return *(tagMOD **)((char *)&tlsContext + offsetof(CContext, module)); }
 
@@ -68,7 +62,7 @@ void __fastcall ProcessSegmentInits()
     initil *it;
     while (Segs(Mod()) != 0) {
         initil *next = Segs(Mod())->next;
-        tagSYMBOL *seg = symlook((*(tagMOD *volatile *)&tlsContext.module)->field_28->value, ModNow());
+        tagSYMBOL *seg = symlook((*(tagMOD *volatile *)&tlsContext.module)->initializers->value, ModNow());
         for (initil *c = Segs(Mod())->child; c != 0; c = c->child) {
             tagSYMBOL *sym = symlook(c->key, Mod());
             if (sym)
@@ -79,11 +73,11 @@ void __fastcall ProcessSegmentInits()
             if (Obj_name != 0)
                 CoffWriteSegmentInit(seg, data->length, data->bytes);
         }
-        free_init(Module->field_28);
+        free_init(Module->initializers);
         tagSYMBOL *sym = symlook(it->value, Mod());
         it->flags |= 1;
         it->sym = sym;
-        Mod()->field_28 = next;
+        Mod()->initializers = next;
     }
 
     for (initil *n = Mod()->initlist; n != 0; ) {
@@ -92,5 +86,5 @@ void __fastcall ProcessSegmentInits()
         n = next;
     }
     Mod()->initlist = 0;
-    Mod()->field_14 = 0;
+    Mod()->lastInit = 0;
 }

@@ -1,4 +1,5 @@
 // Marks the parameters that are not restrict, then processes the definitions and uses of every instruction of a function.
+#include "module.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
@@ -14,15 +15,6 @@ struct tagSYMLINK {
     int field_10;
 };
 struct tagCALLGRAPHNODE;
-struct tagMOD {
-    int field_0;
-    int field_4;
-    char field_8[0x10];
-    int field_18;
-    int field_1c;
-    char field_20[0x368];
-    unsigned char field_388;
-};
 #pragma pack(push, 1)
 #pragma pack(pop)
 class ValidateNoWorkerWrite;

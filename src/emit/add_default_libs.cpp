@@ -1,11 +1,8 @@
 // Adds the default library names the options ask for to the object file's comments.
+#include "module.h"
 #include "context.h"
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
-struct tagMOD {
-    char field_0[0x398];
-    unsigned flags;
-};
 extern AccessControlled<int, ValidateNoWorkerWrite> AnsiFlg, HaveOpenMP, LibD, LibLd, LibDd, LibTd, FWvmSafe;
 char *default_lib();
 void add_comment(int, char *);
@@ -17,7 +14,7 @@ char *add_default_libs()
         add_comment(4, lib);
     if (!AnsiFlg.value)
         add_comment(4, "OLDNAMES");
-    unsigned flags = tlsContext.module->flags;
+    unsigned flags = tlsContext.module->flags_398;
     if ((flags & 2) && !FWvmSafe.value) {
         if (flags & 1) {
             add_comment(4, LibTd.value || LibDd.value || LibLd.value ? "MSVCURTD" : "MSVCURT");
@@ -27,10 +24,10 @@ char *add_default_libs()
             add_comment(4, "MSVCMRT");
         }
     }
-    if (HaveOpenMP.value || (tlsContext.module->flags & 0x400000)) {
+    if (HaveOpenMP.value || (tlsContext.module->flags_398 & 0x400000)) {
             add_comment(4, LibTd.value || LibDd.value || LibLd.value ? "VCOMPD" : "VCOMP");
     }
-    if (!FWvmSafe.value && (tlsContext.module->flags & 2))
+    if (!FWvmSafe.value && (tlsContext.module->flags_398 & 2))
         add_comment(4, "MSCOREE");
     return 0;
 }

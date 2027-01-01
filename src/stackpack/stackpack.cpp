@@ -1,13 +1,10 @@
 // Stack slot coloring.
+#include "module.h"
 #include "stacklocals.h"
 #include "context.h"
 struct tagFUNC;
 void walk_syms_with_context(int, void *, void (*)(void *, tagSYMBOL *));
 
-struct tagMOD {
-    char field_0[0x398];
-    unsigned flags;
-};
 
 class StackPack {
     int field_0;
@@ -68,7 +65,7 @@ void StackPack::ColoringStackLocals(tagFUNC *func)
 // @ 0x10091fb0 forced 0,1,4,3,2
 int StackPack::NeedFreshStack()
 {
-    return tlsContext.rtcStackVerify || ((tlsContext.module->flags & 0x78000000) && tlsContext.hasGuards);
+    return tlsContext.rtcStackVerify || ((tlsContext.module->flags_398 & 0x78000000) && tlsContext.hasGuards);
 }
 
 // @ 0x101aa530 forced 0,3,4,1,5,7,2,6

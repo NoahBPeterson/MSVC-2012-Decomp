@@ -1,3 +1,4 @@
+#include "module.h"
 #include <stddef.h>
 #include "utccom.h"
 
@@ -7,14 +8,6 @@ extern AccessControlled<int, ValidateNoWorkerWrite> FDoingCodeGen;
 void LtcgInitCodegen();
 void LtcgMarkImportedSyms(unsigned __int64 *, int);
 
-struct tagMOD {
-    char field_0[0x394];
-    union {
-        unsigned flags;
-        struct { unsigned short lowFlags; unsigned char highFlags, field_397; };
-    };
-    unsigned options;
-};
 // @ 0x101a7510 forced 0,2,3,1
 long __stdcall CC2::XObjHandler6::CodeGen3(int count, unsigned short **names,
     ILinkDataRO *input, ILinkDataRO *imports, ILinkDataRO **output, ILinkDataRO **extra)
@@ -39,7 +32,7 @@ long __stdcall CC2::XObjHandler6::IObjFileForFile2(unsigned short *name, unsigne
     if (result)
         return result;
     CC2 *owner = OWNER(CC2, handler);
-    if (owner->module->options & 0x4000)
+    if (owner->module->flags_398 & 0x4000)
         *flags |= 1;
     else
         *flags &= ~1;

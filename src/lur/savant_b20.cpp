@@ -1,5 +1,6 @@
 // build: /O2 /GS
 // Functions of mdmisc.obj and lur.obj reconstructed from their disassembly.
+#include "module.h"
 #include "block.h"
 #include "tuple.h"
 #include "sym.h"
@@ -15,10 +16,6 @@ extern const int Vex_Opcodes[];
 struct tagFUNCSTATE;
 
 // The compiler's thread block, with the fields these functions read.
-struct tagMOD {
-    char gap_0[0x364];
-    unsigned char vex;                              // 0x364
-};
 
 // The function descriptor: the first block of its instruction stream, and
 // the register slot the lowering keeps there.

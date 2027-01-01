@@ -1,5 +1,6 @@
 // Lowering: brings one operand of an instruction into a form that the machine instruction can take, through a new
 // temporary register where it has to.
+#include "module.h"
 #include "fesymbol.h"
 #include "accessors.h"
 #include "context.h"
@@ -47,10 +48,6 @@ public:
     static void InsertBefore(Tuple *where, Tuple *t);
 };
 
-struct tagMOD {
-    char field_0[0x394];
-    unsigned flags_394;
-};
 
 extern TupleType g_103fa7b8;                        // a pointer
 extern TupleType g_103fa7b4;

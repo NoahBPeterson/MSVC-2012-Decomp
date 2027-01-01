@@ -1,8 +1,5 @@
 // Doubly-linked list helpers (forward link only in this translation).
-struct tagMOD {
-    tagMOD *next;
-    // other fields are irrelevant here
-};
+#include "module.h"
 
 template<class T> void __fastcall MscListUnlink(T *node, T **head, T *previous);
 template<class T> void __fastcall MscListUnlink(T *node, T **head);

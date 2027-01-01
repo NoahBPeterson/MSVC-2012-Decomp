@@ -1,4 +1,5 @@
 // Finds or creates the debug section that holds the symbols of a symbol's section.
+#include "module.h"
 #include "fesymbol.h"
 #include "context.h"
 namespace CPPCollectionClasses {
@@ -72,11 +73,9 @@ public:
     unsigned AppendWriterToDebugList(tagFUNC *);
 };
 }
-struct tagMOD;
 struct tagFUNC;
 #pragma pack(push, 1)
 #pragma pack(pop)
-struct tagMOD { char field_0[0x2e8]; tagSYMBOL *debugSection; };
 tagSYMBOL *new_assocseg(tagSYMBOL *, tagSYMBOL *, int);
 template<int Pool, class T, class A> T *Allocate(A &&a);
 // @ 0x100ffae0 forced 0,1,2,3,4,5,6,8,15,7,9,10,11,13,14,12; conv ??_GV7DebugSSectionWriter@DebugInfoClasses@@QAEPAXI@Z dead=1; frame align pad; reg _mod$1 eax; order 2 9 < 7

@@ -1,11 +1,11 @@
 // Lowering: whether an instruction is a candidate for an aligned load.
+#include "module.h"
 #include <stddef.h>
 #include "context.h"
 
 class TupleType { public: unsigned bits; };
 struct TagSym { char pad[0x30]; unsigned char field_30; };
 struct TagRegOperand { char pad[8]; unsigned char field_8; };
-struct tagMOD { char pad[0x394]; unsigned flags_394; };
 
 extern "C" unsigned __int64 __fastcall allshl(unsigned __int64, unsigned char);
 

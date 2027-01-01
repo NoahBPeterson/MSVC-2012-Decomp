@@ -1,5 +1,6 @@
 // build: /O2 /Zc:wchar_t-
 // Lowering of one instruction of the middle's language into machine instructions.
+#include "module.h"
 #include "func.h"
 #include "accessors.h"
 #include "context.h"
@@ -73,10 +74,6 @@ extern TupleType g_103fa7ac;       // an unsigned byte
 extern TupleType g_103fa7b0;       // an unsigned 16-bit integer
 extern TupleType g_103fa7b4;       // an unsigned 32-bit integer
 
-struct tagMOD {
-    char field_0[0x398];
-    unsigned char flags;           // 0x398
-};
 
 __declspec(noreturn) void assert(const unsigned short *file, int line);
 
@@ -189,7 +186,7 @@ Tuple *LoLowerTuple(Tuple *t)
     if (t->opcode != 0 && t->opcode < 0x4f5)
         return t;
 
-    if (!(tlsContext.module->flags & 0x40)) {
+    if (!(tlsContext.module->flags_398_u8 & 0x40)) {
         for (Tuple *n = SmdWidenImmediate(t); n; n = n->next) {
             if (n == t)
                 break;

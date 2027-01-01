@@ -1,6 +1,7 @@
 // build: ltcg /GS
 // WvmFinLowerExcept: the last step of lowering managed exception handling. The markers around the handlers become entries
 // of the table of clauses, returns inside a clause become jumps to a common return, and what cannot be reached goes.
+#include "module.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
@@ -169,10 +170,6 @@ struct ClauseNode {
     ClauseNode *next;                   // 0x08
 };
 
-struct tagMOD {
-    char field_0[0x388];
-    unsigned char flags;                // 0x388
-};
 
 extern TupleType g_103f99c4;
 extern TupleType g_103fa10c;
@@ -346,7 +343,7 @@ static __forceinline int IsJumpOn(Tuple *t)
 // @ 0x10181b60 forced 0,128,129,1,2,10,3,4,5,36,37,38,19,24,25,40,41,42,43,44,49,50,51,57,58,59,55,60,47,48,61,62,63,64,199,201,11,12,26,27,28,29,30,119,120,121,122,123,189,190,191,193,194,124,125,126,127,13,14,15,150,151,152,153,154,155,156,157,158,159,160,161,162,163,164,195,31,32,33,34,35,207,208,130,131,132,147,148,20,21,22,23,52,53,54,46,56,138,139,45,200,65,66,67,82,88,72,89,90,91,92,185,93,94,95,96,97,210,98,133,134,135,136,137,178,99,100,68,87,69,70,73,74,75,76,80,81,86,71,39,186,187,108,109,6,7,8,9,83,84,85,16,17,18,117,118,77,78,79,174,102,103,104,110,170,203,204,205,206,171,188,149,111,179,166,165,167,168,169,183,146/211,212,213,214,215,216,217,218,219,220,221,222,223,224,192,202,225,226,227,228,229,112,113,140,141,142,172,173,184~,105,106,107,114,115,116,143,144,145,175,176,177,180,181,182,196,197,198,209~,101,230,231,232; lines docs/forced/10181b60.txt
 void __fastcall WvmFinLowerExcept(tagFUNC *func)
 {
-    if ((func->flags & 0xa00000) && !(State()->module->flags & 4))
+    if ((func->flags & 0xa00000) && !(State()->module->flags_388 & 4))
         WvmEhStatesToTryFaults(func);
 
     tlsContext.freeClauses = 0;

@@ -1,6 +1,7 @@
 // build: /GS /Zc:wchar_t-
 // RdrPragma (reader.obj): reads a PRAGMA node: line numbers, warnings, inlining and optimisation settings, and the
 // markers that later phases look for.
+#include "module.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "context.h"
@@ -8,10 +9,6 @@
 #pragma pack(pop)
 struct warning_struct {
     short code, level;
-};
-struct tagMOD {
-    char field_0[0x398];
-    unsigned char flags;                                // 0x398
 };
 enum tagMEMPOOL { MP_HEAP = 0 };
 class TupleType {
@@ -308,10 +305,10 @@ void RdrPragma(tagFUNC *func, tagTUPSTACK **pstack, tagNODE *node, Tuple **posit
         int number = node->value;
         preload_msgs();
         wcscpy_s(message, 0x180, get_msg(number, 0));
-        if (State()->module->flags & 1) {
+        if (State()->module->flags_398_u8 & 1) {
             error(0x1d8, name, message);
             tlsContext.tls_12410 = 1;
-        } else if (!tlsContext.managed && (State()->module->flags & 2)) {
+        } else if (!tlsContext.managed && (State()->module->flags_398_u8 & 2)) {
             warning(3, 0x319, name, message);
         } else {
             assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\reader.c", 0x11fc);

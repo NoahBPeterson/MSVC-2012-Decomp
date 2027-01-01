@@ -2,23 +2,15 @@
 // Creates the native entry symbol of a managed function: a copy of it named by
 // its undecorated name, linked into the entry list. s itself is renamed
 // "__t2m@<name>" when it has a segment.
+#include "module.h"
 #include <string.h>
 #include "context.h"
 
-struct tagCILMETASCOPE {
-    int field_0;
-};
 struct tagCALLGRAPHNODE {
     int field_0;
     struct tagSYMBOL *sym;          // 0x04
     char field_8[0xc];
     int *rawCalls;                 // 0x14
-};
-struct tagMOD {
-    char field_0[0x2f4];
-    tagCILMETASCOPE scope;          // 0x2f4
-    char field_2f8[0xa0];
-    unsigned char field_398;        // 0x398
 };
 struct initil;
 struct EntrySymbols {

@@ -1,4 +1,5 @@
 // Warns about paths that end a function without a return value.
+#include "module.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
@@ -7,12 +8,10 @@
 #include "context.h"
 struct tagSYM;
 struct tagPROBEINFO;
-struct tagMOD;
 struct initil;
 #pragma pack(push, 1)
 #pragma pack(pop)
 struct tagNATURALLOOP;
-struct tagMOD { char field_0[0x388]; unsigned char flags_388; };
 struct tagARC { int field_0; tagARC *next; tagBLOCK *block; char field_c[4]; unsigned flags; };
 enum tagMEMPOOL;
 tagBV *BvAllocPbv(tagMEMPOOL);

@@ -1,4 +1,5 @@
 // SEH post-processing of a function's EH markers (ComEhPostprocess, sehgenw.obj).
+#include "module.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
@@ -59,10 +60,6 @@ struct TCF {
     void *info;
     int kind;
     TCF *next;
-};
-struct tagMOD {
-    char field_0[0x388];
-    unsigned char flags;
 };
 // The thread state this file reads, at the offsets the code uses (tlsContext is offset 0 of the block).
 
@@ -167,7 +164,7 @@ void ComEhPostprocess(tagFUNC *f)
             tr = 0;
             fin = 0;
             TCFpushCatch(cat);
-            if (!(tlsContext.module->flags & 4)) {
+            if (!(tlsContext.module->flags_388 & 4)) {
                 Tuple *n = t;
                 do
                     n = Tuple::FindNextInstr(n);

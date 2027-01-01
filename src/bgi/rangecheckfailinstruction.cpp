@@ -1,13 +1,12 @@
 // Makes the tuple that reports a failed range check: a library call, or a trap intrinsic.
+#include "module.h"
 #include "tuple.h"
 #include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
 struct tagPROBEINFO;
-struct tagMOD;
 enum tagMEMPOOL { POOL_0 };
-struct tagMOD { char field_0[0x398]; unsigned flags; };
 extern TupleType g_103e79a8;
 tagSYMBOL *libentry(const char *, int, unsigned long);
 // @ 0x101c8a80 forced conv ?MakeIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@1111GP6IX11@Z1@Z dead=0
@@ -16,7 +15,7 @@ Tuple *RangeCheckFailInstruction(Tuple *t, Tuple *where)
     CContext *state = &tlsContext;
     __assume(state != 0);
     Tuple *result;
-    if ((state->module->flags & 0x78000000) == 0x18000000) {
+    if ((state->module->flags_398 & 0x78000000) == 0x18000000) {
         tagSYMBOL *lib = libentry("_guard_range_check_failed", 0, 0);
         Tuple *code = Tuple::MakeCodeAddr(0x505, lib);
         Tuple *call = Tuple::MakeCall(0x545, g_103e79a8, 0, code, 4, Tuple::InsertBefore, where);

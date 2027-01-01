@@ -1,11 +1,8 @@
 // build: ltcg /GS /Zc:wchar_t-
 // Makes a type symbol named by the narrow form of a wide name.
+#include "module.h"
 #include "fesymbol.h"
 #include "context.h"
-struct tagMOD {
-    tagMOD *next;
-    void *symtab;
-};
 enum tagSSR_TYPE { SSR_1 = 1 };
 enum tagMEMPOOL { POOL_27 = 0x27 };
 tagSYMBOL *newsym(tagSSR_TYPE, tagMEMPOOL);

@@ -1,14 +1,7 @@
+#include "module.h"
 #include "context.h"
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
-struct tagILMAP { char *cursor, *base; char field_8[0x124]; };
-struct tagMOD {
-    char field_0[0x254];
-    struct tagFILEMAPLIST *files;
-    struct tagOBJMAPLIST *objects;
-    tagILMAP map;
-    unsigned flags;
-};
 struct tagSYMBOL;
 struct tagFUNC;
 enum tagMEMPOOL { ModulePool = 8 };
@@ -44,7 +37,7 @@ void LtcgReadGlobals(tagMOD *module)
     } else {
         LtcgCleanupPreviousModule();
         ModuleGeneratesCode.value = 0;
-        if (!(tlsContext.module->flags & 4)) {
+        if (!(tlsContext.module->flags_388_u & 4)) {
             getsym(map, 0);
             ModTransitiveReferenceClosure();
         }

@@ -1,15 +1,11 @@
 // LtcgGetNextSym (ltcg.obj): walks the module's symbol table and hands out the symbols worth keeping.
+#include "module.h"
 #include "fesymbol.h"
 #include "staticvalue.h"
 
-struct tagMOD;
 
 #pragma pack(push, 1)
 
-struct tagMOD {
-    char field_0[0x388];
-    unsigned char field_388;         // 0x388
-};
 
 struct CorMethodInfo {
     char field_0[0x10];

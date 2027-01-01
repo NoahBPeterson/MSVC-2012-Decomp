@@ -1,5 +1,6 @@
 // build: ltcg /Zc:wchar_t-
 // SymMakeUserVar (sym.obj): the back-end symbol of a front-end variable.
+#include "module.h"
 #include "fesymbol.h"
 #include "context.h"
 enum TyBaseType { TyStruct6 = 6, TyVector12 = 12, TyVector13 = 13, TyVector14 = 14, TyVector15 = 15 };
@@ -91,12 +92,6 @@ struct tagSBV {
 struct tagBESYMTAB {
     char field_0[0x48];
     tagBV *staticSyms;
-};
-struct tagMOD {
-    char field_0[0x398];
-    unsigned char : 1;
-    unsigned char field_398_1 : 1;
-    unsigned char : 6;
 };
 struct TypeWord {
     unsigned size : 12;

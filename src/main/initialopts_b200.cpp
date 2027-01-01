@@ -1,5 +1,6 @@
 // The first passes over a function: buffer checks, inlining, exception handling set-up, warnings and the run-time
 // checks, then the flow graph when the global optimiser is on.
+#include "module.h"
 #include "fesymbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -31,15 +32,6 @@ struct tagFUNC {
         };
     };
     unsigned flags2;                        // 0xe8
-};
-struct tagMOD {
-    char field_0[0x388];
-    unsigned flags_388;
-    char field_38c[0x394 - 0x38c];
-    unsigned short flags_394;
-    unsigned char flags_396;                // bit 0: /GS
-    unsigned char flags_397;
-    unsigned flags_398;
 };
 
 extern volatile long AbortInProgress;
@@ -164,7 +156,7 @@ void dop2_InitialOptsAndSetup(tagFUNC *func)
     func->ehBefore = func->eh;
     func->bit_25 = func->bit_24;
     if (tlsContext.managed) {
-        if (!FWvmSafe.value && !(tlsContext.module->flags_388 & 4))
+        if (!FWvmSafe.value && !(tlsContext.module->flags_388_u & 4))
             WvmInsertMPtrInit(func, 0);
     }
     tlsContext.tls_dcd0 = func;

@@ -1,4 +1,5 @@
 // Finishes code generation of a function: final lowering, then the late global optimisations when they are on.
+#include "module.h"
 #include "context.h"
 class ValidateNoWorkerWrite;
 template <class T, class V> class AccessControlled { public: T value; };
@@ -12,7 +13,6 @@ static __forceinline void BeginPass()
     tlsContext.line = 0;
 }
 struct tagFUNC { char field_0[0xe4]; unsigned flags, flags2; };
-struct tagMOD { char field_0[0x394]; unsigned flags_394; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 void FgBuildFlowGraph(tagFUNC *, int);
 void FgBuildFlowGraphMinimal(tagFUNC *, bool);

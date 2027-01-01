@@ -1,23 +1,9 @@
 // build: /Zc:wchar_t-
 // Opens the IL map of the module and the metadata scope it holds.
+#include "module.h"
 #include "context.h"
 struct tagFILEMAPLIST;
 struct tagOBJMAPLIST;
-struct tagCILMETASCOPE { int field_0; };
-struct tagILMAP {
-    int field_0;
-    char *data;
-    unsigned size;
-};
-struct tagMOD {
-    char field_0[0x254];
-    tagFILEMAPLIST *files;
-    tagOBJMAPLIST *objs;
-    char field_25c[0x3c];
-    tagILMAP ilmap;
-    char field_2a4[0x50];
-    tagCILMETASCOPE scope;
-};
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;

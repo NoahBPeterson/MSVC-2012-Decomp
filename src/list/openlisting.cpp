@@ -1,11 +1,8 @@
 // The listing file of a module, opened when the first line for it is printed.
 // build: /Zc:wchar_t-
+#include "module.h"
 #include <stdio.h>
 
-struct tagMOD {
-    char pad_0[0x2d4];
-    wchar_t *listingName;                       // +0x2d4
-};
 
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;

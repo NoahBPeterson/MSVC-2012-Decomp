@@ -1,3 +1,4 @@
+#include "module.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "symbol.h"
@@ -9,10 +10,6 @@
 struct tagSOURCEHASH;
 
 
-struct tagMOD {
-    char pad_0[0x394];
-    int field_394;                      // +0x394
-};
 
 extern const char szNewline[];
 
@@ -39,7 +36,7 @@ long __fastcall LiPrintLabel(tagFUNC *f, Tuple *t, int *p, unsigned long *q)
     if (*q != cur && cur != 0xfeefee && cur != 0xf00f00) {
         tagMOD *mod = tlsContext.module;
         *q = cur;
-        if (mod->field_394 & 0x10)
+        if (mod->field_394_int & 0x10)
             LiPrintAssocSrcLines(cur);
         else
             LiPrintLineNum(cur);

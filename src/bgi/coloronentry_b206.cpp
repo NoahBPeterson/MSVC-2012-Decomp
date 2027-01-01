@@ -1,11 +1,11 @@
 // build: ltcg
 // ColorOnEntry (bgi.obj): colours the unsafe locals at the start of a function; neighbouring small ones share one mask. The
 // whole-program link knows which registers the small helpers leave alone; their bodies are below.
+#include "module.h"
 #include "bgi_b206.h"
 #include "context.h"
 
 enum MemoryType { MT_BITS, MT_ONE, MT_TWO };
-struct tagMOD { char field_0[0x398]; unsigned flags; };
 struct BeSymEntry { BeSymEntry *next; tagSYMBOL *sym; tagSYM *beSym; };
 CHECKED_READ(module)
 
@@ -47,7 +47,7 @@ __declspec(noinline) unsigned NumZeroBits(tagSYMBOL *a, tagSYMBOL *b)
     return (b->offset - end) >> 3;
 }
 
-static __forceinline unsigned Level() { return Read_module(&tlsContext)->flags & 0x78000000; }
+static __forceinline unsigned Level() { return Read_module(&tlsContext)->flags_398 & 0x78000000; }
 
 static __forceinline Tuple *EntryOf(tagFUNC *func) { return Tuple::FindNext(func->body->first->first, 0x17); }
 

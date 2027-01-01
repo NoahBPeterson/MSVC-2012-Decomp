@@ -2,6 +2,7 @@
 // MscProcessIntrinsic (misc.obj): turns an intrinsic of the front end into what the back end can take: a call of the
 // run-time library, a block copy, other operands, or the same tuple with typed arguments. Gives the tuple to go on from.
 // Members without a public name are named after what this function does with them, or after their offset.
+#include "module.h"
 #include "bottomup.h"
 #include "context.h"
 enum TyBaseType { TyUInt = 2, TyBlock = 6, TyMultiByte = 7 };
@@ -198,10 +199,6 @@ __declspec(noinline) void TupleType::Init(TyBaseType base, unsigned short size, 
 TupleType AnyType(TyBaseType base, unsigned short size) { return TupleType(base, size); }
 
 struct tagSYMTAB;
-struct tagMOD {
-    char field_0[0x398];
-    unsigned char flag_398_0 : 1;                   // 0x398
-};
 static __forceinline CContext &State() { return tlsContext; }
 static __forceinline tagFUNC *FuncOf(CContext &state)
 {

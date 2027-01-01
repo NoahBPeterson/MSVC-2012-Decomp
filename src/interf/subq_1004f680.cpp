@@ -1,6 +1,7 @@
 // build: ltcg /Ob1
 // ItfSummarizeFuncInterf (interf.obj): after a function is compiled, records for its callers which parameters it
 // dereferences, writes through and returns, and whether it touches memory that the parameters do not lead to.
+#include "module.h"
 #include "fesymbol.h"
 #include "bottomup.h"
 #include "func.h"
@@ -19,7 +20,6 @@ struct tagSBVNEXTPOS {
 };
 enum tagMEMPOOL { MEMPOOL_FUNC = 0, MEMPOOL_SUMMARY = 5, MEMPOOL_LOCAL = 9 };
 struct tagSYM;
-struct tagCILMETASCOPE;
 struct tagOOHASH;
 
 
@@ -68,14 +68,6 @@ struct Definition {                 // 0x18 bytes
     char field_14[4];
 };
 
-struct tagCILMETASCOPE {
-    char field_0[0x34];
-    tagOOHASH *types;               // 0x34
-};
-struct tagMOD {
-    char field_0[0x2f4];
-    tagCILMETASCOPE scope;          // 0x2f4
-};
 struct tagOONODE {
     char field_0[0x34];
     unsigned char flags;            // 0x34: 1 when it has a finalizer

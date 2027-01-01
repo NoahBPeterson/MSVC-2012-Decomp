@@ -1,12 +1,9 @@
 // build: ltcg /Ob1 /EHs-c-
 // Constructs a VectorizerDiagnosticManager, disabling its flag unless module flag 0x400000 is set.
+#include "module.h"
 #include "context.h"
 struct tagFUNC;
 
-struct tagMOD {
-    char pad_00[0x398];
-    unsigned long flags; // 0x398
-};
 
 template<int Pool, class T> class UTCPoolAllocator {};
 namespace std {
@@ -45,6 +42,6 @@ public:
 VectorizerDiagnosticManager::VectorizerDiagnosticManager(tagFUNC *f, unsigned int a, unsigned int b)
     : messages(MessageAllocator()), fn(f), field_c(a), enabled(b)
 {
-    if (!(tlsContext.module->flags & 0x400000u))
+    if (!(tlsContext.module->flags_398 & 0x400000u))
         enabled = 0;
 }

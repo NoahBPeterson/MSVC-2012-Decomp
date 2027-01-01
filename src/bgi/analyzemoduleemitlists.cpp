@@ -1,7 +1,7 @@
 // Analyzes the emitted globals of every module for buffer-overrun coloring.
+#include "module.h"
 #include "fesymbol.h"
 #include "context.h"
-struct tagMOD;
 struct initil;
 #pragma pack(push, 1)
 #pragma pack(pop)
@@ -14,12 +14,6 @@ struct _tag_NSYMLIST {
     tagSYMLIST *head;
     tagSYMLIST *tail;
     unsigned pool;
-};
-struct tagMOD {
-    tagMOD *next;
-    void *symtab;
-    int field_8[4];
-    tagSYMLIST *emitted;
 };
 struct ModState { tagMOD *module; void *symtab; };
 template <class T, class Validation> class AccessControlled { public: T value; };

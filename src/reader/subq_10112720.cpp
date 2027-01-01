@@ -1,19 +1,15 @@
 // build: ltcg /O1 /Zc:wchar_t-
 // RdrQuestionOp (reader.obj): reads the conditional operator a ? b : c, whose three operands are the top entries of the
 // stack: as one QUESTION instruction where that is safe and cheap, else as two branches that assign a result.
+#include "module.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "context.h"
 #pragma pack(push, 1)
 struct tagCORSIG;
-struct tagMOD;
 struct tagOOHASH;
 struct tagSYMTAB;
 #pragma pack(pop)
-struct tagMOD {
-    char field_0[0x328];
-    tagOOHASH *types;                                   // 0x328
-};
 struct tagOONODE {
     char field_0[0x1c];
     tagOONODE *nextInBucket;                            // 0x1c

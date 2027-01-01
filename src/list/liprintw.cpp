@@ -1,5 +1,6 @@
 // build: /GS
 // Prints a formatted wide string to the listing, in UTF-8 or the current code page.
+#include "module.h"
 #include "context.h"
 class ValidateNoWorkerWrite;
 template <class T, class Policy> class AccessControlled {
@@ -29,10 +30,6 @@ __declspec(dllimport) int __stdcall WideCharToMultiByte(unsigned codepage, unsig
 unsigned __cdecl strlen(const char *text);
 }
 #pragma intrinsic(strlen)
-struct tagMOD {
-    char field_0[0x394];
-    unsigned char flags;
-};
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
 class SymbolEmission {
 public:
@@ -52,7 +49,7 @@ static __forceinline tagMOD *Module(CContext *state)
 }
 static __forceinline bool IsUtf8(tagMOD *module)
 {
-    return (module->flags & 0x40) != 0;
+    return (module->flags_u8 & 0x40) != 0;
 }
 // @ 0x101d0400 exact
 int __cdecl LiPrintW(const wchar *format, ...)

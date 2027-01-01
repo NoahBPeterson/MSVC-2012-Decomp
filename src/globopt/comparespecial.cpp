@@ -1,6 +1,7 @@
 // build: ltcg
 // The comparisons whose outcome is known although the operands are not both constants.
 
+#include "module.h"
 #include "accessors.h"
 #include "context.h"
 
@@ -52,10 +53,6 @@ public:
 };
 #pragma pack(pop)
 
-struct tagMOD {
-    char pad_0[0x394];
-    unsigned flags;                 // +0x394
-};
 
 static __forceinline CContext *State()
 {

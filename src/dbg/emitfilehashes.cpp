@@ -1,8 +1,8 @@
 // build: /EHs-c- /GS
 // Writes the module's file checksums as a subsection of the debug section.
+#include "module.h"
 #include "fesymbol.h"
 #include "context.h"
-struct tagMOD;
 struct initil;
 #pragma pack(push, 1)
 #pragma pack(pop)
@@ -68,7 +68,6 @@ public:
     void WriteSubsection(int, const void *, unsigned);
 };
 }
-struct tagMOD { char field_0[0x2e8]; tagSYMBOL *debugSection; };
 namespace DebugInfoClasses {
 class ModFileHash {
     SymbolBuffer<4096> bytes;

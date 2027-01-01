@@ -1,6 +1,7 @@
 // build: ltcg
 // The vectoriser's last look at a loop, for one vector width: has every instruction in it a vector form, and do its
 // statements agree on one element type? When not, the diagnostic with the reason is queued.
+#include "module.h"
 #include "block.h"
 #include "bitvector.h"
 #include <map>
@@ -162,7 +163,6 @@ template<> __declspec(noinline) CopyTree::iterator CopyTree::find(const int &key
     return place == end() || key < place->first ? end() : place;
 }
 
-struct tagMOD { char field_0[0x398]; unsigned flags; };
 
 extern TupleType g_103f38ac, g_103f38b0, g_103f38b4;    // vector types
 extern TupleType g_103f38b8;                            // no type yet
@@ -551,7 +551,7 @@ bool __fastcall sub_101e8af0(tagFUNC *, Tuple *loop, int width, ISA_AVAILABILITY
             }
         }
     }
-    if (tlsContext.module->flags & 0x100000 && isa > ISA_SSE2)
+    if (tlsContext.module->flags_398 & 0x100000 && isa > ISA_SSE2)
         FAIL(WHY_SSE2_ONLY, 1401);
     return true;
 }

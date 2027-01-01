@@ -1,4 +1,5 @@
 // Turns the pseudo instructions that save registers in the prolog into real moves.
+#include "module.h"
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
@@ -56,10 +57,6 @@ struct tagWRAPRGN {
     unsigned short *flatCodes;
     char field_3c[0x1c];
     unsigned char flags;            // 0x58
-};
-struct tagMOD {
-    char field_0[0x364];
-    unsigned char vex;
 };
 extern const int Vex_Opcodes[];
 static __forceinline int MapOpcode(int opcode)

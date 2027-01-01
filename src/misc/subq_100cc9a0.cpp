@@ -1,6 +1,7 @@
 // build: ltcg /Ob1
 // ExtractSubreg (misc.obj): an instruction reads a symbol that lies inside another one whose vector register is still
 // loaded. The value is taken out of that register instead of memory.
+#include "module.h"
 #include "context.h"
 enum TyBaseType { TyVector4 = 0xc, TyVector8 = 0xd, TyVector16 = 0xe };
 enum TyFEAlign { TyAlignDefault = 0 };
@@ -66,11 +67,6 @@ public:
     static Tuple *ChangeLeafType(Tuple *leaf, TupleType type);
 };
 
-struct tagMOD {
-    char field_0[0x363];
-    unsigned char sse41;            // 0x363
-    unsigned char avx;              // 0x364
-};
 
 extern const TupleType g_103e7370, g_103e736c, g_103e7368;     // the 16-byte vector types
 extern const TupleType g_103e8184, g_103e8188, g_103e818c;     // the same in this object

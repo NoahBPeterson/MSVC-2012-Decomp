@@ -1,11 +1,6 @@
+#include "module.h"
 #include "fesymbol.h"
 #include "context.h"
-struct tagMOD {
-    int field_0;
-    char *name;
-    char field_8[0x2d0];
-    unsigned __int64 id;
-};
 struct SizeConflict {
     SizeConflict *next;
     tagSYMBOL *first, *second;
@@ -24,7 +19,7 @@ void UtcCOMReportMessage(unsigned __int64, unsigned short *);
 // @ 0x101943e0 forced 0,1,3,4,10,2/5,7,9,8,6
 void LtcgReportMessage(int level, unsigned short *message)
 {
-    unsigned __int64 id = tlsContext.module ? tlsContext.module->id : 0;
+    unsigned __int64 id = tlsContext.module ? tlsContext.module->id_2d8 : 0;
     if (level == 4000)
         UtcCOMReportWarning(id, message);
     else if (level == 1000)
@@ -43,7 +38,7 @@ void LtcgWarnAboutDifferentSizeSymbols()
         tagSYMBOL *a = p->first, *b = p->second;
         tlsContext.module = a->module;
         if ((a->flags & 0x40) && (b->flags & 0x40))
-            warning(1, 743, und_namew(a, 1), a->module->name, b->module->name, a->size_u, b->size_u);
+            warning(1, 743, und_namew(a, 1), a->module->name_4_char, b->module->name_4_char, a->size_u, b->size_u);
     }
     tlsContext.module = saved;
 }

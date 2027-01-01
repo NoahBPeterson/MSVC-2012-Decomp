@@ -1,4 +1,5 @@
 // Inserting one prefetch into a loop (lur.obj).
+#include "module.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -50,10 +51,6 @@ static __forceinline bool IsKind(unsigned char kind, int wanted)
 }
 extern const unsigned long RegAttrib[];
 
-struct tagMOD {
-    char field_0[0x35c];
-    unsigned short mode;                            // +0x35c
-};
 
 int LurIsInstrInLoop(tagLOOP *loop, Tuple *t);
 int LurFindTuple(Tuple *t, Tuple **list, int count);

@@ -2,6 +2,7 @@
 // RdrFunction (reader.obj): reads a call, or an intrinsic, from the front end's expressions: makes its tuple, reads the
 // arguments and hangs them in, and leaves the result on the reader's stack.
 // Members without a public name are named after what this function does with them, or after their offset.
+#include "module.h"
 #include "func.h"
 #include "context.h"
 enum tagMEMPOOL { MP_HEAP = 0 };
@@ -247,14 +248,6 @@ public:
 };
 #pragma pack(pop)
 
-struct tagMOD {
-    char field_0[0x394];
-    union {
-        unsigned flags_394;                             // 0x394
-        struct { char field_394[2]; unsigned char flags_396; };
-    };
-    unsigned char flags_398;                            // 0x398
-};
 struct MapEntry {                                       // of the thread's map of front-end symbols
     MapEntry *next;
     tagSYMBOL *symbol;                                  // 0x04
@@ -826,7 +819,7 @@ static __forceinline bool NeedsFunction(int intrinsic)
     if ((flags & 0x1c000000) || (flags & 0x4000000)) {
         switch (intrinsic) {
         case 0xdc: case 0xdd: case 0x221:
-            return !(State()->module->flags_398 & 1);
+            return !(State()->module->flags_398_u8 & 1);
         case 0x222:
             return true;
         default:
@@ -1236,7 +1229,7 @@ void RdrFunction(tagILMAP *ilmap, tagTUPSTACK **pstack, tagNODE *node, int nest,
             call->helper = helper;
         } else {
             call->helper = helper;
-            if (!(state->module->flags_398 & 1) && helper && state->funcSymbol->Bit(20) && call->kind == KIND_INTRINSIC &&
+            if (!(state->module->flags_398_u8 & 1) && helper && state->funcSymbol->Bit(20) && call->kind == KIND_INTRINSIC &&
                 NeedsFunction(intrinsic))
                 helper->flags_36 |= 2;
             if (call->kind == KIND_INTRINSIC && intrinsic == 0x21b && state->managed)

@@ -1,6 +1,7 @@
 // build: ltcg
 // The exception table of a method with C++ handlers (codew.obj) and a check of the uninitialised-variable warning
 // (warn.obj).
+#include "module.h"
 #include "context.h"
 struct tagFUNC;
 struct tagSYMBOL;
@@ -69,10 +70,6 @@ struct tagEIT {
     tagEIT *next;
 };
 
-struct tagMOD {
-    char field_0[0x2f4];
-    char scope[4];                                  // 0x2f4: a tagCILMETASCOPE
-};
 
 unsigned long IMetaClassToken(tagCILMETASCOPE *scope, const unsigned short *name);
 void WvmEmitEITHeader(unsigned count, DATABUF *buf);
@@ -92,10 +89,10 @@ __declspec(noinline) long WvmCoGetLabelOffset(Tuple *tuple)
 
 static __forceinline unsigned long ClassToken()
 {
-    return IMetaClassToken((tagCILMETASCOPE *)tlsContext.module->scope, (const unsigned short *)L"System.ClassReferenceNull");
+    return IMetaClassToken(&tlsContext.module->scope, (const unsigned short *)L"System.ClassReferenceNull");
 }
 
-// @ 0x100c4940 forced 0,1,2,3,4,5,6,7,8,9,10,12,11; counts entry=1000 bi@5.0=0:0:0 fill; speed off; reg _offset$1 ebx; reg _entry$1 edi; slot _tryEnd$1$4126 -28; slot _handlerEnd$1$4128 -4
+// @ 0x100c4940 forced 0,1,2,3,4,5,6,7,8,9,10,12,11; counts entry=1000 bi@5.0=0:0:0 fill; speed off; reg _offset$1 ebx; reg _entry$1 edi; slot _tryEnd$1$5381 -28; slot _handlerEnd$1$5383 -4
 void WvmEmitEITForEH(tagFUNC *, long offset, DATABUF *buf)
 {
     WvmEmitEITHeader(((unsigned &)tlsContext.tls_12424), buf);

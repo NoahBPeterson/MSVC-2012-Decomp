@@ -3,16 +3,12 @@
 // resets the pool-zero freelist, allocates the section writer for the function's
 // symbol, emits either the plain or the optimized-code symbols, then the lines,
 // and patches the function's frame position with the emitted sizes.
+#include "module.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "context.h"
-struct tagMOD;
 enum tagMEMPOOL;
 
-struct tagMOD {
-    char field_0[0x394];
-    unsigned flags;                 // 0x394
-};
 
 struct PooledMemoryAllocatorFreelist {
     void *field_0;                  // +0
