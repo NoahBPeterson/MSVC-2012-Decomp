@@ -41,5 +41,5 @@ counts ??$KillSet@$01@@YIXPAUtagBV@@@Z entry=363782 fill
 counts ?KillAcrossCall@@YIXXZ entry=42810 fill
 reg ?GoptUpdateAvail@@YIXPAVTuple@@H@Z _dstAvail$1 al
 crossjump ?GoptUpdateAvail@@YIXPAVTuple@@H@Z L16#1 off
-slot ?GoptUpdateAvail@@YIXPAVTuple@@H@Z _added$1$8157 -20
-slot ?GoptUpdateAvail@@YIXPAVTuple@@H@Z _link$1$8155 -24
+slot ?GoptUpdateAvail@@YIXPAVTuple@@H@Z _added$1$10526 -20
+slot ?GoptUpdateAvail@@YIXPAVTuple@@H@Z _link$1$10524 -24

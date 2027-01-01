@@ -1,15 +1,8 @@
 // build: ltcg
 // mod.obj: whether the new symbol is kept when it replaces an old one in a reference.
+#include "fesymbol.h"
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;                // 0x20
-    char field_24[0x34 - 0x24];
-    unsigned char kind;            // 0x34: 4 native
-    char field_35[0x3d - 0x35];
-    unsigned short flags3d;        // 0x3d
-};
 #pragma pack(pop)
 
 // A stand-in with the callee's meaning (the original is in mod/references.cpp); the whole-program link then knows

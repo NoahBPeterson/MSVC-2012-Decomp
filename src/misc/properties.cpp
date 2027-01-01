@@ -1,14 +1,11 @@
 // build: ltcg /Ob1
+#include "fesymbol.h"
 #include "bottomup.h"
 #include "flowblocks.h"
 
 struct tagCALLGRAPHNODE {
     char field_0[0x50];
     BottomUpInformation summary;
-};
-struct tagSYMBOL {
-    char field_0[0x58];
-    tagCALLGRAPHNODE *entry;
 };
 int MscCheckNoReturnBlock(tagBLOCK *);
 void WrnNoReturn(tagFUNC *);

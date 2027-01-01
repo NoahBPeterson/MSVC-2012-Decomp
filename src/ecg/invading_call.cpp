@@ -1,19 +1,11 @@
 // build: /Oi
+#include "fesymbol.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include <string.h>
 #include "access.h"
-struct tagSYMBOL;
 struct tagRICHTYPE { unsigned long id; };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    int field_0;
-    const char *name;
-    char field_8[0x28];
-    tagRICHTYPE *type;
-    char field_34[7];
-    unsigned flags;
-};
 #pragma pack(pop)
 extern const char *g_102fa358[];
 extern AccessControlled<tagBV *, ValidateNoWorkerWrite> g_103e7290;
@@ -31,9 +23,9 @@ int ECGInvasionAnalysisIsInvadingCall(Tuple *call, tagBV *types)
         return 0;
     tagSYMBOL *sym = Tuple::GetCallFeSym(call);
     if (sym) {
-        if (sym->flags & 0x400)
+        if (sym->flags_3b & 0x400)
             return 1;
-        if (sym->flags & 0x8000)
+        if (sym->flags_3b & 0x8000)
             return 0;
         tagRICHTYPE *type = sym->type;
         if (!type)

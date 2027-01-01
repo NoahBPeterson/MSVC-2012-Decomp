@@ -1,5 +1,6 @@
 // build: ltcg
 // WpaAnalyzeConstInfo of wpautl.obj: the constant that a tuple gives its destination, if it is the same on every path.
+#include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
@@ -25,10 +26,6 @@ struct tagWPACONSTINFO {
     };
 };
 
-struct tagSYMBOL {
-    char field_0[0x36];
-    unsigned char flags;
-};
 
 struct SymbolInfo {
     int field_0;
@@ -54,7 +51,7 @@ char *__fastcall getmem(unsigned pool, unsigned size);
 __declspec(noinline) int __fastcall WpaSymIsGlobal(tagSYM *sym)
 {
     tagSYMBOL *symbol = sym->info_c->symbol;
-    return symbol && (symbol->flags & 0x20);
+    return symbol && (symbol->flags_36 & 0x20);
 }
 
 // The two kinds of operand: a register or a symbol (1 and 2), and memory (5 and 6). The second shifts by a signed kind,

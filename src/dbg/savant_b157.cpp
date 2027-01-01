@@ -1,6 +1,7 @@
 // Functions of batch 157: db_procinfo (dbg.obj), ProcessSegmentInits (p2symtab.obj) and
 // RdrSetUnionAccess (reader.obj). Each object file sees its own layout of the shared
 // records, so every function declares here what it needs.
+#include "fesymbol.h"
 #include "buffer.h"
 #include "tuple.h"
 #include "bottomup.h"
@@ -11,18 +12,6 @@
 // ---------------------------------------------------------------------------
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x2c];
-    unsigned field_2c;         // 0x2c
-    char field_30[4];         // 0x30
-    unsigned char field_34;   // 0x34
-    char field_35[2];         // 0x35
-    struct initil *initializer; // 0x37
-    unsigned long field_3b;   // 0x3b
-    unsigned char storageFlags; // 0x3f
-    char field_40[0x1c];      // 0x40
-    unsigned long field_5c;   // 0x5c
-};
 #pragma pack(pop)
 
 #include "accessors.h"
@@ -96,10 +85,10 @@ private:
     void db_procinfo(tagSYMBOL *);
 };
 
-// @ 0x1011a000 forced 0,2,3,10,12,4,5,6,7,9,8,1/11; reg t360 edi; prio t360 first; reg _sym$1 ebx; reg t350 eax; reg t349 ecx; slot $T9723 8; reg _func$1 ecx; reg t354 ecx; reg _f$1#1 ecx; reg s29 ecx; reg _f$1#2 ecx; reg s31 ecx; reg t355 ecx; prio _flags$1 last; corder $T9723 < $T9681 < _this$1$9727
+// @ 0x1011a000 forced 0,2,3,10,12,4,5,6,7,9,8,1/11; reg t360 edi; prio t360 first; reg _sym$1 ebx; reg t350 eax; reg t349 ecx; slot $T12071 8; reg _func$1 ecx; reg t354 ecx; reg _f$1#1 ecx; reg s29 ecx; reg _f$1#2 ecx; reg s31 ecx; reg t355 ecx; prio _flags$1 last; corder $T12071 < $T12029 < _this$1$12075
 void DebugSSymbols::db_procinfo(tagSYMBOL *sym)
 {
-    bytes.AppendDWord(sym->field_2c);
+    bytes.AppendDWord(sym->typeIndex);
     if (tlsContext.managed)
         GenerateReloc(2, sym, 0);
     else

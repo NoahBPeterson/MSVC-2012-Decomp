@@ -1,5 +1,6 @@
 // build: ltcg
 // RdrOpThunkX (reader.obj): the reader's code for a thunk: a jump with an adjusted `this`, or one through the vtable.
+#include "fesymbol.h"
 #include "func.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
@@ -17,10 +18,6 @@ public:
     static bool EquivType(const TupleType &, const TupleType &);
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x4d];
-    unsigned long token;                                // 0x4d
-};
 #pragma pack(pop)
 class Tuple {
 public:

@@ -1,4 +1,5 @@
 // Functions of mod.obj, wpabu.obj and reader.obj (batch 148).
+#include "fesymbol.h"
 #include "func.h"
 #include "tuple.h"
 #include "staticvalue.h"
@@ -50,21 +51,6 @@ struct tagMOD {
 };
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[8];
-    tagMOD *module;               // 0x08
-    char field_c[0x14];
-    unsigned int flags;           // 0x20
-    char field_24[0x10];
-    unsigned char kind;           // 0x34
-    char field_35[6];
-    unsigned int typeInfo;        // 0x3b
-    char field_3f[0x19];
-    char *entry;                  // 0x58
-    unsigned int flags_5c;        // 0x5c
-    char field_60[0x4e];
-    unsigned int flags_ae;        // 0xae
-};
 #pragma pack(pop)
 
 
@@ -178,7 +164,7 @@ void __fastcall WpaBottomUpCore(tagSYMBOL *sym, tagSYMBOL *sym2)
                 if (PogoMasterFlag.value)
                     PogoCgPrePass(pogo);
                 else
-                    CgExamineFunc(func, (tagCALLGRAPHNODE *)func->symbol->entry);
+                    CgExamineFunc(func, (tagCALLGRAPHNODE *)func->symbol->entry_char);
                 WpaBottomUpProcessFunc(func);
             }
             if (PogoMasterFlag.value == 2 && pogo)

@@ -1,4 +1,5 @@
 // Extracts the raw bytes pointer and length from a string literal tuple.
+#include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
@@ -20,10 +21,6 @@ struct tagSTRINFO {
 };
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char pad_00[0x37];
-    tagSTRINFO *str;       // 0x37
-};
 #pragma pack(pop)
 
 

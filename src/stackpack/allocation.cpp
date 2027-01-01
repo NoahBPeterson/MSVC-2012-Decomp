@@ -1,20 +1,10 @@
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYMBOL {
-    char field_0[0x18];
-    long offset;
-    long size;
-    unsigned flags;
-    char field_24[0x1b];
-    unsigned char storage;
-    unsigned char alignment;
-    char field_41[0x27];
-    int field_68;
-};
 struct tagMOD {
     char field_0[0x396];
     unsigned char flags;
@@ -44,7 +34,7 @@ public:
 
 static __forceinline void AllocateObject(tagSYMBOL *sym)
 {
-    sym->offset = allotemp(sym->size, 1L << (sym->alignment >> 4));
+    sym->offset = allotemp(sym->size, 1L << (sym->alignment_40 >> 4));
     sym->flags |= 0x800;
 }
 
@@ -75,7 +65,7 @@ void StackPack::StkAllocateSecurityCookie()
 // @ 0x101a70d0 forced 0,1,2,3,13,4,6,9,10,7,8,12,11,5
 unsigned char StackPack::StkGSBufferLevel(tagSYMBOL *sym)
 {
-    if ((sym->storage & 0x20) && (sym->flags & 0x4000000) && sym->size > 4)
+    if ((sym->storage_3f & 0x20) && (sym->flags & 0x4000000) && sym->size > 4)
         // Byte-valued arms keep the addition in al.
         return sym->field_68 <= 2 ? (unsigned char)5 : (unsigned char)4;
     if (!(sym->flags & 0x4000000))

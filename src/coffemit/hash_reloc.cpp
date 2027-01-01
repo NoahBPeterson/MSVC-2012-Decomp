@@ -1,3 +1,4 @@
+#include "fesymbol.h"
 #include "access.h"
 
 extern "C" __declspec(dllimport) unsigned long __stdcall GetCurrentThreadId();
@@ -26,18 +27,6 @@ struct tagRELOC_HASH {
     tagRELOC_HASH *next;
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x28];
-    unsigned key;
-    char field_2c[8];
-    unsigned char kind;
-    char field_35[6];
-    unsigned flags;
-    char field_3f[15];
-    tagRELOC_HASH *relocs;
-    char field_52[0x54];
-    tagRELOC_HASH *extraRelocs;
-};
 #pragma pack(pop)
 extern LockedAccess<tagRELOC_HASH *, global_symtab_lock> g_103e5fa0[1024];    // the relocations, by the key of their symbol
 extern AccessControlled<void *(__fastcall *)(unsigned), ValidateNoWorkerWrite> g_103e6fb4;
@@ -51,7 +40,7 @@ void HashRelocInsert(tagSYMBOL *sym, _IMAGE_RELOCATION *record)
     tagRELOC_HASH *node = (tagRELOC_HASH *)g_103e6fb4.value(sizeof(tagRELOC_HASH));
     node->key = key;
     node->record = record;
-    if (sym->kind == 4 && (sym->flags & 0x8000)) {
+    if (sym->kind == 4 && (sym->flags_3b & 0x8000)) {
         node->next = sym->extraRelocs;
         sym->extraRelocs = node;
     } else if (sym->kind == 3) {

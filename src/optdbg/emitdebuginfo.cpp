@@ -1,9 +1,9 @@
 // Builds the debug info of the function: flow graph, symbol reset, reaching names, then the local symbols.
+#include "fesymbol.h"
 #include "func.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYMBOL;
 struct tagBLOCK;
 struct tagPROBEINFO;
 namespace CPPCollectionClasses {
@@ -61,24 +61,6 @@ template<int Pool, class T> class UTCPoolAllocator {};
 struct tagLOCBLK;
 struct InlinedFrame;
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[8];
-    struct tagMOD *mod;
-    char field_c[0xc];
-    int offset;
-    char field_1c[0x10];
-    unsigned long typeIndex;
-    char field_30[4];
-    unsigned char storage;
-    char field_35[6];
-    unsigned bits;
-    unsigned char field_3f;
-    unsigned char field_40;
-    unsigned char field_41;
-    unsigned char field_42;
-    char field_43[0x1c];
-    unsigned long field_5f;
-};
 #pragma pack(pop)
 class IdScopeManager {
 public:

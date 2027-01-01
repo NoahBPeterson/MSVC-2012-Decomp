@@ -1,3 +1,4 @@
+#include "fesymbol.h"
 #include <string.h>
 #include <new>
 #include "context.h"
@@ -30,10 +31,6 @@ public:
     CondSetterListTuple() : Tuple(0x1e) {}
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x3f];
-    int branchCount;
-};
 #pragma pack(pop)
 class LabelTuple : public Tuple {
 public:

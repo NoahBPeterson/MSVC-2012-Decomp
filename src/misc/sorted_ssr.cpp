@@ -1,20 +1,8 @@
+#include "fesymbol.h"
 class ValidateNoWorkerWrite {};
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[12];
-    tagSYMBOL *segment;
-    int field_10[2];
-    unsigned offset, size, flags;
-    char field_24[16];
-    unsigned char kind;
-    char field_35[6];
-    unsigned attributes;
-    char field_3f[3];
-    unsigned char flags42;
-    int alignment;
-};
 #pragma pack(pop)
 unsigned char MscDeleteUnrefSsr(tagSYMBOL *);
 tagSYMBOL *MdmGetShortSegment(tagSYMBOL *, tagSYMBOL *);
@@ -36,8 +24,8 @@ tagSYMBOL *allocateSortedSsr(tagSYMBOL *s)
         segment = s->segment;
         if (alignment > segment->alignment)
             segment->alignment = alignment;
-        s->offset = (segment->offset + alignment - 1) & ~(alignment - 1);
-        segment->offset = s->offset + s->size;
+        s->offset_u = (segment->offset_u + alignment - 1) & ~(alignment - 1);
+        segment->offset_u = s->offset_u + s->size_u;
     }
     return s;
 }

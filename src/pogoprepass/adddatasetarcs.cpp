@@ -1,7 +1,7 @@
 // Gives the counts of a data set to the arcs of the function's flow graph and to the layout's call edges.
+#include "fesymbol.h"
 #include "func.h"
 class Tuple;
-struct tagSYMBOL;
 struct tagCALLGRAPHNODE;
 
 struct tagPROBEVALUES {
@@ -26,14 +26,6 @@ struct tagPOGOFUNCDATA {
 struct tagCALLGRAPHNODE {
     char field_0[0x9e];
     tagPOGOFUNCDATA *pogo;              // +0x9e
-};
-struct tagSYMBOL {
-    char field_0[0x34];
-    unsigned char kind;                 // +0x34
-    char field_35[0x3b - 0x35];
-    unsigned attributes;                // +0x3b
-    char field_3f[0x58 - 0x3f];
-    tagCALLGRAPHNODE *node;             // +0x58
 };
 #pragma pack(pop)
 struct tagPOGODATASET {

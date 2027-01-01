@@ -1,6 +1,7 @@
 // build: ltcg /O2
 // SymFindEquiv (sym.obj): the piece of a symbol that has a given type, size and offset. Without a size, the largest
 // floating-point piece at the offset. When there is none, *pprev is the piece after which a new one belongs.
+#include "fesymbol.h"
 #include "context.h"
 
 class TupleType {
@@ -18,15 +19,6 @@ public:
 };
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    int field_0;
-    tagSYMBOL *parent;              // 0x04
-    char field_8[0x2c];
-    unsigned char kind;             // 0x34
-    char field_35[0xa];
-    unsigned char flags;            // 0x3f
-    unsigned char flags2;           // 0x40
-};
 #pragma pack(pop)
 
 struct tagSYM {
@@ -150,7 +142,7 @@ tagSYM *__fastcall SymFindEquiv(tagSYM *sym, TupleType type, unsigned long size,
             }
         }
         tagSYMBOL *symbol = root->root->symbol;
-        if (symbol && symbol->kind == 1 && (symbol->flags & 0xe) == 2 && !symbol->parent && (symbol->flags2 & 1)
+        if (symbol && symbol->kind == 1 && (symbol->flags_3f & 0xe) == 2 && !symbol->parent && (symbol->flags2_40 & 1)
             && root->offset == offset && (type.BaseType() == 4 || type.BaseType() == 3))
             return root;
     } else {

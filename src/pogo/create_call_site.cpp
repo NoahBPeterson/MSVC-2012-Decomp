@@ -1,5 +1,6 @@
 // build: ltcg
 // The profile's record of one inlined call: PrepareInlinee asks for it before the callee's code is copied in.
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
@@ -15,13 +16,6 @@ struct tagCALLGRAPHNODE {
     unsigned instrCount;                 // 0xcf
     char pad_d3[0x29];
     unsigned flags_fc;                   // 0xfc, 0x2000: the profile has counts for it
-};
-struct tagSYMBOL {
-    char pad_0[0x58];
-    tagCALLGRAPHNODE *node;              // 0x58
-    unsigned flags_5c;                   // 0x5c, 0x2000: __forceinline
-    char pad_60[0x4e];
-    unsigned flags_ae;                   // 0xae, bits 5 and 6 == 1: the function has no branches
 };
 #pragma pack(pop)
 

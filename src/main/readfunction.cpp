@@ -1,3 +1,4 @@
+#include "fesymbol.h"
 #include "block.h"
 #include "tuple.h"
 #include "accessors.h"
@@ -5,10 +6,6 @@
 CHECKED_READ(blocks)
 CHECKED_READ(field_58)
 // Reads the tuples of one function and runs the first optimisations on them.
-struct tagSYMBOL {
-    char field_0[0x58];
-    int field_58;
-};
 struct tagCALLGRAPHNODE;
 class MTDependencyGraph {
 public:

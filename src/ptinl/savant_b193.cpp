@@ -1,4 +1,5 @@
 // Functions of ptinl.obj brought together in one file.
+#include "fesymbol.h"
 #include "func.h"
 #include "symbol.h"
 #include "bitvector.h"
@@ -6,16 +7,11 @@
 #include "ptinl.h"
 #include "context.h"
 
-struct tagSYMBOL;
 struct tagBLOCK;
 
 // A symbol: its type word at +0, its kind at +8, a nested symbol at +0xc and a number at +0x20.
 
 // The front-end symbol; its number at +0x20.
-struct tagSYMBOL {
-    char field_0[0x20];             // 0x00
-    unsigned number;                // 0x20
-};
 
 // A block reference in a list: the block at +8.
 struct tagBLOCKREF {

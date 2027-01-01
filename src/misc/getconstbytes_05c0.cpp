@@ -1,5 +1,6 @@
 // build: ltcg
 // Gives the bytes and length of a string literal leaf.
+#include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
@@ -16,14 +17,6 @@ struct tagSTRINFO {
     tagSTRDATA *data;
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;
-    char field_24[0x10];
-    unsigned char kind, subkind;
-    char field_36;
-    tagSTRINFO *str;
-};
 #pragma pack(pop)
 // Whether the symbol is a string literal (misc/queries.cpp), here so the linked build sees that it leaves edx alone.
 __declspec(noinline) int IsStringLiteral(tagSYMBOL *sym)

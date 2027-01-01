@@ -1,10 +1,10 @@
 // GSReplaceVulnerableAppearances (gs.obj): rewrite parameter leaves of one tuple to their protected copies.
 // 2005 skeleton: MSVC-2005-Decomp/c2/misc.c, MscGSReplaceVulnerableAppearances (10b9bed0).
 
+#include "fesymbol.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
-struct tagSYMBOL;
 struct tagFUNC;
 
 
@@ -22,10 +22,6 @@ struct tagSYM {
     tagSYM *field_38;                               // 0x38
 };
 
-struct tagSYMBOL {
-    char pad_0[0x20];
-    unsigned char flags_20;
-};
 
 struct SYMBOLNODE {
     SYMBOLNODE *next;                                 // 0
@@ -80,7 +76,7 @@ void __fastcall GSReplaceVulnerableAppearances(tagFUNC *, Tuple *, Tuple *t)
                     else
                         cur->sym = eq;
                     tagSYMBOL *ssr = base->field_4;
-                    if (ssr->flags_20 & 8) {
+                    if (ssr->flags_20_u8 & 8) {
                         CContext *state = &tlsContext;
                         __assume(state != 0);
                         SYMBOLNODE *e = state->addressed;   // tls_10730

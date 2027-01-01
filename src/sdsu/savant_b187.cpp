@@ -1,5 +1,6 @@
 // build: ltcg /Oi /Zc:wchar_t-
 // Batch 187: SduReplicateDeftree (sdsu.obj), libentry (p2symtab.obj), LmdBegin (lglobmd.obj).
+#include "fesymbol.h"
 #include "func.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -93,21 +94,6 @@ struct tagMOD {
     char field_0[8];                               // 0x00
     int field_8;                                   // 0x08
 };
-struct tagSYMBOL {
-    tagSYMBOL *next;                               // 0x00
-    char *name;                                    // 0x04
-    tagMOD *module;                                // 0x08
-    char field_c[0x14];                            // 0x0c
-    unsigned long field_20;                        // 0x20
-    char field_24[0x10];                           // 0x24
-    unsigned char kind;                            // 0x34
-    unsigned char field_35;                        // 0x35
-    unsigned char flags36;                         // 0x36
-    char field_37[4];                              // 0x37
-    unsigned long field_3b;                        // 0x3b
-    char field_3f[0x1d];                           // 0x3f
-    unsigned char field_5c;                        // 0x5c
-};
 #pragma pack(pop)
 
 struct SymbolEmission {
@@ -167,15 +153,15 @@ tagSYMBOL *__fastcall libentry(const char *name, int type, unsigned long flags)
     char *copy = pstrdup(name, (tagMEMPOOL)4);
     __assume(sym != 0);
     sym->name = copy;
-    sym->field_20 = flags;
+    sym->flags = flags;
     sym->field_3b = (sym->field_3b & 0xfffffe87) | 0x104087;
     if (!type)
         SymbolEmission::MarkAsCompilerGenerated(sym);
     sym = symadd(sym, 0);
     if (EmissionOf(sym) != 4) {
-        if (!(sym->field_5c & 0x20))
+        if (!(sym->field_5c_u8 & 0x20))
             CgMarkInstantiateAndPropagate(sym, 1);
-        if (!type && !(sym->field_20 & 0x2000))
+        if (!type && !(sym->flags & 0x2000))
             error(0x10c, und_namew(sym->field_3b & 0x400 ? get_nonimport(sym) : sym, 0), sym->module->field_8);
     }
     if (sym->field_3b & 0x400)

@@ -2,6 +2,7 @@
 // VNF_TransformToTuple: turns a loop that the vectoriser kept in its own form back into tuples: the step of the
 // induction variable, the test and branch at the bottom, the three lists of the loop's tuples in their place, and the
 // zero-trip test in front.
+#include "fesymbol.h"
 #include "block.h"
 #include <xutility>
 #include <utility>
@@ -10,7 +11,6 @@
 #pragma intrinsic(_ReadWriteBarrier)
 
 struct tagFUNC;
-struct tagSYMBOL;
 struct tagPROBEINFO;
 struct tagSYM;
 struct LoopRecord;
@@ -77,10 +77,6 @@ public:
 
 enum tagMEMPOOL { POOL_0 };
 
-struct tagSYMBOL {
-    char field_0[0x10];
-    tagSYM *syms;                       // 0x10
-};
 
 struct tagSYM {
     char field_0[0xc];

@@ -1,5 +1,6 @@
 // Lowering: brings one operand of an instruction into a form that the machine instruction can take, through a new
 // temporary register where it has to.
+#include "fesymbol.h"
 #include "accessors.h"
 #include "context.h"
 
@@ -10,12 +11,6 @@ public:
     unsigned short Size() const { return bits & 0xfff; }
 };
 
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned field_20;
-    char field_24[0x10];
-    unsigned char kind;                             // +0x34
-};
 
 struct tagSYM {
     TupleType type;
@@ -76,7 +71,7 @@ static __forceinline unsigned char KindOf(Tuple *t) { unsigned char kind = t->ki
 static __forceinline unsigned char AlignmentOf(tagSYM *s) { unsigned char a = s->alignment; __assume(s != 0); return a; }
 // The volatile stands for an accessor that c2 did not merge: the original reads the member twice.
 static __forceinline tagSYMBOL *SymbolOf(tagSYM *s) { return *(tagSYMBOL *volatile *)&s->symbol; }
-static __forceinline bool IsKind1000(tagSYMBOL *s) { return s->kind == 1 && (s->field_20 & 0x1000); }
+static __forceinline bool IsKind1000(tagSYMBOL *s) { return s->kind == 1 && (s->flags & 0x1000); }
 CHECKED_READ(opcode)
 
 static __forceinline Tuple *AlignedAccess(Tuple *t, Tuple *opr, unsigned align, Replace replace)

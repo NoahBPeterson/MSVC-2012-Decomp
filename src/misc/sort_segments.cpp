@@ -1,23 +1,11 @@
+#include "fesymbol.h"
 #include "staticvalue.h"
 
-struct tagSYMBOL;
 struct tagSYMLIST {
     tagSYMLIST *next;
     tagSYMBOL *symbol;
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0xc];
-    tagSYMBOL *segment;
-    char field_10[0x10];
-    unsigned flags;
-    char field_24[0x17];
-    unsigned attributes;
-    char field_3f[8];
-    tagSYMLIST *pending;
-    char field_4b;
-    unsigned char kind;
-};
 #pragma pack(pop)
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
@@ -37,7 +25,7 @@ int MscSortSsr(tagSYMBOL *sym, int advance)
     if (advance)
         g_10304038.value = index;
     tagSYMBOL *segment = sym->segment;
-    unsigned char kind = segment->kind;
+    unsigned char kind = segment->kind_4c;
     if (kind == 0x1d || (sym->flags & 0x400000) || kind == 14 ||
         ((sym->flags & 0x20) && kind == 11))
         return 0;

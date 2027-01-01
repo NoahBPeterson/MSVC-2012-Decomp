@@ -1,9 +1,9 @@
 // build: ltcg /Ob1 /EHs-c- /Zc:wchar_t-
 // misc.obj: the float constant interning.
+#include "fesymbol.h"
 #include <string.h>
 #include "real_constant.h"
 
-struct tagSYMBOL;
 struct tagSYM;
 
 class TupleType {
@@ -77,18 +77,6 @@ struct tagSYM {
     tagSYM *field_c;         // 0x0c
 };
 
-struct tagSYMBOL {
-    char field_0[4];
-    tagSYMBOL *field_4;      // 0x04
-    int field_8;             // 0x08
-    tagSYMBOL *field_c;      // 0x0c
-    char field_10[0x10];
-    unsigned field_20;       // 0x20
-    char field_24[4];
-    int field_28;            // 0x28
-    char field_2c[0x31];
-    volatile unsigned short priority; // 0x5d
-};
 
 // A symbolic initializer record: the value of a constant starts at 0xe.
 struct initil {
@@ -175,10 +163,10 @@ tagSYM *__fastcall MscFloatConst(Tuple *t, bool b)
             sprintf_s(buf, len, "__real@%.8x", value.words[0]);
         }
         tagSYMBOL *symbol = newnametabwithname(buf, &Symtab0, 5, t->Size(), 4, MPOOL_4, 1, 0x1a0, 0, 0, 1);
-        symbol->field_20 &= ~0x2000;
+        symbol->flags &= ~0x2000;
         MscAddFloatConstSsr(&t->real, symbol, t->Size(), (long)buf);
         initil *init = new_init(INIT_KEY);
-        unsigned long key = symbol->field_28;
+        unsigned long key = symbol->field_28_int;
         init->field_c = 0;
         init->value = key;
         init->subrecord = new_init(INIT_REAL);

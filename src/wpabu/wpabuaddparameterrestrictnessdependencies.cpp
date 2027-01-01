@@ -1,17 +1,13 @@
 // build: /O2
 // Connects each pointer parameter of a function that can be restrict to the call graph node of the function.
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
-struct tagSYMBOL;
 struct tagPROBEINFO;
 #pragma pack(push, 1)
 struct tagCALLGRAPHNODE;
-struct tagSYMBOL {
-    char field_0[0x58];
-    tagCALLGRAPHNODE *node;
-};
 #pragma pack(pop)
 struct tagVAR {
     int field_0;

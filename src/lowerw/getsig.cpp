@@ -1,12 +1,9 @@
 // Getting the signature of a symbol source in lowerw.obj.
+#include "fesymbol.h"
 #include "fleet/lowerw_s007.h"
 
 tagCORSIG *__fastcall ModGetCorSig(tagSYMBOL *sym, int flag);
 
-struct tagSYMBOL {
-    char pad0[0x20];
-    unsigned flags_20;
-};
 
 struct TypeSigSym {
     char pad0[4];

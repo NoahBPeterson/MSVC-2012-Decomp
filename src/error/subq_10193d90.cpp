@@ -1,5 +1,6 @@
 // build: ltcg /GS /Oi /Zc:wchar_t-
 // message (error.obj): prints one diagnostic, "file(line) : error C1234: text".
+#include "fesymbol.h"
 #include <string.h>
 #include <wchar.h>
 #include "context.h"
@@ -7,12 +8,6 @@
 struct tagSOURCEHASH;
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x3b];
-    unsigned flags_3b;                          // bit 15: no warnings, bit 20: from a template
-    char field_3f[0x54 - 0x3f];
-    tagSYMBOL **origin;                    // 0x54
-};
 #pragma pack(pop)
 
 struct tagMOD {
@@ -83,7 +78,7 @@ void __cdecl message(int kind, int number, unsigned short *text, int narrow, cha
     }
     tagSYMBOL *function = tlsContext.funcSymbol;
     if (CurrentModule() && (CurrentModule()->flags_398 & 2) && function && IsInstantiated(function) && kind != FatalError) {
-        tagSYMBOL *origin = *function->origin;
+        tagSYMBOL *origin = *function->origin_54;
         if (origin && NoWarnings(origin))
             return;
     }

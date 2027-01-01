@@ -1,16 +1,11 @@
 // Makes an address-of-data leaf from the recycled node pool.
+#include "fesymbol.h"
 #include "context.h"
 extern "C" void *__cdecl memset(void *, int, unsigned);
 inline void *__cdecl operator new(unsigned, void *p) { return p; }
 char *getmem(unsigned, unsigned);
 extern const int Vex_Opcodes[];
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;
-    char field_24[0x10];
-    unsigned char kind;
-};
 #pragma pack(pop)
 struct tagSYM {
     int field_0;

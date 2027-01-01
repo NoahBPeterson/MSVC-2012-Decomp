@@ -2,6 +2,7 @@
 // PtInlInitialTest from ptinl.obj (2005 reference: ptinl.c PtInlInitialTest; the 17.00 version
 // picks the partial-inline shape from the entry function's attributes).
 
+#include "fesymbol.h"
 #include "block.h"
 #include "bitvector.h"
 #include <intrin.h>
@@ -20,12 +21,6 @@ public:
 struct tagFUNC;
 struct tagSYM;
 
-struct tagSYMBOL {
-    char field_0[0x3b];
-    unsigned typeFlags;             // 0x3b
-    char field_3f[5];
-    unsigned long typeIndex;        // 0x44
-};
 struct CGNODE {
     char pad_0[0x40];
     tagBV *shape;                   // 0x40

@@ -1,32 +1,8 @@
 // Writes a function pointer relocation into the function pointer relocation section.
+#include "fesymbol.h"
 #include "context.h"
 struct tagMOD;
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[8];
-    tagMOD *mod;                // 0x08
-    tagSYMBOL *segment;         // 0x0c
-    char field_10[8];
-    long offset;                // 0x18
-    int field_1c;
-    unsigned flags;             // 0x20
-    long index;                 // 0x24
-    char field_28[0xc];
-    unsigned char storage;      // 0x34
-    unsigned char field_35;
-    unsigned char field_36;
-    char field_37[8];
-    unsigned char field_3f;
-    char field_40[0xb];
-    unsigned char field_4b;
-    signed char field_4c;
-    char field_4d[7];
-    struct tagSYMEXTRA *extra;  // 0x54
-    char field_58[0x46];
-    long Field51() const { return *(const long *)((const char *)this + 0x51); }
-    int field_9e;
-    unsigned long field_a2;
-};
 #pragma pack(pop)
 struct tagSYMEXTRA {
     int field_0[3];

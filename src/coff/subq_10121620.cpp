@@ -1,6 +1,7 @@
 // build: /Zc:wchar_t-
 // The end of an object file (coff.obj): every section is aligned and padded, then the file is closed.
 // @ 0x10121620 forced 0,10,12,13,14,15,16,19,20,21,24,25,26,27,29,30,31,32,33,36,37,38,39,40,43,44,45,46,48,49,50,51,52,55,56,57,59,60,62,64,65,1,3,4,7,8,9,11,28,47,63,66,67,69,70,71,74,75,76,77,2~,72,73,61,58/5,6,17,18,22,23,34,35,41,42,53,54,68; frame align pad; cse L24#1 off
+#include "fesymbol.h"
 #include "context.h"
 #include "mainmod.h"
 extern "C" long _InterlockedIncrement(volatile long *);
@@ -112,17 +113,6 @@ class ValidateNoWorkerWrite;
 extern AccessControlled<BTree<10, tagCOFF_VIRTSECT> *, ValidateNoWorkerWrite> g_103e6fdc;     // the sections by number
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x18];
-    unsigned long size;                             // 0x18: of the section
-    char field_1c[0x27];
-    unsigned alignment;                             // 0x43
-    char field_47[5];
-    unsigned char kind;                             // 0x4c
-    char field_4d;
-    long section;                                   // 0x4e
-    unsigned long characteristics;                  // 0x52
-};
 #pragma pack(pop)
 
 struct section_s {
@@ -189,15 +179,15 @@ static __forceinline void PadSection(tagSYMBOL *segment)
     long index = coff_sectid(segment);
     SetSection(index);
     unsigned long offset = GetOffset(index);
-    if (offset < segment->size)
-        FillBytes(0, segment->size - offset);
+    if (offset < segment->size_18)
+        FillBytes(0, segment->size_18 - offset);
 }
 
 // Adds the segment's alignment to its section's characteristics.
 static __forceinline void AlignSection(tagSYMBOL *segment)
 {
     long index = segment->section;
-    unsigned long alignment = coff_scn_align(segment->alignment);
+    unsigned long alignment = coff_scn_align(segment->alignment_u);
     g_103e6fdc.value->Find(index)->characteristics |= alignment;
 }
 
@@ -206,13 +196,13 @@ void coff_end()
     for (int i = 0; i < 16; i++) {
         for (section_s *node = g_103e5f60[i].value; node; node = node->next) {
             tagSYMBOL *segment = node->symbol;
-            int kind = segment->kind;
+            int kind = segment->kind_4c;
             if (kind == 0x1d && !segment->section)
                 continue;
             if (!(segment->characteristics & 0xf00000))
                 AlignSection(segment);
             __assume(kind < 0x100);                 // for the bytes: keeps kind in its register up to here
-            if (segment->size)
+            if (segment->size_18)
                 PadSection(segment);
         }
     }

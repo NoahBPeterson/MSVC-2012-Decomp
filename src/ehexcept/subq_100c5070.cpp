@@ -1,5 +1,6 @@
 // ehexcept.obj: the first pass over a function's exception handling: a record for each try, catch and finally, and
 // the names of the labels that unwinding leaves through.
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include <string.h>
@@ -12,14 +13,6 @@ struct tagSYMLIST;
 struct _eh_info;
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    int field_0;
-    char *name;                     // +4
-    char field_8[0x2d];
-    signed char storage;            // +0x35: 'G' and 'H' are the two kinds of unwinding label
-    char field_36[5];
-    int state;                      // +0x3b
-};
 #pragma pack(pop)
 struct tagSYM {
     char field_0[0x18];
@@ -100,7 +93,7 @@ char *getmem(unsigned, unsigned);
 extern "C" __declspec(dllimport) int __cdecl sprintf_s(char *, unsigned, const char *, ...);
 
 static __forceinline unsigned short LineOf(Tuple *t) { __assume(t != 0); return t->line; }
-static __forceinline signed char StorageOf(tagSYMBOL *symbol) { signed char storage = symbol->storage; __assume(storage < 127); return storage; }
+static __forceinline signed char StorageOf(tagSYMBOL *symbol) { signed char storage = symbol->storage_35; __assume(storage < 127); return storage; }
 static __forceinline unsigned short IntrinOf(Tuple *t) { __assume(t != 0); return t->intrinNum; }
 static __forceinline CContext *State() { CContext *s = &tlsContext; __assume(s != 0); return s; }
 static __forceinline bool TransformsComEh()
@@ -131,7 +124,7 @@ void preprocess_EH(tagFUNC *func, int again)
             tlsContext.sourceLine = line + func->firstLine;
         switch (t->kind) {
         case 0x11:
-            if (t->opcode == 0x547 && t->src->symbol->storage == 'G')
+            if (t->opcode == 0x547 && t->src->symbol->storage_35 == 'G')
                 next = move_na_unwind(t, &unwind);
             break;
         case 0x12:

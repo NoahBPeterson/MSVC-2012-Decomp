@@ -1,5 +1,6 @@
 // build: ltcg /Oi
 // Replaces the length call on a constant string by the count of characters before its terminator.
+#include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 
@@ -15,14 +16,6 @@ struct initil {
     int count;                              // +1a
 };
 
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;                         // +20
-    char field_24[0x13];
-    initil *initializer;                    // +37
-    char field_3b[4];
-    unsigned char storageFlags;             // +3f
-};
 #pragma pack(pop)
 
 

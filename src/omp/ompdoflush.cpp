@@ -1,17 +1,13 @@
 // Turns a flush construct into a call of the runtime with the size and the address of each variable.
+#include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYMBOL;
 struct tagBLOCK;
 struct tagPROBEINFO;
 struct tagCORSIG;
 struct tagCORSIGBUILDER;
 enum OMPHELPER_ENUM { OMPHELPER_1 = 1, OMPHELPER_5 = 5, OMPHELPER_23 = 0x23 };
-struct tagSYMBOL {
-    char field_0[0x24];
-    int size;
-};
 static __forceinline CContext *State()
 {
     CContext *state = &tlsContext;

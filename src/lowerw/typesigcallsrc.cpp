@@ -1,14 +1,9 @@
 // Finding the signature that describes a call instruction's source.
+#include "fesymbol.h"
 #include "tuple.h"
 
 struct tagCORSIG;
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char pad_0[0x20];
-    unsigned flags_20;
-    char pad_24[0x17];
-    unsigned flags_3b;
-};
 #pragma pack(pop)
 struct CallSymTuple {
     char pad[0x41];

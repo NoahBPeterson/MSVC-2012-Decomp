@@ -1,4 +1,5 @@
 // build: /Oi
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
@@ -9,11 +10,6 @@ struct Segment {
     const char *name;
 };
 struct tagCALLGRAPHNODE;
-struct tagSYMBOL {
-    char field_0[0x58];
-    tagCALLGRAPHNODE *node;
-    unsigned flags;
-};
 struct CallEdge {
     CallEdge *next;
     char field_4[8];
@@ -73,7 +69,7 @@ int PtInlCGCycle(tagCALLGRAPHNODE *target, tagCALLGRAPHNODE *node, tagCALLGRAPHN
 // @ 0x101a9190 forced 0,2,3,4,5,1,15,16/6,7,8,9,10,11,12,13,14
 int PtInlCGPathMixesSegments(tagCALLGRAPHNODE *from, tagCALLGRAPHNODE *to)
 {
-    if (to->symbol->flags & 0x2080)
+    if (to->symbol->flags_5c & 0x2080)
         return 0;
     Segment *a = from->segment;
     if (a == (Segment *)-1)

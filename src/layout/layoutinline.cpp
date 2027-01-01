@@ -1,4 +1,5 @@
 // Moves the call counts of an inlined callee from the callee's edges to its caller's.
+#include "fesymbol.h"
 struct tagMOD;
 struct tagLOGNODE;
 struct initil {
@@ -21,22 +22,6 @@ struct tagFUNCINFO {
     tagPOGOCOUNTS *counts;          // 0x9e
     char field_a2[0xfc - 0xa2];
     unsigned flags;                 // 0xfc
-};
-struct tagSYMBOL {
-    char field_0[8];
-    tagMOD *mod;                    // 0x08
-    char field_c[0x28];
-    unsigned char storage;          // 0x34
-    unsigned char field_35;
-    unsigned char field_36;
-    initil *init;                   // 0x37
-    char field_3b[7];
-    long pogoLive;                  // 0x42
-    char field_46[0x12];
-    tagFUNCINFO *info;              // 0x58
-    unsigned char field_5c;
-    char field_5d[0xae - 0x5d];
-    unsigned attributes;            // 0xae
 };
 #pragma pack(pop)
 struct tagLOGEDGE {

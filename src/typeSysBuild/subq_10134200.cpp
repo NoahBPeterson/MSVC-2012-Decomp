@@ -1,5 +1,6 @@
 // build: ltcg
 // TypeSystem::Builder::CreateVftable: makes the vftable of a rich type, or reuses one.
+#include "fesymbol.h"
 #include "context.h"
 namespace TypeSystem { struct Vftable; }
 struct tagRICHTYPE {
@@ -9,10 +10,6 @@ struct tagRICHTYPE {
 struct tagMOD {
     tagMOD *next;
     void *symtab;
-};
-struct tagSYMBOL {
-    tagSYMBOL *link;
-    char *name;
 };
 enum tagSSR_TYPE { SSR_1 = 1 };
 enum tagMEMPOOL { POOL_27 = 0x27 };

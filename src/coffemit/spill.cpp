@@ -1,5 +1,6 @@
 // build: /GS /Zc:wchar_t-
 // Moves the sections' data buffers to a temporary file when they take too much memory.
+#include "fesymbol.h"
 #include <stddef.h>
 #pragma intrinsic(_alloca)
 extern "C" void *__cdecl _alloca(size_t);
@@ -25,10 +26,6 @@ struct DATABUF {
 struct IfileSpill {
     unsigned position;                               // in the temporary file
     unsigned size;
-};
-struct tagSYMBOL {
-    char field_0[0x4d];
-    unsigned char field_4d;
 };
 struct tagIFILE {
     DATABUF *last;
@@ -78,7 +75,7 @@ wchar_t *CoffGetTmpFileName()
 // @ 0x101b6700 exact
 void CoffSpillIfileToTmpFile(tagIFILE *file)
 {
-    if (file->symbol && (file->symbol->field_4d & 2))
+    if (file->symbol && (file->symbol->field_4d_u8 & 2))
         return;
     file->spill = (IfileSpill *)getmem(POOL_FILE, sizeof(IfileSpill));
     file->spill->position = g_103e6ff4.value;

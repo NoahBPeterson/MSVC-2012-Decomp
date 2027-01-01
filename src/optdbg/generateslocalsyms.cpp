@@ -1,8 +1,8 @@
 // Writes the local symbols of every lexical block, then the enregistered globals and statics.
+#include "fesymbol.h"
 #include "func.h"
 #include "symbol.h"
 #include "tuple.h"
-struct tagSYMBOL;
 struct tagBLOCK;
 struct tagPROBEINFO;
 namespace CPPCollectionClasses {
@@ -57,16 +57,6 @@ template<int Pool, class T> class UTCPoolAllocator {};
 struct tagLOCBLK;
 struct InlinedFrame;
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x18];
-    int offset;
-    char field_1c[0x10];
-    unsigned long typeIndex;
-    char field_30[4];
-    unsigned char storage;
-    char field_35[10];
-    unsigned char field_3f;
-};
 #pragma pack(pop)
 namespace OptDbg { struct SymDefRangeInfo; struct InlineeInfo; }
 struct CV_LVARFLAGS {

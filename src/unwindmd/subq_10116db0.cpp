@@ -1,9 +1,9 @@
 // @ 0x10116db0 forced 0,1,2,3,4,5,9,10,12,13,14,16,6,7,8/11,15; frame align on; reg _pool esi; reg __tls_index eax; order 6 12 < 4; order 6 14 < 6
 // UWAllocateUnwindSym: makes the unwind-data symbol of a region, registers it and
 // builds its pdata record (unwindmd.obj).
+#include "fesymbol.h"
 #include "func.h"
 #include "context.h"
-struct tagSYMBOL;
 struct tagSYMTAB;
 struct tagMOD;
 struct tagUWLIST;
@@ -47,16 +47,6 @@ struct tagWRAPRGN {
 
 #pragma pack(push, 1)
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    int field_0;
-    char *name;                      // 0x04
-    int field_8;
-    tagSYMBOL *segment;              // 0x0c
-    char field_10[0x18];
-    int field_28;                    // 0x28
-    char field_2c[0x2a];
-    tagSYMBOL *field_56;             // 0x56
-};
 #pragma pack(pop)
 
 struct tagSYMTAB { int field_0; };

@@ -1,11 +1,8 @@
 // Whether a value that is copied to a temporary can be used in the temporary's place.
+#include "fesymbol.h"
 #include "inl_b226.h"
 #include "context.h"
 
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;
-};
 
 int KilledBetween(Tuple *leaf, Tuple *start, Tuple *end);
 int TreeKilledBetween(Tuple *tree, Tuple *start, Tuple *end);

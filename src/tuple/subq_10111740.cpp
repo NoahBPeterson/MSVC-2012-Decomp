@@ -2,6 +2,7 @@
 // Tuple::MakeBranch (tuple.obj): a branch to a label, with its source operands, its entry in the label's list of
 // branches and the instruction that sets its condition. MapOpcode, AddToBranchList, MakeLabelRef and
 // MakeCondSetterList are inlined.
+#include "fesymbol.h"
 #include <string.h>
 #include <new>
 #include "context.h"
@@ -10,10 +11,6 @@
 enum tagMEMPOOL { MP_HEAP = 0 };
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x3f];
-    int branchCount;                            // 3f
-};
 #pragma pack(pop)
 
 struct tagMOD {

@@ -1,4 +1,5 @@
 // Collect and rank stack symbols by size, then by the number of uses.
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
@@ -7,10 +8,6 @@
 #include "context.h"
 #pragma intrinsic(_ReadWriteBarrier)
 
-struct tagSYMBOL {
-    char field_0[0x42];
-    unsigned char flags42;
-};
 
 class StackPack {
     char field_0[8];

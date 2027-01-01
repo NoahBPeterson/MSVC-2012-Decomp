@@ -1,4 +1,5 @@
 // Extended call graph: virtual call sites and types entering the program.
+#include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 extern "C" void _ReadWriteBarrier();
@@ -39,21 +40,6 @@ struct tagCALLGRAPHNODE {
 };
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    unsigned field_0;
-    const char *name;
-    char field_8[0x20];
-    unsigned long id;
-    unsigned field_2c;
-    tagRICHTYPE *type;
-    unsigned char kind;
-    char field_35[6];
-    unsigned flags;
-    char field_3f[0x11];
-    unsigned char functionKind;
-    char field_51[7];
-    tagCALLGRAPHNODE *node;
-};
 #pragma pack(pop)
 
 
@@ -237,7 +223,7 @@ void ECGAddEntryPoint(tagSYMBOL *entry)
 // @ 0x10071500 forced 0,1,4,2,3; frame align pad
 void ECGMarkAddressTakenFunction(tagSYMBOL *symbol)
 {
-    if ((symbol->kind == 4 || symbol->kind == 0xe) && (symbol->flags & 0x8000))
+    if ((symbol->kind == 4 || symbol->kind == 0xe) && (symbol->flags_3b & 0x8000))
         SbvSetBit(g_103e72a4.value, symbol->id);
 }
 

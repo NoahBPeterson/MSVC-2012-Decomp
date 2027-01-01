@@ -1,4 +1,5 @@
 // Lowering: whether an assignment of 16 bytes of memory can be a move through an xmm register (lower.obj).
+#include "fesymbol.h"
 #include "func.h"
 #include "context.h"
 
@@ -26,7 +27,6 @@ private:
     void Init(TyBaseType base, unsigned short size, TyFEAlign align);
 };
 
-struct tagSYMBOL;
 class Tuple;
 
 // A symbol or a register: the type word, its base (the parent register), the next symbol of
@@ -58,13 +58,6 @@ struct tagSYM {
 };
 
 // The user symbol a register stands for: the alignment it needs is at 0x40.
-struct tagSYMBOL {
-    char field_0[0x40];
-    unsigned char field_40;                             // 0x40
-    unsigned char field_41;                             // 0x41
-    unsigned char field_42;                             // 0x42
-    char field_43[0x12];
-};
 
 class Tuple {
 public:

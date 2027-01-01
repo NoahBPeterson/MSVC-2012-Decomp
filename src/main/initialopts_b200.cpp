@@ -1,15 +1,10 @@
 // The first passes over a function: buffer checks, inlining, exception handling set-up, warnings and the run-time
 // checks, then the flow graph when the global optimiser is on.
+#include "fesymbol.h"
 #include "tuple.h"
 #include "context.h"
 class ValidateNoWorkerWrite;
 template <class T, class V> class AccessControlled { public: T value; };
-struct tagSYMBOL {
-    char field_0[4];
-    const char *name;                       // 0x04
-    char field_8[0x20 - 8];
-    unsigned flags;                         // 0x20
-};
 struct Block {
     char field_0[0x1c];
     Tuple *first;                           // 0x1c

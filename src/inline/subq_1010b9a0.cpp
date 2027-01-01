@@ -2,6 +2,7 @@
 // ConsiderCandidate (inline.obj): decides whether one call is put in line, and does it.
 // InDPStubProcessing and LinReleaseInlineeLineNumber have their bodies here because ConsiderCandidate relies on the
 // registers and the argument that they leave alone.
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
@@ -15,13 +16,6 @@ struct tagMOD {
     unsigned flags_398;             // 0x398
 };
 
-struct tagSYMBOL {
-    char field_0[4];
-    const char *name;               // 0x04
-    tagMOD *module;                 // 0x08
-    char field_c[0x5c - 0xc];
-    unsigned inlineFlags;           // 0x5c
-};
 
 struct SymInfo {
     char field_0[4];

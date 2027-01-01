@@ -1,6 +1,6 @@
 // Prints an initialized symbol: its segment, its name and each of its values.
+#include "fesymbol.h"
 #include "context.h"
-struct tagSYMBOL;
 struct tagMOD;
 int __cdecl LiPrint(const char *format, ...);
 extern const char szNewline[];
@@ -18,19 +18,6 @@ struct initdata {
     unsigned short size;            // 0x0c
     union { unsigned char byte; unsigned short word; unsigned dword; unsigned dwords[2]; char data[12]; }; // 0x0e
     int count;                      // 0x1a
-};
-struct tagSYMBOL {
-    int field_0;
-    const char *name;               // 0x04
-    int field_8;
-    tagSYMBOL *segment;             // 0x0c
-    int field_10[2];
-    int offset;                     // 0x18
-    char field_1c[0x18];
-    unsigned char storage;          // 0x34
-    char field_35[6];
-    unsigned bits;                  // 0x3b
-    int size;                       // 0x3f
 };
 #pragma pack(pop)
 
@@ -63,17 +50,17 @@ void WvmMdPrintInitSym(initil *init)
     for (; value; value = value->next) {
         long size;
         if (value->kind == 0) {
-            size = value->offset + sym->offset - segment->size;
+            size = value->offset + sym->offset - segment->size_3f;
             if (size) {
                 WvmMdPrintOrg(size);
                 tlsContext.column = 0;
                 LiPrint(szNewline);
-                segment->size += size;
+                segment->size_3f += size;
             }
         } else {
             size = WvmMdPrintInit(value);
             if (segment)
-                segment->size += size;
+                segment->size_3f += size;
         }
     }
     tlsContext.column = 0;

@@ -1,6 +1,7 @@
 // build: ltcg /GS /Oi
 // The per-index points-at sets are cut down to what the function uses (interf.obj): equal sets are merged, the memory
 // operands with a known shape get indices of their own, and the referenced and modified sets are collected.
+#include "fesymbol.h"
 #include "bitvector.h"
 #include <string.h>
 #include "context.h"
@@ -9,7 +10,6 @@ extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
 struct tagSYM;
-struct tagSYMBOL;
 struct tagFUNC;
 struct PasSymEntry;
 
@@ -48,12 +48,6 @@ public:
     __forceinline unsigned BaseType() const { return (typeBits >> 12) & 0x1f; }
 };
 
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned char flags;                        // 0x20
-    char field_21[7];
-    unsigned number;                            // 0x28
-};
 struct tagSYM {
     unsigned type;
     tagSYMBOL *symbol;
@@ -547,7 +541,7 @@ void MapPointsAtSets(Tuple *t, unsigned count, unsigned firstIndirect)
                     tagSYM *root = operand->sym->root;
                     if (root->kind == 7 || root->kind == 8 || (root->flags & 2))
                         SetBit<1>(tlsContext.tls_ebfc, PasIndexOf(root->symbol));
-                    if (root->symbol && (root->symbol->flags & 0x80) && (root->flags_b & 0x80)) {
+                    if (root->symbol && (root->symbol->flags_u8 & 0x80) && (root->flags_b & 0x80)) {
                         tagSBVNEXTPOS pos;
                         SbvCopy(values, ItfGetInitValues(root->symbol));
                         SbvMinus(values, seen);

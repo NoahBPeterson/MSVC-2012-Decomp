@@ -3,6 +3,7 @@
 // The map and the symbol table are thread-local variables of their own here: c2 cannot fold the address of the map into
 // the bucket's offset, which gives the original's `add ebx, 8`.
 
+#include "fesymbol.h"
 #include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
@@ -10,10 +11,6 @@
 
 // A front-end symbol: only what this function reads.
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x28];
-    unsigned long hash;         // 0x28
-};
 #pragma pack(pop)
 
 // One entry of the front-end symbol map at thread offset 0x858.

@@ -1,14 +1,11 @@
 // build: /GS /Zc:wchar_t-
+#include "fesymbol.h"
 #include "record_layout.h"
 #include <malloc.h>
 
 extern "C" __declspec(dllimport) int __stdcall WideCharToMultiByte(
     unsigned, unsigned, const unsigned short *, int, char *, int, const char *, int *);
 extern "C" unsigned long __fastcall DbgNewSourceFile(const char *, unsigned char, unsigned char, unsigned char *);
-struct tagSYMBOL {
-    char field_0[0x18];
-    long offset;
-};
 
 namespace DebugInfoClasses {
 

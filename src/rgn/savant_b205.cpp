@@ -1,6 +1,7 @@
 // Batch 205: CgBuildCallGraph (cg.obj). Every object file sees its own layout of the shared records, so what
 // each function needs is declared here.
 // build: ltcg
+#include "fesymbol.h"
 #include "tuple.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
@@ -22,37 +23,6 @@ struct tagSYMENTRY {
     tagSYMBOL *field_4;                             // 0x04
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[4];
-    tagSYMBOL *field_4;                             // 0x04
-    tagMOD *module;                                 // 0x08
-    tagSYMENTRY *field_c;                          // 0x0c
-    char field_10[0x10];
-    unsigned field_20;                              // 0x20
-    char field_24[4];
-    unsigned id;                                    // 0x28
-    char field_2c[8];
-    unsigned char kind;                             // 0x34
-    char field_35[1];
-    unsigned char field_36;                         // 0x36
-    char field_37[4];
-    union {
-        unsigned attributes;                        // 0x3b
-        struct {
-            unsigned field_3b_0 : 15;
-            unsigned isManaged : 1;
-            unsigned field_3b_16 : 16;
-        };
-    };
-    char field_3f[0x19];
-    void *entry;                                    // 0x58
-    char field_5c[1];
-    unsigned short field_5d;                        // 0x5d
-    char field_5f[0x21];
-    tagSYMBOL *field_80;                            // 0x80
-    char field_84[0xa];
-    int field_8e;                                   // 0x8e
-};
 #pragma pack(pop)
 
 struct CgWeakRef;
@@ -203,7 +173,7 @@ void __fastcall CgBuildCallGraph()
                 wl->symbol = sym;
                 _ReadWriteBarrier();                // the original stores before it reads Ltcg
                 if (!Ltcg.value && sym->kind == 1)
-                    InterlockedSaturatedAdd16(&sym->field_5d, wl->count);
+                    InterlockedSaturatedAdd16(&sym->field_5d_u16, wl->count);
                 if (!(sym->attributes & 0x400))
                     node->field_fc |= 0x40;
             }

@@ -1,24 +1,12 @@
 // Marks the subsidiary symbols of a symbol as referenced when they belong to the current module.
+#include "fesymbol.h"
 #include "context.h"
 struct tagMOD;
-struct tagSYMBOL;
 struct tagSUBS {
     tagSYMBOL *first;
     tagSYMBOL *sym;
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[8];
-    tagMOD *module;
-    char field_c[0x2f];
-    unsigned typeInfo;
-    char field_3f[0x15];
-    tagSUBS *subs;
-    char field_58[0x3a];
-    tagSYMBOL *sub92;
-    tagSYMBOL *sub96;
-    tagSYMBOL *sub9a;
-};
 #pragma pack(pop)
 int ModMarkSymAsReferenced(tagSYMBOL *sym, int flags);
 void ModAddNotReadyList(tagSYMBOL *sym);

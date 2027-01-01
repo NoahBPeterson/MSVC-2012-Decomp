@@ -1,6 +1,7 @@
 // lowerw.obj, lur.obj, lower.obj: type conversions of the wide machine, shifts by one turned into strength-reduced
 // addresses, and the scratch registers of a call.
 
+#include "fesymbol.h"
 #include "bitvector.h"
 #include <string.h>
 #include "context.h"
@@ -31,7 +32,6 @@ private:
     __declspec(noalias) void Init(TyBaseType base, unsigned short size, TyFEAlign align);
 };
 
-struct tagSYMBOL;
 struct tagLOOP;
 class Tuple;
 
@@ -51,14 +51,6 @@ struct CallInfo {                                   // of a call graph node
 };
 
 #pragma pack(push, 1)
-struct tagSYMBOL {                                  // a function's symbol
-    char field_0[0x34];
-    unsigned char kind;                             // +0x34
-    char field_35[6];
-    unsigned field_3b;
-    char field_3f[0x19];
-    CallInfo *info;                                 // +0x58
-};
 #pragma pack(pop)
 
 struct tagSYM {                                     // a register or a memory location

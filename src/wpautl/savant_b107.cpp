@@ -1,5 +1,6 @@
 // Functions of wpautl.obj, gz.obj and emit.obj brought together in one file.
 // build: ltcg
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
@@ -10,22 +11,6 @@
 // type word at +0x20, its kind at +0x34, the storage attributes at +0x3b,
 // a flag byte at +0x42 and the section type at +0x4c.
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    void *vtable;               // 0x00
-    const char *name;           // 0x04
-    char field_8[0x18];          // 0x08
-    unsigned field_20;          // 0x20
-    char field_24[4];           // 0x24
-    unsigned hash;              // 0x28
-    char field_2c[8];           // 0x2c
-    unsigned char kind;         // 0x34
-    char field_35[6];           // 0x35
-    unsigned attributes;        // 0x3b
-    char field_3f[3];           // 0x3f
-    unsigned char field_42;     // 0x42
-    char field_43[9];           // 0x43
-    signed char sectionType;    // 0x4c
-};
 #pragma pack(pop)
 
 // The symbol tuple (what SymMakeUserVar returns).
@@ -96,7 +81,7 @@ void RtcReallocateLocal(tagSYMBOL *sym)
         if ((tlsContext.func->flags_5c & 1) && sym->kind == 1 && (sym->field_42 & 0x80))
             return;
         if (!SSGetBESym(sym)) {
-            if (!(sym->field_20 & 0x2000) && (sym->attributes & 0x1f) != 6)
+            if (!(sym->flags & 0x2000) && (sym->attributes & 0x1f) != 6)
                 return;
         } else if (!SSGetBESym(sym)->sym->name) {
             return;

@@ -1,11 +1,8 @@
 // build: ltcg /Ob1
+#include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 
-struct tagSYMBOL {
-    char field_0[0x36];
-    unsigned char flags;
-};
 struct SymbolInfo {
     unsigned field_0;
     tagSYMBOL *symbol;
@@ -15,7 +12,7 @@ struct SymbolInfo {
 __declspec(noinline) int WpaSymIsGlobal(tagSYM *sym)
 {
     tagSYMBOL *symbol = sym->info_c->symbol;
-    return symbol && (symbol->flags & 0x20);
+    return symbol && (symbol->flags_36 & 0x20);
 }
 
 // @ 0x1019de90 forced 0,6,7,1,2,3,4,5

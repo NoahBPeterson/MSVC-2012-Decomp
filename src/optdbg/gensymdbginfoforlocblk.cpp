@@ -3,23 +3,11 @@
 // A file of its own: the original calls GenerateLocalSym, GenerateSDefRangeSym and EmitSavedSepCodeSymInfo.
 // The whole-program link knows that SSGetBESym leaves ecx (the symbol) alone, so the symbol stays in ecx over its
 // calls. SSGetBESym (p2symtab-accessors, 0x1005fc70) below is the real body.
+#include "fesymbol.h"
 #include "context.h"
 struct tagMOD;
 struct InlinedFrame;
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[8];
-    tagMOD *module;                                 // 0x8
-    char field_c[0x1c];
-    unsigned hash;                                  // 0x28
-    char field_2c[8];
-    unsigned char storage;                          // 0x34
-    char field_35[6];
-    unsigned flags3b;                               // 0x3b: bits 5..8 are the kind of the symbol
-    unsigned char flags3f;                          // 0x3f: bits 1..3 are the storage class
-    char field_40[0x1f];
-    unsigned long key;                              // 0x5f: the key of the definition it refers to
-};
 #pragma pack(pop)
 struct CV_LVARFLAGS {
     unsigned short fIsParam : 1;
@@ -113,7 +101,7 @@ static __forceinline bool IsTracked(tagSYMBOL *&symbol)
     unsigned storage = *(const volatile unsigned char *)&symbol->storage;
     if (storage == 1 || storage == 7) {
         if (storage == 7) {
-            symbol = symlook(symbol->key, symbol->module);
+            symbol = symlook(symbol->key_5f, symbol->module);
             if (!symbol || symbol->storage == 4 || !SSGetBESym(symbol))
                 return false;
         }

@@ -1,5 +1,6 @@
 // @ 0x10100820 forced 0,1,2,3,4,6,7,8,9,10,11,13,14,15,16,20,24,25,21,22,23,17,18,19,5/12; spill k1
 // build: ltcg
+#include "fesymbol.h"
 
 extern "C" int __cdecl memcmp(const void *, const void *, unsigned);
 extern "C" __declspec(dllimport) char * __cdecl strstr(const char *, const char *);
@@ -10,10 +11,6 @@ class ValidateNoWorkerWrite;
 template <class T, class V> class AccessControlled { public: T value; };
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char pad[0x18];
-    unsigned long section_size; // +0x18
-};
 #pragma pack(pop)
 
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> Drectve;

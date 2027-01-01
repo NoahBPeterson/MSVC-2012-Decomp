@@ -1,21 +1,9 @@
 // build: ltcg
 // Allocation of an automatic, including the unsafe-local and address-taken paths.
+#include "fesymbol.h"
 #include "func.h"
 #include "context.h"
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[4];
-    void *field_4;
-    char field_8[0x10];
-    long offset, size;
-    unsigned flags, field_24, hash;
-    char field_2c[8];
-    unsigned char kind;
-    char field_35[6];
-    unsigned baseType;
-    char field_3f;
-    unsigned char alignment, field_41, flags42;
-};
 #pragma pack(pop)
 
 struct tagSYM {
@@ -61,7 +49,7 @@ long allotemp(long, long);
 
 static __forceinline bool needsAddress(tagSYMBOL *sym)
 {
-    if (sym->field_4 &&
+    if (sym->name &&
         (!(tlsContext.func->frameFlags & 1) || sym->kind != 1 || !(sym->flags42 & 0x80))) {
         if (SSGetBESym(sym)) {
             if (SSGetBESym(sym)->equiv->symbol &&
@@ -92,7 +80,7 @@ void StackPack::StkAllocateAutomatic(tagSYMBOL *sym)
     } else {
         long size = SSGetBESym(sym) ? SSGetBESym(sym)->equiv->size : sym->size;
         sym->flags |= 0x800;
-        long align = 1L << (sym->alignment >> 4);
+        long align = 1L << (sym->alignment_40 >> 4);
         long limit = tlsContext.func->stackAlignment;
         sym->offset = allotemp(size, align < (limit ? limit : 16) ? align : (limit ? limit : 16));
     }

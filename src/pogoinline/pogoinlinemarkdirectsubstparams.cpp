@@ -1,11 +1,11 @@
 // Marks the parameters of a function that its hot part passes on unchanged.
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
 struct tagSYM;
-struct tagSYMBOL;
 struct tagPROBEINFO;
 struct BlockNumbers;
 enum tagMEMPOOL { MEMPOOL_0 };
@@ -21,14 +21,6 @@ struct BlockNumbers {
 struct tagEDGE;
 struct tagCALLGRAPHNODE;
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x3b];
-    unsigned bits;
-    char field_3f[0x19];
-    tagCALLGRAPHNODE *node;
-    char field_5c[0x52];
-    unsigned field_ae;
-};
 #pragma pack(pop)
 struct tagSYM {
     char field_0[4];

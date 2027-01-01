@@ -1,18 +1,10 @@
 // build: /Oi
+#include "fesymbol.h"
 #include <string.h>
 #include "context.h"
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    int field_0;
-    char *name;
-    char field_8[0x18];
-    unsigned flags;
-    char field_24[0x10];
-    unsigned char kind, field_35, flags_36;
-    unsigned field_37, attributes;
-};
 #pragma pack(pop)
 struct tagSYMLIST {
     tagSYMLIST *next;

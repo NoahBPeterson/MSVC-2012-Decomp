@@ -1,11 +1,8 @@
 // build: ltcg /Oi
 // p2symtab.obj: the name a COFF symbol is written under.
+#include "fesymbol.h"
 #include <string.h>
 
-struct tagSYMBOL {
-    void *field_0;
-    char *name;                                   // 0x04: the copy of the name the symbol holds
-};
 
 enum tagMEMPOOL { NamePool = 4 };
 char *__fastcall namestring2(tagSYMBOL *sym, unsigned char flags);

@@ -1,11 +1,6 @@
+#include "fesymbol.h"
 struct tagIFILE;
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x4d];
-    unsigned char flags;
-    char field_4e[0x19];
-    tagIFILE *file;
-};
 #pragma pack(pop)
 struct DATABUF {
     DATABUF *next;
@@ -40,7 +35,7 @@ tagIFILE *IfileCreate(int, int deferred, tagSYMBOL *section)
     file->section = section;
     if (section) {
         section->file = file;
-        section->flags = (section->flags & ~2) | ((deferred & 1) << 1);
+        section->flags_4d = (section->flags_4d & ~2) | ((deferred & 1) << 1);
     }
     file->size = 0;
     file->tail = 0;

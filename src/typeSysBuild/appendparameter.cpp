@@ -1,9 +1,6 @@
+#include "fesymbol.h"
 #include "type_builder.h"
 enum PARAMETERKIND { PARAMETER_0, PARAMETER_ELLIPSIS = 2 };
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned char flags;
-};
 struct tagRICHTYPE;
 struct Argument {
     PARAMETERKIND kind;
@@ -35,7 +32,7 @@ public:
 // @ 0x10135220 forced 0,1,2,5,3/4
 void Builder::AddEllipsisParameter(tagSYMBOL *sym, tagRICHTYPE *type)
 {
-    if (type && type->kind == 6 && (sym->flags & 0x40) && !type->signature->ellipsisCount) {
+    if (type && type->kind == 6 && (sym->flags_u8 & 0x40) && !type->signature->ellipsisCount) {
         type->signature->ellipsisIndex = type->signature->parameterCount;
         ++type->signature->ellipsisCount;
         LookupContext::AppendParameterToFuncType(type, 0, PARAMETER_ELLIPSIS);

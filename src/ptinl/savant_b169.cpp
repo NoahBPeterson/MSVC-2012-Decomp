@@ -1,6 +1,7 @@
 // build: ltcg
 // Functions of ptinl.obj: the shape of a partial inlinee, the redefinition walk of a tuple tree,
 // and the remainder that partial inlining leaves in a function.
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
@@ -59,18 +60,6 @@ struct InlineData {
 
 // A symbol of the compiler's own tables. Only the fields these functions read.
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned field_20;          // 0x20
-    char field_24[0x10];
-    unsigned char field_34;     // 0x34
-    char field_35;
-    char field_36[5];
-    unsigned field_3b;          // 0x3b (unaligned)
-    char field_3f[0x19];
-    InlineData *inlineData;     // 0x58
-    unsigned field_5c;          // 0x5c
-};
 #pragma pack(pop)
 
 

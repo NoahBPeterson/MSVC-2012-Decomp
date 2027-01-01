@@ -3,6 +3,7 @@
 //
 // The bodies of log2, TupleType::Init and TupleType::EquivType stand here too: the original keeps edx over the call of
 // the first, drops the argument the second does not read, and knows that the third leaves the types as they are.
+#include "fesymbol.h"
 #include "func.h"
 #include "context.h"
 enum TyBaseType { TY_BLOCK = 6 };
@@ -83,12 +84,6 @@ public:
     static void InsertListAfter(Tuple *where, Tuple *list, Tuple *tail);
 };
 
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;                                 // 0x20
-    char field_24[0x1f];
-    unsigned char field_43;                         // 0x43
-};
 
 
 // What a pragma tuple points at to name the temporary.
@@ -223,7 +218,7 @@ void __fastcall MdmTransformArgs(tagFUNC *func, Tuple *call)
         unsigned size = type.Size();
         tagSYMBOL *symbol = newnametab(func->symbols, symbolType, (unsigned short)size, 1, MEMPOOL_ZERO, 1, 0, align);
         symbol->flags |= 0x2000;
-        symbol->field_43 |= 1;
+        symbol->field_43_u8 |= 1;
         tagSYM *copy = SymMakeUserVar(symbol);
         SetLine(func, def);
         if (base == 6 || base == 7)

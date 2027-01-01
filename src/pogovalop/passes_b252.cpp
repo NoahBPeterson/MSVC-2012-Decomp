@@ -1,6 +1,7 @@
 // build: ltcg
 // The value-profile passes over a function: specialise operands for their usual value, split virtual calls,
 // expand the switches kept until now.
+#include "fesymbol.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
@@ -26,13 +27,6 @@ struct tagCALLGRAPHNODE {
 };
 #pragma pack(pop)
 
-struct tagSYMBOL {
-    int field_0;
-    char *name;                                     // 0x4
-    char field_8[0x50];
-    tagCALLGRAPHNODE *node;                         // 0x58
-    unsigned char flags_5c;                         // 0x5c
-};
 
 struct tagFUNC {
     tagSYMBOL *sym;                                 // 0x0
@@ -276,7 +270,7 @@ void PogoAnalyzeVCallProbe(tagFUNC *func, Tuple *t)
                 __int64 count = callCount;
                 if (!PogoShouldSpeculativeInline(sym->node, count, func->sym))
                     continue;
-                if (count <= ((ProfileSummary *volatile &)g_103fa244.value)->totalCount / 15 || !(sym->flags_5c & 0x20))
+                if (count <= ((ProfileSummary *volatile &)g_103fa244.value)->totalCount / 15 || !(sym->flags_5c_u8 & 0x20))
                     continue;
                 tlsContext.splitCall = 1;
                 remaining -= count;

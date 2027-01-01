@@ -1,5 +1,6 @@
 // build: ltcg
 // misc.obj: merge the interprocedural interface summary of one function symbol into another.
+#include "fesymbol.h"
 #include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
@@ -55,7 +56,6 @@ public:
     __forceinline void set_ipKillDerefParamsBv(tagBV *p) { if (CanWriteRealValue()) ipKillDerefParamsBv = p; }
 };
 
-struct tagSYMBOL;
 
 struct tagCALLGRAPHNODE {
     int field_0;
@@ -64,10 +64,6 @@ struct tagCALLGRAPHNODE {
     BottomUpInformation bui;  // 0x50
 };
 
-struct tagSYMBOL {
-    char field_0[0x58];
-    tagCALLGRAPHNODE *info;    // 0x58
-};
 
 void __fastcall SbvOr(tagBV *, tagBV *);
 void __fastcall SbvFree(tagBV *);
@@ -117,14 +113,14 @@ __declspec(noinline) bool BottomUpInformation::CanWriteRealValue()
 // The same with a read of its own, which keeps the constant 0x50 of the setters' this out of the stores around it.
 static __forceinline BottomUpInformation *ReloadedInterfOf(tagSYMBOL *symbol)
 {
-    tagCALLGRAPHNODE *node = *(tagCALLGRAPHNODE *volatile *)&symbol->info;
+    tagCALLGRAPHNODE *node = *(tagCALLGRAPHNODE *volatile *)&symbol->node;
     return &node->bui;
 }
 
 // Holding the node in a local before the member call keeps `lea ecx, [ecx + 0x50]` where the original has it.
 static __forceinline BottomUpInformation *InterfOf(tagSYMBOL *symbol)
 {
-    tagCALLGRAPHNODE *node = symbol->info;
+    tagCALLGRAPHNODE *node = symbol->node;
     __assume(node != 0);
     return &node->bui;
 }
@@ -132,8 +128,8 @@ static __forceinline BottomUpInformation *InterfOf(tagSYMBOL *symbol)
 // Unlike the other setters it reads the symbol's node again for the store.
 __forceinline void BottomUpInformation::SetRefdSafeGlobs(tagSYMBOL *symbol, tagSSRTREE *p)
 {
-    if (symbol->info->bui.CanWriteRealValue())
-        symbol->info->bui.ipRefdSafeGlobs = p;
+    if (symbol->node->bui.CanWriteRealValue())
+        symbol->node->bui.ipRefdSafeGlobs = p;
 }
 
 // @ 0x100f54c0 forced 0,1,2,3,8,13,18,23,28,33,38,43,46,49,50,64,4,5,14,15,24,25,34,35,47,48,44,45,29,30,31,32,39,9,19,51/6,7,10,11,12,16,17,20,21,22,26,27,36,37,40,41,42,52,53,54,55,56,57,58,59,60,61,62,63; frame align pad; reg _b$1#5 eax
@@ -141,74 +137,74 @@ void __fastcall MscMergeFuncInterf(tagSYMBOL *a, tagSYMBOL *b)
 {
     if (!InterfOf(a)->get_ipRefDerefParamsBv())
         return;
-    if (!b->info || !b->info->bui.get_ipRefDerefParamsBv()) {
-        a->info->bui.set_ipNoUnknownKills(false);
-        a->info->bui.set_ipNoUnknownRefs(false);
-        a->info->bui.set_ipSafeGlobalNotKilled(false);
-        a->info->bui.set_ipSafeGlobalNotRefd(false);
-        a->info->bui.set_ipNoGlobalStateMods(false);
-        a->info->bui.set_ipNoGlobalStateRefs(false);
-        a->info->bui.set_ipHasOnlyCanCseIntrinsics(false);
-        a->info->bui.set_ipKilledGlobs(0);
-        a->info->bui.set_ipRefdGlobs(0);
-        a->info->bui.set_ipKilledSafeGlobs(0);
-        a->info->bui.set_ipRefdSafeGlobs(0);
+    if (!b->node || !b->node->bui.get_ipRefDerefParamsBv()) {
+        a->node->bui.set_ipNoUnknownKills(false);
+        a->node->bui.set_ipNoUnknownRefs(false);
+        a->node->bui.set_ipSafeGlobalNotKilled(false);
+        a->node->bui.set_ipSafeGlobalNotRefd(false);
+        a->node->bui.set_ipNoGlobalStateMods(false);
+        a->node->bui.set_ipNoGlobalStateRefs(false);
+        a->node->bui.set_ipHasOnlyCanCseIntrinsics(false);
+        a->node->bui.set_ipKilledGlobs(0);
+        a->node->bui.set_ipRefdGlobs(0);
+        a->node->bui.set_ipKilledSafeGlobs(0);
+        a->node->bui.set_ipRefdSafeGlobs(0);
         SbvFree(ReloadedInterfOf(a)->get_ipRefDerefParamsBv());
-        a->info->bui.set_ipRefDerefParamsBv(0);
+        a->node->bui.set_ipRefDerefParamsBv(0);
         SbvFree(ReloadedInterfOf(a)->get_ipKillDerefParamsBv());
-        a->info->bui.set_ipKillDerefParamsBv(0);
+        a->node->bui.set_ipKillDerefParamsBv(0);
         return;
     }
-    SbvOr(InterfOf(a)->get_ipRefDerefParamsBv(), b->info->bui.get_ipRefDerefParamsBv());
-    SbvOr(InterfOf(a)->get_ipKillDerefParamsBv(), b->info->bui.get_ipKillDerefParamsBv());
+    SbvOr(InterfOf(a)->get_ipRefDerefParamsBv(), b->node->bui.get_ipRefDerefParamsBv());
+    SbvOr(InterfOf(a)->get_ipKillDerefParamsBv(), b->node->bui.get_ipKillDerefParamsBv());
 
     if (InterfOf(a)->get_ipNoUnknownKills() && !InterfOf(b)->get_ipNoUnknownKills()) {
-        a->info->bui.set_ipNoUnknownKills(false);
+        a->node->bui.set_ipNoUnknownKills(false);
         if (InterfOf(a)->get_ipKilledGlobs())
-            a->info->bui.set_ipKilledGlobs(0);
+            a->node->bui.set_ipKilledGlobs(0);
     } else if (InterfOf(a)->get_ipNoUnknownKills() && InterfOf(b)->get_ipKilledGlobs()) {
         tagSSRTREE *tree = InterfOf(a)->get_ipKilledGlobs();
         tagBV *symbols = BvAllocPbv(POOL_8);
         symbols->pool = POOL_8;
         SsrTreePopulateBvSyms(tree, symbols);
-        tagCALLGRAPHNODE *from = b->info;
+        tagCALLGRAPHNODE *from = b->node;
         tree = SsrTreeAddTreeToTree(tree, symbols, from->bui.get_ipKilledGlobs(), POOL_8);
         InterfOf(a)->set_ipKilledGlobs(tree);
         SbvFree(symbols);
     }
 
     if (InterfOf(a)->get_ipNoUnknownRefs() && !InterfOf(b)->get_ipNoUnknownRefs()) {
-        a->info->bui.set_ipNoUnknownRefs(false);
+        a->node->bui.set_ipNoUnknownRefs(false);
         if (InterfOf(a)->get_ipRefdGlobs())
-            a->info->bui.set_ipRefdGlobs(0);
+            a->node->bui.set_ipRefdGlobs(0);
     } else if (InterfOf(a)->get_ipNoUnknownRefs() && InterfOf(b)->get_ipRefdGlobs()) {
         tagSSRTREE *tree = InterfOf(a)->get_ipRefdGlobs();
         tagBV *symbols = BvAllocPbv(POOL_8);
         symbols->pool = POOL_8;
         SsrTreePopulateBvSyms(tree, symbols);
-        tagCALLGRAPHNODE *from = b->info;
+        tagCALLGRAPHNODE *from = b->node;
         tree = SsrTreeAddTreeToTree(tree, symbols, from->bui.get_ipRefdGlobs(), POOL_8);
         InterfOf(a)->set_ipRefdGlobs(tree);
         SbvFree(symbols);
     }
 
     if (InterfOf(a)->get_ipSafeGlobalNotKilled() && !InterfOf(b)->get_ipSafeGlobalNotKilled()) {
-        a->info->bui.set_ipSafeGlobalNotKilled(false);
+        a->node->bui.set_ipSafeGlobalNotKilled(false);
         if (InterfOf(a)->get_ipKilledSafeGlobs())
-            a->info->bui.set_ipKilledSafeGlobs(0);
+            a->node->bui.set_ipKilledSafeGlobs(0);
     } else if (InterfOf(a)->get_ipSafeGlobalNotKilled() && InterfOf(b)->get_ipKilledSafeGlobs()) {
         tagSSRTREE *tree = InterfOf(a)->get_ipKilledSafeGlobs();
         tagBV *symbols = BvAllocPbv(POOL_8);
         symbols->pool = POOL_8;
         SsrTreePopulateBvSyms(tree, symbols);
-        tagCALLGRAPHNODE *from = b->info;
+        tagCALLGRAPHNODE *from = b->node;
         tree = SsrTreeAddTreeToTree(tree, symbols, from->bui.get_ipKilledSafeGlobs(), POOL_8);
         InterfOf(a)->set_ipKilledSafeGlobs(tree);
         SbvFree(symbols);
     }
 
     if (InterfOf(a)->get_ipSafeGlobalNotRefd() && !InterfOf(b)->get_ipSafeGlobalNotRefd()) {
-        a->info->bui.set_ipSafeGlobalNotRefd(false);
+        a->node->bui.set_ipSafeGlobalNotRefd(false);
         if (InterfOf(a)->get_ipRefdSafeGlobs())
             BottomUpInformation::SetRefdSafeGlobs(a, 0);
     } else if (InterfOf(a)->get_ipSafeGlobalNotRefd() && InterfOf(b)->get_ipRefdSafeGlobs()) {
@@ -216,16 +212,16 @@ void __fastcall MscMergeFuncInterf(tagSYMBOL *a, tagSYMBOL *b)
         tagBV *symbols = BvAllocPbv(POOL_8);
         symbols->pool = POOL_8;
         SsrTreePopulateBvSyms(tree, symbols);
-        tagCALLGRAPHNODE *from = b->info;
+        tagCALLGRAPHNODE *from = b->node;
         tree = SsrTreeAddTreeToTree(tree, symbols, from->bui.get_ipRefdSafeGlobs(), POOL_8);
         BottomUpInformation::SetRefdSafeGlobs(a, tree);
         SbvFree(symbols);
     }
 
     if (InterfOf(a)->get_ipNoGlobalStateMods() && !InterfOf(b)->get_ipNoGlobalStateMods())
-        a->info->bui.set_ipNoGlobalStateMods(false);
+        a->node->bui.set_ipNoGlobalStateMods(false);
     if (InterfOf(a)->get_ipNoGlobalStateRefs() && !InterfOf(b)->get_ipNoGlobalStateRefs())
-        a->info->bui.set_ipNoGlobalStateRefs(false);
+        a->node->bui.set_ipNoGlobalStateRefs(false);
     if (InterfOf(a)->get_ipHasOnlyCanCseIntrinsics() && !InterfOf(b)->get_ipHasOnlyCanCseIntrinsics())
-        a->info->bui.set_ipHasOnlyCanCseIntrinsics(false);
+        a->node->bui.set_ipHasOnlyCanCseIntrinsics(false);
 }

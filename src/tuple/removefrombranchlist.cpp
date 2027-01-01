@@ -1,17 +1,10 @@
 // build: /Ob1
 // Takes a branch out of the list of branches that a label keeps.
+#include "fesymbol.h"
 #include "tuple.h"
 #include "context.h"
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x35];
-    unsigned char labelKind;
-    char field_36;
-    Tuple *label;
-    unsigned field_3b;
-    int branchCount;
-};
 #pragma pack(pop)
 
 // Branch-list entries use the type and field_14 slots for the branch and

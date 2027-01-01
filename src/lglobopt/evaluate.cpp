@@ -1,5 +1,6 @@
 // build: ltcg
 // Track whether a block has dirty upper halves of vector registers.
+#include "fesymbol.h"
 #include "bitvector.h"
 #include "context.h"
 enum tagMEMPOOL { POOL_1 = 1 };
@@ -66,12 +67,6 @@ extern TupleType g_103fa2b8;
 tagBV *BvAllocPbv(tagMEMPOOL);
 void SbvSetBit(tagBV *, unsigned long);
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char pad[0x3b];
-    unsigned returnType;                    // 0x3b
-    char pad_3f[5];
-    unsigned long returnSize;               // 0x44
-};
 #pragma pack(pop)
 struct tagFUNC { tagSYMBOL *symbol; };
 

@@ -1,15 +1,12 @@
 // build: ltcg /EHs-c-
 // dpcdbg.obj: the line annotations of the functions that were inlined into a shader.
+#include "fesymbol.h"
 #include "func.h"
 #include "tuple.h"
 #include "containers_b215.h"
 #include "context.h"
 
 struct tagMOD;
-struct tagSYMBOL {
-    char field_0[0x5c];
-    unsigned flags;                                 // +0x5c
-};
 int __fastcall sub_102349a0(tagSYMBOL *symbol);       // a function call operator?
 
 struct InlinedFrame {
@@ -96,7 +93,7 @@ protected:
 
 static __forceinline bool IsCallOperator(tagSYMBOL *function)
 {
-    return (function->flags & 0x20000000) || sub_102349a0(function);
+    return (function->flags_5c & 0x20000000) || sub_102349a0(function);
 }
 
 // @ 0x1023df40 forced counts entry=0 fill; conv ?VisitingTuple@BinaryAnnotationEmitter@OptDbg@@QAEXPAVTuple@@KHH@Z dead=1; speed off; frame align on

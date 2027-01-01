@@ -1,4 +1,5 @@
 // Number representatives and their equivalents for the global-register pass.
+#include "fesymbol.h"
 #include "bitvector.h"
 #include "context.h"
 class TupleType {
@@ -17,10 +18,6 @@ struct Candidate {
 
 // The flags on the referenced symbol are an unaligned dword.
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char pad_0[0x3b];
-    unsigned flags;
-};
 #pragma pack(pop)
 
 struct tagSYM {
@@ -140,7 +137,7 @@ int __fastcall EnumerateSymbols(unsigned long next)
                 collect = 1;
                 break;
             case 10:
-                if ((sym->symbol->flags & 0x400) && !(sym->symbol->flags & 0x8000)) {
+                if ((sym->symbol->flags_3b & 0x400) && !(sym->symbol->flags_3b & 0x8000)) {
                     for (tagSYM *s = sym; s; s = s->next) {
                         if (s->size == 4)
                             Number(s, next);

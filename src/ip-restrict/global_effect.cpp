@@ -1,19 +1,10 @@
 // build: ltcg /Ob1
+#include "fesymbol.h"
 struct tagCALLGRAPHNODE {
     char field_0[0xb2];
     unsigned char flags;
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x28];
-    unsigned long id;
-    char field_2c[8];
-    unsigned char kind;
-    char field_35[6];
-    unsigned typeInfo;
-    char field_3f[0x19];
-    tagCALLGRAPHNODE *node;
-};
 #pragma pack(pop)
 struct tagBV;
 struct tagSSRTREE { int field_0; tagBV *bits; };

@@ -1,6 +1,7 @@
 // build: ltcg /O2
 // The driver of the lowering: every instruction of a function, last to first, then the legalization and the
 // condition codes.
+#include "fesymbol.h"
 #include "block.h"
 #include "tuple.h"
 #include "bitvector.h"
@@ -13,12 +14,6 @@ enum tagMEMPOOL { MEMPOOL_9 = 9 };
 
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x34];
-    unsigned char kind;                             // 0x34
-    char field_35[6];
-    unsigned flags_3b;
-};
 #pragma pack(pop)
 // A symbol, or a register.
 struct tagSYM {

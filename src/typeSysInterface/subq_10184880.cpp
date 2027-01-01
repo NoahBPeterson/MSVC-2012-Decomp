@@ -1,12 +1,9 @@
 // Devirtualizes a call: replaces the callee operand with the real code address (typeSysInterface.obj).
+#include "fesymbol.h"
 #include "tuple.h"
 struct tagFUNC;
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x40];
-    unsigned long field_40;
-};
 #pragma pack(pop)
 
 
@@ -40,7 +37,7 @@ void DevirtualizeCall(unsigned, tagFUNC *, Tuple *t, unsigned type, unsigned lon
         // call the debug helper with the type, the offset, the target and both addresses first
         Tuple *old = Tuple::MakeTmpVar(callee->type);
         Tuple::MakeUnary(0x510, old->type, old, callee, Tuple::InsertBefore, t);
-        unsigned long id = target->field_40;
+        unsigned long id = target->field_40_u;
         Tuple *typeConst = Tuple::MakeIntConst(g_103f34e4, type);
         Tuple *offsetConst = Tuple::MakeIntConst(g_103f34e4, offset);
         Tuple *idConst = Tuple::MakeIntConst(g_103f34e4, id);

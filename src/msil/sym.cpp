@@ -1,13 +1,8 @@
 // MSIL symbol lookup: the address of an argument.
+#include "fesymbol.h"
 #include "func.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYMBOL {
-    char field_0[4];
-    const char *name;
-    char field_8[0x5a];
-    short argumentCount;
-};
 struct tagMOD {
     char field_0[4];
     const char *name;

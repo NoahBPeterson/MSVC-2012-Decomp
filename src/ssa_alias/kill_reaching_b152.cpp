@@ -1,5 +1,6 @@
 // build: ltcg /O2
 // Killing the values that an instruction's destinations may overwrite.
+#include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 #include <intrin.h>
@@ -21,10 +22,6 @@ struct tagSBVNEXTPOS {
 };
 #pragma pack(pop)
 
-struct tagSYMBOL {
-    char field_0[0x10];
-    int field_10;
-};
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;

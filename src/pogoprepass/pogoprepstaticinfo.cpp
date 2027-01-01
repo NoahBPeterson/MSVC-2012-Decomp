@@ -1,9 +1,9 @@
 // Counts the instructions and probes of a function and lists the functions it calls and the ranges of its probes.
+#include "fesymbol.h"
 struct tagBLOCK;
 struct tagBV;
 struct tagCALLGRAPHNODE;
 struct tagFLOWGRAPH;
-struct tagSYMBOL;
 #pragma pack(push, 1)
 struct PgdInfo {
     __int64 count;                  // 0x00
@@ -30,14 +30,6 @@ struct tagCALLGRAPHNODE {
     PgdInfo *pgd;                   // 0x9e
     char field_a2[0x5a];
     unsigned flags;                 // 0xfc
-};
-struct tagSYMBOL {
-    char field_0[0x3b];
-    unsigned bits;                  // 0x3b
-    char field_3f[0x19];
-    tagCALLGRAPHNODE *node;         // 0x58
-    char field_5c[0x52];
-    unsigned field_ae;              // 0xae
 };
 #pragma pack(pop)
 enum tagMEMPOOL { MP_POGO = 0x14 };

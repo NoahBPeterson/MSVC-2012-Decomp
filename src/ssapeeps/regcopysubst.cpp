@@ -1,9 +1,6 @@
+#include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
-struct tagSYMBOL {
-    char pad[0x20];
-    unsigned number;                 // +0x20
-};
 
 // The register operand record.
 
@@ -13,7 +10,7 @@ int __fastcall PpSsaMdSubstWorthIt(Tuple *t, Tuple *other);
 // How cheap a register is to encode: 1 for the first ones, 2 for the extended ones.
 static __forceinline unsigned reg_class(tagSYM *r)
 {
-    unsigned n = r->sym->number;
+    unsigned n = r->sym->number_20;
     if (n >= 5) {
         if (n <= 0x10)
             return 2;

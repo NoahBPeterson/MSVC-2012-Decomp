@@ -1,8 +1,5 @@
 // Emits a .pdata unwind table record for a wrapped region.
-struct tagSYMBOL {
-    char pad_00[0x28];
-    unsigned long field_28; // 0x28
-};
+#include "fesymbol.h"
 
 struct tagFUNCLOC;
 

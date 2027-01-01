@@ -1,4 +1,5 @@
 // Return stubs of managed exception handlers, in sehgenw.obj.
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
@@ -6,14 +7,6 @@
 
 struct tagCORSIG;
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char pad_0[0x20];
-    unsigned field_20;                // 0x20
-    char pad_24[0x17];                // 0x24..0x3a
-    unsigned field_3b;                // 0x3b
-    char pad_3f[0x16];                // 0x3f..0x54
-    void *field_55;                   // 0x55
-};
 #pragma pack(pop)
 struct tagTUPLIST {
     tagTUPLIST *next;                 // 0x00
@@ -58,9 +51,9 @@ void __fastcall WvmEhCreateRetStubs(tagTUPLIST *list, tagTUPLIST *other, tagFUNC
     unsigned short size = SizeOf(list->tuple->type);
     unsigned kind = func->symbol->field_3b & 0x1f;
     tagSYMBOL *name = newname(kind, size, 1, MP_HEAP, 4, 0);
-    name->field_55 = ret;
+    name->signature = ret;
     if (ret)
-        name->field_20 |= 0x2000000;
+        name->flags |= 0x2000000;
     tagSYM *var = SymMakeUserVar(name);
     Tuple *prev = Tuple::FindPrevLabelOrInstr(func->graph->last->last);
     if (prev->flags & TUPLE_IS_INSTR) {

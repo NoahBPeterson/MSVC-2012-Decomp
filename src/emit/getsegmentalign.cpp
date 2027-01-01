@@ -1,12 +1,9 @@
 // The alignment of a segment: fixed for code and the debug sections, the segment's own otherwise.
+#include "fesymbol.h"
 #include "context.h"
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x43];
-    int alignment;
-};
 #pragma pack(pop)
 struct tagMOD {
     char field_0[0x362];

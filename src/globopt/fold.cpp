@@ -1,5 +1,6 @@
 // build: ltcg /Oi
 // Constant folding of byte swaps and of the length of a wide string.
+#include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 #include <stdlib.h>
@@ -17,14 +18,6 @@ struct initil {
     int count;                              // +1a
 };
 
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;                         // +20
-    char field_24[0x13];
-    initil *initializer;                    // +37
-    char field_3b[4];
-    unsigned char storageFlags;             // +3f
-};
 #pragma pack(pop)
 
 

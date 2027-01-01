@@ -1,17 +1,12 @@
 // build: /Oi
 // Field type signature matching (lowerw.obj).
+#include "fesymbol.h"
 #include "fleet/lowerw_s007.h"
 #include <string.h>
 
 tagCORSIG *__fastcall ModGetCorSig(tagSYMBOL *, int);
 unsigned long __fastcall IMetaSkipSigModifier(const unsigned char *, unsigned long);
 
-struct tagSYMBOL {
-    char field_0[4];
-    tagSYMBOL *field_4;
-    char field_8[0x18];
-    unsigned flags_20;
-};
 
 // @ 0x101f3cd0 forced frame align pad
 int __fastcall WvmMatchFieldType(tagSYMBOL *a, tagSYMBOL *b)

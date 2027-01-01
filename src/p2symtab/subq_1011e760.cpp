@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t- /Oi
 // process_initil (p2symtab.obj): reads the records of the initializer stream.
+#include "fesymbol.h"
 #include "context.h"
 extern "C" void *__cdecl memset(void *, int, unsigned);
 
@@ -37,12 +38,6 @@ struct tagMOD {
     long field_2c0;
 };
 struct tagSYMTAB;
-struct tagSYMBOL {
-    char field_0[8];
-    tagMOD *module;             // 0x08
-    char field_c[0x1c];
-    unsigned long hash;         // 0x28
-};
 
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };

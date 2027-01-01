@@ -1,15 +1,12 @@
 // build: /GS /Oi
 // interf.obj: aliasing of exception-handling scopes (register allocation).
+#include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 #include <string.h>
 #include "context.h"
 
-struct tagSYMBOL {
-    char pad_0[0x34];
-    unsigned char field_34;                          // 0x34
-};
 
 
 struct SymInfo {

@@ -1,4 +1,5 @@
 // ShouldInlineInlinee (inline.obj): whether a function that is ready to be put in place of a call may be.
+#include "fesymbol.h"
 #include "func.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -11,17 +12,6 @@ struct tagMOD {
 };
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[8];
-    tagMOD *module;                 // 0x08
-    char field_c[0x20 - 0xc];
-    unsigned flags;                 // 0x20
-    char field_24[4];
-    unsigned hash;                  // 0x28
-    char field_2c[0x58 - 0x2c];
-    void *summary;                  // 0x58
-    unsigned inlineFlags;           // 0x5c: 0x2000 for a function that must be inlined
-};
 #pragma pack(pop)
 
 CHECKED_READ(definition)
@@ -153,7 +143,7 @@ int ShouldInlineInlinee(tagFUNC *inlinee, tagFUNC *func, Tuple *entry, Tuple *ca
                 return 0;
         }
         if (tlsContext.profileMode != 2) {
-            if (!tlsContext.optimizing || !symbol->summary ||
+            if (!tlsContext.optimizing || !symbol->node ||
                 (!BottomUpInformation::IsReadDeterministic(symbol) && !NoCodeGenPass.value) || (*(SymbolMap *)tlsContext.symbolMap).IsExpanding(symbol)) {
                 if (InlineeIsTooBig(inlinee, call, entry)) {
                     *budget += tlsContext.tls_ead8;

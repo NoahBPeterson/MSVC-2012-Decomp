@@ -1,13 +1,10 @@
 // build: /O2
 // The value table of the late global optimizer: counts the uses of each value and notes the instruction that defines it.
+#include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYMBOL {
-    char field_0[0x10];
-    int field_10;
-};
 
 
 struct tagBODY { char field_0[0x1c]; Tuple *first; };

@@ -1,5 +1,6 @@
 // build: ltcg /GS /O2 /Oy-
 // Canonicalise register operands, then count the remaining memory references.
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "accessors.h"
@@ -9,7 +10,6 @@
 #pragma intrinsic(strlen)
 
 struct tagSYM;
-struct tagSYMBOL;
 enum TyBaseType { BaseUnknown = 0 };
 enum TyFEAlign { AlignDefault = 0 };
 enum tagMEMPOOL { DefaultPool = 0 };
@@ -41,15 +41,6 @@ public:
 };
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    int field_0;
-    char *name;
-    char field_8[0x20];
-    unsigned hash;
-    char field_2c[8];
-    unsigned char kind, field_35, field_36;
-    tagSYM *origin;
-};
 #pragma pack(pop)
 struct tagSYM {
     TupleType type;

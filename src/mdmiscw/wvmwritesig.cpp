@@ -1,13 +1,10 @@
 // build: /Zc:wchar_t-
 // Writes the metadata signature of a symbol's type.
+#include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;
-};
 #pragma pack(pop)
 struct tagSYMLINK {
     unsigned type;

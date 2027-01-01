@@ -1,4 +1,5 @@
 // build: /Zc:wchar_t-
+#include "fesymbol.h"
 #include "context.h"
 struct initil { int field_0[2]; initil *next; };
 struct tagMOD { char field_0[0x28]; initil *initializers; };
@@ -10,18 +11,6 @@ public:
     static AccessControlled<tagMOD *, ValidateNoWorkerWrite> CompilerGeneratedModule;
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    int field_0[2];
-    tagMOD *module;
-    tagSYMBOL *segment;
-    char field_10[0x24];
-    unsigned char kind;
-    char field_35[2];
-    initil *initializer;
-    unsigned attributes;
-    char field_3f[13];
-    unsigned char segmentKind;
-};
 #pragma pack(pop)
 void free_init(initil *);
 void SsrAddInitializerSyms(tagSYMBOL *);
@@ -49,7 +38,7 @@ initil *put_init(initil *init, tagSYMBOL *s)
         if (s->module != tlsContext.module &&
             (!(s->attributes & 0x2000) || s->module != SymbolEmission::CompilerGeneratedModule.value))
             assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\p2symtab.c", 0x1acf);
-        if (s->segment && s->segment->segmentKind == 0x1d)
+        if (s->segment && s->segment->segmentKind_4c == 0x1d)
             SsrAddInitializerSyms(s);
     }
     return init;

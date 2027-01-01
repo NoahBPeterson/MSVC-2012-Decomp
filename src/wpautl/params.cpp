@@ -1,4 +1,5 @@
 // Parameter summaries attached to whole-program call graph entries.
+#include "fesymbol.h"
 #include "func.h"
 #include "paraminfo.h"
 class ValidateNoWorkerWrite;
@@ -38,10 +39,6 @@ struct tagCALLGRAPHNODE {
     tagBV *almostRestrictParams;
 };
 
-struct tagSYMBOL {
-    unsigned char field_0[0x58];
-    tagCALLGRAPHNODE *entry;
-};
 
 tagCALLGRAPHNODE *WpaChkEntryCG(tagSYMBOL *sym);
 

@@ -1,7 +1,4 @@
-struct tagSYMBOL {
-    char pad[0x20];
-    unsigned number;                 // +0x20
-};
+#include "fesymbol.h"
 
 struct tagSYM {
     char pad[8];
@@ -70,7 +67,7 @@ int __fastcall PpSsaSwapMovs(Tuple *t)
     if ((unsigned short)(t->type & 0xfff) < 4)
         return 0;
     tagSYMBOL *reg = RegOf(dst)->sym;
-    if (reg->number < 9 || reg->number > 0x10)
+    if (reg->number_20 < 9 || reg->number_20 > 0x10)
         return 0;
     Tuple *next = Tuple::FindNextInstrBB(t);
     if (!next)
@@ -87,7 +84,7 @@ int __fastcall PpSsaSwapMovs(Tuple *t)
     if (!is_reg_operand(next->dst))
         return 0;
     tagSYMBOL *other = next->dst->reg->sym;
-    if (other->number >= 9 && other->number <= 0x10)
+    if (other->number_20 >= 9 && other->number_20 <= 0x10)
         return 0;
     Tuple::MoveBefore(t, next);
     return 1;

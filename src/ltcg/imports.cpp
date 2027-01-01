@@ -1,19 +1,9 @@
 // build: /Oi /Zc:wchar_t-
+#include "fesymbol.h"
 #include <string.h>
 #include "context.h"
 struct tagMOD;
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    unsigned field_0;
-    char *name;
-    tagMOD *module;
-    char field_c[0x14];
-    unsigned flags;
-    char field_24[0x10];
-    unsigned char kind;
-    char field_35[6];
-    unsigned attributes;
-};
 #pragma pack(pop)
 enum tagMEMPOOL { SymbolPool = 4 };
 char *pstrdup(const char *, tagMEMPOOL);

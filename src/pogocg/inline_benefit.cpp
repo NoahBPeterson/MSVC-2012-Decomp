@@ -1,4 +1,5 @@
 // What inlining each call of a function would save, recorded at the call sites of the call graph.
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
@@ -15,14 +16,6 @@ public:
     tagBV *get_ipRefDerefParamsBv();
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned field_20;                                  // 0x20
-    char field_24[0x34];
-    tagCALLGRAPHNODE *node;                             // 0x58
-    char field_5c[0x32];
-    int field_8e;                                       // 0x8e
-};
 struct tagCALLSITEINFO {
     char field_0[0x10];
     unsigned callSiteId;                                // 0x10
@@ -155,7 +148,7 @@ void PogoCgInlBenefit(tagFUNC *func)
         }
         if (!savings->params) {
             tagSYMBOL *callee = edge->callee->symbol;
-            if (callee->field_8e != 1 || (callee->field_20 & 0x2000)
+            if (callee->field_8e != 1 || (callee->flags & 0x2000)
                 || !(savings->field_14 && tlsContext.tls_eb4c || savings->field_18 && tlsContext.tls_eb48 || savings->field_1c && tlsContext.tls_eb44))
                 continue;
         }

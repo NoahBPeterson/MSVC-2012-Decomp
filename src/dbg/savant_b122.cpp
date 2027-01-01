@@ -2,10 +2,10 @@
 // PogoInlinePruneBadPICallSites (pogoinline.obj). Each object file sees its own layout of
 // the shared records, so every function declares here what it needs.
 // build: /GS
+#include "fesymbol.h"
 #include "buffer.h"
 #include "context.h"
 
-struct tagSYMBOL;
 
 class IdScopeManager {
 public:
@@ -154,10 +154,6 @@ struct tagPGD {
     struct tagSYMBOL **entries;             // +0x38
 };
 
-struct tagSYMBOL {
-    char field_0[0x58];
-    struct tagCALLGRAPHNODE *node;           // +0x58
-};
 
 struct tagCALLGRAPHNODE {
     tagCALLGRAPHNODE *next;                 // +0

@@ -1,4 +1,5 @@
 // Takes a symbol's relocations out of its list, and first points them at another symbol when asked to.
+#include "fesymbol.h"
 #include "access.h"
 
 struct _IMAGE_RELOCATION {
@@ -12,22 +13,6 @@ struct tagRELOC_HASH {
     tagRELOC_HASH *next;
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0xc];
-    tagSYMBOL *segment;
-    char field_10[0x10];
-    unsigned flags;
-    int field_24;
-    unsigned key;
-    char field_2c[8];
-    unsigned char storage;
-    char field_35[6];
-    unsigned bits;
-    char field_3f[15];
-    tagRELOC_HASH *relocs;
-    char field_52[0x54];
-    tagRELOC_HASH *extraRelocs;
-};
 #pragma pack(pop)
 class rwlock;
 extern rwlock *global_symtab_lock;

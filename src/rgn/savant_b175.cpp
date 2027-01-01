@@ -1,6 +1,7 @@
 // Batch 175: RgnPropagateRegionInfo (rgn.obj), db_entry (dbg.obj) and type_aryth (reader.obj).
 // Every object file sees its own layout of the shared records, so what each function needs is declared here.
 // tuple.h is not included: type_aryth calls TupleType::Init, which that header keeps private.
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
@@ -54,7 +55,6 @@ struct Block {
     Tuple *last;                // 0x20
 };
 
-struct tagSYMBOL;
 
 // The function record: a symbol first, then the flow graph and the exception regions.
 
@@ -121,14 +121,6 @@ struct tagMOD {
             unsigned char field_397;
         };
     };
-};
-struct tagSYMBOL {
-    char field_0[8];
-    tagMOD *module;             // 0x08
-    char field_c[0x28];         // 0x0c
-    unsigned char field_34;     // 0x34
-    char field_35[6];           // 0x35
-    unsigned field_3b;          // 0x3b
 };
 struct SepInfo {
     tagSYMBOL *field_0;         // 0x00

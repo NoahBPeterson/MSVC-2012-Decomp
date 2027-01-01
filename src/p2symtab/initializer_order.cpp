@@ -1,3 +1,4 @@
+#include "fesymbol.h"
 #include "context.h"
 struct tagFILEMAPLIST;
 struct tagOBJMAPLIST;
@@ -14,13 +15,6 @@ struct tagMOD {
     tagILMAP map;
     char field_284[0x104];
     unsigned flags;
-};
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;
-    char field_24[0x5c];
-    tagSYMBOL *next;
-    tagSYMBOL **prevLink;
 };
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
@@ -52,20 +46,20 @@ void SsrOrderInitializer()
     tagSYMBOL **link = &Eentry_list.value;
     while (tagSYMBOL *sym = *link) {
         if (sym->flags & 0x400000) {
-            *link = sym->next;
+            *link = sym->next_80;
             if (*link)
                 (*link)->prevLink = link;
             if (tail) {
-                tail->next = sym;
-                sym->prevLink = &tail->next;
+                tail->next_80 = sym;
+                sym->prevLink = &tail->next_80;
             } else {
                 first = sym;
                 sym->prevLink = &first;
             }
             tail = sym;
-            tail->next = 0;
+            tail->next_80 = 0;
         } else {
-            link = &sym->next;
+            link = &sym->next_80;
             last = sym;
         }
     }

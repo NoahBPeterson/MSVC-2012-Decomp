@@ -1,4 +1,5 @@
 // build: /Ob1
+#include "fesymbol.h"
 #include "bitvector.h"
 #include "flowblocks.h"
 #include "bottomup.h"
@@ -18,18 +19,6 @@ struct SymbolDetails {
     unsigned char field_62;
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[12];
-    SymbolDetails *details;
-    char field_10[0x10];
-    unsigned flags20;
-    char field_24[0x10];
-    unsigned char kind;
-    char field_35[6];
-    unsigned flags3b;
-    char field_3f[0x19];
-    tagCALLGRAPHNODE *node;
-};
 #pragma pack(pop)
 struct RegisterInfo {
     char field_0[0x20];
@@ -68,7 +57,7 @@ int MscCanCollectInterProcRegInfo(tagFUNC *func)
         return 0;
     if (func->flags & 0x4800000)
         return 0;
-    if ((sym->flags3b & 0x1e0) == 0xa0 && (sym->flags20 & 0x20) && sym->details->field_62 == 2)
+    if ((sym->flags3b & 0x1e0) == 0xa0 && (sym->flags20 & 0x20) && sym->segment->field_62 == 2)
         return 0;
     return 1;
 }

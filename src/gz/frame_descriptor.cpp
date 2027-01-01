@@ -1,10 +1,7 @@
+#include "fesymbol.h"
 #include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYMBOL {
-    char field_0[0x28];
-    unsigned long index;
-};
 struct RTCFRAMEDESC {
     tagSYMBOL *symbol;
     Tuple *name;
@@ -23,10 +20,10 @@ char *getmem(unsigned, unsigned);
 RTCFRAMEDESC *RtcFindOrCreateSymDesc(tagSYMBOL *sym)
 {
     if (((tagBV * volatile&)tlsContext.tls_e0ac)) {
-        unsigned long index = sym->index;
+        unsigned long index = sym->index_28;
         if (SbvTestBit(((tagBV * volatile&)tlsContext.tls_e0ac), index)) {
             RTCFRAMEDESC *desc = tlsContext.frameDescriptors;
-            while (desc && desc->symbol->index != index)
+            while (desc && desc->symbol->index_28 != index)
                 desc = desc->next;
             return desc;
         }
@@ -36,7 +33,7 @@ RTCFRAMEDESC *RtcFindOrCreateSymDesc(tagSYMBOL *sym)
         bits->pool = framePool;
         ((tagBV * volatile&)tlsContext.tls_e0ac) = bits;
     }
-    SbvSetBit(((tagBV * volatile&)tlsContext.tls_e0ac), sym->index);
+    SbvSetBit(((tagBV * volatile&)tlsContext.tls_e0ac), sym->index_28);
     RTCFRAMEDESC *desc = (RTCFRAMEDESC *)getmem(framePool, sizeof(RTCFRAMEDESC));
     desc->symbol = sym;
     desc->next = tlsContext.frameDescriptors;

@@ -1,4 +1,5 @@
 // Functions of ssa_alias.obj and inline.obj reconstructed in this batch.
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
@@ -19,19 +20,6 @@ extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 extern const unsigned long RegAttrib[];
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x20];
-    int attributes;                                 // 0x20
-    char field_24[0x17];
-    unsigned returnType;                            // 0x3b
-    char field_3f[5];
-    unsigned long returnSize;                       // 0x44
-    char field_48[0x1a];
-    short formalCount;                              // 0x62: parameters before the struct one
-    char field_64[0x46];
-    tagSYMBOL *field_aa;                             // 0xaa
-    int field_ae;                                   // 0xae: 0x400: inlined always; 0x80: inlined anyway
-};
 #pragma pack(pop)
 
 struct InlOperand {

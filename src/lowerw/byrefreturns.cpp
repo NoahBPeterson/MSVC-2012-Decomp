@@ -1,12 +1,12 @@
 // build: ltcg
 // Checks where a returned reference comes from, and lets it live on the stack (lowerw.obj).
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "accessors.h"
 #include "context.h"
 
 struct tagSYM;
-struct tagSYMBOL;
 
 class TupleType {
 public:
@@ -89,21 +89,6 @@ struct tagMOD {
 };
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[8];
-    tagMOD *module;
-    char field_c[0x14];
-    unsigned flags;                         // +0x20
-    char field_24[0x13];
-    Tuple *ehRegion;                        // +0x37
-    unsigned attributes;                    // +0x3b
-    char field_3f[6];
-    unsigned long field_45;
-    char field_49[4];
-    unsigned long token;                    // +0x4d
-    char field_51[4];
-    tagCORSIG *signature;                   // +0x55
-};
 #pragma pack(pop)
 
 struct tagSYM {

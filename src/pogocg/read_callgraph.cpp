@@ -1,7 +1,7 @@
 // Reads back what the instrumented build wrote about the call graph into the profile database.
+#include "fesymbol.h"
 #include "accessors.h"
 
-struct tagSYMBOL;
 struct tagCALLGRAPHNODE;
 enum tagMEMPOOL;
 enum { POOL_READ = 8, POOL_POGO = 0x14 };               // tagMEMPOOL values
@@ -72,12 +72,6 @@ struct PogoNodeData {
     tagSYMBOL **symbols;                                // 0x38
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x3b];
-    unsigned bits;                                      // 0x3b
-    char field_3f[0x19];
-    tagCALLGRAPHNODE *node;                             // 0x58
-};
 struct tagCALLGRAPHNODE {
     tagCALLGRAPHNODE *next;
     char field_4[8];

@@ -1,13 +1,10 @@
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned attributes;
-};
 struct TupleList { Tuple *first; };
 struct Entry {
     char field_0[0x1c];
@@ -26,7 +23,7 @@ void MscClearParamUsedAttrib(Tuple *call)
         for (Tuple *arg = call->parameters; arg; arg = arg->next) {
             tagSYM *sym = arg->sym->base;
             if (!(sym->flags & 2) && !(sym->flags_a & 0x10))
-                sym->symbol->attributes &= ~0x100;
+                sym->symbol->attributes_20 &= ~0x100;
         }
     }
 }

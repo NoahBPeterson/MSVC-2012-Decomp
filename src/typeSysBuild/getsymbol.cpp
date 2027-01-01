@@ -1,10 +1,7 @@
 // build: /Oi
 // Finds a symbol by name, first among the module-level names and then among the builder's own.
+#include "fesymbol.h"
 #include <string.h>
-struct tagSYMBOL {
-    tagSYMBOL *next;
-    char *name;
-};
 struct tagHASHBUCKET {
     tagHASHBUCKET *next;
     unsigned long hash;

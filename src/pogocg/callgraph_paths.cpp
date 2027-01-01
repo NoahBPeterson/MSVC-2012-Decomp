@@ -1,8 +1,8 @@
 // build: /Zc:wchar_t-
 // Numbers the paths through the call graph, so that a counter can tell in which call context it was reached.
+#include "fesymbol.h"
 #include "context.h"
 struct tagMOD;
-struct tagSYMBOL;
 struct tagCALLGRAPHNODE;
 
 class ValidateNoWorkerWrite {};
@@ -30,16 +30,6 @@ enum { EDGE_BACK = 1 };                                 // tagCALLGRAPHEDGE::fla
 enum { NO_PATH = -1 };                                  // tagCALLGRAPHCALLSITE::path
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[8];
-    tagMOD *module;                                     // 0x8
-    char field_c[0x4c];
-    tagCALLGRAPHNODE *node;                             // 0x58
-    char field_5c[0x24];
-    tagSYMBOL *next;                                    // 0x80
-    char field_84[0x2a];
-    unsigned flags;                                     // 0xae
-};
 struct tagCALLGRAPHNODE {
     tagCALLGRAPHNODE *next;
     tagSYMBOL *symbol;                                  // 0x4
@@ -121,7 +111,7 @@ unsigned long PogoCgBuildPogoSymIdToSsrMap()
     }
     g_103fa21c.value = (tagSYMBOL **)getmem(4, symbols * sizeof(tagSYMBOL *));
     unsigned long found = 0;
-    for (tlsContext.funcSymbol = Eentry_list; tlsContext.funcSymbol; tlsContext.funcSymbol = tlsContext.funcSymbol->next) {
+    for (tlsContext.funcSymbol = Eentry_list; tlsContext.funcSymbol; tlsContext.funcSymbol = tlsContext.funcSymbol->next_80) {
         tagPGDFUNCRECORD *function = PogoLocateFunction(tlsContext.funcSymbol, 0, tlsContext.funcSymbol->module);
         if (function) {
             unsigned long offset = function->symbol - PogoDbGetSymbolHashPrime();
@@ -150,7 +140,7 @@ void PogoCgEnumCallGraphPaths()
     }
     g_103fa200.value = CgAllocNode();
     for (tagCALLGRAPHNODE *node = CGnodes; node; node = node->next) {
-        if (node->symbol->flags & NO_CODE) {
+        if (node->symbol->flags_ae & NO_CODE) {
             node->state = PATHS_COUNTED;
         } else {
             node->state = PATHS_OPEN;

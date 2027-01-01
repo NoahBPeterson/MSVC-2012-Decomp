@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // Drops the call sites that the profile database has no record of.
+#include "fesymbol.h"
 #include "symbol.h"
 #include "bitvector.h"
 
@@ -13,14 +14,6 @@ struct BlockNumbers {
 };
 struct tagCALLGRAPHNODE;
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x3b];
-    unsigned bits;
-    char field_3f[0x19];
-    tagCALLGRAPHNODE *node;
-    char field_5c[0x52];
-    unsigned field_ae;
-};
 #pragma pack(pop)
 struct tagPOGODATASET {
     tagPOGODATASET *next;

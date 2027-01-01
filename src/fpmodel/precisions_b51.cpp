@@ -1,4 +1,5 @@
 // fpmodel.obj: the floating-point model checks.
+#include "fesymbol.h"
 #include "func.h"
 #include "context.h"
 
@@ -7,10 +8,6 @@ struct tagMOD {
     unsigned flags_398;     // 0x398
 };
 
-struct tagSYMBOL {
-    char field_0[8];
-    tagMOD *module;         // 0x08
-};
 
 
 class Tuple;

@@ -1,15 +1,10 @@
 // build: ltcg
 // ValidateInlineeSwitches (inline.obj): may a function of another module be inlined, as far as the options go?
+#include "fesymbol.h"
 #include "context.h"
 struct tagMOD {
     char field_0[0x394];
     int options;                    // 0x394
-};
-struct tagSYMBOL {
-    char field_0[8];
-    tagMOD *module;                 // 0x08
-    char field_c[0x5c - 0xc];
-    int flags;                      // 0x5c
 };
 struct DpContext {
     char field_0[0x5c];
@@ -30,7 +25,7 @@ int ValidateInlineeSwitches(tagMOD *caller, tagSYMBOL *callee)
 {
     if (!InDPStubProcessing()) {
         tagMOD *module = callee->module;
-        if (caller != module && (callee->flags & 0x300) && ((module->options ^ caller->options) & 0x2000))
+        if (caller != module && (callee->flags_5c_int & 0x300) && ((module->options ^ caller->options) & 0x2000))
             return 0;
     }
     return 1;

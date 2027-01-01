@@ -1,4 +1,5 @@
 // build: /Ob1
+#include "fesymbol.h"
 #include <time.h>
 #include "access.h"
 
@@ -15,17 +16,6 @@ unsigned long coff_gettime()
 }
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x18];
-    unsigned long section_size;
-    char field_1c[12];
-    unsigned long key;
-    char field_2c[0x17];
-    unsigned alignment;
-    char field_47[7];
-    long section;
-    unsigned long characteristics;
-};
 #pragma pack(pop)
 
 struct section_s {
@@ -72,7 +62,7 @@ void coff_setsection(tagSYMBOL *sym)
 void coff_closesection(tagSYMBOL *sym)
 {
     if (!(sym->characteristics & 0xf00000))
-        CoffUpdateSectionAlignment(sym->section, coff_scn_align(sym->alignment));
+        CoffUpdateSectionAlignment(sym->section, coff_scn_align(sym->alignment_u));
     if (sym->section_size)
         coff_setsection(sym);
 }

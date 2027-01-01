@@ -1,46 +1,9 @@
 // p2symtab.obj: adding the import alias of a symbol to the alias list.
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "context.h"
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    tagSYMBOL *next;            // 0x00
-    char *name;                 // 0x04
-    tagSYMBOL *module;          // 0x08
-    unsigned field_c;           // 0x0c
-    char field_10[0x10];         // 0x10
-    unsigned flags;             // 0x20
-    char field_24[4];           // 0x24
-    unsigned hash;              // 0x28
-    char field_2c[8];           // 0x2c
-    unsigned char kind;         // 0x34
-    char field_35[2];           // 0x35
-    unsigned long field_37;     // 0x37
-    unsigned int flags_3b;      // 0x3b
-    unsigned char storageFlags; // 0x3f
-    unsigned char field_40;     // 0x40
-    unsigned char field_41;     // 0x41
-    unsigned char flags42;      // 0x42
-    char field_43;              // 0x43
-    void *field_44;             // 0x44
-    char field_48[4];           // 0x48
-    unsigned char field_4c;     // 0x4c
-    char field_4d[7];           // 0x4d
-    void *field_54;             // 0x54
-    int field_58;               // 0x58
-    union {
-        unsigned long field_5c;     // 0x5c
-        struct {
-            unsigned char field_5c_byte;
-            unsigned short field_5d;    // 0x5d
-        } split;
-    };
-    char field_60[0x20];         // 0x60
-    int field_80;               // 0x80
-    int field_84;               // 0x84
-    char field_88[0xa];         // 0x88
-    tagSYMBOL *field_92;        // 0x92
-};
 #pragma pack(pop)
 
 struct tagSYMTAB {

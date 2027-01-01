@@ -7,6 +7,7 @@
 // operands (or the operands the copy came from), its branch is redirected to the side that is known to be taken.
 // With copy propagation allowed, the successor's compare is rebuilt on fresh operands and folded when
 // propagation turns both sides into constants.
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "accessors.h"
@@ -14,12 +15,6 @@
 CHECKED_READ(kind)
 CHECKED_READ(next)
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x34];
-    unsigned char kind;                             // 3: a label
-    char field_35[2];
-    class Tuple *label;                             // the label's tuple
-};
 #pragma pack(pop)
 
 struct tagSYM {

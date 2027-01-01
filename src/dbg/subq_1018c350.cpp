@@ -2,6 +2,7 @@
 // IdScopeManager::Emit (dbg.obj): writes the scope information of a module into its debug section: the lines of
 // the user-defined types (0xf6), the pairs of local and global ids (0xf8) and the ids that come from each other
 // module (0xf7).
+#include "fesymbol.h"
 #include "buffer.h"
 #include <malloc.h>
 
@@ -147,12 +148,6 @@ template<class K, class Less, class Alloc> class set : public _Tree<_Tset_traits
 }
 
 struct tagMOD;
-struct tagSYMBOL {
-    char field_0[8];
-    tagMOD *module;                                             // 0x08
-    char field_c[0x20];
-    unsigned long typeId;                                       // 0x2c
-};
 
 namespace CodeViewInfo {
 struct tagLocalIdAndGlobalIdPair {

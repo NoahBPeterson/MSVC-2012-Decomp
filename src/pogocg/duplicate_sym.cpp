@@ -1,17 +1,6 @@
 // PogoCgDuplicateInternalSymbol (pogocg.obj).
+#include "fesymbol.h"
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char pad_0[0x3b];
-    unsigned field_3b;
-    char pad_3f[0x80 - 0x3f];
-    tagSYMBOL *field_80;
-    tagSYMBOL **field_84;
-    unsigned field_88;
-    char pad_8c[0xa6 - 0x8c];
-    unsigned field_a6;
-    tagSYMBOL *field_aa;
-    unsigned flags_ae;
-};
 #pragma pack(pop)
 
 struct tagSYMTAB;

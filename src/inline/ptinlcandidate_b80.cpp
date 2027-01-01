@@ -1,5 +1,6 @@
 // build: ltcg /Ob1 /Zc:wchar_t-
 // Which calls can be inlined before the partial inliner has run (inline.obj).
+#include "fesymbol.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -8,19 +9,6 @@ extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x20];
-    int attributes;                                 // 0x20
-    char field_24[0x17];
-    unsigned returnType;                            // 0x3b
-    char field_3f[5];
-    unsigned long returnSize;                       // 0x44
-    char field_48[0x1a];
-    short formalCount;                              // 0x62: parameters before the struct one
-    char field_64[0x46];
-    tagSYMBOL *field_aa;                             // 0xaa
-    int field_ae;                                   // 0xae: 0x400: inlined always; 0x80: inlined anyway
-};
 #pragma pack(pop)
 
 struct InlOperand {
@@ -75,7 +63,7 @@ TupleType p2type(unsigned kind, unsigned long size, unsigned short, unsigned sho
 static __forceinline int MscNumFormalParameters(tagSYMBOL *function)
 {
     TupleType type = p2type(function->returnType & 0x1f, function->returnSize, 0, 0);
-    if (MscHasStructParam(function->attributes, type, function->returnSize))
+    if (MscHasStructParam(function->attributes_20_int, type, function->returnSize))
         return function->formalCount + 1;
     return function->formalCount;
 }
@@ -116,7 +104,7 @@ int __fastcall InlCallTupleIsPtInlCandidate(Tuple *t, tagFUNC *func, tagSYMBOL *
     if (t->dst) {
         TupleType type;
         type = p2type(sym->returnType & 0x1f, sym->returnSize, 0, 0);
-        if (MscHasStructParam(sym->attributes, type, sym->returnSize))
+        if (MscHasStructParam(sym->attributes_20_int, type, sym->returnSize))
             type = g_103e7a7c;
         if (!t->type.IsCompatibleWith(type)) {
             unsigned base = t->type.BaseType();
@@ -127,12 +115,12 @@ int __fastcall InlCallTupleIsPtInlCandidate(Tuple *t, tagFUNC *func, tagSYMBOL *
         }
     }
     if (PgoInline() != 0) {
-        if (PgoInline() == 1 && (sym->field_ae & 0x400))
+        if (PgoInline() == 1 && (sym->field_ae_int & 0x400))
             sym = sym->field_aa;
         if (!PogoAlwaysInline(sym)) {
             if (flag == 0 && PgoInline() == 1)
                 return 0;
-            if (sym->field_ae & 0x80)
+            if (sym->field_ae_int & 0x80)
                 return 0;
         }
     }

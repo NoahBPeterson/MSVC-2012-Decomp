@@ -1,4 +1,5 @@
 // build: /GS
+#include "fesymbol.h"
 struct tagILMAP {
     char *cursor;
     char read() {
@@ -13,10 +14,6 @@ struct tagCORSIG {
     char data[1];
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x55];
-    tagCORSIG *signature;
-};
 #pragma pack(pop)
 struct tagSYMTAB;
 extern tagSYMTAB Symtab0;

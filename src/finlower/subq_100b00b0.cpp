@@ -1,5 +1,6 @@
 // The final lowering pass over every instruction of the function (finlower.obj).
 // build: /O2
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "bitvector.h"
@@ -9,12 +10,6 @@ class Tuple;
 struct tagMOD;
 
 // The symbol a source name stands for, as far as this file reads it.
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;                 // 0x20
-    char field_24[0x10];
-    unsigned char field_34;         // 0x34
-};
 
 // A register or variable. The machine's registers are a table of these.
 struct tagSYM {

@@ -1,4 +1,5 @@
 // build: /Ob1
+#include "fesymbol.h"
 #include "workers.h"
 #include <stdlib.h>
 #include "context.h"
@@ -69,12 +70,6 @@ void IlClose(tagILMAP *map)
 }
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x80];
-    tagSYMBOL *nextEntry;
-    char field_84[0x36];
-    int field_ba;
-};
 #pragma pack(pop)
 template<class T> class WorkQueueBase {
 public:

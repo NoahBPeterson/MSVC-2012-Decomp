@@ -1,11 +1,8 @@
+#include "fesymbol.h"
 struct tagBV;
 struct tagRICHTYPE;
 struct tagSBVNEXTPOS {
     int fields[3];
-};
-struct tagSYMBOL {
-    char field_0[0x30];
-    tagRICHTYPE *type;
 };
 namespace TypeSystem {
 class Builder {

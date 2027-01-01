@@ -1,8 +1,8 @@
 // Writes the start record of a managed procedure (S_GMANPROC or S_LMANPROC).
 // build: /Oi
+#include "fesymbol.h"
 #include <string.h>
 #include "context.h"
-struct tagSYMBOL;
 char *und_name_aux(tagSYMBOL *, int, int);
 class BottomUpInformation {
 public:
@@ -13,20 +13,6 @@ struct tagFUNCINFO {
     BottomUpInformation bottomUp;
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;
-    char field_24[0x10];
-    unsigned char storage;          // 0x34
-    char field_35[6];
-    unsigned bits;                  // 0x3b
-    char field_3f[0x19];
-    tagFUNCINFO *info;              // 0x58
-    unsigned field_5c;
-    char field_60[0x10];
-    unsigned long debugStart;       // 0x70
-    unsigned long debugEnd;         // 0x74
-};
 #pragma pack(pop)
 struct tagFUNC {
     tagSYMBOL *sym;

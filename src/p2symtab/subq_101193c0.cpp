@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t-
 // und_name_aux (p2symtab.obj): the name to show for a symbol.
+#include "fesymbol.h"
 #include "context.h"
 extern "C" {
 unsigned __cdecl strlen(const char *);
@@ -10,21 +11,6 @@ __declspec(dllimport) int __cdecl strcat_s(char *, unsigned, const char *);
 #pragma intrinsic(strlen)
 
 struct tagMOD;
-struct tagSYMBOL {
-    char field_0[4];
-    char *name;              // 0x04
-    tagMOD *module;          // 0x08
-    char field_c[0x14];
-    union {
-        unsigned flags;      // 0x20
-        struct {
-            unsigned : 2;
-            unsigned scope : 3;
-        };
-    };
-    char field_24[0x10];
-    unsigned char kind;      // 0x34
-};
 struct tagMOD {
     char field_0[0x388];
     unsigned flags_388;      // 0x388: bit 2: the module has managed code

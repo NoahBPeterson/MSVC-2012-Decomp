@@ -1,11 +1,11 @@
 // Warning C4700, use of an uninitialised variable: the walk over one block (warn.obj).
+#include "fesymbol.h"
 #include "func.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "accessors.h"
 #include "context.h"
 
-struct tagSYMBOL;
 struct tagSYM {
     char pad_0[0xa];
     unsigned char fl6;          // 0xa
@@ -13,10 +13,6 @@ struct tagSYM {
     struct tagSYM *equivNext;   // 0x10
     char pad_14[0x24];
     unsigned field_38;          // 0x38: index in WrnAutoSyms
-};
-struct tagSYMBOL {
-    char pad_0[4];
-    tagSYMBOL *ssr;             // 4
 };
 struct TupleList {
     void *field_0;

@@ -1,17 +1,10 @@
+#include "fesymbol.h"
 class ValidateNoWorkerWrite {};
 template<class T, class V> class AccessControlled {
 public:
     T value;
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x18];
-    unsigned short offset;
-    short field_1a;
-    int size;
-    char field_20[0x23];
-    int alignment;
-};
 #pragma pack(pop)
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg, Fcvtcil;
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> Tls, STls;
@@ -29,7 +22,7 @@ tagSYMBOL *MdmGetShortSegment(tagSYMBOL *sym, tagSYMBOL *segment)
     if (Fcvtcil.value)
         return 0;
     int alignment = MdmDataAlignment(sym);
-    unsigned short offset = (STls.value->offset + alignment - 1) & ~(alignment - 1);
+    unsigned short offset = (STls.value->offset_u16 + alignment - 1) & ~(alignment - 1);
     int existing = STls.value->alignment;
     // The larger alignment is worked out twice, as a rounding macro given MAX(...) does.
     int a = MAX(alignment, existing);

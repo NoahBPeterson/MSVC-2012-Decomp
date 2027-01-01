@@ -2,6 +2,7 @@
 // It joins neighbouring destructor actions, puts labels and scope exits around the try, catch and finally regions, and
 // moves the code that follows a return from a catch in front of the end of the try.
 // build: ltcg
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "accessors.h"
@@ -12,16 +13,9 @@ CHECKED_READ(source)
 CHECKED_READ(except)
 
 class Tuple;
-struct tagSYMBOL;
 struct tagSOURCEHASH;
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x35];
-    unsigned char storage;      // 35
-    char field_36;
-    Tuple *label;               // 37
-};
 struct CompilandInfo {
     char field_0[0xb2];
     struct SourceInfo { int field_0, field_4; } *source;    // b2
@@ -201,7 +195,7 @@ static __forceinline int IsSymbolOperand(const Tuple *t)
 
 static __forceinline unsigned char StorageOf(const tagSYMBOL *symbol)
 {
-    unsigned char storage = symbol->storage;
+    unsigned char storage = symbol->storage_35;
     __assume(symbol != 0);
     return storage;
 }

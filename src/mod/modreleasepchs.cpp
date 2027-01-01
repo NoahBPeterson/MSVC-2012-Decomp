@@ -1,32 +1,9 @@
 // Closes and frees every precompiled header, then drops the mapped files that are not kept for code generation.
+#include "fesymbol.h"
 #include "context.h"
 #pragma pack(push, 1)
 struct tagMOD;
 struct tagGLOBALREF;
-struct tagSYMBOL {
-    tagSYMBOL *nextL2;
-    unsigned short *name;           // 0x4
-    tagMOD *module;                 // 0x8
-    int field_c;
-    int field_10;
-    unsigned long l1Key;            // 0x14
-    int field_18;
-    int type;                       // 0x1c
-    unsigned flags;                 // 0x20
-    int field_24;
-    unsigned long key;              // 0x28
-    int field_2c[2];
-    unsigned char kind;             // 0x34: 1 managed, 4 native
-    unsigned char field_35;
-    unsigned char flags36;          // 0x36
-    unsigned char field_37[4];
-    unsigned typeInfo;              // 0x3b
-    unsigned char field_3f[0x15];
-    tagGLOBALREF *globalRef;        // 0x54
-    unsigned char field_58[4];
-    unsigned char flags5c;          // 0x5c
-    unsigned short refCount;        // 0x5d
-};
 #pragma pack(pop)
 struct tagGLOBALREF { tagSYMBOL *definition; };
 struct tagSSRMAP;

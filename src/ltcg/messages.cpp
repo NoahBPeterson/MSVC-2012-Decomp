@@ -1,16 +1,10 @@
+#include "fesymbol.h"
 #include "context.h"
 struct tagMOD {
     int field_0;
     char *name;
     char field_8[0x2d0];
     unsigned __int64 id;
-};
-struct tagSYMBOL {
-    int field_0[2];
-    tagMOD *module;
-    int field_c[4];
-    unsigned size;
-    unsigned flags;
 };
 struct SizeConflict {
     SizeConflict *next;
@@ -49,7 +43,7 @@ void LtcgWarnAboutDifferentSizeSymbols()
         tagSYMBOL *a = p->first, *b = p->second;
         tlsContext.module = a->module;
         if ((a->flags & 0x40) && (b->flags & 0x40))
-            warning(1, 743, und_namew(a, 1), a->module->name, b->module->name, a->size, b->size);
+            warning(1, 743, und_namew(a, 1), a->module->name, b->module->name, a->size_u, b->size_u);
     }
     tlsContext.module = saved;
 }

@@ -1,6 +1,7 @@
 // build: ltcg
 // globdf.obj: GdfInsertArtificialAssign. The layouts are the field offsets read off the disassembly of c2.dll 17.00.61030.
 
+#include "fesymbol.h"
 #include "func.h"
 #include "accessors.h"
 #include "context.h"
@@ -54,10 +55,6 @@ struct SymAux {
 
 #pragma pack(push, 1)
 
-struct tagSYMBOL {
-    char field_0[0x47];
-    unsigned short field_47;       // 0x47
-};
 
 struct tagSYM {
     TupleType type;                // 0x00

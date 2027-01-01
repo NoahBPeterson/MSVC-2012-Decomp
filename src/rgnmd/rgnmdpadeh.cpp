@@ -1,4 +1,5 @@
 // Pads the instruction stream where the exception state changes, and numbers the leaves since each try end.
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
@@ -21,16 +22,6 @@ struct tagREGION {
     Tuple *start;
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    int field_0;
-    char *name;
-    int field_8;
-    tagSYMBOL *segment;
-    char field_10[0x2f];
-    int field_3f;
-    char field_43[4];
-    unsigned short labelFlags;
-};
 #pragma pack(pop)
 extern TupleType g_103fa83c;
 extern TupleType g_103fa840;

@@ -1,13 +1,10 @@
 // Deciding whether a tuple may be deleted after global optimisation.
+#include "fesymbol.h"
 #include "func.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYMBOL {
-    char field_0[0x10];
-    int field_10;
-};
 
 
 struct tagVALTABLEENTRY {

@@ -1,4 +1,5 @@
 enum tagMEMPOOL { };
+#include "fesymbol.h"
 #include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
@@ -37,22 +38,6 @@ struct tagCALLGRAPHNODE {
 
 // A symbol as the symbol table code sees it. Packed: the flags dword at 0x3b is unaligned.
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[4];                    // 0x00
-    char *field_4;                      // 0x04 its name
-    char field_8[0x18];                  // 0x08
-    unsigned long field_20;             // 0x20
-    char field_24[0x10];                // 0x24
-    unsigned char kind;                 // 0x34
-    char field_35;                      // 0x35
-    unsigned char field_36;             // 0x36
-    char field_37[4];                   // 0x37
-    unsigned long field_3b;             // 0x3b
-    char field_3f;                      // 0x3f
-    char field_40[0x18];                // 0x40
-    tagCALLGRAPHNODE *field_58;         // 0x58
-    unsigned long field_5c;             // 0x5c
-};
 #pragma pack(pop)
 
 struct tagSYMTAB {
@@ -104,7 +89,7 @@ static __forceinline unsigned short SizeOf(TupleType *t)
 // Functions
 // ---------------------------------------------------------------------------
 
-// @ 0x1008cdc0 forced 0,1,2,3,5,6,7,14,8,9,10,11,13,15,4,12; frame align on; prio _b$1 first; reg _b$1 ebx; reg t392 ecx; reg _next$1 edi; reg _src$1 esi; prio _next$1 1; reg _r$1#1 eax; reg _r$1#2 eax; slot _old$1$9258 -12
+// @ 0x1008cdc0 forced 0,1,2,3,5,6,7,14,8,9,10,11,13,15,4,12; frame align on; prio _b$1 first; reg _b$1 ebx; reg t392 ecx; reg _next$1 edi; reg _src$1 esi; prio _next$1 1; reg _r$1#1 eax; reg _r$1#2 eax; slot _old$1$11606 -12
 Tuple *__fastcall SduReplicatePureTree(tagSYM *sym, Tuple **a, Tuple **b)
 {
     Tuple *t = Tuple::Copy(sym->definition, (tagMEMPOOL)0);

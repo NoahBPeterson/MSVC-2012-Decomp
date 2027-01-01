@@ -1,10 +1,7 @@
 // Applies a COFF relocation fixup for a WVM operand tuple.
+#include "fesymbol.h"
 #include "accessors.h"
 
-struct tagSYMBOL {
-    char pad_00[0x20];
-    unsigned int flags;    // 0x20
-};
 
 struct tagSYM {
     char pad_00[0x04];

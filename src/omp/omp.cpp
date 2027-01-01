@@ -1,15 +1,10 @@
 // build: /GS
 // OpenMP lowering: the static loop schedule and the helpers that build calls of the runtime.
+#include "fesymbol.h"
 #include "tuple.h"
 #include "context.h"
 
 
-struct tagSYMBOL {
-    char field_0[4];
-    char *name;
-    char field_8[0x2d];
-    unsigned char field_35;
-};
 struct tagSYM {
     TupleType type;
     char field_4[4];

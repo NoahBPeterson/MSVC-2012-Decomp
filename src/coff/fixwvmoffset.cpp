@@ -1,9 +1,6 @@
 // Emits a COFF WVM offset fixup for a symbol.
+#include "fesymbol.h"
 #include "context.h"
-struct tagSYMBOL {
-    char pad_00[0x34];
-    unsigned char cls;     // 0x34
-};
 
 struct tagMOD {
     char pad_00[0x398];

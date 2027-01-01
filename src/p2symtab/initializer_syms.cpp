@@ -1,5 +1,5 @@
+#include "fesymbol.h"
 #include "context.h"
-struct tagSYMBOL;
 struct tagSYMLIST {
     tagSYMLIST *next;
     tagSYMBOL *symbol;
@@ -7,17 +7,6 @@ struct tagSYMLIST {
 struct tagMOD {
     char field_0[0x24];
     tagSYMLIST *initializers;
-};
-struct tagSYMBOL {
-    char field_0[8];
-    tagMOD *module;
-    tagSYMBOL *segment;
-    char field_10[0x10];
-    unsigned flags;
-    char field_24[0x10];
-    unsigned char kind;
-    char field_35[0x27];
-    unsigned char initFlags;
 };
 tagSYMBOL *SsrAddInitializerSeg(tagSYMBOL *);
 tagSYMBOL *SsrInitGetFirstSymbolic(tagSYMBOL *);

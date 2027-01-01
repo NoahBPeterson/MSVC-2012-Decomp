@@ -1,21 +1,10 @@
 // The final decision whether one call is inlined.
+#include "fesymbol.h"
 #include "inl_b226.h"
 #include "context.h"
 
 struct tagCALLGRAPHNODE;
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    int field_0;
-    const char *name;                                   // 0x04
-    char field_8[0x20];
-    unsigned number;                                    // 0x28
-    char field_2c[0xf];
-    unsigned bits;                                      // 0x3b
-    char field_3f[0x19];
-    tagCALLGRAPHNODE *node;                             // 0x58
-    unsigned flags;                                     // 0x5c
-    unsigned short size;                                // 0x60
-};
 #pragma pack(pop)
 
 struct tagCANDIDATES {
@@ -130,7 +119,7 @@ int ShouldInlineCallTuple(tagCANDIDATES *candidate, tagFUNC *func, int depth, in
                 return 0;
             }
         } else {
-            if (callee->flags & 0x2000)
+            if (callee->flags_5c & 0x2000)
                 return 1;
             if (!(((tagFUNC *)tlsContext.funcSymbol)->info->flags & 0x40000))
                 return 0;
@@ -147,9 +136,9 @@ int ShouldInlineCallTuple(tagCANDIDATES *candidate, tagFUNC *func, int depth, in
         if (below > 0x10 || below > limit)
             return 0;
     }
-    if (!(callee->flags & 0x2000) && depth > limit && limit != 0xff)
+    if (!(callee->flags_5c & 0x2000) && depth > limit && limit != 0xff)
         return 0;
-    if (callee->flags & 0x2000)
+    if (callee->flags_5c & 0x2000)
         return 1;
     if ((callee->bits & 0x400) && !InlCanInlineDllImport(callee, 1))
         return 0;
@@ -160,7 +149,7 @@ int ShouldInlineCallTuple(tagCANDIDATES *candidate, tagFUNC *func, int depth, in
     }
     if (tlsContext.inlineSize > 35000)
         return 0;
-    if (size < callee->size && callee->size > 0x28)
+    if (size < callee->size_60 && callee->size_60 > 0x28)
         return 0;
     return 1;
 }

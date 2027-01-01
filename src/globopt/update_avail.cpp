@@ -3,6 +3,7 @@
 // it writes kill what depends on them, then its own values become available. The layouts are the field offsets read off
 // c2.dll 17.00.61030; the sparse bit-vector steps that the original has in line are the library's (src/bitvect).
 
+#include "fesymbol.h"
 #include "func.h"
 #include "bitvector.h"
 #include "accessors.h"
@@ -19,10 +20,6 @@ struct VectorPools {
     tagSBV *first[47];
     tagSBV *last[47];
     tagBV *vectors[47];
-};
-struct tagSYMBOL {
-    char field_0[0x5c];
-    unsigned flags;                        // 0x5c
 };
 
 // The state is asked for anew at each use, as an accessor would.
@@ -620,7 +617,7 @@ void __fastcall GoptUpdateAvail(Tuple *t, int killOnly)
     // A division makes its remainder available, and the other way round.
     if (State()->managed)
         return;
-    if (State()->funcSymbol && (State()->funcSymbol->flags & 0x8000000))
+    if (State()->funcSymbol && (State()->funcSymbol->flags_5c & 0x8000000))
         return;
     if (!State()->sharesCse)
         return;

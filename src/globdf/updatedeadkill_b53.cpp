@@ -1,4 +1,5 @@
 // Global data-flow: the dead and kill sets of the symbols that alias a dead symbol (globdf.obj).
+#include "fesymbol.h"
 #include "bitvector.h"
 #include <intrin.h>
 #include "context.h"
@@ -17,10 +18,6 @@ struct tagSBVNEXTPOS {
 };
 #pragma pack(pop)
 
-struct tagSYMBOL {
-    char pad_0[0x28];
-    unsigned hash;                      // 0x28
-};
 
 struct FESymMapEntry {
     FESymMapEntry *next;                // 0x00

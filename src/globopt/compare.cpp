@@ -1,5 +1,6 @@
 // build: ltcg
 // Finding the compare that a block leads to.
+#include "fesymbol.h"
 #include "block.h"
 #include "accessors.h"
 
@@ -10,10 +11,6 @@ enum { TUPLE_IS_INSTR = 1, TUPLE_FLAG_8 = 8 };          // Tuple::flags
 enum { OP_JUMP_IF = 0x54d };                            // Tuple::opcode
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x37];
-    Tuple *label;                                       // 0x37: of a label's symbol
-};
 #pragma pack(pop)
 
 class Tuple {

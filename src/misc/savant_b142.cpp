@@ -1,5 +1,6 @@
 // c2 17.00.61030: pass entry points around register allocation and frame layout (main.obj),
 // the volatile-memory-op conversion (misc.obj) and the synchronous EH cleanup (ehexcept.obj).
+#include "fesymbol.h"
 #include "block.h"
 #include "context.h"
 
@@ -40,10 +41,6 @@ struct tagFUNC {
     unsigned char flags_5c;     // 0x5c
     char field_5d[0x87];
     unsigned flags_e4;          // 0xe4
-};
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;             // 0x20
 };
 
 class TupleType {

@@ -33,7 +33,7 @@ mod/savant_b206.cpp  ?db_frameproc@DebugSSymbols@DebugInfoClasses@@AAEXPAUtagSYM
 mod/keys.cpp  ?GetL2Key@tagSSRMAP@@QBEKXZ  1011a700  0,2,3,1
 mod/resolution.cpp  ?ModL2SymLook@@YIPAUtagSYMBOL@@K@Z  1011db50  0,3,1,2,4,5; speed off
 mod/keys.cpp  ?ModGetSsrMapFromL1Key@@YIPAUtagSSRMAP@@KPAUtagMOD@@@Z  1011db80  0,2,5,3,4,6,7,1
-mod/modmergel2ssr.cpp  ?ModMergeL2Ssr@@YIXPAUtagSYMBOL@@0@Z  10120390  0,3,8,12,15,32,16,19,27,1,2,4,7,9,10,11,5,6/13,14,17,18,20,21,22,23,24,25,26,28,29,30,31; reg t334 cl
+mod/modmergel2ssr.cpp  ?ModMergeL2Ssr@@YIXPAUtagSYMBOL@@0@Z  10120390  0,3,8,12,15,32,16,19,27,1,2,4,7,9,10,11,5,6/13,14,17,18,20,21,22,23,24,25,26,28,29,30,31; reg t335 cl
 mod/dont_merge.cpp  ?ModDontMergeSymbol@@YIHPAUtagSYMBOL@@@Z  101204e0  0,2,3,4,20,21,22,26,27,5,6,11,12,13,14,15,16,17,19,23,24,7,8,9,10,1,18/25
 mod/savant_b206.cpp  ?ModSymbolsNotCompatible@@YIHPAUtagSYMBOL@@0@Z  10120580  0,1,12,13,32,2,3,4,5,6,7,8,9,10,27,28,29,11,22,23,24,25,26,14,15,16,17,18,19,20,21,33,30,31/34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59; counts entry=1000000 L3=9/1 L5#1=9/1 L5#2=9/1 L12#1=9/1 L12#2=9/1 L12#3=9/1 L12#4=9/1 L15#1=1/0 L19#2=1/9 L19#3=1/9 L20=9/1 L26#1=9/1 L26#2=1/9 L29#1=1/0 L33#1=1/9 L33#2=1/0 L37=9/1 L42#1=1/0 L48#1=1/0 L54#1=1/0 L59#1=1/0 fill; speed off; reg b ebx; prio b first; reg _type$1 eax; reg t442 edi; corder flags < a
 mod/modputssr.cpp  ?ModPutSsr@@YIPAUtagSYMBOL@@PAU1@@Z  10120b50  0,1,2,3,5,6,13,14,4,7,12,8,10,11,9

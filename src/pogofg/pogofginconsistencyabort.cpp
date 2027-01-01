@@ -1,10 +1,10 @@
 // Drops the profile of a function whose counts no longer add up: removes its probes and the tuples they needed.
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
 struct tagSYM;
-struct tagSYMBOL;
 struct tagPROBEINFO;
 struct tagARC;
 struct tagARC {
@@ -25,18 +25,6 @@ struct tagINFO {
     BottomUpInformation bottomUp;
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    int field_0;
-    char *name;
-    char field_8[0x18];
-    unsigned char flags;
-    char field_21[0x13];
-    unsigned char storage;
-    char field_35[6];
-    unsigned bits;
-    char field_3f[0x19];
-    tagINFO *info;
-};
 #pragma pack(pop)
 #define IS_CBRANCH_OP(op) \
     ((op) == 0x54d || ((op) > 0x5bb && (op) < 0x71d && (op) != 0x627 && (op) != 0x63f && \

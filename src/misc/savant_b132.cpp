@@ -1,6 +1,7 @@
 // c2 17.00.61030: the back-end symbol table's initialisation (sym.obj), the walk that
 // tracks which parameters and functions a function's tuples use (misc.obj), and the
 // whole-program analysis entry for one function (wpatd.obj).
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
@@ -9,14 +10,6 @@
 #include "context.h"
 
 // A front-end symbol: only the fields these functions read.
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned field_20;          // 0x20  flags
-    char field_24[0x34 - 0x24];
-    unsigned char kind;         // 0x34
-    char field_35[0x58 - 0x35];
-    struct SymFlags *field_58;  // 0x58
-};
 
 // A symbol of the back-end symbol table, 0x64 bytes.
 
@@ -154,7 +147,7 @@ void __fastcall MscTrackParameterAndFunctionUsage(tagFUNC *func)
                 if (pass == 1 && t->opcode == 0x577)
                     tlsContext.paramUsed = 1;
                 else
-                    q->base->symbol->field_20 |= 0x100;
+                    q->base->symbol->flags |= 0x100;
             }
         }
     }

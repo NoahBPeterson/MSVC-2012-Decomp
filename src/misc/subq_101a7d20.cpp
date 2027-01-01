@@ -1,12 +1,9 @@
 // misc.obj: whether a symbol can skip a global refetch.
+#include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYMBOL {
-    char field_0[0x3f];
-    unsigned char field_3f;
-};
 struct tagMOD {
     char field_0[0x398];
     unsigned flags;         // 0x398

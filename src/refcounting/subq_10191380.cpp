@@ -2,6 +2,7 @@
 // RefCounting::GetLifetimeFromPushState from refcounting.obj: the lifetime of the
 // operand a push-state tuple pushes, using the funclet's tuple list.
 
+#include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "pool.h"
@@ -9,12 +10,6 @@
 
 
 
-struct tagSYMBOL {
-    char field_0[0x34];
-    unsigned char field_34;         // +0x34
-    char field_35[0x1b];
-    unsigned field_50;              // +0x50
-};
 
 struct RefLifetimeInfo {
     Tuple *operand;                 // +0x00

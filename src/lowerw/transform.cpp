@@ -1,9 +1,9 @@
 // Promotion of a structure temporary to a variable with a signature of its own (lowerw.obj).
+#include "fesymbol.h"
 #include "tuple.h"
 #include "context.h"
 struct tagCORSIG;
 struct tagCILMETASCOPE;
-struct tagSYMBOL;
 
 struct tagMOD {
     char field_0[0x2f4];
@@ -21,12 +21,6 @@ struct tagSYM {
 };
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;
-    char field_24[0x31];
-    tagCORSIG *signature;                   // +0x55
-};
 #pragma pack(pop)
 
 

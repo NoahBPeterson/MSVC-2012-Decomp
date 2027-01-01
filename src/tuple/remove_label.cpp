@@ -1,13 +1,6 @@
 // build: ltcg /Ob1
+#include "fesymbol.h"
 #include "tuple.h"
-struct tagSYMBOL {
-    int field_0;
-    char *name;
-    char field_8[0x2d];
-    unsigned char field_35;
-    char field_36[0x11];
-    unsigned char flags47;
-};
 enum tagMEMPOOL { SymbolPool = 0 };
 char *namestring2(tagSYMBOL *, unsigned char);
 char *pstrdup(const char *, tagMEMPOOL);

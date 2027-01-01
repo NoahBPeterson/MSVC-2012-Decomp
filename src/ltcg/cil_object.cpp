@@ -1,12 +1,7 @@
 // build: /GS
+#include "fesymbol.h"
 #include <stdio.h>
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x18];
-    unsigned size;
-    char field_1c[0x27];
-    unsigned field_43;
-};
 #pragma pack(pop)
 char *pstrconcatdup(const char *, const char *, int);
 unsigned long newkey();
@@ -23,7 +18,7 @@ tagSYMBOL *CilToObj(FILE *file, char *suffix, unsigned long remaining)
     unsigned long key = newkey();
     tagSYMBOL *section = newseg(name, "ILFILE", key, 4, 1);
     seginit(section);
-    section->field_43 = 1;
+    section->field_43_u = 1;
     coff_setsection(section);
     if (!remaining)
         remaining = ~0ul;
@@ -31,7 +26,7 @@ tagSYMBOL *CilToObj(FILE *file, char *suffix, unsigned long remaining)
         unsigned count = fread(buffer, 1, remaining < sizeof(buffer) ? remaining : sizeof(buffer), file);
         if (count)
             IfilePutNbytes(buffer, count, 0);
-        section->size += count;
+        section->size_18 += count;
         remaining -= count;
         if (count != sizeof(buffer))
             break;

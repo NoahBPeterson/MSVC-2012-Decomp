@@ -1,6 +1,7 @@
 // GSOptAnalyzeFunc (gs.obj): finds the buffers and pointer parameters of a function whose uses are not known to stay in
 // bounds, and what is written through each pointer parameter.
 // build: ltcg /Ob1
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "bitvector.h"
@@ -37,15 +38,6 @@ public:
     static int GetParameterNumberFromSym(Tuple *entry, tagSYM *sym);
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x1c];
-    int size;                               // 0x1c
-    unsigned flags;
-    char field_24[0x10];
-    unsigned char kind;                     // 0x34; 1: a variable
-    char field_35[0xa];
-    unsigned char storageBits;              // 0x3f; bits 1 to 3, 1: automatic, 3: parameter
-};
 #pragma pack(pop)
 struct tagSYM {
     TupleType type;

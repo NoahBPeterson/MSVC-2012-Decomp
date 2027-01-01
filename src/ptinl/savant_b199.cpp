@@ -1,5 +1,6 @@
 // Functions of ptinl.obj, bp.obj and optimize.obj: the benefit of a partial inline,
 // and Pogo's post-dominator sets.
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
@@ -188,16 +189,6 @@ struct tagCALLGRAPHNODE {
 #pragma pack(pop)
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x3b];
-    unsigned field_3b;      // 0x3b
-    char field_3f[0x19];
-    tagCALLGRAPHNODE *node; // 0x58
-    char field_5c[0x32];
-    int field_8e;           // 0x8e
-    char field_92[0x5d];
-    unsigned char field_ef; // 0xef
-};
 #pragma pack(pop)
 
 struct tagINLSAVINGS {

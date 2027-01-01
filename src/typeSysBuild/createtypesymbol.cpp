@@ -1,13 +1,10 @@
 // build: ltcg /GS /Zc:wchar_t-
 // Makes a type symbol named by the narrow form of a wide name.
+#include "fesymbol.h"
 #include "context.h"
 struct tagMOD {
     tagMOD *next;
     void *symtab;
-};
-struct tagSYMBOL {
-    tagSYMBOL *link;
-    char *name;
 };
 enum tagSSR_TYPE { SSR_1 = 1 };
 enum tagMEMPOOL { POOL_27 = 0x27 };

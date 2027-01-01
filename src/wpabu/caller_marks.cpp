@@ -1,3 +1,4 @@
+#include "fesymbol.h"
 struct tagCALLGRAPHNODE;
 struct CallEdge {
     CallEdge *next;
@@ -5,12 +6,6 @@ struct CallEdge {
     tagCALLGRAPHNODE *callee;
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x3b];
-    unsigned attributes;
-    char field_3f[0x1d];
-    unsigned flags;
-};
 struct tagCALLGRAPHNODE {
     int field_0;
     tagSYMBOL *symbol;
@@ -47,7 +42,7 @@ void WpaBUSetUnoptimizedCaller(tagCALLGRAPHNODE *node)
             if (PogoMasterFlag.value == 2)
                 PogoInlineUndoPartialInlinee(sym);
         }
-        if (sym->flags & 0x2080)
+        if (sym->flags_5c & 0x2080)
             WpaBUSetUnoptimizedCaller(callee);
     }
 }
@@ -65,7 +60,7 @@ void WpaBUMarkCallerPrecision(tagCALLGRAPHNODE *node, int precision)
     for (CallEdge *edge = node->callees; edge; edge = edge->next) {
         tagSYMBOL *sym = edge->callee->symbol;
         // The recursive call passes the current node, not the edge endpoint.
-        if ((sym->attributes & 0x8000) && (sym->flags & 0x2000))
+        if ((sym->attributes & 0x8000) && (sym->flags_5c & 0x2000))
             WpaBUMarkCallerPrecision(node, precision);
     }
 }

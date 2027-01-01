@@ -1,3 +1,4 @@
+#include "fesymbol.h"
 #include "tuple.h"
 #include "accessors.h"
 CHECKED_READ(field_2c)
@@ -5,7 +6,6 @@ CHECKED_READ(info)
 CHECKED_READ(sym)
 // Whether the arm of a conditional expression on top of the reader stack is the null a no-return call leaves, and drops it if so.
 struct tagSYM;
-struct tagSYMBOL;
 struct tagBLOCK;
 struct tagPROBEINFO;
 struct tagTUPSTACK {
@@ -18,35 +18,8 @@ struct tagTUPSTACK {
     tagTUPSTACK *postlist;
 };
 struct tagMOD;
-struct tagSYMBOL;
 struct initil;
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    tagSYMBOL *link;                // 0x00
-    int field_4;
-    tagMOD *mod;                    // 0x08
-    tagSYMBOL *segment;             // 0x0c
-    int field_10;
-    int field_14;
-    int offset;                     // 0x18
-    int size;                       // 0x1c
-    unsigned flags;                 // 0x20
-    int field_24[4];
-    unsigned char storage;          // 0x34
-    unsigned char field_35;
-    unsigned char field_36;
-    initil *init;                   // 0x37
-    unsigned bits;                  // 0x3b
-    unsigned char field_3f;
-    unsigned char field_40;
-    unsigned char field_41;
-    unsigned char field_42;
-    int alignment;                  // 0x43
-    char field_47[13];
-    tagSYMBOL **field_54;           // 0x54
-    struct tagFUNCINFO *info;       // 0x58
-    unsigned field_5c;
-};
 #pragma pack(pop)
 static __forceinline int Bit(unsigned flags, int at)
 {

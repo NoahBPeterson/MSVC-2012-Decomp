@@ -1,21 +1,12 @@
 // COFF symbol and relocation helpers.
+#include "fesymbol.h"
 #include "context.h"
 
-struct tagSYMBOL;
 
 extern void coff_setsection(tagSYMBOL *);
 extern void IfilePutNbytes(const char *, unsigned int, int);
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char pad[0x18];
-    unsigned long section_size; // +0x18
-    char pad2[0x34 - 0x1c];
-    unsigned char subclass;    // +0x34
-    unsigned char classtype;   // +0x35
-    char pad3[5];
-    int flags;                 // +0x3b, deliberately unaligned like the original
-};
 #pragma pack(pop)
 
 struct tagMOD {
@@ -37,7 +28,7 @@ unsigned short __fastcall coff_type(tagSYMBOL *s)
             return 0x20;
     }
     if (s->subclass == 4) {
-        int f = s->flags;
+        int f = s->flags_3b_int;
         if (!(f & 0x400))
             return 0x20;
         if ((tlsContext.module->flags & 2) && tlsContext.managed != 0)

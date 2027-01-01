@@ -3,6 +3,7 @@
 // insertfilename from p2symtab.obj: enters the file name just read in the module's
 // 0x7f-bucket file table; the (len, kind, bytes) hash blob is shared by every file of
 // the same name (see the 2005 reference, adapted to the 2012 data).
+#include "fesymbol.h"
 #include <string.h>
 #include "context.h"
 
@@ -20,10 +21,6 @@ struct FILENAMESTRINGITEM {
     unsigned long hash;
 };
 
-struct tagSYMBOL {
-    char field_0[0x28];
-    unsigned long field_28;                      // the current file key
-};
 
 struct tagMOD {
     char field_0[0x2c];

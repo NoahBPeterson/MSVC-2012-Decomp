@@ -1,44 +1,16 @@
 // build: ltcg
 // Splits blocks at code_seg pragmas that name a segment other than the function's own, drops the others, then rebuilds the flow graph.
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
 struct tagSYM;
-struct tagSYMBOL;
 struct tagPROBEINFO;
 struct tagMOD;
-struct tagSYMBOL;
 struct initil;
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    tagSYMBOL *link;                // 0x00
-    int field_4;
-    tagMOD *mod;                    // 0x08
-    tagSYMBOL *segment;             // 0x0c
-    int field_10;
-    int field_14;
-    int offset;                     // 0x18
-    int size;                       // 0x1c
-    unsigned flags;                 // 0x20
-    int field_24[4];
-    unsigned char storage;          // 0x34
-    unsigned char field_35;
-    unsigned char field_36;
-    initil *init;                   // 0x37
-    unsigned bits;                  // 0x3b
-    unsigned char field_3f;
-    unsigned char field_40;
-    unsigned char field_41;
-    unsigned char field_42;
-    int alignment;                  // 0x43
-    char field_47[13];
-    tagSYMBOL **field_54;           // 0x54
-    struct tagFUNCINFO *info;       // 0x58
-    unsigned field_5c;
-};
 #pragma pack(pop)
-struct tagSYMBOL;
 #include <string.h>
 #pragma intrinsic(strlen)
 Tuple *PogoOptBlockFindCodesegTuple(tagBLOCK *);
@@ -82,7 +54,7 @@ void PogoOptHandleCodesegInFuncEntrance(tagFUNC *func)
         if (t) {
             char *name = PogoOptExtractSegName((tagSYMBOL *)t->field_28, 0);
             if (name) {
-                char *base = (char *)extract_base_text_segm(func->sym->segment)->field_4;
+                char *base = (char *)extract_base_text_segm(func->sym->segment)->name;
                 if (strncmp(name, base, strlen(base))) {
                     Tuple *at = Tuple::FindNextOpcodeBB(b->first, 0x595);
                     if (at)

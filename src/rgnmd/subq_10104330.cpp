@@ -1,6 +1,7 @@
 // build: ltcg
 // RgnMdHandleFuncletIssues: sets up the frame pointers of a funclet, links it to the frame of the
 // function around it, and gives its first tuples their region.
+#include "fesymbol.h"
 #include "block.h"
 #include "context.h"
 class TupleType {
@@ -10,10 +11,6 @@ public:
     __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x47];
-    unsigned short addressTaken : 1;                // 0x47
-};
 #pragma pack(pop)
 class Tuple;
 struct tagSYM {

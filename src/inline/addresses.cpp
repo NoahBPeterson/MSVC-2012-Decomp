@@ -1,12 +1,9 @@
 // Counting the arguments of a call that are addresses or constants, which can be put in place of the inlinee's formals.
+#include "fesymbol.h"
 #include "func.h"
 #include "inl_b226.h"
 #include "context.h"
 
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;
-};
 
 tagSYM *SSGetBESym(tagSYMBOL *symbol);
 

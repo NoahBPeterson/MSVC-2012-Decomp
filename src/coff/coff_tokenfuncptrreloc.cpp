@@ -1,15 +1,8 @@
 // Writes a function pointer relocation for a metadata token into the function pointer relocation section.
+#include "fesymbol.h"
 #include "context.h"
 struct tagMOD;
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x18];
-    long offset;                // 0x18
-    int field_1c;
-    unsigned flags;             // 0x20
-    char field_24[0x27];
-    unsigned char field_4b;
-};
 #pragma pack(pop)
 static __forceinline tagMOD *Module()
 {

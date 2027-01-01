@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // Notes the types that a cast between a pointer to a class and a plain value can let in or out.
+#include "fesymbol.h"
 #include "func.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -8,7 +9,6 @@
 
 struct tagMOD;
 namespace TypeSystem { struct Vftable; }
-struct tagSYMBOL;
 struct tagCALLGRAPHNODE;
 struct tagRICHTYPE;
 enum tagMEMPOOL { POOL_FUNC = 8, POOL_WPA = 0x12 };
@@ -65,24 +65,6 @@ struct tagCALLGRAPHNODE {
     unsigned short firstSite, endSite;
     tagVirtualCalleeMapEntry *sites;
     unsigned field_fc;
-};
-struct tagSYMBOL {
-    tagSYMBOL *link;
-    const char *name;
-    tagMOD *module;
-    char field_c[0x1c];
-    unsigned long id;
-    unsigned field_2c;
-    tagRICHTYPE *type;
-    unsigned char kind;
-    char field_35[6];
-    unsigned flags;
-    char field_3f;
-    unsigned long slot;
-    char field_44[8];
-    unsigned field_4c;
-    char field_50[8];
-    tagCALLGRAPHNODE *node;
 };
 #pragma pack(pop)
 tagBV *BvAllocPbv(tagMEMPOOL);

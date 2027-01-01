@@ -1,14 +1,10 @@
 // Appends the function's dummy parameters as fresh user variables to the parameter list.
+#include "fesymbol.h"
 #include "func.h"
 #include "tuple.h"
 struct tagSYM;
-struct tagSYMBOL;
 struct tagBLOCK;
 struct tagPROBEINFO;
-struct tagSYMBOL {
-    int field_0;
-    const char *name;
-};
 enum tagMEMPOOL { POOL_0 };
 tagSYMBOL *newname(unsigned int, long, unsigned short, tagMEMPOOL, int, unsigned long);
 long datalloc(tagSYMBOL *);

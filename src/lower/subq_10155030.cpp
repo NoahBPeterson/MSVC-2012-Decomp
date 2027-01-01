@@ -1,14 +1,8 @@
 // Lowers a switch into jump tables (lower.obj).
+#include "fesymbol.h"
 #include "tuple.h"
 struct tagSYM;
-struct tagSYMBOL;
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x35];
-    unsigned char field_35;        // 0x35
-    char field_36[0x11];
-    unsigned short field_47;       // 0x47
-};
 #pragma pack(pop)
 extern TupleType g_103fa7b8;       // a 32-bit unsigned integer
 extern TupleType g_103fa7c0;

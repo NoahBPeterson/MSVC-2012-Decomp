@@ -1,11 +1,11 @@
 // build: ltcg
 // MdmEarlyExits, linked with Tuple::FindNextInstr, which leaves edx alone.
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYMBOL;
 
 extern TupleType g_103fa808;                // the type of a 64-bit integer
 extern TupleType g_103fa80c;                // the type of a code address
@@ -15,10 +15,6 @@ struct EntryBlock {
     Tuple *first;
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x37];
-    Tuple *label;                           // 0x37
-};
 #pragma pack(pop)
 struct tagMOD {
     char field_0[0x394];

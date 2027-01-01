@@ -20,18 +20,13 @@ public:
     void AppendDWord(unsigned long);
 };
 }
+#include "fesymbol.h"
 #include <string.h>
 #pragma intrinsic(strlen)
 #pragma pack(push, 1)
 struct tagTYPE {
     char field_0[0x20];
     int kind;
-};
-struct tagSYMBOL {
-    char field_0[0x2c];
-    unsigned long type;
-    char field_30[0x2f];
-    tagTYPE *reg;
 };
 #pragma pack(pop)
 char *und_name_aux(tagSYMBOL *, int, int);
@@ -51,7 +46,7 @@ void DebugSSymbols::db_regsym(tagSYMBOL *sym)
     ++length;
     buffer.AppendWord(length + 8);
     buffer.AppendWord(0x1106);
-    buffer.AppendDWord(sym->type);
+    buffer.AppendDWord(sym->type_2c);
     buffer.AppendWord(g_10022368[sym->reg->kind]);
     buffer.Append((const unsigned char *)name, length);
 }

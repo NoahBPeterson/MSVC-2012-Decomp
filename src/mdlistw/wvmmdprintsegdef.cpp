@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t-
 // Prints the directives that open a segment, after those that close the one before.
+#include "fesymbol.h"
 #include "tuple.h"
 #include <intrin.h>
 #include "context.h"
@@ -7,26 +8,6 @@ int __cdecl LiPrint(const char *format, ...);
 extern const char szNewline[];
 struct tagMOD;
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    int field_0;
-    const char *name;               // 0x04
-    tagMOD *module;                 // 0x08
-    char field_c[0xc];
-    int offset;                     // 0x18
-    unsigned long typeSize;         // 0x1c
-    unsigned flags;                 // 0x20
-    char field_24[0x10];
-    unsigned char storage;          // 0x34
-    unsigned char field_35;
-    unsigned char field_36;
-    char field_37[4];
-    union { unsigned bits; struct { unsigned short field_3b; unsigned short isAlias : 1, : 15; }; }; // 0x3b
-    union { unsigned long size; unsigned char field_3f; }; // 0x3f
-    char field_43[8];
-    signed char segmentKind;        // 0x4b
-    char field_4c[0x10];
-    unsigned long target;           // 0x5c
-};
 struct tagSEGSYMBOL {
     char field_0[0x3f];
     int size;                       // 0x3f

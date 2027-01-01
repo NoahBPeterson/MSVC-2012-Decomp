@@ -1,22 +1,14 @@
 // @ 0x101156c0 forced 0,1,2,3,5,6,7,8,9,10,11,12,14/4,13; shrinkwrap off; reg _size$1 edi; reg _p$1 ebx; prio _p$1 first
 // RtcEmitVarNameToInitIl: emits a variable's name as an init list on its
 // initializer symbol, gz.obj.
+#include "fesymbol.h"
 #include <string.h>
 #include "context.h"
 #pragma intrinsic(strlen)
 
-struct tagSYMBOL;
 struct tagSYMTAB;
 struct initil;
 
-struct tagSYMBOL {
-    char field_0[4];
-    char *field_4;                                  // +4
-    int field_8;
-    int field_c;                                    // +0xc
-    char field_10[0x18];
-    int field_28;                                   // +0x28
-};
 
 struct tagSYMTAB { int field_0; };
 extern tagSYMTAB Symtab0;
@@ -62,20 +54,20 @@ extern "C" __declspec(dllimport) int __cdecl sprintf_s(char *, size_t, const cha
 
 tagSYMBOL *__fastcall RtcEmitVarNameToInitIl(tagSYMBOL *var)
 {
-    char *name = var->field_4;
+    char *name = var->name;
     size_t length = strlen(name);
     tagMEMPOOL pool = SymbolEmission::DeferSymbolEmission.value ? POOL_4 : POOL_0;
     tagSYMTAB *tab = SymbolEmission::DeferSymbolEmission.value ? &Symtab0 : tlsContext.funcSymtab;
     tagSYMBOL *made = newnametabwithname(0, tab, 6, length + 1, 4, pool, 4, 0x80, 0, 0);
-    size_t size = strlen((*((tagSYMBOL **&)tlsContext.func))->field_4) + 0x15;
+    size_t size = strlen((*((tagSYMBOL **&)tlsContext.func))->name) + 0x15;
     char *buf = getmem(4, size);
-    sprintf_s(buf, size, "%s%s%u", (*((tagSYMBOL **&)tlsContext.func))->field_4, "$rtcName$", tlsContext.tls_e0c8++);
-    made->field_c = 0;
-    made->field_4 = buf;
+    sprintf_s(buf, size, "%s%s%u", (*((tagSYMBOL **&)tlsContext.func))->name, "$rtcName$", tlsContext.tls_e0c8++);
+    made->section_c_int = 0;
+    made->name = buf;
     SsrSegmap(made, 0);
     SymbolEmission::AssociateInitSymbol(made);
     initil *init = new_init(INIT_0);
-    init->field_10 = made->field_28;
+    init->field_10 = made->field_28_int;
     initil **link = &init->field_4;
     char *p = name;
     while (*p) {

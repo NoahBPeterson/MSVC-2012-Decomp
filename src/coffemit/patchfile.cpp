@@ -1,14 +1,9 @@
 // build: ltcg
 // Overwrites bytes of a section that was written already, in memory or in the temporary file.
+#include "fesymbol.h"
 #include "context.h"
 struct tagIFILE;
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x4d];
-    unsigned char field_4d;
-    char field_4e[0x67 - 0x4e];
-    tagIFILE *file;                                  // +0x67
-};
 #pragma pack(pop)
 struct IfileSpill {
     unsigned position;                               // in the temporary file
@@ -78,7 +73,7 @@ void IfilePatchNbytes(char *bytes, unsigned length, unsigned offset)
     unsigned done = 0;
     unsigned left = length;
     tagIFILE *file = state->tls_58ec;
-    if (file->symbol && (file->symbol->field_4d & 2)) {
+    if (file->symbol && (file->symbol->field_4d_u8 & 2)) {
         file->size += length;
         return;
     }

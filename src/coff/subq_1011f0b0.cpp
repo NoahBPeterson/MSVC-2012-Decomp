@@ -1,33 +1,11 @@
 // build: ltcg /O2 /Zc:wchar_t-
 // Writes one static initializer into the object file (coff.obj).
+#include "fesymbol.h"
 #include "context.h"
 struct tagMOD;
 struct tagIFILE;
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    int field_0;
-    char *name;                 // 0x04
-    char field_8[0x10];
-    unsigned offset;            // 0x18
-    int field_1c;
-    unsigned flags;             // 0x20
-    long index;                 // 0x24
-    char field_28[0xc];
-    unsigned char storage;      // 0x34
-    char field_35[6];
-    unsigned flags_3b;          // 0x3b: 0x400: imported
-    char field_3f[4];
-    int alignment;              // 0x43
-    int field_47;
-    unsigned char comdat;       // 0x4b: 7: the segment is a COMDAT
-    unsigned char segmentClass; // 0x4c
-    unsigned char flags_4d;     // 0x4d: 4: the alignment is set already
-    long section;               // 0x4e
-    char field_52[0xc];
-    tagSYMBOL *comdatOwner;     // 0x5e
-    unsigned char comdatKind;   // 0x62
-};
 
 // One initializer. What stands at 0x08 depends on the kind.
 struct initil {
@@ -402,7 +380,7 @@ long coff_initrec(initil *rec, tagSYMBOL *var, tagSYMBOL *seg, int managedFlags)
     char fill = 0;
     if (seg->segmentClass == 0x1d && (var->flags & 0x20)) {
         tagSYMBOL *initializers = SsrFindInitializerSeg(seg);
-        if (initializers && initializers->offset > 0)
+        if (initializers && initializers->offset_u > 0)
             CoffRecreateSection(initializers);
     }
     long section = seg->section;
@@ -410,9 +388,9 @@ long coff_initrec(initil *rec, tagSYMBOL *var, tagSYMBOL *seg, int managedFlags)
         section = OpenSegment(seg);
     SetSection(section);
     unsigned long at = OffsetIn(g_103e6fdc.value->Find(section));
-    if (at < seg->offset) {
+    if (at < seg->offset_u) {
         char zero = 0;
-        IfilePutNbytes(&zero, seg->offset - at, 1);
+        IfilePutNbytes(&zero, seg->offset_u - at, 1);
     }
 
     long size;                                      // the number of bytes the record puts into the section

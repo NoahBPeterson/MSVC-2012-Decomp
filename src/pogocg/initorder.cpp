@@ -1,4 +1,5 @@
 // Order-list initialization (pogocg.obj).
+#include "fesymbol.h"
 #include "context.h"
 extern "C" long __cdecl _InterlockedExchangeAdd(volatile long *, long);
 #pragma intrinsic(_InterlockedExchangeAdd)
@@ -21,10 +22,6 @@ struct tagPGDFUNCRECORD {
     unsigned short order; // place in the list; 0: none
     char field_1a[0x2a];
     unsigned liveCount;
-};
-struct tagSYMBOL {
-    char field_0[8];
-    tagMOD *module;
 };
 #pragma pack(push, 1)
 struct tagCALLGRAPHNODE {

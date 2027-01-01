@@ -1,8 +1,5 @@
+#include "fesymbol.h"
 #include "context.h"
-struct tagSYMBOL {
-    char field_0[0x24];
-    unsigned index;
-};
 #pragma pack(push, 2)
 struct _IMAGE_RELOCATION {
     unsigned address, index;
@@ -48,7 +45,7 @@ void code_fixrelative(unsigned long offset, tagSYMBOL *sym)
     (*(FixupState *)tlsContext.fixup).offset = offset;
     (*(FixupState *)tlsContext.fixup).type = -1;
     DATABUF *buf = (*(FixupState *)tlsContext.fixup).buf;
-    unsigned index = sym->index;
+    unsigned index = sym->index_u;
     unsigned address = buf->start + offset;
     tagCOFF_RELOC *chunk = buf->relocs = CoffGetNextRelocCommon(buf->relocs);
     _IMAGE_RELOCATION *record = &chunk->records[chunk->count - 1];

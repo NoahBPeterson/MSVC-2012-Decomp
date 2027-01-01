@@ -1,11 +1,8 @@
 // Whole-program-link (LTCG) timing in ltcg.obj.
+#include "fesymbol.h"
 
 extern "C" __declspec(dllimport) unsigned __int64 __stdcall InterlockedCompareExchange64(volatile unsigned __int64 *, unsigned __int64, unsigned __int64);
 
-struct tagSYMBOL {
-    char field_0[0x60];
-    unsigned short ticks;   // 0x60: what the function adds to the tick total
-};
 
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;

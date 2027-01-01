@@ -1,12 +1,7 @@
+#include "fesymbol.h"
 #include "func.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;
-    char field_24[0x38];
-    unsigned entryFlags;
-};
 struct tagMOD {
     char field_0[0x398];
     unsigned flags;

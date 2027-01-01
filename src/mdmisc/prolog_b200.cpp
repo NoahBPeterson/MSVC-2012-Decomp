@@ -1,6 +1,7 @@
 // build: ltcg
 // The code at the start of a function (mdmisc.obj). The callees with a body here are the ones the whole-program link
 // looked into: FindNextOpcode leaves its first argument in ecx, and Remove ignores its last one.
+#include "fesymbol.h"
 #include "context.h"
 class ValidateNoWorkerWrite;
 template <class T, class V> class AccessControlled { public: T value; };
@@ -27,10 +28,6 @@ extern TupleType g_103fa804;
 extern TupleType g_103fa808;        // the type of an address
 extern TupleType g_103fa810;        // the type of the condition codes
 
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;                 // 0x20: 0x40: the arguments' registers are stored at the start
-};
 struct tagSYM {
     char field_0[0x20];
     unsigned long physReg;          // 0x20

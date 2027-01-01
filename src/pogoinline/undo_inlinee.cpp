@@ -1,3 +1,4 @@
+#include "fesymbol.h"
 struct tagBV;
 struct tagPOGODATASET {
     tagPOGODATASET *next;
@@ -16,10 +17,6 @@ struct tagCALLGRAPHNODE {
     unsigned flags;
 };
 #pragma pack(pop)
-struct tagSYMBOL {
-    char field_0[0x58];
-    tagCALLGRAPHNODE *node;
-};
 class ValidateNoWorkerWrite {};
 template<class T, class V> class AccessControlled {
 public:

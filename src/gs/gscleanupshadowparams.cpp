@@ -1,3 +1,4 @@
+#include "fesymbol.h"
 #include "symbol.h"
 #include "flowblocks.h"
 #include "bottomup.h"
@@ -16,19 +17,6 @@ struct SymInfo {
     BottomUpInformation info;
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;
-    int field_24;
-    unsigned number;
-    char field_2c[8];
-    unsigned char kind;
-    char field_35[6];
-    unsigned flags_3b;
-    unsigned char storage;
-    char field_40[0x18];
-    SymInfo *summary;
-};
 #pragma pack(pop)
 struct SymbolChunk {
     SymbolChunk *next;

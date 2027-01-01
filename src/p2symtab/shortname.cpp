@@ -1,13 +1,10 @@
 // GetShortFunctionName from p2symtab.obj, in a file of its own: symtab.h declares strrchr, strchr and isalnum as
 // __stdcall imports, and the original calls the CRT's cdecl ones.
+#include "fesymbol.h"
 #include <string.h>
 #include <ctype.h>
 #pragma intrinsic(strlen)
 
-struct tagSYMBOL {
-    int field_0;
-    char *name;             // 0x04
-};
 struct tagFUNC {
     char field_0[0x44];
     char *name_short;       // 0x44

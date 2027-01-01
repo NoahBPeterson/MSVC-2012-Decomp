@@ -1,4 +1,5 @@
 // Opens an IL object as a new module for link-time code generation and reads its globals.
+#include "fesymbol.h"
 #include <io.h>
 #include <share.h>
 #include <fcntl.h>
@@ -6,10 +7,6 @@
 #include "staticvalue.h"
 struct tagMOD;
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;
-};
 #pragma pack(pop)
 struct ModuleInfo {
     char field_0[8];

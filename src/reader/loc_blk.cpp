@@ -1,12 +1,7 @@
 // build: ltcg
+#include "fesymbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYMBOL {
-    char field_0[0x36];
-    unsigned char flags;
-    char field_37[9];
-    unsigned char field_40;
-};
 struct tagSYMLIST { tagSYMLIST *next; tagSYMBOL *symbol; };
 struct LocalBlock {
     int field_0;
@@ -67,7 +62,7 @@ void RdrSetLocBlk(tagFUNC *func)
             } else if (InDPStubProcessing()) {
                 for (tagSYMLIST *p = (tagSYMLIST *)t->field_28; p; p = p->next) {
                     tagSYMBOL *s = p->symbol;
-                    if (!(s->flags & 8) && (s->field_40 & 1))
+                    if (!(s->flags_36 & 8) && (s->field_40 & 1))
                         db_to_be_emitted(&current->symbols, s);
                 }
             }

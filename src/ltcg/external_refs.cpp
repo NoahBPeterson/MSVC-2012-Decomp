@@ -1,22 +1,9 @@
 // build: /Ob1
+#include "fesymbol.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    int field_0;
-    char *name;
-    char field_8[0x18];
-    unsigned flags;
-    char field_24[0x10];
-    unsigned char kind;
-    char field_35[6];
-    unsigned typeInfo;
-    char field_3f[5];
-    unsigned char flags44;
-    char field_45[4];
-    tagSYMBOL *next;
-};
 #pragma pack(pop)
 void ECGAddEntryPoint(tagSYMBOL *);
 unsigned SSGetIsWpaNoRestrict(tagSYMBOL *);
@@ -40,7 +27,7 @@ void LtcgMarkExtRef_OneSym(tagSYMBOL *sym)
         sym->flags |= 0x2000;
         if (sym->kind != 1 || !(sym->flags44 & 1))
             break;
-        sym = sym->next;
+        sym = sym->next_49;
         if (!sym)
             break;
     }

@@ -1,4 +1,5 @@
 // Finds whether a virtual call site can call only one function, or one of two.
+#include "fesymbol.h"
 #include "func.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -6,7 +7,6 @@
 
 struct tagMOD;
 namespace TypeSystem { struct Vftable; }
-struct tagSYMBOL;
 struct tagCALLGRAPHNODE;
 struct tagRICHTYPE;
 struct tagSBVNEXTPOS { unsigned state[3]; };
@@ -62,24 +62,6 @@ struct tagCALLGRAPHNODE {
     unsigned short firstSite, endSite;
     tagVirtualCalleeMapEntry *sites;
     unsigned field_fc;
-};
-struct tagSYMBOL {
-    tagSYMBOL *link;
-    const char *name;
-    tagMOD *module;
-    char field_c[0x1c];
-    unsigned long id;
-    unsigned field_2c;
-    tagRICHTYPE *type;
-    unsigned char kind;
-    char field_35[6];
-    unsigned flags;
-    char field_3f;
-    unsigned long slot;
-    char field_44[8];
-    unsigned field_4c;
-    char field_50[8];
-    tagCALLGRAPHNODE *node;
 };
 #pragma pack(pop)
 namespace TypeSystem {

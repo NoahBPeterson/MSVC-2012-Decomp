@@ -1,4 +1,5 @@
 // build: ltcg /Ob1
+#include "fesymbol.h"
 #include "symbol.h"
 #include "bitvector.h"
 #include "flowblocks.h"
@@ -26,18 +27,6 @@ struct SymbolDetails {
     unsigned char field_62;
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[12];
-    SymbolDetails *details;
-    char field_10[0x10];
-    unsigned flags20;
-    char field_24[0x10];
-    unsigned char kind;
-    char field_35[6];
-    unsigned flags3b;
-    char field_3f[0x19];
-    tagCALLGRAPHNODE *node;
-};
 #pragma pack(pop)
 struct RegisterInfo {
     char field_0[0x20];

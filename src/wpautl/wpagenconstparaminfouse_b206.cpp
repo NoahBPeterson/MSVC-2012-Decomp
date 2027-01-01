@@ -2,6 +2,7 @@
 // WpaGenConstParamInfoUse (wpautl.obj): puts the constants that the whole-program analysis found for a function's
 // parameters into the function: an assignment after its entry, or, for the address of a symbol, the address itself in
 // place of each use.
+#include "fesymbol.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
@@ -13,17 +14,6 @@ enum tagMEMPOOL { MEMPOOL_9 = 9 };
 struct s_realt;
 struct tagCALLGRAPHNODE;
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;                 // 0x20
-    char field_24[0x34];
-    tagCALLGRAPHNODE *entry;        // 0x58
-    char field_5c[0x31];
-    unsigned char field_8d;         // 0x8d
-    char field_8e[0x1c];
-    tagSYMBOL *original;            // 0xaa
-    unsigned flags_ae;              // 0xae
-};
 #pragma pack(pop)
 struct tagSYM {
     unsigned type;                  // 0x00

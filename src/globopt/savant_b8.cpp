@@ -2,6 +2,7 @@
 // The layouts are the field offsets read off the disassembly of c2.dll 17.00.61030;
 // see src/globdf/gdf.h, src/globdf/_internal.h and src/globlopt/loptint.h.
 
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "accessors.h"
@@ -51,11 +52,6 @@ struct SymAux {
 };
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x47];
-    unsigned short field_47;       // 0x47
-    char field_49[4];
-};
 #pragma pack(pop)
 
 struct tagHASHENTRY {

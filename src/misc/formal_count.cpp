@@ -1,18 +1,9 @@
 // build: ltcg /Ob1 /Zc:wchar_t-
+#include "fesymbol.h"
 #include "tuple.h"
 #include "context.h"
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x20];
-    int attributes;
-    char field_24[0x17];
-    unsigned returnType;
-    char field_3f[5];
-    unsigned long returnSize;
-    char field_48[0x1a];
-    short formalCount;
-};
 #pragma pack(pop)
 
 int MscHasStructParam(int, TupleType, unsigned long);
@@ -58,7 +49,7 @@ TupleType p2type(unsigned kind, unsigned long size, unsigned short, unsigned sho
 int MscNumFormalParameters(tagSYMBOL *function)
 {
     TupleType type = p2type(function->returnType & 31, function->returnSize, 0, 0);
-    if (MscHasStructParam(function->attributes, type, function->returnSize))
+    if (MscHasStructParam(function->attributes_20_int, type, function->returnSize))
         return function->formalCount + 1;
     return function->formalCount;
 }

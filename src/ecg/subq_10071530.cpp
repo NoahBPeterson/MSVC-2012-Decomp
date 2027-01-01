@@ -1,5 +1,6 @@
 // build: ltcg
 // Extended call graph: classify the call instructions of a function.
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "bitvector.h"
@@ -14,21 +15,6 @@ struct tagRICHTYPE;
 struct tagCALLGRAPHNODE;
 enum tagMEMPOOL { PoolZero };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    unsigned field_0;
-    const char *name;
-    char field_8[0x20];
-    unsigned long id;          // +0x28
-    unsigned field_2c;
-    tagRICHTYPE *type;         // +0x30
-    unsigned char kind;        // +0x34
-    char field_35[6];
-    unsigned flags;            // +0x3b
-    char field_3f[0x11];
-    unsigned char functionKind; // +0x50
-    char field_51[7];
-    tagCALLGRAPHNODE *node;    // +0x58
-};
 #pragma pack(pop)
 struct tagRICHTYPE {
     unsigned field_0;
@@ -95,7 +81,7 @@ unsigned char TypeHasVftable(tagRICHTYPE *);
 // Whether the function is a member of a class.
 static __forceinline int IsMember(tagSYMBOL *sym)
 {
-    unsigned member = (sym->flags >> 15) & 1;
+    unsigned member = (sym->flags_3b >> 15) & 1;
     __assume(sym != 0);
     return member;
 }

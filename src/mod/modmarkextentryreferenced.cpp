@@ -1,7 +1,7 @@
 // Marks an external entry and everything it calls as referenced.
+#include "fesymbol.h"
 #include "context.h"
 struct tagMOD;
-struct tagSYMBOL;
 struct tagCALLEE {
     tagCALLEE *next;
     union {
@@ -13,18 +13,6 @@ struct tagCALLEE {
 };
 struct tagFUNCINFO { char field_0[0x14]; tagCALLEE *callees; };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[8];
-    tagMOD *module;
-    char field_c[0x2f];
-    unsigned typeInfo;
-    char field_3f[0x15];
-    int field_54;
-    tagFUNCINFO *info;
-    char field_5c[0x36];
-    tagSYMBOL *sub92;
-    tagSYMBOL *sub96;
-};
 #pragma pack(pop)
 int ModMarkSymAsReferenced(tagSYMBOL *sym, int flags);
 void ModAddNotReadyList(tagSYMBOL *sym);
@@ -45,7 +33,7 @@ void ModCheckReplacedSymtabReferences(tagSYMBOL *, unsigned short);
 void ModMarkExtEntryReferenced(tagSYMBOL *sym, int flags)
 {
     ModuleGeneratesCode.value = 1;
-    if (sym->field_54) {
+    if (sym->field_54_int) {
         if (MarkInModule(sym->sub92))
             ModAddNotReadyList(sym->sub92);
         if (MarkInModule(sym->sub96))

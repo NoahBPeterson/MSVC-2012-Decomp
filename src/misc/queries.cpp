@@ -1,3 +1,4 @@
+#include "fesymbol.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -8,19 +9,6 @@ extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;
-    char field_24[0x10];
-    unsigned char kind, subkind;
-    char field_36[0x26];
-    unsigned instantiationFlags;
-    char field_60[0x2d];
-    unsigned char flags_8d;
-    char field_8e[0x1c];
-    tagSYMBOL *original;
-    unsigned flags_ae;
-};
 #pragma pack(pop)
 struct tagFUNC { tagSYMBOL *symbol; };
 struct tagMOD {
@@ -48,7 +36,7 @@ int IsStringLiteral(tagSYMBOL *sym)
 int MscInitializerOptsAreAllowed(tagFUNC *func)
 {
     return CGnodes.value && (func->symbol->flags_8d & 8) &&
-        !(func->symbol->instantiationFlags & 0x400000) && !(tlsContext.module->flags & 1);
+        !(func->symbol->instantiationFlags_u & 0x400000) && !(tlsContext.module->flags & 1);
 }
 
 // @ 0x1009b080 forced 0,5,6/1,2,3,4
