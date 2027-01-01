@@ -2,7 +2,7 @@
 // its funclets, promotes the symbols whose emission was deferred, and rebuilds
 // the EH tables (encode.obj).
 #include "context.h"
-struct tagFUNC;
+#include "func.h"
 struct tagSYMBOL;
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
@@ -57,13 +57,6 @@ class V7DebugSSectionWriter : public DebugSSectionWriter {
 }
 using DebugInfoClasses::V7DebugSSectionWriter;
 
-struct tagFUNC {
-    char field_0[0x30];
-    tagEHLIST *states;                 // 0x30
-    char field_34[0x104 - 0x34];
-    V7DebugSSectionWriter *debugSections; // 0x104
-};
-
 class SymbolEmission {
 public:
     static AccessControlled<bool, ValidateNoWorkerWrite> DeferSymbolEmission;
@@ -100,13 +93,13 @@ void __fastcall EncEmitFuncDelayedEmit(tagFUNC *func)
     tagFUNC *f = func;
     do {
         tlsContext.func = f;
-        for (V7DebugSSectionWriter *writer = f->debugSections; writer; writer = writer->next) {
+        for (V7DebugSSectionWriter *writer = (V7DebugSSectionWriter *)f->field_104; writer; writer = writer->next) {
             writer->PadLastSubsection();
             writer->EmitSection();
             writer->relocations.Release();
             writer->data.Release();
         }
-        f->debugSections = 0;
+        f->field_104 = 0;
         f = NextFunclet(func, f, list);
     } while (f);
     tlsContext.func = saved;

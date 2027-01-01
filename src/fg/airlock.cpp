@@ -4,6 +4,7 @@
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
+#include "func.h"
 
 struct tagGRAPH;
 struct tagGRAPHEDGE;
@@ -12,13 +13,6 @@ struct tagARC {
     char field_0[0x18];
     __int64 count;
     unsigned char field_20;
-};
-
-struct tagFUNC {
-    char field_0[8];
-    tagGRAPH *graph;
-    char field_c[0x3c];
-    unsigned baseLine;
 };
 
 #pragma pack(push, 1)
@@ -104,7 +98,7 @@ static __forceinline void SetLine(tagFUNC *f, Tuple *&t)
     ((unsigned &)tlsContext.line) = t->prev->line;
     _ReadWriteBarrier();        // the original reads the line again
     if (t->prev->line)
-        ((unsigned &)tlsContext.sourceLine) = t->prev->line + f->baseLine;
+        ((unsigned &)tlsContext.sourceLine) = t->prev->line + f->baseLine_u;
 }
 
 static __forceinline unsigned short LineOf(Tuple *t)
@@ -120,7 +114,7 @@ static __forceinline void SetLineAgain(tagFUNC *f, Tuple *&t)
     ((unsigned &)tlsContext.line) = t->prev->line;
     _ReadWriteBarrier();
     if (LineOf(t))
-        ((unsigned &)tlsContext.sourceLine) = LineOf(t) + f->baseLine;
+        ((unsigned &)tlsContext.sourceLine) = LineOf(t) + f->baseLine_u;
 }
 
 // @ 0x100471f0 forced 0,30,2,4,6,27,29,7,8,16,9,10,11,12,14,15,20,21,22,28,17,33,38,39,23,34,35,24,43,25,51,26,36,40,41,42,44,45,31,32,18,19,13/1,3,5,37,46,47,48,49,50~; speed off; frame align pad; slot _label$1 -12; slot _branch$1 12; slot _newLabel$1 12; reg _inserted$1 edi; prio _inserted$1 first; counts entry=1000 bi@69.0=0:0:0 bi@121.0=0:0:0 fill; cse L56#2 off; cse L67#2 off; reg _before$1 edx; reg _first$1 eax; reg _source$1#1 ecx; cse L60#2 off; reg t666 ecx; reg t667 ecx; order 3 20 < 22
@@ -132,7 +126,7 @@ tagBLOCK *FgInsertAirlockBlock(tagFUNC *f, tagARC *arc, tagBLOCK *source, tagBLO
     __int64 arcCount = arc->count;
     if (tlsContext.profileMode == 2)
         profileCount = PogoFgAirlockCount(arc, source);
-    GrDeleteEdge(f->graph, (tagGRAPHEDGE *)arc);
+    GrDeleteEdge((tagGRAPH *)f->graph, (tagGRAPHEDGE *)arc);
 
     Tuple *marker = Tuple::MakeBlock();
     Tuple::InsertBefore(dest->marker, marker);

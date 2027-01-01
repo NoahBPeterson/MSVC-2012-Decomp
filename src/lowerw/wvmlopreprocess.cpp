@@ -2,19 +2,20 @@
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
+#include "func.h"
+#include "block.h"
 CHECKED_READ(line)
 struct tagREGION { char field_0[4]; Tuple *first; char field_8[0x18]; Tuple *last; };
 struct tagBLOCKX { char field_0[0x1c]; tagREGION *entry; };
 struct tagGRAPH { tagBLOCKX *head; tagREGION *tail; };
-struct tagFUNC { char field_0[8]; tagGRAPH *graph; char field_c[0x3c]; int firstLine; };
 void WvmLoRemoveSymSets(Tuple *);
 
 // @ 0x101a5390 forced 0,1,2,3,4~,7,9,10,11,12,5,8,6~
 void WvmLoPreprocess(tagFUNC *func)
 {
-    Tuple *end = func->graph->tail->last;
+    Tuple *end = ((tagREGION *)func->graph->tail)->last;
     Tuple *next;
-    for (Tuple *t = func->graph->head->entry->first; t != end; t = next) {
+    for (Tuple *t = ((tagREGION *)func->graph->head->first)->first; t != end; t = next) {
         next = t->next;
         tlsContext.line = t->line;
         unsigned short line = Read_line(t);

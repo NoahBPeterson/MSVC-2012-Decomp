@@ -6,36 +6,16 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
+#include "func.h"
+#include "module.h"
 
-struct tagMOD;
 struct tagSYMTAB;
 enum tagMEMPOOL;
-
-// A basic block: its tuple range.
-
-struct tagFLOWGRAPH {
-    tagBLOCK *first;          // 0x00
-    tagBLOCK *last;           // 0x04
-};
 
 // A symbol as the SEH code reads it: the label tuple's symbol carries the
 // nesting level at 0x3b, and a tuple's src symbol its kind at 0x35.
 #pragma pack(push, 1)
 #pragma pack(pop)
-
-// The function's flags: the SEH preprocessing marks the one it has done.
-struct FuncFlags {
-    unsigned : 24;
-    unsigned sehPreprocessed : 1;  // 0x1000000
-};
-
-struct tagFUNC {
-    tagSYMBOL *symbol;        // 0x00
-    int field_4;              // 0x04
-    tagFLOWGRAPH *graph;      // 0x08
-    char field_c[0xd8];       // 0x0c
-    FuncFlags flags;          // 0xe4
-};
 
 // The SEH record a try/catch/leave tuple points at (Tuple::field_3c).
 struct tagSEHINFO {
@@ -115,7 +95,7 @@ void __fastcall preprocess_SEH(tagFUNC *func)
         Tuple *next = t->next;
         switch (t->kind) {
         case 0x11:  // a label reference
-            if (SymKind(t->src->sym) == 0x47 && !func->flags.sehPreprocessed)
+            if (SymKind(t->src->sym) == 0x47 && !func->bit_24)
                 next = move_na_unwind(t, &na);
             break;
         case 0x14:  // an EH instruction
@@ -186,18 +166,6 @@ void __fastcall preprocess_SEH(tagFUNC *func)
 
 // ---------------------------------------------------------------------------
 // p2symtab.obj: walking the symbol table with a context and a visitor.
-
-struct tagMOD {
-    char field_0[4];
-    int field_4;              // 0x04
-    char field_8[0x10];
-    int field_18;             // 0x18
-    int field_1c;             // 0x1c
-    char field_20[0x368];
-    unsigned char field_388;  // 0x388
-    char field_389[0xb];
-    unsigned flags_394;       // 0x394
-};
 
 #pragma pack(push, 1)
 #pragma pack(pop)
@@ -400,9 +368,9 @@ void __fastcall WpaTopDown(tagSYMLIST *list)
         sym = list->sym;
         ((void *&)tlsContext.funcSymbol) = sym;
         tlsContext.module = sym->module;
-        ((int &)tlsContext.moduleName) = tlsContext.module->field_4;
-        saved18 = CurrentModule()->field_18;
-        saved1c = CurrentModule()->field_1c;
+        ((int &)tlsContext.moduleName) = (int)tlsContext.module->id;
+        saved18 = (int)CurrentModule()->emitHead;
+        saved1c = (int)CurrentModule()->emitTail;
         if ((sym->flags_5c_u8 & 0x20) && !(CurrentModule()->field_388 & 4)) {
             if (PogoMasterFlag.value != 1 || !(sym->flags_ae & 0x400)) {
                 startproc(sym);
@@ -420,11 +388,11 @@ void __fastcall WpaTopDown(tagSYMLIST *list)
                 if (PogoMasterFlag.value == 2)
                     PogoDbCloseFunction();
                 tlsContext.profileMode = PogoMasterFlag.value;
-                tlsContext.module->field_18 = 0;
-                tlsContext.module->field_1c = 0;
+                tlsContext.module->emitHead = 0;
+                tlsContext.module->emitTail = 0;
                 endproc();
-                sym->module->field_18 = saved18;
-                sym->module->field_1c = saved1c;
+                sym->module->emitHead = (tagSYMLIST *)saved18;
+                sym->module->emitTail = (tagSYMLIST *)saved1c;
                 tlsContext.funcSymbol = 0;
             }
         }

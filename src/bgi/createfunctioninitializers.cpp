@@ -1,36 +1,6 @@
 // build: ltcg /Ob1
 // Creates the initializer section that holds the addresses of the wrapped functions.
-struct tagMOD;
-struct tagSYMBOL;
-struct initil;
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    tagSYMBOL *link;                // 0x00
-    int field_4;
-    tagMOD *mod;                    // 0x08
-    tagSYMBOL *segment;             // 0x0c
-    int field_10;
-    int field_14;
-    int offset;                     // 0x18
-    int size;                       // 0x1c
-    unsigned flags;                 // 0x20
-    int field_24[4];
-    unsigned char storage;          // 0x34
-    unsigned char field_35;
-    unsigned char field_36;
-    initil *init;                   // 0x37
-    unsigned bits;                  // 0x3b
-    unsigned char field_3f;
-    unsigned char field_40;
-    unsigned char field_41;
-    unsigned char field_42;
-    int alignment;                  // 0x43
-    char field_47[13];
-    tagSYMBOL **field_54;           // 0x54
-    struct tagFUNCINFO *info;       // 0x58
-    unsigned field_5c;
-};
-#pragma pack(pop)
+#include "fesymbol.h"
 struct tagSYMLIST {
     tagSYMLIST *next;
     tagSYMBOL *sym;
@@ -84,7 +54,7 @@ void CreateFunctionInitializers(_tag_NSYMLIST *list)
         sprintf_s(name, 0x27, "%s_%u", "__guard_functions", number);
         tagSYMBOL *sym = CreateInitializerSymbol(name, g_103e7978.value, list->count * g_103e7990.value, (unsigned char)g_103e7990.value);
         initil *init = new_init((INIT_TYPE)0);
-        init->field_10 = sym->field_24[1];
+        init->field_10 = sym->field_28_int;
         initil **at = &init->next;
         for (tagSYMLIST *l = list->head; l; l = l->next)
             at = InitCreateSymbolicSubrec(at, l->sym, 0, 8, (INIT_TYPE)2);

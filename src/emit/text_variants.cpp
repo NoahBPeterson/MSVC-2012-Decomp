@@ -1,22 +1,11 @@
 // build: /EHs-c-
 #include "module.h"
+#include "fesymbol.h"
 #include "context.h"
 struct tagSYMBOL;
 struct TextVariants {
     tagSYMBOL *dead, *separate, *eh;
 };
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x43];
-    unsigned alignment;
-    char field_47[4];
-    unsigned char segmentKind;
-    char field_4c[10];
-    unsigned field_56;
-    tagSYMBOL *pdata;
-    union { TextVariants *variants; tagSYMBOL *base; };
-};
-#pragma pack(pop)
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
@@ -45,26 +34,26 @@ static __forceinline tagSYMBOL *textVariant(tagSYMBOL *base)
     tagSYMBOL *seg = 0;
     AutoWriteLock guard(global_symtab_lock, 0, 0);
     if (PogoMasterFlag.value == 2) {
-        if (!base->variants)
-            base->variants = (TextVariants *)getmem(4, sizeof(TextVariants));
+        if (!base->field_5e_symbol)
+            base->field_5e_symbol = (tagSYMBOL *)getmem(4, sizeof(TextVariants));
         else
-            seg = Separate ? base->variants->separate : base->variants->dead;
+            seg = Separate ? ((TextVariants *)base->field_5e_symbol)->separate : ((TextVariants *)base->field_5e_symbol)->dead;
         if (!seg) {
             unsigned long key = base == tlsContext.module->text ? (Separate ? 22 : 25) : newkey();
             seg = newseg(add_sect_completer(base, Separate ? "$zy" : "$zz"),
                          "CODE", key, Separate ? 32 : 27, 0);
             key = base == tlsContext.module->text ? (Separate ? 23 : 26) : newkey();
             seg->pdata = build_PData_seg(seg, key, 1);
-            seg->field_56 = base->field_56;
+            seg->field_56_u = base->field_56_u;
             seg->segmentKind = 0;
-            seg->alignment = Separate ? 2 : 16;
+            seg->alignment_u = Separate ? 2 : 16;
             if (Separate)
                 seg->base = base;
             seg = symadd(seg, 0);
             if (Separate)
-                base->variants->separate = seg;
+                ((TextVariants *)base->field_5e_symbol)->separate = seg;
             else
-                base->variants->dead = seg;
+                ((TextVariants *)base->field_5e_symbol)->dead = seg;
         }
     }
     return seg;

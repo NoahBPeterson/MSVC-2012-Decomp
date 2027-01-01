@@ -2,6 +2,7 @@
 // Benefit of an inlinee's parameters (ptinl.obj).
 #include "symbol.h"
 #include "tuple.h"
+#include "block.h"
 
 struct tagSYMBOL;
 
@@ -17,15 +18,6 @@ struct InlBlockNode {
     char field_0[4];
     InlBlockNode *next;                             // 0x04
     InlFlagged *field_8;                            // 0x08
-};
-
-struct tagBLOCK {
-    char field_0[8];
-    InlBlockNode *field_8;                          // 0x08
-    char field_c[0xc];
-    unsigned field_18;                              // 0x18
-    Tuple *marker;                                  // 0x1c
-    Tuple *last;                                    // 0x20
 };
 
 int __fastcall InlParamBasedSrc(Tuple *leaf, Tuple *t, tagSYM **sym, int *out);
@@ -73,8 +65,8 @@ static __forceinline int IsParameterLike(unsigned char kind)
 void __fastcall PtInlProcessInlBlockForBenefit(tagBLOCK *block, tagBV *bv1, tagBV *bv2, Tuple *tuple, int *const counts)
 {
     tagSYM *sym;            // one variable for all three uses: its address is taken
-    block->field_18 |= 4;
-    for (InlBlockNode *node = block->field_8; node; node = node->next) {
+    block->flags |= 4;
+    for (InlBlockNode *node = (InlBlockNode *)block->arcs_8; node; node = node->next) {
         InlFlagged *next = node->field_8;
         if ((FlagsOf(next) & 1) && !(FlagsOf(next) & 4))
             PtInlProcessInlBlockForBenefit((tagBLOCK *)next, bv1, bv2, tuple, counts);

@@ -2,6 +2,7 @@
 // both assignments are the same. The names are ours; the offsets and calls are read off 17.00.61030.
 #include "block.h"
 #include "context.h"
+#include "func.h"
 struct tagSYMBOL;
 class Tuple;
 
@@ -89,18 +90,6 @@ struct FunctionSymbol {
     unsigned long returnSize;      // 0x44
 };
 #pragma pack(pop)
-
-struct tagFLOWGRAPH {
-    tagBLOCK *first;               // 0x00
-    tagBLOCK *last;                // 0x04
-};
-struct tagFUNC {
-    FunctionSymbol *symbol;        // 0x00
-    int field_4;
-    tagFLOWGRAPH *graph;           // 0x08
-    char pad_c[0x48 - 0xc];
-    int baseLine;                  // 0x48
-};
 
 extern TupleType g_103e735c;
 extern TupleType g_103e7360;
@@ -216,7 +205,7 @@ static __forceinline void SetMerging(int outside, int inside)
 // @ 0x1019d8f0 forced 0,1,2,3,4,5,16,6,7,12,13,18,9,10,11,14,15~,8,17/19,20,21,22,23,24,25,26,27,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,28,29,30,31,85; counts entry=1000000 L6#1=99/1 L8#1=99/1 L13#1=1/99 L13#2=100/1 L13#3=99/1 L15#1=0/1000 bi@133.0=0:0:0 bi@169.0=0:0:0 bi@217.0=0:0:0 fill; speed off; conv ?p2type@@YI?AVTupleType@@IKGG@Z dead=3,4; reg _src$1#3 ecx; reg _result$1#1 edx; reg t1092 eax; corder _src$1 < _copy$1
 void FgReturnValueMerge(tagFUNC *func)
 {
-    FunctionSymbol *symbol = func->symbol;
+    FunctionSymbol *symbol = (FunctionSymbol *)func->symbol;
     if (tlsContext.profileMode == 1)
         return;
     TupleType type;

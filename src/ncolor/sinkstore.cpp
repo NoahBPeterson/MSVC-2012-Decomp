@@ -3,6 +3,7 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
+#include "block.h"
 
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled {
@@ -20,17 +21,6 @@ struct tagHOTZONE;
 struct BlockArc {
     char pad_0[0xc];
     tagBLOCK *target;                               // 0x0c
-};
-
-struct tagBLOCK {
-    tagBLOCK *prev;                                 // 0x00
-    char pad_4[0x8];
-    BlockArc *succs;                                // 0x0c
-    char pad_10[0xc];
-    Tuple *firstTup;                                // 0x1c
-    char pad_20[0x94];
-    tagHOTZONE *zone;                               // 0xb4
-    int number;                                     // 0xb8
 };
 
 struct ZoneExit {
@@ -99,7 +89,7 @@ __declspec(noinline) int __fastcall NColZoneIsProblematic(tagHOTZONE *zone)
     ZoneExit *entry = zone->exits;
     if (!entry)
         return 1;
-    tagBLOCK *target = zone->lastBlock->prev;
+    tagBLOCK *target = zone->lastBlock->next;
     while (entry) {
         tagHOTZONE *z = (tagHOTZONE *)entry->block->succs;
         while (z) {
@@ -163,9 +153,9 @@ Tuple *__fastcall NColAttemptToSinkStore(Tuple *t, unsigned int tupNum, tagNCOLR
             return t;
     }
 
-    tagBLOCK *b = zone->lastBlock->prev;
+    tagBLOCK *b = zone->lastBlock->next;
     while (b->number < 0)
-        b = b->succs->target;
+        b = ((BlockArc *)b->succs)->target;
 
     Tuple *where = b->firstTup->next;
     if (where->kind != 0x1a)

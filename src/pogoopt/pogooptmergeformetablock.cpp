@@ -1,5 +1,6 @@
 // Folds a block into the meta block: its edges move to the meta block, edges between the two go, and the block leaves the list.
 #include "block.h"
+#include "func.h"
 #include "tuple.h"
 #include "context.h"
 struct tagSYM;
@@ -14,15 +15,6 @@ struct tagARC {
     tagBLOCK *sink;
 };
 struct tagGRAPH;
-struct tagFUNC {
-    tagSYMBOL *sym;
-    int field_4;
-    tagGRAPH *graph;
-    char pad_c[0x48 - 0xc];
-    int lineBase;
-    char pad_4c[0xe4 - 0x4c];
-    int flags;
-};
 struct TRACEBLOCK {
     TRACEBLOCK *next;
     tagBLOCK *block;
@@ -50,14 +42,14 @@ tagBLOCK *PogoOptMergeForMetaBlock(tagFUNC *func, tagBLOCK *meta, tagBLOCK *b)
     for (tagARC *arc = b->preds; arc; arc = next) {
         next = arc->nextIn;
         if (arc->source == meta)
-            GrDeleteEdge(func->graph, (tagGRAPHEDGE *)arc);
+            GrDeleteEdge((tagGRAPH *)func->graph, (tagGRAPHEDGE *)arc);
         else
             FgChangeSink(arc, meta, func);
     }
     for (tagARC *arc = b->succs; arc; arc = next) {
         next = arc->nextOut;
         if (arc->sink == meta)
-            GrDeleteEdge(func->graph, (tagGRAPHEDGE *)arc);
+            GrDeleteEdge((tagGRAPH *)func->graph, (tagGRAPHEDGE *)arc);
         else
             FgChangeSource(arc, meta, func);
     }

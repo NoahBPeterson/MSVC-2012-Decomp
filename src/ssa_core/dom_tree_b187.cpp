@@ -2,32 +2,13 @@
 // build: ltcg
 #include "bitvector.h"
 #include "context.h"
+#include "block.h"
 
 struct tagARC {
     tagARC *nextOut;                                // 0x00
     tagARC *nextIn;                                 // 0x04
     struct tagBLOCK *source;                        // 0x08
     struct tagBLOCK *destination;                   // 0x0c
-};
-
-struct tagBLOCK {
-    tagBLOCK *next;                                 // 0x00
-    tagBLOCK *prev;                                 // 0x04
-    tagARC *incoming;                               // 0x08
-    tagARC *outgoing;                               // 0x0c
-    char field_10[8];                               // 0x10
-    int flags;                                      // 0x18
-    char field_1c[0x50];                            // 0x1c
-    void *field_6c;                                 // 0x6c
-    int field_70;                                   // 0x70
-    tagBLOCK *dominator;                            // 0x74
-    int field_78;
-    int field_7c;                                   // 0x7c
-    int field_80;                                   // 0x80
-    char field_84[0x18];                            // 0x84
-    tagBV *dominators;                              // 0x9c
-    char field_a0[0x18];                            // 0xa0
-    int number;                                     // 0xb8
 };
 
 struct SSABLKLIST {
@@ -76,7 +57,7 @@ void __fastcall SsaDeriveDomTree(tagBLOCK *block)
 {
     tlsContext.byNumber[block->number] = block;
     block->dominator = 0;
-    block->field_70 = 0;
+    block->nchild = 0;
     BvNode *node = ((BvNode *&)tlsContext.freeVectors[0x16]);
     if (node) {
         ((BvNode *&)tlsContext.freeVectors[0x16]) = node->next;
@@ -85,8 +66,8 @@ void __fastcall SsaDeriveDomTree(tagBLOCK *block)
         node = (BvNode *)getmem(0x16, 8);
     }
     node->pool = 0x16;
-    block->flags |= 1;
-    block->field_6c = node;
+    block->flags_int |= 1;
+    block->df = (tagBV *)node;
     block->field_7c = 0;
     block->field_80 = 0;
 
@@ -98,7 +79,7 @@ void __fastcall SsaDeriveDomTree(tagBLOCK *block)
                 unsigned number = PathBlock(i)->number;
                 if (words[number >> 6] & BIT_masks[number & 0x3f]) {
                     block->dominator = tlsContext.tls_114d0[i];
-                    ++tlsContext.tls_114d0[i]->field_70;
+                    ++tlsContext.tls_114d0[i]->nchild;
                     tagBLOCK *parent = tlsContext.tls_114d0[i];
                     char *result;                   // 16 zero bytes of the pool
                     SSABLKLIST *child;

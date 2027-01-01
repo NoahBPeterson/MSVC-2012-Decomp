@@ -4,6 +4,7 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
+#include "func.h"
 
 
 // A register or stack symbol of the current function, 0x64 bytes each.
@@ -54,44 +55,6 @@ struct ArgRegs {
 struct FuncBody {
     char pad_0[0x1c];
     Tuple *first;            // 0x1c
-};
-
-struct tagFUNC {
-    tagSYMBOL *symbol;       // 0x00
-    void *field_4;           // 0x04
-    FuncBody **field_8;      // 0x08
-    char pad_c[0x2c - 0xc];
-    ArgRegs *field_2c;       // 0x2c
-    char pad_30[0x4c - 0x30];
-    int field_4c;            // 0x4c
-    char pad_50[0x58 - 0x50];
-    int field_58;            // 0x58
-    unsigned char field_5c;  // 0x5c
-    char pad_5d[0x70 - 0x5d];
-    int field_70;            // 0x70
-    tagSYM *field_74;        // 0x74
-    tagSYM *field_78;        // 0x78
-    tagSYM *field_7c;        // 0x7c
-    tagSYM *field_80;        // 0x80
-    char pad_84[0x98 - 0x84];
-    int field_98;            // 0x98
-    char pad_9c[1];
-    unsigned char field_9d;  // 0x9d
-    unsigned char field_9e[6]; // 0x9e
-    int field_a4;            // 0xa4
-    char pad_a8[0xac - 0xa8];
-    unsigned field_ac;       // 0xac
-    char pad_b0[0xb8 - 0xb0];
-    int field_b8;            // 0xb8
-    char pad_bc[0xe4 - 0xbc];
-    union {
-        unsigned field_e4;   // 0xe4
-        struct {
-            unsigned field_e4_0 : 13;
-            unsigned field_e4_13 : 1;
-        };
-    };
-    unsigned field_e8;       // 0xe8
 };
 
 void __fastcall MdmRegArgInfoClear();
@@ -160,7 +123,7 @@ void __fastcall MdmInsertEntryExit(tagFUNC *func)
     int delta;
     int delta2;
 
-    ArgRegs *args = func->field_2c;
+    ArgRegs *args = (ArgRegs *)func->regions_2c;
     unsigned *regs;
     if (args && (regs = args->field_1c) != 0) {
         MdmRegArgInfoClear();
@@ -171,22 +134,22 @@ void __fastcall MdmInsertEntryExit(tagFUNC *func)
         return;
 
     MdmSetFramePointerRegs(func);
-    func->field_e4_13 = !(func->field_e4 & 0x1000) && !(func->field_e8 & 0x100) && !(func->field_5c & 1) &&
-                        !(func->field_e4 & 0x800) &&
-                        !((func->field_e8 & 0x4000000) && func->field_7c == RegSymAt8(6));
+    func->field_e4_13 = !(func->flags_e4& 0x1000) && !(func->flags_e8& 0x100) && !(func->flags_5c & 1) &&
+                        !(func->flags_e4& 0x800) &&
+                        !((func->flags_e8& 0x4000000) && func->reg7c == RegSymAt8(6));
     MdmGenEpilog(func, MdmGenProlog(func));
-    if (func->field_e4 & 0x80000)
+    if (func->flags_e4& 0x80000)
         return;
 
-    if ((func->field_e8 & 0x4000000) && func->field_78 == RegSym(6)) {
+    if ((func->flags_e8& 0x4000000) && func->reg78 == RegSym(6)) {
         delta = 8;
         delta2 = 8;
-        if (func->field_74 == RegSym(5))
-            delta2 = func->field_70 + 8 + tlsContext.tls_11964 * 8;
+        if (func->frame_74 == RegSym(5))
+            delta2 = func->frame_70 + 8 + tlsContext.tls_11964 * 8;
     } else {
-        delta = func->field_70 + tlsContext.tls_11964 * 8;
-        if (func->field_78 != RegSym(5))
-            delta -= func->field_b8;
+        delta = func->frame_70 + tlsContext.tls_11964 * 8;
+        if (func->reg78 != RegSym(5))
+            delta -= func->frameOffset_b8;
         delta2 = delta;
     }
 
@@ -195,7 +158,7 @@ void __fastcall MdmInsertEntryExit(tagFUNC *func)
             if (sym->kind != 0x10)
                 sym->flags_a &= ~2;
 
-    Tuple *t = (*func->field_8)->first->next;
+    Tuple *t = (*(FuncBody **)func->body)->first->next;
     while (t && t->kind != 0x17)
         t = t->next;
     for (Tuple *param = t->parameters; param; param = param->next) {
@@ -214,38 +177,38 @@ void __fastcall MdmInsertEntryExit(tagFUNC *func)
         param->sym->base->symbol->offset += delta;
     }
 
-    if (func->field_5c & 1) {
+    if (func->flags_5c & 1) {
         int adjust = 0;
-        if ((func->field_e8 & 0x4000000) && func->field_7c == RegSym(6))
-            adjust = SavedRegs() * -8 - func->field_70 + func->field_b8;
-        else if (!(func->field_e4 & 0x1000) && !(func->field_e8 & 0x100) && func->field_7c == RegSym(5))
-            adjust = func->field_b8;
+        if ((func->flags_e8& 0x4000000) && func->reg7c == RegSym(6))
+            adjust = SavedRegs() * -8 - func->frame_70 + func->frameOffset_b8;
+        else if (!(func->flags_e4& 0x1000) && !(func->flags_e8& 0x100) && func->reg7c == RegSym(5))
+            adjust = func->frameOffset_b8;
         for (SymChunk *chunk = tlsContext.symtab->first; chunk; chunk = chunk->next) {
             for (tagSYM *sym = chunk->elems; sym < chunk->end; ++sym) {
                 if (sym->kind != 0x10 && sym->base == sym) {
                     tagSYMBOL *s = sym->symbol;
                     if (s && s->kind == 1 && IsParameterSymbol(s))
-                        s->offset += func->field_4c + adjust;
+                        s->offset += func->alignment + adjust;
                 }
             }
         }
     }
 
-    if (func->field_e8 & 0x40)
+    if (func->flags_e8& 0x40)
         *(int *)(((char *&)tlsContext.argSave) + 0x18) = delta;
-    if (func->field_e8 & 0x80) {
+    if (func->flags_e8& 0x80) {
         int offset = delta - 8;
-        if (func->field_e8 & 0xc000000)
+        if (func->flags_e8& 0xc000000)
             offset -= 8;
         *(int *)(((char *&)tlsContext.tls_115b8) + 0x18) = offset;
     }
 
-    if ((func->field_e8 & 0x4000000) && func->field_74 == RegSym(6))
+    if ((func->flags_e8& 0x4000000) && func->frame_74 == RegSym(6))
         ShiftLocals(MdmGetRBPLocalOffset(func, 0));
-    else if (func->field_74 == RegSym(5) || func->field_b8 != func->field_a4) {
-        int shift = func->field_b8;
-        if (shift != func->field_a4)
-            shift = func->field_a4 - shift;
+    else if (func->frame_74 == RegSym(5) || func->frameOffset_b8 != func->alignment_a4) {
+        int shift = func->frameOffset_b8;
+        if (shift != func->alignment_a4)
+            shift = func->alignment_a4 - shift;
         ShiftLocals(shift);
     }
     if (tlsContext.stacked)

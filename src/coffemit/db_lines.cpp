@@ -2,6 +2,7 @@
 // The line numbers of a function for the debug information (dbg.obj). The link has to see which registers the small
 // callees leave alone, so their bodies stand here too.
 #include "block.h"
+#include "func.h"
 #include "buffer.h"
 #include "tuple.h"
 #include "context.h"
@@ -91,19 +92,6 @@ struct tagLINESYM {
     unsigned field_c;                                  // 0x0c
     unsigned field_10;                                 // 0x10
 };
-struct tagFUNC {
-    tagSYMBOL *section;                                // 0x00
-    int field_4;                                       // 0x04
-    tagFUNCDATA *funcdat;                              // 0x08
-    char field_c[0x20];                                // 0x0c
-    tagREGION *root;                                   // 0x2c (rgn.obj reads it)
-    char field_30[0x18];                               // 0x30
-    unsigned long field_48;                            // 0x48
-    char field_4c[0x20];                               // 0x4c
-    int field_6c;                                      // 0x6c
-    char field_70[0x88];                               // 0x70
-    tagLINESYM *field_f8;                              // 0xf8
-};
 struct tagLINERANGE {
     tagLINERANGE *next;                                // 0x00
     tagLINERANGE *prev;                                // 0x04
@@ -182,8 +170,8 @@ void DebugSLines::db_lines(V7DebugSSectionWriter &writer, tagFUNC *func, unsigne
     unsigned short *file = 0;
     unsigned last = 0;
     int offset = 0;
-    Tuple *t = func->funcdat->blocks->first->next;
-    InitLineNumbersForCon(func->section, (int)func, func->field_6c, (unsigned long)func);
+    Tuple *t = func->graph->blocks->first->next;
+    InitLineNumbersForCon(func->section, (int)func, func->length_int, (unsigned long)func);
 
     if (!tlsContext.managed) {
         for (Tuple *i = t; i; i = i->next) {
@@ -196,7 +184,7 @@ void DebugSLines::db_lines(V7DebugSSectionWriter &writer, tagFUNC *func, unsigne
             if (!flat)
                 continue;
             tagSOURCEHASH *hash = 0;
-            last = func->field_48 + flat;
+            last = func->firstLine_u + flat;
             unsigned short *path;
             unsigned long phys = LinVirtualToPhysicalExtended(last, &path, &hash);
             if (!hash)
@@ -208,7 +196,7 @@ void DebugSLines::db_lines(V7DebugSSectionWriter &writer, tagFUNC *func, unsigne
         }
     }
 
-    Tuple *first = func->funcdat->blocks->first;
+    Tuple *first = func->graph->blocks->first;
     Tuple *instr = Tuple::FindNextInstr(first);
     if (instr && LineOf(instr) == 0)
         instr->line = Tuple::FindNext(first, 0x17)->line;
@@ -223,7 +211,7 @@ void DebugSLines::db_lines(V7DebugSSectionWriter &writer, tagFUNC *func, unsigne
             writer.AddSubsection(*this);
             file = 0;
             last = 0;
-            tagLINESYM *e = func->field_f8;
+            tagLINESYM *e = (tagLINESYM *)func->sepBlocks;
             while (e) {
                 if (t == e->tuple)
                     break;
@@ -238,8 +226,8 @@ void DebugSLines::db_lines(V7DebugSSectionWriter &writer, tagFUNC *func, unsigne
                 for (InlinedFrame *f = range->frame; f; f = f->outer)
                     flat = f->line;
             }
-            if (range && flat && last != func->field_48 + flat) {
-                last = func->field_48 + flat;
+            if (range && flat && last != func->firstLine_u + flat) {
+                last = func->firstLine_u + flat;
                 unsigned short *path = 0;
                 tagSOURCEHASH *hash = 0;
                 unsigned long phys = LinVirtualToPhysicalExtended(last, &path, &hash);

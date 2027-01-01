@@ -4,6 +4,7 @@
 
 #include "fesymbol.h"
 #include "block.h"
+#include "func.h"
 #include "bitvector.h"
 #include <intrin.h>
 #include "context.h"
@@ -33,18 +34,6 @@ struct SSR_FUNC {
     char pad_24[0x34];
     CGNODE *cg;                     // 0x58
     unsigned flags50;               // 0x5c
-};
-struct tagFLOWGRAPH {
-    tagBLOCK *first;                // 0x0
-    tagBLOCK *last;                 // 0x4
-};
-struct tagFUNC {
-    SSR_FUNC *entry;                // 0x0
-    char field_4[4];
-    tagFLOWGRAPH *graph;            // 0x8
-    char field_c[0xd8];
-    unsigned flags;                 // 0xe4
-    unsigned flags2;                // 0xe8
 };
 
 class ValidateNoWorkerWrite;
@@ -80,10 +69,10 @@ void PtInlInitialTest(tagFUNC *f)
     int ok;
     bool partial;
     if (tlsContext.optimizing != 0 && FWvmSafe.value == 0 && PogoMasterFlag.value != 1 && PogoIncrementalAllowed.value == 0
-        && (PogoMasterFlag.value == 0 || (f->entry->cg->field_fe & 1) == 0)
-        && (f->entry->flags & 0x3440) == 0
-        && (f->entry->flags50 & 0x40) != 0
-        && (f->entry->flags50 & 0x82000) == 0
+        && (PogoMasterFlag.value == 0 || (((SSR_FUNC *)f->entry)->cg->field_fe & 1) == 0)
+        && (((SSR_FUNC *)f->entry)->flags & 0x3440) == 0
+        && (((SSR_FUNC *)f->entry)->flags50 & 0x40) != 0
+        && (((SSR_FUNC *)f->entry)->flags50 & 0x82000) == 0
         && (f->flags & 0x40) == 0
         && (f->flags & 0x800000) == 0
         && (f->flags2 & 0x800000) == 0
@@ -91,7 +80,7 @@ void PtInlInitialTest(tagFUNC *f)
         && !PtInlHasStructParam((tagSYMBOL *)f->entry, retType)
         && AttributesAllow(f)
         && tlsContext.managed == 0
-        && (f->entry->flags50 & 0x10000000) == 0) {
+        && (((SSR_FUNC *)f->entry)->flags50 & 0x10000000) == 0) {
         ok = 1;
         partial = true;
     } else {
@@ -101,7 +90,7 @@ void PtInlInitialTest(tagFUNC *f)
     SSSetEEAlwaysPartialInline((tagSYMBOL *)f->entry, partial);
     tagBV *shape = BvAllocPbv(MEMPOOL_SHAPE);
     shape->pool = MEMPOOL_SHAPE;
-    f->entry->cg->shape = shape;
+    ((SSR_FUNC *)f->entry)->cg->shape = shape;
     if (PogoMasterFlag.value == 0 && ok)
         PtInlGetPartialInlineeShape(f);
 }

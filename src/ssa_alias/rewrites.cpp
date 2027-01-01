@@ -3,6 +3,7 @@
 #include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
+#include "func.h"
 
 extern char *__fastcall getmem(unsigned fixed, unsigned size);
 extern "C" void *__cdecl memcpy(void *dst, const void *src, unsigned n);
@@ -27,7 +28,6 @@ struct SsaBlock {
     SsaBlock *next;
 };
 struct SsaFuncNode { SsaFuncNode *next; char pad[0x14]; unsigned flags; };
-struct tagFUNC { char pad[8]; SsaFuncNode *field_8; };
 struct SsaFuncBlock { char pad[8]; Tuple *first; int field_c; };
 struct tagOPTRENAME { int state; int field_4; Tuple *field_8; int field_c; int field_10; };
 enum SSA_CONTEXT { SSA_CONTEXT_1 = 1, SSA_CONTEXT_2 = 2 };
@@ -88,7 +88,7 @@ void SsaOptRenameInit(tagFUNC *func, int n)
     tlsContext.lastOperand = 0;
     tlsContext.lastSymbol = 0;
     tlsContext.tls_114a4 = 0;
-    SsaFuncNode *node = func->field_8;
+    SsaFuncNode *node = (SsaFuncNode *)func->graph;
     while ((node = node->next) != 0) {
         *(unsigned *)((char *)node + 0x18) &= ~1u;
     }

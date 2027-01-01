@@ -3,6 +3,7 @@
 // gives each a user variable of its own (misc.obj).
 #include "bottomup.h"
 #include "fesymbol.h"
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -25,11 +26,6 @@ struct Entry {
 struct Graph {
     tagBLOCK *first;
 };
-struct tagFUNC {
-    Entry *entry;                       // 0x00
-    tagSYMBOL *returnSymbol;            // 0x04
-    Graph *graph;                       // 0x08
-};
 
 int WpaCodeGenParamIsConst(tagFUNC *, tagSYMBOL *, tagCONSTPARAMINFO **);
 tagSYMBOL *dupsym(tagSYMBOL *, tagMEMPOOL);
@@ -46,11 +42,11 @@ typedef std::basic_string<char, std::char_traits<char>, UTCPoolAllocator<8, char
 // @ 0x10101520 forced 0,1,2,3,16,4,5,6,15,17,7,8,9,10,11,14,12,13~; conv ?CanWriteRealValue@BottomUpInformation@@AAE_NXZ dead=0; conv ?WpaCodeGenParamIsConst@@YIHPAUtagFUNC@@PAUtagSYMBOL@@PAPAUtagCONSTPARAMINFO@@@Z dead=2; frame align on; inline ?append@?$basic_string@DU?$char_traits@D@std@@V?$UTCPoolAllocator@$07D@@@std@@QAEAAV12@PBD@Z no; inline ??1?$basic_string@DU?$char_traits@D@std@@V?$UTCPoolAllocator@$07D@@@std@@QAE@XZ/?_Tidy@?$basic_string@DU?$char_traits@D@std@@V?$UTCPoolAllocator@$07D@@@std@@QAEX_NI@Z no; reg s31#1 edi
 void MscSetDeadParamMap(tagFUNC *func)
 {
-    Entry *entry = func->entry;
+    Entry *entry = (Entry *)func->entry;
     if (!(entry->flags & 0x10))
         return;
     entry->node->info.set_deadParamMap(~0u);
-    Tuple *p = Tuple::FindNext(func->graph->first->first, 0x17)->parameters;
+    Tuple *p = Tuple::FindNext(((Graph *)func->graph)->first->first, 0x17)->parameters;
     int index = func->returnSymbol != 0;
     for (; p; p = p->next) {
         ++index;

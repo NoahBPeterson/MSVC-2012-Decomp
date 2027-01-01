@@ -1,4 +1,5 @@
 // globdf.obj: resetting region constants after data-flow analysis.
+#include "func.h"
 
 struct GdfRegion {
     char pad_0[4];
@@ -23,15 +24,10 @@ struct GdfFuncNode {
     void *field_0;                // 0
 };
 
-struct tagFUNC {
-    char pad_0[8];
-    GdfFuncNode *field_8;         // 8
-};
-
 // @ 0x1017b360 forced 0,1,2,3,4,5,6,8,9,10,7
 void GdfResetRegionConstants(tagFUNC *func)
 {
-    GdfRegion *region = (GdfRegion *)*(void **)((char *)func->field_8->field_0 + 0x1c);
+    GdfRegion *region = (GdfRegion *)*(void **)((char *)((GdfFuncNode *)func->body)->field_0 + 0x1c);
     while (region) {
         unsigned int mask = 0xfffdffff;
         if (region->flags & 1) {

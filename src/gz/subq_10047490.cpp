@@ -4,6 +4,7 @@
 #include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
+#include "func.h"
 #include "context.h"
 struct tagSYMTAB { int field_0; };
 extern "C" unsigned __cdecl strlen(const char *);
@@ -32,17 +33,6 @@ struct RTCFRAMEDESC {
     Tuple *name;                                    // 0x04
     int isUsed;                                     // 0x08
     RTCFRAMEDESC *next;                             // 0x0c
-};
-
-struct tagFUNC {
-    tagSYMBOL *symbol;                              // 0x00
-    char field_4[0x74 - 4];
-    int field_74;                                   // 0x74
-    char field_78[0xa4 - 0x78];
-    int localsOffset;                               // 0xa4
-    char field_a8[0xe4 - 0xa8];
-    unsigned flags;                                 // 0xe4
-    unsigned flags2;                                // 0xe8
 };
 
 #pragma pack(push, 1)
@@ -114,7 +104,7 @@ Tuple *RtcEmitFrameDescriptor(tagFUNC *func, Tuple *last)
     tagSYMBOL *symbol = 0;
     if (count != 0) {
         long offset;
-        if ((func->flags2 & 0x4000000) && func->field_74 == ((int &)tlsContext.registers) + 0x258)
+        if ((func->flags2 & 0x4000000) && (int)func->frameRegister == ((int &)tlsContext.registers) + 0x258)
             offset = MdmGetRBPLocalOffset(func, 0);
         else
             offset = func->localsOffset;

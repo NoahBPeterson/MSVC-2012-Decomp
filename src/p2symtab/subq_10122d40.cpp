@@ -1,4 +1,5 @@
 #include "context.h"
+#include "fesymbol.h"
 
 #pragma pack(push, 1)
 struct tagSYMBOL;
@@ -10,42 +11,6 @@ struct initil {
     union {
         struct { unsigned short size; union { char bytes[1]; char *data; short word; int number; int pair[2]; }; };
         struct { int field_c; unsigned long owner; tagSYMBOL *symbol; unsigned flags; };
-    };
-};
-struct tagSYMBOL {
-    tagSYMBOL *link;                // 0x00
-    char *name;                     // 0x04
-    void *mod;                      // 0x08
-    tagSYMBOL *segment;             // 0x0c
-    int field_10;
-    int field_14;
-    int offset;                     // 0x18
-    int size;                       // 0x1c
-    unsigned flags;                 // 0x20
-    int field_24;
-    unsigned long key;              // 0x28
-    int field_2c[2];
-    unsigned char storage;          // 0x34
-    unsigned char field_35;
-    unsigned char field_36_0 : 4;   // 0x36
-    unsigned char field_36_4 : 1;
-    unsigned char field_36_5 : 1;
-    unsigned char field_36_6 : 2;
-    initil *init;                   // 0x37
-    unsigned field_3b;              // 0x3b: the base type in bits 0 to 4, the segment class in bits 5 to 8
-    unsigned char field_3f;         // 0x3f: the storage class in bits 1 to 3
-    unsigned char field_40_0 : 4;   // 0x40
-    unsigned char align : 4;
-    unsigned char field_41;
-    unsigned char field_42_0 : 5;   // 0x42
-    unsigned char aligned : 1;
-    unsigned char field_42_6 : 2;
-    int number;                     // 0x43
-    char field_47[3];
-    union { tagSYMBOL *promoted; struct tagFUNCINFO *owner; };  // 0x4a
-    union {
-        void *references;           // 0x4e
-        struct { char field_4e[14]; union { unsigned long target; unsigned char low; }; };
     };
 };
 #pragma pack(pop)
@@ -146,7 +111,7 @@ tagSYMBOL *__fastcall newnametabwithname(char *name, tagSYMTAB *tab, unsigned in
     __assume(s != 0);
     CContext *state = &tlsContext;
     s->storage = 1;
-    s->mod = ((void *&)state->module);
+    s->mod = state->module;
     s->name = name;
     SetSclass(s, (char)sclass);
     int seg = (char)segclass;
@@ -169,10 +134,10 @@ tagSYMBOL *__fastcall newnametabwithname(char *name, tagSYMTAB *tab, unsigned in
         int log = 0;
         while (left >>= 1)
             log++;
-        s->align = log;
+        s->align_40 = log;
     } else {
         s->aligned = 1;
-        s->align = align - 1;
+        s->align_40 = align - 1;
     }
     if (sclass == 3)
         SsrAlignParam(s);

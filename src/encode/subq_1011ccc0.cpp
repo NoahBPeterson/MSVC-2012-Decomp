@@ -2,6 +2,8 @@
 // EncProcessSymbols (encode.obj): marks every symbol that a function's code refers to as one that the object file needs.
 #include "module.h"
 #include "block.h"
+#include "fesymbol.h"
+#include "func.h"
 #include <string.h>
 #include <intrin.h>
 #include "context.h"
@@ -16,38 +18,6 @@ template <class T, class V> class AccessControlled { public: T value; };
 
 
 #pragma pack(push, 1)
-
-struct tagSYMBOL {
-    char pad_0[4];
-    char *name;                         // 0x04
-    tagMOD *module;                     // 0x08
-    char pad_c[0x14];
-    unsigned flags_20;                  // 0x20
-    char pad_24[0x10];
-    unsigned char storage;              // 0x34: 1 data, 4 a function
-    signed char kind;                   // 0x35
-    unsigned char flags_36;             // 0x36: 1 was seen here, 0x20 was emitted
-    union {
-        Tuple *label;                   // 0x37
-        struct {
-            char pad_37[4];
-            unsigned flags_3b;          // 0x3b
-        };
-        struct {
-            char pad_37b[6];
-            unsigned short flags_3d;    // 0x3d
-            unsigned char flags_3f;     // 0x3f
-        };
-        struct {
-            char pad_37c[0x10];
-            unsigned short flags_47;    // 0x47
-        };
-    };
-    char pad_49[0xb];
-    tagSYMBOL **alias;                  // 0x54
-    char pad_58[4];
-    union { unsigned flags_5c; unsigned long key; };   // 0x5c
-};
 #pragma pack(pop)
 
 struct SymbolUse {
@@ -94,18 +64,6 @@ struct tagSYMLIST;
 struct FunctionSymbols {
     char pad_0[4];
     tagSYMLIST *emitted;                // 0x04
-};
-
-struct tagFUNC {
-    tagSYMBOL *symbol;                  // 0x00
-    char pad_4[4];
-    tagBLOCK **blocks;                  // 0x08
-    char pad_c[0xc];
-    tagSYMTAB *symbols;                 // 0x18
-    char pad_1c[0xc];
-    FunctionSymbols *lists;             // 0x28
-    char pad_2c[0x1c];
-    int line;                           // 0x48
 };
 
 // A symbol whose emission waits until the function is written.
@@ -211,8 +169,8 @@ static __forceinline void NoteFirstUse(tagSYMBOL *symbol, int emitted)
 {
     if (symbol->storage == STORAGE_DATA && symbol->flags_20 & 0x480)
         consider_initializer(symbol, symbol->module);
-    if (Ltcg.value == 0 && symbol->storage == STORAGE_FUNCTION && HasBit(symbol->flags_3d, 0)) {
-        tagSYMBOL *real = symlook(symbol->key, symbol->module);
+    if (Ltcg.value == 0 && symbol->storage == STORAGE_FUNCTION && HasBit(symbol->flags3d, 0)) {
+        tagSYMBOL *real = symlook(symbol->field_5c, symbol->module);
         SSMarkWasUsed(real);
         if (HasBit(real->flags_3b, 15))
             CgMarkInstantiateAndPropagate(real, 0);
@@ -240,8 +198,8 @@ static __forceinline void MarkFunction(tagSYMBOL *symbol)
     if (HasBit(flags, 15)) {
         if (!(symbol->flags_5c & 0x20))
             CgMarkInstantiateAndPropagate(symbol, 0);
-    } else if (symbol->alias && !HasBit(flags, 17)) {
-        tagSYMBOL *actual = *symbol->alias;
+    } else if (symbol->field_54 && !HasBit(flags, 17)) {
+        tagSYMBOL *actual = *symbol->field_54;
         if (actual && HasBit(actual->flags_3b, 15) && !(actual->flags_5c & 0x10000) && !HasBit(actual->flags_3b, 17)
             && !(actual->flags_5c & 0x20) && !(actual->flags_5c & 0x1000000))
             CgMarkInstantiateAndPropagate(actual, 0);
@@ -262,20 +220,20 @@ static __forceinline tagSYMBOL *BaseSymbol(Tuple *leaf)
 // Notes a label for the debug information if it needs that; whether it is to be written at all.
 static __forceinline int NoteLabel(tagFUNC *func, tagSYMBOL *label)
 {
-    int kind = label->kind;
+    int kind = label->kind35;
     if (kind < 3 || kind >= SYMBOL_LABEL_5A) {
         switch (kind) {
         case 0:
             return 1;
         case SYMBOL_LABEL_2:
         case SYMBOL_LABEL_5A:
-            db_to_be_emitted(&func->lists->emitted, label);
+            db_to_be_emitted(&((FunctionSymbols *)func->locBlks)->emitted, label);
             return 1;
         }
     }
     if (!HasBit(label->flags_47, 0))
         return 0;
-    db_to_be_emitted(&func->lists->emitted, label);
+    db_to_be_emitted(&((FunctionSymbols *)func->locBlks)->emitted, label);
     return 1;
 }
 
@@ -284,7 +242,7 @@ void EncProcessSymbols(tagFUNC *func)
 {
     tagSYMBOL *symbol = func->symbol;
     int copies = 0;
-    for (Tuple *t = (*func->blocks)->first; t; t = t->next) {
+    for (Tuple *t = (*func->blocks_block)->first; t; t = t->next) {
         ((unsigned long &)tlsContext.line) = t->line;
         unsigned short line = t->line;
         if (line)

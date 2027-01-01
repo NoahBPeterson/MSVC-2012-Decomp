@@ -5,15 +5,13 @@
 #include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
+#include "func.h"
 struct tagARC { tagARC *nextOut; tagARC *nextIn; tagBLOCK *source; tagBLOCK *sink; };
-struct tagFLOWGRAPH { tagBLOCK *first, *last; };
-struct tagFUNC { tagSYMBOL *symbol; int field_4; tagFLOWGRAPH *graph; char field_c[0x3c]; int field_48; };
 struct tagBLOCKLIST;
 struct tagGRAPH;
 #pragma pack(push, 1)
 struct tagFUNCINFO { char field_0[0x40]; tagBV *shape; char field_44[0xc]; BottomUpInformation bottomUp; };
 #pragma pack(pop)
-struct tagFUNCX : tagFUNC { char field_4c[0x98]; unsigned flags_e4; };
 void FgBuildFlowGraphMinimal(tagFUNC *, bool);
 void InlCollectInfo(tagFUNC *);
 int PtInlRemoveExitGotos(tagFUNC *);
@@ -76,7 +74,7 @@ tagFUNC *PtInlGetRemainder(tagFUNC *func)
     LgFreeReachInfoGraph(func->graph);
     if (removed)
         PtInlReplaceExitGotos(func);
-    if ((((tagFUNCX *)func)->flags_e4 & 0x80000) ||
+    if ((func->flags_e4 & 0x80000) ||
         !KnownNoReturn(func->symbol)) {
         if (removed)
             FgBuildFlowGraphMinimal(func, false);

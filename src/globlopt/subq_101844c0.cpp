@@ -6,17 +6,11 @@
 #include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
+#include "func.h"
 struct tagGOPTLIST;
 struct tagGRAPHNODE;
 struct tagGRAPHEDGE;
 struct tagGRAPH;
-
-
-
-struct tagFUNC {
-    char field_0[8];
-    tagGRAPH *fg;          // 8
-};
 
 
 
@@ -122,7 +116,7 @@ unsigned char LoptRemoveEmptyLoop(tagLOOP *loop, tagFUNC *func)
         return 0;
     }
 
-    GrDeleteEdge(func->fg, GrFindEdge((tagGRAPHNODE *)tail, (tagGRAPHNODE *)head));
+    GrDeleteEdge((tagGRAPH *)func->fg,GrFindEdge((tagGRAPHNODE *)tail, (tagGRAPHNODE *)head));
     tagSYM *sym = src->sym;
     sym->uses = GoptListRemove(sym->uses, t);
     Tuple::Remove(GoptGetUse(sym), 0);

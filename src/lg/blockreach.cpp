@@ -1,9 +1,6 @@
+#include "func.h"
 struct tagBLOCK;
 struct tagGRAPH;
-struct tagFUNC {
-    char field_0[8];
-    tagGRAPH *graph;
-};
 void GrInitUnvisited(tagGRAPH *graph);
 int LgB1ReachesB2Search(tagBLOCK *at, tagBLOCK *target, tagBLOCK *avoid);
 
@@ -11,6 +8,6 @@ int LgB1ReachesB2Search(tagBLOCK *at, tagBLOCK *target, tagBLOCK *avoid);
 // @ 0x10086110 exact
 int LgB1ReachesB2(tagFUNC *func, tagBLOCK *b1, tagBLOCK *b2)
 {
-    GrInitUnvisited(func->graph);
+    GrInitUnvisited((tagGRAPH *)func->graph);
     return LgB1ReachesB2Search(b1, b2, b2);
 }

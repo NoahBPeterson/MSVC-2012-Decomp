@@ -4,6 +4,7 @@
 #include "symbol.h"
 #include "context.h"
 #include "access.h"
+#include "fesymbol.h"
 
 class rwlock {
 public:
@@ -18,30 +19,6 @@ struct SymbolFlags3b {
     unsigned symclass : 4;      // bits 5-8
     unsigned : 23;
 };
-
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    tagSYMBOL *next;            // 0x00
-    char *name;                 // 0x04
-    char field_8[4];            // 0x08
-    tagSYMBOL *field_c;         // 0x0c
-    char field_10[0x10];        // 0x10
-    unsigned flags;             // 0x20
-    char field_24[4];           // 0x24
-    unsigned long hash;         // 0x28
-    char field_2c[8];           // 0x2c
-    unsigned char field_34;     // 0x34
-    unsigned char field_35;     // 0x35
-    unsigned char flags36;      // 0x36
-    char field_37[4];           // 0x37
-    union {
-        unsigned flags_3b;      // 0x3b
-        SymbolFlags3b flags3b;
-    };
-    char field_3f[4];           // 0x3f
-    unsigned long field_43;     // 0x43
-};
-#pragma pack(pop)
 
 struct tagSYMTAB {
     tagSYMBOL *buckets[0x400];
@@ -66,7 +43,7 @@ extern "C" int __cdecl strcmp(const char *, const char *);
 
 static __forceinline unsigned SymClass(tagSYMBOL *sym)
 {
-    unsigned symclass = sym->flags3b.symclass;
+    unsigned symclass = sym->storage_3b;
     __assume(sym != 0);
     return symclass;
 }
@@ -185,8 +162,8 @@ void __fastcall RtcEmitSymb(const char *name, char *className, tagSYMBOL *sym)
     initil *init = new_init(INIT_ZERO);
     tagSYMBOL *nametab = newnametabwithname(buf, table, 3, size, 2,
         SymbolEmission::DeferSymbolEmission.value ? (tagMEMPOOL)4 : MEMPOOL_ZERO, 4, 0xa0, 0, 0, 1);
-    comdat->field_43 = size;
-    nametab->field_c = comdat;
+    comdat->field_43_u = size;
+    nametab->section_c = comdat;
     init->field_10 = nametab->hash;
     SsrSegmap(nametab, 0);
     InitCreateSymbolicSubrec(&init->subrecord, entry, 0, size, (INIT_TYPE)2);

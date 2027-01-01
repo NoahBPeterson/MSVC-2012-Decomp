@@ -6,6 +6,7 @@
 #include "pool.h"
 #include <list>
 #include "context.h"
+#include "func.h"
 
 class TupleType {
 public:
@@ -73,21 +74,6 @@ struct ParList {
 };
 
 
-struct tagFLOWGRAPH {
-    tagBLOCK *first;
-    tagBLOCK *last;
-};
-
-struct tagFUNC {
-    void *symbol;                               // +0
-    int field_4;
-    tagFLOWGRAPH *graph;                        // +8
-    char pad_c[0x10];
-    void *symbols;                              // +0x1c
-    char pad_20[8];
-    ParList *field_28;                          // +0x28
-};
-
 tagSYM *__fastcall sub_101e8070(TupleType type);
 void __fastcall SbvSetBit(tagBV *bv, unsigned long bit);
 void __fastcall SbvClrBit(tagBV *bv, unsigned long bit);
@@ -111,7 +97,7 @@ __declspec(noinline) void __fastcall Vectorize_PAR_OutlineBeforeSplitSym(
     head->field_0 = 0;
     tail->field_8 = head;
     tail->field_0 = 1;
-    func->field_28 = head;
+    func->blocks_28 = (tagLOCBLK *)head;
 
     Tuple *t = func->graph->first->marker->next->next->next;
     *ppSym1 = sub_101e8070(t->vectInfo->lowerBound->type);

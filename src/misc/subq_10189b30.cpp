@@ -1,5 +1,6 @@
 // MscProcessPragstat from misc.obj: takes the pragma state of a function over into the options of the thread.
 #include "func.h"
+#include "fesymbol.h"
 #include "context.h"
 
 #pragma pack(push, 1)
@@ -8,13 +9,6 @@ struct ProcInfo {
     unsigned pragstat;              // 0xb7
 };
 #pragma pack(pop)
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned field_20;              // 0x20
-    char field_24[0x34];
-    ProcInfo *proc;                 // 0x58
-    unsigned field_5c;              // 0x5c
-};
 
 // The low byte of the pragma state: the run-time checks.
 struct PragmaChecks {
@@ -48,8 +42,8 @@ void __fastcall MscProcessPragstat(tagFUNC *function)
 {
     unsigned stat = function->pragstat;
     if (NoCodeGenPass.value) {
-        if (function->symbol->proc)
-            function->symbol->proc->pragstat = stat;
+        if (function->symbol->field_58_callgraphnode)
+            ((ProcInfo *)function->symbol->field_58_callgraphnode)->pragstat = stat;
     }
     unsigned defaultInt = stat >> 8 & 1;
     __assume(function != 0);        // keeps defaultInt a variable of its own
@@ -69,7 +63,7 @@ void __fastcall MscProcessPragstat(tagFUNC *function)
     tlsContext.optimizing = global != 0;
     if (NoCodeGenPass.value) {
         if (!global)
-            tlsContext.funcSymbol->field_20 |= 0x2000;
+            tlsContext.funcSymbol->flags |= 0x2000;
     }
     tlsContext.tls_dcf8 = stat >> 11 & 1;
     tlsContext.putShorteningConverts = IsCheckOn(*(PragmaChecks *)&stat, RTC_SHORTENING);

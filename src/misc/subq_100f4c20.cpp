@@ -1,6 +1,7 @@
 // MscGlobalCtorPrePass: for a function that initializes this module's globals, makes the call that stands for the
 // effects of all initializers, and remembers the object that the function constructs. From misc.obj.
 #include "func.h"
+#include "fesymbol.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
@@ -30,22 +31,6 @@ struct SymDef {
     char field_0[4];
     SymTarget *target;       // 0x04
 };
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[8];
-    unsigned char kind;      // 0x08
-    char field_9[3];
-    SymDef *type;            // 0x0c
-    char field_10[8];
-    Tuple *def;              // 0x18  of a temporary: the instruction that sets it
-    char field_1c[0x1f];
-    int returnType;          // 0x3b
-    char field_3f[5];
-    unsigned returnSize;     // 0x44
-    char field_48[0x45];
-    unsigned char field_8d;  // 0x8d
-};
-#pragma pack(pop)
 struct tagSYMLIST {
     tagSYMLIST *next;        // 0x00
     tagSYMBOL *sym;          // 0x04
@@ -87,7 +72,7 @@ void MscGlobalCtorPrePass(tagFUNC *f)
 
     SSMarkIsBottomUpSafe(MscInitializerDummyFuncSymbol.value);
     TupleType type;
-    type = p2type(MscInitializerDummyFuncSymbol.value->returnType & 0x1f,
+    type = p2type(MscInitializerDummyFuncSymbol.value->returnType_int & 0x1f,
                             MscInitializerDummyFuncSymbol.value->returnSize, 0, 0);
     Tuple *callee = Tuple::MakeCodeAddr(0x505, MscInitializerDummyFuncSymbol.value);
     tlsContext.initializerCall = Tuple::MakeCall(0x545, type, 0, callee, 0, 0, 0);
@@ -106,9 +91,9 @@ void MscGlobalCtorPrePass(tagFUNC *f)
             if (t->src->kind != 3)
                 continue;
             sym = t->src->feSym;
-            if (sym->kind != 8 && sym->kind != 7)
+            if (sym->kind_8 != 8 && sym->kind_8 != 7)
                 continue;
-            if (!sym->type->target || !(sym->type->target->field_20 & 0x4000))
+            if (!((SymDef *)sym->segment)->target || !(((SymDef *)sym->segment)->target->field_20 & 0x4000))
                 continue;
             Tuple *leaf;
             Tuple *use = Tuple::FindUse(t, &leaf);
@@ -131,16 +116,16 @@ void MscGlobalCtorPrePass(tagFUNC *f)
             } else {
                 continue;
             }
-            if (sym->kind != 7 && sym->kind != 8)
+            if (sym->kind_8 != 7 && sym->kind_8 != 8)
                 continue;
-            if (!sym->type->target || !(sym->type->target->field_20 & 0x4000))
+            if (!((SymDef *)sym->segment)->target || !(((SymDef *)sym->segment)->target->field_20 & 0x4000))
                 continue;
             break;
         }
         default:
             continue;
         }
-        if (tlsContext.tls_f5f4 && sym->type != tlsContext.tls_f5f4->type) {
+        if (tlsContext.tls_f5f4 && (SymDef *)sym->segment != (SymDef *)tlsContext.tls_f5f4->segment) {
             tlsContext.tls_f5f4 = 0;
             return;
         }

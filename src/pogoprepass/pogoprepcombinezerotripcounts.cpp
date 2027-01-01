@@ -1,6 +1,7 @@
 // build: ltcg
 // Adds the counts of the loop copies that guard against zero trips to those of the loops, for branches and calls.
 #include "context.h"
+#include "block.h"
 struct tagPOGOBRANCHINFO { int field_0[5]; int isZeroTrip; };
 struct tagPROBEINFO {
     int field_0[2];
@@ -25,11 +26,6 @@ struct BlockProbes {
     int field_c[3];
     int kind;                       // 0x18
 };
-struct tagBLOCK {
-    tagBLOCK *next;
-    int field_4[8];
-    BlockProbes *probes;            // 0x24
-};
 struct tagFLOWGRAPH { tagBLOCK *first; };
 enum POGOARCTYPES { ArcFirst, ArcSecond };
 enum POGOCALLPROBETYPES { CallBefore, CallAfter };
@@ -53,7 +49,7 @@ int PogoPrepCombineZeroTripCounts(tagFLOWGRAPH *graph)
     __int64 extra;
     __int64 count;
     for (tagBLOCK *block = graph->first; block; block = block->next) {
-        BlockProbes *probes = block->probes;
+        BlockProbes *probes = (BlockProbes *)block->field_24;
         if (probes->kind != 0)
             continue;
         tagPROBEINFO *branch = probes->branch;
@@ -74,7 +70,7 @@ int PogoPrepCombineZeroTripCounts(tagFLOWGRAPH *graph)
                 return 0;
             PogoSetBranchInfoCount(branch, ArcSecond, count + extra);
         }
-        for (ProbeLink *link = block->probes->calls; link; link = link->next) {
+        for (ProbeLink *link = ((BlockProbes *)block->field_24)->calls; link; link = link->next) {
             tagPROBEINFO *call = link->probe;
             if (!call)
                 continue;

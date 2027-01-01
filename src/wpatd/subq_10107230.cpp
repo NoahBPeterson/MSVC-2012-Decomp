@@ -2,22 +2,13 @@
 // WpaTDProcessFunc: whole-program analysis pass over one function: call sites first, then the
 // per-block instruction walk, then the align/escape passes and the graph teardown.
 #include "block.h"
+#include "func.h"
 #include "tuple.h"
 #include "context.h"
 
 struct tagSYMBOL;
 struct GRNODE {
     GRNODE *next;                   // 0x00
-};
-struct tagGRAPH {
-    GRNODE *first;                  // 0x00
-};
-struct tagFG {
-    tagGRAPH g;                     // 0x00
-};
-struct tagFUNC {
-    char pad_0[8];
-    tagFG *fg;                      // 0x08
 };
 
 class ValidateNoWorkerWrite;
@@ -46,14 +37,14 @@ static __forceinline bool IsIntrinsic(Tuple *t, unsigned short num)
 
 void __fastcall WpaTDProcessFunc(tagFUNC *f)
 {
-    for (Tuple *t = ((tagBLOCK *)f->fg->g.first)->first; t; t = t->next) {
+    for (Tuple *t = ((tagBLOCK *)f->fg->first)->first; t; t = t->next) {
         if (!(t->flags & 1))
             continue;
         if (t->kind == 0xe)
             PtInlProcessCallSite(f, t, Tuple::GetCallFeSym(t));
     }
     WpaTDEnterFunc(f);
-    for (GRNODE *b = f->fg->g.first; b; b = b->next) {
+    for (GRNODE *b = (GRNODE *)f->fg->first; b; b = b->next) {
         tagBLOCK *blk = (tagBLOCK *)b;
         for (Tuple *t = blk->first->next; t != blk->end; t = t->next) {
             if (!(t->flags & 1))

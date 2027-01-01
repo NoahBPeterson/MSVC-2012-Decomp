@@ -1,6 +1,7 @@
 // Pogo flowgraph probability computation.
 
 #include "fleet/tuple_s080.h"
+#include "func.h"
 
 extern "C" long __cdecl allmul(long, long, long, long);
 extern "C" long __cdecl alldiv(long, long, long, long);
@@ -20,15 +21,10 @@ struct BpBlock {
 struct BpFuncBody {
     BpBlock *first;                                 // 0x0
 };
-struct tagFUNC {
-    char pad_0[8];
-    BpFuncBody *field_8;                            // 0x8
-};
-
 // @ 0x10222ce0 exact
 void __fastcall BpComputeFlowgraphPogoProbabilities(tagFUNC *func)
 {
-    for (BpBlock *block = func->field_8->first; block; block = block->next) {
+    for (BpBlock *block = ((BpFuncBody *)func->graph)->first; block; block = block->next) {
         __int64 sum = 0;
         int count = 0;
         for (BpInstr *instr = block->head; instr; instr = instr->next) {

@@ -2,6 +2,7 @@
 // The initial value of a symbol as a constant or an address, from the front end's list of its initializers.
 #include "real_constant.h"
 #include "context.h"
+#include "fesymbol.h"
 
 class TupleType {
 public:
@@ -45,19 +46,6 @@ struct tagSSRINIT {
             signed char addressSize;                // 0x10
         };
     };
-};
-struct tagSYMBOL {
-    char pad_0[0x20];
-    unsigned flags;                                 // 0x20
-    char pad_24[4];
-    unsigned id;                                    // 0x28
-    char pad_2c[8];
-    unsigned char storage;                          // 0x34
-    char pad_35[2];
-    tagSSRINIT *init;                               // 0x37
-    char pad_3b[4];
-    unsigned char : 1;
-    unsigned char attribute : 3;                         // 0x3f, bits 1 to 3
 };
 #pragma pack(pop)
 struct tagSYM {
@@ -113,7 +101,7 @@ __declspec(noinline) tagSYM *SSGetBESym(tagSYMBOL *sym)
 // The test of the result, which changes nothing, keeps the compiler from narrowing the comparison to a byte.
 static __forceinline int Attribute(const tagSYMBOL *symbol)
 {
-    int attribute = symbol->attribute;
+    int attribute = (symbol->storage_3f >> 1) & 7;
     if (attribute)
         return attribute;
     return 0;
@@ -184,7 +172,7 @@ Tuple *__fastcall GoptFindCopyInitValue(tagFUNC *func, tagSYM *sym, TupleType ty
         return 0;
     if (needFlag && !(sym->flags & 0x80))
         return 0;
-    tagSSRINIT *init = symbol->init;
+    tagSSRINIT *init = (tagSSRINIT *)symbol->init;
     if (!init || init->kind)
         return 0;
     int offset = sym->offset - root->offset;

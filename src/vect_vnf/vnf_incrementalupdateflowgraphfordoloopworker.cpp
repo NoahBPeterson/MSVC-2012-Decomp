@@ -1,5 +1,6 @@
 // Adds flow graph nodes for the labels of a do loop's parts.
 #include "tuple.h"
+#include "func.h"
 struct tagDOLOOP;
 struct tagGRAPHNODE;
 struct tagSYM;
@@ -14,7 +15,6 @@ struct tagGRAPHNODE {
     Tuple *loop;
 };
 struct tagDOLOOP { char field_0[0x24]; Tuple *test; Tuple *init; Tuple *body; };
-struct tagFUNC { char field_0[8]; tagGRAPH *graph; };
 tagGRAPHNODE *GrAddNode(tagGRAPH *graph);
 // @ 0x10044b00 forced 0,12,1,3,8,11,4,5,6,7,9,10,13/2; frame align pad
 void VNF_IncrementalUpdateFlowGraphForDoLoopWorker(tagFUNC *func, Tuple *loop, Tuple *list)
@@ -30,7 +30,7 @@ void VNF_IncrementalUpdateFlowGraphForDoLoopWorker(tagFUNC *func, Tuple *loop, T
             if (list->node) {
                 if (node)
                     node->last = list;
-                node = GrAddNode(func->graph);
+                node = GrAddNode((tagGRAPH *)func->graph);
                 node->first = list;
                 node->loop = loop;
                 list->node = node;

@@ -1,6 +1,7 @@
 // Building the hot zones from a function's blocks.
 #include "func.h"
 #include "context.h"
+#include "block.h"
 
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled {
@@ -24,21 +25,6 @@ struct tagHOTZONE {
     __int64 count;                                  // 0x18
 };
 
-struct tagBLOCK {
-    tagBLOCK *prev;                                 // 0x00
-    tagBLOCK *next;                                 // 0x04
-    char pad_8[0xa4];
-    LoopInfo *loop;                                 // 0xac
-    int field_b0;                                   // 0xb0
-    tagHOTZONE *zone;                               // 0xb4
-    int number;                                     // 0xb8
-    short field_bc;                                 // 0xbc
-    short loopDepth;                                // 0xbe
-    char pad_c0[0x10];
-    __int64 pogoCount;                              // 0xd0
-};
-
-
 unsigned int __fastcall PogoFgScaleCount(__int64);
 tagHOTZONE *__fastcall NColLeaveLoopZone(tagHOTZONE *, tagBLOCK *);
 tagHOTZONE *__fastcall NColEnterHotZone(tagHOTZONE *, tagBLOCK *, long);
@@ -51,20 +37,20 @@ void __fastcall NColBuildHotZones(tagFUNC *func)
     tagHOTZONE *zone = 0;
     unsigned curWeight = 0;
 
-    for (tagBLOCK *blk = func->firstBlock->next; blk; blk = blk->next) {
+    for (tagBLOCK *blk = func->firstBlock->prev; blk; blk = blk->prev) {
         if (tlsContext.profileMode == 2 && tlsContext.optimizing && !FWvmSafe && tlsContext.favorSpeed) {
-            tagBLOCK *prev = blk->prev;
-            if (prev && prev->loop && prev->loop->tail == prev) {
+            tagBLOCK *prev = blk->next;
+            if (prev && prev->loop && ((LoopInfo *)prev->loop)->tail == prev) {
                 zone = NColLeaveLoopZone(zone, prev);
                 curWeight = (unsigned)(zone ? zone->count : 0);
             }
             unsigned count = PogoFgScaleCount(blk->pogoCount);
-            if (blk->loop && blk->loop->header == blk) {
+            if (blk->loop && ((LoopInfo *)blk->loop)->header == blk) {
                 zone = NColEnterHotZone(zone, blk, 0);
                 curWeight = 0;
             }
             while (count < curWeight) {
-                zone = NColLeaveHotZone(zone, blk->prev, count);
+                zone = NColLeaveHotZone(zone, blk->next, count);
                 curWeight = (unsigned)(zone ? zone->count : 0);
             }
             if (count > curWeight) {
@@ -72,11 +58,11 @@ void __fastcall NColBuildHotZones(tagFUNC *func)
                 curWeight = count;
             }
         } else {
-            tagBLOCK *prev = blk->prev;
-            if (prev && prev->loop && prev->loop->tail == prev)
+            tagBLOCK *prev = blk->next;
+            if (prev && prev->loop && ((LoopInfo *)prev->loop)->tail == prev)
                 zone = NColLeaveLoopZone(zone, prev);
-            if (blk->loop && blk->loop->header == blk) {
-                long depth = blk->loopDepth < 5 ? blk->loopDepth : 5;
+            if (blk->loop && ((LoopInfo *)blk->loop)->header == blk) {
+                long depth = blk->loopDepth_s < 5 ? blk->loopDepth_s : 5;
                 zone = NColEnterHotZone(zone, blk, depth);
             }
         }
@@ -84,7 +70,7 @@ void __fastcall NColBuildHotZones(tagFUNC *func)
     }
 
     while (zone)
-        zone = NColLeaveHotZone(zone, func->firstBlock->prev, 0);
+        zone = NColLeaveHotZone(zone, func->firstBlock->next, 0);
 
     NColFindHotZoneEntryExits(tlsContext.zones);
 }

@@ -3,6 +3,7 @@
 #include <string.h>
 #include <new>
 #include "context.h"
+#include "module.h"
 #pragma intrinsic(strlen)
 
 class StringOffsetMap {
@@ -75,17 +76,12 @@ public:
     void Release();
 };
 extern rwlock *global_symtab_lock;
-struct tagMOD {
-    char field_0[0x37c];
-    DebugStrings *strings;
-};
-
 // @ 0x1018d020 forced frame align on; reg t132 eax
 extern "C" unsigned __fastcall DbgAddStringToStringTable(const char *text)
 {
     rwlock *lock = global_symtab_lock;
     lock->AcquireExclusive();
-    unsigned pos = tlsContext.module->strings->AddString(text);
+    unsigned pos = ((DebugStrings *)tlsContext.module->field_37c_void)->AddString(text);
     lock->Release();
     return pos;
 }

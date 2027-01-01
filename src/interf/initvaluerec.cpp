@@ -1,11 +1,7 @@
 // Inserting a new record into a symbol's initial-value points-to set.
 #include "bitvector.h"
 #include "internal.h"
-
-struct tagSYMBOL {
-    char pad[0x28];
-    volatile unsigned field_28;             // read as a dword, then narrowed to a byte
-};
+#include "fesymbol.h"
 
 struct tagITFINITVALREC {
     tagSYMBOL *sym;                         // 0x00
@@ -27,7 +23,7 @@ extern LockedAccess<tagITFINITVALREC *, global_symtab_lock> g_103e7aa0[256];
 // @ 0x1012d440 exact
 tagBV *__fastcall ItfInsertInitValueRec(tagSYMBOL *sym)
 {
-    unsigned raw = sym->field_28;
+    unsigned raw = *(volatile unsigned *)&sym->field_28;     // read as a dword, then narrowed to a byte
     unsigned kind = (unsigned char)raw;
     tagITFINITVALREC *rec = (tagITFINITVALREC *)getmem(5, 0xc);
     rec->sym = sym;

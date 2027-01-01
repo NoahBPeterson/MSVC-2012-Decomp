@@ -1,5 +1,6 @@
 // Lowering of integer constants, the branch opcodes, and the per-function start-up (lowerw.obj).
 #include "func.h"
+#include "fesymbol.h"
 #include "module.h"
 #include "tuple.h"
 #include "context.h"
@@ -16,11 +17,6 @@ struct NativeEntry {
     signed char kind;
 };
 static __forceinline bool IsPlain(NativeEntry *entry) { return entry && entry->kind >= 0 && entry->kind <= 5; }
-struct tagSYMBOL {
-    char field_0[0x54];
-    NativeEntry *nativeEntry;
-};
-
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> MSILLowered;
@@ -64,12 +60,12 @@ void WvmFuncInit(tagFUNC *func)
     WvmEHLoInit();
     g_103e6fa0.value = 0x8664;
     if (!(tlsContext.module->flags_398_u8 & 1)) {
-        NativeEntry *entry = func->symbol->nativeEntry;
+        NativeEntry *entry = (NativeEntry *)func->symbol->field_54;
         if (!IsPlain(entry) && entry->thunk && !entry->data)
             CiEmitManagedToNativeEntryAddrData(func->symbol, 0);
     }
     if (!(tlsContext.module->flags_398_u8 & 1)) {
-        NativeEntry *entry = func->symbol->nativeEntry;
+        NativeEntry *entry = (NativeEntry *)func->symbol->field_54;
         if (!IsPlain(entry) && entry->thunk)
             CgMarkInstantiateAndPropagate(entry->thunk, 0);
     }

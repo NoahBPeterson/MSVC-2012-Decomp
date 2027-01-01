@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "option_list.h"
+#include "module.h"
 
 template <class T, class Validate> class AccessControlled {
 public:
@@ -26,81 +27,6 @@ public:
     void SetArchSupport(tagCPUIDENUM, unsigned);
 };
 
-struct tagMOD {
-    int field_0;
-    unsigned short *sourceName;                     // 4
-    unsigned short *objectName;                     // 8
-    char field_c[0x2d4 - 0xc];
-    unsigned short *listingName;                    // 0x2d4
-    char field_2d8[0x330 - 0x2d8];
-    int field_330;
-    int field_334;
-    int field_338;
-    char field_33c[0x34c - 0x33c];
-    int field_34c;
-    int field_350;
-    int field_354;
-    int field_358;
-    unsigned short field_35c;
-    ArchExtensionSupport arch;                      // 0x360
-    char field_36c[0x388 - 0x36c];
-    unsigned field_388_0 : 3;
-    unsigned field_388_3 : 1;
-    unsigned externalNameLength;                    // 0x38c
-    int field_390;
-    unsigned flag394_0 : 1;                         // 0x394
-    unsigned listing : 1;
-    unsigned listCode : 1;                          // the letters c, b, s and u of the listing switch
-    unsigned listB : 1;
-    unsigned listSource : 1;
-    unsigned flag394_5 : 1;
-    unsigned listU : 1;
-    unsigned flag394_7 : 3;
-    unsigned flag394_10 : 1;
-    unsigned flag394_11 : 1;
-    unsigned flag394_12 : 1;
-    unsigned onlySynchronousEh : 1;
-    unsigned asynchronousEh : 1;
-    unsigned codeInComdat : 1;
-    unsigned flag394_16 : 1;
-    unsigned flag394_17 : 1;
-    unsigned librarySearch : 1;
-    unsigned probes : 3;
-    unsigned codeBasedStrings : 1;
-    unsigned newDebugInfo : 1;
-    unsigned flag394_24 : 1;
-    unsigned flag394_25 : 1;
-    unsigned flag394_26 : 1;
-    unsigned homeParams : 1;
-    unsigned flag394_28 : 1;
-    unsigned epilogUnwind : 1;
-    unsigned flag394_30 : 1;
-    unsigned flag394_31 : 1;
-    unsigned flag398_0 : 1;                         // 0x398
-    unsigned flag398_1 : 1;
-    unsigned flag398_2 : 1;
-    unsigned targetWinRt : 1;
-    unsigned flag398_4 : 1;
-    unsigned flag398_5 : 1;
-    unsigned flag398_6 : 1;
-    unsigned flag398_7 : 1;
-    unsigned flag398_8 : 1;
-    unsigned flag398_9 : 1;
-    unsigned flag398_10 : 1;
-    unsigned flag398_11 : 1;
-    unsigned flag398_12 : 1;
-    unsigned flag398_13 : 1;
-    unsigned flag398_14 : 1;
-    unsigned flag398_15 : 1;
-    unsigned flag398_16 : 4;
-    unsigned flag398_20 : 1;
-    unsigned flag398_21 : 1;
-    unsigned flag398_22 : 1;
-    unsigned flag398_23 : 4;
-    unsigned bgiChecks : 4;
-    unsigned noNativeMetadata : 1;
-    char field_39c[0x3b0 - 0x39c];
-};
 tagMOD MainMod;                                     // defined here, so that the link gives it its full size
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> LtcgModule;
 
@@ -330,7 +256,7 @@ void MscProcessSwitches()
 
     MainMod.listing = g_103e80f8.value;
     MainMod.listingName = g_103e80f4.value;
-    MainMod.flag394_5 = g_103e80fc.value;
+    MainMod.listBlocks = g_103e80fc.value;
     MainMod.flag394_7 = g_103e80e8.value;
     MainMod.flag394_10 = g_103e80e4.value;
     MainMod.flag398_6 = g_103e814c.value;
@@ -351,15 +277,16 @@ void MscProcessSwitches()
     MainMod.newDebugInfo = !ForceVC6Debug;
     if (PogoMasterFlag)
         g_103e80bc.value = 2;
-    MainMod.field_34c = g_103e80bc.value;
+    MainMod.linkMode = g_103e80bc.value;
     MainMod.field_350 = g_103e80c0.value;
-    MainMod.field_354 = TypedIL;
+    MainMod.typedIL = TypedIL;
+    ArchExtensionSupport *arch = (ArchExtensionSupport *)&MainMod.field_360;
     if (g_103e80b0.value == 7)
-        MainMod.arch.SetArchSupport((tagCPUIDENUM)7, 0);
+        arch->SetArchSupport((tagCPUIDENUM)7, 0);
     else if (g_103e80b0.value == 5)
-        MainMod.arch.SetArchSupport((tagCPUIDENUM)5, 0);
+        arch->SetArchSupport((tagCPUIDENUM)5, 0);
     else
-        MainMod.arch.SetArchSupport((tagCPUIDENUM)4, 0);
+        arch->SetArchSupport((tagCPUIDENUM)4, 0);
 
     MainMod.flag394_30 = g_103e8088.value;
     int flag398_15 = !g_103e808c.value;
@@ -446,9 +373,9 @@ void MscProcessSwitches()
     MainMod.flag398_0 = g_103e8120.value;
     MainMod.flag398_1 = g_103e8124.value;
     MainMod.flag398_2 = g_103e812c.value;
-    MainMod.field_330 = 0;
-    MainMod.field_334 = 0;
-    MainMod.field_338 = 0;
+    MainMod.memberRefs = 0;
+    MainMod.attributes = 0;
+    MainMod.attributeCtor = 0;
     MainMod.flag398_4 = g_103e8130.value;
     MainMod.flag398_5 = g_103e8148.value;
     SetDiagnosticMutex(Ltcg ? 0 : (unsigned short *)DiagnosticMutexHandleName);

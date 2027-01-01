@@ -1,7 +1,7 @@
 // @ 0x101139a0 forced 0,1,2,4,5,6,7,8,9,10,11,12,13,3,14,15,16,18,19,20,21,22,23,24,25,27,28,29,30,31,32,33,34,35,36,26,37,38,39,40,41,43,44,45,46,47,48,49,50,51,52,42,53,54,55,17; conv ?UWBuildEpilogUnwindCodes@@YIHPAUtagFUNC@@PAUtagWRAPRGN@@@Z dead=0; conv ?FgBuildFlowGraphMinimal@@YIXPAUtagFUNC@@_N@Z dead=1; frame align on; spill t439; spill k1; slot tv442 -8; slot _p$1 -12; prio _p$1 last; prio _entry$2 last; prio _root$1 last; reg t442 ebx; reg _entry$2 ecx; reg t438 edx
 #include "context.h"
+#include "func.h"
 
-struct tagFUNC;
 struct tagWRAPRGN;
 struct tagWRAPLST;
 struct tagFLOWGRAPH;
@@ -28,18 +28,6 @@ struct tagWRAPLST {
     tagWRAPLST *next;
     tagWRAPRGN *region;
 };
-struct tagFUNC {
-    tagSYMBOL *sym;          // 0x00
-    int field_4;
-    tagFLOWGRAPH *graph;     // 0x08
-    char field_c[0x24];
-    HandlerList *handlers;   // 0x30
-    char field_34[0x78];
-    unsigned field_ac;       // 0xac
-    char field_b0[0xc];
-    RegionList *regions;     // 0xbc
-};
-
 void UWExtendProlog(tagFUNC *);
 void UWSetRunningCodeSize(tagFUNC *);
 void UWBuildUnwindInfo(tagFUNC *);
@@ -72,7 +60,7 @@ void __fastcall UWCreateUnwindInfo(tagFUNC *root)
     UWExtendProlog(root);
     UWSetRunningCodeSize(root);
 
-    HandlerList *entry = root->handlers;
+    HandlerList *entry = (HandlerList *)root->states;
     tagFUNC *saved = tlsContext.func;
     tagFUNC *func = root;
     do {
@@ -82,7 +70,7 @@ void __fastcall UWCreateUnwindInfo(tagFUNC *root)
     } while (func);
     tlsContext.func = saved;
 
-    if (root->field_ac) {
+    if (root->savedEarly) {
         int old = tlsContext.rebuilding;
         tlsContext.rebuilding = 1;
         FgBuildFlowGraphMinimal(root, false);
@@ -93,12 +81,12 @@ void __fastcall UWCreateUnwindInfo(tagFUNC *root)
         UWAttachPogoSeparatedCodeChain(root);
     }
 
-    entry = root->handlers;
+    entry = (HandlerList *)root->states;
     saved = tlsContext.func;
     func = root;
     do {
         tlsContext.func = func;
-        for (RegionList *p = func->regions; p; p = p->next) {
+        for (RegionList *p = (RegionList *)func->regions_bc_regionlist; p; p = p->next) {
             tagWRAPRGN *region = p->region;
             UWBuildEpilogUnwindCodes(func, region);
             UWBuildEpilogUnwindInfo(func, region->children);
@@ -108,7 +96,7 @@ void __fastcall UWCreateUnwindInfo(tagFUNC *root)
     tlsContext.func = saved;
 
     UWVerifyUnwindInfo(root);
-    entry = root->handlers;
+    entry = (HandlerList *)root->states;
     saved = tlsContext.func;
     func = root;
     do {

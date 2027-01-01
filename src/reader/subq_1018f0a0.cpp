@@ -2,6 +2,7 @@
 // RdrProcessMbArg (reader.obj): the argument of a call that takes a value of many bytes (tagTUPSTACK::tail->src). The
 // value is moved or copied from where the intrinsic that makes it leaves it.
 #include "func.h"
+#include "fesymbol.h"
 #include <intrin.h>
 #include <string.h>
 #include "context.h"
@@ -67,12 +68,6 @@ public:
 struct Signature {
     int length;                     // 0x00
     char bytes[1];                  // 0x04
-};
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;                 // 0x20  0x2000000: has a signature
-    char field_24[0x55 - 0x24];
-    Signature *signature;           // 0x55
 };
 #pragma pack(pop)
 
@@ -259,13 +254,13 @@ void RdrProcessMbArg(tagTUPSTACK *s, tagFUNC *)
         if (tlsContext.managed) {
             tagSYMBOL *symbol = DefOf(call->src->next)->src->sym->symbol;
             if (symbol->flags & 0x2000000) {
-                Signature *old = symbol->signature;
+                Signature *old = (Signature *)symbol->signature;
                 Signature *copy = (Signature *)getmem(0, old->length + 3);
                 memcpy(copy->bytes, old->bytes + 1, old->length - 1);
                 copy->length = old->length - 1;
                 symbol = from->sym->symbol;
                 symbol->flags |= 0x2000000;
-                symbol->signature = copy;
+                symbol->signature = (tagCORSIG *)copy;
             }
         }
 

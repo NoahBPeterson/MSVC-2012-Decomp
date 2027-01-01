@@ -1,8 +1,8 @@
 // Construction of parameter comparison tables and maximum loop size analysis.
 #include "fleet/tuple_s012.h"
 #include "context.h"
+#include "func.h"
 
-struct tagFUNC;
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
@@ -73,17 +73,12 @@ struct LoopRegion {
     LoopNode *first;                // 0x14
     LoopNode **last;                // 0x18
 };
-struct tagFUNC {
-    char field_0[0xc];
-    LoopRegion *regions;
-};
-
 // The number of marked entries in the largest loop, or one more than the limit as soon as one is over it.
 // @ 0x10084790 forced 0,12,13,15,16,1,2,3,7,4,5,6,8,9,10,11,14
 unsigned char __fastcall InlGetMaxLoopSize(tagFUNC *f)
 {
     unsigned char largest = 0;
-    for (LoopRegion *region = f->regions; region; region = region->next) {
+    for (LoopRegion *region = (LoopRegion *)f->loops; region; region = region->next) {
         if (region->field_8)
             continue;
         unsigned char size = 0;

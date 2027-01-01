@@ -4,6 +4,7 @@
 #include <set>
 #include <map>
 #include "context.h"
+#include "module.h"
 
 typedef std::set<LISTER_BUFFER *, LISTER_BUFFER::ListBufferSorter, UTCPoolAllocator<8, LISTER_BUFFER *> > ListBufferSet;
 typedef std::map<tagMOD *, ListBufferSet, std::less<tagMOD *>, UTCPoolAllocator<8, std::pair<tagMOD *, ListBufferSet> > > ListBufferMap;
@@ -25,14 +26,6 @@ template<> _Tree_unchecked_const_iterator<ListBufferSetVal, _Iterator_base0> &
 }
 template<> void ListBufferSet::_Mybase::_Tidy();
 template<> void ListBufferMap::_Mybase::_Tidy();
-
-// A module of the object being compiled (only the fields this function reads).
-struct tagMOD {
-    tagMOD *next;                // 0x00
-    int field_4;                 // 0x04
-    char field_8[0x394 - 8];
-    unsigned char charflags;     // 0x394
-};
 
 // The first entries of the listing's callback table (tagListFuncTable in the shared header leaves them unnamed).
 struct ListCallbacks {
@@ -80,13 +73,13 @@ void LiModuleEnd()
         ListBufferMap buffers;
         tlsContext.segment = LiPrintSegEnd(tlsContext.segment);
         for (tagMOD *mod = ModListHead.value; mod; mod = mod->next) {
-            ((int &)tlsContext.moduleName) = mod->field_4;
+            ((int &)tlsContext.moduleName) = (int)mod->id;
             if (mod->charflags & 1)
                 buffers.insert(std::make_pair(mod, ListBufferSet()));
         }
         walk_syms_with_context(0, &buffers, LiInsertListerBuffer);
         for (tagMOD *mod = ModListHead.value; mod; mod = mod->next) {
-            ((int &)tlsContext.moduleName) = mod->field_4;
+            ((int &)tlsContext.moduleName) = (int)mod->id;
             if (mod->charflags & 1) {
                 ((tagSYMBOL *&)tlsContext.module) = (tagSYMBOL *)mod;     // the current module, whatever the shared declaration calls it
                 ListBufferSet &set = buffers[mod];

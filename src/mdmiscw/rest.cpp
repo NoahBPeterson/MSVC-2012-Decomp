@@ -1,6 +1,8 @@
 // Remaining mdmiscw.obj lowering helpers.
 #include "block.h"
 #include "symbol.h"
+#include "fesymbol.h"
+#include "func.h"
 #include "tuple.h"
 #include <string.h>
 #include "accessors.h"
@@ -36,43 +38,6 @@ struct FunctionInfo {
     char field_0[0xf3];
     unsigned char directSubst;                       // +0xf3, one bit for each parameter
 };
-struct tagSYMBOL {
-    char field_0[4];
-    int field_4;
-    union { unsigned char field_8; tagMOD *module; };
-    char field_c[0x1c - 0xc];
-    unsigned long size;                              // +0x1c
-    unsigned flags;                                  // +0x20
-    char field_24[0x35 - 0x24];
-    unsigned char field_35;
-    char field_36[0x3b - 0x36];
-    unsigned baseType : 5;                           // +0x3b
-    unsigned storage : 4;
-    unsigned field_3c_1 : 1;
-    unsigned field_3c_2 : 1;
-    unsigned field_3c_3 : 4;
-    unsigned managed : 1;                            // bit 15
-    unsigned field_3d_0 : 1;
-    unsigned field_3d_1 : 1;
-    unsigned field_3d_2 : 14;
-    unsigned char field_3f_0 : 6;
-    unsigned char field_3f_6 : 1;
-    unsigned char field_3f_7 : 1;
-    char field_40[0x54 - 0x40];
-    union {
-        struct { char field_54; tagCORSIG *corsig; };    // +0x55
-        struct { SymbolScope *scope; union { FunctionInfo *info; tagCALLGRAPHNODE *node; }; } function;
-        struct { char field_54[5]; tagSYMBOL *typeSig; } data;
-    };
-    char field_5d[0x8c - 0x5d];
-    unsigned char field_8c_0 : 4;
-    unsigned char field_8c_4 : 1;
-    unsigned char field_8c_5 : 3;
-    char field_8d[0x9a - 0x8d];
-    tagSYMBOL *nativeEntry;                          // +0x9a
-    char field_9e[0xb2 - 0x9e];
-    SymbolModule *field_b2;
-};
 #pragma pack(pop)
 enum { SYMBOL_HAS_CORSIG = 0x2000000 };
 
@@ -94,27 +59,13 @@ struct tagWVMUNDOINFO {
     unsigned flags;                                  // +0x2c
 };
 
-struct tagFLOWGRAPH {
-    tagBLOCK *firstBlock;
-    tagBLOCK *lastBlock;
-};
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    int field_4;
-    tagFLOWGRAPH *graph;                             // +8
-    char field_c[0x48 - 0xc];
-    unsigned firstLine;                              // +0x48
-    char field_4c[0xe8 - 0x4c];
-    unsigned char field_e8;
-};
-
 enum { OP_LEA = 0x114, OP_CAST = 0x510, OP_PHI = 0x529 };
 
 CHECKED_READ(offset_44)
 CHECKED_READ(phiLive)
 
 // The original shifts and masks these bit-fields before it tests them. An assertion between the read and its use keeps that.
-static __forceinline unsigned StorageOf(tagSYMBOL *s) { unsigned v = s->storage; __assume(s != 0); return v; }
+static __forceinline unsigned StorageOf(tagSYMBOL *s) { unsigned v = s->storage_3b; __assume(s != 0); return v; }
 static __forceinline unsigned Bit3f_6Of(tagSYMBOL *s) { unsigned v = s->field_3f_6; __assume(s != 0); return v; }
 
 typedef void (__fastcall *RpCallback)(tagBLOCK *, Tuple *, unsigned char);
@@ -162,11 +113,11 @@ void WvmMdMakeUnmanagedThunkNativeEntry(tagSYMBOL *sym);
 int WvmGetUnsupportedMSIL(tagFUNC *f);
 int WvmGetUnsupportedNativeFromMSIL(tagFUNC *f);
 
-static __forceinline unsigned Bit3c_2Of(tagSYMBOL *s) { unsigned v = s->field_3c_2; __assume(s != 0); return v; }
-static __forceinline tagSYMBOL *NativeEntryOf(tagSYMBOL *s) { tagSYMBOL *v = s->nativeEntry; __assume(s != 0); return v; }
+static __forceinline unsigned Bit3c_2Of(tagSYMBOL *s) { unsigned v = s->field_3b_10; __assume(s != 0); return v; }
+static __forceinline tagSYMBOL *NativeEntryOf(tagSYMBOL *s) { tagSYMBOL *v = s->sub9a; __assume(s != 0); return v; }
 static __forceinline unsigned char KindOf(Tuple *t) { unsigned char v = t->kind; __assume(t != 0); return v; }
 static __forceinline unsigned IsManaged(tagSYMBOL *s) { unsigned v = s->managed; __assume(s != 0); return v; }
-static __forceinline unsigned Bit3d_1Of(tagSYMBOL *s) { unsigned v = s->field_3d_1; __assume(s != 0); return v; }
+static __forceinline unsigned Bit3d_1Of(tagSYMBOL *s) { unsigned v = s->field_3b_17; __assume(s != 0); return v; }
 static __forceinline unsigned char Bit8c_4Of(tagSYMBOL *s) { unsigned char v = s->field_8c_4; __assume(s != 0); return v; }
 
 static __forceinline tagCORSIG *CorSigOf(tagSYM *sym)
@@ -208,11 +159,11 @@ void WvmAttachTypeSigSym(tagSYMBOL *sym)
     } else {
         bytes = &buf;
         TupleType type;
-        type = p2type(sym->baseType, sym->size, 0, 0);
+        type = p2type(sym->baseType_3b, sym->size_u, 0, 0);
         __assume(sym != 0); // An assertion here keeps the copy of the result apart from the argument below.
         length = WvmWriteCEEType((unsigned char *)bytes, 0, type);
     }
-    sym->data.typeSig = WvmGetTypeSigHash(bytes, length);
+    sym->slot_59 = WvmGetTypeSigHash(bytes, length);
 }
 
 struct BreakupOverlay {
@@ -305,10 +256,10 @@ void WvmCastArgumentFromVoidPtr(Tuple **list, tagSYMBOL *symbol, tagSYM *from, t
 // @ 0x101f6a80 exact
 void WvmCollectDirectSubstCandidates(tagFUNC *func)
 {
-    FunctionInfo *info = func->symbol->function.info;
+    FunctionInfo *info = (FunctionInfo *)func->symbol->info;
     info->directSubst = 0xff;
     Tuple *entry = Tuple::FindNext(func->graph->firstBlock->first, 0x17);
-    int n = func->field_4 != 0;
+    int n = func->hiddenParam_int != 0;
     for (Tuple *p = entry->parameters; n++, p; p = p->next) {
         if (p->sym->base->flags & 2)
             info->directSubst &= ~(1 << (unsigned char)(n - 1));
@@ -325,10 +276,10 @@ void WvmCollectDirectSubstCandidates(tagFUNC *func)
             if (base->kind != 5)
                 continue;
             int i = 0;
-            if (base->field_4 == func->field_4)
+            if (base->field_4 == func->hiddenParam_int)
                 i++;
             else {
-                i = func->field_4 != 0;
+                i = func->hiddenParam_int != 0;
                 i++; for (Tuple *p = entry->parameters; p; p = p->next, i++) {
                     if (base == p->sym->base)
                         break;
@@ -411,13 +362,13 @@ int WvmGetUnsupportedNativeFromMSIL(tagFUNC *func)
 {
     int flags = 0;
     tagSYMBOL *sym = func->symbol;
-    if (StorageOf(sym) == 3 && (!sym->field_b2 || sym->field_b2->field_4 == 0))
+    if (StorageOf(sym) == 3 && (!((SymbolModule *)sym->outlined) || ((SymbolModule *)sym->outlined)->field_4 == 0))
         flags = 0x10;
     if (tlsContext.tls_12404)
         flags |= 0x800;
     if (tlsContext.tls_12408)
         flags |= 0x10000;
-    if (func->field_e8 & 2)
+    if (func->flags_e8_u8 & 2)
         flags |= 0x800;
     if (sym->flags & 0x400000)
         flags |= 0x40000;
@@ -431,7 +382,7 @@ tagSYMBOL *WvmMdMapSsrEntry(tagSYMBOL *sym, tagFUNC *func)
     tagFUNC *volatile savedFunc = func;
     tagSYMBOL *volatile saved = sym;
     tagSYMBOL *formal = CiGetFormalDescrSym(sym, 0);
-    auto scope = sym->function.scope;
+    auto scope = (SymbolScope *)sym->extra;
     sym = saved;
     if (scope->field_14 == 7) {
         CContext *state = &tlsContext;
@@ -440,8 +391,8 @@ tagSYMBOL *WvmMdMapSsrEntry(tagSYMBOL *sym, tagFUNC *func)
             warning(3, 0x318, und_namew(Bit3c_2Of(sym) ? get_nonimport(sym) : sym, 0));
     }
     func = savedFunc;
-    if (func->symbol->function.node && IsManaged(formal) && CgRemoveCallee(func->symbol->function.node, sym))
-        CgAddCallee(func->symbol->function.node, formal, 0);
+    if (func->symbol->node && IsManaged(formal) && CgRemoveCallee(func->symbol->node, sym))
+        CgAddCallee(func->symbol->node, formal, 0);
     if (IsManaged(formal) && Bit3d_1Of(formal) && Bit8c_4Of(formal)) {
         tagSYMBOL *entry = NativeEntryOf(formal);
         if (!entry) {

@@ -3,6 +3,7 @@
 #include "tuple.h"
 #include "sym.h"
 #include "context.h"
+#include "func.h"
 
 struct Handler;
 struct HandlerList {
@@ -19,13 +20,6 @@ struct tagFUNCBody {
     char pad_0[0x1c];
     Tuple *first;                   // +0x1c
 };
-struct tagFUNC {
-    char pad_0[8];
-    struct { tagFUNCBody *body; } *field_8;   // +8
-    char pad_c[0x24];
-    HandlerList *handlers;          // +0x30
-};
-
 // The first pass reads the flag again at each test.
 
 unsigned long __fastcall MapOpcode(unsigned long);
@@ -73,12 +67,12 @@ static __forceinline void PogoNumberFuncs(tagFUNC *f)
 {
     int count = 0;
     tagFUNC *saved = tlsContext.func;
-    HandlerList *entry = f->handlers;
+    HandlerList *entry = (HandlerList *)f->regions;
     tagFUNC *func = f;
     do {
         tlsContext.func = func;
         ++count;
-        for (Tuple *t = func->field_8->body->first; t; t = t->next) {
+        for (Tuple *t = ((tagFUNCBody *)func->graph->first)->first; t; t = t->next) {
             if (t->kind == 0x16 && t->opcode == 0x59f)
                 ++count;
             if (t->kind == 0x1a)
@@ -94,13 +88,13 @@ static __forceinline void PogoFixLabels(tagFUNC *f)
 {
     // volatile: this pass has a stack slot of its own for the value the first one has just put back.
     int count = 0;
-    HandlerList *entry = f->handlers;
+    HandlerList *entry = (HandlerList *)f->regions;
     tagFUNC *volatile saved = tlsContext.func;
     tagFUNC *func = f;
     do {
         tlsContext.func = func;
         ++count;
-        for (Tuple *t = func->field_8->body->first; t; t = t->next) {
+        for (Tuple *t = ((tagFUNCBody *)func->graph->first)->first; t; t = t->next) {
             if (t->kind == 0x16 && t->opcode == 0x59f)
                 ++count;
             if (t->opcode == 0x114) {

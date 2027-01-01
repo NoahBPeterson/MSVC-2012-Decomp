@@ -1,4 +1,7 @@
 // Putting the lexical scopes of an inlined function into its caller's (inline.obj).
+#include "fesymbol.h"
+#include "func.h"
+#include "module.h"
 #include "context.h"
 class Tuple;
 
@@ -7,10 +10,6 @@ struct Module {
     unsigned long field_394;        // 0x394
 };
 
-struct tagSYMBOL {
-    unsigned char field_0[8];
-    Module *module;                 // 0x08
-};
 
 // Where an inlined function's scopes came from.
 struct InlineSite {
@@ -27,12 +26,6 @@ struct LexicalScope {
     unsigned char field_2[0xc - 2];
     LexicalScope *next;             // 0x0c
     InlineSite *site;               // 0x10
-};
-
-struct tagFUNC {
-    tagSYMBOL *symbol;              // 0x00
-    unsigned char field_4[0x28 - 4];
-    LexicalScope *scopes;           // 0x28
 };
 
 class Tuple {
@@ -57,7 +50,7 @@ void MergeInlineeLexicalScope(tagFUNC *func, Tuple *call, int id)
 {
     if (tlsContext.managed || !(func->symbol->module->field_394 & 0x1000))
         return;
-    if (!tlsContext.func->scopes)
+    if (!(LexicalScope *)tlsContext.func->scopes)
         return;
     LexicalScope *enclosing = 0;
     int level = 0;
@@ -82,10 +75,10 @@ void MergeInlineeLexicalScope(tagFUNC *func, Tuple *call, int id)
     }
     if (!enclosing) {
         // volatile: the original reads the caller again.
-        enclosing = (*(tagFUNC *volatile *)&tlsContext.func)->scopes;
+        enclosing = (LexicalScope *)(*(tagFUNC *volatile *)&tlsContext.func)->scopes;
         level = enclosing->level;
     }
-    LexicalScope *scopes = func->scopes;
+    LexicalScope *scopes = (LexicalScope *)func->scopes;
     level++;
     InlineSite *site = (InlineSite *)getmem(0, sizeof(InlineSite));
     site->function = func->symbol;

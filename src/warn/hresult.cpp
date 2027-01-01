@@ -3,7 +3,7 @@
 // warning header's Tuple does not declare. The whole-program link has to see Tuple::FindBlock's body: the original
 // keeps the branch condition in dl across the call.
 #include "tuple.h"
-struct tagBLOCK;
+#include "block.h"
 struct tagBLOCKLIST;
 
 
@@ -13,11 +13,6 @@ struct tagBLOCKLIST {
     int field_4;
     int field_8;
     tagBLOCK *block;                // 0x0c
-};
-
-struct tagBLOCK {
-    char field_0[0xc];
-    tagBLOCKLIST *succs;            // 0x0c
 };
 
 // The matched version is in tuple.obj's sources; here for the whole-program link.
@@ -74,7 +69,7 @@ tagBLOCK *__fastcall WarnFindNextHresultConstraint(Tuple *t, Tuple *arg)
     tagBLOCK *block = Tuple::FindBlock(use);
     if (!block)
         return 0;
-    tagBLOCKLIST *succ = block->succs;
+    tagBLOCKLIST *succ = (tagBLOCKLIST *)block->succs;
     if (!succ)
         return 0;
     tagBLOCKLIST *second = succ->next;

@@ -1,6 +1,7 @@
 // The listing's comment line in front of each basic block: its number, profile counts, predecessors and successors.
 #include "fleet/tuple_s065.h"
 #include "context.h"
+#include "block.h"
 
 struct tagFUNC;
 
@@ -15,22 +16,6 @@ struct SuccEdge {
     int field_4;
     int field_8;
     tagBLOCK *to;
-};
-
-struct tagBLOCK {
-    int field_0;
-    int field_4;
-    PredEdge *preds;                                // 0x08
-    SuccEdge *succs;                                // 0x0c
-    char field_10[0xc];
-    Tuple *head;                                    // 0x1c
-    Tuple *end;                                     // 0x20
-    char field_24[0x94];
-    int number;                                     // 0xb8
-    unsigned char hasCount;                         // 0xbc
-    char field_bd[0x13];
-    unsigned countLow;                              // 0xd0
-    unsigned countHigh;                             // 0xd4
 };
 
 // The thread's block: the listing column is at 0x98a0, the listing level at 0x1073c.
@@ -68,7 +53,7 @@ void __fastcall LiPrintBlock(tagFUNC *f, tagBLOCK *block, long n)
         tlsContext.column += LiPrint(" Count(%I64d)", block->countLow, block->countHigh);
     if (block->preds) {
         tlsContext.column += LiPrint(" In(");
-        PredEdge *e = block->preds;
+        PredEdge *e = (PredEdge *)block->preds;
         while (e) {
             tlsContext.column += LiPrint("%d", e->from->number);
             if (e->next)
@@ -79,7 +64,7 @@ void __fastcall LiPrintBlock(tagFUNC *f, tagBLOCK *block, long n)
     }
     if (block->succs) {
         tlsContext.column += LiPrint(" Out(");
-        SuccEdge *e = block->succs;
+        SuccEdge *e = (SuccEdge *)block->succs;
         while (e) {
             tlsContext.column += LiPrint("%d", e->to->number);
             if (e->next)

@@ -1,3 +1,4 @@
+#include "fesymbol.h"
 #include "func.h"
 #include "context.h"
 struct tagSYMTAB;
@@ -6,21 +7,6 @@ struct KeyList {
     int field_4;
     KeyList *next;
 };
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    tagSYMBOL *next;
-    char *name;
-    char field_8[8];
-    unsigned field_10;
-    char field_14[0x14];
-    unsigned long key;
-    char field_2c[0x17];
-    unsigned id;
-    char field_47[3];
-    tagSYMBOL *owner;
-    KeyList *keys;
-};
-#pragma pack(pop)
 class ValidateNoWorkerWrite {};
 template<class T, class Policy> class AccessControlled { public: T value; };
 class SymbolEmission {
@@ -42,24 +28,24 @@ tagSYMBOL *SsrPromote(tagSYMBOL *sym, tagFUNC *func)
 {
     if (!SymbolEmission::DeferSymbolEmission.value)
         return sym;
-    if (sym->owner)
-        return sym->owner;
-    sym->field_10 = 0;
+    if (sym->owner_symbol)
+        return sym->owner_symbol;
+    sym->field_10_u = 0;
     tagSYMBOL *copy = dupsym(sym, SymbolPool);
     SSSetKey(copy, newkey());
     if (sym->name)
         copy->name = pstrdup(sym->name, SymbolPool);
-    copy->owner = func->symbol;
-    if (!copy->id) {
+    copy->owner_symbol = func->symbol;
+    if (!copy->id_43) {
         CContext *state = &tlsContext;
         unsigned id = ((unsigned &)state->labelNumber);
         ((unsigned &)state->labelNumber) = id + 1;
-        copy->id = id;
+        copy->id_43 = id;
     }
     putsym(&Symtab0, copy, DefaultFlags);
-    for (KeyList *p = copy->keys; p; p = p->next)
+    for (KeyList *p = (KeyList *)copy->field_4e; p; p = p->next)
         p->key = copy->key;
-    sym->owner = copy;
+    sym->owner_symbol = copy;
     to_be_emitted(copy);
     return copy;
 }

@@ -6,6 +6,7 @@
 // unrollfixed.cpp: which arguments they do not read, and which registers they leave alone.
 #include "loop.h"
 #include "fesymbol.h"
+#include "block.h"
 #include "accessors.h"
 #include "context.h"
 
@@ -95,14 +96,6 @@ enum { OP_ASSIGN = 0x510, OP_ADD = 0x52c, OP_JUMP = 0x547, INTRIN_PREFETCH = 0x2
 struct BlockEdge {
     char pad_0[8];
     tagBLOCK *block;                                 // 0x8
-};
-
-struct tagBLOCK {
-    char pad_0[8];
-    BlockEdge *successors;                           // 0x8
-    char pad_c[0x10];
-    Tuple *first;                                    // 0x1c
-    Tuple *last;                                     // 0x20
 };
 
 
@@ -205,7 +198,7 @@ Tuple *__fastcall LurGuardAndPeel(tagFUNC *func, tagLOOP *loop, int count, Tuple
         Tuple::MakeBranch(OP_JUMP, 0, exitLabel, 0, 0, Tuple::InsertAfter, loop->latch->last);
 
     // The copy of the loop's test goes before the block that enters the loop.
-    tagBLOCK *entry = loop->preheader->successors->block;
+    tagBLOCK *entry = ((BlockEdge *)loop->preheader->outArcs)->block;
     Tuple *tripCount = LurInsertTripCountCode(loop, entry);
     Tuple *guardEnd;
     Tuple *guard = LurCreatePeelGuard(entry, &guardEnd);

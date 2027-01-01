@@ -1,19 +1,13 @@
 // Vectorizer diagnostic messages: headers and message queues.
 #include "tuple.h"
+#include "block.h"
+#include "loop.h"
 #include "context.h"
 
 
 struct LoopInfo {
     unsigned char pad_1c[0x1c];
     Tuple *field_1c;
-};
-
-struct tagLOOP {
-    unsigned char pad_14[0x14];
-    LoopInfo *field_14;
-    struct { unsigned char pad_20[0x20]; Tuple *field_20; } *field_18;
-    unsigned char pad_4c[0x4c - 0x1c];
-    unsigned char flags_4c;
 };
 
 enum LUR_ANALYSIS_RESULT {
@@ -51,11 +45,11 @@ private:
 // @ 0x101eba40 exact
 void VectorizerDiagnosticManager::enqueueDiagnosticHeader(tagLOOP *loop, int code)
 {
-    Tuple *t = (loop->flags_4c & 2) ? loop->field_14->field_1c : loop->field_18->field_20;
+    Tuple *t = (loop->flags_4c & 2) ? loop->header->first : loop->latch->last;
     while (t && !t->line)
         t = t->prev;
     if (!t)
-        t = loop->field_14->field_1c;
+        t = loop->header->first;
     enqueueDiagnosticHeader(t, code);
 }
 

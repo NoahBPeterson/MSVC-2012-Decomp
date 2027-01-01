@@ -1,23 +1,12 @@
 // Copies a symbol into the outlined function's table and moves or copies what it names there.
 #include "func.h"
+#include "fesymbol.h"
 #include "module.h"
 #include "context.h"
 struct tagSYMTAB;
 struct tagBESYMTAB;
 struct SymbolRef { int field_0; SymbolRef *next; unsigned long hash; };
 struct SymbolList { int field_0; SymbolRef *first; };
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[8];
-    tagMOD *mod;
-    char field_c[0x14];
-    union { unsigned flags; unsigned char flagsLow; };
-    int field_24;
-    unsigned long hash;
-    char field_2c[0xb];
-    SymbolList *refs;
-};
-#pragma pack(pop)
 struct tagSYM {
     int field_0;
     tagSYMBOL *symbol;
@@ -51,7 +40,7 @@ void OtlCopyUnsharedSymbol(tagSYM *sym, tagFUNC *from, tagFUNC *to, tagBESYMTAB 
                 if (!symlookglobal(symbol->hash, symbol->mod))
                     symmove(symbol, from->symtab, to->symtab);
             } else if (symbol->flagsLow & 0x80) {
-                for (SymbolRef *ref = symbol->refs->first; ref; ref = ref->next) {
+                for (SymbolRef *ref = ((SymbolList *)symbol->def_37)->first; ref; ref = ref->next) {
                     tagSYMBOL *found = symlook(ref->hash, symbol->mod);
                     if (found && (found->flags & 0x400) && !symlookglobal(found->hash, found->mod))
                         symcopy(found, to->symtab);

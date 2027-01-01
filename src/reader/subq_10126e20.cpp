@@ -4,6 +4,8 @@
 #include "module.h"
 #include "block.h"
 #include "context.h"
+#include "fesymbol.h"
+#include "func.h"
 extern "C" void *__cdecl memset(void *, int, unsigned);
 extern "C" __declspec(dllimport) void __cdecl free(void *);
 extern "C" __declspec(dllimport) void *__stdcall InterlockedPushEntrySList(void *head, void *entry);
@@ -58,27 +60,6 @@ struct CallGraphNode {
     unsigned short equivs, startEquivs;                 // 0xf4, 0xf6
     __forceinline void set_bit0(bool value) { if (bottomUp.CanWriteRealValue()) bottomUp.bit0 = value; }
 };
-class Tuple;
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned field_20;                                  // 0x20
-    char field_24[0x11];
-    unsigned char kind;                                 // 0x35
-    char field_36;
-    Tuple *label;                                       // 0x37
-    unsigned bits_0 : 17, isThunk : 1, bits_18 : 3, bit_21 : 1, bits_22 : 10;   // 0x3b
-    char field_3f[0x58 - 0x3f];
-    CallGraphNode *node;                                // 0x58
-    union {
-        unsigned flags_5c;                              // 0x5c
-        struct { unsigned b0 : 8, b8 : 1, b9 : 1, b10 : 1, b11 : 21; };
-    };
-    unsigned field_60;
-    unsigned codeOffset;                                // 0x64
-    unsigned symbolOffset;                              // 0x68
-    char field_6c[0xae - 0x6c];
-    unsigned flags_ae;                                  // 0xae
-};
 #pragma pack(pop)
 
 class Tuple {
@@ -114,32 +95,6 @@ public:
 struct ParameterInfo { char field_0[8]; unsigned flags; };
 struct ParameterTuple { char field_0[0x3c]; ParameterInfo *info; };
 
-struct tagFLOWGRAPH {
-    tagBLOCK *first, *last;                             // 0x00
-    int field_8, field_c;
-    unsigned pool;                                      // 0x10
-    unsigned blockSize;                                 // 0x14
-    int field_18;
-    tagBLOCK *freeBlocks;                               // 0x1c
-    int field_20;
-    char field_24[0x10];
-};
-struct tagFUNC {
-    tagSYMBOL *symbol;                                  // 0x00
-    void *field_4;
-    tagFLOWGRAPH *graph;                                // 0x08
-    char field_c[0xc];
-    char *labels;                                       // 0x18
-    char field_1c[0xc];
-    char *locBlk;                                       // 0x28
-    char field_2c[0x1c];
-    int field_48;                                       // 0x48
-    char field_4c[0x98];
-    unsigned e4_0 : 3, e4_3 : 1, e4_4 : 1, e4_5 : 1, e4_6 : 1, e4_7 : 1, e4_8 : 1, e4_9 : 12, e4_21 : 1, e4_22 : 1, e4_23 : 1,
-             e4_24 : 1, e4_25 : 1, e4_26 : 1, e4_27 : 1, e4_28 : 4;            // 0xe4
-    unsigned e8_0 : 1, e8_1 : 1, e8_2 : 1, e8_3 : 1, e8_4 : 10, e8_14 : 1, e8_15 : 16, e8_31 : 1;   // 0xe8
-    char field_ec[0x20];
-};
 struct tagFILEMAPLIST;
 struct tagOBJMAPLIST;
 struct tagTUPSTACK {
@@ -333,13 +288,13 @@ static __forceinline tagFLOWGRAPH *MakeFlowGraph(unsigned pool)
     tagFLOWGRAPH *g = (tagFLOWGRAPH *)getmem(pool, sizeof(tagFLOWGRAPH));
     g->first = 0;
     g->last = 0;
-    g->field_8 = 0;
-    g->field_c = 0;
+    g->firstDFO = 0;
+    g->dfoHead = 0;
     g->pool = pool;
-    g->blockSize = sizeof(tagBLOCK);
-    g->field_18 = 0x38;
+    g->blockSize_u = sizeof(tagBLOCK);
+    g->arcSize_int = 0x38;
     g->freeBlocks = 0;
-    g->field_20 = 0;
+    g->freeArc = 0;
     return g;
 }
 static __forceinline tagBLOCK *const &LastBlock(tagFLOWGRAPH *g) { tagBLOCK *const &b = g->last; return b; }
@@ -348,9 +303,9 @@ static __forceinline tagBLOCK *AppendBlock(tagFLOWGRAPH *g)
     tagBLOCK *b = g->freeBlocks;
     if (b) {
         g->freeBlocks = b->next;
-        memset(b, 0, g->blockSize);
+        memset(b, 0, g->blockSize_u);
     } else {
-        b = (tagBLOCK *)getmem(g->pool, g->blockSize);
+        b = (tagBLOCK *)getmem(g->pool, g->blockSize_u);
     }
     b->prev = LastBlock(g);
     if (g->first)
@@ -387,11 +342,11 @@ tagFUNC *__fastcall RdrReadProc(tagSYMBOL *sym)
     tagFUNC *f = (tagFUNC *)getmem(MP_HEAP, sizeof(tagFUNC));
     tlsContext.tls_dcd0 = f;
     f->symbol = sym;
-    f->labels = getmem(MP_HEAP, 0x1000);
+    f->symtab = (tagSYMTAB *)getmem(MP_HEAP, 0x1000);
     int b8 = sym->b8;                                   // through a variable: else one shift instead of two
     f->e4_21 = b8;
     f->e4_23 = sym->flags_5c & 0x200 ? 1 : 0;
-    f->e4_26 = sym->field_20 & 0x1000 ? 1 : 0;
+    f->e4_26 = sym->flags_20 & 0x1000 ? 1 : 0;
     int b10 = sym->b10;
     f->e4_24 = b10;
     f->e4_27 = sym->flags_5c & 0x80000 ? 1 : 0;
@@ -401,12 +356,12 @@ tagFUNC *__fastcall RdrReadProc(tagSYMBOL *sym)
         f->e8_14 = 1;
     f->e8_1 = sym->flags_5c & 0x8000 ? 1 : 0;
     if (tlsContext.module->m12)
-        f->locBlk = getmem(MP_HEAP, 0x18);
+        f->locBlks = (tagLOCBLK *)getmem(MP_HEAP, 0x18);
     tlsContext.tls_dcac = 1;
     tlsContext.sourceLine = 0;
     tlsContext.line = 0;
     LinResetInfo();
-    f->field_48 = 0;
+    f->firstLine = 0;
     tlsContext.tls_dcb8 = 0;
 
     Tuple *first = MakeBlock();
@@ -418,7 +373,7 @@ tagFUNC *__fastcall RdrReadProc(tagSYMBOL *sym)
         PogoGenerateThunk(f);
         return f;
     }
-    int isThunk = sym->isThunk;
+    int isThunk = sym->isThunk_3b;
     if (isThunk) {
         if (tlsContext.module->flags_398_u8 & 1)
             assert(READER_C, 0x103);
@@ -426,7 +381,7 @@ tagFUNC *__fastcall RdrReadProc(tagSYMBOL *sym)
         return f;
     }
 
-    CallGraphNode *node = f->symbol->node;
+    CallGraphNode *node = (CallGraphNode *)f->symbol->node;
     tlsContext.callSites = 0;
     if (node) {
         if (WpaBUPass)
@@ -444,7 +399,7 @@ tagFUNC *__fastcall RdrReadProc(tagSYMBOL *sym)
     else
         source = ModGetILMap(&ModuleRef()->symbolMap, Files(tlsContext.module), Objects(ModuleRef()), 1);
     map = *source;
-    map.cur = (char *)(sym->symbolOffset + map.base);
+    map.cur = (char *)(sym->field_68 + map.base);
     getsym(&map, f);
     while (tlsContext.scope->parent)
         tlsContext.scope = ScopeRef()->parent;
@@ -455,15 +410,15 @@ tagFUNC *__fastcall RdrReadProc(tagSYMBOL *sym)
     else
         source = ModGetILMap(&ModuleRef()->codeMap, Files(tlsContext.module), Objects(ModuleRef()), 2);
     map = *source;
-    map.cur = (char *)(sym->codeOffset + map.base);
+    map.cur = (char *)(sym->assignedID + map.base);
     tlsContext.tls_dd2c = 1;
 
     char *labels = ((char * &)tlsContext.funcSymtab);
-    ((char * &)tlsContext.funcSymtab) = f->labels;
+    ((tagSYMTAB * &)tlsContext.funcSymtab) = f->symtab;
     tagSYMBOL *end = newlabel();
     ((char * &)tlsContext.funcSymtab) = labels;
     tlsContext.endLabel = MakeLabel(end);
-    ((LabelTuple *)tlsContext.endLabel)->symbol->kind = 0x1f;
+    ((LabelTuple *)tlsContext.endLabel)->symbol->kind_35 = 0x1f;
     tlsContext.exitUsed = 0;
     ((PlainType &)tlsContext.pointerType) = g_103ea4b0;
     ((PlainType &)tlsContext.referenceType) = TupleType(4, ((PlainType &)tlsContext.pointerType).size());
@@ -493,9 +448,9 @@ tagFUNC *__fastcall RdrReadProc(tagSYMBOL *sym)
 
     if (!tlsContext.compilingInlinee) {
         if (noIEEE)
-            BottomUp(sym->node)->set_hasNoIEEE(true);
+            BottomUp((CallGraphNode *)sym->node)->set_hasNoIEEE(true);
         bool value = !f->e4_7;
-        sym->node->set_bit0(value);
+        ((CallGraphNode *)sym->node)->set_bit0(value);
         if (NoCodeGenPass)
             sym->bit_21 = !f->e4_8;
     }
@@ -522,7 +477,7 @@ tagFUNC *__fastcall RdrReadProc(tagSYMBOL *sym)
         }
         WpaGenConstGlobInfoUse(f);
         MoCOM::OptimizeFunction(f);
-        CallGraphNode *n = sym->node;
+        CallGraphNode *n = (CallGraphNode *)sym->node;
         if (n && (n->flags_b3 & 2))
             ECGDevirtualizeFunction(f);
         if (InterProceduralExceptionOptimization::OptimizeFunction(f))

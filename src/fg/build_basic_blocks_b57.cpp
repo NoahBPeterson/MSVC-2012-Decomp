@@ -1,11 +1,11 @@
 // build: /O2
 // FgBuildBasicBlocks: cuts a function's tuple list into basic blocks. Every block starts with a marker tuple (kind 0x19).
 #include "block.h"
+#include "func.h"
 #include <string.h>
 #include "context.h"
 #pragma function(memset)
 
-struct tagFUNC;
 struct tagGRAPHNODE;
 struct Profile {
     int field_0;
@@ -55,11 +55,6 @@ struct tagGRAPH {
     unsigned nodeSize;                               // 0x14
     int field_18;                                    // 0x18
     tagBLOCK *freeNodes;                             // 0x1c
-};
-
-struct tagFUNC {
-    char field_0[8];                                 // 0x0
-    tagGRAPH *graph;                                 // 0x8
 };
 
 // The thread's state from offset 8 of its block; `tlsContext` names the same block from its start.
@@ -229,7 +224,7 @@ void __fastcall FgBuildBasicBlocks(tagFUNC *func)
             Tuple *marker = NewBlockTuple();
             LinkBefore(t, marker);
             Tuple *last = block->last;
-            tagBLOCK *node = NewBlock(func->graph, marker, last, block->next);
+            tagBLOCK *node = NewBlock((tagGRAPH *)func->graph, marker, last, block->next);
             node->depth = block->depth;
             node->field_c0 = block->field_c0;
             if (t->kind == 0x1a)

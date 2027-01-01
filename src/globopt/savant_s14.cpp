@@ -3,6 +3,7 @@
 // where the compare would go.
 #include "fesymbol.h"
 #include "block.h"
+#include "func.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -26,13 +27,6 @@ struct tagARC {
     tagARC *nextIn;                                 // 0x04
     tagBLOCK *source;                               // 0x08
     tagBLOCK *destination;                          // 0x0c
-};
-
-struct tagFUNC {
-    char field_0[8];                                // 0x00
-    tagGRAPH *graph;                                // 0x08
-    char field_c[0x3c];                             // 0x0c
-    int firstLine;                                  // 0x48
 };
 
 #pragma pack(pop)
@@ -157,7 +151,7 @@ tagARC *__fastcall GoptRedirectConstantCompareJump(tagFUNC *func, tagARC *arc, T
         arc = (tagARC *)GrFindEdge((tagGRAPHNODE *)source, (tagGRAPHNODE *)destination);
         if (!arc)
             break;
-        GrDeleteEdge(func->graph, (tagGRAPHEDGE *)arc);
+        GrDeleteEdge((tagGRAPH *)func->graph, (tagGRAPHEDGE *)arc);
         arc = FgAddArc(func, source, target->labelBlock);
         // Through a pointer: with the address taken, the store to currentLineOffset may change t->line, which
         // is therefore read again.

@@ -4,6 +4,9 @@ struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
 struct tagPROBEINFO;
+#include "fesymbol.h"
+#include "module.h"
+#include "func.h"
 class TupleType {
 public:
     unsigned bits;
@@ -87,35 +90,9 @@ public:
 template<int Pool, class T> class UTCPoolAllocator {};
 struct tagLOCBLK;
 struct InlinedFrame;
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[8];
-    struct tagMOD *mod;
-    char field_c[0xc];
-    int offset;
-    char field_1c[0x10];
-    unsigned long typeIndex;
-    char field_30[4];
-    unsigned char storage;
-    char field_35[6];
-    unsigned bits;
-    unsigned char field_3f;
-    unsigned char field_40;
-    unsigned char field_41;
-    unsigned char field_42;
-    char field_43[0x1c];
-    unsigned long field_5f;
-};
-#pragma pack(pop)
 class IdScopeManager {
 public:
     unsigned long EncodeIdCrossScope(tagMOD *mod, bool, unsigned long id);
-};
-struct tagMOD {
-    char field_0[8];
-    const wchar_t *file;
-    char field_c[0x2bc];
-    IdScopeManager *idScopes;
 };
 namespace OptDbg { struct InlineSite; }
 struct tagLOCSYM {
@@ -143,22 +120,6 @@ struct tagSYM {
     int field_44;
     int field_48;
     char field_4c[0x18];
-};
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    char field_4[0x24];
-    tagLOCBLK *blocks;
-    char field_2c[0x40];
-    int field_6c;
-    char field_70[4];
-    tagSYM *field_74;
-    tagSYM *field_78;
-    char field_7c[0x68];
-    unsigned field_e4;
-    char field_e8[4];
-    tagSYMBOL *field_ec;
-    char field_f0[4];
-    unsigned short field_f4;
 };
 struct CV_LVARFLAGS {
     unsigned short fIsParam : 1;
@@ -255,9 +216,9 @@ void CDbgInfoGenerator::EmitEnregGlobalsAndStatics()
         if (sym->kind == 7)
             GenerateLocalSym(type, info->flags, info->name);
         else {
-            int size = WideCharToMultiByte(65001, 0, mod->file, -1, 0, 0, 0, 0);
+            int size = WideCharToMultiByte(65001, 0, (const wchar_t *)mod->file_8, -1, 0, 0, 0, 0);
             char *file = (char *)_alloca(size);
-            WideCharToMultiByte(65001, 0, mod->file, -1, file, size, 0, 0);
+            WideCharToMultiByte(65001, 0, (const wchar_t *)mod->file_8, -1, file, size, 0, 0);
             CV_LVARFLAGS &flags = info->flags;
             flags.fIsEnregStat = 1;
             GenerateFileStaticSym(type, flags, info->name, file);

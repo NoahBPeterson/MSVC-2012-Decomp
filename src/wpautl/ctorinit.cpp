@@ -3,6 +3,7 @@
 // link knows that WpaSsrIsCtor leaves edx (the tuple) alone, so t is tested after the call; the body below stands in
 // for it and does the same.
 #include "fesymbol.h"
+#include "func.h"
 #include "tuple.h"
 
 
@@ -14,12 +15,6 @@ struct tagSYM {
 struct Node1 {
     char pad[0x1c];
     Tuple *start;                                       // +0x1c
-};
-
-struct tagFUNC {
-    tagSYMBOL *ssr;                                     // +0
-    char pad[4];
-    Node1 **field_8;                                    // +8
 };
 
 struct Inner {
@@ -45,7 +40,7 @@ int __fastcall WpaIsCtorThisParam(tagFUNC *func, Tuple *t, tagSYM *sym)
 {
     if (!WpaSsrIsCtor(func->ssr))
         return 0;
-    Tuple *found = t ? t : Tuple::FindNext((*func->field_8)->start, 0x17);
+    Tuple *found = t ? t : Tuple::FindNext((*(Node1 **)func->body)->start, 0x17);
     Mid *mid = (Mid *)found->field_2c;
     return mid->inner->field_c == sym->field_c;
 }

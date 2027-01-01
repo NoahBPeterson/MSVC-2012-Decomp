@@ -1,8 +1,8 @@
 // Makes the function of an outlined procedure the current one, with the options it was saved with.
 #include "fesymbol.h"
+#include "func.h"
 #include "context.h"
 struct warning_struct;
-struct tagFUNC { char field_0[0x18]; int field_18; int field_1c; int field_20; warning_struct *warnings; };
 struct OutlineOptions { int field_0; int field_4; int field_8; int field_c; int field_10; int field_14; int field_18; int field_1c; int field_20; };
 // What is kept of an outlined procedure until it is compiled.
 struct OutlinedProc {
@@ -48,7 +48,7 @@ tagFUNC *OtlRetrieveOutlinedProc(tagSYMBOL *symbol)
     SymReset();
     tagFUNC *func = symbol->outlined->func;
     tlsContext.tls_dcd0 = func;
-    ((int &)tlsContext.funcSymtab) = func->field_18;
+    ((int &)tlsContext.funcSymtab) = (int)func->symtab;
     tlsContext.tls_dd34 = symbol->outlined->field_40;
     tlsContext.optLevel = symbol->outlined->field_41;
     ((int &)tlsContext.freeRanges) = symbol->outlined->field_1c;

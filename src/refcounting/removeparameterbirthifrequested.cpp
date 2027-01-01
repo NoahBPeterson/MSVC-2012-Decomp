@@ -40,11 +40,6 @@ public:
     static Tuple *FindNext(Tuple *, unsigned char);
     static void Remove(Tuple *, int);
 };
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;
-    Tuple *end;
-};
 struct tagSYMLINK {
     int field_0;
     int field_4;
@@ -67,21 +62,6 @@ struct tagFUNCINFO {
     char field_0[0x50];
     BottomUpInformation bottomUp;
 };
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned char flags;
-    char field_21[0x13];
-    unsigned char storage;
-    char field_35[6];
-    unsigned bits;
-    char field_3f[0x11];
-    unsigned callconv : 7;
-    unsigned field_50 : 25;
-    char field_54[4];
-    tagFUNCINFO *info;
-};
-#pragma pack(pop)
 class RefCounting {
     static void RemoveParameterBirthIfRequested(Tuple *);
     static Tuple *FindReturnUserVar(Tuple *, Tuple **, bool);
@@ -97,6 +77,8 @@ static __forceinline int In(unsigned kind, int kinds)
     return found;
 }
 #include "func.h"
+#include "fesymbol.h"
+#include "block.h"
 #include "accessors.h"
 CHECKED_READ(def)
 struct RefState {
@@ -114,7 +96,7 @@ void RefCounting::RemoveParameterBirthIfRequested(Tuple *instr)
     if (In(param->kind, 6) && Read_def(param->sym))
         param = Read_def(param->sym)->src;
     tagSYMBOL *symbol = param->sym->symbol;
-    if (symbol->flags & 4)
+    if (symbol->flags_u8 & 4)
         return;
     Tuple *assign;
     Tuple *t;

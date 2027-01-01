@@ -3,31 +3,14 @@
 #include "tuple.h"
 #include "context.h"
 #include "staticvalue.h"
+#include "module.h"
 
+// The module's name record. The module keeps a pointer to it at 0x254 (tagMOD::files in module.h).
 struct tagMODULENAME {
     char field_0[8];
     int field_8;
 };
 
-struct tagMOD {
-    char field_0[0x254];
-    tagMODULENAME *name;            // 0x254
-    char field_258[0x348 - 0x258];
-    int language;                   // 0x348
-    char field_34c[0x354 - 0x34c];
-    int field_354;                  // 0x354
-    int field_358;                  // 0x358
-    char field_35c[0x3a4 - 0x35c];
-    unsigned short field_3a4;       // 0x3a4: version numbers
-    unsigned short field_3a6;       // 0x3a6
-    unsigned short field_3a8;       // 0x3a8
-    unsigned short field_3aa;       // 0x3aa
-};
-
-struct tagILMAP {
-    unsigned char *cur;             // 0x00
-    unsigned char *end;             // 0x04
-};
 
 
 class ValidateNoWorkerWrite;
@@ -94,7 +77,7 @@ extern "C" void _ReadWriteBarrier();
 
 static __forceinline unsigned char ReadByte(tagILMAP *map)
 {
-    return *map->cur++;
+    return *map->cur_u8++;
 }
 
 // A little-endian number, read byte by byte into a variable of the caller's.
@@ -151,9 +134,9 @@ void read_gloil_header(tagILMAP *map)
     } else {
         int order = compare_il_version_compatibility(first, version.number);
         if (order > 0)
-            fatal(0x2f, tlsContext.module->name->field_8);
+            fatal(0x2f, ((tagMODULENAME *)tlsContext.module->files)->field_8);
         if (order < 0)
-            fatal(0x2f, g_10304048.value->name->field_8);
+            fatal(0x2f, ((tagMODULENAME *)g_10304048.value->files)->field_8);
     }
 
     // Versions are dates. Each has what the ones before it had.
@@ -244,7 +227,7 @@ void read_gloil_header(tagILMAP *map)
         if (flags.value & 0x20)
             g_103ea434.value = 1;
         if (!(flags.value & 0x200))
-            tlsContext.module->field_354 = 0;
+            tlsContext.module->hasTypeIndex = 0;
         tlsContext.module->field_3a4 = shread(map);
         tlsContext.module->field_3a6 = shread(map);
         tlsContext.module->field_3a8 = shread(map);
@@ -268,9 +251,9 @@ void read_gloil_header(tagILMAP *map)
         offset = SsrTrailerOffset.value;
     }
     if (offset) {
-        unsigned char *current = map->cur;
-        map->cur = map->end + offset;
+        unsigned char *current = map->cur_u8;
+        map->cur_u8 = map->base_u8 + offset;  // the end of the stream (module.h names 0x4 base_u8)
         readsym(map, 0, 1, 1);
-        map->cur = current;
+        map->cur_u8 = current;
     }
 }

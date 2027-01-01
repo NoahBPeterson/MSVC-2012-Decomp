@@ -1,22 +1,18 @@
 // build: ltcg
 // Subsume global registers that are copies of one another.
 #include "block.h"
+#include "func.h"
 #include "tuple.h"
 #include "context.h"
 
 struct tagBV;
 struct tagDEFLIST;
 struct tagSYM;
-struct tagFUNC;
 
 // The tuple list hangs off the function body.
 struct tagFUNCBody {
     char pad[0x1c];
     Tuple *first;                                       // 0x1c
-};
-struct tagFUNC {
-    char pad[8];
-    tagFUNCBody **field_8;                              // 0x8
 };
 
 // The old allocator's symbol.
@@ -103,7 +99,7 @@ void __fastcall SubsumeGlobregs(tagFUNC *func, tagBV **const bv)
 {
     tagDEFLIST *head = 0;
 
-    for (Tuple *t = (*func->field_8)->first; t; t = t->next) {
+    for (Tuple *t = (*(tagFUNCBody **)func->graph)->first; t; t = t->next) {
         if ((t->flags & 1) && t->dst) {
             for (Tuple *d = t->dst; d; d = d->next) {
                 if (d->kind != 1 || d->reg->kind != 2)

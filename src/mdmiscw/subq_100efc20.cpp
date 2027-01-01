@@ -4,11 +4,11 @@
 // Shape and algorithm from the 2005 reference source (MSVC-2005-Decomp c2/mdmiscw.c);
 // the offsets are read from this binary's disassembly.
 #include "func.h"
+#include "block.h"
 #include "context.h"
 struct tagSYM;
 struct tagWVMOVERLAY;
 struct tagTUPLE;
-struct tagBLOCK;
 
 struct tagSYM {
     unsigned ty;                              // 0x00
@@ -35,11 +35,6 @@ struct tagTUPLE {
     char field_28[4];
     tagTUPLE *parameters;                      // 0x2c
     tagTUPLE *src;                            // 0x30
-};
-struct tagBLOCK {
-    char field_0[0x1c];
-    tagTUPLE *first;                          // 0x1c
-    tagTUPLE *end;                            // 0x20
 };
 struct tagWVMOVERLAY {
     tagWVMOVERLAY *next;
@@ -77,7 +72,7 @@ tagSYM *__fastcall WvmStackPack(tagFUNC *f, tagSYM *locals, tagWVMOVERLAY **over
                 s->candidate = 0;
             }
         }
-        p = f->graph->first->first;
+        p = (tagTUPLE *)f->graph->first->first;
         while (p->kind != 0x17)
             p = p->next;
         p = p->parameters;
@@ -93,7 +88,7 @@ tagSYM *__fastcall WvmStackPack(tagFUNC *f, tagSYM *locals, tagWVMOVERLAY **over
             tagWVMOVERLAY *groups;
             tagWVMOVERLAY *g;
 
-            for (t = f->graph->last->end; t != 0; t = t->prev) {
+            for (t = (tagTUPLE *)f->graph->last->end; t != 0; t = t->prev) {
                 if (t->opcode == 0x5ce)
                     t->src->sym->parent->ord = ord;
                 ord++;

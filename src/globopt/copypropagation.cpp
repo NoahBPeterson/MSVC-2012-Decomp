@@ -4,6 +4,7 @@
 // bookkeeping a changed instruction needs.
 #include "module.h"
 #include "context.h"
+#include "fesymbol.h"
 
 class Tuple;
 struct tagSYM;
@@ -19,46 +20,6 @@ public:
     __forceinline unsigned Size() const { return bits & 0xfff; }
     __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
 };
-
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    int field_0;
-    void *field_4;                                  // 0x04
-    char field_8[0x2c];
-    unsigned char field_34;                         // 0x34
-    char field_35[6];
-    union {
-        unsigned field_3b;                          // 0x3b
-        struct {
-            unsigned field_3b_0 : 10;
-            unsigned field_3b_10 : 1;
-            unsigned field_3b_11 : 1;
-        };
-        struct {
-            char field_3b_pad[4];
-            unsigned char field_3b_pad3;            // 0x3f: bits 1..3 a class
-        };
-    };
-    __forceinline int Class3f() const
-    {
-        int value = (field_3b_pad3 >> 1) & 7;
-        __assume(value < 8);
-        return value;
-    }
-    __forceinline unsigned IsImported() const
-    {
-        unsigned value = field_3b_10;
-        __assume(value < 2);
-        return value;
-    }
-    __forceinline unsigned HasHelper() const
-    {
-        unsigned value = field_3b_11;
-        __assume(value < 2);
-        return value;
-    }
-};
-#pragma pack(pop)
 
 struct tagHSHENTRY {
     void *field_0;
@@ -194,12 +155,33 @@ static __forceinline int IsConstant(Tuple *t)
     return isConstant;
 }
 
+static __forceinline int Class3f(const tagSYMBOL *symbol)
+{
+    int value = (symbol->field_3f >> 1) & 7;
+    __assume(value < 8);
+    return value;
+}
+
+static __forceinline unsigned IsImported(const tagSYMBOL *symbol)
+{
+    unsigned value = symbol->isImported;
+    __assume(value < 2);
+    return value;
+}
+
+static __forceinline unsigned HasHelper(const tagSYMBOL *symbol)
+{
+    unsigned value = symbol->field_3b_11;
+    __assume(value < 2);
+    return value;
+}
+
 // Whether the symbol that replaces this operand has to be marked (tagSYM::field_b bit 2).
 static __forceinline int NeedsMark(Tuple *t)
 {
     return (IsSymRef(t) && Read_symbol(Read_root(Read_sym(t))) &&
             Read_symbol(Read_root(Read_sym(t)))->field_34 == 1 &&
-            Read_symbol(Read_root(Read_sym(t)))->Class3f() == 1 && !Read_symbol(Read_root(Read_sym(t)))->field_4) ||
+            Class3f(Read_symbol(Read_root(Read_sym(t)))) == 1 && !Read_symbol(Read_root(Read_sym(t)))->name_04) ||
            (IsSymRef(t) && t->sym->storage == 3 && !t->sym->definition && (t->sym->root->field_b & 4));
 }
 
@@ -308,7 +290,7 @@ unsigned char __fastcall GoptCopyPropagation(Tuple *t)
             }
             if (tlsContext.module->flags_398 & 0x78000000) {
                 if (t->opcode == 0x545 && src == t->src && val->kind == 4 && val->feSym &&
-                    val->feSym->IsImported() && val->feSym->HasHelper()) {
+                    IsImported(val->feSym) && HasHelper(val->feSym)) {
                     tagSYMBOL *helper = get_import_helper(val->feSym, 0);
                     if (helper)
                         val = Tuple::MakeUserVar(helper);

@@ -1,11 +1,11 @@
 #include "context.h"
+#include "fesymbol.h"
+#include "module.h"
 class ValidateNoWorkerWrite {};
 template <typename T, typename V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 
 struct SymExtra { char field_0[0xfe]; unsigned char field_fe; };
-struct tagSYMBOL { char field_0[4]; unsigned int field_4; char field_8[0x50]; SymExtra *field_58; };
-struct tagMOD { char field_0[0x2f0]; int *field_2f0; };
 struct tagPGDFUNCRECORD;
 
 extern "C" __declspec(dllimport) void __stdcall PogoDbSetLogicalModule(int *m);
@@ -18,16 +18,16 @@ extern "C" __declspec(dllimport) void __stdcall PogoDbOpenFunction(void *rec);
 tagPGDFUNCRECORD * __fastcall PogoLocateFunction(tagSYMBOL *sym, int param, tagMOD *mod)
 {
     volatile int savedParam = param;
-    if (sym->field_58->field_fe & 1)
+    if (((SymExtra *)sym->field_58)->field_fe & 1)
         return 0;
-    unsigned int symId = sym->field_4;
+    unsigned int symId = (unsigned int)sym->name_04;
     tlsContext.tls_10814 = 0;
     tlsContext.dataSet = 0;
     if (!param)
         tlsContext.tls_10818 = 0;
     int *pmodule;
     if (Ltcg.value) {
-        pmodule = mod->field_2f0;
+        pmodule = (int *)mod->database;
         if (!pmodule)
             return 0;
         if (!param)

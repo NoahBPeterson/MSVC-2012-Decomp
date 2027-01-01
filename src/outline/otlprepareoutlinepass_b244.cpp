@@ -1,6 +1,7 @@
 // build: ltcg /EHs-c-
 // Records the nesting of the blocks of a function before parts of it are outlined.
 #include "block.h"
+#include "func.h"
 #include "fleet/tuple_s062.h"
 #include <string.h>
 #include "context.h"
@@ -52,18 +53,6 @@ struct tagBLKNEST {
     unsigned char flag;                 // +0x24
 };
 
-struct tagFLOWGRAPH {
-    tagBLOCK *first;
-};
-
-struct tagFUNC {
-    tagSYMBOL *symbol;                  // +0
-    int field_4;
-    tagFLOWGRAPH *graph;                // +8
-    char pad_c[0x28 - 0xc];
-    DebugScope *scopes;                 // +0x28
-};
-
 // The symbols a block-begin tuple declares.
 struct SymList {
     SymList *next;
@@ -95,7 +84,7 @@ void __fastcall OtlPrepareOutlinePass(tagFUNC *f)
             if (s->kind != 0x10 && s->kind == 4)    // both tests are in the original
                 s->nestDepth = 1;
     if (f->scopes)
-        scope = f->scopes->next;
+        scope = ((DebugScope *)f->scopes)->next;
     tagBLKNEST root;
     memset(&root, 0, sizeof(root));
     root.flag = 0;                      // stored again after the clear, as in the original

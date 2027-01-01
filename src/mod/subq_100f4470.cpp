@@ -1,23 +1,11 @@
 // ModReplaceL2Ssr from mod.obj: puts a symbol into the place of another one in the module's symbol table.
 #include "context.h"
+#include "fesymbol.h"
 
 struct tagMODULE {
     char field_0[0x398];
     unsigned char flags398;         // 0x398
 };
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    tagSYMBOL *hashNext;            // 0x00
-    char *name;                     // 0x04
-    tagMODULE *module;              // 0x08
-    char field_c[0x1c];
-    unsigned long key;              // 0x28
-    char field_2c[8];
-    unsigned char symbolClass;      // 0x34
-    char field_35[6];
-    unsigned flags;                 // 0x3b
-};
-#pragma pack(pop)
 
 struct tagL2SYMTAB { tagSYMBOL *buckets[0x4000]; };
 struct tagL2REPLACEDSYMTAB { tagSYMBOL *buckets[0x200]; };
@@ -48,7 +36,7 @@ unsigned SSSetIsWpaNoRestrict(tagSYMBOL *symbol, unsigned value);
 
 static __forceinline unsigned Flag(tagSYMBOL *symbol, int bit)
 {
-    unsigned flag = symbol->flags >> bit & 1;
+    unsigned flag = symbol->flags_3b>> bit & 1;
     __assume(symbol != 0);
     return flag;
 }
@@ -83,14 +71,14 @@ tagSYMBOL *__fastcall ModReplaceL2Ssr(tagSYMBOL *old, tagSYMBOL *replacement, in
             ModDeleteSsrInNameSymtab(helper);
             ModReplaceL2Ssr(helper, replacement, 1);
             ModRemoveFromSsrList(old);
-            old->flags &= ~0x800;
+            old->flags_3b&= ~0x800;
             ModDeleteSsrInL2Symtab(old);
             FreeSymbol(old);
             return replacement;
         }
-    } else if (old->flags & 0x400) {
+    } else if (old->flags_3b& 0x400) {
         if (!hasHelper &&
-            (replacement->flags & 0x400))
+            (replacement->flags_3b& 0x400))
             remove_import(old);
     }
 
@@ -116,19 +104,19 @@ tagSYMBOL *__fastcall ModReplaceL2Ssr(tagSYMBOL *old, tagSYMBOL *replacement, in
                 symbolClass == 1) {
                 if (ModNewSymHasMoreMetaInfo(old, replacement)) {
                     if (symbolClass == 4)
-                        old->flags |= 0x400000;
+                        old->flags_3b|= 0x400000;
                     else
                         SSSetIsWpaNoRestrict(old, 1);
                     replacement->name = old->name;
                 }
             }
         }
-        if (!((replacement->flags ^ old->flags) & 0x400) ||
-            ((old->module->flags398 & 2) &&
+        if (!((replacement->flags_3b ^ old->flags_3b) & 0x400) ||
+            ((((tagMODULE *)old->module)->flags398 & 2) &&
              old->symbolClass == 4))
             SwapNames(old, replacement);
     }
-    if (replacement->module == ((tagMODULE *)g_103e81b4.value))
+    if (replacement->module == g_103e81b4.value)
         ModAddToSsrList(replacement);
     return replacement;
 }

@@ -3,6 +3,7 @@
 // looked into: FindNextOpcode leaves its first argument in ecx, and Remove ignores its last one.
 #include "module.h"
 #include "fesymbol.h"
+#include "func.h"
 #include "context.h"
 class ValidateNoWorkerWrite;
 template <class T, class V> class AccessControlled { public: T value; };
@@ -91,7 +92,6 @@ struct Block {
     char field_0[0x1c];
     Tuple *first;                   // 0x1c
 };
-struct tagFLOWGRAPH { Block *first, *last; };
 struct tagREGION {
     char field_0[4];
     int kind;                       // 0x04
@@ -101,40 +101,6 @@ struct tagREGION {
     tagSYMBOL *field_2c;            // 0x2c
     char field_30[8];
     int frameOffset;                // 0x38
-};
-struct tagFUNC {
-    tagSYMBOL *symbol;              // 0x00
-    char field_4[4];
-    tagFLOWGRAPH *blocks;           // 0x08
-    char field_c[0x2c - 0xc];
-    tagREGION *regions;             // 0x2c
-    char field_30[0x48 - 0x30];
-    int firstLine;                  // 0x48
-    int alignment;                  // 0x4c
-    unsigned frameRegOffset;        // 0x50: how far above the stack pointer the frame register points
-    char field_54[4];
-    unsigned long frameReg;         // 0x58
-    unsigned char field_5c;         // bit 0: the frame is aligned at run time
-    char field_5d[0x68 - 0x5d];
-    tagSYMBOL *cookie;              // 0x68: where the security cookie is kept
-    char field_6c[4];
-    unsigned frameSize;             // 0x70
-    tagSYM *localBase;              // 0x74
-    tagSYM *paramBase;              // 0x78
-    tagSYM *cookieBase;             // 0x7c
-    char field_80[0x98 - 0x80];
-    int pushedRegs;                 // 0x98
-    char field_9c;
-    unsigned char field_9d;
-    char field_9e[0xa4 - 0x9e];
-    int outArgs;                    // 0xa4
-    char field_a8[0xb8 - 0xa8];
-    int field_b8;
-    char field_bc[4];
-    int field_c0;
-    char field_c4[0xe4 - 0xc4];
-    unsigned flags;                 // 0xe4
-    unsigned flags2;                // 0xe8
 };
 
 extern AccessControlled<int, ValidateNoWorkerWrite> RTC_GZFlag;
@@ -177,7 +143,7 @@ unsigned long MdmGenProlog(tagFUNC *func)
 {
     tagSYMBOL *symbol = func->symbol;
     tlsContext.tls_11964 = 0;
-    Tuple *t = func->blocks->first->first->next;
+    Tuple *t = ((Block *)func->blocks->first)->first->next;
     while (t && t->kind != 0x16)
         t = t->next;
     while (!IsMark(t))
@@ -210,7 +176,7 @@ unsigned long MdmGenProlog(tagFUNC *func)
         tlsContext.tls_11964 = 0;
     }
 
-    Tuple *at = SavePushCallees(func, where, func->field_9d);
+    Tuple *at = SavePushCallees(func, where, func->homeCount);
     if (func->frameReg) {
         // The frame register points into the frame, so that a one-byte offset reaches more of it.
         unsigned offset = func->frameSize;
@@ -220,7 +186,7 @@ unsigned long MdmGenProlog(tagFUNC *func)
             else
                 offset = 0x100;
         } else if (offset > 0x80) {
-            Tuple *p = Tuple::FindNext(func->blocks->first->first, 0x17)->parameters;
+            Tuple *p = Tuple::FindNext(((Block *)func->blocks->first)->first, 0x17)->parameters;
             unsigned above = 0;
             for (; p; p = p->next)
                 above += 8;
@@ -270,16 +236,16 @@ unsigned long MdmGenProlog(tagFUNC *func)
         Tuple *sp = Tuple::MakePhysReg(REG_SP, g_103fa808);
         TupleType vector = type;
         Tuple *xmm = Tuple::MakePhysReg(REG_95, vector);
-        Tuple *slot = Tuple::MakeIndir(0x4fe, vector, 0, func->field_b8, sp, 0, 6, 0xff);
+        Tuple *slot = Tuple::MakeIndir(0x4fe, vector, 0, func->frameOffset_b8, sp, 0, 6, 0xff);
         at = Tuple::Volatilize(Tuple::MakeUnary(0x141, vector, slot, xmm, Tuple::InsertAfter, at), 1);
     }
 
     if ((func->flags2 & 0x4000000) && func->paramBase == &tlsContext.registers[REG_BP]) {
-        int offset = func->field_b8 - func->field_c0;
+        int offset = func->frameOffset_b8 - func->field_c0;
         if (!(func->flags & 0x80000))
-            func->regions->frameOffset = offset;
+            func->region->frameOffset = offset;
     } else if (func->paramBase != &tlsContext.registers[REG_SP]) {
-        int offset = func->field_b8;
+        int offset = func->frameOffset_b8;
         if (offset) {
             at = Tuple::MakeUnary(0x114, g_103fa808,
                                   Tuple::MakeReg(0x4fb, g_103fa808, func->paramBase, func->paramBase),
@@ -293,9 +259,9 @@ unsigned long MdmGenProlog(tagFUNC *func)
                                   Tuple::MakePhysReg(REG_SP, g_103fa808), Tuple::InsertAfter, at);
         }
         if (!(func->flags & 0x80000))
-            func->regions->frameOffset = offset;
-    } else if (!(func->flags & 0x80000) && (func->field_5c & 1)) {
-        func->regions->frameOffset = func->field_b8;
+            func->region->frameOffset = offset;
+    } else if (!(func->flags & 0x80000) && (func->flags_5c & 1)) {
+        func->region->frameOffset = func->frameOffset_b8;
     }
 
     Tuple *mark = at->next;
@@ -309,10 +275,10 @@ unsigned long MdmGenProlog(tagFUNC *func)
             PogoGenEntry(func, mark->next);
     }
     unsigned long saved;
-    Tuple *last = SaveCallees(func, mark->prev, &saved, func->field_9d);
-    if (!(func->flags & 0x80000) && (func->field_5c & 1)) {
+    Tuple *last = SaveCallees(func, mark->prev, &saved, func->homeCount);
+    if (!(func->flags & 0x80000) && (func->flags_5c & 1)) {
         tagSYM *base = func->localBase;
-        int offset = func->field_b8 + func->alignment;
+        int offset = func->frameOffset_b8 + func->alignment;
         last = Tuple::MakeUnary(0x114, g_103fa808, Tuple::MakeReg(0x4fb, g_103fa808, func->localBase, func->localBase),
                                 Tuple::MakeEa(0x4fe, g_103fa808, 0, offset, Tuple::MakePhysReg(REG_SP, g_103fa808), 0),
                                 Tuple::InsertAfter, last);
@@ -336,7 +302,7 @@ unsigned long MdmGenProlog(tagFUNC *func)
         last->dst->operandFlags |= 0x100;
         Tuple::Volatilize(last, 1);
     }
-    tagREGION *region = func->regions;
+    tagREGION *region = func->region;
     if (region && ((region->kind == 2 && region->field_24) || (region->kind == 5 && region->field_2c))) {
         Tuple *slot = Tuple::MakeUserVar(region->kind == 2 ? region->field_24 : region->field_2c);
         Tuple::MakeUnary(0x13b, g_103fa808, slot, Tuple::MakePhysReg(REG_SP, g_103fa808), Tuple::InsertAfter, mark);

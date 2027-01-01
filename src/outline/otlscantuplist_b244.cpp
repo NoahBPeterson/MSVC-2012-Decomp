@@ -2,6 +2,7 @@
 // Looks through the instructions of an outlined function for what its symbol and its attributes have to say.
 #include "module.h"
 #include "fesymbol.h"
+#include "func.h"
 #include "context.h"
 struct tagFUNC;
 struct tagSYM;
@@ -49,19 +50,6 @@ public:
 
 struct FlowBlock { char field_0[0x1c]; Tuple *first; Tuple *last; };
 struct FlowGraph { FlowBlock *head; FlowBlock *tail; };
-
-struct tagFUNC {
-    tagSYMBOL *symbol;                  // +0
-    int field_4;
-    FlowGraph *graph;                   // +8
-    char field_c[0xc];
-    tagSYMTAB *symbols;                 // +0x18
-    char field_1c[0xc];
-    DebugScope *scopes;                 // +0x28
-    char field_2c[0xb8];
-    unsigned flags;                     // +0xe4
-    unsigned moreFlags;                 // +0xe8
-};
 
 struct OutlineOptions { char field_0[0x1c]; int unsupported; };
 // What is kept of an outlined function until it is compiled.
@@ -141,10 +129,10 @@ static __forceinline Tuple * PrevOf(Tuple *p)
 static __forceinline void MoveToScope(tagSYMBOL *symbol, tagFUNC *from, tagFUNC *to)
 {
     if (from->scopes) {
-        tagSYMLIST *entry = SsrRemoveFromSymList(symbol, &from->scopes->symbols);
+        tagSYMLIST *entry = SsrRemoveFromSymList(symbol, &((DebugScope *)from->scopes)->symbols);
         if (entry) {
-            entry->next = to->scopes->symbols;
-            to->scopes->symbols = entry;
+            entry->next = ((DebugScope *)to->scopes)->symbols;
+            ((DebugScope *)to->scopes)->symbols = entry;
         }
     }
 }
@@ -209,10 +197,10 @@ int OtlScanTuplist(tagFUNC *func, tagFUNC *from, Tuple *t, unsigned long mask, i
             break;
         case 0x54e:
             if (from) {
-                Tuple *label = Tuple::FindPrevLabelOrInstrBB(func->graph->tail->last);
+                Tuple *label = Tuple::FindPrevLabelOrInstrBB(((FlowGraph *)func->graph)->tail->last);
                 if (!label || KindOf(label) != 0x1a) {
                     label = Tuple::MakeLabel(newlabel());
-                    Tuple::InsertBefore(PrevOf(func->graph->tail->last), label);
+                    Tuple::InsertBefore(PrevOf(((FlowGraph *)func->graph)->tail->last), label);
                 }
                 Tuple::ReplaceBranchTarget(t, label, 0);
             }

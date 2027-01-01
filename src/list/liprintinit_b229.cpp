@@ -1,6 +1,7 @@
 // build: /Zc:wchar_t-
 // Listing one initial value of a data symbol. Returns the number of bytes it takes.
 #include "context.h"
+#include "fesymbol.h"
 struct tagMOD;
 
 struct SymbolType { unsigned base : 5, storage : 4, : 1, imported : 1; };
@@ -9,17 +10,6 @@ struct SymbolType { unsigned base : 5, storage : 4, : 1, imported : 1; };
 struct ImportInfo {
     char field_0[0x10];
     unsigned long token;                        // +0x10
-};
-struct tagSYMBOL {
-    char field_0[0x34];
-    unsigned char kind;                         // +0x34
-    char field_35[6];
-    SymbolType type;                            // +0x3b
-    unsigned position;                          // +0x3f, of a segment: the next free offset
-    char field_43[0xa];
-    unsigned long token;                        // +0x4d
-    char field_51[3];
-    ImportInfo *import;                         // +0x54
 };
 
 struct initil {
@@ -71,7 +61,7 @@ extern const char szNewline[];
 // Every read through this accessor stays a read of its own.
 static __forceinline CContext *State() { CContext *state = &tlsContext; __assume(state != 0); return state; }
 static __forceinline unsigned KindOf(tagSYMBOL *sym) { unsigned v = sym->kind; __assume(sym != 0); return v; }
-static __forceinline unsigned IsImported(tagSYMBOL *sym) { unsigned v = sym->type.imported; __assume(sym != 0); return v; }
+static __forceinline unsigned IsImported(tagSYMBOL *sym) { unsigned v = sym->imported; __assume(sym != 0); return v; }
 
 static __forceinline void NewLine()
 {
@@ -86,7 +76,7 @@ long LiPrintInit(initil *init)
     tagSYMBOL *sym;
     switch (init->kind) {
     case 4: {
-        unsigned position = State()->segment->position;
+        unsigned position = State()->segment->position_3f;
         int align = init->align;
         size = (align - position) & (align - 1);
         LiSetColumn(8);
@@ -122,7 +112,7 @@ long LiPrintInit(initil *init)
         LiSetColumn(16);
         sym = symlook(init->symbolKey, State()->module);
         size = 4;
-        State()->column += LiPrint("%08X", KindOf(sym) == 4 ? sym->import->token : sym->token);
+        State()->column += LiPrint("%08X", KindOf(sym) == 4 ? ((ImportInfo *)sym->field_54)->token : sym->token);
         break;
     case 2:
     case 20: {

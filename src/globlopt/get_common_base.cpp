@@ -3,10 +3,11 @@
 // for the first operand; for 0x516 the second operand is the base when it depends on `c`. A base whose symbol has no
 // list at +0x5c is made into a new induction variable (LoptRegenIV); otherwise the loop's block is searched for the
 // assignment to it.
+#include "loop.h"
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 
-struct tagLOOP;
 struct tagFUNC;
 
 
@@ -16,10 +17,6 @@ struct Block {
     Tuple *last;                                   // 0x20
 };
 
-struct tagLOOP {
-    unsigned char pad_0[0x10];
-    Block *body;                                   // 0x10
-};
 
 Tuple *__fastcall LoptFindCommonBase(Tuple *a, Tuple *b);
 Tuple *__fastcall LoptBuildNewCommonBase(Tuple *a, Tuple *b, Tuple *extra);
@@ -80,7 +77,7 @@ Tuple *__fastcall LoptGetCommonBase(Tuple *a, Tuple *b, Tuple *c, Tuple *d, unsi
     if (!sym->uses_5c_p) {
         result = LoptRegenIV(base, type, d, k, b->sym, 1, loop, func);
     } else {
-        for (Tuple *t = loop->body->first->next; t != loop->body->last; t = t->next) {
+        for (Tuple *t = loop->preheader->first->next; t != loop->preheader->last; t = t->next) {
             if (t->opcode == 0x510 && !Tuple::CmpLeafs(base, t->dst)) {
                 result = t;
                 break;

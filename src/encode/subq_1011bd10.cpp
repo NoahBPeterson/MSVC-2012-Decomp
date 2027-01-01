@@ -5,6 +5,8 @@
 #include "block.h"
 #include "accessors.h"
 #include "context.h"
+#include "fesymbol.h"
+#include "func.h"
 
 CHECKED_READ(line)
 
@@ -20,25 +22,6 @@ public:
 struct tagLOCBLK;
 class Tuple;
 
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0xc];
-    tagSYMBOL *segment;             // 0c
-    char field_10[8];
-    long position;                  // 18: the offset in the segment; of a segment: where the next function starts
-    char field_1c[0x35 - 0x1c];
-    signed char labelKind;          // 35
-    char field_36[0x47 - 0x36];
-    unsigned short field_47_0 : 2;  // 47
-    unsigned short isAligned : 1;
-    unsigned short field_47_3 : 1;
-    unsigned short isUnaligned : 1;
-    unsigned short field_47_5 : 11;
-    char field_49[0x70 - 0x49];
-    int prologSize;                 // 70
-    int epilogStart;                // 74
-};
-#pragma pack(pop)
 struct tagSYM {
     tagSYMBOL *symbol;              // 00
 };
@@ -105,9 +88,6 @@ enum {
     OPSEGMENT = 0x59f,
 };
 
-struct tagFLOWGRAPH {
-    tagBLOCK *first;                // 00
-};
 // The code of a function that stands in another segment.
 struct SEPCODE {
     tagSYMBOL *label;               // 00
@@ -115,33 +95,6 @@ struct SEPCODE {
     SEPCODE *next;                  // 08
     int begin;                      // 0c
     int length;                     // 10
-};
-struct tagFUNC {
-    tagSYMBOL *symbol;              // 00
-    int field_4;
-    tagFLOWGRAPH *graph;            // 08
-    char field_c[0x48 - 0xc];
-    int firstLine;                  // 48
-    char field_4c[0x6c - 0x4c];
-    int length;                     // 6c
-    int field_70;
-    int field_74;
-    int field_78;
-    int field_7c;
-    char field_80[0xe4 - 0x80];
-    union {
-        unsigned ehFlags;           // e4
-        struct {
-            unsigned field_e4_0 : 19;
-            unsigned isPagePacked : 1;
-            unsigned field_e4_20 : 12;
-        };
-    };
-    unsigned flags;                 // e8
-    tagSYMBOL *otherLabel;          // ec
-    int otherStart;                 // f0
-    int otherLength;                // f4
-    SEPCODE *others;                // f8
 };
 enum { FUNC_PAGE_PACKED = 0x80000, FUNC_EH = 0x5a00000 };           // e4
 enum { FUNC_COMDAT = 0x40000000 };      // e8
@@ -220,7 +173,7 @@ static __forceinline DATABUF *GetBuffer(tagSYMBOL *segment)
 // The two flags as numbers. The __assume (guessed, needed for the code) makes c2 shift the bit out before the test.
 static __forceinline unsigned IsAligned(const tagSYMBOL *symbol)
 {
-    unsigned value = symbol->isAligned;
+    unsigned value = symbol->isAligned_47;
     __assume(value < 2);
     return value;
 }
@@ -260,9 +213,9 @@ static __forceinline void InsertPadding(Tuple *t, int size, unsigned char flags)
 // @ 0x1011bd10 forced 0,1,2,3,4,5,44,6,7,8,9,10,42,43,18,61,62,63,64,90,91,11,12,13,14,15,16,17,107,59,60,78,79,80,81,19,20,100,45,46,82,83,48,49,50,65,66,67,68,69,70,72,73,74,75,76,97,51,52,53,54,56,57,58,99,39,40,86,71,84,85,47,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,92,93,94,77,87,88,89,55,41,98,95,96,101,102,103,104,105,106,21,22/139,140,131,132,133,134,135,136,137,138,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; corder _inProlog$1 < _epilogOpen$1 < _other$1 < _savedOffset$1 < _entry$1; reg t1318 ecx; reg t1296 ecx; reg t1270 eax; counts entry=1000 fill @1=1 @2=100 @33=99 @34=1 @49=0 @50=1 @53=1 @54=30 @61=1 @62=0 @77=1 @78=9 @89=1 @90=0 @177=1 @178=0 @189=1 @190=9 @201=1 @202=3 @213=99 @214=1 @233=1 @234=3 @237=99 @238=1 @241=9 @242=1 @245=1 @246=0 @253=1 @254=0 @269=9 @270=1 @273=9 @274=1 @281=3 @282=1 @289=1 @290=9 @293=1 @294=30 @297=1 @298=3 @301=1 @302=3 @309=1 @310=99 @313=1 @314=9 @325=1 @326=99 @329=1 @330=9 @341=9 @342=1 @345=9 @346=1 @357=1 @358=3 @361=0 @362=1 @373=1 @374=0 @381=9 @382=1 @385=9 @386=1 switch@L24=0:1000,10:100,11:10,12:10,14:200,default:0 switch@L35=0:10,2:10,3:5,4:5,5:30,7:0,10:0,default:0
 void EncSetOffsets(tagFUNC *func, unsigned char insert, unsigned char)
 {
-    int saved78 = func->field_78;
-    int saved74 = func->field_74;
-    int saved7c = func->field_7c;
+    int saved78 = (int)func->paramBase;
+    int saved74 = (int)func->frameRegister;
+    int saved7c = (int)func->stackSym;
     tagSYMBOL *symbol = func->symbol;
     DATABUF *out = 0;
     int savedOffset = -1;
@@ -274,7 +227,7 @@ void EncSetOffsets(tagFUNC *func, unsigned char insert, unsigned char)
     tagSYMBOL *segment = 0;
     int offset = -1;
 
-    func->otherLabel = 0;
+    func->coldSymbol = 0;
     Tuple *next;
     for (Tuple *t = func->graph->first->first; t; t = next) {
         next = t->next;
@@ -350,16 +303,16 @@ void EncSetOffsets(tagFUNC *func, unsigned char insert, unsigned char)
                 Tuple *first = Tuple::FindNextLabelOrInstr(t);
                 if (!inOther) {
                     inOther = 1;
-                    func->otherLabel = first->label;
-                    func->otherStart = offset;
+                    func->coldSymbol = first->label;
+                    func->coldStart = (unsigned)offset;
                 }
                 if (insert == 1) {
                     other = (SEPCODE *)getmem(0, sizeof(SEPCODE));
                     other->label = first->label;
                     other->begin = offset;
                     other->start = t;
-                    other->next = func->others;
-                    func->others = other;
+                    other->next = (SEPCODE *)func->sepBlocks;
+                    func->sepBlocks = (tagSEPBLOCK *)other;
                 }
                 break;
             }
@@ -380,7 +333,7 @@ void EncSetOffsets(tagFUNC *func, unsigned char insert, unsigned char)
             if (offset == -1) {
                 offset = StartOf(segment);
                 if (SymbolEmission::DeferSymbolEmission) {
-                    if (func->flags & FUNC_COMDAT) {
+                    if (func->flags_e8 & FUNC_COMDAT) {
                         out->isComdat = 1;
                         out->isManaged = tlsContext.managed;
                         out->field_14_4 = tlsContext.module->field_394_25;
@@ -390,7 +343,7 @@ void EncSetOffsets(tagFUNC *func, unsigned char insert, unsigned char)
                     offset = MdmAlignFuncStartForHotPatch(offset, segment, func->ehFlags & FUNC_PAGE_PACKED ? 0 : 1,
                                                           tlsContext.managed);
                 }
-                if (!(func->flags & FUNC_COMDAT)) {
+                if (!(func->flags_e8 & FUNC_COMDAT)) {
                     offset += out->size;
                     offset = MdmAlignFuncStartForHotPatch(offset, segment, 0, tlsContext.managed);
                 }
@@ -405,7 +358,7 @@ void EncSetOffsets(tagFUNC *func, unsigned char insert, unsigned char)
 
         case KIND_EXIT:
             if (inOther) {
-                func->otherLength = offset - func->otherStart;
+                func->coldLength = offset - (int)func->coldStart;
                 if (other)
                     other->length = offset - other->begin;
             }
@@ -417,15 +370,15 @@ void EncSetOffsets(tagFUNC *func, unsigned char insert, unsigned char)
                 out = CoffGetDataBuffer(segment, 0);
             }
             out->size = InBuffer(offset, segment);
-            func->length = offset - symbol->position;
+            func->length_int = offset - symbol->position;
             if (tlsContext.managed)
-                func->length -= 0xc;
+                func->length_int -= 0xc;
             if (epilogOpen)
-                symbol->epilogStart = func->length;
+                symbol->epilogStart = func->length_int;
             break;
 
         case KIND_LABEL: {
-            int labelKind = t->label->labelKind;
+            int labelKind = t->label->kind35;
             if (IsAligned(t->label) && !IsUnaligned(t->label) && !tlsContext.managed && tlsContext.favorSpeed &&
                 tlsContext.optimizing && !FWvmSafe && offset % 16 > 0 && AlignmentWins(t, offset % 16) &&
                 segment == symbol->segment) {
@@ -463,7 +416,7 @@ void EncSetOffsets(tagFUNC *func, unsigned char insert, unsigned char)
         end += (4 - end % 4) % 4;
         out->size = end + tlsContext.tls_12424 * 24 + 4;
     }
-    func->field_74 = saved74;
-    func->field_78 = saved78;
-    func->field_7c = saved7c;
+    func->frameRegister = (tagSYM *)saved74;
+    func->paramBase = (tagSYM *)saved78;
+    func->stackSym = (tagSYM *)saved7c;
 }

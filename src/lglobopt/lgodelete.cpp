@@ -1,6 +1,7 @@
 // Deleting tuples from a function after global optimisation.
 #include "tuple.h"
 #include "context.h"
+#include "func.h"
 
 struct DeleteList {
     char pad_0[0x20];
@@ -14,10 +15,6 @@ struct DeleteBlock {
     DeleteFirst *firstBlock;                   // +0
     DeleteList *list;                          // +4
 };
-struct tagFUNC {
-    char pad_0[8];
-    DeleteBlock *block;                        // +8
-};
 
 
 void __fastcall PogoTupCondToUncondBranch(Tuple *t, int);
@@ -25,7 +22,7 @@ void __fastcall PogoTupCondToUncondBranch(Tuple *t, int);
 // @ 0x1007c520 forced 0,1,2,17,18,3,4,6,7,11,13,14,16,12,15/5,8,9,10; frame align pad; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1
 void __fastcall LgoDelete(tagFUNC *func)
 {
-    DeleteBlock *b = func->block;
+    DeleteBlock *b = (DeleteBlock *)func->graph;
     Tuple *last = b->list->last;
     Tuple *t = b->firstBlock->first->next;
     if (t == last)

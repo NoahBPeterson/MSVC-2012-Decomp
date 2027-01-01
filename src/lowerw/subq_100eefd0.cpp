@@ -3,6 +3,7 @@
 #include "func.h"
 #include "accessors.h"
 #include "context.h"
+#include "fesymbol.h"
 
 enum TyBaseType { TBT_INT = 2 };
 enum TyFEAlign { TFA_DEFAULT = 0 };
@@ -75,21 +76,6 @@ struct FuncInfo {
     char field_0[4];
     tagSYMBOL *descriptor;
 };
-
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;                         // +0x20
-    char field_24[0x30];
-    union {
-        FuncInfo *function;                 // +0x54
-        struct {
-            char field_54[1];
-            tagCORSIG *signature;           // +0x55
-        };
-    };
-};
-#pragma pack(pop)
 
 struct tagSYM {
     union { char field_0[4]; };             // of a variable's own symbol: its TupleType
@@ -596,7 +582,7 @@ void WvmLoIntrin(tagFUNC *func, Tuple *t)
         Tuple *callee = DefinedBy(t->src);
         tagSYMBOL *symbol = callee->symbol;
         WvmLoGetFuncDescrSym(symbol, 0);
-        WvmMakeUnary(0x693, callee->type, Tuple::MakeUserVar(symbol->function->descriptor));
+        WvmMakeUnary(0x693, callee->type, Tuple::MakeUserVar(((FuncInfo *)symbol->field_54)->descriptor));
         return;
     }
     case 0xbb3:

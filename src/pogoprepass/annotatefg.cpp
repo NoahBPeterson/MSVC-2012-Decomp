@@ -3,6 +3,7 @@
 #include "func.h"
 #include <string.h>
 #include "context.h"
+#include "block.h"
 
 struct tagGRAPHNODE;
 struct tagGRAPHEDGE;
@@ -72,19 +73,6 @@ struct tagARC {
     __int64 count;                                      // 0x18
     unsigned char counted;                              // 0x20
 };
-struct tagBLOCK {
-    tagBLOCK *next;                                     // 0x00
-    tagBLOCK *prev;
-    tagARC *preds;
-    tagARC *succs;                                      // 0x0c
-    int field_10[5];
-    BlockProbes *probes;                                // 0x24
-    char field_28[0xb8 - 0x28];
-    unsigned number;                                    // 0xb8
-    unsigned char counted;                              // 0xbc
-    char field_bd[0xd0 - 0xbd];
-    __int64 count;                                      // 0xd0
-};
 struct tagPOGOCALLSITE {
     char field_0[0x1c];
     __int64 *values;                                    // 0x1c
@@ -153,15 +141,15 @@ void PogoPrepAnnotateFlowGraph(tagFLOWGRAPH *graph)
         // What comes out of one call goes into the next.
         __int64 left = block->counted ? block->count : 0;
         __int64 leftCount = left;
-        for (ProbeLink *link = block->probes->calls; link; link = link->next) {
+        for (ProbeLink *link = ((BlockProbes *)block->field_24)->calls; link; link = link->next) {
             tagPROBEINFO *probe = link->probe;
             __int64 entered = left;
             __int64 enteredCount = entered;
             if (link->isEH) {
                 FPogoHasEH.Set(1);
                 PogoGetProfileCount(probe->first, &leftCount);
-                if (!block->counted && link == block->probes->calls) {
-                    block->probes->startsWithEH = 1;
+                if (!block->counted && link == ((BlockProbes *)block->field_24)->calls) {
+                    ((BlockProbes *)block->field_24)->startsWithEH = 1;
                     entered = leftCount;
                 }
             } else {
@@ -187,14 +175,14 @@ void PogoPrepAnnotateFlowGraph(tagFLOWGRAPH *graph)
                     entered = leftCount;
             }
             left = leftCount;
-            tlsContext.blockLeft[block->number] = left;
+            tlsContext.blockLeft[block->number_u] = left;
             if (!block->counted) {
-                tlsContext.blockEntered[block->number] = 1;
+                tlsContext.blockEntered[block->number_u] = 1;
                 PogoPrepSetFGCount(block, entered);
             }
             probe->notTaken = entered - left;
         }
-        BlockProbes *probes = block->probes;
+        BlockProbes *probes = (BlockProbes *)block->field_24;
         switch (probes->kind) {
         case ENDS_IN_BRANCH: {
             tagARC *first, *second;
@@ -233,7 +221,7 @@ void PogoPrepAnnotateFlowGraph(tagFLOWGRAPH *graph)
                 block->count = *probe->total;
                 block->counted = 1;
             }
-            for (SwitchCase *c = block->probes->cases; c; c = c->next) {
+            for (SwitchCase *c = ((BlockProbes *)block->field_24)->cases; c; c = c->next) {
                 if (c->block) {
                     tagARC *arc = FindArc(block, c->block);
                     if (!arc->counted) {

@@ -2,6 +2,7 @@
 // The entries of the hot part of a partly inlined function, and what may stay behind as its remainder.
 #include "partial_inline.h"
 #include "context.h"
+#include "module.h"
 
 #pragma pack(push, 4)
 struct tagFBVNEXTPOS {
@@ -21,10 +22,6 @@ struct tagPGDPARTIALINLINEESRECORD {
     PartialEntry entries[1];
 };
 struct ModuleProfile { void *database; };
-struct tagMOD {
-    char field_0[0x2f0];
-    ModuleProfile *profile;                             // 0x2f0
-};
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<tagBLOCKLIST *, ValidateNoWorkerWrite> g_103fa220;
@@ -112,7 +109,7 @@ static __forceinline __int64 ProfileCount(unsigned number)
 void PogoInlineDecodeAllEntries(tagFUNC *func, tagBLOCKLIST **entries, unsigned long *total)
 {
     tagSYMBOL *sym = func->sym;
-    void *record = PogoDbLookupId(sym->id, 0xfffff, sym->module->profile->database);
+    void *record = PogoDbLookupId(sym->id, 0xfffff, ((ModuleProfile *)sym->module->database)->database);
     CContext *state = &tlsContext;
     __assume(state != 0);
     tagBV *seen = FbvCreate((tagMEMPOOL)POOL_LOCAL, ((unsigned long &)state->blockCount));

@@ -4,6 +4,7 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
+#include "block.h"
 enum SR_Action { SR_None = 0 };
 
 struct tagBLOCK;
@@ -11,10 +12,6 @@ struct tagBLOCK;
 struct FLOWEDGE {
     char field_0[8];
     tagBLOCK *block;                // 0x08
-};
-struct tagBLOCK {
-    char field_0[8];
-    FLOWEDGE *preds;                // 0x08
 };
 static __forceinline CContext *State()
 {
@@ -54,7 +51,7 @@ Tuple *LurTryStrengthReduceVar(tagLOOP *loop, Tuple *t, TupleType type, SR_Actio
 {
     tagBLOCK *block = loop->preheader;
     if (block)
-        block = block->preds->block;
+        block = ((FLOWEDGE *)block->preds)->block;
     Tuple *found = LurFindInIvHash(t->dst, block, 1, action);
     if (found)
         return found;

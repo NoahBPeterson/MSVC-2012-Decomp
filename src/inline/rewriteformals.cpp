@@ -25,11 +25,11 @@ static __forceinline int Among(signed char kind, int kinds)
 }
 #include "symbol.h"
 #include "accessors.h"
+#include "func.h"
 CHECKED_READ(def)
 CHECKED_READ(next)
 
 struct tagFUNCBODY { char field_0[0x1c]; Tuple *list; };
-struct tagFUNC { char field_0[8]; tagFUNCBODY **body; };
 struct tagFUNCSYM { char field_0[0x34]; tagFUNC *func; };
 struct tagSCOPEITEM { int field_0; tagFUNCSYM *sym; };
 void RewriteFormal(Tuple *t, Tuple *leaf, Tuple *(*replace)(Tuple *, Tuple *, Tuple *));
@@ -42,8 +42,8 @@ void RewriteFormals(Tuple *t)
         if (t->opcode == 0x555)
             RewriteFormals((Tuple *)t->field_3c);
         else if (t->opcode == 0x579) {
-            RewriteFormals((*((tagSCOPEITEM *)t->field_3c)->sym->func->body)->list);
-            Tuple::ClearLinenumbers((*((tagSCOPEITEM *)t->field_3c)->sym->func->body)->list, 0);
+            RewriteFormals((*(tagFUNCBODY **)((tagSCOPEITEM *)t->field_3c)->sym->func->body)->list);
+            Tuple::ClearLinenumbers((*(tagFUNCBODY **)((tagSCOPEITEM *)t->field_3c)->sym->func->body)->list, 0);
         } else if (t->opcode == 0x58d)
             RewriteFormals((Tuple *)t->field_3c);
         Tuple *next;

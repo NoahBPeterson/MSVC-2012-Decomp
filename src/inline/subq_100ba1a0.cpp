@@ -1,35 +1,17 @@
 // build: /O2
 #include "context.h"
+#include "fesymbol.h"
 struct tagMOD;
 #pragma pack(push, 1)
 struct initil {
     char field_0[0x10];
     unsigned long owner;            // 0x10
 };
-struct tagSYMBOL {
-    tagSYMBOL *link;                // 0x00
-    char *name;                     // 0x04
-    tagMOD *mod;                    // 0x08
-    char field_c[0x14];
-    unsigned flags;                 // 0x20
-    int field_24;
-    unsigned long key;              // 0x28
-    int field_2c[2];
-    unsigned char storage;          // 0x34
-    unsigned char field_35;
-    unsigned char field_36;
-    initil *init;                   // 0x37
-    int field_3b;
-    unsigned char field_3f_0 : 1;   // 0x3f
-    unsigned char scope : 3;
-    unsigned char field_3f_4 : 4;
-    char field_40[0x23];
-    unsigned char copies;           // 0x63
-
-    __forceinline int Scope() const { int v = scope; __assume(this != 0); return v; }
-};
 #pragma pack(pop)
 struct tagSYMTAB { tagSYMBOL *buckets[0x400]; };
+
+// The symbol's scope: the three bits in its storage byte at 0x3f.
+static __forceinline int SymScope(const tagSYMBOL *sym) { int v = sym->scope_3f; __assume(sym != 0); return v; }
 
 template<class T> class InterlockedCounter { public: volatile T value; };
 class ValidateNoWorkerWrite;
@@ -123,7 +105,7 @@ void MergeSymTab(tagSYMTAB *to, tagSYMTAB *from)
         tagSYMBOL *next;
         for (tagSYMBOL *sym = *bucket; sym; sym = next) {
             next = sym->link;
-            if (sym->storage == 1 && sym->Scope() == 3) {
+            if (sym->storage == 1 && SymScope(sym) == 3) {
                 if (last)
                     last->link = sym;
                 else
@@ -132,7 +114,7 @@ void MergeSymTab(tagSYMTAB *to, tagSYMTAB *from)
                 continue;
             }
             SetKey(sym, NewKey());
-            if (sym->storage == 1 && sym->scope == 1)
+            if (sym->storage == 1 && sym->scope_3f == 1)
                 sym->copies++;
             if (!(sym->flags & 0x2000000))
                 sym->mod = tlsContext.module;

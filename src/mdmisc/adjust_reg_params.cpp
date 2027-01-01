@@ -1,5 +1,6 @@
 // Storing register parameters where the frame wants them (mdmisc.obj).
 #include "block.h"
+#include "func.h"
 class TupleType {
 public:
     unsigned bits;
@@ -60,14 +61,6 @@ struct FrameInfo {
     tagSYMBOL *field_34;            // 0x34
 };
 
-struct tagFUNC {
-    unsigned char field_0[8];
-    BlockList *blocks;              // 0x08
-    unsigned char field_c[0x2c - 0xc];
-    FrameInfo *frame;               // 0x2c
-    unsigned char field_30[0xe4 - 0x30];
-    unsigned long field_e4;         // 0xe4
-};
 
 unsigned long LoMoveOpcode(TupleType type);
 void SymSetAddrTaken(tagSYM *sym);
@@ -99,19 +92,19 @@ void MdmAdjustRegParams(tagFUNC *func)
     Tuple *last = 0;
     Tuple *entry = 0;
     Tuple *end;
-    for (end = func->blocks->head->first; end->opcode != 0x595; end = end->next) {
+    for (end = ((BlockList *)func->blocks)->head->first; end->opcode != 0x595; end = end->next) {
         // Read once and tested from the register, as the original does.
         unsigned char kind = *(volatile unsigned char *)&end->kind;
         __assume(kind <= 0x1f);
         if (kind == 0x17)
             entry = end;
-        if ((func->field_e4 & 0xa00000) && (end->flags & 1)) {
+        if ((func->flags_e4 & 0xa00000) && (end->flags & 1)) {
             Tuple *dst = end->dst;
             if (dst && (dst->kind == 1 || dst->kind == 2) && SymOf(dst)->base->symbol) {
                 _ReadWriteBarrier();
                 tagSYMBOL *symbol = dst->sym->symbol;
                 __assume(symbol != 0);
-                if (symbol == func->frame->field_34)
+                if (symbol == ((FrameInfo *)func->frame)->field_34)
                     last = end;
             }
         }

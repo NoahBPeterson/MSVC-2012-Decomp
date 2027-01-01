@@ -2,6 +2,7 @@
 // Redirects an arc to a new block: rewrites the branch that reaches the old
 // destination (or breaks the fall-through and inserts a jump).
 #include "tuple.h"
+#include "block.h"
 struct tagFUNC;
 
 
@@ -9,18 +10,6 @@ struct tagARC {
     char pad_00[8];
     struct tagBLOCK *source;        // 0x08
     struct tagBLOCK *destination;   // 0x0c
-};
-
-struct tagGRAPHNODE {
-    tagARC *succs;
-};
-
-struct tagBLOCK {
-    tagGRAPHNODE n;         // 0x00
-    char pad_04[0x14];
-    int flags;              // 0x18
-    Tuple *marker;          // 0x1c
-    Tuple *last;            // 0x20
 };
 
 struct tagSYMBOL;
@@ -61,15 +50,15 @@ void __fastcall PtInlRedirect(tagFUNC *f, tagARC *e, tagBLOCK *nb)
         if (p && IsBranchKind(p))
             br = FgIsTransferTarget(p, t);
         if (!br) {
-            if (e->source->n.succs == (tagARC *)&nb->n) {
+            if ((tagARC *)e->source->next == (tagARC *)&nb->next) {
                 FgChangeSink(e, nb, f);
                 return;
             }
             tagBLOCK *ft = FgBreakFallThrough(e->source, e->destination, last->prev, f);
-            if (e->source->flags & 1)
-                ft->flags |= 1;
-            if (e->source->flags & 2)
-                ft->flags |= 2;
+            if (e->source->flags_int & 1)
+                ft->flags_int |= 1;
+            if (e->source->flags_int & 2)
+                ft->flags_int |= 2;
             br = FgIsTransferTarget(Tuple::FindPrevInstrBB(ft->last), t);
         }
         Tuple *label = Tuple::FindNextBB(nb->marker, 0x1a);

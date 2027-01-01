@@ -1,5 +1,6 @@
 // build: ltcg /Ob1 /Oi
 #include <string.h>
+#include "fesymbol.h"
 #pragma pack(push, 1)
 struct DescriptorRecord {
     int kind;
@@ -8,11 +9,6 @@ struct DescriptorRecord {
     unsigned short field_c;
     char *name;
 };
-
-struct tagSYMBOL {
-    char field_0[0x37];
-    DescriptorRecord *records;
-};
 #pragma pack(pop)
 
 namespace InterProceduralExceptionOptimization {
@@ -20,7 +16,7 @@ namespace InterProceduralExceptionOptimization {
 // @ 0x1013a4d0 exact
 char *GetTypeDescriptorName(tagSYMBOL *descriptor)
 {
-    DescriptorRecord *record = descriptor->records;
+    DescriptorRecord *record = (DescriptorRecord *)descriptor->def_37;
     do {
         record = record->next;
     } while (record->kind != 1 || record->field_8 != 6);

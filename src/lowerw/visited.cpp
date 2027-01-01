@@ -1,4 +1,6 @@
 // Clearing visited flags on the symbols used by a function, lowerw.obj.
+#include "func.h"
+
 struct Sym;
 struct Tup;
 
@@ -15,7 +17,6 @@ struct InstrHead {
     Instr *head;          // +0x1c
 };
 struct Inner { InstrHead *list; };
-struct tagFUNC { char pad_0[8]; Inner *inner; };
 
 struct Sym {
     char pad_0[0xa];
@@ -35,7 +36,7 @@ struct Tup {
 // @ 0x100efd50 forced 0,3,6,7,8,9,1,2,4,5,10
 void __fastcall WvmClearVisitedSym(tagFUNC *func)
 {
-    Instr *outer = func->inner->list->head;
+    Instr *outer = ((Inner *)func->graph)->list->head;
     while (outer) {
         if (outer->flags & 1) {
             Tup *t = outer->field_34;

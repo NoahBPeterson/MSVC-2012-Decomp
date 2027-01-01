@@ -3,6 +3,7 @@
 #include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
+#include "block.h"
 struct tagCOMPONENT {
     tagCOMPONENT *next, *parent;
     unsigned long bit;
@@ -38,24 +39,6 @@ struct tagARC {
     tagARC *nextSucc, *nextPred;
     tagBLOCK *from, *to;
 };
-struct tagBLOCK {
-    tagBLOCK *next;
-    char pad_4[4];
-    tagARC *pred, *succ;
-    char pad_10[8];
-    unsigned flags;
-    Tuple *first, *last;
-    unsigned liveIn, liveOut;
-    char pad_2c[8];
-    unsigned kill;
-    union { tagCOMPONENT *in; unsigned field_38; };
-    union { tagCOMPONENT *out; unsigned field_3c; };
-    tagBV *bv40, *bv44, *bv48, *bv4c, *ranges;
-    char pad_54[0x58];
-    tagLOOP *loop;                       // 0xac
-    char pad_b0[0xe];
-    unsigned short field_be;             // 0xbe
-};
 unsigned char SbvTestBit(tagBV *, unsigned long);
 void SbvSetBit(tagBV *, unsigned long);
 tagBV *SbvCreateFrom(tagBV *);
@@ -89,7 +72,7 @@ int __fastcall HoistOutOfLoop(tagLOOP *loop, Tuple *t, tagSYM *sym, tagFUNC *fun
     }
     tagBLOCKLIST *exits = loop->exits;
     for (tagBLOCKLIST *p = exits; p; p = p->next)
-        if (!SbvTestBit(p->block->bv4c, reg->bit))
+        if (!SbvTestBit(p->block->field_4c, reg->bit))
             return 0;
 
     for (tagBLOCKLIST *p = exits; p; p = p->next) {
@@ -102,9 +85,9 @@ int __fastcall HoistOutOfLoop(tagLOOP *loop, Tuple *t, tagSYM *sym, tagFUNC *fun
                 continue;
             if (to->pred->nextPred) {
                 tagBLOCK *airlock = FgInsertAirlockBlock(func, arc, from, to);
-                airlock->bv40 = SbvCreateFrom(to->bv40);
-                airlock->bv44 = SbvCreateFrom(to->bv40);
-                airlock->field_be = to->field_be;
+                airlock->field_40 = SbvCreateFrom(to->field_40);
+                airlock->field_44 = SbvCreateFrom(to->field_40);
+                airlock->loopDepth = to->loopDepth;
                 airlock->loop = to->loop;
                 to = airlock;
             }
@@ -115,7 +98,7 @@ int __fastcall HoistOutOfLoop(tagLOOP *loop, Tuple *t, tagSYM *sym, tagFUNC *fun
             while (!(first->flags & 1) && first->kind != 0x18 && first != to->last)
                 first = first->next;
             Tuple::InsertBefore(first, Tuple::Copy(t, Permanent));
-            SbvSetBit(to->bv40, reg->field_14->bit);
+            SbvSetBit(to->field_40, reg->field_14->bit);
         }
     }
     return 1;
@@ -129,7 +112,7 @@ void SbvFreeList(tagBV *);
 static __forceinline tagCOMPONENT *JoinSuccessors(tagBLOCK *b, tagCOMPONENT *out)
 {
     for (tagARC *arc = b->succ; arc; arc = arc->nextSucc) {
-        tagCOMPONENT *other = arc->to->in;
+        tagCOMPONENT *other = (tagCOMPONENT *)arc->to->in_38_u;
         if (other) {
             if (out) {
                 if (out != other)
@@ -163,23 +146,23 @@ void __fastcall NewLiveRanges(tagSYM *sym)
                 continue;
             // Initializing these before the masks keeps liveOut in edx.
             tagCOMPONENT *in = 0, *out = 0;
-            unsigned liveIn = b->liveIn & mask;
-            unsigned liveOut = b->liveOut & mask;
+            unsigned liveIn = b->liveIn_24 & mask;
+            unsigned liveOut = b->liveOut_28 & mask;
 
             if (liveIn) {
                 for (tagARC *arc = b->pred; arc; arc = arc->nextPred) {
-                    tagCOMPONENT *other = arc->from->out;
+                    tagCOMPONENT *other = (tagCOMPONENT *)arc->from->out_3c_u;
                     if (other) {
                         if (in) {
                             if (in != other)
                                 MakeComponentsEquivalent(in, other);
                         } else {
                             in = other;
-                            b->in = in;
+                            b->in_38_u = (unsigned)in;
                         }
                     }
                 }
-                if (liveOut && !(b->kill & mask)) {
+                if (liveOut && !(b->kill_u & mask)) {
                     out = JoinSuccessors(b, in);
                     if (out)
                         in = out;
@@ -189,20 +172,20 @@ void __fastcall NewLiveRanges(tagSYM *sym)
                         in->next = list;
                         list = in;
                     }
-                    b->in = in;
+                    b->in_38_u = (unsigned)in;
                 } else if (!in) {
                     in = GetNewComponent();
                     in->next = list;
                     list = in;
-                    b->in = in;
+                    b->in_38_u = (unsigned)in;
                 }
             }
-            if (liveOut && (!liveIn || (b->kill & mask))) {
+            if (liveOut && (!liveIn || (b->kill_u & mask))) {
                 out = JoinSuccessors(b, out);
                 if (!out)
                     out = NewComponent(list);
             }
-            b->out = out;
+            b->out_3c_u = (unsigned)out;
             if (b == sym->last)
                 break;
         }
@@ -237,15 +220,15 @@ void __fastcall NewLiveRanges(tagSYM *sym)
         tlsContext.components = list;
 
         for (tagBLOCK *b = sym->first; ; b = b->next) {
-            if (b->in) {
-                SbvSetBit(b->bv48, b->in->bit);
-                SbvSetBit(b->ranges, b->in->bit);
-                b->in = 0;
+            if (b->in_38_u) {
+                SbvSetBit(b->field_48, ((tagCOMPONENT *)b->in_38_u)->bit);
+                SbvSetBit(b->ranges, ((tagCOMPONENT *)b->in_38_u)->bit);
+                b->in_38_u = 0;
             }
-            if (b->out) {
-                SbvSetBit(b->bv4c, b->out->bit);
-                SbvSetBit(b->ranges, b->out->bit);
-                b->out = 0;
+            if (b->out_3c_u) {
+                SbvSetBit(b->field_4c, ((tagCOMPONENT *)b->out_3c_u)->bit);
+                SbvSetBit(b->ranges, ((tagCOMPONENT *)b->out_3c_u)->bit);
+                b->out_3c_u = 0;
             }
             if (b == sym->last)
                 break;
@@ -296,13 +279,13 @@ static __forceinline bool StopsAtDefinition(Tuple *t, tagSYM *sym, tagBV *live, 
 // @ 0x101b6cd0 forced speed off; reg s405 ecx; reg s412 eax; reg t784 eax; reg t785 eax; reg t788 eax; reg t790 eax
 int __fastcall BlockSplitsOne(tagSYM *sym, tagBLOCK *block, tagBV *bv, int pass, tagBV *all)
 {
-    tagBV *live = SbvCreateFrom(block->bv40);
+    tagBV *live = SbvCreateFrom(block->field_40);
     tagBV *avail = SbvCreateFrom(bv);
     int result = 0;
     for (Tuple *t = block->first; ; t = t->next) {
         if (t == block->last) {
             if (!pass)
-                block->field_3c = block->field_38;
+                block->out_3c_u = block->in_38_u;
             if (!avail->head) {
                 if (t->prev->kind == 0x1b)
                     SbvSetBit(t->prev->splitSet, sym->bit);

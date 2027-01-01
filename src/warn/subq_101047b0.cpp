@@ -6,6 +6,7 @@
 #include "bitvector.h"
 #include "accessors.h"
 #include "context.h"
+#include "fesymbol.h"
 
 enum tagMEMPOOL { MEMPOOL_9 = 9 };
 extern const BitWord BIT_masks[];
@@ -24,14 +25,6 @@ struct _WPAANALYSIS;
 struct WpaHolder {
     char field_0[0xaa];
     _WPAANALYSIS *wpa;                                  // 0xaa
-};
-struct tagSYMBOL {
-    char field_0[0x34];
-    unsigned char kind;                                 // 0x34
-    char field_35[6];
-    unsigned attributes;                                // 0x3b
-    char field_3f[0x19];
-    WpaHolder *holder;                                  // 0x58
 };
 #pragma pack(pop)
 
@@ -321,7 +314,7 @@ __declspec(noinline) _WPAANALYSIS *SSGetWpaAnalysis(tagSYMBOL *sym)
 {
     if (SsrGetKind(sym) != 14)
         return 0;
-    return sym->holder ? sym->holder->wpa : 0;
+    return sym->node ? ((WpaHolder *)sym->node)->wpa : 0;
 }
 
 // WrnUninitGenKillSrcSym (warn.obj, warn/genkill.cpp): ignores its third argument (`kill`).

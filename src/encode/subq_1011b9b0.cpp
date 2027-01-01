@@ -1,5 +1,6 @@
 // EncEmitFunc: the back end's tail for one function - per-funclet passes, then object emission.
 #include "context.h"
+#include "func.h"
 struct tagSYMBOL;
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
@@ -13,14 +14,6 @@ struct Handler {
 struct HandlerList {
     Handler *handler;
     HandlerList *next;
-};
-struct tagFUNC {
-    tagSYMBOL *symbol;          // +0
-    char field_4[0x2c];
-    HandlerList *handlers;      // +0x30
-    char field_34[0xb0];
-    unsigned flags_e4;          // +0xe4
-    unsigned flags;             // +0xe8
 };
 class ValidateNoWorkerWrite;
 template <class T, class V> class AccessControlled { public: T value; };
@@ -82,14 +75,14 @@ void __fastcall EncEmitFunc(tagFUNC *func)
     HandlerList *list;
     tagFUNC *saved;
     tagFUNC *f;
-    list = func->handlers;
+    list = (HandlerList *)func->regions;
     saved = tlsContext.func;
     f = func;
     do {
         tlsContext.func = f;
         LiMdFuncInit(f);
         initMD();
-        if (f->flags & 4)
+        if (f->flagsE8 & 4)
             EncExpandLateIntrins(f);
         EncCondCodes(f);
         if (f->flags_e4 & 0x40)
@@ -97,7 +90,7 @@ void __fastcall EncEmitFunc(tagFUNC *func)
         f = NextFunclet(func, f, list);
     } while (f);
     tlsContext.func = saved;
-    list = func->handlers;
+    list = (HandlerList *)func->regions;
     saved = tlsContext.func;
     f = func;
     do {
@@ -111,7 +104,7 @@ void __fastcall EncEmitFunc(tagFUNC *func)
         WvmOptimizeOpcodes(func);
     MdmEnsureFuncHotPatchable(func);
     EncMarkFuncsFirstInSegment(func);
-    list = func->handlers;
+    list = (HandlerList *)func->regions;
     saved = tlsContext.func;
     f = func;
     do {
@@ -126,7 +119,7 @@ void __fastcall EncEmitFunc(tagFUNC *func)
         f = NextFunclet(func, f, list);
     } while (f);
     tlsContext.func = saved;
-    list = func->handlers;
+    list = (HandlerList *)func->regions;
     saved = tlsContext.func;
     f = func;
     do {
@@ -138,7 +131,7 @@ void __fastcall EncEmitFunc(tagFUNC *func)
     UWCreateUnwindInfo(func);
     if (!SymbolEmission::DeferSymbolEmission.value)
         SymbolEmission::CreateEHTables(func);
-    list = func->handlers;
+    list = (HandlerList *)func->regions;
     saved = tlsContext.func;
     f = func;
     do {

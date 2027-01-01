@@ -6,6 +6,7 @@
 #include "fesymbol.h"
 #include <string.h>
 #include "context.h"
+#include "module.h"
 
 struct FILEENT {
     FILEENT *next;                              // +0
@@ -21,11 +22,6 @@ struct FILENAMESTRINGITEM {
     unsigned long hash;
 };
 
-
-struct tagMOD {
-    char field_0[0x2c];
-    FILEENT *filetable[0x7f];                    // +0x2c, indexed by key % 0x7f
-};
 
 extern "C" __declspec(dllimport) int __stdcall MultiByteToWideChar(unsigned, unsigned long,
     const char *, int, unsigned short *, int);
@@ -57,6 +53,6 @@ void __fastcall insertfilename(tagSYMBOL *sym, unsigned char *hash, unsigned cha
         item->field_8 = (int)b;
     }
     bucket = sym->field_28 % 0x7f;
-    e->next = tlsContext.module->filetable[bucket];
-    tlsContext.module->filetable[bucket] = e;
+    e->next = (FILEENT *)tlsContext.module->fileTable[bucket];
+    tlsContext.module->fileTable[bucket] = e;
 }

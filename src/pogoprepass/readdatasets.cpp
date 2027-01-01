@@ -1,6 +1,7 @@
 // Read all profile data sets of a function: its flow graph, its probes and the counts of every path to it.
 // build: ltcg /Ob1
 #include "fesymbol.h"
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "bitvector.h"
@@ -124,19 +125,11 @@ struct tagARC {
     char field_4[0x1c];
     unsigned char visited;              // +0x20
 };
-struct tagFLOWGRAPH { tagBLOCK *blocks; };
 struct FuncEntry {
     int field_0[7];
     Tuple *entry;                       // +0x1c
 };
 struct FuncGraph { FuncEntry *first; };
-struct tagFUNC {
-    tagSYMBOL *symbol;                  // +0x00
-    int field_4;
-    FuncGraph *graph;                   // +0x08
-    char field_c[0xe4 - 0xc];
-    unsigned flags;                     // +0xe4
-};
 
 struct tagPOGOCALLSITE {
     char field_0[0x24];
@@ -232,7 +225,7 @@ static __forceinline int IsFunction(tagSYMBOL *symbol)
 
 static __forceinline int ReturnsUDT(tagFUNC *func)
 {
-    if (EntryHasReturnUDT(Tuple::FindNext(func->graph->first->entry, 0x17)))
+    if (EntryHasReturnUDT(Tuple::FindNext(((FuncGraph *)func->graph)->first->entry, 0x17)))
         return 1;
     return 0;
 }

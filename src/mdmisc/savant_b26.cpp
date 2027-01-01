@@ -1,6 +1,7 @@
 // build: /O2
 // Whether anything still reads or writes the home location of a register parameter.
 #include "context.h"
+#include "func.h"
 struct tagSYM;
 enum { KIND_REG = 1, TUPLE_IS_INSTR = 1 };
 class TupleType {
@@ -48,14 +49,6 @@ struct MdmRegionList {
     MdmRegion *region;
     MdmRegionList *next;
 };
-struct tagFUNC {
-    char field_0[8];
-    MdmBlockList *blocks;
-    char field_c[0x30 - 0xc];
-    MdmRegionList *regions;
-    char field_34[0x8c - 0x34];
-    int homeCount;               // the number of parameters with a home location
-};
 struct tagSYM {
     char field_0[0xc];
     tagSYM *full;
@@ -72,7 +65,7 @@ unsigned long LoMoveOpcode(TupleType type);
 
 static __forceinline int IsIndirect(unsigned char kind) { int mask = (1 << kind) & 0x60; if (!mask) return 0; return mask; }
 static __forceinline unsigned char KindOf(Tuple *t) { unsigned char kind = t->kind; __assume(t != 0); return kind; }
-static __forceinline Tuple *FirstTuple(tagFUNC *func) { return func->blocks->head->first; }
+static __forceinline Tuple *FirstTuple(tagFUNC *func) { return ((MdmBlockList *)func->blocks)->head->first; }
 static __forceinline tagFUNC *FuncOf(MdmRegion *region, tagFUNC *func)
 {
     int type = region->kind;
@@ -107,14 +100,14 @@ int MdmUsesOneParamHomeLocation(tagFUNC *func, tagSYM *sym, int n)
 {
     CContext *state = &tlsContext;
     __assume(state != 0);
-    if (state->tls_116b8 && n < func->homeCount)
+    if (state->tls_116b8 && n < func->homeCount_8c)
         return 1;
     tagSYMLIST *overlayed = StkGetOverlayedSyms(sym);
-    if (!overlayed && n >= func->homeCount)
+    if (!overlayed && n >= func->homeCount_8c)
         return 0;
 
     tagSYM *full = sym->full;
-    for (MdmRegionList *entry = func->regions; entry; entry = entry->next) {
+    for (MdmRegionList *entry = (MdmRegionList *)func->regions; entry; entry = entry->next) {
         MdmRegion *region = entry->region;
         int type = region->kind;
         tagFUNC *owner;

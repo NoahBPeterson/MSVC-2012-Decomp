@@ -5,6 +5,7 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
+#include "fesymbol.h"
 
 // The reader's stack of tuples (reader.obj).
 struct tagTUPSTACK {
@@ -33,21 +34,6 @@ union SymbolFlags3b {
         unsigned char field_3d; // 0x3d
         unsigned char b3;
     } bytes;
-};
-struct tagSYMBOL {
-    char field_0[8];
-    tagMOD *module;             // 0x08
-    char field_c[0x14];
-    unsigned flags;             // 0x20
-    char field_24[0x10];
-    unsigned char field_34;     // 0x34
-    unsigned char field_35;     // 0x35
-    unsigned char field_36[5];
-    SymbolFlags3b flags_3b;     // 0x3b
-    unsigned char storageFlags; // 0x3f
-    char field_40[0x18];
-    char *entry;                // 0x58
-    unsigned long field_5c;     // 0x5c
 };
 #pragma pack(pop)
 
@@ -79,10 +65,10 @@ static inline int IsNoReturnArm(Tuple *t)
         return 1;
     if (sym->field_34 != 4)
         return 0;
-    unsigned bit = sym->flags_3b.bits.isNoReturn;
+    unsigned bit = sym->bit15;
     if (bit == 0)
         return 0;
-    return ((BottomUpInformation *)(sym->entry + 0x50))->get_ipIsNoReturn();
+    return ((BottomUpInformation *)(sym->entry_char + 0x50))->get_ipIsNoReturn();
 }
 
 // @ 0x10123280 forced 0,1,2,3,23,4,7,8,11,12,15,16,17,18,20,21,19,22,5,6~,13,14~/9,10; shrinkwrap off
@@ -107,7 +93,7 @@ void __fastcall SsrFixAaAddressed(tagSYMBOL *sym)
         }
     }
     if (sym->field_34 == 4) {
-        if (sym->flags_3b.bytes.field_3d & 1) {
+        if (sym->field_3d_u8 & 1) {
             tagSYMBOL *found = symlook(sym->field_5c, sym->module);
             if (found)
                 found->flags |= 0x2000;
@@ -122,17 +108,17 @@ void __fastcall SsrFixAaAddressed(tagSYMBOL *sym)
             return;
         }
     }
-    if (sym->flags_3b.dword & 0x200) {
+    if (sym->flags_3b & 0x200) {
         sym->flags |= 0x2000;
         return;
     }
     if (Ltcg.value && !Fcvtcil.value)
         return;
-    if (sym->field_34 == 1 && (sym->flags_3b.dword & 0x1e0) != 0x80) {
+    if (sym->field_34 == 1 && (sym->flags_3b & 0x1e0) != 0x80) {
         sym->flags |= 0x2000;
         return;
     }
-    if (sym->field_34 == 4 && (sym->flags_3b.dword & 0x1e0) != 0x60) {
+    if (sym->field_34 == 4 && (sym->flags_3b & 0x1e0) != 0x60) {
         sym->flags |= 0x2000;
         return;
     }

@@ -1,6 +1,7 @@
 // build: /GS
 // Writes the object-name record with the module's full path in UTF-8.
 #include "fesymbol.h"
+#include "module.h"
 #include <string.h>
 struct tagMOD;
 struct initil;
@@ -66,7 +67,6 @@ protected:
 };
 }
 #pragma intrinsic(strlen)
-struct tagMOD { char field_0[8]; const wchar_t *name; char field_c[0x338]; unsigned long signature; };
 class ValidateNoWorkerWrite;
 template<class T, class P> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Self_build;
@@ -80,12 +80,12 @@ void DebugSSymbols::db_objname(tagMOD *mod)
     char name[0x30a];
     wchar_t full[0x104];
     if (Self_build.value)
-        WideCharToMultiByte(0xfde9, 0, mod->name, -1, name, sizeof(name), 0, 0);
-    else if (_wfullpath(full, mod->name, 0x104))
+        WideCharToMultiByte(0xfde9, 0, (const wchar_t *)mod->name, -1, name, sizeof(name), 0, 0);
+    else if (_wfullpath(full, (const wchar_t *)mod->name, 0x104))
         WideCharToMultiByte(0xfde9, 0, full, -1, name, sizeof(name), 0, 0);
     else {
         assert((const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\dbg.cpp", 0xd3f);
-        WideCharToMultiByte(0xfde9, 0, mod->name, -1, name, sizeof(name), 0, 0);
+        WideCharToMultiByte(0xfde9, 0, (const wchar_t *)mod->name, -1, name, sizeof(name), 0, 0);
     }
     unsigned len = strlen(name) + 1;
     bytes.AppendWord(len + 6);

@@ -2,6 +2,9 @@
 // The iterator comparison has its body here; every other callee is only declared.
 // build: ltcg
 #include "module.h"
+#include "func.h"
+#include "fesymbol.h"
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
@@ -46,23 +49,6 @@ struct SymAux {
     void *field_4;
 };
 
-// A symbol of the program.
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    char pad_0[0x28];
-    unsigned long key;                                  // 0x28, its number in the bit vectors
-    char pad_2c[0x36 - 0x2c];
-    unsigned char field_36;                             // 0x36
-    char pad_37[0x62 - 0x37];
-    unsigned short field_62;                            // 0x62, of a function: the number of its parameters
-    char pad_64[0xb2 - 0x64];
-    SymAux *field_b2;                                   // 0xb2
-};
-#pragma pack(pop)
-
-// A symbol as the optimizer holds it.
-
-
 struct tagSBVNEXTPOS {
     void *node;
     unsigned bits0;
@@ -70,16 +56,6 @@ struct tagSBVNEXTPOS {
 };
 
 struct tagSYMTAB;
-
-struct TagBlock {
-    char pad_0[0x1c];
-    Tuple *marker;
-};
-
-struct TagFlowGraph {
-    TagBlock *first;
-    TagBlock *last;
-};
 
 struct tagSYMLIST {
     tagSYMLIST *next;                                   // 0x00
@@ -92,17 +68,6 @@ struct SymListOuter {
     char pad_8[4];
     SymListOuter *field_c;
 };
-
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    int field_4;
-    TagFlowGraph *graph;
-    char pad_c[0xc];
-    tagSYMTAB *symbols;
-    char pad_1c[0x28 - 0x1c];
-    SymListOuter *field_28;
-};
-
 
 typedef std::list<tagSYM *, UTCPoolAllocator<33, tagSYM *> > SymList;
 
@@ -122,7 +87,7 @@ void __fastcall Vectorize_PAR_OutlineAfterSplitSym(tagFUNC *func1, tagFUNC *func
     tagSYM *equivB = symB->copy;
     tagSYM *equivA = symA->copy;
     void *savedSymtab = ((void *&)tlsContext.symtab);
-    ((void *&)tlsContext.symtab) = func2->symbol->field_b2->field_4;
+    ((void *&)tlsContext.symtab) = ((SymAux *)func2->symbol->field_b2)->field_4;
 
     Tuple *entry = Tuple::FindNext(func2->graph->first->marker, 0x17);
     Tuple *leafB = Tuple::MakeSymSimple(equivB);
@@ -134,7 +99,7 @@ void __fastcall Vectorize_PAR_OutlineAfterSplitSym(tagFUNC *func1, tagFUNC *func
     entry->parameters = leafA;
     leafA->operandFlags |= 0x40;
 
-    func2->symbol->field_62 += 2;
+    func2->symbol->parameterCount += 2;
     VNF_SimpleDeadStores(func2);
 
     tagSBVNEXTPOS pos;
@@ -146,8 +111,8 @@ void __fastcall Vectorize_PAR_OutlineAfterSplitSym(tagFUNC *func1, tagFUNC *func
         next = 0;
     }
 
-    if ((tlsContext.module->field_394 & 0x1000) != 0 && bv->head && func1->field_28) {
-        for (SymListOuter *outer = func1->field_28; outer; outer = outer->field_c) {
+    if ((tlsContext.module->field_394 & 0x1000) != 0 && bv->head && func1->locals_28) {
+        for (SymListOuter *outer = (SymListOuter *)func1->locals_28; outer; outer = outer->field_c) {
             tagSYMLIST *cur = outer->field_4;
             while (cur) {
                 tagSYMBOL *symbol = cur->symbol;

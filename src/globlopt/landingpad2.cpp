@@ -3,15 +3,9 @@
 #include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
+#include "func.h"
 
 enum tagMEMPOOL;
-struct tagFUNC {
-    char pad[0x1c];
-    Tuple *first;
-    Tuple *last;
-    char pad2[0x2c];
-    tagBV *field_50;
-};
 
 tagBV *__fastcall BvAllocPbv(tagMEMPOOL pool);
 void __fastcall SbvCopy(tagBV *dst, tagBV *src);
@@ -24,10 +18,10 @@ void __fastcall GoptOptimizeExpressionRange(Tuple *first, Tuple *last, tagFUNC *
 void __fastcall LoptOptimizeLandingPadRange(Tuple *first, Tuple *last, tagLOOP *loop, tagFUNC *func)
 {
     tagFUNC *f = loop->func;
-    tlsContext.available = f->field_50;
+    tlsContext.available = (tagBV *)f->frameOffset;
     tagBV *bv = BvAllocPbv((tagMEMPOOL)9);
     bv->pool = 9;
-    SbvCopy(bv, f->field_50);
+    SbvCopy(bv, (tagBV *)f->frameOffset);
     tlsContext.available = bv;
     Tuple *current = first;
     while (current != last->next) {

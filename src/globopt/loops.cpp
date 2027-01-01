@@ -1,5 +1,6 @@
 // Global optimiser walks over a loop's blocks and exit edges.
 #include "context.h"
+#include "loop.h"
 struct tagBV;
 
 void __fastcall SbvFreeList(tagBV *bv);
@@ -20,20 +21,13 @@ struct LoopExit {
     ExitBlock *block;                            // +0
     LoopExit *next;                              // +4
 };
-struct tagLOOP {
-    char pad_0[0x14];
-    AlteredBlock *header;                        // +0x14
-    AlteredBlock **stop;                         // +0x18
-    char pad_1c[8];
-    LoopExit *exits;                             // +0x24
-};
 
 // @ 0x1015ce40 exact
 void __fastcall GoptCalcLoopAltered(tagLOOP *loop)
 {
     SbvFreeList(tlsContext.tls_de14);
-    AlteredBlock *b = loop->header;
-    while (b != *loop->stop) {
+    AlteredBlock *b = (AlteredBlock *)loop->header;
+    while (b != *(AlteredBlock **)loop->end) {
         SbvOr(tlsContext.tls_de14, b->bv_4c);
         b = b->next;
     }
@@ -43,7 +37,7 @@ void __fastcall GoptCalcLoopAltered(tagLOOP *loop)
 void __fastcall GoptCalcLoopExitAvailOut(tagLOOP *loop)
 {
     bool first = true;
-    for (LoopExit *e = loop->exits; e; e = e->next) {
+    for (LoopExit *e = (LoopExit *)loop->exits; e; e = e->next) {
         tagBV *bv = e->block->bv_60;
         tagBV *out = tlsContext.tls_de30;
         if (first) {

@@ -1,13 +1,9 @@
 // Gives the CodeView frame-procedure flags for the frame pointers the local and parameter bases use.
 #include "context.h"
+#include "func.h"
 struct BaseReg {
     char field_0[0x20];
     int number;
-};
-struct tagFUNC {
-    char field_0[0x74];
-    BaseReg *localBase;
-    BaseReg *paramBase;
 };
 #include "accessors.h"
 CHECKED_READ(func)
@@ -16,13 +12,13 @@ long MdmCvFrameProcFlags()
 {
     unsigned long flags = 0;
     if (tlsContext.func->localBase) {
-        switch (tlsContext.func->localBase->number) {
+        switch (((BaseReg *)tlsContext.func->localBase)->number) {
         case 5: flags = 0x4000; break;
         case 6: flags = 0x8000; break;
         default: flags = 0xc000; break;
         }
     }
-    BaseReg *param = Read_func(&tlsContext)->paramBase;
+    BaseReg *param = (BaseReg *)Read_func(&tlsContext)->paramBase;
     if (param) {
         switch (param->number) {
         case 5: flags |= 0x10000; break;

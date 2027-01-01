@@ -1,6 +1,7 @@
 // Functions of mod.obj, wpabu.obj and reader.obj (batch 148).
 #include "bottomup.h"
 #include "fesymbol.h"
+#include "module.h"
 #include "func.h"
 #include "tuple.h"
 #include "staticvalue.h"
@@ -10,46 +11,6 @@ template <class T, class V> class AccessControlled { public: T value; };
 
 struct tagSSRMAP;
 struct tagCALLGRAPHNODE;
-
-// The module record.
-struct tagMOD {
-    tagMOD *next;                 // 0x000
-    unsigned short *name;         // 0x004: the module's file name
-    int field_8;                  // 0x008
-    tagSSRMAP **ssrMap;           // 0x00c
-    char field_10[8];             // 0x010
-    int field_18;                 // 0x018
-    int field_1c;                 // 0x01c
-    char field_20[0x230];         // 0x020
-    int field_250;                // 0x250
-    int field_254;                // 0x254
-    int field_258;                // 0x258
-    int field_25c;                // 0x25c
-    int field_260;                // 0x260
-    int field_264;                // 0x264
-    int field_268;                // 0x268
-    int field_26c;                // 0x26c
-    int field_270;                // 0x270
-    int field_274;                // 0x274
-    int field_278;                // 0x278
-    int field_27c;                // 0x27c
-    int field_280;                // 0x280
-    int field_284;                // 0x284
-    int field_288;                // 0x288
-    int field_28c;                // 0x28c
-    int field_290;                // 0x290
-    int field_294;                // 0x294
-    int field_298;                // 0x298
-    int field_29c;                // 0x29c
-    int field_2a0;                // 0x2a0
-    int field_2a4;                // 0x2a4
-    int field_2a8;                // 0x2a8
-    int field_2ac;                // 0x2ac
-    int field_2b0;                // 0x2b0
-    char field_2b4[0xd4];         // 0x2b4
-    unsigned int flags;           // 0x388
-    char field_38c[0x24];         // 0x38c
-};
 
 #pragma pack(push, 1)
 #pragma pack(pop)
@@ -106,15 +67,15 @@ tagMOD *__fastcall ModNew(unsigned short *name, int fresh)
     tagMOD *mod = (tagMOD *)getmem(4, sizeof(tagMOD));
     if (fresh) {
         mod->ssrMap = (tagSSRMAP **)getmem(4, 0x1000);
-        mod->flags |= 0x10;
+        mod->flags388 |= 0x10;
     } else
         *mod = MainMod;
-    mod->field_250 = -1;
-    mod->flags &= ~0x40;
-    mod->name = name;
+    mod->fileId = -1;
+    mod->flags388 &= ~0x40;
+    mod->sourceName = name;
     mod->next = 0;
-    mod->field_254 = 0;
-    mod->field_258 = 0;
+    mod->files = 0;
+    mod->objects = 0;
     mod->field_25c = 0;
     mod->field_260 = 0;
     mod->field_268 = 0;
@@ -129,7 +90,7 @@ tagMOD *__fastcall ModNew(unsigned short *name, int fresh)
     mod->field_29c = 0;
     mod->field_2a4 = 0;
     mod->field_2a8 = 0;
-    mod->field_2b0 = 0;
+    mod->hasPch = 0;
     if (ModListHead.value)
         g_1030403c.value->next = mod;
     else
@@ -149,10 +110,10 @@ void __fastcall WpaBottomUpCore(tagSYMBOL *sym, tagSYMBOL *sym2)
         TlsBlock *tls = (TlsBlock *)tls_array[index];
         tagMOD *mod = sym->module;
         tls->field_850 = mod;
-        int f18 = mod->field_18;
-        int f1c = mod->field_1c;
-        if (!(mod->flags & 4)) {
-            tls->field_854 = mod->name;
+        int f18 = (int)mod->emitted;
+        int f1c = (int)mod->emitTail;
+        if (!(mod->flags388 & 4)) {
+            tls->field_854 = mod->sourceName;
             startproc(sym);
             if (PogoMasterFlag.value)
                 PogoFunctionInit(sym);
@@ -166,12 +127,12 @@ void __fastcall WpaBottomUpCore(tagSYMBOL *sym, tagSYMBOL *sym2)
             }
             if (PogoMasterFlag.value == 2 && pogo)
                 PogoDbCloseFunction();
-            tls->field_850->field_18 = 0;
-            tls->field_850->field_1c = 0;
+            tls->field_850->emitted = 0;
+            tls->field_850->emitTail = 0;
             endproc();
             tls->field_850 = mod;
-            tls->field_850->field_18 = f18;
-            tls->field_850->field_1c = f1c;
+            tls->field_850->emitted = (tagSYMLIST *)f18;
+            tls->field_850->emitTail = (tagSYMLIST *)f1c;
         }
     }
 }

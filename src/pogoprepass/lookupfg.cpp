@@ -1,4 +1,6 @@
 // Looking up and reading a flow graph for a symbol.
+#include "fesymbol.h"
+
 extern "C" {
     __declspec(dllimport) void *__stdcall PogoDbGetLastFG();
     __declspec(dllimport) void __stdcall PogoDbSetLastFG(void *fg);
@@ -21,10 +23,6 @@ struct SymbolPogo {
     PGDInfo *pgd;                   // 0x9e
 };
 
-struct tagSYMBOL {
-    char field_0[0x58];
-    SymbolPogo *pogo;               // 0x58
-};
 #pragma pack(pop)
 
 tagFLOWGRAPH *__fastcall PogoPrepReadFG();
@@ -33,7 +31,7 @@ tagFLOWGRAPH *__fastcall PogoPrepReadFG();
 int __fastcall PogoPrepLookupFG(tagSYMBOL *sym, tagFLOWGRAPH **fgOut,
                                tagPGDFUNCRECORD **recOut, tagPGDFLOWGRAPHINFO **infoOut)
 {
-    SymbolPogo *pogo = sym->pogo;
+    SymbolPogo *pogo = (SymbolPogo *)sym->field_58_callgraphnode;
     if (!pogo->pgd->funcRecord)
         return 0;
     void *last = PogoDbGetLastFG();

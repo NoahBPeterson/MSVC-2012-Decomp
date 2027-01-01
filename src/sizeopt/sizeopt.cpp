@@ -1,4 +1,5 @@
 #include "func.h"
+#include "block.h"
 #include <string.h>
 #include "context.h"
 
@@ -9,13 +10,6 @@ struct Item {
     unsigned char kind;             // 8
     char filler_9[0x2b];            // 9..0x33
     char data[0x30];                // 0x34
-};
-
-struct tagBLOCK {
-    tagBLOCK *next;                 // 0
-    Item *end;                      // 4
-    char filler_8[4];               // 8..0xb
-    Item items[1];                  // 0xc
 };
 
 struct tagBESYMTAB {
@@ -31,13 +25,13 @@ void __fastcall SizeOpt(tagFUNC *func)
 {
     tagBLOCK *b = tlsContext.symtab->blocks;
     while (b) {
-        Item *p = b->items;
-        if (p < b->end) {
+        Item *p = (Item *)&b->outgoing;
+        if (p < (Item *)b->prev) {
             do {
                 if (p->kind != 0x10)
                     memset(p->data, 0, 0x30);
                 p = (Item *)((char *)p + 0x64);
-            } while (p < b->end);
+            } while (p < (Item *)b->prev);
         }
         b = b->next;
     }

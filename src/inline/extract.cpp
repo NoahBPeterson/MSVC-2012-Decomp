@@ -1,6 +1,7 @@
 // Extracting a function's size estimate from its call-graph node.
 #include "callgraph.h"
 #include "func.h"
+#include "fesymbol.h"
 #include "fleet/tuple_s012.h"
 #include "context.h"
 
@@ -8,10 +9,6 @@ class ValidateNoWorkerWrite {};
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 
-struct tagSYMBOL {
-    char pad_0[0x58];
-    tagFUNC *func;                              // +0x58
-};
 struct CompileState {
     char pad_0[0x58];
     tagFUNC *func;                              // +0x58
@@ -31,6 +28,6 @@ int __fastcall InlExtractFuncSize(tagCALLGRAPHNODE *node)
     if (!NoCodeGenPass.value &&
         !(((ProfileState *)((void *&)tlsContext.module))->flag_398 & 2) &&
         (!tlsContext.profileMode || (((CompileState *)((void *&)tlsContext.funcSymbol))->func->flags_fc & 0x40000)))
-        return sym->func->size_84;
+        return ((tagFUNC *)sym->field_58_callgraphnode)->size_84;
     return node->field_bb;
 }

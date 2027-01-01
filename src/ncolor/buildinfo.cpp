@@ -7,6 +7,7 @@
 // has its own branch counts there. `At` numbers the uses that need counts of
 // their own; it changes nothing in what a helper does.
 #include "func.h"
+#include "block.h"
 #include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
@@ -29,14 +30,6 @@ struct tagSBVNEXTPOS {
 struct Edge {
     Edge *nextOut, *nextIn;
     tagBLOCK *from, *to;
-};
-struct tagBLOCK {
-    char field_0[0xc];
-    Edge *outgoing;
-    char field_10[0x10];
-    Tuple *last;
-    char field_24[0x94];
-    unsigned number;
 };
 struct BlockData {
     tagBV *in, *out, *physIn, *physOut;
@@ -534,7 +527,7 @@ template<int At> static __forceinline void Reconcile(tagBV *out, tagBV *live, ta
 void NColBuildInfo(tagFUNC *func, unsigned position, unsigned lastCandidate)
 {
     NColInitializeAvailability(position);
-    unsigned block = func->blocks->last->number;
+    unsigned block = func->blocks->last->number_u;
     tagBV *changed = NewSet();
     tagBV *live = NewSet();
     tagBV *busy = NewSet();
@@ -562,7 +555,7 @@ void NColBuildInfo(tagFUNC *func, unsigned position, unsigned lastCandidate)
             BlockData *data = tlsContext.blockData + block;
             const tagBLOCK *next = BlockOf(t);
             int connected;     // does control flow from this block straight into the next one?
-            for (const Edge *edge = tlsContext.blocks[block]->outgoing; ; edge = edge->nextOut) {
+            for (const Edge *edge = (const Edge *)tlsContext.blocks[block]->outgoing; ; edge = edge->nextOut) {
                 if (!edge) {
                     connected = 0;
                     break;
@@ -752,5 +745,5 @@ void NColBuildInfo(tagFUNC *func, unsigned position, unsigned lastCandidate)
     SbvFree(scratch);
     SbvFree(liveIn);
     SbvFree(candidateBits);
-    NColCreateAvailabilityBlockMaps(func->blocks->last->number);
+    NColCreateAvailabilityBlockMaps(func->blocks->last->number_u);
 }

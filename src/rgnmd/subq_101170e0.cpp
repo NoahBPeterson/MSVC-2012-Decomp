@@ -2,8 +2,8 @@
 // RgnMdMakeStateUnwindMap: makes the state-unwind-map symbol of a function and fills its
 // init records from the state table entries.
 #include "func.h"
+#include "fesymbol.h"
 #include "context.h"
-struct tagSYMBOL;
 struct tagSYMTAB { int field_0; };
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
@@ -20,16 +20,6 @@ struct initil {
     };
     char field_16[4];           // 0x16
     int count;                  // 0x1a
-};
-struct tagSYMBOL {
-    int field_0;
-    char *name;                 // 0x04
-    int field_8;
-    union { void *section; struct SymbolInfo *info; };  // 0x0c
-    char field_10[0x18];
-    int size;                   // 0x28
-    char field_2c[0xa];
-    unsigned char flags;        // 0x36
 };
 struct SymbolInfo {
     char field_0[0x56];
@@ -108,10 +98,10 @@ tagSYMBOL *RgnMdMakeStateUnwindMap(tagSTATETABLE *table, tagFUNC *func)
     tagSYMBOL *map = newnametabwithname(0, symtab, 6, count * 8, 4, pool, 4, 0x80, 0, 0, 0);
     RgnMdMakeSymName(map, "stateUnwindMap", func->symbol->name, 0);
     SsrChangeAlignment(map, Log2(4));
-    map->section = func->symbol->info->section;
+    map->section_c = (tagSYMBOL *)((SymbolInfo *)func->symbol->section_c)->section;
     SymbolEmission::AssociateInitSymbol(map);
     initil *head = new_init(INIT_0);
-    head->symbolSize = map->size;
+    head->symbolSize = map->size_28;
     initil **tail = &head->next;
     for (int i = 0; i < table->count; i++) {
         tagREGION *region = table->entries[i].region;
@@ -128,7 +118,7 @@ tagSYMBOL *RgnMdMakeStateUnwindMap(tagSTATETABLE *table, tagFUNC *func)
         }
     }
     put_init(head, map);
-    to_be_emitted(map, (map->flags >> 5) & 1);
+    to_be_emitted(map, (map->flags_36 >> 5) & 1);
     putsym(SymbolEmission::DeferSymbolEmission.value ? &Symtab0 : tlsContext.funcSymtab, map, PUT_2);
     return map;
 }

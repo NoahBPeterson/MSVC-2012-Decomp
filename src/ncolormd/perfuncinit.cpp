@@ -1,6 +1,8 @@
 // Machine-dependent register availability for both allocation paths.
 #include <intrin.h>
 #include "context.h"
+#include "func.h"
+#include "fesymbol.h"
 #pragma intrinsic(_ReadWriteBarrier)
 
 struct tagBV;
@@ -28,35 +30,12 @@ struct tagSYM {
     char field_24[0x40];
 };
 
-#pragma pack(push, 1)
-struct FunctionSymbol {
-    char field_0[0x20];
-    unsigned flags;
-    char field_24[0x8a];
-    unsigned field_ae;
-};
-#pragma pack(pop)
 
 struct Block {
     char field_0[0x1c];
     Tuple *marker;
 };
 struct Graph { Block *first; };
-struct tagFUNC {
-    FunctionSymbol *symbol;
-    unsigned field_4;
-    Graph *graph;
-    char field_c[0x40];
-    unsigned field_4c;
-    char field_50[8];
-    unsigned long reserved;
-    unsigned char frameFlags;
-    char field_5d[0x17];
-    tagSYM *reg74, *reg78, *reg7c;
-    unsigned field_80, field_84;
-    char field_88[0x5c];
-    unsigned flags, flags2;
-};
 
 struct RegisterSets {
     tagBV *qword, *dword, *word, *byte;
@@ -114,7 +93,7 @@ void NColMdPerFuncInit(tagFUNC *func)
     StkSetStackAlignment(func);
     if (!(func->frameFlags & 1) || (func->symbol->flags & 0x400)) {
         func->frameFlags &= ~1;
-        func->field_4c = 16;
+        func->stackAlignment = 16;
     }
     MdmSetFramePointerRegs(func);
     tlsContext.tls_116c8 = func->frameFlags & 1;
@@ -151,7 +130,7 @@ void NColMdPerFuncInit(tagFUNC *func)
         NColMdClrAvailReg(func->reg78->number);
     if (func->flags2 & 0x4000000)
         NColMdClrAvailReg(6);
-    if (func->field_84 != func->field_80 && !(func->flags & 0x80000))
+    if (func->size_84 != (unsigned)func->base && !(func->flags & 0x80000))
         RgnPropagateRegionsThruFlowGraph(func);
 
     if (!((unsigned &)tlsContext.optimizing) || FWvmSafe.value)
@@ -166,7 +145,7 @@ void NColMdPerFuncInit(tagFUNC *func)
         func->reserved = 6;
         tlsContext.registers[6].flags |= 0x10;
         NColMdClrAvailReg(6);
-        Tuple *anchor = Tuple::FindNext(func->graph->first->marker, 0x16);
+        Tuple *anchor = Tuple::FindNext(((Graph *)func->graph)->first->marker, 0x16);
         Tuple *save = Tuple::MakeExcept(0x577, g_103fa33c);
         SetLine(save, anchor->line);
         Tuple::AppendSrc(save, Tuple::MakePhysReg(func->reserved, g_103fa324));

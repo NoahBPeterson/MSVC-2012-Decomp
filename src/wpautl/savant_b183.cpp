@@ -6,6 +6,7 @@
 #include "tuple.h"
 #include <intrin.h>
 #include "context.h"
+#include "fesymbol.h"
 
 struct tagSYMBOL;
 struct s_realt;
@@ -15,38 +16,6 @@ struct s_realt;
 // The symbol tuple behind a user variable: its type at +0 and a flag byte at +0xb.
 
 struct tagMOD;
-
-// The symbol table entry at the offsets these functions read. Packed: the fields do not
-// follow natural alignment.
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[8];            // 0x00
-    tagMOD *module;            // 0x08
-    char field_c[0x14];        // 0x0c
-    unsigned field_20;         // 0x20
-    char field_24[0x10];       // 0x24
-    unsigned char kind;        // 0x34
-    char field_35;             // 0x35
-    long usageFlags;           // 0x36: bit 0 = was used
-    char field_3a;             // 0x3a
-    union {
-        unsigned attributes;   // 0x3b
-        struct {
-            unsigned short field_3b;
-            unsigned short field_3d;   // 0x3d
-        };
-    };
-    unsigned char field_3f;    // 0x3f
-    char field_40[0x18];       // 0x40
-    struct SymFlags *field_58; // 0x58
-    unsigned long weakName;    // 0x5c
-
-    __forceinline unsigned Kind() const { unsigned k = kind; __assume(k <= 0xff); return k; }
-    __forceinline unsigned Storage() const { return (field_3f >> 1) & 7; }
-    __forceinline unsigned IsWeak() const { unsigned v = field_3d & 1; __assume(v <= 1); return v; }
-    __forceinline unsigned NeedsInstantiate() const { unsigned v = (attributes >> 15) & 1; __assume(v <= 1); return v; }
-};
-#pragma pack(pop)
 
 // What tagSYMBOL+0x58 points at: the symbol's WPA flags. Only the list at +0x2c is needed.
 struct SymFlags {
@@ -89,7 +58,7 @@ tagSYMBOL *symlook(unsigned long name, tagMOD *mod);
 // Its body tells the link that it leaves ecx alone.
 __declspec(noinline) unsigned long SSMarkWasUsed(tagSYMBOL *sym)
 {
-    return _interlockedbittestandset(&sym->usageFlags, 0) == 0;
+    return _interlockedbittestandset((long *)&sym->usageFlags, 0) == 0;
 }
 void CgMarkInstantiateAndPropagate(tagSYMBOL *sym, int propagate);
 Tuple *WpaGenConstGlobAssume(Tuple *instr, Tuple *value, TupleType type);
@@ -99,6 +68,12 @@ struct tagSYMLIST {
     tagSYMBOL *symbol;         // 0x04
 };
 
+// The members of the symbol that are read here, each with what the original does with it.
+static __forceinline unsigned Kind(const tagSYMBOL *sym) { unsigned k = sym->kind; __assume(k <= 0xff); return k; }
+static __forceinline unsigned Storage(const tagSYMBOL *sym) { return (sym->field_3f >> 1) & 7; }
+static __forceinline unsigned IsWeak(const tagSYMBOL *sym) { unsigned v = sym->field_3d & 1; __assume(v <= 1); return v; }
+static __forceinline unsigned NeedsInstantiate(const tagSYMBOL *sym) { unsigned v = (sym->attributes >> 15) & 1; __assume(v <= 1); return v; }
+
 // The kind is read anew for each test: kept in a local, c2 skips the last three tests for kind 1, which the original does
 // not.
 // @ 0x1011d450 forced 0,1,3,4,7,8,12,15,16,17,18,19,26,27,2~,5,6,13,14~,9,24,25,20,22,23,21/10,11; reg _secondary$1 edi; reg _sym$1 esi; frame align pad; reg t377 ecx
@@ -106,24 +81,24 @@ int __fastcall to_be_emitted(tagSYMBOL *sym, int secondary)
 {
     if (NoCodeGenPass.value)
         return 0;
-    if (sym->Kind() == 1 && (sym->field_20 & 0x4000))
+    if (Kind(sym) == 1 && (sym->flags_20 & 0x4000))
         return 0;
-    if (_interlockedbittestandset(&sym->usageFlags, 0))
+    if (_interlockedbittestandset((long *)&sym->usageFlags, 0))
         return 0;
-    if (sym->Kind() == 1 && (sym->field_20 & 0x480))
+    if (Kind(sym) == 1 && (sym->flags_20 & 0x480))
         consider_initializer(sym, sym->module);
-    if (!Ltcg.value && sym->Kind() == 4 && sym->IsWeak()) {
-        tagSYMBOL *found = symlook(sym->weakName, sym->module);
+    if (!Ltcg.value && Kind(sym) == 4 && IsWeak(sym)) {
+        tagSYMBOL *found = symlook(sym->field_5c, sym->module);
         SSMarkWasUsed(found);
-        if (found->NeedsInstantiate())
+        if (NeedsInstantiate(found))
             CgMarkInstantiateAndPropagate(found, 0);
     }
-    if (sym->Kind() == 1) {
-        unsigned storage = sym->Storage();
+    if (Kind(sym) == 1) {
+        unsigned storage = Storage(sym);
         if (storage == 1 || storage == 3)
             return 0;
     }
-    if (sym->Kind() == 0xb || sym->Kind() == 7 || sym->Kind() == 8)
+    if (Kind(sym) == 0xb || Kind(sym) == 7 || Kind(sym) == 8)
         return 0;
     if (SymbolEmission::DeferSymbolEmission.value) {
         if (secondary)

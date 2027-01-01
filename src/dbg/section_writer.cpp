@@ -1,5 +1,6 @@
 #include "fesymbol.h"
 #include "buffer.h"
+#include "func.h"
 
 struct DATABUF {
     char field_0[8];
@@ -12,10 +13,6 @@ extern AccessControlled<void (*)(tagSYMBOL *), ValidateNoWorkerWrite> obj_setcur
 extern AccessControlled<void (*)(const char *, unsigned), ValidateNoWorkerWrite> obj_mbyte;
 extern const unsigned char g_100165a0[4];       // zero padding
 namespace DebugInfoClasses { class V7DebugSSectionWriter; }
-struct tagFUNC {
-    char field_0[0x104];
-    DebugInfoClasses::V7DebugSSectionWriter *first, *last;
-};
 
 namespace DebugInfoClasses {
 template<int N>
@@ -75,11 +72,11 @@ unsigned V7DebugSSectionWriter::AppendWriterToDebugList(tagFUNC *func)
     tagSYMBOL *sym = section;
     if (!sym)
         return 0;
-    if (func->last)
-        func->last->next = this;
+    if ((V7DebugSSectionWriter *)func->field_108)
+        ((V7DebugSSectionWriter *)func->field_108)->next = this;
     else
-        func->first = this;
-    func->last = this;
+        (V7DebugSSectionWriter *&)func->field_104 = this;
+    (V7DebugSSectionWriter *&)func->field_108 = this;
     SymbolBuffer<4096> &buffer = bytes;
     unsigned padding = -buffer.Count() & 3;
     static_cast<CPPCollectionClasses::GrowableBuffer<PoolAlloc0> &>(buffer).Append(g_100165a0, padding, 0);

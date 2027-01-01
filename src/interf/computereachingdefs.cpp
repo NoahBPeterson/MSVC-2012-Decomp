@@ -2,6 +2,7 @@
 // ComputeReachingDefs: the GEN, KILL, IN and OUT sets of every block and the table of all definitions. The helpers are
 // the sparse bit vector operations that the original has in line.
 #include "block.h"
+#include "func.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
@@ -40,8 +41,6 @@ struct tagGRAPH {
     char field_4[8];
     tagBLOCK *firstDfo;
 };
-struct tagFUNC { char field_0[8]; tagGRAPH *graph; };
-
 struct SymbolChunk {
     SymbolChunk *next;
     tagSYM *end;
@@ -265,7 +264,7 @@ static __forceinline bool SameSet(tagBV *a, tagBV *b)
 // @ 0x100561f0 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,32,33,34,35,36,37,38,44,45,46,47,19,20,21,22,23,24,25,26,31,27,28,39,40,41,42,43~,29,30,243,244,55,56,57,58,59,60,100,101,61,62,63,64,65,66,67,68,69,70,71,72,73,74,102,76,77,78,79,80,81,82,83,103,85,86,87,88,89,99,90,94,97,98,91,92,93,104,105,106,107,108,109,110,111,112,113,175,115,116,117,118,119,120,121,122,123,124,176,126,127,128,129,130,131,132,133,134,135,136,172,173,125,75,114,95,96,245,84,250,199,200,201,202,203,205,206,207,208,209,194,195,196,197,198,210,211,212,213,214,216,137,138,139,140,141,142,143,144,145,146,147,174,149,150,151,152,153,154,155,156,157,158,159,160,162,163,182,183,184,185,186,187,188,189,190,191,192,148,193,164,165,166,167,168,169,170,171,219,220,221,161,215,49,50,51,217,218,204,52,53,54,247,246,48,241,242,236,237,238,233,234,235,177,178,179,180,181,227,230,222,248,225,226,249,239,240,251,228,229,252,231,232,253,223,224,254; lines docs/forced/100561f0.txt
 DEFINFO *ComputeReachingDefs(tagFUNC *func, unsigned firstDef, unsigned count)
 {
-    tagBLOCK *entry = func->graph->first;
+    tagBLOCK *entry = ((tagGRAPH *)func->graph)->first;
     DEFINFO *defs = (DEFINFO *)getmem(DefinitionPool, count * sizeof(DEFINFO));
     for (tagBLOCK *block = entry; block; block = block->next) {
         block->gen = NewSet(GlobalPool);
@@ -300,11 +299,11 @@ DEFINFO *ComputeReachingDefs(tagFUNC *func, unsigned firstDef, unsigned count)
         }
     }
 
-    GrInitDFOWalk(func->graph);
+    GrInitDFOWalk(((tagGRAPH *)func->graph));
     int order = 0;
-    for (tagBLOCK *numbered = func->graph->firstDfo; numbered; numbered = numbered->nextDfo)
+    for (tagBLOCK *numbered = ((tagGRAPH *)func->graph)->firstDfo; numbered; numbered = numbered->nextDfo)
         numbered->order = order++;
-    for (tagBLOCK *started = func->graph->first; started; started = started->next) {
+    for (tagBLOCK *started = ((tagGRAPH *)func->graph)->first; started; started = started->next) {
         started->in_38 = NewSet(GlobalPool);
         started->out_3c = CloneSet<CalledAllocator>(started->gen);
     }
@@ -312,7 +311,7 @@ DEFINFO *ComputeReachingDefs(tagFUNC *func, unsigned firstDef, unsigned count)
     // Seed the solution using only predecessors earlier in depth-first order.
     tagBV *incoming = BvAllocPbv(GlobalPool);
     incoming->pool = GlobalPool;
-    for (tagBLOCK *seeded = func->graph->firstDfo; seeded; seeded = seeded->nextDfo) {
+    for (tagBLOCK *seeded = ((tagGRAPH *)func->graph)->firstDfo; seeded; seeded = seeded->nextDfo) {
         int here = seeded->order;
         EmptySet(incoming);
         for (tagARC *edge = seeded->preds; edge; edge = edge->next) {
@@ -331,7 +330,7 @@ DEFINFO *ComputeReachingDefs(tagFUNC *func, unsigned firstDef, unsigned count)
         }
     }
 
-    for (tagBLOCK *saved = func->graph->first; saved; saved = saved->next) {
+    for (tagBLOCK *saved = ((tagGRAPH *)func->graph)->first; saved; saved = saved->next) {
         saved->initialIn = CloneSet<InlinedAllocator>(saved->in_38);
         saved->initialOut = CloneSet<InlinedAllocator>(saved->out_3c);
     }
@@ -340,7 +339,7 @@ DEFINFO *ComputeReachingDefs(tagFUNC *func, unsigned firstDef, unsigned count)
     int changed;
     do {
         changed = 0;
-        for (tagBLOCK *visited = func->graph->firstDfo; visited; visited = visited->nextDfo) {
+        for (tagBLOCK *visited = ((tagGRAPH *)func->graph)->firstDfo; visited; visited = visited->nextDfo) {
             EmptySet(incoming);
             for (tagARC *pred = visited->preds; pred; pred = pred->next)
                 IncludeSet(incoming, pred->from->out_3c);

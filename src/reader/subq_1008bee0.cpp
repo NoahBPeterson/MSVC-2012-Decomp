@@ -3,6 +3,7 @@
 #include "fesymbol.h"
 #include "func.h"
 #include "context.h"
+#include "module.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 struct tagILMAP;
@@ -71,11 +72,6 @@ struct tagTUPSTACK {
     tagTUPSTACK *prelist, *postlist;
 };
 struct tagCILMETASCOPE;
-struct tagMOD {
-    char field_0[0x2f4];
-    char metaScope[4];                                  // 0x2f4, a tagCILMETASCOPE
-    __forceinline tagCILMETASCOPE *MetaScope() { return (tagCILMETASCOPE *)metaScope; }
-};
 
 class ValidateNoWorkerWrite;
 template <class T, class Validate> class AccessControlled {
@@ -355,10 +351,10 @@ void RdrOpThunkX(tagILMAP *map, tagTUPSTACK **stackPointer, int count, tagFUNC *
                 tagMOD *module = tlsContext.module;
                 const unsigned char *signature;
                 unsigned long length;
-                IMetaGetSigFromToken(module->MetaScope(), TokenOf(method), &signature, &length);
+                IMetaGetSigFromToken(&module->metaScope, TokenOf(method), &signature, &length);
                 unsigned returnKind, returnSize, convention;
                 int parameters;
-                IMetaGetSigInfo(module->MetaScope(), signature, length, &returnKind, &returnSize, 0, &convention, &parameters,
+                IMetaGetSigInfo(&module->metaScope, signature, length, &returnKind, &returnSize, 0, &convention, &parameters,
                                 0, 0, 0);
                 TupleType type;
                 if (returnKind != 7)

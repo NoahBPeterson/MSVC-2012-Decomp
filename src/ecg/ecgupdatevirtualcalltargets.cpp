@@ -71,25 +71,8 @@ struct tagCALLGRAPHNODE {
     tagVirtualCalleeMapEntry *sites;
     unsigned field_fc;
 };
-struct tagSYMBOL {
-    tagSYMBOL *link;
-    const char *name;
-    tagMOD *module;
-    char field_c[0x1c];
-    unsigned long id;
-    unsigned field_2c;
-    tagRICHTYPE *type;
-    unsigned char kind;
-    char field_35[6];
-    unsigned flags;
-    char field_3f;
-    unsigned long slot;
-    char field_44[8];
-    unsigned field_4c;
-    char field_50[8];
-    tagCALLGRAPHNODE *node;
-};
 #pragma pack(pop)
+#include "fesymbol.h"
 tagBV *BvAllocPbv(tagMEMPOOL);
 static __forceinline tagBV *NewSet(tagMEMPOOL pool)
 {
@@ -154,7 +137,7 @@ void ECGUpdateVirtualCallTargets(tagCALLGRAPHNODE *node, tagRICHTYPE *type)
     for (unsigned short i = node->firstSite; i != node->endSite; i++) {
         tagVirtualCalleeMapEntry *entry = &node->sites[i - node->firstSite];
         tagSYMBOL *symbol = entry->symbol;
-        if (!symbol || entry->offset == -1 || (symbol->field_4c & 8) && (symbol->field_4c & 1))
+        if (!symbol || entry->offset == -1 || (symbol->flags_4c & 8) && (symbol->flags_4c & 1))
             continue;
         tagRICHTYPE *base = ECGGetBaseAggregateType(*entry);
         if (base == type || sub_10190540(base, type)) {
@@ -164,7 +147,7 @@ void ECGUpdateVirtualCallTargets(tagCALLGRAPHNODE *node, tagRICHTYPE *type)
             TypeSystem::VftableSlot *slot = table->GetSlot(symbol->slot);
             do {
                 tagSYMBOL *function = slot->sym;
-                if (!((function->field_4c & 8) && (function->field_4c & 1))) {
+                if (!((function->flags_4c & 8) && (function->flags_4c & 1))) {
                     tagCALLGRAPHNODE *callee = ECGGetFunctionSymbolNode(function);
                     if (callee)
                         ECGAddTemporaryVirtualCallee(node, callee, function, i);

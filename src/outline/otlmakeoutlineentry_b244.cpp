@@ -4,6 +4,7 @@
 #include <string.h>
 #include <stdio.h>
 #include "context.h"
+#include "fesymbol.h"
 #pragma intrinsic(strlen)
 
 struct tagMOD;
@@ -60,38 +61,6 @@ struct OutlinedProc {
 };
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    int field_0;
-    char *name;                         // +4
-    tagMOD *module;
-    tagSYMBOL *segment;                 // +0xc
-    char field_10[0x10];
-    unsigned flags;                     // +0x20
-    char field_24[0x10];
-    unsigned char field_34;             // +0x34
-    unsigned char field_35;
-    char field_36[5];
-    unsigned storage : 5;               // +0x3b
-    unsigned field_3b_5 : 4;
-    unsigned field_3b_9 : 6;
-    unsigned field_3b_15 : 1;
-    unsigned field_3b_16 : 4;
-    unsigned field_3b_20 : 1;
-    unsigned field_3b_21 : 11;
-    char field_3f[4];
-    union {
-        unsigned long alignment;        // +0x43, of a segment
-        struct { char field_43; int field_44; };
-    };
-    char field_48[0xc];
-    SymMetadata *metadata;              // +0x54
-    tagCALLGRAPHNODE *node;             // +0x58
-    unsigned attributes;                // +0x5c
-    char field_60[0x28];
-    long number;                        // +0x88
-    char field_8c[0x26];
-    OutlinedProc *outlined;             // +0xb2
-};
 // What the start of a segment's symbol holds for a function in a COMDAT. The original loads the last two for
 // newcomdat, which does not read them; volatile keeps the loads.
 struct tagSEGMENT {
@@ -129,7 +98,7 @@ tagSYMBOL *putsym(tagSYMTAB *, tagSYMBOL *, PutSymFlags);
 // Its own body (p2symtab-accessors/symtab.cpp, 0x100f1930): the caller below relies on edx, which it leaves alone.
 __declspec(noinline) int SSMarkIsInstantiate(tagSYMBOL *symbol)
 {
-    return !_interlockedbittestandset((long volatile *)&symbol->attributes, 5);
+    return !_interlockedbittestandset((long volatile *)&symbol->attributes_5c, 5);
 }
 
 static __forceinline void SaveOptions(OutlineOptions *options)
@@ -186,11 +155,11 @@ tagSYMBOL *OtlMakeOutlineEntry(tagSYMBOL *symbol, char *suffix, int kind, int in
     SSSetKey(entry, newkey());
     entry->name = pstrdup(made, POOL_4);
     entry->field_44 = 0;
-    entry->storage = 7;
+    entry->storage_3b_0 = 7;
     entry->field_3b_5 = 3;
     SSMarkIsInstantiate(entry);
     entry->flags = 0;
-    entry->number = _InterlockedIncrement(&ExtNumber.value);
+    ((long &)entry->field_88) = _InterlockedIncrement(&ExtNumber.value);
     if (kind)
         entry->flags |= 0x2000;
     entry->field_35 = symbol->field_35;
@@ -201,10 +170,10 @@ tagSYMBOL *OtlMakeOutlineEntry(tagSYMBOL *symbol, char *suffix, int kind, int in
         tagCORSIG *sig = (tagCORSIG *)getmem(0, 5);
         sig->data[0] = 1;
         sig->size = 1;
-        entry->metadata->corsig = sig;
+        ((SymMetadata *)entry->field_54)->corsig = sig;
     }
     entry->flags |= symbol->flags & 0x9fa10220;
-    entry->attributes |= symbol->attributes & 0x2014808;
+    entry->attributes_5c |= symbol->attributes_5c & 0x2014808;
     if (NodeOf(symbol)) {
         CgAddNode(entry, 0);
         if (CGnodes.value && !tlsContext.tls_dd00) {
@@ -267,7 +236,7 @@ tagSYMBOL *OtlMakeOutlineEntry(tagSYMBOL *symbol, char *suffix, int kind, int in
         // The function is in a COMDAT, so the outlined one gets its own.
         tagSEGMENT *segment = (tagSEGMENT *)own;
         tagSYMBOL *comdat = MakeCodeComdat(entry->name, segment->comdatType, segment->associate, segment->field_62);
-        comdat->alignment = Seg_align.value;
+        comdat->alignment_u = Seg_align.value;
         putsym(&Symtab0, comdat, PUTSYM_DEFAULT);
         entry->segment = comdat;
     }

@@ -5,6 +5,8 @@
 #include <malloc.h>
 #include <stdlib.h>
 #include "context.h"
+#include "fesymbol.h"
+#include "func.h"
 struct tagSYMBOL;
 struct tagSYMTAB { int field_0; };
 struct tagFUNC;
@@ -23,16 +25,6 @@ struct initil {
     };
     char field_16[4];           // 0x16
     int count;                  // 0x1a
-};
-struct tagSYMBOL {
-    int field_0;
-    char *name;                 // 0x04
-    int field_8;
-    union { void *section; struct SymbolInfo *info; };  // 0x0c
-    char field_10[0x18];
-    int size;                   // 0x28
-    char field_2c[0xa];
-    unsigned char flags;        // 0x36
 };
 struct SymbolInfo {
     char field_0[0x56];
@@ -66,21 +58,6 @@ struct RegisterSymbol {         // 0x64 bytes each
     char field_0[0x20];
     int kind;                   // 0x20
     char field_24[0x40];
-};
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    char field_4[0x28];
-    tagREGION *region;          // 0x2c
-    char field_30[0x40];
-    int savedBytes;             // 0x70
-    char field_74[8];
-    RegisterSymbol *frameRegister;  // 0x7c
-    int field_80;
-    int field_84;
-    char field_88[0x20];
-    int frameBytes;             // 0xa8
-    char field_ac[0x3c];
-    unsigned flags;             // 0xe8
 };
 
 enum INIT_TYPE { INIT_0 = 0, INIT_1 = 1, INIT_2 = 2, handlerReference = 0x12 };
@@ -145,7 +122,7 @@ __declspec(noinline) long log2(unsigned long n)
 // Another caller: the argument is not always 4.
 unsigned char AlignmentOf(tagSYMBOL *sym)
 {
-    return (unsigned char)log2(sym->size);
+    return (unsigned char)log2(sym->size_28);
 }
 
 #define SymbolTable() (SymbolEmission::DeferSymbolEmission.value ? &Symtab0 : tlsContext.funcSymtab)
@@ -168,10 +145,10 @@ tagSYMBOL *RgnMdMakeTryBlockMap(tagSTATETABLE *table, int count, tagFUNC *func)
     tagSYMBOL *map = newnametabwithname(0, symtab, 6, count * 0x14, 4, pool, 4, 0x80, 0, 0);
     RgnMdMakeSymName(map, "tryMap", func->symbol->name, 0);
     SsrChangeAlignment(map, Log2(4));
-    map->section = func->symbol->info->section;
+    map->section_c = (tagSYMBOL *)((SymbolInfo *)func->symbol->section_c)->section;
     SymbolEmission::AssociateInitSymbol(map);
     initil *head = new_init(INIT_0);
-    head->symbolSize = map->size;
+    head->symbolSize = map->size_28;
     initil **tail = &head->next;
     for (int i = 0; i < count;) {
         tagREGION *region = tries[i];
@@ -180,12 +157,12 @@ tagSYMBOL *RgnMdMakeTryBlockMap(tagSTATETABLE *table, int count, tagFUNC *func)
         tagSYMTAB *symtab = defer ? &Symtab0 : tlsContext.funcSymtab;
         tagSYMBOL *handlers = newnametabwithname(0, symtab, 6, region->handlerCount * 0x14, 4, pool, 4, 0x80, 0, 0);
         SsrChangeAlignment(handlers, (unsigned char)log2(4));
-        handlers->section = tlsContext.tls_dcd0->symbol->info->section;
+        handlers->section_c = (tagSYMBOL *)((SymbolInfo *)tlsContext.tls_dcd0->symbol->section_c)->section;
         SymbolEmission::AssociateInitSymbol(handlers);
         i++;
         RgnMdMakeSymName(handlers, "handlerMap", func->symbol->name, i);
         initil *handlerHead = new_init(INIT_0);
-        handlerHead->symbolSize = handlers->size;
+        handlerHead->symbolSize = handlers->size_28;
         initil **at = &handlerHead->next;
         for (int j = 0; j < region->handlerCount; j++) {
             tagREGION *handler = region->handlers[j];
@@ -197,12 +174,12 @@ tagSYMBOL *RgnMdMakeTryBlockMap(tagSTATETABLE *table, int count, tagFUNC *func)
                 APPEND_INT(at, 0);
             }
             if (handler->catchObject) {
-                if (func->frameRegister->kind == 5) {
+                if (func->baseRegister->kind_20 == 5) {
                     APPEND_INT(at, handler->catchObject->frameOffset);
                 } else {
                     unsigned base = func->region->frameBase;
-                    if (func->flags & 0x4000000)
-                        base = func->frameRegister != &((RegisterSymbol * &)tlsContext.registers)[6] ? base : 0;
+                    if (func->flags_e8 & 0x4000000)
+                        base = (RegisterSymbol *)func->baseRegister != &((RegisterSymbol * &)tlsContext.registers)[6] ? base : 0;
                     APPEND_INT(at, handler->catchObject->frameOffset + base);
                 }
             } else {
@@ -210,7 +187,7 @@ tagSYMBOL *RgnMdMakeTryBlockMap(tagSTATETABLE *table, int count, tagFUNC *func)
             }
             at = InitCreateSymbolicSubrec(at, funclet->symbol, 0, 4, handlerReference);
             int frame = funclet->frameBytes + 0x10;
-            if (func->field_80 != func->field_84)
+            if ((int)func->base != func->size_84)
                 frame += 8;
             frame += handler->funclet->savedBytes;
             APPEND_INT(at, frame);

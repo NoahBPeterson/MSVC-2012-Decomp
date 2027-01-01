@@ -6,6 +6,7 @@
 #include "symbol.h"
 #include "bitvector.h"
 #include "context.h"
+#include "func.h"
 
 class Tuple;
 struct tagFLOWGRAPH;
@@ -22,17 +23,6 @@ class ValidateNoWorkerWrite;
 class ValidateNoWorkerAccess;
 template<class T, class V> class AccessControlled { public: T value; operator T() const { return value; } };
 
-
-struct tagFLOWGRAPH {
-    tagBLOCK *first;                // 0x0
-    tagBLOCK *last;                 // 0x4
-};
-
-struct tagFUNC {
-    SSR_FUNC *entry;                // 0x0
-    void *field_4;                  // 0x4
-    tagFLOWGRAPH *graph;            // 0x8
-};
 
 struct CGNODE {
     char pad_0[0xb2];
@@ -95,7 +85,7 @@ void WpaGenEntryPointConstGlobInfoUse(tagFUNC *func, tagBV *globals);
 void __fastcall WpaTDEnterFunc(tagFUNC *f)
 {
     tagBESYMLIST *tracked = 0;
-    SSR_FUNC *e = f->entry;
+    SSR_FUNC *e = (SSR_FUNC *)f->entry;
     CGNODE *cg = e->cg;
 
     cg->flags = (cg->flags & ~8u) | 4;

@@ -1,13 +1,6 @@
 // build: /Zc:wchar_t- /EHs-c-
-struct tagSYMBOL;
+#include "fesymbol.h"
 struct TextVariants { tagSYMBOL *dead, *separate, *eh; };
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x5a];
-    tagSYMBOL *pdata;
-    union { TextVariants *variants; tagSYMBOL *base; };
-};
-#pragma pack(pop)
 extern "C" __declspec(dllimport) unsigned long __stdcall GetCurrentThreadId();
 extern "C" __declspec(dllimport) void __stdcall AcquireSRWLockExclusive(void **);
 class rwlock {
@@ -54,11 +47,11 @@ tagSYMBOL *build_ehtext_segm(tagSYMBOL *base)
     if (!EHDataSeg)
         assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\ehgen.c", 152);
     tagSYMBOL *result;
-    if (!base->variants) {
-        base->variants = (TextVariants *)getmem(4, sizeof(TextVariants));
+    if (!base->field_5e_symbol) {
+        base->field_5e_symbol = (tagSYMBOL *)getmem(4, sizeof(TextVariants));
         result = 0;
     } else {
-        result = base->variants->eh;
+        result = ((TextVariants *)base->field_5e_symbol)->eh;
     }
     if (!result) {
         tagSYMBOL *seg = newseg(add_sect_completer(base, "$x"), "EHTEXT", newkey(), 18, 0);
@@ -68,7 +61,7 @@ tagSYMBOL *build_ehtext_segm(tagSYMBOL *base)
         result = symadd(seg, 0);
         if (seg == result)
             putsym(&Symtab0, result->pdata, PutPData);
-        base->variants->eh = result;
+        ((TextVariants *)base->field_5e_symbol)->eh = result;
     }
     lock->Release();
     return result;

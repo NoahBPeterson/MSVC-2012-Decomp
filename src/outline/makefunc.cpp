@@ -1,12 +1,6 @@
 // Constructing a new outline function from a range of tuples.
 #include "fleet/tuple_s062.h"
-
-struct tagFUNC {
-    char pad_0[0x10];
-    tagSYMBOL *field_10;
-    Tuple *field_14;
-    int field_18;
-};
+#include "func.h"
 
 struct tagSYMBOL;
 struct tagBLKNEST;
@@ -22,8 +16,8 @@ tagFUNC *__fastcall OtlMakeOutlineFunctionFromTuples(tagFUNC *a, tagSYMBOL *b, T
 {
     unsigned pool = 8;
     tagFUNC *f = (tagFUNC *)getmem(pool, 0x28);
-    f->field_18 = 0;
-    f->field_10 = (tagSYMBOL *)t1;
-    f->field_14 = t2;
+    f->symtab = 0;
+    f->loops_10 = t1;
+    f->loops_14 = (tagNATURALLOOP *)t2;
     return OtlMakeOutlineFunction(a, b, (tagBLKNEST *)f, t3, pool, 1);
 }

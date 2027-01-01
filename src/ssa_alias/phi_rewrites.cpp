@@ -1,8 +1,8 @@
 // SSA phi and use-list rewrites.
 #include "tuple.h"
 #include "context.h"
+#include "block.h"
 
-struct tagBLOCK { int field_0; int field_4; Tuple *field_8; };
 enum tagMEMPOOL { MP_1b = 0x1b };
 
 
@@ -14,7 +14,7 @@ Tuple *SsaOptMakeSimplePhiNode(Tuple *t1, tagBLOCK *block)
     phi->field_14 = 0;
     phi->field_2c = (int)block;
     *(unsigned char *)&phi->field_24 = 0;
-    Tuple *p = block->field_8;
+    Tuple *p = (Tuple *)block->arcs_8;
     while (p) {
         Tuple *copy = Tuple::Copy(t1, MP_1b);
         copy->field_14 = 0;

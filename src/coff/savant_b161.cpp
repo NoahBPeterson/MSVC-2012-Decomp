@@ -4,6 +4,7 @@
 #include "accessors.h"
 #include "context.h"
 #include "access.h"
+#include "module.h"
 
 CHECKED_READ(field_62)
 CHECKED_READ(field_362)
@@ -14,13 +15,6 @@ CHECKED_READ(storageClass)
 // naturally aligned, so the record is packed as a whole.
 #pragma pack(push, 1)
 #pragma pack(pop)
-
-struct tagMOD {
-    char field_0[0x362];        // 0x000
-    unsigned char field_362;    // 0x362
-    char field_363[0x394 - 0x363]; // 0x363
-    unsigned flags;             // 0x394
-};
 
 extern AccessControlled<unsigned long, ValidateNoWorkerWrite> Seg_align;
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> Drectve;

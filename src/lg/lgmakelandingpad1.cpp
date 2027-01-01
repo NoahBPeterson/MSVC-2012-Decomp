@@ -2,6 +2,7 @@
 // Gives a loop a landing pad block in front of its header, splitting the edge into the loop.
 #include "loop.h"
 #include "block.h"
+#include "func.h"
 #include "tuple.h"
 struct tagARC;
 struct tagARC {
@@ -17,10 +18,6 @@ struct tagARC {
     int field_24;
 };
 struct tagGRAPH;
-struct tagFUNC {
-    char field_0[8];
-    tagGRAPH *graph;
-};
 struct tagGRAPHEDGE;
 struct tagGRAPHNODE {
     char field_0[0xc];
@@ -87,8 +84,8 @@ int LgMakeLandingPad1(tagLOOP *loop, tagFUNC *func)
     }
     pad->loop = loop->parent;
     FgDeleteArcBlks(prev, header, func);
-    InitEdge(GrAddEdge(func->graph, (tagGRAPHNODE *)prev, (tagGRAPHNODE *)pad), pad);
-    InitEdge(GrAddEdge(func->graph, (tagGRAPHNODE *)pad, (tagGRAPHNODE *)header), pad);
+    InitEdge(GrAddEdge((tagGRAPH *)func->graph, (tagGRAPHNODE *)prev, (tagGRAPHNODE *)pad), pad);
+    InitEdge(GrAddEdge((tagGRAPH *)func->graph, (tagGRAPHNODE *)pad, (tagGRAPHNODE *)header), pad);
     loop->field_10 = pad;
     pad->flags |= 0x8000000;
     loop->field_c = prev;

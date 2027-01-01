@@ -2,6 +2,7 @@
 #include "module.h"
 #include "func.h"
 #include "context.h"
+#include "fesymbol.h"
 extern "C" __declspec(dllimport) unsigned long __stdcall GetCurrentThreadId();
 extern "C" __declspec(dllimport) void __stdcall AcquireSRWLockShared(void **);
 extern "C" __declspec(dllimport) void __stdcall ReleaseSRWLockShared(void **);
@@ -33,65 +34,6 @@ struct FunctionInfo {
 enum StorageKind { STORAGE_1 = 1, STORAGE_2 = 2, STORAGE_3 = 3, STORAGE_EXTERN = 4, STORAGE_5 = 5 };
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[4];
-    char *name;                 // 0x04
-    tagMOD *module;             // 0x08
-    tagSYMBOL *segment;         // 0x0c
-    char field_10[8];
-    unsigned long offset;       // 0x18
-    unsigned long field_1c;     // 0x1c
-    unsigned long flags;        // 0x20
-    unsigned long coffIndex;    // 0x24
-    char field_28[0xc];
-    unsigned char kind;         // 0x34
-    unsigned char typeKind;     // 0x35
-    unsigned char : 1;          // 0x36
-    unsigned char written : 1;
-    unsigned char : 3;
-    unsigned char permanent : 1;
-    unsigned char : 2;
-    initil *init;               // 0x37
-    unsigned long : 5;          // 0x3b
-    unsigned long storage : 4;
-    unsigned long exported : 1;
-    unsigned long : 5;
-    unsigned long instantiated : 1;
-    unsigned long alias : 1;
-    unsigned long : 15;
-    unsigned char : 1;          // 0x3f
-    unsigned char scope : 3;
-    unsigned char : 4;
-    char field_40[0xd];
-    union {
-        struct {
-            unsigned long token; // 0x4d: of data
-            unsigned long tokenSymbol; // 0x51
-        };
-        struct {
-            char field_4d[7];
-            FunctionInfo *function; // 0x54
-        };
-    };
-    char field_58[4];
-    unsigned long aliasKey;     // 0x5c
-    char field_60[0x3e];
-    unsigned long nativeToken;  // 0x9e
-    unsigned long nativeKey;    // 0xa2
-
-    // With the assertions after the reads, the fields are taken out before they are tested.
-    __forceinline unsigned Exported() { unsigned v = exported; __assume(this != 0); return v; }
-    __forceinline unsigned long NativeKey()
-    {
-        const unsigned long *key = &nativeKey;
-        __assume(key != 0);
-        return *key;
-    }
-    __forceinline bool Written() { unsigned char v = written; __assume(this != 0); return v; }
-    __forceinline unsigned Alias() { unsigned v = alias; __assume(this != 0); return v; }
-    __forceinline unsigned Instantiated() { unsigned v = instantiated; __assume(this != 0); return v; }
-    __forceinline unsigned Storage() { unsigned v = storage; __assume(this != 0); return v; }
-};
 struct SymbolRecord {
     union {
         char name[8];
@@ -229,6 +171,19 @@ static __forceinline tagMOD *Module()
     return module;
 }
 
+// With the assertions after the reads, the fields are taken out before they are tested.
+static __forceinline unsigned Exported(tagSYMBOL *sym) { unsigned v = sym->exported; __assume(sym != 0); return v; }
+static __forceinline unsigned long NativeKey(tagSYMBOL *sym)
+{
+    const unsigned long *key = (const unsigned long *)&sym->field_a2;
+    __assume(key != 0);
+    return *key;
+}
+static __forceinline bool Written(tagSYMBOL *sym) { unsigned char v = sym->written; __assume(sym != 0); return v; }
+static __forceinline unsigned Alias(tagSYMBOL *sym) { unsigned v = sym->alias_3b; __assume(sym != 0); return v; }
+static __forceinline unsigned Instantiated(tagSYMBOL *sym) { unsigned v = sym->instantiated; __assume(sym != 0); return v; }
+static __forceinline unsigned Storage(tagSYMBOL *sym) { unsigned v = sym->storage_3b; __assume(sym != 0); return v; }
+
 char *getmem(unsigned, unsigned);
 char *namestring2(tagSYMBOL *, unsigned char);
 char *coff_namestring(tagSYMBOL *);
@@ -257,7 +212,7 @@ static __forceinline int ShareName(tagSYMBOL *sym, char *name)
         return 0;
     switch (sym->kind) {
     case 1:
-        return sym->Storage() == STORAGE_1 && *name == '?';
+        return Storage(sym) == STORAGE_1 && *name == '?';
     case 4:
     case 9:
         return 1;
@@ -338,7 +293,7 @@ static __forceinline bool IsToken(unsigned long token, unsigned long kind)
 static __forceinline void EmitFunctionTokenRef(tagSYMBOL *sym, unsigned long token)
 {
     unsigned long index = CoffEmitTokenRef(sym, token, coff_type(sym), 0);
-    sym->function->tokenSymbol = index;
+    ((FunctionInfo *)sym->info_54)->tokenSymbol = index;
 }
 
 // Whether a function that is only referenced is known by its token alone.
@@ -351,26 +306,26 @@ static __forceinline void EmitFunction(tagSYMBOL *sym, unsigned char &storage)
 {
     FunctionInfo *function;
     unsigned short type = coff_type(sym);
-    if (sym->Exported())
+    if (Exported(sym))
         coff_directive("/EXPORT:", namestring2(sym, 0), 0, 0);
-    if (sym->Alias()) {
-        tagSYMBOL *target = symlook(sym->aliasKey, sym->module);
+    if (Alias(sym)) {
+        tagSYMBOL *target = symlook(sym->field_5c, sym->module);
         to_be_emitted(target);
-        if (target->Instantiated())
+        if (Instantiated(target))
             CgMarkInstantiateAndPropagate(target, 0);
         if (SymbolEmission::DeferSymbolEmission.value || target->kind != 4
-            || (target->Storage() != STORAGE_3 && target->Storage() != STORAGE_5))
+            || (Storage(target) != STORAGE_3 && Storage(target) != STORAGE_5))
             coff_symbol(target);
         if (!target->coffIndex)
             target->coffIndex = CoffEmitSymbol(coff_namestring(target), 0, 2, 0, coff_type(target), target);
-        if ((sym->flags & 0x200000) && HasOnlyToken(function = sym->function)) {
+        if ((sym->flags & 0x200000) && HasOnlyToken(function = (FunctionInfo *)sym->info_54)) {
             unsigned long reference = CoffEmitTokenRef(sym, function->token, coff_type(sym), 0);
-            sym->function->tokenSymbol = reference;
+            ((FunctionInfo *)sym->info_54)->tokenSymbol = reference;
             sym->coffIndex = 0;
             return;
         }
         unsigned long index = target->coffIndex;
-        unsigned long offset = sym->offset;
+        unsigned long offset = sym->offset_u;
         _IMAGE_AUX_SYMBOL *aux;
         unsigned short aliasType = coff_type(sym);
         char *name = coff_namestring(sym);
@@ -380,16 +335,16 @@ static __forceinline void EmitFunction(tagSYMBOL *sym, unsigned char &storage)
         record->weak.characteristics = 2;
         sym->coffIndex = symbol;
         if (sym->flags & 0x200000)
-            EmitFunctionTokenRef(sym, sym->function->token);
+            EmitFunctionTokenRef(sym, ((FunctionInfo *)sym->info_54)->token);
         return;
     }
     long section;
     unsigned long offset;
-    switch (sym->Storage()) {
+    switch (Storage(sym)) {
     case STORAGE_EXTERN:
-        if ((sym->flags & 0x200000) && HasOnlyToken(function = sym->function)) {
+        if ((sym->flags & 0x200000) && HasOnlyToken(function = (FunctionInfo *)sym->info_54)) {
             unsigned long reference = CoffEmitTokenRef(sym, function->token, coff_type(sym), 0);
-            sym->function->tokenSymbol = reference;
+            ((FunctionInfo *)sym->info_54)->tokenSymbol = reference;
             sym->coffIndex = 0;
             return;
         }
@@ -399,33 +354,33 @@ static __forceinline void EmitFunction(tagSYMBOL *sym, unsigned char &storage)
         break;
     case STORAGE_3:
         storage = 3;
-        offset = sym->offset;
+        offset = sym->offset_u;
         section = coff_sectid(sym->segment);
         break;
     default:
         storage = 2;
-        offset = sym->offset;
+        offset = sym->offset_u;
         section = coff_sectid(sym->segment);
         break;
     }
     sym->coffIndex = CoffEmitSymbol(coff_namestring(sym), section, storage, offset, type, sym);
     if (!(sym->flags & 0x200000))
         return;
-    if (sym->Storage() == STORAGE_EXTERN) {
-        EmitFunctionTokenRef(sym, sym->function->token);
+    if (Storage(sym) == STORAGE_EXTERN) {
+        EmitFunctionTokenRef(sym, ((FunctionInfo *)sym->info_54)->token);
         return;
     }
     if (!tlsContext.managed)
         return;
-    offset = sym->offset;
-    unsigned long token = sym->function->token;
-    if (token != sym->nativeToken)
+    offset = sym->offset_u;
+    unsigned long token = ((FunctionInfo *)sym->info_54)->token;
+    if (token != sym->token_9e)
         EmitFunctionTokenRef(sym, token);
-    unsigned long definition = CoffEmitTokenDef(sym, coff_sectid(sym->segment), sym->nativeToken, offset,
+    unsigned long definition = CoffEmitTokenDef(sym, coff_sectid(sym->segment), sym->token_9e, offset,
                                                 coff_type(sym), sym->coffIndex);
     tlsContext.func->tokenSymbol = definition;
-    if (sym->function->token == sym->nativeToken)
-        sym->function->tokenSymbol = tlsContext.func->tokenSymbol;
+    if (((FunctionInfo *)sym->info_54)->token == sym->token_9e)
+        ((FunctionInfo *)sym->info_54)->tokenSymbol = tlsContext.func->tokenSymbol;
 }
 
 // Whether data of managed code has a field token and an address relative to the image.
@@ -455,14 +410,14 @@ static __forceinline bool IsNativeEntry(tagSYMBOL *sym)
     if (!(Flags(sym) & 0x200000) || !Native())
         return false;
     tagSYMBOL *native = Native();
-    return native->NativeKey() && sym == symlook(native->nativeKey, native->module);
+    return NativeKey(native) && sym == symlook(native->field_a2, native->module);
 }
 
 // The symbol is written with its second offset, as an absolute one.
 static __forceinline void UseOtherOffset(tagSYMBOL *sym, long &section, unsigned long &value)
 {
     section = -1;
-    unsigned long offset = sym->field_1c;
+    unsigned long offset = sym->type_1c_u;
     sym->segment = 0;
     value = offset;
 }
@@ -475,17 +430,17 @@ static __forceinline void EmitData(tagSYMBOL *sym, unsigned char &storage)
         sym->tokenSymbol = reference;
         return;
     }
-    unsigned scope = sym->scope;
+    unsigned scope = sym->scope_3f;
     if (scope == 1 || scope == 3)
         return;
-    if (sym->Exported())
+    if (Exported(sym))
         coff_directive("/EXPORT:", namestring2(sym, 0), ",DATA", 0);
     long section;
     unsigned long value;
-    switch (sym->Storage()) {
+    switch (Storage(sym)) {
     case STORAGE_1:
         storage = 2;
-        value = sym->flags & 0x80000 ? sym->init->next->offset : sym->offset;
+        value = sym->flags & 0x80000 ? sym->init->next->offset : sym->offset_u;
         if (HasFieldToken(sym) && strncmp(sym->name, "__unep@", 7) != 0) {
             UseOtherOffset(sym, section, value);
         } else {
@@ -498,7 +453,7 @@ static __forceinline void EmitData(tagSYMBOL *sym, unsigned char &storage)
         section = 0;
         break;
     case STORAGE_3:
-        value = sym->field_1c;
+        value = sym->type_1c_u;
         storage = 2;
         if (HasFieldToken(sym)) {
             UseOtherOffset(sym, section, value);
@@ -508,7 +463,7 @@ static __forceinline void EmitData(tagSYMBOL *sym, unsigned char &storage)
         break;
     default:
         storage = 3;
-        value = sym->offset;
+        value = sym->offset_u;
         if ((sym->flags & 0x200000) && (sym->flags & 0x20000000) && IsToken(sym->token, 0x4000000)) {
             UseOtherOffset(sym, section, value);
         } else if (IsNativeEntry(sym)) {
@@ -547,7 +502,7 @@ static __forceinline void EmitLabel(tagSYMBOL *sym, unsigned char &storage)
         storage = 3;
     else
         storage = 6;
-    unsigned long offset = sym->offset;
+    unsigned long offset = sym->offset_u;
     long section = coff_sectid(sym->segment);
     tagSYMBOL *owner = sym->permanent ? sym : 0;
     sym->coffIndex = CoffEmitSymbol(coff_namestring(sym), section, storage, offset, type, owner);
@@ -557,7 +512,7 @@ static __forceinline void EmitLabel(tagSYMBOL *sym, unsigned char &storage)
 // @ 0x10121a80 forced 0,1,2,3,5,7,25,26,27,35,36,37,38,39,40,41,42,43,48,51,52,53,55,56,57,58,65,72,83,85,86,87,88,89,90,91,94,97,98,99,100,101,103,104,107,108,109,110,112,113,114,115,116,119,120,121,122,123,124,126,127,129,130,131,136,4,111,44,45,47,73,75,76,82,95,96,34,6,28,33,128,74,102,70,71,46,54,8,9,10,14,15,17,23,24,125,66,49,50,132,133,135,77,78,29,30,32,22,59,61,62,63,64,134,31/11,12,13,16,18,19,20,21,60,67,68,69,79,80,81,84,92,93,105,106,117,118; frame align on; conv ?CoffEmitTokenRef@@YIKPAUtagSYMBOL@@KGE@Z dead=3; conv _memcpy align; spill _shift$1#2; reg _native$1#1 eax; reg t1405 ecx; reg __tls_index$1#2 eax; reg __tls_index$1#1 ecx
 void coff_symbol(tagSYMBOL *sym)
 {
-    if (sym->Written())
+    if (Written(sym))
         return;
     sym->written = 1;
     unsigned char storage;

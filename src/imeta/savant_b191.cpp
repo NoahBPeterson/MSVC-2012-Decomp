@@ -1,6 +1,6 @@
 // build: /Zc:wchar_t- /GS
 // Functions of batch 191.
-#include "imeta.h"
+#include "module.h"
 
 struct tagCORSIG {
     unsigned long size;
@@ -150,24 +150,13 @@ T *__fastcall Allocate();
 
 extern "C" void __fastcall DbgEmitAllFileNames();
 
-// The module record, as far as the debug-section setup reads it.
-struct tagMOD {
-    char field_0[0x2e8];
-    tagSYMBOL *field_2e8;               // +0x2e8
-    char field_2ec[0x37c - 0x2ec];
-    void *field_37c;                    // +0x37c
-    void *field_380;                    // +0x380
-    char field_384[0x394 - 0x384];
-    unsigned long flags_394;           // +0x394
-};
-
 // @ 0x100ff920 forced 0,2,5,8,11,14,1,6,7/3,4,9,10,12,13; frame align pad; conv ?db_envblock@DebugSSymbols@DebugInfoClasses@@QAEXPAUtagMOD@@@Z dead=1
 void __fastcall DbgInitModuleDebugInfo(tagMOD *mod)
 {
     CPPCollectionClasses::PooledMemoryAllocator<0>::Reset();
-    mod->field_37c = Allocate<5, CPPCollectionClasses::StringTable<CPPCollectionClasses::PooledMemoryAllocator<4> > >();
-    mod->field_380 = Allocate<5, DebugInfoClasses::ModFileHash>();
-    DebugInfoClasses::V7DebugSSectionWriter writer(mod->field_2e8);
+    mod->field_37c_void = Allocate<5, CPPCollectionClasses::StringTable<CPPCollectionClasses::PooledMemoryAllocator<4> > >();
+    mod->field_380_void = Allocate<5, DebugInfoClasses::ModFileHash>();
+    DebugInfoClasses::V7DebugSSectionWriter writer(mod->debugSection);
     DebugInfoClasses::DebugSSymbols symbols;
     symbols.db_objname(mod);
     symbols.db_compile3(mod);

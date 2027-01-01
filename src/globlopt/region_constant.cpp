@@ -3,6 +3,7 @@
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
+#include "loop.h"
 
 struct tagBV;
 struct tagSYM;
@@ -20,11 +21,6 @@ struct tagSYM {
     SymBase *base;                  // 0x0c
     unsigned char field_10[8];
     Tuple *definition;              // 0x18
-};
-
-struct tagLOOP {
-    char field_0[0x10];
-    struct LoopRegion *region;      // 0x10
 };
 
 struct LoopRegion {
@@ -71,7 +67,7 @@ Tuple *LoptCalcRegionConstantValue(Tuple *t, tagLOOP *loop)
     Tuple *value = LoptGenExpression(type, copy, end, 0);
     Tuple::MakeTmpUnary(0x510, type, value, Tuple::InsertBefore, end);
 
-    LoopRegion *region = loop->region;
+    LoopRegion *region = (LoopRegion *)loop->field_10_void;
     tagBV *avail = BvAllocPbv(MEMPOOL_GOPT);
     ((AvailBV *)avail)->pool = MEMPOOL_GOPT;
     SbvCopy(avail, region->available);

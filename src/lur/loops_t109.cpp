@@ -5,12 +5,9 @@
 #include "tuple.h"
 #include "lur.h"
 #include "context.h"
+#include "func.h"
 
-struct tagFUNC {
-    int field_0;
-    int field_4;
-    struct tagGRAPH *graph;                        // 0x8
-};
+struct tagGRAPH;
 struct tagARC;
 struct tagGRAPHEDGE;
 
@@ -57,7 +54,7 @@ void __fastcall LurInvertBackEdge(tagLOOP *loop, tagFUNC *func, Tuple *target, T
             if ((tagBLOCK *)e->nested == loop->header)
                 back = e;
         }
-        GrDeleteEdge(func->graph, (tagGRAPHEDGE *)back);
+        GrDeleteEdge((tagGRAPH *)func->graph, (tagGRAPHEDGE *)back);
         FgAddArc(func, loop->latch, outside);
     } else {
         BlockNest *back;
@@ -72,7 +69,7 @@ void __fastcall LurInvertBackEdge(tagLOOP *loop, tagFUNC *func, Tuple *target, T
             else
                 exit = e;
         }
-        GrDeleteEdge(func->graph, (tagGRAPHEDGE *)back);
+        GrDeleteEdge((tagGRAPH *)func->graph, (tagGRAPHEDGE *)back);
         FgAddArc(func, loop->latch, (tagBLOCK *)exit->nested);
     }
 }

@@ -8,6 +8,7 @@
 #include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
+#include "func.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -20,21 +21,8 @@ enum tagMEMPOOL { MEMPOOL_9 = 9 };
 // A symbol, or a register.
 
 
-struct tagFLOWGRAPH { tagBLOCK *first, *last; };
 struct RegionItem { char field_0[0x14]; unsigned char flags; };
 struct RegionList { RegionItem *item; RegionList *next; };
-struct tagFUNC {
-    tagSYMBOL *symbol;                              // 0x00
-    char field_4[4];
-    tagFLOWGRAPH *graph;                            // 0x08
-    char field_c[0x24];
-    RegionList *regions;                            // 0x30
-    char field_34[0x14];
-    int firstLine;                                  // 0x48
-    char field_4c[0x98];
-    unsigned flags_e4;
-    unsigned flags_e8;
-};
 
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
@@ -200,7 +188,7 @@ void Lower(tagFUNC *func)
     tlsContext.remainderLines = NewSbv(MEMPOOL_9);
 
     if (!(func->flags_e4 & 0x80000)) {
-        for (RegionList *list = func->regions; list; list = list->next) {
+        for (RegionList *list = (RegionList *)func->regions; list; list = list->next) {
             if (list->item->flags & 1) {
                 FgBuildFlowGraphMinimal(func, false);
                 RgnPropagateRegionsThruFlowGraph(func);

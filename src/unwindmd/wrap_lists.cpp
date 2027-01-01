@@ -1,6 +1,8 @@
 // build: /Ob1 /Zc:wchar_t-
 #include "unwind.h"
 #include "context.h"
+#include "block.h"
+#include "func.h"
 
 void UWSetParent(tagWRAPRGN *, tagWRAPRGN *);
 tagWRAPRGN *UWFindWrapParentRegion(tagWRAPRGN *, long);
@@ -35,21 +37,7 @@ struct tagGRAPHEDGE {
     tagGRAPHEDGE *field_0, *next;
     tagBLOCK *from;
 };
-struct tagBLOCK {
-    tagBLOCK *next;
-    int field_4;
-    tagGRAPHEDGE *incoming, *outgoing;
-    char field_10[12];
-    Tuple *first, *last;
-    long generated, killed, liveIn, liveOut;
-};
 struct tagGRAPH { tagBLOCK *first; };
-struct tagFUNC {
-    char field_0[8];
-    tagGRAPH *graph;
-    char field_c[0xb0];
-    tagWRAPLST *regions;
-};
 void GrDeleteEdge(tagGRAPH *, tagGRAPHEDGE *);
 
 // @ 0x101983f0 forced 0,1,2,3,5,4
@@ -69,22 +57,22 @@ tagWRAPRGN *UWShrinkWrapLiveDiff(tagFUNC *, tagBLOCK *block, tagWRAPRGN *region,
 // @ 0x101908a0 forced 0,4,1,3,5,6,7,8,9,10,12,13,14,11,2
 void UWPropagateLiveRegs(tagFUNC *func)
 {
-    for (tagBLOCK *b = func->graph->first; b; b = b->next)
+    for (tagBLOCK *b = ((tagGRAPH *)func->graph)->first; b; b = b->next)
         if (b->last->prev->opcode == 0x54e)
-            GrDeleteEdge(func->graph, b->outgoing);
+            GrDeleteEdge((tagGRAPH *)func->graph, (tagGRAPHEDGE *)b->outgoing);
 
     int changed;
     do {
         changed = 0;
-        for (tagBLOCK *b = func->graph->first; b; b = b->next) {
+        for (tagBLOCK *b = ((tagGRAPH *)func->graph)->first; b; b = b->next) {
             long in = 0;
-            for (tagGRAPHEDGE *e = b->incoming; e; e = e->next)
-                in |= e->from->liveOut;
+            for (tagGRAPHEDGE *e = (tagGRAPHEDGE *)b->incoming; e; e = e->next)
+                in |= e->from->liveOut_30_int;
             long out = (b->generated | in) & ~b->killed;
-            if (out != b->liveOut || in != b->liveIn) {
+            if (out != b->liveOut_30_int || in != b->liveIn_2c_int) {
                 changed = 1;
-                b->liveOut = out;
-                b->liveIn = in;
+                b->liveOut_30_int = out;
+                b->liveIn_2c_int = in;
             }
         }
     } while (changed);
@@ -95,7 +83,7 @@ __declspec(noreturn) void assert(const unsigned short *, int);
 // @ 0x101148f0 forced 0,1,7,8,11,4,5,6,9,10/2,3
 void UWVerifyUnwindInfo(tagFUNC *func)
 {
-    tagWRAPLST *list = func->regions;
+    tagWRAPLST *list = func->regions_bc;
     if (!list)
         return;
     tagWRAPRGN *region = list->region;
@@ -119,7 +107,7 @@ void UWAttachPogoSeparatedCodeChain(tagFUNC *func)
     __assume(state != 0);
     if (!state->separated)
         return;
-    tagWRAPLST *root = func->regions;
+    tagWRAPLST *root = func->regions_bc;
     if (!root || !root->next)
         return;
     tagWRAPLST *chain = root->next;

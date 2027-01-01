@@ -1,5 +1,6 @@
 // build: ltcg
 // The epilogue of a function: releases the frame, restores the saved registers and returns (mdmisc.obj).
+#include "func.h"
 #include "module.h"
 #include "block.h"
 #include "context.h"
@@ -75,34 +76,6 @@ public:
     static void Unlink(Tuple *t);
 };
 
-struct tagFUNC {
-    unsigned char field_0[8];
-    tagBLOCK *blocks;               // 0x08
-    unsigned char field_c[0x2c - 0xc];
-    unsigned long field_2c;         // 0x2c
-    unsigned char field_30[0x48 - 0x30];
-    unsigned long lineBase;         // 0x48
-    unsigned char field_4c[0x5c - 0x4c];
-    unsigned char field_5c;         // 0x5c: bit 0: the frame is addressed from field_78
-    unsigned char field_5d[0x68 - 0x5d];
-    tagSYMBOL *cookie;              // 0x68: the copy of the security cookie
-    unsigned char field_6c[4];
-    unsigned long frameSize;        // 0x70
-    tagSYM *field_74;               // 0x74
-    tagSYM *field_78;               // 0x78
-    tagSYM *field_7c;               // 0x7c
-    unsigned char field_80[0x9d - 0x80];
-    unsigned char homeCount;        // 0x9d: how many registers are saved in the parameters' home slots
-    unsigned char field_9e[0xac - 0x9e];
-    unsigned long savedEarly;       // 0xac: registers the code saves with moves of its own
-    unsigned char field_b0[8];
-    long field_b8;                  // 0xb8
-    unsigned char field_bc[0xe4 - 0xbc];
-    unsigned long field_e4;         // 0xe4
-    unsigned long field_e8;         // 0xe8
-};
-
-
 tagSYMBOL *libentry(const char *name, int, unsigned long);
 Tuple *RtcEmitFrameDescriptor(tagFUNC *func, Tuple *where);
 Tuple *RestoreCallees(tagFUNC *func, Tuple *where, int homes);
@@ -134,14 +107,14 @@ static __forceinline Tuple *SetStackPointer(tagSYM *const &base, long displaceme
 // @ 0x100af9f0 forced 0,1,13,2,3,4,15,16,6,17,18,7,8,10,22,23,26,27,28,29,30,31,39,40,34,32,33,37,38,50,51,52,53,68,81,70,71,72,74,75,76,11,12,46,24,25,5,54,55,62,63,69,48,41,42,43,59,60,61,78,79,77,73,83,44,45,14/19,20,21,64,65,80,66,67,9,56,57,58,47,35,36,49,82; frame align on; speed off; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; conv ?MakeReturn@Tuple@@SIPAV1@KVTupleType@@PAV1@1P6IX11@Z1@Z dead=2; conv ?MakeCodeAddr@Tuple@@SIPAV1@KPAUtagSYMBOL@@@Z align; spill k0x141; counts entry=1000 bi@5.0=0:0:0 fill; reg nonzero ecx; reg t1491 ecx
 void MdmGenEpilog(tagFUNC *func, unsigned long)
 {
-    Tuple *where = func->blocks->previous->last->prev;
+    Tuple *where = func->blocks_8_block->previous->last->prev;
     while (where && where->kind != 0x18)
         where = where->prev;
     unsigned short line = where->line;
     ((unsigned long &)tlsContext.line) = line;
     unsigned short nonzero = where->line;
     if (nonzero)
-        ((unsigned long &)tlsContext.sourceLine) = nonzero + func->lineBase;
+        ((unsigned long &)tlsContext.sourceLine) = nonzero + func->lineBase_u;
     where = where->prev;
     Tuple *body = where;
     if (tlsContext.rtcStackVerify || tlsContext.uninitChecks)
@@ -152,7 +125,7 @@ void MdmGenEpilog(tagFUNC *func, unsigned long)
                                  where);
         where->src->field_1c |= 0x100;
         Tuple::Volatilize(where, 1);
-        where = Tuple::MakeBinary(0x2b5, g_103fa808, cookie, cookie, ADDRESS(func->field_7c->number),
+        where = Tuple::MakeBinary(0x2b5, g_103fa808, cookie, cookie, ADDRESS(func->reg7c->number),
                                   Tuple::InsertAfter, where);
         AppendFlags(where);
         tagSYMBOL *check = libentry("__security_check_cookie", 0, 0);
@@ -161,35 +134,35 @@ void MdmGenEpilog(tagFUNC *func, unsigned long)
         Tuple::AppendSrc(where, ADDRESS(REG_CX));
     }
 
-    unsigned long flags = func->field_e8;
+    unsigned long flags = func->flags_e8;
     unsigned long size = func->frameSize;
     Tuple *release = 0;
-    if ((flags & 0x4000000) && func->field_7c == &tlsContext.registers[REG_BP] && !(func->field_e4 & 0x80000)) {
+    if ((flags & 0x4000000) && func->reg7c == &tlsContext.registers[REG_BP] && !(func->flags_e4 & 0x80000)) {
         int saved = 0;
         if (SavedCount() > 0) {
             saved = SavedCount() - 1;
             saved <<= 3;
         }
         Tuple *stack = ADDRESS(REG_SP);
-        Tuple *frame = ADDRESS(func->field_7c->number);
+        Tuple *frame = ADDRESS(func->reg7c->number);
         if (saved > 0)
             where = Tuple::MakeUnary(OP_LEA, g_103fa808, stack,
                                      Tuple::MakeEa(0x4fe, g_103fa808, 0, -saved, frame, 0), Tuple::InsertAfter, where);
         else
             where = Tuple::MakeUnary(OP_MOVE, g_103fa808, stack, frame, Tuple::InsertAfter, where);
-    } else if (((func->field_5c & 1) && !(func->field_e4 & 0x1000) && !(flags & 0x100) && size) ||
-               (func->field_74 == &tlsContext.registers[REG_SP] && size)) {
+    } else if (((func->flags_5c & 1) && !(func->flags_e4 & 0x1000) && !(flags & 0x100) && size) ||
+               (func->frame_74 == &tlsContext.registers[REG_SP] && size)) {
         Tuple *bytes = Tuple::MakeIntConst(g_103fa80c, size);
         where = Tuple::MakeBinary(OP_ADD, g_103fa808, ADDRESS(REG_SP), ADDRESS(REG_SP), bytes, Tuple::InsertAfter,
                                   where);
         AppendFlags(where);
         release = where;
-    } else if (func->field_74 != &(*(tagSYM *volatile *)&tlsContext.registers)[REG_SP]) {
-        where = SetStackPointer(func->field_78, size - func->field_b8, where);
+    } else if (func->frame_74 != &(*(tagSYM *volatile *)&tlsContext.registers)[REG_SP]) {
+        where = SetStackPointer(func->reg78, size - func->frameOffset_b8, where);
     }
 
     where = RestoreCallees(func, where, func->homeCount);
-    if ((func->field_e8 & 0x80) && !(func->field_e8 & 0x10000000)) {
+    if ((func->flags_e8 & 0x80) && !(func->flags_e8 & 0x10000000)) {
         where = Tuple::MakeUnary(0x1d4, g_103fa804, ADDRESS(REG_CX), ADDRESS(REG_SP), Tuple::InsertAfter, where);
         Tuple::AppendDst(where, ADDRESS(REG_SP));
     }
@@ -210,8 +183,8 @@ void MdmGenEpilog(tagFUNC *func, unsigned long)
         }
         if (base == REG_SP)
             displacement = size;
-        else if (base == func->field_78->number)
-            displacement = size - func->field_b8;
+        else if (base == func->reg78->number)
+            displacement = size - func->frameOffset_b8;
         if (bytes >= (tlsContext.favorSpeed ? 4 : 1)) {
             Tuple::MakeUnary(OP_LEA, g_103fa808, ADDRESS(REG_R11),
                              Tuple::MakeEa(0x4fe, g_103fa808, 0, size, ADDRESS(REG_SP), 0), Tuple::InsertAfter, before);
@@ -233,7 +206,7 @@ void MdmGenEpilog(tagFUNC *func, unsigned long)
     for (Tuple *t = body->next; t; t = t->next) {
         if (t->kind == 0x1a || (t->flags & 1)) {
             // The value first, then the test: as a conditional expression it becomes a branch under a profile.
-            unsigned long value = func->field_2c;
+            unsigned long value = (unsigned long)func->regions_2c;
             if (tlsContext.managed)
                 value = 0;
             t->field_1c = value;
@@ -241,7 +214,7 @@ void MdmGenEpilog(tagFUNC *func, unsigned long)
     }
 
     if (func->savedEarly) {
-        Tuple *mark = Tuple::FindPrevOpcode(func->blocks->previous->last, 0x597);
+        Tuple *mark = Tuple::FindPrevOpcode(func->blocks_8_block->previous->last, 0x597);
         Tuple *t = mark->prev;
         if (t) {
             do {

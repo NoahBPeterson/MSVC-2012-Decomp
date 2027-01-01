@@ -1,5 +1,6 @@
 // Lowers the string intrinsics, the memory comparison and va_start.
 #include "context.h"
+#include "func.h"
 struct tagFUNC;
 struct tagSYM;
 class Tuple;
@@ -53,10 +54,6 @@ struct tagSYM {
 };
 struct FunctionTuples {
     struct { char field_0[0x1c]; Tuple *first; } *body;
-};
-struct tagFUNC {
-    char field_0[8];
-    FunctionTuples *tuples;                        // 0x08
 };
 
 extern TupleType g_103fa5bc, g_103fa5cc;
@@ -160,7 +157,7 @@ Tuple *CgiIntrin(tagFUNC *func, Tuple *instr)
         Tuple *definition = NextOf(instr->src)->sym->definition;
         if (definition->src->kind == KIND_CONST) {
             // No parameter was named: the last one of the function.
-            Tuple *entry = func->tuples->body->first;
+            Tuple *entry = ((FunctionTuples *)func->graph)->body->first;
             while (entry->kind != KIND_ENTRY)
                 entry = entry->next;
             Tuple *parameter = entry->parameters;

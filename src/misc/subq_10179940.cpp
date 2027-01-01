@@ -3,6 +3,7 @@
 // and shift the part out of it.
 #include "module.h"
 #include "context.h"
+#include "func.h"
 
 enum TyBaseType { TY_UNSIGNED = 2 };
 enum TyFEAlign { TYALIGN_NONE = 0 };
@@ -94,12 +95,6 @@ struct FuncCode {
     Tuple *first;                       // 0x1c
 };
 struct FuncBody { FuncCode *code; };
-struct tagFUNC {
-    int field_0[2];
-    FuncBody *body;                     // 0x08
-    char field_c[0x48 - 0xc];
-    int firstLine;                      // 0x48
-};
 
 
 extern TupleType g_103e8168;
@@ -179,7 +174,7 @@ bool MscAvoidStoreForwardStalls(tagFUNC *func)
     unsigned index = 0;
     unsigned barrier = 0;               // stores before this one are too far away
 
-    for (Tuple *t = func->body->code->first; t; t = t->next) {
+    for (Tuple *t = ((FuncBody *)func->body)->code->first; t; t = t->next) {
         // This part first: the loop over the sources then ends where the original's does.
         if (!IsInstr(t)) {
             if (KindOf(t) == 0x17) {

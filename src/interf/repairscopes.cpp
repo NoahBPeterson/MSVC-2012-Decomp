@@ -1,6 +1,7 @@
 // Repairing the scope markers around a function's entry.
 #include "internal.h"
 #include "context.h"
+#include "func.h"
 
 struct FuncRec {
     char pad_0[0x1c];
@@ -13,10 +14,6 @@ struct FuncPart {
 struct FuncSlots {
     FuncRec *rec;
     FuncPart *part;
-};
-struct tagFUNC {
-    char pad_0[8];
-    FuncSlots *field_8;
 };
 
 struct ScopeRec {
@@ -41,11 +38,11 @@ void __fastcall ItfRepairScopes(tagFUNC *func)
     }
     tlsContext.tls_ece8 = 0;
 
-    Tuple *entry = Tuple::FindNext(func->field_8->rec->first, 0x17);
+    Tuple *entry = Tuple::FindNext(((FuncSlots *)func->graph)->rec->first, 0x17);
     Tuple *a = Tuple::MakePragma(0x598);
     Tuple::InsertAfter(entry, a);
     Tuple *b = Tuple::MakePragma(0x599);
-    Tuple::InsertBefore(func->field_8->part->field_20, b);
+    Tuple::InsertBefore(((FuncSlots *)func->graph)->part->field_20, b);
     ItfRepairOneScope(a, a);
     if (!a->field_28) {
         Tuple::Remove(a, 0);

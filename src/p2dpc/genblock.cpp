@@ -4,8 +4,8 @@
 #include "loop.h"
 #include "bitvector.h"
 #include "accessors.h"
+#include "block.h"
 CHECKED_READ(kind)
-CHECKED_READ(pred)
 enum BASE_TYPE_ID_TYPE { BT_INVALID };
 extern const unsigned __int64 BIT_masks[64];
 struct tagFBVNEXTPOS { unsigned field_0, field_4, field_8, field_c; tagBV *bv; };
@@ -73,17 +73,11 @@ struct Pred {
     char pad[8];
     tagBLOCK *block;
 };
-struct tagBLOCK {
-    tagBLOCK *next;
-    int field_4;
-    Pred *pred;
-    char pad_c[0x10];
-    Tuple *first, *last;                  // 0x1c, 0x20
-    char pad_24[0x88];
-    tagLOOP *loop;                        // 0xac
-    char pad_b0[8];
-    unsigned number;                      // 0xb8
-};
+template<class T> static __forceinline Pred *Read_pred(T *p)
+{
+    __assume(p != 0);
+    return (Pred *)p->pred;
+}
 template<int Pool, class T> class UTCPoolAllocator;
 namespace std {
     template<class T, class Alloc> class vector {
@@ -223,10 +217,10 @@ void DPCCodeEmitter::GenMemoryOp(Tuple *t, unsigned, unsigned, BASE_TYPE_ID_TYPE
     GenVarUse(t->src, N, 0, 0);
 }
 
-// @ 0x1022d4b0 forced reg _k$1 dl; prio _cf$1 126; reg _left$1 ecx; prio _cmp$1 last; reg _cmp$1 edx; reg _compared$1 eax; prio t2038 first; prio t2016 last; prio s2280 last; spill s2293; cjoin _n$1$5204 _kind$1$5208; corder _cmp$1$5202 < _t$1$5217; slot _cmp$1$5202 -28; slot _mode$1$5225 -20; slot _dst$1 -20; prio _kind$1 last
+// @ 0x1022d4b0 forced reg _k$1 dl; prio _cf$1 126; reg _left$1 ecx; prio _cmp$1 last; reg _cmp$1 edx; reg _compared$1 eax; prio t2038 first; prio t2016 last; prio s2280 last; spill s2293; cjoin _n$1$5832 _kind$1$5836; corder _cmp$1$5830 < _t$1$5845; slot _cmp$1$5830 -28; slot _mode$1$5853 -20; slot _dst$1 -20; prio _kind$1 last
 void DPCCodeEmitter::GenBlock(tagBLOCK *block)
 {
-    unsigned number = block->number;
+    unsigned number = block->number_u;
     CFInfo *cf = &flow[number];
     tagBV *children = cf->children;
     int loopHead = cf->loopHead;
@@ -241,8 +235,8 @@ void DPCCodeEmitter::GenBlock(tagBLOCK *block)
             tagLOOP *loop = b->loop;
             // The blocks of this loop but its head, and the heads of the loops right inside it.
             if ((loop == block->loop && block->loop->first != b || loop->first == b && loop->parent == block->loop) &&
-                flow[b->number].needsFlag) {
-                buf.Format("bool __block_cond_var_%d", b->number);
+                flow[b->number_u].needsFlag) {
+                buf.Format("bool __block_cond_var_%d", b->number_u);
                 buf.Append("=");
                 Line("false;");
             }
@@ -266,7 +260,7 @@ void DPCCodeEmitter::GenBlock(tagBLOCK *block)
             Line(") {");
             SetCurrentTuple(sub_102342d0()->current);
             for (CaseRange *r = t->cases; r; r = r->next) {
-                unsigned n = r->label->block->number;
+                unsigned n = r->label->block->number_u;
                 for (int i = r->low, high = r->high; i <= high; ++i) {
                     buf.Format("case %d:", i);
                     EndLine();
@@ -277,7 +271,7 @@ void DPCCodeEmitter::GenBlock(tagBLOCK *block)
             if (fallback) {
                 Line("default:");
                 Line("{");
-                EmitCase(cf, fallback->block->number);
+                EmitCase(cf, fallback->block->number_u);
             }
             Line("}");
             break;
@@ -410,12 +404,12 @@ void DPCCodeEmitter::GenBlock(tagBLOCK *block)
         }
         }
     }
-    if (!cf->branchKind && number != func->blocks->last->number && flow[number + 1].needsFlag) {
+    if (!cf->branchKind && number != func->blocks->last->number_u && flow[number + 1].needsFlag) {
         SetCurrentTuple(GetLastInstrTup(block));
         SetFlag(number + 1, "true;");
     }
     if (cf->loopEnd)
-        flow[block->loop->first->number].closing = block;
+        flow[block->loop->first->number_u].closing = block;
     if (loopHead && cf->closing) {
         SetCurrentTuple(GetLastInstrTup(cf->closing));
         Line("}");
@@ -428,10 +422,10 @@ void DPCCodeEmitter::GenBlock(tagBLOCK *block)
         if (flow[n].needsFlag && !flow[n].loopHead) {
             guard = 1;
             if (flow[n].predecessors == 1)
-                SetCurrentTuple(GetLastInstrTup(Read_pred(child)->block));
+                SetCurrentTuple(GetLastInstrTup(((Pred *)Read_pred(child))->block));
             else
                 SetCurrentTuple(sub_102342d0()->current);
-            buf.Format("if (__block_cond_var_%d) {", child->number);
+            buf.Format("if (__block_cond_var_%d) {", child->number_u);
             EndLine();
         } else {
             guard = 0;

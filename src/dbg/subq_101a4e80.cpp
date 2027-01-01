@@ -3,15 +3,9 @@
 // DebugInfoClasses::DebugSSymbols::db_constant(tagSYMBOL *): S_CONSTANT (0x1107) record:
 // length, type, the numeric leaf of the value and the name.
 #include "record_layout.h"
+#include "fesymbol.h"
 #include <string.h>
 
-struct tagSYMBOL {
-    char field_0[0x2c];
-    unsigned long typeIndex;
-    char field_30[0x38];
-    signed char value[8];           // +0x68: 1, 2, 4 or 8 bytes, not aligned
-    short valueSize;                // +0x70
-};
 char *und_name_aux(tagSYMBOL *, int, int);
 __declspec(noreturn) void assert(const unsigned short *, int);
 
@@ -30,7 +24,8 @@ void DebugSSymbols::db_constant(tagSYMBOL *symbol)
     char leaf[0x100];
     // The original keeps this address in edx for all four cases: a pointer that is stepped. With one assignment c2
     // folds it into each load.
-    const signed char *bytes = symbol->value;
+    // +0x68: 1, 2, 4 or 8 bytes, not aligned
+    const signed char *bytes = (const signed char *)&symbol->field_68;
     switch (symbol->valueSize) {
     case 1:
         value.bytes[0] = *bytes;

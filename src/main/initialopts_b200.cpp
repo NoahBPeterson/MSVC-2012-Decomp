@@ -2,6 +2,7 @@
 // checks, then the flow graph when the global optimiser is on.
 #include "module.h"
 #include "fesymbol.h"
+#include "func.h"
 #include "tuple.h"
 #include "context.h"
 class ValidateNoWorkerWrite;
@@ -10,28 +11,6 @@ struct Block {
     char field_0[0x1c];
     Tuple *first;                           // 0x1c
     Tuple *last;                            // 0x20
-};
-struct tagFLOWGRAPH { Block *first, *last; };
-struct tagFUNC {
-    tagSYMBOL *symbol;                      // 0x00
-    char field_4[4];
-    tagFLOWGRAPH *blocks;                   // 0x08
-    char field_c[0x2c - 0xc];
-    void *regions;                          // 0x2c
-    char field_30[0xe4 - 0x30];
-    union {
-        unsigned flags;                     // 0xe4
-        struct {
-            unsigned bits_0 : 21;
-            unsigned eh : 1;                // 0x200000
-            unsigned ehBefore : 1;          // 0x400000: eh, as it was after inlining
-            unsigned bit_23 : 1;
-            unsigned bit_24 : 1;
-            unsigned bit_25 : 1;            // bit 24, as it was after inlining
-            unsigned bits_26 : 6;
-        };
-    };
-    unsigned flags2;                        // 0xe8
 };
 
 extern volatile long AbortInProgress;
@@ -121,10 +100,10 @@ void dop2_InitialOptsAndSetup(tagFUNC *func)
         BeginPass();
         tagFLOWGRAPH *blocks = func->blocks;
         int changed = 0;
-        Block *last = blocks->last;
+        Block *last = (Block *)blocks->last;
         int depth = 0;
         Tuple *end = last->last;
-        for (Tuple *t = blocks->first->first->next; t != end; ) {
+        for (Tuple *t = ((Block *)blocks->first)->first->next; t != end; ) {
             Tuple *next = t->next;
             if (t->flags & 1)
                 RdrUntangleExpressions(t, changed, depth);
@@ -195,7 +174,7 @@ void dop2_InitialOptsAndSetup(tagFUNC *func)
         EndPass();
     } else if (func->flags & 0x4000000) {
         BeginPass();
-        ComputeAddressTaken(func, func->blocks->first->first);
+        ComputeAddressTaken(func, ((Block *)func->blocks->first)->first);
         SehAddOptConstraints(func);
         EndPass();
     }
@@ -224,7 +203,7 @@ void dop2_InitialOptsAndSetup(tagFUNC *func)
         EndPass();
     }
     if (func->flags & 0x4a00000) {
-        if (func->regions) {
+        if (func->regions_2c) {
             BeginPass();
             RgnCleanupInitialEh(func);
             EndPass();

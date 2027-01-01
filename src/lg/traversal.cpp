@@ -1,6 +1,7 @@
 // Loop trees are sibling lists. Transform nested loops before their parents.
 #include "func.h"
 #include "block.h"
+#include "loop.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -17,18 +18,6 @@ struct LoopExit {
     tagBLOCK *block;
     LoopExit *next;
     unsigned field_8;
-};
-
-struct tagLOOP {
-    tagLOOP *next;
-    tagLOOP *nested;
-    tagLOOP *parent;
-    tagBLOCK *landingPad;
-    tagBLOCK *field_10;
-    tagBLOCK *header;
-    tagBLOCK *latch;
-    char field_1c[8];
-    LoopExit *exits;
 };
 
 int LgRemoveBreakBlocks1(tagLOOP *, tagFUNC *);
@@ -118,8 +107,8 @@ void LgFindExitBlocks1(tagLOOP *loop, tagFUNC *, int depth)
             if (!ContainsBlock(loop, arc->sink)) {
                 LoopExit *exit = (LoopExit *)getmem(3, sizeof(LoopExit));
                 exit->block = block;
-                exit->next = loop->exits;
-                loop->exits = exit;
+                exit->next = (LoopExit *)loop->exits;
+                loop->exits = (tagBLOCKLIST *)exit;
                 break;
             }
         }

@@ -1,5 +1,6 @@
 // First phase of optimizing a landing pad: refresh the available-expression set.
 #include "loop.h"
+#include "func.h"
 #include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
@@ -8,13 +9,6 @@ enum tagMEMPOOL;
 struct tagGOPTLIST {
     char pad[4];
     Tuple *next;
-};
-struct tagFUNC {
-    char pad[0x1c];
-    tagGOPTLIST *first;
-    Tuple *last;
-    char pad2[0x2c];
-    tagBV *field_50;
 };
 
 tagBV *__fastcall BvAllocPbv(tagMEMPOOL pool);
@@ -30,9 +24,9 @@ void __fastcall LoptOptimizeLandingPadPhase1(tagLOOP *loop, tagFUNC *func)
     tagFUNC *f = loop->func;
     tagBV *bv = BvAllocPbv((tagMEMPOOL)9);
     bv->pool = 9;
-    SbvCopy(bv, f->field_50);
+    SbvCopy(bv, (tagBV *)f->frameOffset);
     tlsContext.available = bv;
-    for (Tuple *t = f->first->next; t != f->last; t = t->next) {
+    for (Tuple *t = f->first_1c->next; t != f->last; t = t->next) {
         if (t->flags & TUPLE_IS_INSTR) {
             GoptCopyPropagation(t);
             GoptUpdateAvail(t, 0);
@@ -40,5 +34,5 @@ void __fastcall LoptOptimizeLandingPadPhase1(tagLOOP *loop, tagFUNC *func)
         }
     }
     SbvFree(tlsContext.available);
-    GoptOptimizeExpressionRange((Tuple *)f->first, f->last, func);
+    GoptOptimizeExpressionRange((Tuple *)f->first_1c, f->last, func);
 }

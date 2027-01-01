@@ -1,14 +1,12 @@
 // build: ltcg
+class rwlock;
 #include "callgraph.h"
+#include "fesymbol.h"
+#include "module.h"
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
-class rwlock;
 template<class T, rwlock *&Lock> class LockedAccess { public: T value; };
 class CLinkData { public: void *AllocBuffer(int); };
-struct tagMOD {
-    char field_0[0x2d8];
-    unsigned __int64 id;
-};
 #pragma pack(push, 1)
 struct SymbolBase {
     char field_0[0x4e];
@@ -19,15 +17,6 @@ struct LinkEntry {
     unsigned key;
 };
 #pragma pack(pop)
-struct tagSYMBOL {
-    char field_0[8];
-    tagMOD *module;
-    SymbolBase *base;
-    char field_10[0x26];
-    unsigned char flags_36;
-    char field_37[0x25];
-    unsigned char flags_5c;
-};
 struct tagSYMLIST {
     tagSYMLIST *next;
     tagSYMBOL *symbol;
@@ -62,8 +51,8 @@ static __forceinline bool Include(tagSYMBOL *sym)
 
 static __forceinline void Emit(LinkEntry *&out, tagSYMBOL *sym)
 {
-    out->module = sym->module->id;
-    out->key = sym->base->key;
+    out->module = sym->module->id_2d8;
+    out->key = ((SymbolBase *)sym->section_c)->key;
     ++out;
 }
 

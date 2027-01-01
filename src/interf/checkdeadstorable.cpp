@@ -3,6 +3,7 @@
 #include "bottomup.h"
 #include "tuple.h"
 #include "context.h"
+#include "func.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -53,12 +54,6 @@ struct DeadStoreFuncSym {
     DeadStoreBottomUp *bu;          // 0x58
 };
 
-struct tagFUNC {
-    DeadStoreFuncSym *sym;          // 0x00
-    int field_4;
-    DeadStoreFlow *flow;            // 0x08
-};
-
 
 __declspec(noinline) void BottomUpInformation::set_ipIsDeadStoreable(bool value)
 {
@@ -74,9 +69,9 @@ unsigned char __fastcall SbvTestBit(tagBV *bv, unsigned long bit);
 // @ 0x101cc830 exact
 void __fastcall ItfCheckForDeadStorable(tagFUNC *func, tagBV *bv)
 {
-    DeadStoreTuple *t = func->flow->head->first;
+    DeadStoreTuple *t = ((DeadStoreFlow *)func->flow)->head->first;
     int ok = 1;
-    DeadStoreFuncSym *fnSym = func->sym;
+    DeadStoreFuncSym *fnSym = (DeadStoreFuncSym *)func->sym;
 
     if (t) {
         do {

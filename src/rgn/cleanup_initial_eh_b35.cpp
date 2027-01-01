@@ -1,6 +1,7 @@
 // RgnCleanupInitialEh (rgn.obj): lowers the exception regions of a function and lists the ones that are left.
 #include "tuple.h"
 #include "context.h"
+#include "func.h"
 
 class ValidateNoWorkerWrite;
 template <class T, class V> class AccessControlled { public: T value; };
@@ -28,20 +29,6 @@ struct Block {
 struct Graph {
     Block *entry;               // 0x00
     Block *exit;                // 0x04
-};
-
-struct tagFUNC {
-    char field_0[8];
-    Graph *graph;               // 0x08
-    char field_c[0x20];
-    tagREGION *root;            // 0x2c
-    tagREGIONLIST *regions;     // 0x30
-    char field_34[0x70];
-    int field_a4;               // 0xa4
-    char field_a8[0x10];
-    int field_b8;               // 0xb8
-    char field_bc[0x28];
-    unsigned flags;             // 0xe4
 };
 
 // What a cleanup tuple's inline list points at: a target, whose reference counts
@@ -99,8 +86,8 @@ void __fastcall RgnCleanupInitialEh(tagFUNC *func)
 {
     if (tlsContext.managed)
         return;
-    func->field_a4 = 0;
-    func->field_b8 = 0;
+    func->localsOffset = 0;
+    func->frameOffset_b8 = 0;
     RgnPropagateRegionInfo(func);
     tagREGIONLIST *rp = func->regions;
     while (rp) {
@@ -124,9 +111,9 @@ void __fastcall RgnCleanupInitialEh(tagFUNC *func)
         RgnCxxEhOptConstraints(func);
     tagREGIONLIST *list = func->regions;
     list->region = func->root;
-    Block *exitBlock = func->graph->exit;
+    Block *exitBlock = ((Graph *)func->graph)->exit;
     Tuple *end = exitBlock->last;
-    Tuple *t = func->graph->entry->first->next;
+    Tuple *t = ((Graph *)func->graph)->entry->first->next;
     while (t != end) {
         Tuple *next = t->next;
         if (IsRegionTransfer(t)) {

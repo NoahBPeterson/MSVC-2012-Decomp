@@ -2,6 +2,7 @@
 #include "fleet/tuple_s084.h"
 #include "accessors.h"
 #include "context.h"
+#include "func.h"
 CHECKED_READ(kind)
 CHECKED_READ(line)
 CHECKED_READ(next)
@@ -37,12 +38,6 @@ bool __fastcall SduHasFloat(Tuple *t)
 // Only the fields used here.
 struct FuncBody { char field_0[0x1c]; Tuple *first; };     // 0x1c: the first tuple
 struct FuncEntry { FuncBody *body; };
-struct tagFUNC {
-    char field_0[8];
-    FuncEntry *entry;                   // 0x8
-    char field_c[0x3c];
-    int lineBase;                       // 0x48: added to a tuple's line for the absolute line
-};
 
 Tuple *__fastcall SduMoveExpr(Tuple *instr);
 
@@ -68,7 +63,7 @@ void __fastcall SduUnnestTrees(tagFUNC *func)
 {
     int depth = 0;
     int inTree = 0;
-    for (Tuple *t = func->entry->body->first; t; t = t->next) {
+    for (Tuple *t = ((FuncEntry *)func->entry_8)->body->first; t; t = t->next) {
         if (t->flags & TUPLE_IS_INSTR) {
             tlsContext.line = Read_line(t);
             if (Read_line(t))

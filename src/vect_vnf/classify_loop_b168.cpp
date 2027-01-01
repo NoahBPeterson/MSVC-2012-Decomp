@@ -2,11 +2,11 @@
 #include "symbol.h"
 #include "block.h"
 #include "tuple.h"
+#include "loop.h"
 
 enum { KIND_SYMBOL = 2, KIND_CBRANCH = 0x11 };
 enum LUR_ANALYSIS_RESULT { LUR_UNKNOWN = 1 };
 
-struct tagLUR;
 struct BlockEdge {
     char field_0[8];
     tagBLOCK *block;                                // 0x08
@@ -14,22 +14,6 @@ struct BlockEdge {
 struct LoopEntry {
     char field_0[8];
     BlockEdge *edge;                                // 0x08
-};
-struct tagLOOP {
-    char field_0[0xc];
-    LoopEntry *preheader;                           // 0x0c
-    LoopEntry *guard;                               // 0x10
-    tagBLOCK *header;                               // 0x14
-    tagBLOCK *latch;                                // 0x18
-    int field_1c;                                   // 0x1c
-    char field_20[0x20];
-    tagLUR *lur;                                    // 0x40
-    char field_44[8];
-    unsigned char flags_4c;                         // 0x4c
-};
-struct tagLUR {
-    char field_0[0x48];
-    Tuple *iv;                                      // 0x48
 };
 struct SymInfo { char field_0[0x10]; int field_10; };
 
@@ -60,16 +44,16 @@ static __forceinline int IntegerMask(const TupleType &type)
 int mask = (1 << type.BaseType()) & 0x1e; if (mask != 0) return mask; return 0;
 }
 
-static __forceinline Tuple *GuardBranch(tagLOOP *loop) { return loop->guard->edge->block->end->prev; }
+static __forceinline Tuple *GuardBranch(tagLOOP *loop) { return ((LoopEntry *)loop->field_10)->edge->block->end->prev; }
 
 // @ 0x10087d90 forced 0,1,2,3,4,5,6,15,17,18,19,20,22,24,40,41,25,26,27,39,16,59,46,47,50,52,53,55,28,29,33,34,37,38,43,30,31,32,21,58,57,44,45,56,54,14,23,42,51/7,8,9,10,11,12,13,35,36,48,49; reg k0 edx; reg t486 eax; reg _guard$1 ecx; reg t501 ecx; reg t502 ecx; reg t503 ecx; conv ?LurAdmissibleTuple@@YIHPAUtagLOOP@@PAVTuple@@@Z dead=0
 int __fastcall sub_10087d90(tagLOOP *loop, Tuple **limit, Tuple **culprit)
 {
     LUR_ANALYSIS_RESULT result = LUR_UNKNOWN;
     *culprit = 0;
-    if (!loop->preheader || !loop->preheader->edge)
+    if (!loop->landingPad || !((LoopEntry *)loop->landingPad)->edge)
         return 0x10;
-    if (loop->guard && !loop->guard->edge)
+    if (loop->field_10 && !((LoopEntry *)loop->field_10)->edge)
         return 0x10;
     if (loop->flags_4c & 2) {
         Tuple *guard = GuardBranch(loop);
@@ -121,7 +105,7 @@ int __fastcall sub_10087d90(tagLOOP *loop, Tuple **limit, Tuple **culprit)
         if (!first && !second)
             return 0x11;
     }
-    if (!loop->field_1c)
+    if (!loop->field_1c_int)
         return 0x12;
     Tuple *iv = loop->lur->iv;
     if (iv->kind == KIND_SYMBOL && iv->sym->info_c->field_10)

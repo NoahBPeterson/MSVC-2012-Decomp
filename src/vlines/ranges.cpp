@@ -1,6 +1,7 @@
 // build: /Ob1
 #include "module.h"
 #include "fesymbol.h"
+#include "func.h"
 #include "vlines.h"
 #include "context.h"
 
@@ -39,11 +40,6 @@ struct InlineInfo {
     char field_0[0x10];
     InlinedFrame *frame;
 };
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    char field_4[0x24];
-    InlineInfo *info;
-};
 
 // Reached through the address of the thread's state, which the assumption keeps in a register of its own
 // (docs/codegen.md, "Thread-local state").
@@ -59,7 +55,7 @@ bool LinSetInlineeLineNumber(tagFUNC *func, tagCANDIDATES *candidate, unsigned l
 {
     if (!(func->symbol->module->flags & 0x1000) || !State_1154c())
         return false;
-    InlinedFrame *frame = func->info->frame;
+    InlinedFrame *frame = ((InlineInfo *)func->locBlks)->frame;
     tagLINERANGE *range = LinVirtualToLineRange(line + 1);
     while (range && range->candidate == candidate) {
         range->candidate = 0;

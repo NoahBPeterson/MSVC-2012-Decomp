@@ -2,14 +2,11 @@
 // Split a tuple interval where adjacent blocks have no connecting edge.
 #include "context.h"
 struct tagBLOCK;
+#include "block.h"
 struct BlockNest {
     BlockNest *next;
     char pad_4[8];
     tagBLOCK *nested;
-};
-struct tagBLOCK {
-    char pad_0[0xc];
-    BlockNest *nests;
 };
 struct BlockData {
     char pad_0[0x24];
@@ -25,7 +22,7 @@ char *getmem(unsigned, unsigned);
 // Same as walks.cpp. The link sees that the successor survives the call.
 __declspec(noinline) int NColBlIsSucc(tagBLOCK *succ, tagBLOCK *block)
 {
-    for (BlockNest *edge = block->nests; edge; edge = edge->next)
+    for (BlockNest *edge = (BlockNest *)block->succs; edge; edge = edge->next)
         if (edge->nested == succ)
             return 1;
     return 0;

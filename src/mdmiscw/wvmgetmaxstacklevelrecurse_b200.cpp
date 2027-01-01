@@ -3,6 +3,7 @@
 #include "module.h"
 #include "fesymbol.h"
 #include "context.h"
+#include "func.h"
 struct tagSYM;
 struct tagREGION;
 class TupleType {
@@ -48,8 +49,6 @@ public:
 struct tagSYM { char field_0[0x37]; Tuple *label; };
 struct LabelInfo { char field_0[0x3b]; int level; };        // the stack level at the label
 #pragma pack(pop)
-
-struct tagFUNC { tagSYMBOL *symbol; };
 
 __declspec(noreturn) void assert(const unsigned short *, int);
 __declspec(noreturn) void __cdecl fatal(int, ...);

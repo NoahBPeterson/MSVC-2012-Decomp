@@ -6,6 +6,7 @@ struct tagGRAPHNODE;
 struct tagGRAPHEDGE;
 struct tagBLOCK;
 class Tuple;
+#include "block.h"
 enum _pogo_probe_type { PROBE_CALL = 0x12, PROBE_SIMPLE = 0x13 };
 
 // One block as the database hands it out.
@@ -99,15 +100,6 @@ struct ArcNumber {
     int field_4[2];
     int target;                     // 0x0c
 };
-struct tagBLOCK {
-    tagBLOCK *next;
-    int field_4[2];
-    ArcNumber *arcs;                // 0x0c
-    int field_10[5];
-    BlockProbes *probes;            // 0x24
-    int field_28[0x24];
-    int number;                     // 0xb8
-};
 struct tagFLOWGRAPH { tagBLOCK *first; };
 
 extern "C" __declspec(dllimport) PgdBlock *__stdcall PogoDbReadFlowGraph(PgdBlock *previous);
@@ -139,50 +131,51 @@ static __forceinline void AddEdge(tagFLOWGRAPH *graph, tagBLOCK *from, tagBLOCK 
     GrAddEdge((tagGRAPH *)graph, (tagGRAPHNODE *)from, (tagGRAPHNODE *)to);
 }
 
+
 // @ 0x10219be0 forced frame align on; swap 213; swap 216; swap 218
 tagFLOWGRAPH *PogoPrepReadFG()
 {
     tagFLOWGRAPH *graph = FgInitialize(0x14);
     tagBLOCK *entry = InsertBlock(graph, 0);
-    entry->probes = (BlockProbes *)getmem(0x14, sizeof(BlockProbes));
-    entry->probes->calls = 0;
-    entry->probes->instructions = 0;
-    entry->probes->callCount = 0;
-    entry->probes->probe = 0;
-    entry->probes->kind = 5;
+    (*(BlockProbes **)&entry->field_24) = (BlockProbes *)getmem(0x14, sizeof(BlockProbes));
+    (*(BlockProbes **)&entry->field_24)->calls = 0;
+    (*(BlockProbes **)&entry->field_24)->instructions = 0;
+    (*(BlockProbes **)&entry->field_24)->callCount = 0;
+    (*(BlockProbes **)&entry->field_24)->probe = 0;
+    (*(BlockProbes **)&entry->field_24)->kind = 5;
 
     tagBLOCK *exit = InsertBlock(graph, 0);
-    exit->probes = (BlockProbes *)getmem(0x14, sizeof(BlockProbes));
-    exit->probes->calls = 0;
-    exit->probes->instructions = 0;
-    exit->probes->callCount = 0;
-    exit->probes->probe = 0;
-    exit->probes->kind = 4;
+    (*(BlockProbes **)&exit->field_24) = (BlockProbes *)getmem(0x14, sizeof(BlockProbes));
+    (*(BlockProbes **)&exit->field_24)->calls = 0;
+    (*(BlockProbes **)&exit->field_24)->instructions = 0;
+    (*(BlockProbes **)&exit->field_24)->callCount = 0;
+    (*(BlockProbes **)&exit->field_24)->probe = 0;
+    (*(BlockProbes **)&exit->field_24)->kind = 4;
 
     unsigned last = 0;              // only ever compared with itself
     for (PgdBlock *record = PogoDbReadFlowGraph(0); record; record = PogoDbReadFlowGraph(record)) {
         tagBLOCK *block = InsertBlock(graph, exit);
-        block->probes = (BlockProbes *)getmem(0x14, sizeof(BlockProbes));
+        (*(BlockProbes **)&block->field_24) = (BlockProbes *)getmem(0x14, sizeof(BlockProbes));
         block->number = record->number;
         if (last < record->number)
             last = record->number;
-        block->probes->instructions = record->instructions;
-        block->probes->callCount = record->callCount;
-        block->probes->kind = record->kind;
+        (*(BlockProbes **)&block->field_24)->instructions = record->instructions;
+        (*(BlockProbes **)&block->field_24)->callCount = record->callCount;
+        (*(BlockProbes **)&block->field_24)->kind = record->kind;
         switch (record->kind) {
         case 3:
-            block->probes->kind = 2;
+            (*(BlockProbes **)&block->field_24)->kind = 2;
         case 2: {
             tagPROBEINFO *info = PogoAnnotateValueOpFromPool(0, 0, 1, 0x14);
-            block->probes->probe = info;
+            (*(BlockProbes **)&block->field_24)->probe = info;
             info->first = record->valueFirst;
             info->kind = 2;
             info->hasValue = record->hasProbe;
-            block->probes->defaultTarget = record->target;
+            (*(BlockProbes **)&block->field_24)->defaultTarget = record->target;
             if (record->target != -1)
                 PogoPrepAddArcToList(block, record->target);
             SwitchCase *previous = 0;
-            block->probes->cases = 0;
+            (*(BlockProbes **)&block->field_24)->cases = 0;
             for (unsigned i = 0; i < record->caseCount; i++) {
                 SwitchCase *c = (SwitchCase *)getmem(0x14, sizeof(SwitchCase));
                 c->value = record->cases[i].value;
@@ -192,7 +185,7 @@ tagFLOWGRAPH *PogoPrepReadFG()
                 if (previous)
                     previous->next = c;
                 else
-                    block->probes->cases = c;
+                    (*(BlockProbes **)&block->field_24)->cases = c;
                 previous = c;
             }
             break;
@@ -203,7 +196,7 @@ tagFLOWGRAPH *PogoPrepReadFG()
             info->first = record->first;
             info->count = record->count;
             info->hasProbe = record->hasProbe;
-            block->probes->probe = info;
+            (*(BlockProbes **)&block->field_24)->probe = info;
         }
         case 1:
             PogoPrepAddArcToList(block, record->target);
@@ -211,13 +204,13 @@ tagFLOWGRAPH *PogoPrepReadFG()
         }
 
         ProbeLink *previous = 0;
-        if (block->probes->callCount) {
-            for (unsigned i = 0; i < block->probes->callCount; i++) {
+        if ((*(BlockProbes **)&block->field_24)->callCount) {
+            for (unsigned i = 0; i < (*(BlockProbes **)&block->field_24)->callCount; i++) {
                 ProbeLink *link = (ProbeLink *)getmem(0x14, sizeof(ProbeLink));
                 if (previous)
                     previous->next = link;
                 else
-                    block->probes->calls = link;
+                    (*(BlockProbes **)&block->field_24)->calls = link;
                 previous = link;
                 tagPROBEINFO *info = PogoAllocProbeInfoFromPool(PROBE_CALL, 0x14);
                 link->probe = info;
@@ -236,17 +229,17 @@ tagFLOWGRAPH *PogoPrepReadFG()
         if (previous)
             previous->next = 0;
         else
-            block->probes->calls = 0;
+            (*(BlockProbes **)&block->field_24)->calls = 0;
     }
 
     for (tagBLOCK *block = graph->first; block; block = block->next) {
         if (block->arcs) {
-            ArcNumber *arc = block->arcs;
+            ArcNumber *arc = (ArcNumber *)block->arcs;
             block->arcs = 0;
             for (; arc; arc = arc->next)
                 AddEdge(graph, block, FgFindBlockInGraph(graph, arc->target));
         }
-        BlockProbes *probes = block->probes;
+        BlockProbes *probes = (*(BlockProbes **)&block->field_24);
         switch (probes->kind) {
         case 0:
         case 5:
@@ -257,7 +250,7 @@ tagFLOWGRAPH *PogoPrepReadFG()
         case 4:
             if (block != exit) {
                 AddEdge(graph, block, exit);
-                block->probes->kind = exit == block->next ? 5 : 1;
+                (*(BlockProbes **)&block->field_24)->kind = exit == block->next ? 5 : 1;
             }
             break;
         case 2:
@@ -265,7 +258,7 @@ tagFLOWGRAPH *PogoPrepReadFG()
                 probes->defaultBlock = 0;
             else
                 probes->defaultBlock = FgFindBlockInGraph(graph, probes->defaultTarget);
-            for (SwitchCase *c = block->probes->cases; c; c = c->next) {
+            for (SwitchCase *c = (*(BlockProbes **)&block->field_24)->cases; c; c = c->next) {
                 if (c->target == -1)
                     c->block = 0;
                 else
