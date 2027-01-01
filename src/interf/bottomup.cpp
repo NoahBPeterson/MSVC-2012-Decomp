@@ -1,27 +1,7 @@
 // Bottom-up interface information: guarded reads and writes of stored flags.
+#include "bottomup.h"
 #include "internal.h"
 
-class BottomUpInformation {
-    unsigned char field_0[0x39];
-    union {
-        unsigned char byte_39;
-        struct {
-            unsigned char : 6;
-            unsigned char ipPogoWillReturn : 1;             // bit 6 of byte 0x39
-            unsigned char ipNoGlobalStateMods : 1;          // bit 7
-        };
-    };
-    unsigned char byte_3a;
-    unsigned char byte_3b;
-    bool CanWriteRealValue();                           // private: mangling is AAE, not QAE
-    bool CanReadRealValue();
-public:
-    void set_hasInfiniteLoop(bool value);
-    void set_ipIsDeadStoreable(bool value);
-    void set_ipPogoWillReturn(bool value);
-    void set_ipNoGlobalStateMods(bool value);
-    bool get_ipPogoWillReturn();
-};
 
 // @ 0x101ccff0 exact
 void BottomUpInformation::set_hasInfiniteLoop(bool value)

@@ -1,4 +1,5 @@
 // Merge the callee's killed globals into the points-at set of a call.
+#include "bottomup.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
@@ -10,10 +11,6 @@ CHECKED_READ(info)
 struct tagSYMBOL;
 struct tagSSRTREE;
 struct tagPAS;
-struct BottomUpInformation {
-    bool get_ipSafeGlobalNotKilled();
-    tagSSRTREE *get_ipKilledSafeGlobs();
-};
 struct CallInfo {
     char pad_0[0x50];
     BottomUpInformation facts;

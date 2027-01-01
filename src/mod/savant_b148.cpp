@@ -1,4 +1,5 @@
 // Functions of mod.obj, wpabu.obj and reader.obj (batch 148).
+#include "bottomup.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "tuple.h"
@@ -73,10 +74,6 @@ struct tagPUSHSTATE {
     unsigned char flags_10;       // 0x10
 };
 
-class BottomUpInformation {
-public:
-    bool get_ipIsNoThrow();       // ?get_ipIsNoThrow@BottomUpInformation@@QAE_NXZ
-};
 struct tagBUINFO {
     char pad_0[0x50];
     BottomUpInformation info;     // 0x50

@@ -1,15 +1,12 @@
 // build: /GS
 // Writes the S_GPROC32/S_LPROC32 record (or its ID form) that opens the debug symbols of a function.
 // A file of its own: the generator's other methods live in other files.
+#include "bottomup.h"
 #include "func.h"
 #include <string.h>
 #include <stddef.h>
 #pragma intrinsic(strlen, memset)
 
-class BottomUpInformation {
-public:
-    bool get_ipIsNoReturn();
-};
 struct tagINLINEINFO { char field_0[0x50]; BottomUpInformation bottomUp; };   // 0x50
 #pragma pack(push, 1)
 struct tagSYMBOL {

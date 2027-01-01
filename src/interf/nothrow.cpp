@@ -1,4 +1,5 @@
 // The "does not throw" property of a bottom-up summary.
+#include "bottomup.h"
 #include "internal.h"
 #include "context.h"
 
@@ -9,15 +10,6 @@ class ValidateNoWorkerWrite;
 struct tagCALLGRAPHNODE;
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 
-class BottomUpInformation {
-    unsigned char field_0[0x3a];
-    unsigned char : 4;
-    unsigned char ipIsNoThrow : 1;              // 0x3a bit 4
-    unsigned char : 3;
-public:
-    bool get_ipIsNoThrow();
-    static bool __fastcall IsReadDeterministic(tagSYMBOL *sym);
-};
 
 // A bottom-up summary hangs off the call-graph node that starts at the symbol pointer.
 struct BuiHolder {

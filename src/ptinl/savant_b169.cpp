@@ -1,6 +1,7 @@
 // build: ltcg
 // Functions of ptinl.obj: the shape of a partial inlinee, the redefinition walk of a tuple tree,
 // and the remainder that partial inlining leaves in a function.
+#include "bottomup.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
@@ -14,31 +15,6 @@ CHECKED_READ(reg)
 
 // Interprocedural summaries. bottomup.h has the same class, without the setter this file calls.
 struct tagPARAMPTRGSINFO;
-class BottomUpInformation {
-    unsigned char field_0[0x10];
-    tagBV *ipKilledRegsBv;
-    tagBV *ipNotGlobalParamsBv;
-    tagBV *ipReturnedParamsBv;
-    tagBV *ipKillDerefParamsBv;
-    tagBV *ipRefDerefParamsBv;
-    tagPARAMPTRGSINFO *ipParamPtrGSInfo;
-    unsigned ipSecureParamsBv;
-    unsigned deadParamMap;
-    unsigned char field_30[8];
-    unsigned char ipParamPtrGSInfoCount;
-    unsigned char : 4;
-    unsigned char ipPtlInlineeNoReturn : 1;
-    unsigned char : 3;
-    unsigned char : 1;
-    unsigned char ipRecursive : 1;
-    unsigned char : 1;
-    unsigned char ipIsNoReturn : 1;
-    unsigned char : 2;
-    unsigned char ipIsRestrict : 1;
-public:
-    bool get_ipIsNoReturn();
-    void set_ipPtlInlineeNoReturn(bool on);
-};
 
 struct tagBLOCKLIST {
     int key;                    // 0x00

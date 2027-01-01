@@ -1,6 +1,7 @@
 // build: /GS /EHs-c- /D_HAS_EXCEPTIONS=0 /Oy
 // MscSetDeadParamMap: finds the parameters nobody has to pass, clears their bits in the function's map of live ones and
 // gives each a user variable of its own (misc.obj).
+#include "bottomup.h"
 #include "fesymbol.h"
 #include "block.h"
 #include "symbol.h"
@@ -11,18 +12,6 @@
 struct tagCONSTPARAMINFO;
 enum tagMEMPOOL { POOL_0 };
 
-class BottomUpInformation {
-    char field_0[0x2c];
-    unsigned deadParamMap;              // 0x2c
-    bool CanWriteRealValue();
-public:
-    unsigned get_deadParamMap();
-    void set_deadParamMap(unsigned map)
-    {
-        if (CanWriteRealValue())
-            deadParamMap = map;
-    }
-};
 struct CallGraphNode {
     char field_0[0x50];
     BottomUpInformation info;           // 0x50

@@ -1,6 +1,7 @@
 // build: ltcg /Ob1
 // ItfSummarizeFuncInterf (interf.obj): after a function is compiled, records for its callers which parameters it
 // dereferences, writes through and returns, and whether it touches memory that the parameters do not lead to.
+#include "bottomup.h"
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
@@ -20,34 +21,6 @@ struct tagSYM;
 struct tagCILMETASCOPE;
 struct tagOOHASH;
 
-class BottomUpInformation {
-    char field_0[0x14];
-    tagBV *ipNotGlobalParamsBv;     // 0x14
-    tagBV *ipReturnedParamsBv;      // 0x18
-    tagBV *ipKillDerefParamsBv;     // 0x1c
-    tagBV *ipRefDerefParamsBv;      // 0x20
-    char field_24[0x39 - 0x24];
-    unsigned char ipNoUnknownKills : 1;     // 0x39
-    unsigned char ipNoUnknownRefs : 1;
-    unsigned char : 5;
-    unsigned char ipNoGlobalStateMods : 1;
-    unsigned char ipNoGlobalStateRefs : 1;  // 0x3a
-    unsigned char : 7;
-
-    bool CanWriteRealValue();
-public:
-    tagBV *get_ipNotGlobalParamsBv();
-    tagBV *get_ipReturnedParamsBv();
-    tagBV *get_ipKillDerefParamsBv();
-    tagBV *get_ipRefDerefParamsBv();
-    __forceinline void set_ipReturnedParamsBv(tagBV *bv) { if (CanWriteRealValue()) ipReturnedParamsBv = bv; }
-    __forceinline void set_ipKillDerefParamsBv(tagBV *bv) { if (CanWriteRealValue()) ipKillDerefParamsBv = bv; }
-    __forceinline void set_ipRefDerefParamsBv(tagBV *bv) { if (CanWriteRealValue()) ipRefDerefParamsBv = bv; }
-    void set_ipNoGlobalStateMods(bool value);
-    void set_ipNoGlobalStateRefs(bool value);
-    void set_ipNoUnknownKills(bool value);
-    void set_ipNoUnknownRefs(bool value);
-};
 
 struct FuncSummary {
     char field_0[0x50];

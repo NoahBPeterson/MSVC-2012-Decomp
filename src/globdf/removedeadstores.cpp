@@ -7,6 +7,7 @@
 //
 // The number that the small templates take (At) means nothing: uses with different numbers are functions of their own
 // and can have their own profile counts.
+#include "bottomup.h"
 #include "func.h"
 #include "block.h"
 #include "bitvector.h"
@@ -18,10 +19,6 @@ extern const BitWord BIT_clear_masks[];
 
 enum tagMEMPOOL { GlobalPool = 9 };
 
-class BottomUpInformation {
-public:
-    bool get_ipIsNoReturn();
-};
 struct CallSummary {
     char field_0[0x50];
     BottomUpInformation bottomUp;

@@ -1,4 +1,5 @@
 // GSOptCheckCallUseIsSafe (gs.obj): whether one use of a call argument is a safe address expression.
+#include "bottomup.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
@@ -15,11 +16,6 @@ struct tagPARAMPTRGSINFO {
     unsigned short countArg : 5;    //       which argument counts the elements, 0 for none
     unsigned short scale : 6;
     unsigned short offset;          // 0x02
-};
-class BottomUpInformation {
-public:
-    tagPARAMPTRGSINFO *get_ipParamPtrGSInfo();
-    tagBV *get_ipReturnedParamsBv();
 };
 struct FunctionInfo {
     char field_0[0x50];

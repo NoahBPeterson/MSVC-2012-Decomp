@@ -2,6 +2,7 @@
 // MscProcessIntrinsic (misc.obj): turns an intrinsic of the front end into what the back end can take: a call of the
 // run-time library, a block copy, other operands, or the same tuple with typed arguments. Gives the tuple to go on from.
 // Members without a public name are named after what this function does with them, or after their offset.
+#include "bottomup.h"
 #include "context.h"
 enum TyBaseType { TyUInt = 2, TyBlock = 6, TyMultiByte = 7 };
 enum TyFEAlign { TyAlignDefault = 0 };
@@ -41,10 +42,6 @@ struct tagSYM {
 
     REF_READ(tagSYMBOL *, Symbol, symbol)
     REF_READ(Tuple *, Definition, definition)
-};
-class BottomUpInformation {
-public:
-    bool get_ipIsNoThrow();
 };
 struct CallNode {
     char field_0[0x50];

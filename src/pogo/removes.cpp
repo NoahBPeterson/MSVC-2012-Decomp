@@ -1,3 +1,4 @@
+#include "bottomup.h"
 #include "fleet/tuple_s021.h"
 
 // A probe's data, as kept on a tuple (Tuple::field_28).
@@ -47,9 +48,6 @@ struct ArgSymbol {
 
 // The bottom-up information is a member at 0x50 of the symbol's call graph node, and the method is its own:
 // the original calls ?get_ipIsNoReturn@BottomUpInformation@@QAE_NXZ.
-struct BottomUpInformation {
-    bool __thiscall get_ipIsNoReturn();
-};
 struct CallGraphNodeData {
     unsigned char pad[0x50];
     BottomUpInformation bui;

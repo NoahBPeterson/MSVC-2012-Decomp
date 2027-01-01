@@ -1,4 +1,5 @@
 // Lifetime count of a callee in an inline candidate.
+#include "bottomup.h"
 #include "fleet/tuple_s012.h"
 #include "context.h"
 
@@ -14,10 +15,6 @@ public:
 };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 extern tagSYMBOL *__fastcall GetCandidateEntry(Tuple *t);
-class BottomUpInformation {
-public:
-    static bool __fastcall IsReadDeterministic(tagSYMBOL *sym);
-};
 extern int __fastcall SSGetIsExpanding(tagSYMBOL *s);
 
 // @ 0x101c9db0 exact

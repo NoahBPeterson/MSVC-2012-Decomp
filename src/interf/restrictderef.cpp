@@ -1,4 +1,5 @@
 // Add the read and write effects of restricted pointers at a call.
+#include "bottomup.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
@@ -10,13 +11,6 @@ extern "C" void _ReadWriteBarrier();
 CHECKED_READ(call)
 
 struct tagSSRTREE;
-class BottomUpInformation {
-public:
-    bool get_ipNoUnknownRefs();
-    tagSSRTREE *get_ipRefdGlobs();
-    bool get_ipNoGlobalStateMods();
-    bool get_ipNoGlobalStateRefs();
-};
 
 struct CallInfo {
     char field_0[0x50];

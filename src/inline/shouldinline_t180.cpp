@@ -1,4 +1,5 @@
 // The final decision whether one call is inlined.
+#include "bottomup.h"
 #include "fesymbol.h"
 #include "inl_b226.h"
 #include "context.h"
@@ -39,10 +40,6 @@ class ValidateNoWorkerWrite {};
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass, PogoMasterFlag;
 
-class BottomUpInformation {
-public:
-    static bool IsReadDeterministic(tagSYMBOL *symbol);
-};
 class MTDependencyGraph {
 public:
     void MarkCalleesBottomupSafe(tagSYMBOL *symbol);

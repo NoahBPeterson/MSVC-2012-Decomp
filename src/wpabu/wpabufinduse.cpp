@@ -1,10 +1,9 @@
 // Finds the instruction that uses the value of an operand, and follows it through plain moves.
+#include "bottomup.h"
 #include "fesymbol.h"
 #include "accessors.h"
 // Finds the use of a tuple's value, looking through copies, and hands out the operand that uses it.
 #include "flowblocks.h"
-class BottomUpInformation {
-};
 struct tagCALLGRAPHNODE {
     char field_0[0x50];
     BottomUpInformation info;

@@ -1,6 +1,7 @@
 // build: ltcg /Ob1
 // ItfFuncInterf2 (interf.obj): walks a function's code once more after ItfSummarizeFuncInterf and records for its
 // callers which globals it writes and reads, directly or through what it calls, and whether it always returns.
+#include "bottomup.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
@@ -20,59 +21,6 @@ enum tagMEMPOOL { MEMPOOL_SUMMARY = 5, MEMPOOL_LOCAL = 8 };
 struct tagSSRTREE;
 struct tagSYMBOL;
 
-class BottomUpInformation {
-    tagSSRTREE *ipKilledGlobs;      // 0x00
-    tagSSRTREE *ipRefdGlobs;        // 0x04
-    tagSSRTREE *ipKilledSafeGlobs;  // 0x08
-    tagSSRTREE *ipRefdSafeGlobs;    // 0x0c
-    char field_10[0x39 - 0x10];
-    unsigned char ipNoUnknownKills : 1;     // 0x39
-    unsigned char ipNoUnknownRefs : 1;
-    unsigned char ipSafeGlobalNotKilled : 1;
-    unsigned char ipSafeGlobalNotRefd : 1;
-    unsigned char : 1;
-    unsigned char ipHasOnlyCanCseIntrinsics : 1;
-    unsigned char ipPogoWillReturn : 1;
-    unsigned char ipNoGlobalStateMods : 1;
-    unsigned char ipNoGlobalStateRefs : 1;  // 0x3a
-    unsigned char : 7;
-    unsigned char : 1;                      // 0x3b
-    unsigned char hasInfiniteLoop : 1;
-    unsigned char : 6;
-
-    bool CanWriteRealValue();
-public:
-    tagSSRTREE *get_ipKilledGlobs();
-    tagSSRTREE *get_ipRefdGlobs();
-    tagSSRTREE *get_ipKilledSafeGlobs();
-    tagSSRTREE *get_ipRefdSafeGlobs();
-    tagBV *get_ipNotGlobalParamsBv();
-    tagBV *get_ipReturnedParamsBv();
-    tagBV *get_ipKillDerefParamsBv();
-    tagBV *get_ipRefDerefParamsBv();
-    bool get_ipNoUnknownKills();
-    bool get_ipNoUnknownRefs();
-    bool get_ipSafeGlobalNotKilled();
-    bool get_ipSafeGlobalNotRefd();
-    bool get_ipHasOnlyCanCseIntrinsics();
-    bool get_ipPogoWillReturn();
-    bool get_ipNoGlobalStateMods();
-    bool get_ipNoGlobalStateRefs();
-    bool get_hasInfiniteLoop();
-    __forceinline void set_ipKilledGlobs(tagSSRTREE *tree) { if (CanWriteRealValue()) ipKilledGlobs = tree; }
-    __forceinline void set_ipRefdGlobs(tagSSRTREE *tree) { if (CanWriteRealValue()) ipRefdGlobs = tree; }
-    __forceinline void set_ipKilledSafeGlobs(tagSSRTREE *tree) { if (CanWriteRealValue()) ipKilledSafeGlobs = tree; }
-    __forceinline void set_ipRefdSafeGlobs(tagSSRTREE *tree) { if (CanWriteRealValue()) ipRefdSafeGlobs = tree; }
-    void set_ipNoUnknownKills(bool value);
-    void set_ipNoUnknownRefs(bool value);
-    void set_ipSafeGlobalNotKilled(bool value);
-    void set_ipSafeGlobalNotRefd(bool value);
-    void set_ipHasOnlyCanCseIntrinsics(bool value);
-    void set_ipPogoWillReturn(bool value);
-    void set_ipNoGlobalStateMods(bool value);
-    void set_ipNoGlobalStateRefs(bool value);
-    void set_hasInfiniteLoop(bool value);
-};
 
 struct FuncSummary {
     char field_0[0x50];

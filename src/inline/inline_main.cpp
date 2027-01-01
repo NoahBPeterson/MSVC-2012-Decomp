@@ -1,5 +1,6 @@
 // The main driver of the function inliner: remove the first placeholder pragma when inlining is off, else compute
 // the function's inline budget, run DoInline, update floating-point and PGO state, and clear symbol marks.
+#include "bottomup.h"
 #include "tuple.h"
 #include "context.h"
 #include "mainmod.h"
@@ -21,10 +22,6 @@ extern "C" __declspec(dllimport) int __cdecl printf(const char *, ...);
 enum tagMEMPOOL { MP_8 = 8 };
 void freemem(tagMEMPOOL);
 
-class BottomUpInformation {
-public:
-    void set_hasNoFloat(bool value);
-};
 
 struct CallGraphNode {
     char pad_0[0x50];

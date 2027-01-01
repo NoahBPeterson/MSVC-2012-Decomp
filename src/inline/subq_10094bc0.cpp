@@ -1,4 +1,5 @@
 // ShouldInlineInlinee (inline.obj): whether a function that is ready to be put in place of a call may be.
+#include "bottomup.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "symbol.h"
@@ -50,10 +51,6 @@ class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 
-class BottomUpInformation {
-public:
-    static bool IsReadDeterministic(tagSYMBOL *symbol);
-};
 
 int InDPStubProcessing();
 tagSYMBOL *GetCandidateEntry(Tuple *call);

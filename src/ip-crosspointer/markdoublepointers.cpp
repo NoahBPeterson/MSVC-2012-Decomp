@@ -1,4 +1,5 @@
 // Numbers the symbols of a function that may hold a pointer to a pointer, for the cross pointer analysis.
+#include "bottomup.h"
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
@@ -16,10 +17,6 @@ static __forceinline int Bit(unsigned flags, int at)
         found = 1;
     return found;
 }
-class BottomUpInformation {
-public:
-    bool get_ipIsNoReturn();
-};
 struct TypeRec {
     int field_0;
     union { unsigned char kind; unsigned kindBits; };

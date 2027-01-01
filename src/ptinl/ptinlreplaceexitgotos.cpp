@@ -1,3 +1,4 @@
+#include "bottomup.h"
 #include "fesymbol.h"
 #include "block.h"
 #include "bitvector.h"
@@ -19,10 +20,6 @@ static __forceinline int Bit(unsigned flags, int at)
         found = 1;
     return found;
 }
-class BottomUpInformation {
-public:
-    bool get_ipIsNoReturn();
-};
 struct tagFUNCINFO {
     char field_0[0x50];
     BottomUpInformation bottomUp;

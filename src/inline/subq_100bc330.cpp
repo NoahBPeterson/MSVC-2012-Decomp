@@ -1,5 +1,6 @@
 // build: ltcg
 // Whether one call tuple is a candidate for inlining: the per-call test of the inline pass.
+#include "bottomup.h"
 #include "fesymbol.h"
 #include "func.h"
 #include <intrin.h>
@@ -135,10 +136,6 @@ static __forceinline int InModule(ThreadState *state)
 
 void __fastcall PogoInlineWarn(tagFUNC *f, Tuple *t, char *msg);
 int __fastcall SSGetIsExpanding(tagSYMBOL *sym);
-class BottomUpInformation {
-public:
-    static bool __fastcall IsReadDeterministic(tagSYMBOL *sym);
-};
 unsigned short *__fastcall und_namew(tagSYMBOL *sym, int flags);
 unsigned short *__fastcall GetDPCallSiteInfoStr();
 void __cdecl error(int number, ...);

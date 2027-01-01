@@ -1,9 +1,7 @@
 // The last passes over a function: from its flow graph to its encoded code.
+#include "bottomup.h"
 #include "func.h"
 #include "context.h"
-struct BottomUpInformation {
-    void __thiscall PublishFrame();
-};
 struct tagILFUNC {
     char field_0[0x50];
     BottomUpInformation bottomUp;       // 50

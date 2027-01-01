@@ -1,5 +1,6 @@
 // PtInlGenCall (ptinl.obj): ends the inlined part of a partially inlined function with the call of the remainder: the
 // arguments that are still needed are added to the call, then comes a branch to the exit.
+#include "bottomup.h"
 #include "func.h"
 #include "block.h"
 #include "context.h"
@@ -13,11 +14,6 @@ public:
     unsigned bits;                                      // bits 12..16: the base type
     __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
     __forceinline unsigned BaseTypeBits() const { return bits & 0x1f000; }
-};
-class BottomUpInformation {
-public:
-    int field_0;
-    bool get_ipPtlInlineeNoReturn();
 };
 struct FunctionInfo {
     char field_0[0x50];

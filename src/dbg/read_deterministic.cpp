@@ -1,3 +1,4 @@
+#include "bottomup.h"
 #include <symtab.h>
 #include "context.h"
 
@@ -7,10 +8,6 @@ public:
     bool field_8;
 };
 extern AccessControlled<MTDependencyGraph *, ValidateNoWorkerWrite> g_MTDependencyGraph;
-class BottomUpInformation {
-public:
-    static bool IsReadDeterministic(tagSYMBOL *);
-};
 
 // @ 0x1010bde0 forced 0,1,2,3,4,5,7,8,9,10,11,6
 bool BottomUpInformation::IsReadDeterministic(tagSYMBOL *sym)

@@ -1,6 +1,7 @@
 // build: ltcg
 // What a call may read and write (interf.obj): ItfBuildCallInterf works out the summary of the call, and
 // ItfBuildOneSideCallInterf adds the symbol sets for one side of it.
+#include "bottomup.h"
 #include "func.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -30,21 +31,6 @@ struct tagPAS {
     tagSYM *sym;
 };
 
-class BottomUpInformation {
-public:
-    tagBV *get_ipRefDerefParamsBv();
-    tagBV *get_ipKillDerefParamsBv();
-    tagBV *get_ipNotGlobalParamsBv();
-    tagBV *get_ipReturnedParamsBv();
-    tagSSRTREE *get_ipRefdGlobs();
-    tagSSRTREE *get_ipKilledGlobs();
-    tagSSRTREE *get_ipRefdSafeGlobs();
-    tagSSRTREE *get_ipKilledSafeGlobs();
-    bool get_ipNoUnknownKills();
-    bool get_ipNoUnknownRefs();
-    bool get_ipSafeGlobalNotKilled();
-    bool get_ipSafeGlobalNotRefd();
-};
 struct CallInfo {
     char field_0[0x50];
     BottomUpInformation summary;

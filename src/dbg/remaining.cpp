@@ -1,13 +1,10 @@
 // Writes the start record of a managed procedure (S_GMANPROC or S_LMANPROC).
 // build: /Oi
+#include "bottomup.h"
 #include "fesymbol.h"
 #include <string.h>
 #include "context.h"
 char *und_name_aux(tagSYMBOL *, int, int);
-class BottomUpInformation {
-public:
-    bool get_ipIsNoReturn();
-};
 struct tagFUNCINFO {
     char field_0[0x50];
     BottomUpInformation bottomUp;

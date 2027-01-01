@@ -1,4 +1,5 @@
 // IEEE semantics of a call.
+#include "bottomup.h"
 #include "fleet/tuple_s045.h"
 #include "context.h"
 
@@ -8,9 +9,6 @@ struct tagCALLGRAPHNODE;
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 
 #pragma pack(push, 1)
-struct BottomUpInformation {
-    bool __thiscall get_hasNoIEEE();
-};
 struct CallGraphNodeData {
     unsigned char pad[0x50];
     BottomUpInformation bui;

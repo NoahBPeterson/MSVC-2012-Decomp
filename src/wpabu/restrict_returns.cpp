@@ -1,11 +1,7 @@
+#include "bottomup.h"
 #include "fesymbol.h"
 #include "symbol.h"
 #include "flowblocks.h"
-class BottomUpInformation {
-public:
-    bool get_ipIsRestrict();
-    void set_ipIsRestrict(bool);
-};
 struct tagCALLGRAPHNODE {
     char field_0[0x50];
     BottomUpInformation info;

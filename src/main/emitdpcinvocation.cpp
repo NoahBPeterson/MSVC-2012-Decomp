@@ -1,10 +1,7 @@
 // Writes the byte code of a compute shader function unless the thread is only collecting, then publishes its frame summary.
+#include "bottomup.h"
 #include "func.h"
 #include "context.h"
-class BottomUpInformation {
-public:
-    void PublishFrame();
-};
 struct FuncInfo {
     char field_0[0x50];
     BottomUpInformation bottomUp;

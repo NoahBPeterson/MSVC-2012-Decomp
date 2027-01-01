@@ -1,6 +1,7 @@
 // Functions of ssapeepscommon.obj, ssapeeps.obj and inline.obj, from c2.dll 17.00.61030.
 // The Tuple layout is read off 17.00.61030, as in src/include/tuple.h; the
 // members are declared here so their public names come out right.
+#include "bottomup.h"
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
@@ -102,10 +103,6 @@ void freemem(tagMEMPOOL);
 bool __fastcall SSGetEEAlwaysPartialInline(tagSYMBOL *sym);
 void __fastcall MscCheckNoReturn(tagFUNC *func);
 void __fastcall PogoCgInlBenefit(tagFUNC *func);
-class BottomUpInformation {
-public:
-    static bool __fastcall IsReadDeterministic(tagSYMBOL *sym);
-};
 int __fastcall SSGetIsExpanding(tagSYMBOL *sym);
 void __fastcall FgFreeDomInfoGraph(tagFLOWGRAPH *graph);
 int __fastcall FgNumberBlocksHelper(tagFLOWGRAPH *graph, tagSYMBOL *sym, int verbose);
