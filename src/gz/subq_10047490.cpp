@@ -1,10 +1,10 @@
 // build: ltcg
 // gz.obj: emit the frame-descriptor table of a function (its variables for the run-time stack checks) before the
 // function's exit tuple.
+#include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYMBOL;
 struct tagSYMTAB { int field_0; };
 extern "C" unsigned __cdecl strlen(const char *);
 #pragma intrinsic(strlen)
@@ -26,21 +26,6 @@ public:
     static void AssociateInitSymbol(tagSYMBOL *);
 };
 
-struct tagSYMBOL {
-    int field_0;
-    char *name;                                     // 0x04
-    int field_8;
-    int field_c;                                    // 0x0c
-    char field_10[0x18 - 0x10];
-    int frameOffset;                                // 0x18
-    int size;                                       // 0x1c
-    char field_20[0x28 - 0x20];
-    int index;                                      // 0x28
-    char field_2c[0x36 - 0x2c];
-    unsigned char field_36_low : 5;                 // 0x36
-    unsigned char isEmitted : 1;
-    unsigned char field_36_high : 2;
-};
 
 struct RTCFRAMEDESC {
     tagSYMBOL *symbol;                              // 0x00
@@ -139,15 +124,15 @@ Tuple *RtcEmitFrameDescriptor(tagFUNC *func, Tuple *last)
         char *name = getmem(4, length);
         sprintf_s(name, length, "%s%s", func->symbol->name, "$rtcVarDesc");
         table->name = name;
-        table->field_c = 0;
+        table->section_c_int = 0;
         SsrSegmap(table, 0);
         SymbolEmission::AssociateInitSymbol(table);
         initil *init = new_init(INIT_HEAD);
-        init->symbolIndex = table->index;
+        init->symbolIndex = table->index_28_int;
         initil **link = &init->next;
         for (desc = tlsContext.frameDescriptors; desc != 0; desc = desc->next) {
             if (desc->isUsed) {
-                unsigned long variableOffset = desc->symbol->frameOffset;
+                unsigned long variableOffset = desc->symbol->frameOffset_18;
                 unsigned long size = desc->symbol->size;
                 link = AddInteger(link, (unsigned long)(offset + variableOffset));
                 link = AddInteger(link, size);
@@ -163,11 +148,11 @@ Tuple *RtcEmitFrameDescriptor(tagFUNC *func, Tuple *last)
         name = getmem(4, length);
         sprintf_s(name, length, "%s%s", func->symbol->name, "$rtcFrameData");
         table->name = name;
-        table->field_c = 0;
+        table->section_c_int = 0;
         SsrSegmap(table, 0);
         SymbolEmission::AssociateInitSymbol(table);
         init = new_init(INIT_HEAD);
-        init->symbolIndex = table->index;
+        init->symbolIndex = table->index_28_int;
         link = AddInteger(&init->next, count);
         link = AddInteger(link, 0);
         InitCreateSymbolicSubrec(link, variables, 0, 8, INIT_SYMBOLIC);

@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t-
 // Laying out one section's data buffers before it is written (coffemit.obj).
+#include "fesymbol.h"
 #include "coffemit.h"
 #include "context.h"
 typedef struct _iobuf FILE;
@@ -9,18 +10,6 @@ extern "C" __declspec(dllimport) void __cdecl free(void *);
 extern "C" void *__cdecl memset(void *, int, unsigned);
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x18];
-    unsigned long offset;       // 0x18: for a segment, its size
-    char field_1c[8];
-    unsigned long index;        // 0x24: in the symbol table of the object file
-    char field_28[0x25];
-    unsigned char : 1;          // 0x4d
-    unsigned char deferred : 1;
-    unsigned char : 1;
-    unsigned char hasBuffers : 1;
-    unsigned char : 4;
-};
 #pragma pack(pop)
 
 #pragma pack(push, 2)
@@ -178,9 +167,9 @@ void CoffProcessSection(tagCOFF_PHYSSECT *phys)
                 }
                 for (SymNode *node = cur->symbols; node; node = node->next) {
                     tagSYMBOL *symbol = node->symbol;
-                    symbol->offset += offset;
-                    if (symbol->index)
-                        g_103e6fe4.value->Find(symbol->index)->record->value += offset;
+                    symbol->offset_u += offset;
+                    if (symbol->index_u)
+                        g_103e6fe4.value->Find(symbol->index_u)->record->value += offset;
                 }
                 cur->symbols = 0;
             }
@@ -196,5 +185,5 @@ void CoffProcessSection(tagCOFF_PHYSSECT *phys)
         if (g_103e6fe8.value > 0x8f0d180)
             CoffSpillIfilesToTmpFiles();
     }
-    section->offset += grown;
+    section->offset_u += grown;
 }

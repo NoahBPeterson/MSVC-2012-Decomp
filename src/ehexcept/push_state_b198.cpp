@@ -1,5 +1,6 @@
 // canon_OPPUSHSTATE (ehexcept.obj): expands an OPPUSHSTATE tuple. The tuples of the state's unwind action become a
 // funclet of their own, and the state record that names it goes on the state stack.
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "accessors.h"
@@ -24,18 +25,6 @@ struct SymbolInfo {
     unsigned char storage;      // 35
     char field_36[0x47 - 0x36];
     unsigned short flags;       // 47
-};
-struct tagSYMBOL {
-    char field_0[4];
-    char *name;                 // 04
-    int field_8;
-    tagSYMBOL *parent;          // 0c
-    char field_10[0x3b - 0x10];
-    unsigned field_3b_0 : 15;   // 3b
-    unsigned alwaysInline : 1;
-    unsigned field_3b_16 : 16;
-    char field_3f[0xae - 0x3f];
-    unsigned field_ae;          // ae
 };
 #pragma pack(pop)
 struct SymUses {
@@ -356,7 +345,7 @@ int canon_OPPUSHSTATE(tagFUNC *func, Tuple *t, int unshared)
         sprintf_s(name, size, "__unwindfunclet$%s$%d", tlsContext.func->symbol->name, tlsContext.funcletCount++);
         entry->label->name = name;
         name = RgnMakeScopedName(tlsContext.func->symbol->name, "dtor", tlsContext.dtorCount++);
-        tagSYMBOL *symbol = symadd(RgnMakeFuncletEntry(name, Read_func(&tlsContext)->symbol->parent, 0), 0);
+        tagSYMBOL *symbol = symadd(RgnMakeFuncletEntry(name, Read_func(&tlsContext)->symbol->parent_c, 0), 0);
         tagFUNC *funclet = EhMakeFunclet(symbol, Read_func(&tlsContext)->symtab);
         Tuple::InsertListAfter(funclet->blocks->first->first, entry, 0);
         EhRemoveTuples(funclet, 0);

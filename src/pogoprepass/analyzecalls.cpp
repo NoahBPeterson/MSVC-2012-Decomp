@@ -1,4 +1,5 @@
 // Which calls of a function could be inlined, noted by call site for the profile's inlining decisions.
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 struct tagBV;
@@ -23,18 +24,6 @@ struct tagCALLGRAPHNODE {
     char field_a2[0xb3 - 0xa2];
     unsigned field_b3_0 : 1;                            // 0xb3
     unsigned field_b3_1 : 31;
-};
-struct tagSYMBOL {
-    char field_0[0x34];
-    unsigned char kind;                                 // 0x34
-    char field_35[0x3b - 0x35];
-    unsigned field_3b_0 : 15;                           // 0x3b
-    unsigned isDefined : 1;
-    unsigned field_3b_16 : 16;
-    char field_3f[0x58 - 0x3f];
-    tagCALLGRAPHNODE *node;                             // 0x58
-    char field_5c[0xae - 0x5c];
-    unsigned flags;                                     // 0xae
 };
 #pragma pack(pop)
 
@@ -118,7 +107,7 @@ void PogoPrepAnalyzeCallSites(tagFUNC *func)
                 if (!site || site > node->info->symbolCount)
                     continue;
                 tagSYMBOL *symbol = Tuple::GetCallFeSym(t);
-                if (!symbol || symbol->kind != 4 || !IsDefined(symbol) || symbol->flags & 0x80)
+                if (!symbol || symbol->kind != 4 || !IsDefined(symbol) || symbol->flags_ae & 0x80)
                     continue;
                 tagCALLGRAPHNODE *callee = symbol->node;
                 int inCold = IsCold(block);

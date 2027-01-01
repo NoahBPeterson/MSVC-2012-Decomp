@@ -1,13 +1,7 @@
 // build: ltcg
 // RdrArgument (reader.obj): makes the tuple for an argument of a call from the value on top of the reader's stack.
+#include "fesymbol.h"
 #include "context.h"
-struct tagSYMBOL {
-    char field_0[0x40];
-    unsigned char field_40 : 4;
-    unsigned char alignCode : 4;                        // 0x40
-    unsigned char field_41;
-    unsigned char field_42;                             // 0x42, 0x20: the alignment was raised
-};
 enum tagMEMPOOL { MP_HEAP = 0 };
 enum TyBaseType { TY_FLOAT = 5, TY_STRUCT = 6, TY_VECTOR = 7 };
 enum TyFEAlign { FEALIGN_0 = 0 };

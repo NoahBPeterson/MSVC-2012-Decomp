@@ -1,12 +1,4 @@
-struct tagSYMBOL {
-    char field_0[0x18];
-    long offset;
-    long size;
-    unsigned flags_20;
-    char field_24[0x1c];
-    unsigned char field_40_0 : 4;
-    unsigned char alignLog2 : 4;
-};
+#include "fesymbol.h"
 long allotemp(long size, long align);
 void RtcReallocateLocal(tagSYMBOL *sym);
 
@@ -16,7 +8,7 @@ void RtcAllocateAddrTaken(tagSYMBOL *sym)
 {
     allotemp(4, 0);
     sym->flags_20 |= 0x800;
-    sym->offset = allotemp(sym->size, 1 << sym->alignLog2);
+    sym->offset = allotemp(sym->size, 1 << sym->alignLog2_40);
     allotemp(4, 0);
     RtcReallocateLocal(sym);
 }

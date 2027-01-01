@@ -3,6 +3,7 @@
 // temporary in front of the call. Where the argument's expression is substituted for the formal, that assignment goes
 // away; every other formal becomes a local variable of the caller, which the assignment sets. The variables kept that
 // way are bracketed by a pair of scope pragmas.
+#include "fesymbol.h"
 #include "accessors.h"
 #include "context.h"
 
@@ -81,22 +82,6 @@ struct tagMOD {
 };
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[8];
-    tagMOD *module;                                // 0x8
-    char field_c[0x14];
-    unsigned flags;                                // 0x20
-    char field_24[0x17];
-    unsigned baseType : 5;                         // 0x3b
-    unsigned field_3b : 27;
-    unsigned char field_3f;
-    char field_40[2];
-    unsigned char field_42 : 5;
-    unsigned char field_42_5 : 1;
-    unsigned char field_42_6 : 2;
-    char field_43[0x12];
-    tagCORSIG *corSig;                             // 0x55
-};
 #pragma pack(pop)
 
 struct tagSYM {
@@ -319,7 +304,7 @@ Tuple *ActualsToFormals(Tuple *call, tagARGMAP *map, Tuple *where, Tuple *end, t
             unsigned char alignment = (unsigned char)(1i64 << (unsigned char)(map->formal->alignment - 1));
             tagSYMBOL *parameter = map->formal->symbol;
             unsigned long flags = parameter->flags;
-            unsigned type = parameter->baseType;
+            unsigned type = parameter->baseType_3b;
             tagSYMBOL *symbol = newnametabwithname(0, tlsContext.funcSymtab, type, formal->size, 1, MEMPOOL_0, 4,
                                                    flags & 0x44000000, 0, 1);
             if (State()->optimizing || IsDPDebugCodegen()) {

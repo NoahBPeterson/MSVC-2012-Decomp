@@ -1,25 +1,9 @@
 // Formatting a symbol's type information for diagnostics.
+#include "fesymbol.h"
 #include <stddef.h>
 
 // The packed part of a symbol that says what its type is.
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x1c];
-    unsigned type;                      // 0x1c: the size in bytes
-    char field_20[0x1b];
-    unsigned typeKind : 5;              // 0x3b
-    unsigned : 27;
-    unsigned char isRestrict : 1;       // 0x3f
-    unsigned char : 4;
-    unsigned char isArray : 1;
-    unsigned char isUnion : 1;
-    unsigned char : 1;
-    char field_40[2];
-    unsigned char : 1;                  // 0x42
-    unsigned char alignLog2 : 4;
-    unsigned char isAligned : 1;
-    unsigned char : 2;
-};
 #pragma pack(pop)
 
 extern "C" __declspec(dllimport) int __cdecl swprintf_s(unsigned short *, size_t, const unsigned short *, ...);
@@ -42,11 +26,11 @@ static __forceinline bool IsVectorKind(unsigned kind)
 // @ 0x101d73f0 exact
 void ModFormatSsrTypeInfo(unsigned short *out, unsigned, tagSYMBOL *sym)
 {
-    unsigned type = sym->type;
+    unsigned type = sym->type_1c_u;
     int n = 0;
     int left = 0x40;
 
-    if (Read_isAligned(sym) && !IsVectorKind(sym->typeKind)) {
+    if (Read_isAligned(sym) && !IsVectorKind(sym->typeKind_3b)) {
         n = swprintf_s(out, left, W("__declspec(align(%u)) "), (unsigned)(1i64 << sym->alignLog2));
         out += n;
         left -= n;
@@ -64,7 +48,7 @@ void ModFormatSsrTypeInfo(unsigned short *out, unsigned, tagSYMBOL *sym)
         else
             swprintf_s(out, left, W("array (%u bytes)"), type);
     } else {
-        switch (sym->typeKind) {
+        switch (sym->typeKind_3b) {
         case 0:
             swprintf_s(out, left, W("undefined (%u bytes)"), type);
             break;

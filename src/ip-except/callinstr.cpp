@@ -1,4 +1,5 @@
 // ip-except.obj: process a call instruction for interprocedural exception optimisation.
+#include "fesymbol.h"
 #include "bitvector.h"
 
 extern "C" __declspec(dllimport) char *__cdecl strstr(const char *, const char *);
@@ -7,24 +8,11 @@ enum tagMEMPOOL {};
 tagBV *BvAllocPbv(tagMEMPOOL);
 void SbvSetBit(tagBV *, unsigned long);
 
-struct tagFUNCINFO {
+struct tagCALLGRAPHNODE {
     char field_0[0x8c];
     unsigned ehIndex;                                   // 0x8c  top bit: a flag
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    tagSYMBOL *link;                                    // 0x00
-    const char *name;                                   // 0x04
-    char field_8[0x18];
-    unsigned flags;                                     // 0x20
-    char field_24[0x17];
-    unsigned field_3b : 15;                             // 0x3b
-    unsigned isDefined : 1;                             //       the body is known to the whole-program link
-    unsigned field_3b_hi : 16;
-    char field_3f[0x19];
-    tagFUNCINFO *info;                                  // 0x58
-    unsigned char field_5c;
-};
 #pragma pack(pop)
 
 // The accessor asserts after the read: the bit is shifted out as a value, not tested in place.
@@ -98,8 +86,8 @@ void ProcessCallInstruction(Tuple *t, CppEHRegionNode *node)
             } else if (!TreatExternalCallsOptimistically.value) {
                 node->flags |= 1;
             }
-        } else if (sym->field_5c & 0x20) {
-            tagFUNCINFO *info = sym->info;
+        } else if (sym->field_5c_u8 & 0x20) {
+            tagCALLGRAPHNODE *info = sym->node;
             if (node->calledStates == 0) {
                 int pool = node->pool;
                 tagBV *bv = BvAllocPbv((tagMEMPOOL)pool);

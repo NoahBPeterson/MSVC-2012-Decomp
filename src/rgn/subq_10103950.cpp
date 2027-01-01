@@ -1,5 +1,6 @@
 // Region propagation over the flow graph (rgn.obj).
 // build: /O2
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
@@ -23,11 +24,6 @@ struct tagARC {
     tagBLOCK *dst;          // 0x0c
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x47];
-    unsigned short field_47 : 3;
-    unsigned short keepsRegion : 1;     // 0x47, bit 3
-};
 #pragma pack(pop)
 int __fastcall RgnIs1DominatedBy2(tagREGION *, tagREGION *);
 

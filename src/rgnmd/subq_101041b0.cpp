@@ -1,6 +1,7 @@
 // Lowers what is left of exception handling in one function: the leave tuples that the region pass kept (0x548), the
 // calls of finally handlers (0x549) and the end markers of handlers (0x577).
 // build: ltcg
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "context.h"
@@ -15,10 +16,6 @@ public:
     __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x47];
-    unsigned short addressTaken : 1;                // 0x47
-};
 #pragma pack(pop)
 struct tagBV;
 class Tuple;
@@ -157,7 +154,7 @@ void RgnMdLowerRemainingEH(tagFUNC *func, tagFUNC *mainFunc)
         switch (t->opcode) {
         case 0x548: {
             SetLine(func, t);
-            t->src->sym->addressTaken = 1;
+            t->src->sym->addressTaken_47 = 1;
             Tuple *load = Tuple::MakeUnary(0x114, g_103fa848, Tuple::MakePhysReg(1, g_103fa83c),
                                            Tuple::MakeCodeAddr(0x505, t->src->sym), Tuple::InsertAfter, t);
             load->set_region(t->region);

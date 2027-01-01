@@ -1,4 +1,5 @@
 // Tracking whether a symbol is referenced by a variable's initializer.
+#include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
@@ -8,16 +9,6 @@ CHECKED_READ(flags)
 
 // The front end's record of a variable.
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;                 // 0x20
-    char field_24[0x17];
-    unsigned field_3b_0 : 5;        // 0x3b
-    unsigned storage : 4;
-    unsigned : 23;
-    char field_3f[0x1d];
-    unsigned field_5c;
-};
 #pragma pack(pop)
 struct tagFUNC { tagSYMBOL *symbol; };
 
@@ -46,7 +37,7 @@ void __fastcall GoptTrackInitializerReferenced(tagFUNC *fn, Tuple *t)
     tagSYMBOL *symbol = sym->base->symbol;
     if (!(Read_flags(symbol) & 0x4000) && (Read_flags(symbol) & 0x2000))
         return;
-    if (symbol->storage != 1 && symbol->storage != 4)
+    if (symbol->storage_3b != 1 && symbol->storage_3b != 4)
         return;
     if (Read_flags(symbol) & 0x1000000)
         return;

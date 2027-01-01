@@ -1,23 +1,14 @@
 // build: /Oi
+#include "fesymbol.h"
 #include "bottomup.h"
 #include "tuple.h"
 #include <string.h>
 #include "context.h"
-struct Summary {
+struct tagCALLGRAPHNODE {
     char field_0[0x50];
     BottomUpInformation bottomUp;
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;
-    char field_24[0x10];
-    unsigned char kind;
-    char field_35[6];
-    unsigned attributes;
-    char field_3f[0x19];
-    Summary *summary;
-};
 #pragma pack(pop)
 extern const char *const g_10005c64[8];
 char *namestring2(tagSYMBOL *, unsigned char);
@@ -34,7 +25,7 @@ int BpIsRareCall(Tuple *call)
     if (entry->flags & 0x80)
         return 1;
     if (entry->kind == 4 && (entry->attributes & 0x8000)) {
-        Summary *summary = entry->summary;
+        tagCALLGRAPHNODE *summary = entry->node;
         if (summary->bottomUp.get_ipIsNoReturn())
             return 1;
     }

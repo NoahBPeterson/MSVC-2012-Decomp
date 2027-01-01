@@ -1,5 +1,6 @@
 // build: ltcg /Zc:wchar_t-
 // SymMakeUserVar (sym.obj): the back-end symbol of a front-end variable.
+#include "fesymbol.h"
 #include "context.h"
 enum TyBaseType { TyStruct6 = 6, TyVector12 = 12, TyVector13 = 13, TyVector14 = 14, TyVector15 = 15 };
 enum TyFEAlign { DefaultAlign = 0 };
@@ -19,35 +20,6 @@ private:
 };
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0xc];
-    tagSYMBOL *segment;                     // 0x0c
-    char field_10[0xc];
-    unsigned long size;                     // 0x1c
-    unsigned flags;                         // 0x20
-    char field_24[4];
-    unsigned hash;                          // 0x28
-    char field_2c[8];
-    unsigned char kind;                     // 0x34
-    char field_35[6];
-    unsigned long typeFlags : 5;            // 0x3b: the front end's type
-    unsigned long level : 4;
-    unsigned long field_3c : 23;
-    unsigned char : 1;                      // 0x3f
-    unsigned char storageClass : 3;
-    unsigned char : 4;
-    unsigned char field_40;                 // 0x40: the alignment's code in the high four bits
-    char field_41;
-    unsigned char : 5;                      // 0x42
-    unsigned char field_42_5 : 1;
-    unsigned char : 2;
-    char field_43;
-    unsigned long parameterSize;            // 0x44
-    char field_48[4];
-    unsigned char segmentKind;              // 0x4c
-    char field_4d[5];
-    unsigned attributes;                    // 0x52
-};
 #pragma pack(pop)
 
 struct tagSYM {
@@ -174,9 +146,9 @@ __declspec(noinline) TupleType ParsePackLength(unsigned long n, unsigned short, 
 __declspec(noinline) unsigned char FeSymIsReadOnly(tagSYMBOL *sym)
 {
     tagSYMBOL *seg = sym->segment;
-    if (!seg || (seg->attributes && (seg->attributes & 0x80000000)))
+    if (!seg || (seg->attributes_52 && (seg->attributes_52 & 0x80000000)))
         return 0;
-    unsigned char kind = seg->segmentKind;
+    unsigned char kind = seg->segmentKind_4c;
     return kind == 0 || kind == 4 || kind == 0x1b || kind == 0x20 ||
            kind == 0x1f || kind == 5 || kind == 0x23;
 }
@@ -212,7 +184,7 @@ static __forceinline unsigned char BitLength(unsigned value)
 // Fields that the original takes out of their word before it uses them: each has a local of its own.
 static __forceinline unsigned LevelOf(tagSYMBOL *sym)
 {
-    unsigned level = sym->level;
+    unsigned level = sym->level_3b;
     return level;
 }
 
@@ -263,7 +235,7 @@ tagSYM *SymMakeUserVar(tagSYMBOL *sym)
     unsigned char storage;
     switch (sym->kind) {
     case 1:
-        switch (sym->storageClass) {
+        switch (sym->storageClass_3f) {
         case 1: storage = 4; break;
         case 2: case 6: storage = LevelOf(sym) == 4 ? 8 : 7; break;
         case 3: storage = 5; break;
@@ -303,10 +275,10 @@ tagSYM *SymMakeUserVar(tagSYMBOL *sym)
         else if (kind == 4)
             alignment = BitLength(4);       // for a parameter: 4 is probably the size of its slot
         s->alignment = (unsigned char)(alignment + 1);
-        size = sym->kind == 4 ? sym->parameterSize : sym->size;
+        size = sym->kind == 4 ? sym->parameterSize : sym->size_u;
 
         // p2type(frontType, size, 0, 0), written here in full.
-        unsigned frontType = sym->typeFlags;
+        unsigned frontType = sym->typeFlags_3b;
         unsigned long packedSize = size;
         TupleType converted;                // copied after the switch, as p2type's result is
         switch (frontType) {
@@ -368,7 +340,7 @@ tagSYM *SymMakeUserVar(tagSYMBOL *sym)
         else
             SbvSetBit(tlsContext.symtab->staticSyms, s->number);
     }
-    if (sym->kind == 1 && (sym->typeFlags == 3 || sym->typeFlags == 12 || sym->typeFlags == 4)) {
+    if (sym->kind == 1 && (sym->typeFlags_3b == 3 || sym->typeFlags_3b == 12 || sym->typeFlags_3b == 4)) {
         s->field_a_3 = 1;
         s->field_b_5 = 1;
     }

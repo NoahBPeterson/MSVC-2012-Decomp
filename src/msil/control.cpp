@@ -1,10 +1,10 @@
 // build: ltcg /Ob1
 // MSIL lowering: control flow, stack operations and token translation.
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
 struct tagSYM;
-struct tagSYMBOL;
 struct tagLABELOFFSETLIST;
 
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
@@ -30,13 +30,6 @@ struct Block {
     Tuple *first, *last;
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x3b];
-    unsigned returnType : 5;
-    unsigned field_3b : 27;
-    char field_3f[5];
-    int returnSize;
-};
 #pragma pack(pop)
 
 struct RVAMapStruct;
@@ -121,8 +114,8 @@ Tuple *MSILReturn(Tuple *value, Tuple *where, tagFUNC *func)
         Tuple *source = value;
         Tuple *last;
         TupleType type;
-        unsigned base = func->symbol->returnType;
-        type = p2type(base, func->symbol->returnSize, 0, 0);
+        unsigned base = func->symbol->returnType_3b;
+        type = p2type(base, func->symbol->returnSize_int, 0, 0);
         if (type.bits != source->type.bits) {
             last = where->link;
             RdrAddCvts(&source, type, &last);

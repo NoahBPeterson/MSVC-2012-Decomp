@@ -2,6 +2,7 @@
 // FgFlowOpts: one walk over the blocks of a function. A branch that only leads to the next block goes, a conditional
 // branch around a jump is turned round, neighbouring labels become one, unused labels go, and a block that only the one
 // before it enters is joined to it. Returns whether anything changed.
+#include "fesymbol.h"
 #include "context.h"
 class Tuple;
 struct tagBLOCK;
@@ -10,18 +11,6 @@ struct tagGRAPHEDGE {};
 struct tagGRAPH {};
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x34];
-    unsigned char storage;          // 0x34
-    signed char labelKind;          // 0x35
-    char field_36;
-    Tuple *label;                   // 0x37
-    int field_3b;
-    int refs;                       // 0x3f
-    int field_43;
-    unsigned short nonBranch : 1;   // 0x47: referenced by something that is not a branch
-    unsigned short field_47_1 : 15;
-};
 #pragma pack(pop)
 struct PragmaData {
     int field_0;

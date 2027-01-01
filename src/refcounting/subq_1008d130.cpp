@@ -1,4 +1,5 @@
 // refcounting.obj: finds the user variable a returned value is kept in.
+#include "fesymbol.h"
 #include "bottomup.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -6,31 +7,12 @@
 
 
 
-struct CallGraphNode {
+struct tagCALLGRAPHNODE {
     char field_0[0x50];
     BottomUpInformation bui;                            // 0x50
 };
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned char flags;                                // 0x20
-    char field_21[0x13];
-    unsigned char storage;                              // 0x34
-    char field_35[6];
-    union {
-        unsigned field_3b;                              // 0x3b
-        struct {
-            unsigned bits_0 : 15;
-            unsigned bit_15 : 1;
-            unsigned bits_16 : 16;
-        };
-    };
-    char field_3f[0x11];
-    unsigned field_50;                                  // 0x50
-    char field_54[4];
-    CallGraphNode *node;                                // 0x58
-};
 #pragma pack(pop)
 
 #pragma pack(push, 1)
@@ -56,7 +38,7 @@ static __forceinline unsigned IsNoReturnCandidate(tagSYMBOL *s)
 
 static __forceinline BottomUpInformation *GetBottomUp(tagSYMBOL *s)
 {
-    CallGraphNode *node = s->node;
+    tagCALLGRAPHNODE *node = s->node;
     __assume(node != 0);
     return &node->bui;
 }
@@ -75,7 +57,7 @@ Tuple *__fastcall RefCounting::FindReturnUserVar(Tuple *t, Tuple **out, bool n)
     if (!dst || dst->kind == 0xb)
         return 0;
     if (fe) {
-        if (fe->flags & 0x80)
+        if (fe->flags_u8 & 0x80)
             return 0;
         if (fe->storage == 4 && IsNoReturnCandidate(fe) && GetBottomUp(fe)->get_ipIsNoReturn())
             return 0;

@@ -1,3 +1,4 @@
+#include "fesymbol.h"
 #include "symbol.h"
 #include "flowblocks.h"
 #include "bottomup.h"
@@ -12,24 +13,11 @@ struct tagSBV {
 };
 #pragma pack(pop)
 
-struct SymInfo {
+struct tagCALLGRAPHNODE {
     char field_0[0x50];
     BottomUpInformation info;
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;
-    int field_24;
-    unsigned number;
-    char field_2c[8];
-    unsigned char kind;
-    char field_35[6];
-    unsigned flags_3b;
-    unsigned char storage;
-    char field_40[0x18];
-    SymInfo *summary;
-};
 #pragma pack(pop)
 struct SymbolChunk {
     SymbolChunk *next;
@@ -59,9 +47,9 @@ int GSCallArgIsVulnerable(Tuple *call, unsigned index)
     tagSYMBOL *sym = Tuple::GetCallFeSym(call);
     if (sym && sym->kind == 4 && (sym->flags_3b & 0x8000)) {
         // Holding sym->summary in a local before each member call keeps lea ecx, [ecx + 0x50] instead of add.
-        SymInfo *summary = sym->summary;
+        tagCALLGRAPHNODE *summary = sym->node;
         if (summary->info.get_ipSecureParamsBv()) {
-            SymInfo *summary2 = sym->summary;
+            tagCALLGRAPHNODE *summary2 = sym->node;
             return !(summary2->info.get_ipSecureParamsBv() & (1u << index));
         }
     }

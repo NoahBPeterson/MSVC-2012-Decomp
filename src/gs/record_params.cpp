@@ -1,4 +1,6 @@
 // build: ltcg
+#include "fesymbol.h"
+#include "callgraph.h"
 #include "bottomup.h"
 #include "func.h"
 #include "block.h"
@@ -16,10 +18,6 @@ __declspec(noinline) bool BottomUpInformation::CanWriteRealValue()
 struct Summary {
     char field_0[0x50];
     BottomUpInformation bottomUp;
-};
-struct tagSYMBOL {
-    char field_0[0x58];
-    Summary *summary;
 };
 struct ShadowParam {
     char field_0[0x3c];
@@ -51,6 +49,6 @@ void GSRecordVulnerableParameters(tagFUNC *func)
     if (func->hiddenParam && SSGetBESym(func->hiddenParam) &&
         !SSGetBESym(func->hiddenParam)->base->field_3c)
         mask |= 1;
-    sym->summary->bottomUp.set_ipSecureParamsBv(mask);
+    sym->node->bottomUp.set_ipSecureParamsBv(mask);
     GSCleanupShadowParams();
 }

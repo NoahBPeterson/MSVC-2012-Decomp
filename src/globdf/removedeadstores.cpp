@@ -7,6 +7,7 @@
 //
 // The number that the small templates take (At) means nothing: uses with different numbers are functions of their own
 // and can have their own profile counts.
+#include "fesymbol.h"
 #include "bottomup.h"
 #include "func.h"
 #include "block.h"
@@ -19,29 +20,13 @@ extern const BitWord BIT_clear_masks[];
 
 enum tagMEMPOOL { GlobalPool = 9 };
 
-struct CallSummary {
+struct tagCALLGRAPHNODE {
     char field_0[0x50];
     BottomUpInformation bottomUp;
 };
 
 // The front end's symbol.
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    int field_0;
-    void *field_4;
-    char field_8[0x18];
-    unsigned flags;                 // +0x20
-    char field_24[4];
-    unsigned pas;
-    char field_2c[8];
-    unsigned char storage;          // +0x34
-    char field_35[6];
-    unsigned field_3b;
-    unsigned char field_3f;
-    unsigned char field_40;
-    char field_41[0x17];
-    CallSummary *summary;           // +0x58
-};
 #pragma pack(pop)
 
 class TupleType {
@@ -168,7 +153,7 @@ static __forceinline unsigned KindOf(tagSYM *sym)
 static __forceinline void *TypeOf(tagSYM *sym)
 {
     __assume(sym != 0);
-    return sym->root->symbol->field_4;
+    return sym->root->symbol->name;
 }
 
 static __forceinline CContext *State()
@@ -1045,7 +1030,7 @@ static __forceinline unsigned char CallHasSideEffect(Tuple *t)
         if (callee->flags & 0x80)
             return 1;
         if (callee->storage == 4 && IsDefined(callee)) {
-            CallSummary *summary = callee->summary;
+            tagCALLGRAPHNODE *summary = callee->node;
             if (summary->bottomUp.get_ipIsNoReturn())
                 return 1;
         }

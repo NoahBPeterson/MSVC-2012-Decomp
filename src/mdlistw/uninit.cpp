@@ -1,33 +1,10 @@
 // build: /Zc:wchar_t-
 // Printing an uninitialized-data symbol in the emitted listing.
+#include "fesymbol.h"
 #include "context.h"
 struct tagMOD;
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    int field_0;
-    const char *name;               // 0x04
-    tagMOD *module;                 // 0x08
-    tagSYMBOL *segment;             // 0x0c
-    int field_10[3];
-    int size;                       // 0x1c
-    int flags;                      // 0x20
-    char field_24[0x10];
-    unsigned char kind;             // 0x34
-    unsigned char field_35;
-    unsigned char used : 1;         // 0x36
-    unsigned char flag36_1 : 1;
-    unsigned char listed : 1;
-    char field_37[4];
-    unsigned flags3b;               // 0x3b: the base type in the low 5 bits, then 4 bits of class
-    union {
-        unsigned char flags3f;      // 0x3f: bits 1 to 3 are the storage, bit 5 says that elemSize is set
-        unsigned long bytes;        // 0x3f, of a segment: the bytes listed so far
-    };
-    int align;                      // 0x43, of a segment
-    char field_47[0x21];
-    int elemSize;                   // 0x68
-};
 #pragma pack(pop)
 
 int __cdecl LiPrint(const char *format, ...);
@@ -109,12 +86,12 @@ void __fastcall WvmMdPrintUninit(tagSYMBOL *symbol)
     unsigned storage = Storage(symbol->flags3f);
     if (storage != 2 && storage != 6 && storage != 5)
         return;
-    if (symbol->flags & 0x480)
+    if (symbol->flags_int & 0x480)
         return;
 
     tlsContext.segment = LiPrintSegDef(symbol->segment, 0);
     unsigned flags3f = symbol->flags3f;
-    int elem = Sized(flags3f) ? symbol->elemSize : symbol->size;
+    int elem = Sized(flags3f) ? symbol->elementSize : symbol->size;
     unsigned bits = symbol->flags3b;
     if (!LiSizeToMasmSz(bits & 0x1f, elem))
         elem = 1;

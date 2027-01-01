@@ -4,6 +4,7 @@
 // ---------------------------------------------------------------------------
 // coffemit.obj
 
+#include "fesymbol.h"
 #include <string.h>
 #pragma intrinsic(strlen)
 extern "C" long _InterlockedIncrement(volatile long *n);
@@ -97,13 +98,6 @@ private:
 
 struct tagIFILE;
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x4d];
-    unsigned char flag_0 : 1; // 0x4d
-    unsigned char deferred : 1;
-    char field_4e[0x19];
-    tagIFILE *file;           // 0x67
-};
 #pragma pack(pop)
 
 struct tagIFILE {

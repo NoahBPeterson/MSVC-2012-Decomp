@@ -1,5 +1,6 @@
 // PtInlGenCall (ptinl.obj): ends the inlined part of a partially inlined function with the call of the remainder: the
 // arguments that are still needed are added to the call, then comes a branch to the exit.
+#include "fesymbol.h"
 #include "bottomup.h"
 #include "func.h"
 #include "block.h"
@@ -15,15 +16,9 @@ public:
     __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
     __forceinline unsigned BaseTypeBits() const { return bits & 0x1f000; }
 };
-struct FunctionInfo {
+struct tagCALLGRAPHNODE {
     char field_0[0x50];
     BottomUpInformation bottomUp;                       // 0x50
-};
-struct tagSYMBOL {
-    char field_0[0x28];
-    unsigned long offset;                               // 0x28, the place among the parameters
-    char field_2c[0x58 - 0x2c];
-    FunctionInfo *info;                                 // 0x58
 };
 struct tagSYM {
     TupleType type;                                     // 0x00
@@ -138,7 +133,7 @@ static __forceinline unsigned long KeyOf(Tuple *item) { return item->sym->key; }
 // What is known about a function from its own compilation. With the __assume its address is a value of its own.
 static __forceinline BottomUpInformation *Known(tagSYMBOL *symbol)
 {
-    FunctionInfo *info = symbol->info;
+    tagCALLGRAPHNODE *info = symbol->node;
     __assume(info != 0);
     return &info->bottomUp;
 }
@@ -175,7 +170,7 @@ static __forceinline tagSYM *&SymPlace(Tuple *t)
 // By the parameter, then by the place inside it.
 static __forceinline bool ComesBefore(tagSYM *a, tagSYM *base, unsigned long parameter, Tuple *t)
 {
-    if (parameter < t->sym->base->symbol->offset)
+    if (parameter < t->sym->base->symbol->offset_28)
         return true;
     if (base != SymPlace(t)->base)
         return false;
@@ -265,7 +260,7 @@ void PtInlGenCall(tagFUNC *func, tagBLOCK *block, Tuple *original, tagBV *argume
                     value = Tuple::MakeSym(SymExtractOpcode[variable->kind], variable->type, variable);
                 }
                 tagSYM *whole = variable->base;
-                unsigned long parameterOffset = whole->symbol->offset;
+                unsigned long parameterOffset = whole->symbol->offset_28;
                 if (!list || ComesBefore(variable, whole, parameterOffset, list)) {
                     value->next = list;
                     list = value;

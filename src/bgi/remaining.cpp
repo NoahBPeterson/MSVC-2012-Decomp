@@ -1,4 +1,5 @@
 // Raising the alignment of a symbol of the front end and of the symbols the back end made for it.
+#include "fesymbol.h"
 
 struct tagSYM {
     char field_0[0xb];
@@ -13,15 +14,6 @@ struct tagSYM {
     unsigned char align;                 // 0x30: the alignment as a power of two, plus one
 };
 
-struct tagSYMBOL {
-    char field_0[0x40];
-    unsigned char field_40 : 4;
-    unsigned char align : 4;             // 0x40, bits 4 to 7: the alignment as a power of two
-    unsigned char field_41;
-    unsigned char field_42 : 5;
-    unsigned char hasAlignment : 1;      // 0x42, bit 5
-    unsigned char field_42_6 : 2;
-};
 
 tagSYM *SSGetBESym(tagSYMBOL *);
 
@@ -51,12 +43,12 @@ static __forceinline void SetAlignment(tagSYM *sym, unsigned char align)
 static __forceinline void SetAlignment(tagSYMBOL *symbol, unsigned char align)
 {
     symbol->hasAlignment = 1;
-    symbol->align = align;
+    symbol->align_40 = align;
 }
 
 static __forceinline unsigned AlignmentOf(tagSYMBOL *symbol)
 {
-    unsigned align = symbol->align;
+    unsigned align = symbol->align_40;
     __assume(symbol != 0);
     return align;
 }

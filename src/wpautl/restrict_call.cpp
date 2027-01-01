@@ -1,22 +1,11 @@
 // Constructor calls whose `this` nothing else points to.
+#include "fesymbol.h"
 #include "callgraph.h"
 #include "bottomup.h"
 #include "tuple.h"
 #include "context.h"
 
 #pragma pack(push, 1)
-struct tagSYMBOL {                                  // a function
-    char pad_0[0x20];
-    unsigned flags;                                 // +0x20
-    char pad_24[0x34 - 0x24];
-    unsigned char kind;                             // +0x34
-    char pad_35[0x3b - 0x35];
-    unsigned attributes;                            // +0x3b
-    char pad_3f[0x58 - 0x3f];
-    tagCALLGRAPHNODE *node;                         // +0x58
-    unsigned char field_5c_0 : 1;
-    unsigned char hasBottomUpInformation : 1;       // +0x5c
-};
 #pragma pack(pop)
 
 struct tagBV;

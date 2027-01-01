@@ -1,4 +1,5 @@
 // The table of values a value probe counts, emitted as a symbol of its own.
+#include "fesymbol.h"
 #include "func.h"
 #include <string.h>
 #include "context.h"
@@ -9,17 +10,6 @@ enum PutSymFlags { PUTSYM_2 = 2 };
 enum { DATA_BYTES = 6 };
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    int field_0;
-    char *name;                                         // 0x4
-    char field_8[0x28 - 8];
-    unsigned long key;                                  // 0x28
-    char field_2c[0x36 - 0x2c];
-    unsigned char flags_36;                             // 0x36
-    char field_37[0x40 - 0x37];
-    unsigned char flags_40 : 4;                         // 0x40
-    unsigned char alignment : 4;                        //       log2 of it, and one
-};
 struct initil {
     int field_0;
     initil *items;                                      // 0x4
@@ -91,7 +81,7 @@ tagSYMBOL *PogoEmitTemplateData(tagPOGOVALUETEMPLATE *values)
 {
     int size = values->count * (values->hasTotals ? 8 : 4) + 8;
     tagSYMBOL *sym = newnametabwithname(0, DataSymtab(), 6, size, 4, DataPool(), 4, 0x80, 0, 0, 0);
-    sym->alignment = AlignmentOf(4);
+    sym->alignment_40_4 = AlignmentOf(4);
 
     unsigned length = strlen(tlsContext.func->symbol->name) + 26;
     char *name = getmem(DataPool(), length);

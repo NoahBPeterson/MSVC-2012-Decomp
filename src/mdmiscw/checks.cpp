@@ -1,4 +1,5 @@
 // Security and MSIL capability checks in mdmiscw.obj.
+#include "fesymbol.h"
 #include "callgraph.h"
 #include "func.h"
 #include "accessors.h"
@@ -14,20 +15,6 @@ struct tagMOD {
 };
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[8];
-    tagMOD *module;                                  // +8
-    char field_c[0x20 - 0xc];
-    unsigned flags;                                  // +0x20
-    char field_24[0x34 - 0x24];
-    unsigned char kind;                              // +0x34
-    char field_35[0x3b - 0x35];
-    unsigned field_3b : 15;                          // +0x3b
-    unsigned managed : 1;
-    unsigned field_3d : 16;
-    char field_3f[0x9e - 0x3f];
-    unsigned token;                                  // +0x9e
-};
 #pragma pack(pop)
 
 
@@ -65,9 +52,9 @@ int WvmContainsSecurityCheckedCall(tagFUNC *func)
                 continue;
             if (callee->kind != 4 || !(callee->flags & 0x200000))
                 continue;
-            if (IsManaged(callee) && !callee->token)
+            if (IsManaged(callee) && !callee->token_9e)
                 continue;
-            if (!IsManaged(callee) || IMetaHasSecurityCheck(&Read_module(callee)->scope, callee->token))
+            if (!IsManaged(callee) || IMetaHasSecurityCheck(&Read_module(callee)->scope, callee->token_9e))
                 return 1;
         }
     }

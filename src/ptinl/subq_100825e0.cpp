@@ -1,6 +1,7 @@
 // build: ltcg
 // Estimates, for each call of a partial-inline candidate, the benefit of inlining its hot part, and adds it to the
 // callee's bottom-up information.
+#include "fesymbol.h"
 #include "callgraph.h"
 #include "func.h"
 #include "block.h"
@@ -11,7 +12,6 @@
 #include "context.h"
 
 struct tagBV;
-struct tagSYMBOL;
 
 #pragma pack(push, 4)
 struct tagSBVNEXTPOS {
@@ -22,15 +22,6 @@ struct tagSBVNEXTPOS {
 
 // The bottom-up information of a call-graph node.
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x3b];
-    unsigned : 15;              // 0x3b
-    unsigned partialCandidate : 1;
-    char field_3f[0x19];
-    tagCALLGRAPHNODE *node;     // 0x58
-    char field_5c[0x32];
-    int size;                   // 0x8e
-};
 #pragma pack(pop)
 struct tagINLSAVINGS {
     int benefit;                // 0x00
@@ -155,8 +146,8 @@ void PtInlComputeBenefit(tagFUNC *func)
                 + tlsContext.tls_eb44 * constants + work;
             total += (50000000 - info->count) * 20 / 100000000;
             total -= cost;
-            if (total > 0 && callee->size > 0x28)
-                total /= callee->size - 0x28;
+            if (total > 0 && callee->size_8e > 0x28)
+                total /= callee->size_8e - 0x28;
             info->benefit += block->count * total;
         }
     }

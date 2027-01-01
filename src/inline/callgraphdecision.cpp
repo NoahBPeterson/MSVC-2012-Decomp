@@ -1,6 +1,7 @@
 // build: ltcg
 // inline.obj: whether a call of the call graph is worth inlining. Built at link time: the original knows that
 // InlBenefit and InlBadCandidate do not read the function they are given.
+#include "fesymbol.h"
 #include "callgraph.h"
 #include "func.h"
 #include "context.h"
@@ -8,7 +9,6 @@ extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 #pragma pack(push, 1)
 class Tuple;
-struct tagSYMBOL;
 
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
@@ -31,21 +31,6 @@ struct tagCALLGRAPHEDGE {
 
 
 
-struct tagSYMBOL {
-    char pad_0[0x20];
-    unsigned field_20;            // 0x20
-    char pad_24[0x10];
-    unsigned char field_34;       // 0x34
-    char pad_35[6];
-    unsigned field_3b : 15;       // 0x3b
-    unsigned mayNotReturn : 1;
-    unsigned field_3d : 16;
-    char pad_3f[0x19];
-    tagCALLGRAPHNODE *entry;      // 0x58
-    unsigned field_5c;            // 0x5c
-    char pad_60[0x8e - 0x60];
-    int references;               // 0x8e
-};
 
 
 struct tagCANDIDATES {
@@ -124,7 +109,7 @@ static __forceinline bool HasLargeSibling(tagFUNC *func, tagCALLGRAPHNODE *node)
 
 static __forceinline bool IsReferenceCounted(tagSYMBOL *sym)
 {
-    return !(sym->field_20 & 0x2000) && (sym->field_20 & 0x20) && (OptRef.value || !Ltcg.value);
+    return !(sym->flags & 0x2000) && (sym->flags & 0x20) && (OptRef.value || !Ltcg.value);
 }
 
 static __forceinline int MayNotReturn(tagSYMBOL *sym)
@@ -181,7 +166,7 @@ int InlCallGraphDecision(tagCALLGRAPHNODE *node, tagCANDIDATES *cand, tagFUNC *f
         cost = 0;
     }
     tagINLSAVINGS *savings = InlBenefit(node, cand->call, func, 0);
-    int references = sym->references;
+    int references = sym->references_8e;
     if ((unsigned)size < (unsigned)savings->foldBytes)
         savings->foldBytes = size;
     unsigned __int64 limit = 100000000;
@@ -246,7 +231,7 @@ int InlCallGraphDecision(tagCALLGRAPHNODE *node, tagCANDIDATES *cand, tagFUNC *f
             cost -= tlsContext.tls_eb2c;
         if (cand->flags & 2)
             cost -= tlsContext.tls_eb28;
-        if (!(sym->field_20 & 0x2000) && (sym->field_20 & 0x20) && (!Ltcg.value || OptRef.value)) {
+        if (!(sym->flags & 0x2000) && (sym->flags & 0x20) && (!Ltcg.value || OptRef.value)) {
             if (references == 1) {
                 cost -= tlsContext.tls_eb10;
                 if (cand->count >= 25000000) {
@@ -280,7 +265,7 @@ int InlCallGraphDecision(tagCALLGRAPHNODE *node, tagCANDIDATES *cand, tagFUNC *f
     }
     if (result < tlsContext.tls_eae4 + 5)
         return !IsBad(node, cand, func);
-    if (sym->field_20 & 0x80)
+    if (sym->flags & 0x80)
         return 0;
     if (sym->field_34 == 4 && MayNotReturn(sym) && BottomUpOf(sym->entry)->get_ipIsNoReturn())
         return 0;

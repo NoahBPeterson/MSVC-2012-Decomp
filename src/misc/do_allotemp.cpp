@@ -1,36 +1,11 @@
 // Gives the stack variable for a temporary of the given number, making it the first time.
+#include "fesymbol.h"
 #include "context.h"
 struct tagMOD;
 struct tagSYMTAB;
 enum tagSSR_TYPE { SSR_NONE, SSR_LOCAL };
 enum PutSymFlags { PUT_NONE };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    tagSYMBOL *link;
-    int field_4;
-    tagMOD *mod;
-    char field_c[0x10];
-    int size;
-    unsigned flags;
-    char field_24[0x10];
-    unsigned char storage;
-    unsigned char field_35;
-    unsigned char field_36_0 : 5;
-    unsigned char field_36_5 : 1;
-    unsigned char field_36_6 : 2;
-    int field_37;
-    unsigned type : 5;
-    unsigned scope : 4;
-    unsigned field_3b_9 : 23;
-    unsigned char field_3f_0 : 1;
-    unsigned char field_3f_1 : 3;
-    unsigned char field_3f_4 : 4;
-    unsigned char field_40_0 : 1;
-    unsigned char field_40_1 : 3;
-    unsigned char alignment : 4;
-    unsigned char field_41;
-    unsigned char field_42;
-};
 #pragma pack(pop)
 struct tagFUNC { char field_0[0x18]; tagSYMTAB *symtab; };
 struct TempEntry {
@@ -66,14 +41,14 @@ tagSYMBOL *do_allotemp(tagFUNC *func, unsigned long number, int type, int size, 
         sym->storage = 1;
         sym->mod = tlsContext.module;
         sym->field_36_5 = 0;
-        sym->field_4 = 0;
+        sym->name = 0;
         SSSetKey(sym, newkey());
         sym->flags |= 0x2000;
-        sym->field_3f_1 = 1;
-        sym->type = type;
+        sym->field_3f_1_3 = 1;
+        sym->type_3b_0 = type;
         sym->scope = 4;
         sym->size = size;
-        sym->alignment = alignment - 1;
+        sym->alignment_40_4 = alignment - 1;
         sym->field_35 = 0x26;
         sym->field_40_0 = 1;
         if (isFixed)

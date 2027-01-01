@@ -1,6 +1,8 @@
 // build: /O2
 // Freeing the old flow graph: drop the block markers, hand the memory pools' free lists back to the
 // allocator, then build an empty graph again (fg.obj).
+#include "fesymbol.h"
+#include "symbol.h"
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
@@ -13,10 +15,6 @@ struct FuncInfo {
     int field_34;
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0xb2];
-    FuncInfo *info;                // 0xb2
-};
 #pragma pack(pop)
 
 struct pool {
@@ -67,8 +65,8 @@ void __fastcall FgFreeExistingGraph(tagFUNC *f)
     Tuple *first = head->marker;
     Tuple *last = tail->last;
     if ((f->flags_int & 0x80000)
-        || (f->symbol->info
-            && f->symbol->info->field_34)) {
+        || (f->symbol->regInfo
+            && f->symbol->regInfo->field_34)) {
         if (head != tail)
             FgBuildNullFlowGraph(f, first, last, 0);
     } else {

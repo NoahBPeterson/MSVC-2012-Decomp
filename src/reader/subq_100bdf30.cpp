@@ -1,15 +1,10 @@
 // build: /GS /Zc:wchar_t-
 // RdrPragma (reader.obj): reads a PRAGMA node: line numbers, warnings, inlining and optimisation settings, and the
 // markers that later phases look for.
+#include "fesymbol.h"
 #include "func.h"
 #include "context.h"
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x3b];
-    unsigned field_3b_0 : 10;                           // 0x3b
-    unsigned imported : 1;
-    unsigned field_3b_11 : 21;
-};
 #pragma pack(pop)
 struct warning_struct {
     short code, level;

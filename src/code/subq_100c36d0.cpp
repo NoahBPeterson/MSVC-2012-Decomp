@@ -1,25 +1,11 @@
 // build: /O2 /Oy
 // The last part of an instruction in the x64 code generator (code.obj): its displacement or its immediate.
+#include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 
-struct tagSYMBOL {
-    char field_0[0x18];
-    unsigned offset;                                // 0x18
-    char field_1c[4];
-    unsigned flags;                                 // 0x20
-    char field_24[0x10];
-    unsigned char kind;                             // 0x34
-    char field_35[0xa];
-    unsigned char field_3f_0 : 1;                   // 0x3f
-    unsigned char storage : 3;
-    unsigned char field_3f_4 : 4;
-    char field_40[2];
-    unsigned char field_42_0 : 7;                   // 0x42
-    unsigned char onParameterBase : 1;
-};
 
 
 
@@ -89,7 +75,7 @@ static __forceinline bool IsPlaced(tagSYMBOL *symbol)
 {
     if (symbol->kind != 1)
         return false;
-    unsigned storage = symbol->storage;
+    unsigned storage = symbol->storage_3f_1;
     return storage == 1 || storage == 3;
 }
 
@@ -103,7 +89,7 @@ static __forceinline int OffsetInRoot(tagSYM *sym)
 // A function of its own because the original adds the offset last; written as a member, c2 puts it first.
 static __forceinline unsigned Offset(tagSYMBOL *symbol)
 {
-    return symbol->offset;
+    return symbol->offset_u;
 }
 CHECKED_READ(symbol)
 
@@ -176,7 +162,7 @@ int immed(unsigned char opcode, Tuple *t, Tuple *u, int size, int extend, int, c
         if (symbol->kind == 4) {
             number = 0;
         } else {
-            number = symbol->offset - ((unsigned &)tlsContext.tls_115c8) - (trailing != 0) - written - size;
+            number = symbol->offset_u - ((unsigned &)tlsContext.tls_115c8) - (trailing != 0) - written - size;
             symbol = 0;
         }
         break;
@@ -187,7 +173,7 @@ int immed(unsigned char opcode, Tuple *t, Tuple *u, int size, int extend, int, c
         if (symbol->kind == 4 || t->opcode == 0x114) {
             number = 0;
         } else {
-            number = symbol->offset - ((unsigned &)tlsContext.tls_115c8) - (trailing ? 1 : 0) - written - size;
+            number = symbol->offset_u - ((unsigned &)tlsContext.tls_115c8) - (trailing ? 1 : 0) - written - size;
             symbol = 0;
         }
         break;
@@ -211,7 +197,7 @@ int immed(unsigned char opcode, Tuple *t, Tuple *u, int size, int extend, int, c
 
     case 0x502:
         if (!u->indirectSym)
-            number = ((unsigned &)tlsContext.tls_115c8) - tlsContext.funcSymbol->offset;
+            number = ((unsigned &)tlsContext.tls_115c8) - tlsContext.funcSymbol->offset_u;
         // and then as for the others
     default:
         number += u->displacement;
@@ -224,11 +210,11 @@ int immed(unsigned char opcode, Tuple *t, Tuple *u, int size, int extend, int, c
         }
         resolved = 1;
         if (symbol && symbol->kind == 1) {
-            unsigned storage = symbol->storage;
+            unsigned storage = symbol->storage_3f_1;
             if (storage == 1)
-                number += symbol->offset;
+                number += symbol->offset_u;
             else if (storage == 3)
-                number += symbol->offset;
+                number += symbol->offset_u;
         }
         break;
     }

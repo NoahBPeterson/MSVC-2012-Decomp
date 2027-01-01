@@ -3,6 +3,7 @@
 // labels become one, unused ones go, code nothing reaches goes, compares are joined, and code that the two sides of a
 // jump have in common is merged, as far as merge allows. After a change the walk goes back to the label or branch
 // before it. Returns whether anything changed.
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "context.h"
@@ -11,18 +12,6 @@ struct tagSYM;
 struct tagFGDAGGRAPH;
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x34];
-    unsigned char storage;          // 0x34
-    signed char labelKind;          // 0x35
-    char field_36;
-    Tuple *label;                   // 0x37
-    int field_3b;
-    int refs;                       // 0x3f
-    int field_43;
-    unsigned short nonBranch : 1;   // 0x47: referenced by something that is not a branch
-    unsigned short field_47_1 : 15;
-};
 #pragma pack(pop)
 struct PragmaData {
     int field_0;

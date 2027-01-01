@@ -1,6 +1,7 @@
 // consider_initializer: for a symbol whose initializer is being emitted, follow the symbols it
 // refers to (records of kinds 2 / 0x12 / 0x14 / 0x1a) and under managed code replace a function
 // reference by its descriptor symbol.
+#include "fesymbol.h"
 #include "callgraph.h"
 #include "context.h"
 struct tagMOD;
@@ -18,45 +19,6 @@ struct initil {
 };
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    tagSYMBOL *next;            // 0x00
-    char *name;                 // 0x04
-    tagMOD *module;             // 0x08
-    unsigned field_c;           // 0x0c
-    char field_10[0x10];
-    unsigned flags;             // 0x20
-    char field_24[4];
-    unsigned hash;              // 0x28
-    char field_2c[8];
-    unsigned char kind;         // 0x34
-    unsigned char field_35;     // 0x35
-    unsigned char bit36_0 : 1;  // 0x36
-    unsigned char bit36_1 : 1;
-    unsigned char bit36_2 : 1;
-    unsigned char bit36_3 : 5;
-    union {
-        initil *initializer;    // 0x37
-        unsigned long aliasKey;
-    };
-    union {
-        unsigned long flags_3b; // 0x3b
-        struct {
-            unsigned long flag_0 : 10;
-            unsigned long flag_a : 1;       // 0x400
-            unsigned long flag_b : 4;
-            unsigned long flag_f : 1;       // 0x8000
-            unsigned long flag_10 : 1;
-            unsigned long flag_11 : 1;      // 0x20000
-            unsigned long flag_12 : 2;
-            unsigned long flag_14 : 1;      // 0x100000
-            unsigned long flag_15 : 11;
-        };
-    };
-    char field_3f[0x15];
-    unsigned field_54;          // 0x54
-    tagCALLGRAPHNODE *node;     // 0x58
-    unsigned instantiationFlags; // 0x5c
-};
 #pragma pack(pop)
 
 struct tagCALLGRAPHEDGE {
@@ -107,7 +69,7 @@ void CgMarkInstantiateAndPropagate(tagSYMBOL *sym, int propagate);
 
 static __forceinline void CgMarkInstantiateAndPropagateHere(tagSYMBOL *sym, int propagate)
 {
-    if (!Bit_flag_f(sym) || Bit_flag_a(sym) || (sym->instantiationFlags & 0x20))
+    if (!Bit_flag_f(sym) || Bit_flag_a(sym) || (sym->instantiationFlags_u & 0x20))
         return;
     if (Ltcg.value && !propagate) {
         if (sym->field_54 && Bit_flag_11(sym))
@@ -118,7 +80,7 @@ static __forceinline void CgMarkInstantiateAndPropagateHere(tagSYMBOL *sym, int 
     if (CGnodes.value && sym->node) {
         for (tagCALLGRAPHEDGE *e = sym->node->callees; e; e = e->next) {
             tagSYMBOL *target = e->callee->symbol;
-            if (!target->flag_a && !(target->instantiationFlags & 0x20))
+            if (!target->flag_a && !(target->instantiationFlags_u & 0x20))
                 CgMarkInstantiateAndPropagate(target, 0);
         }
     }

@@ -1,10 +1,10 @@
 // Marks a field access of a union as unsafe unless the field's layout says otherwise.
+#include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 CHECKED_READ(kind)
 CHECKED_READ(symbol)
-struct tagSYMBOL;
 struct tagBLOCK;
 struct tagPROBEINFO;
 struct OperandFlags {
@@ -18,11 +18,6 @@ struct tagCILMETASCOPE { int field_0; };
 struct tagMOD {
     char field_0[0x2f4];
     tagCILMETASCOPE scope;
-};
-struct tagSYMBOL {
-    char field_0[0x3f];
-    unsigned char : 6;
-    unsigned char safeLayout : 1;
 };
 struct tagSYMLINK {
     int field_0;

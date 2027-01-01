@@ -1,14 +1,10 @@
 // build: ltcg
 // Turns a bit-field access on top of the reader's stack back into the address it reads.
+#include "fesymbol.h"
 #include "func.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYMBOL {
-    char field_0[0x42];
-    unsigned char : 1;
-    unsigned char alignCode : 4;
-};
 struct tagSYMTAB;
 enum tagMEMPOOL { MEMPOOL_0 };
 struct tagTUPSTACK {
@@ -89,7 +85,7 @@ Tuple *RdrUnextract(tagTUPSTACK *stack, unsigned char *align, unsigned char *sym
         unsigned char code = t->sym->alignment;
         *align = code;
         if (t->sym->symbol)
-            code = t->sym->symbol->alignCode + 1;
+            code = t->sym->symbol->alignCode_42 + 1;
         *symbolAlign = code;
         t->type = ((TupleType &)tlsContext.pointerType);
         break;

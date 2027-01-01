@@ -1,24 +1,13 @@
 // build: ltcg
+#include "fesymbol.h"
 #include "bottomup.h"
 #include "func.h"
 #include "context.h"
-struct FunctionInfo {
+struct tagCALLGRAPHNODE {
     char field_0[0x50];
     BottomUpInformation bottomUp;
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x1c];
-    int size;
-    unsigned flags;
-    char field_24[0x10];
-    unsigned char kind;
-    char field_35[6];
-    unsigned attributes;
-    unsigned char storage;
-    char field_40[0x18];
-    FunctionInfo *info;
-};
 #pragma pack(pop)
 struct tagMOD {
     char field_0[0x396];
@@ -38,7 +27,7 @@ void GSMakeArrayPadIfNeeded(tagFUNC *func, tagSYMBOL *sym)
 {
     if (sym->kind != 1)
         return;
-    switch ((sym->storage >> 1) & 7) {
+    switch ((sym->storage_3f >> 1) & 7) {
     case 1:
     case 3:
         break;
@@ -52,7 +41,7 @@ void GSMakeArrayPadIfNeeded(tagFUNC *func, tagSYMBOL *sym)
         if (entry->flags & 0x80)
             return;
         if (entry->kind == 4 && (entry->attributes & 0x8000)) {
-            FunctionInfo *info = entry->info;
+            tagCALLGRAPHNODE *info = entry->node;
             if (info->bottomUp.get_ipIsNoReturn())
                 return;
         }

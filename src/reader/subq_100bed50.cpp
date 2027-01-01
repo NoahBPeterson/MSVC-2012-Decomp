@@ -1,23 +1,13 @@
 // build: ltcg /O2 /Ob2 /EHs-c-
 // RdrEntry (reader.obj): reads the ENTRY node of a function: makes the entry tuple with its list of parameters, among
 // them the hidden one for a value returned in memory.
+#include "fesymbol.h"
 #include "func.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 struct tagSYMTAB;
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x20];
-    int attributes;                                     // 0x20
-    char field_24[0x3b - 0x24];
-    unsigned baseType : 5;                              // 0x3b
-    unsigned field_3b : 27;
-    char field_3f[5];
-    unsigned long size;                                 // 0x44
-    char field_48[0x63 - 0x48];
-    unsigned char field_63;
-};
 #pragma pack(pop)
 struct tagILMAP;
 enum tagMEMPOOL { MP_HEAP = 0 };
@@ -222,9 +212,9 @@ unsigned TypeBits(unsigned base, unsigned long size) { return p2type(base, size,
 
 static __forceinline int HasStructParam(tagSYMBOL *symbol)
 {
-    unsigned long size = symbol->size;
-    unsigned base = symbol->baseType;
-    int attributes = symbol->attributes;
+    unsigned long size = symbol->size_44;
+    unsigned base = symbol->baseType_3b;
+    int attributes = symbol->attributes_20_int;
     return MscHasStructParam(attributes, p2type(base, size, 0, 0), size);
 }
 // RdrTupStackPop, inlined: the only tuple of the top entry, whose own memory goes to the free list.
@@ -350,7 +340,7 @@ void RdrEntry(tagILMAP *, tagFUNC *func, tagTUPSTACK **pstack, tagNODE *, RDRFUN
         tagSYMBOL *made = newnametab(func->symtab, 3, SizeOf(tlsContext.pointerType), 3, MP_HEAP, 4, 0x100, 0);
         made->field_63 = 1;
         func->returnParameter = made;
-        made->attributes &= ~0x2000;
+        made->attributes_20_int &= ~0x2000;
         SymMakeUserVar(made);
     }
     if (returned) {

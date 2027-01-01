@@ -1,6 +1,7 @@
 // build: /GS
 // PtInlUpdateEntryParamList rebuilds the parameter list of a function that will be inlined in part: it drops the
 // parameters no region reads, passes others by address, and adds the variables the inlined part leaves behind.
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include <malloc.h>
@@ -15,17 +16,6 @@ public:
 
 enum tagMEMPOOL { PoolZero };
 
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;                 // 0x20
-    char field_24[4];
-    unsigned order;                 // 0x28
-    char field_2c[0x13];
-    unsigned char field_3f_0 : 1;   // 0x3f
-    unsigned char field_3f_1 : 1;
-    unsigned char storage : 2;
-    unsigned char field_3f_4 : 4;
-};
 
 struct tagSYM {
     TupleType type;                 // 0x00
@@ -92,7 +82,7 @@ char *getmem(unsigned pool, unsigned size);
 static __forceinline void SetStorage(tagSYMBOL *symbol, unsigned char storage)
 {
     symbol->field_3f_1 = 1;
-    symbol->storage = storage;
+    symbol->storage_3f_2 = storage;
 }
 
 // Makes a parameter an automatic variable.

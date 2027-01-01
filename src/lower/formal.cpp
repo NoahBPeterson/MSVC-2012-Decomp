@@ -1,4 +1,5 @@
 // Lowering: the registers and the home slots of a function's formal parameters.
+#include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -6,19 +7,6 @@ extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;                         // 0x20
-    char field_24[0x1b];
-    unsigned char isDbgHomed : 1;           // 0x3f
-    unsigned char storage : 3;
-    unsigned char inRegister : 1;
-    unsigned char : 3;
-    char field_40[8];
-    int parameterBytes;                     // 0x48: of a function
-    char field_4c[0x13];
-    struct tagSYM *reg;                     // 0x5f
-};
 #pragma pack(pop)
 
 
@@ -78,13 +66,13 @@ void LoProcessFormalParams(tagFUNC *func)
         if (arg->kind == 1 && (reg = arg->reg) != 0 && reg->kind == 1) {
             if (tlsContext.optimizing && !FWvmSafe.value) {
                 home->inRegister = 1;
-                home->reg = reg;
+                home->reg_sym = reg;
             }
             if (!(home->flags & 0x100) && tlsContext.optimizing && !FWvmSafe.value)
                 continue;
             home->flags |= 0x100;
-            if (home->storage != 3)
-                home->storage = 1;
+            if (home->storage_3f_1 != 3)
+                home->storage_3f_1 = 1;
             for (tagSYM *sym = arg->sym->root; sym; sym = sym->nextEquiv)
                 sym->kind = 4;
             datalloc(home);

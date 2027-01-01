@@ -1,5 +1,6 @@
 // Read all profile data sets of a function: its flow graph, its probes and the counts of every path to it.
 // build: ltcg /Ob1
+#include "fesymbol.h"
 #include "block.h"
 #include "tuple.h"
 #include "bitvector.h"
@@ -10,7 +11,6 @@
 
 struct tagFUNC;
 struct tagSYM;
-struct tagSYMBOL;
 struct tagCALLGRAPHNODE;
 struct tagFLOWGRAPH;
 struct tagPOGODATASET;
@@ -84,16 +84,6 @@ struct tagCALLGRAPHNODE {
     unsigned hasProfile : 1;            // 0x2000
     unsigned : 2;
     unsigned deleted : 1;               // 0x10000
-};
-struct tagSYMBOL {
-    char field_0[0x3b];
-    unsigned : 15;                      // +0x3b
-    unsigned isFunction : 1;
-    unsigned : 16;
-    char field_3f[0x58 - 0x3f];
-    tagCALLGRAPHNODE *node;             // +0x58
-    char field_5c[0xae - 0x5c];
-    unsigned flags;                     // +0xae
 };
 #pragma pack(pop)
 
@@ -235,7 +225,7 @@ static __forceinline void DropProfile(tagFUNC *func)
 
 static __forceinline int IsFunction(tagSYMBOL *symbol)
 {
-    unsigned value = symbol->isFunction;
+    unsigned value = symbol->isFunction_3b;
     __assume(symbol != 0);
     return value;
 }
@@ -322,7 +312,7 @@ void PogoPrepReadDataSets(tagFUNC *func)
     node->pogo->option1 = func->flags >> 1;
     node->pogo->option2 = func->flags >> 2;
 
-    if (!(symbol->flags & 0x800)) {
+    if (!(symbol->flags_ae & 0x800)) {
         PogoAnnotateTuples(func);
         FgBuildFlowGraphMinimal(func, false);   // the second argument is never read
         FgNumberBlocksHelper((tagFLOWGRAPH *)func->graph, func->symbol, 1);

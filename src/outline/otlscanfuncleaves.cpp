@@ -1,35 +1,11 @@
 // Marks in a function the kinds of variables its outlined code uses; returns whether there are any.
+#include "fesymbol.h"
+#include "symbol.h"
 #include "tuple.h"
 struct tagSYM;
-struct tagSYMBOL;
 struct tagBLOCK;
 struct tagPROBEINFO;
 #pragma pack(push, 1)
-struct tagSYMBOL { char field_0[0x28]; unsigned index; char field_2c[0xa]; unsigned char flags; };
-struct tagSYM {
-    int field_0;
-    tagSYMBOL *symbol;                      // 0x04
-    unsigned char kind;                     // 0x08
-    unsigned char field_9[2];
-    unsigned char field_b;
-    tagSYM *owner;                          // 0x0c
-    char field_10[0x10];
-    int number;                             // 0x20
-    unsigned size;                          // 0x24
-    int offset;                             // 0x28
-    int field_2c;
-    unsigned char alignment;                // 0x30
-    char field_31[7];
-    unsigned char depth;                    // 0x38
-    bool field_39;
-    unsigned char field_3a;
-    unsigned char field_3b;
-    unsigned char field_3c;
-    unsigned char field_3d;
-    char field_3e[2];
-    tagSYM *copy;                           // 0x40
-    char field_44[0x20];
-};
 #pragma pack(pop)
 // A block of symbols of a symbol table.
 struct SymbolChunk { SymbolChunk *next; tagSYM *end; int field_8; tagSYM symbols[1]; };

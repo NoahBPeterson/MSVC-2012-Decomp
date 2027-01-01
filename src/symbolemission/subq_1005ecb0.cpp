@@ -1,41 +1,8 @@
 // Symbol emission: adds a global symbol to its module's emit list (symbolemission.obj).
+#include "fesymbol.h"
 struct tagSYMLIST;
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    tagSYMBOL *next;                // 0x00
-    char *name;                     // 0x04
-    struct tagMOD *module;          // 0x08
-    tagSYMBOL *segment;             // 0x0c
-    char field_10[16];
-    unsigned flags;                // 0x20
-    unsigned field_24;
-    unsigned long key;
-    char field_2c[8];
-    unsigned char kind;            // 0x34
-    unsigned char field_35;
-    unsigned char emitted : 1;     // 0x36
-    unsigned char skipped : 1;
-    unsigned char field_36 : 6;
-    void *initializer;
-    unsigned field_3b : 5;         // 0x3b
-    unsigned dataKind : 4;
-    unsigned field_3b_9 : 6;
-    unsigned external : 1;
-    unsigned discarded : 1;
-    unsigned field_3b_17 : 15;
-    unsigned char field_3f : 1;    // 0x3f
-    unsigned char storage : 3;
-    unsigned char field_3f_4 : 4;
-    char field_40[11];
-    volatile unsigned char field_4b;
-    unsigned char field_4c;
-    char field_4d[15];
-    unsigned char field_5c : 1;    // 0x5c
-    unsigned char keep : 1;
-    unsigned char field_5c_2 : 6;
-    unsigned char field_5d;
-};
 #pragma pack(pop)
 
 struct tagSYMLIST {
@@ -86,7 +53,7 @@ static __forceinline unsigned Kind(tagSYMBOL *sym)
 
 static __forceinline unsigned Storage(tagSYMBOL *sym)
 {
-    unsigned v = sym->storage;
+    unsigned v = sym->storage_3f_1;
     __assume(sym != 0);
     return v;
 }

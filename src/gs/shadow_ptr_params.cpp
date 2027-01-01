@@ -1,5 +1,6 @@
 // build: ltcg
 // GSShadowPtrParams from gs.obj: copies the pointer parameters that an overrun could reach to protected locals.
+#include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "bottomup.h"
@@ -7,13 +8,6 @@
 
 struct ShadowSym;
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;                 // 0x20
-    char field_24[0x17];
-    unsigned typeKind : 5;          // 0x3b
-    unsigned field_3b_5 : 27;
-};
 #pragma pack(pop)
 struct SymbolChunk {
     SymbolChunk *next;
@@ -67,7 +61,7 @@ __declspec(noinline) void GSMakeProtectedCopy(tagFUNC *func, Tuple *, tagSYM *sy
 // The type kind of a symbol. The assertion after the read keeps it a value of its own, compared as a whole register.
 static __forceinline unsigned TypeKindOf(tagSYMBOL *symbol)
 {
-    unsigned kind = symbol->typeKind;
+    unsigned kind = symbol->typeKind_3b;
     __assume(symbol != 0);
     return kind;
 }

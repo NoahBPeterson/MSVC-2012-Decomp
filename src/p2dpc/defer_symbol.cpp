@@ -1,9 +1,6 @@
 // Puts an emitted symbol into its data buffer when symbol emission is deferred, and attaches the buffers to their segments.
+#include "fesymbol.h"
 struct DATABUF;
-struct tagSYMBOL {
-    char field_0[0x36];
-    unsigned char emitted : 1;
-};
 void CoffAppendSymbolToDataBuf(DATABUF *, tagSYMBOL *);
 void CoffAttachDataBuffersToSegments();
 class ValidateNoWorkerWrite;
