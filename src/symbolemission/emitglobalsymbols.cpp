@@ -1,5 +1,6 @@
 // build: /EHs-c- /GS
 // Emits the global symbols, or leaves them for the end of the link when that is asked for.
+#include "fesymbol.h"
 #include "context.h"
 template<int Pool, class T> class UTCPoolAllocator;
 namespace std {
@@ -19,14 +20,6 @@ public:
 
 enum tagMEMPOOL { POOL_4 = 4, POOL_8 = 8 };
 struct tagSYMTAB;
-struct tagSYMBOL {
-    int field_0;
-    const char *name;                       // 0x04
-    char field_8[0x2e];
-    unsigned char used : 1;                 // 0x36
-    unsigned char : 4;
-    unsigned char emitted : 1;
-};
 struct tagSYMLIST;
 struct tagMOD {
     tagMOD *next;                           // 0x00
@@ -68,7 +61,7 @@ void SymbolEmission::EmitGlobalSymbols(int last, int sorted)
     if (IsaAvailableSymbol.value && IsaAvailableSymbol.value->used) {
         char *name = "__isa_available_default";
         tagSYMBOL *symbol = newnametabwithname(name, &Symtab0, 1, 4, 6, POOL_4, 1, 0x20, 0, 1, 1);
-        to_be_emitted(symbol, symbol->emitted);
+        to_be_emitted(symbol, symbol->emitted_36);
         String directive;
         directive.append(IsaAvailableSymbol.value->name);
         directive.append("=");

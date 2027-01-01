@@ -1,9 +1,9 @@
 // build: ltcg /EHs-c-
 // Passes a variable that both functions use to the outlined one, by value or by address.
+#include "fesymbol.h"
 #include "tuple.h"
 #include "context.h"
 struct tagFUNC;
-struct tagSYMBOL;
 struct tagSYMTAB;
 struct tagBESYMTAB;
 struct tagSYMLIST;
@@ -33,33 +33,6 @@ struct tagSYM {
 
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    int field_0;
-    char *name;                         // +4
-    tagMOD *module;                     // +8
-    char field_c[0x10];
-    int size;                           // +0x1c
-    unsigned flags;                     // +0x20
-    char field_24[8];
-    unsigned long typeIndex;            // +0x2c
-    tagRICHTYPE *type;                  // +0x30
-    char field_34;
-    char field_35;                      // +0x35
-    char field_36[5];
-    unsigned storage : 5;               // +0x3b
-    unsigned field_3b_5 : 27;
-    unsigned char field_3f;             // +0x3f
-    unsigned char field_40 : 4;         // +0x40
-    unsigned char alignmentLog2 : 4;
-    char field_41;
-    unsigned char field_42_0 : 5;       // +0x42
-    unsigned char addressTaken : 1;
-    unsigned char field_42_6 : 2;
-    char field_43[0x12];
-    tagCORSIG *corsig;                  // +0x55
-    char field_59[9];
-    unsigned short parameterCount;      // +0x62
-};
 #pragma pack(pop)
 
 struct DebugScope { int level; tagSYMLIST *symbols; DebugScope *prev; DebugScope *next; };
@@ -176,7 +149,7 @@ void OtlSplitSharedSymbol(tagSYM *sym, tagFUNC *from, tagFUNC *to, tagBESYMTAB *
         alignment = 0;
     } else {
         size = symbol->size;
-        storage = symbol->storage;
+        storage = symbol->storage_3b_0;
         alignment = AddressTaken(symbol) ? AlignmentOf(symbol) + 1 : 0;
     }
     tagSYMBOL *local;
@@ -184,12 +157,12 @@ void OtlSplitSharedSymbol(tagSYM *sym, tagFUNC *from, tagFUNC *to, tagBESYMTAB *
     if (managedPtr) {
         local = newnametab(to->symbols, storage, size, 1, POOL_0, 4, 0x100, alignment);
         parameter = newnametab(to->symbols, storage, size, 3, POOL_0, 4, 0x100, alignment);
-        local->field_35 = 0;
-        parameter->field_35 = 0;
+        local->field_35_c = 0;
+        parameter->field_35_c = 0;
     } else {
         local = newnametab(to->symbols, storage, size, 3, POOL_0, 4, 0x100, alignment);
         parameter = local;
-        local->field_35 = 0;
+        local->field_35_c = 0;
     }
     local->name = symbol && symbol->name ? pstrdup(symbol->name, POOL_0) : 0;
     if (byAddress && !sym->field_3c && !managedPtr)

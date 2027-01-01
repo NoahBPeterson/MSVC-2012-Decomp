@@ -1,13 +1,14 @@
 // fg.obj: the minimal flow graph build. The original favours speed here (the profile found it hot).
 // The compiler-internal records are known only from the code that reads them, so their member names are inferred;
 // the public function names and their mangled types are exactly those of c2.dll 17.00.61030.
+#include "fesymbol.h"
+#include "symbol.h"
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
 
 #pragma optimize("t", on)
-struct tagSYMBOL;
 
 
 #include <stdlib.h>
@@ -17,10 +18,6 @@ struct tagSYMBOL;
 
 // A symbol: only what this file reads. The pointer at 0xb2 sits unaligned.
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char pad_0[0xb2];
-    struct SymbolAux *field_b2; // 0xb2
-};
 #pragma pack(pop)
 
 struct SymbolAux {
@@ -133,7 +130,7 @@ void __fastcall FgBuildFlowGraphMinimal(tagFUNC *func, bool)
 
     Tuple *firstMarker = func->graph->first->marker;
     Tuple *lastTuple = func->graph->last->last;
-    if ((func->flags & 0x80000) || (func->symbol->field_b2 && func->symbol->field_b2->field_34)) {
+    if ((func->flags & 0x80000) || (func->symbol->regInfo && func->symbol->regInfo->field_34)) {
         if (func->graph->first != func->graph->last)
             FgBuildNullFlowGraph(func, firstMarker, lastTuple, 0);
     } else {

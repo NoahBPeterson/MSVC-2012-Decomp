@@ -2,6 +2,7 @@
 // tuples, and the driver that copies one in.
 // Offsets are read off 17.00.61030.
 
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
@@ -12,7 +13,6 @@
 #include "context.h"
 CHECKED_READ(field_1c)
 
-struct tagSYMBOL;
 struct tagCANDIDATES;
 struct tagINL_WARNING;
 
@@ -23,22 +23,11 @@ struct tagARC {
     int number;                                     // 0x24
 };
 #pragma pack(push, 1)
-struct CallGraphNode {
+struct tagCALLGRAPHNODE {
     char pad_0[0xcf];
     unsigned instrCount;                            // 0xcf
 };
 #pragma pack(pop)
-struct tagSYMBOL {
-    int field_0;
-    const char *name;                               // 0x4
-    char pad_8[0x20];
-    int field_28;                                   // 0x28
-    char pad_2c[0x2c];
-    CallGraphNode *node;                            // 0x58
-    unsigned field_5c;                              // 0x5c
-    char pad_60[0x2d];
-    unsigned char field_8d;                         // 0x8d
-};
 struct tagCANDIDATES {
     tagCANDIDATES *next;                            // 0x0
     Tuple *field_4;                                 // 0x4
@@ -205,7 +194,7 @@ int __fastcall PrepareInlinee(tagFUNC *func, tagFUNC *inlinee, tagCANDIDATES *ca
         if (tlsContext.profileMode == 0)
             tlsContext.pogoEdited = 1;
     } else if (Read_profileMode(&tlsContext) == 1) {
-        CallGraphNode *node = func->sym->node;
+        tagCALLGRAPHNODE *node = func->sym->node;
         char *name = und_name_aux(func->sym, 0, 1);
         PogoPrint(0x7f, "INL:\tInlining %s (%d instrs) into ", name, node->instrCount);
         PogoPrint(0x7f, "%s (linear flow)\n", und_name_aux(inlinee->sym, 0, 1));
@@ -529,7 +518,7 @@ struct SymbolMap {
 
     __forceinline HashEntry *GetEntry(tagSYMBOL *sym, bool insert)
     {
-        unsigned bucket = sym->field_28 & 0x3ff;
+        unsigned bucket = sym->field_28_int & 0x3ff;
         HashEntry *entry = buckets[bucket];
         while (entry) {
             if (entry->sym == sym)

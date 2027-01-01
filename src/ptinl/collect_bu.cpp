@@ -1,3 +1,4 @@
+#include "fesymbol.h"
 #include "bitvector.h"
 #include "context.h"
 class Tuple;
@@ -8,15 +9,11 @@ struct BottomUpInfo {
     int field_10[4];
 };
 #pragma pack(push, 1)
-struct Summary {
+struct tagCALLGRAPHNODE {
     char field_0[0x9a];
     BottomUpInfo *info;
 };
 #pragma pack(pop)
-struct tagSYMBOL {
-    char field_0[0x58];
-    Summary *summary;
-};
 struct tagFUNC { tagSYMBOL *symbol; };
 enum tagMEMPOOL { InlinePool = 9 };
 char *getmem(unsigned, unsigned);
@@ -31,9 +28,9 @@ void PtInlRestoreOrigFunc(tagFUNC *, Tuple *, Tuple *);
 // @ 0x10180040 forced frame align pad
 void PtInlCollectBUInfo(tagFUNC *func, tagBLOCKLIST *blocks, int count)
 {
-    Summary *summary = func->symbol->summary;
+    tagCALLGRAPHNODE *summary = func->symbol->node;
     summary->info = (BottomUpInfo *)getmem(18, sizeof(BottomUpInfo));
-    func->symbol->summary->info->count = count;
+    func->symbol->node->info->count = count;
     tagBV *params = BvAllocPbv(InlinePool);
     params->pool = InlinePool;
     tagBV *locals = BvAllocPbv(InlinePool);

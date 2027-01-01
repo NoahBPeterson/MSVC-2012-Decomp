@@ -1,3 +1,4 @@
+#include "fesymbol.h"
 #include "callgraph.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
@@ -17,25 +18,6 @@ struct tagFOLDEDCMP {
     unsigned long val_0b;      // 0x0b
 };
 
-struct tagSYMBOL {
-    char pad_00[0x04];
-    const char *name_04;       // 0x04
-    tagMOD *mod_08;            // 0x08
-    char pad_0c[0x14];
-    unsigned int flags_20;     // 0x20
-    char pad_24[0x04];
-    unsigned int field_28;     // 0x28
-    char pad_2c[0x0f];
-    unsigned int pad_3b : 5;   // 0x3b
-    unsigned int kind_3b : 4;
-    unsigned int rest_3b : 23;
-    char pad_3f[0x1d];
-    unsigned int flags_5c;     // 0x5c
-    char pad_60[0x2e];
-    unsigned int field_8e;     // 0x8e
-    char pad_92[0x1c];
-    unsigned int flags_ae;     // 0xae
-};
 
 struct tagINLSAVINGS {
     unsigned long base_00;     // 0x00
@@ -119,7 +101,7 @@ static __forceinline bool IsInline(tagSYMBOL *sym, unsigned kind)
 }
 static __forceinline unsigned int KindOf(tagSYMBOL *sym)
 {
-    unsigned int kind = sym->kind_3b;
+    unsigned int kind = sym->kind_3b_3b;
     __assume(sym != 0);
     return kind;
 }
@@ -218,7 +200,7 @@ void __fastcall PogoCgWriteCallGraph()
                     }
 
                     tagSYMBOL *tsym = e->target_0c->sym_04;
-                    if (tsym->field_8e == 1 && !(tsym->flags_20 & 0x2000)) {
+                    if (tsym->field_8e_u == 1 && !(tsym->flags_20 & 0x2000)) {
                         if ((sav->s10 && tlsContext.tls_eaf0)
                             || (sav->s14 && tlsContext.tls_eb4c)
                             || (sav->s18 && tlsContext.tls_eb48)

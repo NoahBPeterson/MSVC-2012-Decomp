@@ -1,35 +1,11 @@
 // Functions of mod.obj, reader.obj and dbg.obj (batch 206).
+#include "fesymbol.h"
 #include "tuple.h"
 #include "context.h"
 
 // ---- dbg.obj ----
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    tagSYMBOL *nextL2;              // 0x0
-    char *name;                    // 0x4
-    void *module;                  // 0x8
-    char field_c[0x14];            // 0xc
-    unsigned long flags;           // 0x20
-    char field_24[0x10];           // 0x24
-    unsigned char kind;            // 0x34
-    char field_35[6];              // 0x35
-    unsigned long typeLow : 5;     // 0x3b
-    unsigned long type : 4;        // 0x3b
-    unsigned long typeBit9 : 1;    // 0x3b
-    unsigned long typeBit10 : 1;   // 0x3b
-    unsigned long typeBit11 : 1;   // 0x3b
-    unsigned long typeBits12 : 2;  // 0x3b
-    unsigned long typeBit14 : 1;   // 0x3b
-    unsigned long typeHigh : 17;   // 0x3b
-    char field_3f[0x1d];           // 0x3f
-    unsigned long field_5c;        // 0x5c
-    char field_60[0x18];           // 0x60
-    unsigned long frameFlags;      // 0x78
-    unsigned long frameOffset;     // 0x7c
-    char field_80[0xd];            // 0x80
-    unsigned char flags8d;         // 0x8d
-};
 #pragma pack(pop)
 
 namespace DebugInfoClasses {
@@ -148,7 +124,7 @@ void DebugInfoClasses::DebugSSymbols::db_frameproc(tagSYMBOL *symbol)
 // The assertion after each read keeps the field extracted (shr, and) before it is compared, as in the original.
 static __forceinline unsigned TypeOf(tagSYMBOL *s)
 {
-    unsigned type = s->type;
+    unsigned type = s->type_3b_5;
     __assume(s != 0);
     return type;
 }
@@ -215,27 +191,27 @@ int __fastcall ModSymbolsNotCompatible(tagSYMBOL *a, tagSYMBOL *b)
         unsigned long flags = a->flags;
         if (KindOf(a) == 1) {
             if ((flags & 0x200000) &&
-                a->type == 2 &&
+                a->type_3b_5 == 2 &&
                 !(b->flags & 0x200000) &&
-                (b->type == 1 ||
-                b->type == 3))
+                (b->type_3b_5 == 1 ||
+                b->type_3b_5 == 3))
                 break;
             if ((b->flags & 0x200000) &&
-                b->type == 2 &&
+                b->type_3b_5 == 2 &&
                 !(flags & 0x200000) &&
-                (a->type == 1 ||
-                a->type == 3))
+                (a->type_3b_5 == 1 ||
+                a->type_3b_5 == 3))
                 break;
         } else {
             if ((flags & 0x200000) &&
-                a->type == 4 &&
+                a->type_3b_5 == 4 &&
                 !(b->flags & 0x200000) &&
-                b->type == 5)
+                b->type_3b_5 == 5)
                 break;
             if ((b->flags & 0x200000) &&
-                b->type == 4 &&
+                b->type_3b_5 == 4 &&
                 !(flags & 0x200000) &&
-                a->type == 5)
+                a->type_3b_5 == 5)
                 break;
         }
         return 0;

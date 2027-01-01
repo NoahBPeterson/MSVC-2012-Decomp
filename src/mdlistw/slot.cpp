@@ -1,20 +1,8 @@
 // Printing a local-slot symbol in the emitted listing.
+#include "fesymbol.h"
 #include "tuple.h"
 #include "context.h"
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x18];
-    int offset;                             // 0x18
-    unsigned long argType;                  // 0x1c
-    int flags;                              // 0x20
-    char field_24[0x10];
-    unsigned char kind;                     // 0x34
-    unsigned char field_35;
-    unsigned char used : 1;                 // 0x36
-    char field_37[4];
-    unsigned flags3b;                       // 0x3b: the low 5 bits are the base type
-    unsigned char flags3f;                  // 0x3f: bits 1 to 3 are the storage
-};
 #pragma pack(pop)
 struct tagCORSIG;
 TupleType p2type(unsigned, unsigned long, unsigned short, unsigned short);
@@ -59,7 +47,7 @@ void WvmMdPrintSlotLocal(tagSYMBOL *symbol)
     LiSetColumn(8);
     int offset = symbol->offset;
     tlsContext.column += LiPrint("%d,\"%s\"", offset, list_namestring(symbol));
-    if (symbol->flags & 0x2000000) {
+    if (symbol->flags_int & 0x2000000) {
         LiSetColumn(8);
         LiPrint("SIG: ");
         WvmMdPrintSig(ModGetCorSig(symbol, 0), 0);

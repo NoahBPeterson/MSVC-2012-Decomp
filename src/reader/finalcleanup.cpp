@@ -2,6 +2,7 @@
 // and symbols their integer types, moves single-use expressions, expands volatile accesses and resolves the
 // intrinsics that only the reader knows.
 // build: ltcg /O2
+#include "fesymbol.h"
 #include "func.h"
 #include "accessors.h"
 #include "context.h"
@@ -62,25 +63,6 @@ struct tagANNOTATION;
 struct tagCALLGRAPHNODE;
 struct tagFUNCINFO;
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[8];
-    tagMOD *module;                                     // 0x08
-    char field_c[4];
-    tagANNOTATION *annotations;                         // 0x10, of a label
-    char field_14[0xc];
-    unsigned flags;                                     // 0x20
-    char field_24[4];
-    unsigned hash;                                      // 0x28
-    char field_2c[8];
-    unsigned char kind;                                 // 0x34, 1: data, 4: function
-    unsigned char storage;                              // 0x35
-    char field_36[5];
-    unsigned field_3b : 10, isDirect : 1, field_3c : 4, isDefined : 1, field_3d : 16;   // 0x3b
-    char field_3f[0xe];
-    union { unsigned token, dataToken; };               // 0x4d
-    char field_51[4];
-    tagCORSIG *signature;                               // 0x55
-};
 struct tagFUNCSYMBOL {
     char field_0[0x58];
     tagFUNCINFO *info;                                  // 0x58
@@ -724,7 +706,7 @@ void RdrFinalCleanup(tagFUNC *func, Tuple *t, int *pure, int depth)
                         last = annotation;
                     }
                     tagSYMBOL *label = funcnewlabel(func);
-                    label->storage = 0x5a;
+                    label->storage_35 = 0x5a;
                     label->annotations = first;
                     Tuple::InsertBefore(t, Tuple::MakeLabel(label));
                     if (isIndirect) {

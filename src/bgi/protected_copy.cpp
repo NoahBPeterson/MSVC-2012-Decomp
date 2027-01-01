@@ -1,5 +1,6 @@
 // build: ltcg
 // Copies a parameter that an overrun could change into a local variable that is safe from it.
+#include "fesymbol.h"
 #include "func.h"
 #include <stdio.h>
 #include <string.h>
@@ -7,7 +8,6 @@
 #pragma intrinsic(strlen)
 
 struct tagSYMTAB;
-struct tagSYMBOL;
 enum tagMEMPOOL { POOL_0 };
 class TupleType {
 public:
@@ -39,18 +39,6 @@ struct tagSYM {
     tagSYM *copy;                                   // 0x38: the safe variable
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    int field_0;
-    char *name;
-    char field_8[0x18];
-    unsigned flags;                                 // 0x20
-    int field_24;
-    unsigned hash;                                  // 0x28
-    char field_2c[0xb];
-    tagSYM *original;                               // 0x37
-    unsigned storage : 5;                           // 0x3b
-    unsigned field_3b : 27;
-};
 #pragma pack(pop)
 
 class Tuple {
@@ -187,7 +175,7 @@ static __forceinline Tuple *AddressOf(tagSYM *sym, Tuple *where)
 
 static __forceinline unsigned StorageOf(tagSYMBOL *symbol)
 {
-    unsigned storage = symbol->storage;
+    unsigned storage = symbol->storage_3b_0;
     __assume(symbol != 0);
     return storage;
 }
@@ -226,7 +214,7 @@ tagSYMBOL *BGIMakeProtectedCopy(tagFUNC *fn, Tuple *, tagSYM *sym, Tuple *leaf, 
         char *name = getmem(0, length);
         sprintf_s(name, length, "%s$%s", NameOf(symbol), "GuardedCopy");
         copy->name = name;
-        copy->original = sym;
+        copy->original_37 = sym;
     }
     sym->copy = SymMakeUserVar(copy);
     TupleType type = sym->copy->type;

@@ -1,17 +1,10 @@
+#include "fesymbol.h"
 enum tagMEMPOOL { DefaultPool = 0 };
 class TupleType {
 public:
     unsigned bits;
     TupleType() {}
     TupleType(const TupleType &other) : bits(other.bits) {}
-};
-struct tagSYMBOL {
-    char field_0[0x34];
-    unsigned char kind;
-    char field_35[0x17];
-    unsigned char field_4c : 4;
-    unsigned char attr4 : 1;
-    unsigned char attr5 : 1;
 };
 class Tuple {
     virtual int virtual_function_to_aid_debuggability();
@@ -59,10 +52,10 @@ Tuple *Tuple::MakeCall(unsigned long opcode, TupleType type, Tuple *dst, Tuple *
     call->src = UseLeaf(callee);
     tagSYMBOL *sym = GetCallFeSym(call);
     if (sym && sym->kind == 4) {
-        unsigned attr5 = sym->attr5;
+        unsigned attr5 = sym->attr5_4c;
         __assume(attr5 <= 1);
         call->attr5 = attr5;
-        unsigned attr4 = sym->attr4;
+        unsigned attr4 = sym->attr4_4c;
         __assume(attr4 <= 1);
         call->attr4 = attr4;
     }

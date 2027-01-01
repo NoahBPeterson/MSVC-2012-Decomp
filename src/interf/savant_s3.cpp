@@ -1,4 +1,5 @@
 // interf.obj: which parameters go global.
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
@@ -44,19 +45,12 @@ private:
     friend void __fastcall ItfFlagParamsGoingGlobal(tagFUNC *, unsigned, unsigned);
 };
 
-struct FunctionInfo {
+struct tagCALLGRAPHNODE {
     char pad_0[0x50];
     BottomUpInformation bottomUp;          // 0x50
 };
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char pad_0[0x3b];
-    unsigned field_3b : 5;                 // 0x3b: tuple kind of the symbol
-    unsigned field_3b_5 : 27;
-    char pad_3f[0x19];
-    FunctionInfo *info;                    // 0x58
-};
 #pragma pack(pop)
 
 
@@ -143,7 +137,7 @@ void __fastcall ItfFlagParamsGoingGlobal(tagFUNC *func, unsigned lo, unsigned hi
     for (p = t->parameters; p; p = p->next) {
         tagSYM *sym = (tagSYM *)p->sym;
         if (!(sym->flags & 2) && !sym->base->next) {
-            unsigned kind = sym->fe->field_3b;
+            unsigned kind = sym->fe->field_3b_0;
             if ((kind == 3 || kind == 0xc || kind == 4) && !definition(sym->pasBv->field_4)->field_14)
                 break;
         }
@@ -153,8 +147,8 @@ void __fastcall ItfFlagParamsGoingGlobal(tagFUNC *func, unsigned lo, unsigned hi
             tagBV *bv = BvAllocPbv(PASPOOL);
             bv->pool = 5;
             SbvSetBit(bv, 0);
-            if (func->sym->info->bottomUp.CanWriteRealValue())
-                func->sym->info->bottomUp.field_14 = bv;
+            if (func->sym->node->bottomUp.CanWriteRealValue())
+                func->sym->node->bottomUp.field_14 = bv;
         }
         return;
     }
@@ -215,11 +209,11 @@ void __fastcall ItfFlagParamsGoingGlobal(tagFUNC *func, unsigned lo, unsigned hi
     for (p = t->parameters; p; p = p->next, n++) {
         tagSYM *sym = (tagSYM *)p->sym;
         if (!(sym->flags & 2) && !sym->base->next) {
-            unsigned kind = sym->fe->field_3b;
+            unsigned kind = sym->fe->field_3b_0;
             if ((kind == 3 || kind == 0xc || kind == 4) && !((DEFINFO *&)tlsContext.pasDefinitions)[sym->pasBv->field_4].field_14)
                 SbvSetBit(bv, n);
         }
     }
-    if (func->sym->info->bottomUp.CanWriteRealValue())
-        func->sym->info->bottomUp.field_14 = bv;
+    if (func->sym->node->bottomUp.CanWriteRealValue())
+        func->sym->node->bottomUp.field_14 = bv;
 }

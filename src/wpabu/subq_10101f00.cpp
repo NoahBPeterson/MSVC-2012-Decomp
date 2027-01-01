@@ -1,4 +1,4 @@
-// @ 0x10101f00 forced 0,3,4,5,12,26,27,6,7,8,9,10,11,1,2,13,17,18,19,20,21,14/15,16,22,23,24,25; shrinkwrap off; reg t311 eax; reg t312 eax; slot function -12; slot tv319 -4; slot _node$1 -8; slot $T12515 -4; slot $T12536 -12; slot _mask -12
+// @ 0x10101f00 forced 0,3,4,5,12,26,27,6,7,8,9,10,11,1,2,13,17,18,19,20,21,14/15,16,22,23,24,25; shrinkwrap off; reg t311 eax; reg t312 eax; slot function -12; slot tv319 -4; slot _node$1 -8; slot $T13646 -4; slot $T13667 -12; slot _mask -12
 // WpaReturnIsRestrict from wpabu.obj: whether the value a return tuple returns is restrict.
 #include "fesymbol.h"
 #include "symbol.h"

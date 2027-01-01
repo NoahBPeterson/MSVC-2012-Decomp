@@ -1,3 +1,4 @@
+#include "fesymbol.h"
 #include <string.h>
 #include "context.h"
 enum tagMEMPOOL { SymbolPool = 4, AlternatePool = 5 };
@@ -5,17 +6,6 @@ enum tagSSR_TYPE { Function = 4, Function14 = 14, Function16 = 16 };
 struct tagMOD {
     char field_0[0x398];
     unsigned flags;
-};
-struct tagSYMBOL {
-    tagSYMBOL *next;
-    int field_4;
-    tagMOD *module;
-    char field_c[0x28];
-    unsigned char kind, field_35;
-    unsigned char field_36 : 5;
-    unsigned char permanent : 1;
-    char field_37[0x1d];
-    char *data;
 };
 int ssr_sizeof(tagSSR_TYPE);
 char *getmem(unsigned, unsigned);
@@ -34,7 +24,7 @@ tagSYMBOL *newsym(tagSSR_TYPE kind, tagMEMPOOL pool)
     sym->kind = (unsigned char)kind;
     sym->module = tlsContext.module;
     if ((kind == Function14 || kind == Function || kind == Function16) && (tlsContext.module->flags & 2))
-        sym->data = getmem(SymbolPool, 29);
+        sym->data_54 = getmem(SymbolPool, 29);
     sym->permanent = permanent;
     return sym;
 }

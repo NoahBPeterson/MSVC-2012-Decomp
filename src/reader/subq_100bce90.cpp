@@ -1,17 +1,9 @@
 // build: ltcg
 // RdrReturn (reader.obj): makes the return instruction for the value on top of the reader's stack.
+#include "fesymbol.h"
 #include "func.h"
 #include "context.h"
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x20];
-    int attributes;                                     // 0x20
-    char field_24[0x3b - 0x24];
-    unsigned baseType : 5;                              // 0x3b
-    unsigned field_3b : 27;
-    char field_3f[5];
-    unsigned long size;                                 // 0x44
-};
 #pragma pack(pop)
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -191,13 +183,13 @@ static __forceinline Tuple *DefinitionOf(tagSYM *sym)
 }
 static __forceinline int HasStructParam(tagSYMBOL *symbol)
 {
-    unsigned long size = symbol->size;
-    unsigned base = symbol->baseType;
-    int attributes = symbol->attributes;
+    unsigned long size = symbol->size_44;
+    unsigned base = symbol->baseType_3b;
+    int attributes = symbol->attributes_20_int;
     return MscHasStructParam(attributes, p2type(base, size, 0, 0), size);
 }
 
-// @ 0x100bce90 forced 0,6,7,8,10,11,12,13,14,15,27,28,29,1,2,3,4,9,16,18,22,23,26/5,19,20,21,24,25,17; frame align pad; corder tv821 < _value$4573; corder _stack$1$5293 < _leaf$1$5289; slot $T5311 -24; reg _state$1 eax; reg __tls_index$1 eax; reg __tls_array$1 ecx; reg t821#4 ecx; order 0 15 < 16 < 8 < 10; order 22 22 < 19
+// @ 0x100bce90 forced 0,6,7,8,10,11,12,13,14,15,27,28,29,1,2,3,4,9,16,18,22,23,26/5,19,20,21,24,25,17; frame align pad; corder tv821 < _value$8056; corder _stack$1$8788 < _leaf$1$8784; slot $T8806 -24; reg _state$1 eax; reg __tls_index$1 eax; reg __tls_array$1 ecx; reg t821#4 ecx; order 0 15 < 16 < 8 < 10; order 22 22 < 19
 void RdrReturn(tagFUNC *func, tagTUPSTACK **pstack, tagNODE *node)
 {
     tagTUPSTACK *stack = *pstack;
@@ -220,7 +212,7 @@ void RdrReturn(tagFUNC *func, tagTUPSTACK **pstack, tagNODE *node)
         TupleType address = g_103ea4b0;
         if (!func->returnParameter)
             assert((const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\reader.c", 0x1124);
-        func->returnParameter->baseType = TY_POINTER;
+        func->returnParameter->baseType_3b = TY_POINTER;
         Tuple *leaf = Tuple::MakeUserVar(func->returnParameter);
         if (node->size < 0x1000 || (State()->managed && RdrTopStackIsCall(stack))) {
             TupleType block(TY_STRUCT, node->size);

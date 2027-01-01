@@ -1,8 +1,8 @@
 // A separate copy of the part of a function that partial inlining keeps: the blocks marked as the inlinee's, and for
 // each way out of them a call of the whole function.
+#include "fesymbol.h"
 #include "func.h"
 struct tagSYM;
-struct tagSYMBOL;
 struct tagBV;
 
 class TupleType {
@@ -86,17 +86,9 @@ struct BottomUpInfo {
     __int64 callCount;          // 0x10: how often the inlinee calls the rest
 };
 #pragma pack(push, 1)
-struct Summary {
+struct tagCALLGRAPHNODE {
     char field_0[0x9a];
     BottomUpInfo *info;
-};
-struct tagSYMBOL {
-    char field_0[0x3b];
-    unsigned returnBits;        // 0x3b: the kind of the return value in the low five
-    char field_3f[5];
-    unsigned long typeIndex;    // 0x44
-    char field_48[0x10];
-    Summary *summary;           // 0x58
 };
 #pragma pack(pop)
 enum { RETURNS_NOTHING = 7 };
@@ -118,7 +110,7 @@ unsigned TypeOfFrontEndType(unsigned kind, unsigned long index);
 __declspec(noinline) TupleType MscFunctionReturnType(tagSYMBOL *sym)
 {
     TupleType type;
-    type.bits = TypeOfFrontEndType(sym->returnBits & 0x1f, sym->typeIndex);
+    type.bits = TypeOfFrontEndType(sym->returnBits & 0x1f, sym->typeIndex_44);
     return type;
 }
 bool PtInlHasStructParam(tagSYMBOL *sym, TupleType type);
@@ -216,7 +208,7 @@ void PtInlMakeInlineeCopy(tagFUNC *func, Tuple **origFirst, Tuple **origLast, ta
             if (ReturnKind(symbol) != RETURNS_NOTHING)
                 tail = Tuple::MakeReturn(OP_RETURN, type, 0, call->dst, Tuple::InsertAfter, call);
             Tuple::MakeBranch(OP_BRANCH, 0, end, 0, 0, Tuple::InsertAfter, tail);
-            symbol->summary->info->callCount += block->count;
+            symbol->node->info->callCount += block->count;
             break;
         }
     }

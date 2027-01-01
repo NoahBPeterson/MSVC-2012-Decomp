@@ -1,6 +1,7 @@
 // build: /Zc:wchar_t- /Oi
 // SsrSegmap (p2symtab.obj): gives a variable or function that has no segment yet the default one of its class, and one
 // that asks for a COMDAT a segment of its own.
+#include "fesymbol.h"
 #include "context.h"
 extern "C" void *__cdecl memset(void *, int, unsigned);
 extern "C" long __cdecl _InterlockedIncrement(volatile long *);
@@ -11,49 +12,6 @@ extern "C" void _ReadWriteBarrier();
 struct tagMOD;
 struct tagFUNC;
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    tagSYMBOL *next;            // 0x00
-    char *name;                 // 0x04
-    tagMOD *module;             // 0x08
-    tagSYMBOL *segment;         // 0x0c
-    char field_10[0x10];
-    unsigned flags;             // 0x20
-    char field_24[0x10];
-    unsigned char kind;         // 0x34
-    char field_35;
-    unsigned char flags_36;     // 0x36
-    char field_37[4];
-    union {
-        char *className;        // 0x3b: of a segment
-        struct {
-            unsigned field_3b_0 : 5;
-            unsigned storage : 4;
-            unsigned field_3b_9 : 23;
-        };
-    };
-    unsigned char field_3f_0 : 1;       // 0x3f
-    unsigned char dataClass : 3;
-    unsigned char field_3f_4 : 4;
-    unsigned char field_40 : 4;
-    unsigned char alignmentLog2 : 4;
-    char field_41[2];
-    unsigned long alignment;    // 0x43
-    char field_47[4];
-    unsigned char segmentClass; // 0x4b
-    char segmentKind;           // 0x4c
-    unsigned char flags_4d;     // 0x4d
-    char field_4e[4];
-    unsigned long attributes;   // 0x52
-    char field_56[6];
-    union {
-        unsigned functionFlags; // 0x5c
-        struct {
-            char field_5c[2];
-            tagSYMBOL *base;            // 0x5e: of a segment
-            unsigned char association;  // 0x62
-        };
-    };
-};
 #pragma pack(pop)
 struct tagSYMTAB { tagSYMBOL *buckets[0x400]; };
 struct AssociatedSymbol {
@@ -117,7 +75,7 @@ template<class T> static __forceinline T Read(T &field)
 // Accessors with an assertion after the read: c2 then shifts a bit-field out before it tests it.
 static __forceinline unsigned StorageOf(tagSYMBOL *sym)
 {
-    unsigned storage = sym->storage;
+    unsigned storage = sym->storage_3b;
     __assume(sym != 0);
     return storage;
 }
@@ -172,18 +130,18 @@ static __forceinline tagSYMBOL *NewFunctionSegment(char *name, unsigned long key
     seg->flags_36 |= 0x20;
     SSSetKey(seg, key);
     seg->name = name;
-    seg->segmentKind = (char)type;
+    seg->segmentKind_4c_c = (char)type;
     seg->className = "CODE";
-    seg->segmentClass = COMDAT_SEGMENT;
+    seg->segmentKind = COMDAT_SEGMENT;
     seg->association = (unsigned char)association;
     seg->base = base;
     if (association == 5)
         base->flags_4d |= 1;
     else if (association != 8)
-        seg->attributes = base->attributes;
+        seg->attributes_52 = base->attributes_52;
     unsigned long attributes;
     SsrMapSectionAttributes(seg, 0, &attributes);
-    seg->attributes = attributes;
+    seg->attributes_52 = attributes;
     return seg;
 }
 
@@ -265,16 +223,16 @@ void SsrSegmap(tagSYMBOL *sym, int copyName)
     SetDefaultSegment(sym, Saved(kind));
     if (sym->flags & 0x20) {
         tagSYMBOL *base = sym->segment;
-        if (base->segmentClass != COMDAT_SEGMENT && !(sym->flags & 0x20000000)) {
+        if (base->segmentKind != COMDAT_SEGMENT && !(sym->flags & 0x20000000)) {
             tagSYMBOL *seg;
             if (sym->kind == SSR_FUNCTION) {
-                int association = sym->functionFlags & 0x880 ? 2 : 1;
-                int type = base->segmentKind;
+                int association = sym->flags_5c & 0x880 ? 2 : 1;
+                int type = base->segmentKind_4c_c;
                 unsigned long alignment = type == 0x1b ? 0x10 : Seg_align.value;
                 char *name = NameFor(sym, copyName);
                 tagSYMBOL *parent = sym->segment;
                 seg = NewFunctionSegment(name, NewKey(), type, association, parent);
-                seg->alignment = alignment;
+                seg->alignment_u = alignment;
                 if (Read(Ltcg.value) && tlsContext.profileMode != 2)
                     CgAddToOrderList(sym);
             } else {
@@ -282,7 +240,7 @@ void SsrSegmap(tagSYMBOL *sym, int copyName)
                 volatile unsigned long alignment = 1;
                 unsigned long key = newkey();
                 int association = sym->flags & 0x20000 ? 6 : sym->flags & 0x40000 ? 7 : 2;
-                switch (base->segmentKind) {
+                switch (base->segmentKind_4c_c) {
                 case 0:
                     seg = newcomdat(NameFor(sym, copyName), "CODE", key, 0, association, base, 0);
                     alignment = Seg_align.value;
@@ -334,7 +292,7 @@ void SsrSegmap(tagSYMBOL *sym, int copyName)
                         SsrSetAlignment(sym);
                         return;
                     }
-                    seg = newcomdat(NameFor(sym, copyName), base->className, key, base->segmentKind, association, base,
+                    seg = newcomdat(NameFor(sym, copyName), base->className, key, base->segmentKind_4c_c, association, base,
                                     0);
                     break;
                 case 0x1f:
@@ -344,10 +302,10 @@ void SsrSegmap(tagSYMBOL *sym, int copyName)
                     __assume(0);
                 }
                 seg->module = sym->module;
-                seg->alignment = alignment;
+                seg->alignment_u = alignment;
             }
-            if (seg->segmentKind == 0 || seg->segmentKind == 0x1b || seg->segmentKind == 0x20 ||
-                seg->segmentKind == 0x1f)
+            if (seg->segmentKind_4c_c == 0 || seg->segmentKind_4c_c == 0x1b || seg->segmentKind_4c_c == 0x20 ||
+                seg->segmentKind_4c_c == 0x1f)
                 seg = seginit(seg);
             sym->segment = putsym(&Symtab0, seg, PUTSYM_DEFAULT);
         }

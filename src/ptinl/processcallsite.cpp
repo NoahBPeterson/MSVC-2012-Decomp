@@ -1,20 +1,11 @@
 // Marks a callee as unfit for partial inlining when one of its call sites rules it out.
 // build: ltcg
+#include "fesymbol.h"
 #include "callgraph.h"
 #include "func.h"
 class Tuple;
 struct tagMOD;
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[8];
-    tagMOD *module;
-    char field_c[0x2f];
-    unsigned long field_3b_0 : 15;
-    unsigned long isDefined : 1;
-    unsigned long field_3b_16 : 16;
-    char field_3f[0x19];
-    tagCALLGRAPHNODE *node;
-};
 #pragma pack(pop)
 int Opaque(Tuple *call, tagSYMBOL *symbol, int flag);
 // Stand-in: the real one does not read its second argument.

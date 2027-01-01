@@ -1,29 +1,10 @@
 // mod.obj: ModCheckReplacedSymtabReferences. A symbol was referenced n times:
 // count it, and mark it (or the symbol that replaces it) as referenced. The
 // 2005 source gives the logic; the fields and helpers are the 2012 ones.
+#include "fesymbol.h"
 #include "context.h"
 struct tagMOD;
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[8];
-    tagMOD *module;                     // 0x8
-    char field_c[0x20 - 0xc];
-    unsigned flags;                     // 0x20
-    char field_24[0x34 - 0x24];
-    unsigned char kind;                 // 0x34: 1 function, 4 data
-    char field_35;
-    unsigned char flags36;
-    char field_37[4];
-    unsigned type : 5;                  // 0x3b (not aligned)
-    unsigned storage : 4;
-    unsigned field_3b_9 : 6;
-    unsigned field_3b_15 : 1;
-    unsigned field_3b_16 : 1;
-    unsigned field_3b_17 : 15;
-    char field_3f[0x5c - 0x3f];
-    unsigned char flags5c;
-    unsigned short references;          // 0x5d (not aligned)
-};
 #pragma pack(pop)
 
 tagSYMBOL *ModGetReplacedSymbol(tagSYMBOL *);
@@ -34,7 +15,7 @@ unsigned short InterlockedSaturatedAdd16(volatile unsigned short *, unsigned sho
 // Fields read with an assertion (docs/codegen.md).
 static __forceinline unsigned StorageOf(tagSYMBOL *s)
 {
-    unsigned v = s->storage;
+    unsigned v = s->storage_3b;
     __assume(s != 0);
     return v;
 }
@@ -66,7 +47,7 @@ static __forceinline tagMOD *CurrentModule()
 void __fastcall ModCheckReplacedSymtabReferences(tagSYMBOL *s, unsigned short n)
 {
     if (s->kind == 1)
-        InterlockedSaturatedAdd16(&s->references, n);
+        InterlockedSaturatedAdd16(&s->references_5d, n);
     if (s->module != CurrentModule() && Replaceable(s)) {
         s = ModGetReplacedSymbol(s);
         if (s == 0)

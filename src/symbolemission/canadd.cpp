@@ -1,10 +1,4 @@
-struct tagSYMBOL {
-    char field_0[0x34];
-    unsigned char kind;
-    char field_35[0xa];
-    unsigned char field_3f_0 : 1;
-    unsigned char linkage : 3;
-};
+#include "fesymbol.h"
 class SymbolEmission {
 public:
     static int CanAddToEmitList(tagSYMBOL *sym);

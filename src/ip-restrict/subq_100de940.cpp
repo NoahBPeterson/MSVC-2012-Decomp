@@ -1,4 +1,5 @@
 // Turning an "address of symbol" source operand into a plain symbol source.
+#include "fesymbol.h"
 enum TyBaseType { TY_UINT = 2 };
 enum TyFEAlign { TY_ALIGN_NONE };
 
@@ -14,7 +15,6 @@ private:
     void Init(TyBaseType, unsigned short, TyFEAlign);
 };
 
-struct tagSYMBOL;
 struct tagSYM;
 
 class Tuple {
@@ -39,16 +39,6 @@ struct SymbolInfo {
     unsigned char : 7;
 };
 // The front end's record of a symbol.
-struct tagSYMBOL {
-    char field_0[0x1c];
-    int field_1c;                  // 0x1c
-    char field_20[0x1b];
-    unsigned field_3b : 5;         // 0x3b
-    unsigned : 27;
-    unsigned char : 1;             // 0x3f
-    unsigned char field_3f : 3;
-    unsigned char : 4;
-};
 struct tagSYM {
     TupleType type;                // 0x00
     SymbolInfo *info;              // 0x04
@@ -101,9 +91,9 @@ void InterProceduralRestrictAnalysis::ChangeAddrSrcToSymSrc(Tuple *t)
                 address = newsym(SSR_1, POOL_0);
                 sym->addressSymbol = address;
                 SSSetKey(address, newkey());
-                address->field_1c = 8;
-                address->field_3b = 3;
-                address->field_3f = 1;
+                address->size = 8;
+                address->field_3b_0 = 3;
+                address->field_3f_1_3 = 1;
             }
             tagSYM *var = SymMakeUserVar(address);
             var->pointee = sym;

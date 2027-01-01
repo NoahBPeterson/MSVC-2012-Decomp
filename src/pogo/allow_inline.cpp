@@ -1,32 +1,16 @@
 // build: ltcg
 // Whether a call may be inlined in a function that has a profile.
+#include "fesymbol.h"
 #include "callgraph.h"
 #include "func.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYMBOL;
 struct tagMOD;
 struct tagCALLGRAPHEDGE;
 struct tagPGDFUNCRECORD;
 struct tagPGDPARTIALINLINEESRECORD;
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    int field_0;
-    char *name;                                         // 0x4
-    tagMOD *module;                                     // 0x8
-    char field_c[0x58 - 0xc];
-    tagCALLGRAPHNODE *node;                             // 0x58
-    unsigned : 13;                                      // 0x5c
-    unsigned forceInline : 1;                           //       __forceinline
-    unsigned : 18;
-    char field_60[0xae - 0x60];
-    unsigned : 5;                                       // 0xae
-    unsigned flow : 2;                                  //       1: no branches
-    unsigned : 1;
-    unsigned neverInline : 1;
-    unsigned : 23;
-};
 #pragma pack(pop)
 enum { CGN_HAS_PROFILE = 0x2000, CGN_EDITED = 0x4000 };
 struct tagCALLGRAPHCALLSITE {

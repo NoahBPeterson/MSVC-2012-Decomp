@@ -1,4 +1,5 @@
 // UWBuildUnwindInfo (unwindmd.obj): makes one unwind region for every code segment of a function.
+#include "fesymbol.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
@@ -14,14 +15,6 @@ struct tagREGION {
 };
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x37];
-    Tuple *label;                   // 0x37
-    char field_3b[0x47 - 0x3b];
-    unsigned short startsSegment : 1;   // 0x47
-    unsigned short : 6;
-    unsigned short ownUnwindInfo : 1;
-};
 #pragma pack(pop)
 
 struct tagFUNCLOC {

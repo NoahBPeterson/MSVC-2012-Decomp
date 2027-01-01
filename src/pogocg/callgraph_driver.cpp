@@ -1,4 +1,5 @@
 // Drives the work on the call graph for a profiled build: what is instrumented, and the order the functions go in.
+#include "fesymbol.h"
 #include "callgraph.h"
 #include "context.h"
 struct tagMOD;
@@ -13,28 +14,6 @@ public:
 };
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[8];
-    tagMOD *module;                                     // 0x8
-    char field_c[0x2f];
-    unsigned field_3b : 10;                             // 0x3b
-    unsigned isImported : 1;
-    unsigned field_3c_3 : 21;
-    char field_3f[0x19];
-    tagCALLGRAPHNODE *node;                             // 0x58
-    char field_5c[0x24];
-    tagSYMBOL *next;                                    // 0x80  the next function
-    char field_84[0xa];
-    int field_8e;                                       // 0x8e
-    char field_92[0x1c];
-    union {
-        unsigned flags;                                 // 0xae
-        struct {
-            unsigned field_ae : 5;
-            unsigned inlining : 2;                      // how the source asks for it
-        };
-    };
-};
 #pragma pack(pop)
 enum { INLINE_NEVER = 2 };           // tagSYMBOL::inlining
 enum { INLINE_ASKED = 0x60, INLINE_ALWAYS_BIT = 0x20, NOT_PROBED = 0x100, NO_CODE = 0x800 };           // in tagSYMBOL::flags
@@ -88,7 +67,7 @@ void PogoCgEstimateRunTimeConstraints()
     __int64 functions = 0;
     __int64 paths = 0;
     for (tagCALLGRAPHNODE *node = CGnodes; node; node = node->next) {
-        if (node->symbol->flags & NO_CODE)
+        if (node->symbol->flags_ae & NO_CODE)
             continue;
         unsigned here = node->paths;
         if (here > most)
@@ -117,16 +96,16 @@ void PogoCgExamineCallGraph()
 {
     tlsContext.favorSpeed = 1;
     tlsContext.profileMode = PogoMasterFlag;
-    for (tagSYMBOL *symbol = Eentry_list; symbol; symbol = symbol->next) {
+    for (tagSYMBOL *symbol = Eentry_list; symbol; symbol = symbol->next_80) {
         if (!Ltcg)
             PogoCgPrePassNoLTCG(symbol);
-        if (symbol->inlining == INLINE_NEVER && !(symbol->flags & NOT_PROBED)) {
+        if (symbol->inlining == INLINE_NEVER && !(symbol->flags_ae & NOT_PROBED)) {
             tagCALLGRAPHNODE *node = symbol->node;
             if (node->callees && PogoAlwaysInline(node->callees->callee->symbol)) {
                 PogoPrint(0x86, "INF:\t%s (redirector) is always inline by transitivity\n", und_name_aux(symbol, 0, 1));
-                unsigned flags = symbol->flags & ~INLINE_ASKED;
+                unsigned flags = symbol->flags_ae & ~INLINE_ASKED;
                 __assume(flags != INLINE_ASKED);
-                symbol->flags = flags | INLINE_ALWAYS_BIT;
+                symbol->flags_ae = flags | INLINE_ALWAYS_BIT;
                 PogoCgDontProbe(symbol);
                 CgRemoveCallees(node);
             }
@@ -138,7 +117,7 @@ void PogoCgExamineCallGraph()
     }
     CGnodes = 0;
     tagCALLGRAPHNODE **link = CGnodes.address();
-    for (tagSYMBOL *symbol = Eentry_list; symbol; symbol = symbol->next) {
+    for (tagSYMBOL *symbol = Eentry_list; symbol; symbol = symbol->next_80) {
         tagCALLGRAPHNODE *node = symbol->node;
         if (node) {
             *link = node;
@@ -157,11 +136,11 @@ void PogoCgExamineCallGraph()
     for (tagCALLGRAPHNODE *node = CGnodes; node; node = node->next) {
         tagSYMBOL *symbol = node->symbol;
         tlsContext.module = symbol->module;
-        if (symbol->flags & NO_CODE)
+        if (symbol->flags_ae & NO_CODE)
             continue;
         if (!symbol->field_8e) {
-            symbol->flags |= NOT_PROBED;
-        } else if (!(symbol->flags & NOT_PROBED)) {
+            symbol->flags_ae |= NOT_PROBED;
+        } else if (!(symbol->flags_ae & NOT_PROBED)) {
             int kind = Imported(symbol) + 1;
             __assume(kind >= 1);
             if (instrument) {

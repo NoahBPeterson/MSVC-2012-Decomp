@@ -1,10 +1,10 @@
 // build: ltcg
 // Gives every tuple of a function that Pogo counts its probe information and its number. The numbers have to come out the
 // same when the program is instrumented and when it is optimised.
+#include "fesymbol.h"
 #include "block.h"
 #include "context.h"
 struct tagSYM;
-struct tagSYMBOL;
 struct tagPROBEINFO;
 struct tagCALLGRAPHNODE;
 
@@ -106,19 +106,6 @@ struct tagCALLGRAPHNODE {
     unsigned flag_800 : 1;
     unsigned mayInline : 1;
     unsigned : 19;
-};
-struct tagSYMBOL {
-    char field_0[0x37];
-    Tuple *label;                                       // 0x37  the label tuple of a label symbol
-    unsigned : 5;                                       // 0x3b
-    unsigned inlineKind : 4;
-    unsigned : 1;
-    unsigned isInline : 1;
-    unsigned : 21;
-    char field_3f[0x58 - 0x3f];
-    tagCALLGRAPHNODE *node;                             // 0x58
-    char field_5c[0xae - 0x5c];
-    unsigned flags_ae;                                  // 0xae
 };
 #pragma pack(pop)
 enum { SYM_NO_POGO = 0x80, SYM_DONT_PROBE = 0x900 };

@@ -1,5 +1,6 @@
 // build: ltcg
 // Small questions the points-to analysis and the emitters ask about intrinsics, symbols and types.
+#include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 #include <string.h>
@@ -11,12 +12,6 @@ struct tagINTR_INFO {
 extern const tagINTR_INFO Intrin_attrs[];
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x35];
-    unsigned char field_35;
-    char field_36[5];
-    unsigned storage : 5;                           // 0x3b
-};
 #pragma pack(pop)
 
 
@@ -51,7 +46,7 @@ __declspec(noinline) int sub_102349c0(unsigned short op)
 __declspec(noinline) int sub_102349f0(tagSYM *sym)
 {
     tagSYMBOL *info = sym->info_4;
-    return info && !info->field_35 && info->storage != 6 && info->storage != 3;
+    return info && !info->field_35 && info->storage_3b_0 != 6 && info->storage_3b_0 != 3;
 }
 
 // Also written as 0x102348a0 in src/p2dpc/analyze.cpp, exact there; that one counts.

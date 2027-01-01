@@ -1,6 +1,7 @@
 // @ 0x1011d1c0 forced 0,1,2,3,4,5,6,7,39,40,47,10,11,12,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,33,34,35,36,37,38,42,48,49,50,13,14,31,32,8,9,44,45,46,41,43/51; conv ?RgnMdEmitSehXdata@@YIXPAUtagFUNC@@HPAPAPAUinitil@@H@Z dead=3; conv ??$MscMergeSort@UtagWRAPLST@@@@YIPAUtagWRAPLST@@PAU0@P6IH00@ZPAPAU0@@Z dead=2; frame align on; reg _region$1#2 ebx; speed off; counts entry=1000000 bi@145.0=0:0:0 bi@9.0=0:0:0 L48#1=1/9 L48#2=1/9 L48#3=1/9 L48#4=9/1 L10=9/1 L17=1/9 L19=9/1 L23=9/1 L26=1/9 L34=9/1 L38=1/9 L40=9/1 L64=1/9 L66=9/1 L50=1/0 L52=9/1 L54=9/1 fill
 // UWEmitRecursiveUnwindInfo: collects the wrapped regions below a region, sorts them, allocates their unwind
 // symbols and emits their unwind and pdata records.
+#include "fesymbol.h"
 #include "func.h"
 #include "context.h"
 struct tagSYM;
@@ -13,11 +14,6 @@ struct tagMOD {
 };
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x36];
-    unsigned char field_36 : 5;     // 0x36
-    unsigned char emit : 1;
-};
 #pragma pack(pop)
 
 struct tagSEGDSCR {

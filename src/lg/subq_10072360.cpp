@@ -163,7 +163,7 @@ static __forceinline tagBLOCK *MakePreheader(tagFUNC *func, tagBLOCK *header)
     return block;
 }
 
-// @ 0x10072360 forced 0,1,2,3,6,7,10,11,81,19,36,37,38,39,32,20,4,5~,44,45,46,62,63,64,76,77,78,79,80,65,74,75,57,59,60,58,12,13,21,22,24,35,26,28,29,17,42,9,8,14,16,15,33,34,47,48,49,50,51,52,53,54,55,56~,69,70,30,31~,18,43,40,41,25,23,61,27/67,68,72,73,71,66; frame align pad; counts entry=1000 bi@97.0=0:0:0 fill; speed off; cse L30#7 off; reg t829#2 eax; reg t801 eax; slot _split$1$13515 -8; slot _last$1$13520 -12; slot _counts$1$13536 -12; slot _label$1$13533 -12; slot _source$1$13530 -12
+// @ 0x10072360 forced 0,1,2,3,6,7,10,11,81,19,36,37,38,39,32,20,4,5~,44,45,46,62,63,64,76,77,78,79,80,65,74,75,57,59,60,58,12,13,21,22,24,35,26,28,29,17,42,9,8,14,16,15,33,34,47,48,49,50,51,52,53,54,55,56~,69,70,30,31~,18,43,40,41,25,23,61,27/67,68,72,73,71,66; frame align pad; counts entry=1000 bi@97.0=0:0:0 fill; speed off; cse L30#7 off; reg t829#2 eax; reg t801 eax; slot _split$1$14646 -8; slot _last$1$14651 -12; slot _counts$1$14667 -12; slot _label$1$14664 -12; slot _source$1$14661 -12
 int LgFindLoops(tagFUNC *func, int split)
 {
     tagLOOP *tail = NewLoop();

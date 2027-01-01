@@ -1,4 +1,5 @@
 // WpaBUEnterFunc (wpabu.obj): enter a function into the bottom-up walk.
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "context.h"
@@ -31,22 +32,6 @@ struct tagSYM {
 
 // The symbol a use record points to.
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned long field_20;            // 0x20
-    char field_24[4];
-    unsigned long field_28;            // 0x28
-    char field_2c[8];
-    unsigned char field_34;            // 0x34
-    unsigned char field_35;
-    unsigned char field_36;            // 0x36
-    char field_37[4];
-    unsigned long : 5;                 // 0x3b: not aligned
-    unsigned long ssrKind : 4;         // bits 5..8
-    unsigned long : 23;
-    unsigned char field_3f;
-    unsigned char field_40;            // 0x40
-};
 #pragma pack(pop)
 struct SymUse {
     void *field_0;
@@ -106,7 +91,7 @@ static __forceinline tagSYMBOL *SymOf(tagSYM *entry)
 
 static __forceinline int IsLocalStatic(tagSYMBOL *sym)
 {
-    return sym && sym->field_34 == 1 && SsrKind(sym) != 2 && !(sym->field_20 & 0x2000) && (sym->field_36 & 0x20);
+    return sym && sym->field_34 == 1 && SsrKind(sym) != 2 && !(sym->flags & 0x2000) && (sym->field_36 & 0x20);
 }
 
 static __forceinline void WpaMarkNotRestrict(tagSYMBOL *sym)

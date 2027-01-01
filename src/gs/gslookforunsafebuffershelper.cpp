@@ -1,17 +1,9 @@
 // Notes that a function has a buffer that an overrun could start from.
+#include "fesymbol.h"
 #include "context.h"
 struct tagFUNC;
 struct tagSYM;
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x28];
-    unsigned number;                // 0x28
-    int field_2c[2];
-    unsigned char storage;          // 0x34
-    char field_35[10];
-    unsigned char field_3f_0 : 1;
-    unsigned char category : 3;     // 0x3f
-};
 #pragma pack(pop)
 struct SYMMAPNODE { SYMMAPNODE *next; tagSYMBOL *symbol; tagSYM *sym; };
 int GSBufferCandidate(tagFUNC *func, tagSYMBOL *symbol);

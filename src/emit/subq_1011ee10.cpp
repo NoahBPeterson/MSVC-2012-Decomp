@@ -1,6 +1,7 @@
 // build: ltcg /Zc:wchar_t-
 // Writes one list of initializer records (`initil`) into the segment of the symbol they belong to, through the record
 // writer of the object format in use (emit.obj).
+#include "fesymbol.h"
 #include <intrin.h>
 #include "context.h"
 
@@ -19,26 +20,6 @@ enum { SYMBOL_MANAGED = 0x200000, SYMBOL_NO_TOKEN = 0x400000 };
 enum { SEGMENT_ABSOLUTE = 0x14 };
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    int field_0;
-    char *name;                 // 04
-    tagMOD *module;             // 08
-    tagSYMBOL *segment;         // 0c
-    char field_10[8];
-    int position;               // 18: where the next byte goes
-    int field_1c;
-    unsigned flags;             // 20
-    char field_24[0x34 - 0x24];
-    unsigned char storage;      // 34
-    char field_35[6];
-    unsigned field_3b_0 : 10;   // 3b
-    unsigned isImport : 1;
-    unsigned field_3b_11 : 6;
-    unsigned perAppDomain : 1;
-    unsigned field_3b_18 : 14;
-    char field_3f[0x4c - 0x3f];
-    unsigned char segmentKind;  // 4c
-};
 #pragma pack(pop)
 
 struct tagMOD {
@@ -206,7 +187,7 @@ void obj_initializer(initil *first)
         }
     }
 
-    if (segment && segment->segmentKind != SEGMENT_ABSOLUTE)
+    if (segment && segment->segmentKind_4c != SEGMENT_ABSOLUTE)
         segment->position = position;
     first->written = 1;
 }

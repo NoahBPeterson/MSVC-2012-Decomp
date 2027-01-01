@@ -1,10 +1,10 @@
 // build: /O2
 // ModPutL2Ssr: gives a symbol its key in the L2 symbol table, unless the table has the symbol already.
+#include "fesymbol.h"
 #include <string.h>
 #include "context.h"
 #pragma intrinsic(memset)
 
-struct tagSYMBOL;
 struct tagMOD;
 
 struct initil {
@@ -13,29 +13,6 @@ struct initil {
 };
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    tagSYMBOL *nextL2;                  // 0x00
-    char *name;                         // 0x04
-    tagMOD *module;                     // 0x08
-    int field_c[5];
-    unsigned flags;                     // 0x20
-    int field_24;
-    unsigned long key;                  // 0x28
-    int field_2c[2];
-    unsigned char kind;                 // 0x34
-    unsigned char field_35;
-    unsigned char field_36;
-    initil *init;                       // 0x37
-    unsigned typeKind : 5;              // 0x3b
-    unsigned scope : 4;
-    unsigned : 23;
-    char field_3f[0x4b - 0x3f];
-    unsigned char storageClass;         // 0x4b
-    signed char segment;                // 0x4c
-    char field_4d[5];
-    unsigned field_52;                  // 0x52
-    char field_56[0x70 - 0x56];
-};
 #pragma pack(pop)
 
 struct tagSYMLIST {
@@ -161,12 +138,12 @@ static __forceinline int ModDontMergeSymbol(tagSYMBOL *s)
             return 1;
         break;
     case 9:
-        switch (s->segment) {
+        switch (s->segmentKind_4c_c) {
         case 0: case 9: case 14: case 16: case 18: case 19: case 20:
         case 26: case 27: case 32:
             return 1;
         }
-        if (((s->field_52 & 0xa00) && s->segment == 4) || s->storageClass == 7)
+        if (((s->field_52 & 0xa00) && s->segmentKind_4c_c == 4) || s->storageClass == 7)
             return 1;
     }
     return 0;

@@ -1,4 +1,6 @@
 // Build per-function interference and points-at information.
+#include "fesymbol.h"
+#include "callgraph.h"
 #include "bottomup.h"
 #include "func.h"
 #include "block.h"
@@ -20,10 +22,6 @@ struct tagBESYMTAB {
 struct FunctionInfo {
     char pad_0[0x50];
     BottomUpInformation bottomUp;
-};
-struct tagSYMBOL {
-    char pad_0[0x58];
-    FunctionInfo *info;
 };
 struct RemovedTuple {
     RemovedTuple *next;
@@ -218,12 +216,12 @@ void __fastcall ItfBuildInterference(tagFUNC *func)
             ItfSummarizeFuncInterf(func, symbols, defs);
             tlsContext.tls_ebcc = 1;
         } else {
-            func->sym->info->bottomUp.set_ipSafeGlobalNotKilled(false);
-            func->sym->info->bottomUp.set_ipSafeGlobalNotRefd(false);
-            func->sym->info->bottomUp.set_ipNoUnknownKills(false);
-            func->sym->info->bottomUp.set_ipNoUnknownRefs(false);
-            func->sym->info->bottomUp.set_ipNoGlobalStateMods(false);
-            func->sym->info->bottomUp.set_ipNoGlobalStateRefs(false);
+            func->sym->node->bottomUp.set_ipSafeGlobalNotKilled(false);
+            func->sym->node->bottomUp.set_ipSafeGlobalNotRefd(false);
+            func->sym->node->bottomUp.set_ipNoUnknownKills(false);
+            func->sym->node->bottomUp.set_ipNoUnknownRefs(false);
+            func->sym->node->bottomUp.set_ipNoGlobalStateMods(false);
+            func->sym->node->bottomUp.set_ipNoGlobalStateRefs(false);
         }
         SbvFree(tlsContext.pasInterf);
         tlsContext.pasInterf = 0;

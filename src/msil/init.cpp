@@ -1,5 +1,6 @@
 // build: ltcg /Ob1 /Oy /GS /Zc:wchar_t-
 // MSIL module initialisation: the variables that the module's data sections hold.
+#include "fesymbol.h"
 #include <stdio.h>
 #include <string.h>
 #pragma function(memcpy)
@@ -40,33 +41,6 @@ struct initil {
             char size;                                    // 0: symbol is still an RVA
         } address;
     };
-};
-struct tagSYMBOL {
-    int field_0;
-    char *name;
-    int field_8;
-    tagSYMBOL *segment;
-    char field_10[0x10];
-    unsigned flags;
-    int field_24;
-    unsigned long key;
-    char field_2c[9];
-    unsigned char level;
-    unsigned char field_36_0 : 5;
-    unsigned char field_36_5 : 1;
-    unsigned char field_36_6 : 2;
-    initil *initializer;
-    char field_3b[4];
-    unsigned char field_3f_0 : 1;
-    unsigned char field_3f_1 : 1;
-    unsigned char field_3f_2 : 2;
-    unsigned char field_3f_4 : 4;
-    char field_40[3];
-    int field_43;
-    char field_47[6];
-    unsigned long dataToken;
-    char field_51;
-    unsigned characteristics;                         // of a segment
 };
 #pragma pack(pop)
 

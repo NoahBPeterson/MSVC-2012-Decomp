@@ -1,5 +1,6 @@
 // The main driver of the function inliner: remove the first placeholder pragma when inlining is off, else compute
 // the function's inline budget, run DoInline, update floating-point and PGO state, and clear symbol marks.
+#include "fesymbol.h"
 #include "bottomup.h"
 #include "tuple.h"
 #include "context.h"
@@ -23,19 +24,11 @@ enum tagMEMPOOL { MP_8 = 8 };
 void freemem(tagMEMPOOL);
 
 
-struct CallGraphNode {
+struct tagCALLGRAPHNODE {
     char pad_0[0x50];
     BottomUpInformation bui;                        // 0x50
 };
 
-struct tagSYMBOL {
-    int field_0;
-    const char *name;                               // 0x4
-    char pad_8[0x50];
-    CallGraphNode *node;                            // 0x58
-    int field_5c;
-    unsigned short inlineSize;                      // 0x60
-};
 
 struct BlockHead {
     char pad_0[0x1c];
@@ -140,7 +133,7 @@ void Inline(tagFUNC *func)
 
     long inlined = DoInline(func, 1, budget, 0, 100000000ULL);
 
-    CallGraphNode *node = func->sym->node;
+    tagCALLGRAPHNODE *node = func->sym->node;
     __assume(node != 0);                        // keeps the node's address apart from the member's offset
     node->bui.set_hasNoFloat(func->hasNoFloat);
 

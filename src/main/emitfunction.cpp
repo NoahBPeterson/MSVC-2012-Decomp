@@ -1,14 +1,11 @@
 // The last passes over a function: from its flow graph to its encoded code.
+#include "fesymbol.h"
 #include "bottomup.h"
 #include "func.h"
 #include "context.h"
-struct tagILFUNC {
+struct tagCALLGRAPHNODE {
     char field_0[0x50];
     BottomUpInformation bottomUp;       // 50
-};
-struct tagSYMBOL {
-    char field_0[0x58];
-    tagILFUNC *function;                // 58
 };
 struct tagMOD {
     char field_0[0x394];
@@ -78,6 +75,6 @@ void EmitFunction(tagFUNC *func)
         if (PogoMasterFlag.value)
             PogoFunctionDone(func);
     }
-    if (func->symbol->function)
-        func->symbol->function->bottomUp.PublishFrame();
+    if (func->symbol->node)
+        func->symbol->node->bottomUp.PublishFrame();
 }

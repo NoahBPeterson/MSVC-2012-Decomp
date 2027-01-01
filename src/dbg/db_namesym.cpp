@@ -6,8 +6,8 @@ static __forceinline int Bit(unsigned flags, int at)
         found = 1;
     return found;
 }
+#include "fesymbol.h"
 #include <string.h>
-struct tagSYMBOL;
 char *und_name_aux(tagSYMBOL *, int, int);
 char *sub_101a6910(char *);
 #pragma pack(push, 1)
@@ -18,46 +18,6 @@ struct tagMOD {
 struct SEGINFO {
     char field_0[0x4c];
     unsigned char kind;
-};
-struct tagSYMBOL {
-    tagSYMBOL *link;
-    char *name;
-    tagMOD *mod;
-    SEGINFO *segment;
-    int field_10;
-    int field_14;
-    long offset;
-    int size;
-    unsigned flags;
-    char field_24[0x10];
-    unsigned char storage;
-    char kind35;
-    unsigned char field_36;
-    char field_37[4];
-    union {
-        unsigned bits;
-        struct {
-            unsigned reg : 5;
-            unsigned addressing : 4;
-            unsigned bits_9 : 23;
-        };
-    };
-    union {
-        unsigned char field_3f;
-        struct {
-            unsigned char field_3f_0 : 1;
-            unsigned char sclass : 3;
-            unsigned char inreg : 1;
-            unsigned char field_3f_5 : 3;
-        };
-    };
-    unsigned char field_40;
-    unsigned char field_41;
-    char field_42[5];
-    unsigned char field_47;
-    char field_48[0x17];
-    unsigned long id;
-    char field_63[0x69];
 };
 #pragma pack(pop)
 namespace DebugInfoClasses {
@@ -100,7 +60,7 @@ void DebugSSymbols::db_namesym(tagSYMBOL *sym, tagSYMBOL *owner, long offset)
         int sclass = flags >> 1 & 7;
         if (sclass == 1 || sclass == 3) {
             if (Bit(flags, 4)) {
-                int reg = sym->reg;
+                int reg = sym->reg_3b;
                 if (reg != 6 || reg != 6)
                     db_regsym(sym);
             } else

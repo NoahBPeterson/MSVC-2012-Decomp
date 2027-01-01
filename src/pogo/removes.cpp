@@ -1,3 +1,4 @@
+#include "fesymbol.h"
 #include "bottomup.h"
 #include "fleet/tuple_s021.h"
 
@@ -48,21 +49,11 @@ struct ArgSymbol {
 
 // The bottom-up information is a member at 0x50 of the symbol's call graph node, and the method is its own:
 // the original calls ?get_ipIsNoReturn@BottomUpInformation@@QAE_NXZ.
-struct CallGraphNodeData {
+struct tagCALLGRAPHNODE {
     unsigned char pad[0x50];
     BottomUpInformation bui;
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    int field_0[8];
-    unsigned char field_20;                             // 0x20
-    unsigned char pad21[0x13];                          // 0x21..0x33
-    unsigned char field_34;                             // 0x34
-    unsigned char pad35[6];                             // 0x35..0x3a
-    unsigned int field_3b;                              // 0x3b
-    unsigned char pad3f[0x19];                          // 0x3f..0x57
-    CallGraphNodeData *node;                            // 0x58
-};
 #pragma pack(pop)
 int __fastcall InlMightInlineEntry(tagSYMBOL *, tagSYMBOL *);
 
@@ -70,11 +61,11 @@ int __fastcall InlMightInlineEntry(tagSYMBOL *, tagSYMBOL *);
 // @ 0x102055c0 exact
 int __fastcall PogoMightInline(tagSYMBOL *sym)
 {
-    if (InlMightInlineEntry(sym, 0) && !(sym->field_20 & 0x80)) {
+    if (InlMightInlineEntry(sym, 0) && !(sym->flags_u8 & 0x80)) {
         if (sym->field_34 != 4 || !(sym->field_3b & 0x8000))
             return 1;
         // Holding the node in a local before the member call keeps `lea ecx, [ecx + 0x50]` instead of `add ecx, 0x50`.
-        CallGraphNodeData *node = sym->node;
+        tagCALLGRAPHNODE *node = sym->node;
         if (!node->bui.get_ipIsNoReturn())
             return 1;
     }

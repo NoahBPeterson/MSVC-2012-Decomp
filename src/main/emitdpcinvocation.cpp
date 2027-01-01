@@ -1,16 +1,13 @@
 // Writes the byte code of a compute shader function unless the thread is only collecting, then publishes its frame summary.
+#include "fesymbol.h"
 #include "bottomup.h"
 #include "func.h"
 #include "context.h"
-struct FuncInfo {
+struct tagCALLGRAPHNODE {
     char field_0[0x50];
     BottomUpInformation bottomUp;
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x58];
-    FuncInfo *info;
-};
 #pragma pack(pop)
 extern volatile long AbortInProgress;
 extern "C" void __fastcall ExitPass(unsigned long);
@@ -25,7 +22,7 @@ void EmitDPCInvocation(tagFUNC *func)
         WriteHLSLByteCode(func);
         tlsContext.line = 0;
     }
-    FuncInfo *info = func->sym->info;
+    tagCALLGRAPHNODE *info = func->sym->node;
     if (info)
         info->bottomUp.PublishFrame();
 }

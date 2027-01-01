@@ -1,20 +1,10 @@
 // mdmisc.obj and switch.obj reconstructions: the entry/exit lowering of a function,
 // and choosing how a switch is emitted.
+#include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYMBOL {
-    char pad_0[0x18];
-    int offset;              // 0x18
-    char pad_1c[4];
-    unsigned flags;          // 0x20
-    char pad_24[0x34 - 0x24];
-    unsigned char kind;      // 0x34
-    char pad_35[0x42 - 0x35];
-    unsigned char field_42 : 7; // 0x42
-    unsigned char isParameter : 1;
-};
 
 // A register or stack symbol of the current function, 0x64 bytes each.
 

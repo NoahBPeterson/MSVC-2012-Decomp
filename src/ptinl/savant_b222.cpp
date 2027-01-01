@@ -1,11 +1,11 @@
 // build: /Zc:wchar_t-
 // Functions of ptinl.obj and p2symtab.obj brought together in one file.
+#include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
 struct tagBV;
-struct tagSYMBOL;
 
 // A symbol: the head of its equivalence list at 0x0c, a bit number at 0x20 and the range
 // [offset, offset + size) at 0x28/0x24.
@@ -92,22 +92,6 @@ template <class T, class V> class AccessControlled { public: T value; };
 
 struct tagMOD;
 
-struct tagSYMBOL {
-    tagSYMBOL *nextL2;         // 0x00
-    char *name;               // 0x04
-    tagMOD *module;           // 0x08
-    tagSYMBOL *segment;        // 0x0c
-    tagSYMBOL *field_10;       // 0x10
-    char field_14[0x10];
-    tagSYMBOL *field_24;       // 0x24
-    char field_28[0x58];
-    tagSYMBOL *eeNext;        // 0x80
-    tagSYMBOL **eeLink;       // 0x84
-    char field_88[5];
-    unsigned char : 2;        // 0x8d
-    unsigned char reordered : 1;
-    unsigned char : 5;
-};
 
 struct tagMOD {
     tagMOD *next;             // 0x00

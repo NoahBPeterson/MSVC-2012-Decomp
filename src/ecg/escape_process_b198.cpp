@@ -1,6 +1,7 @@
 // build: ltcg /O2 /EHs-c-
 // Escape analysis of one function: finds the values that reach code the analysis cannot see and records the class
 // types that get out through them, until nothing changes.
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "bitvector.h"
@@ -11,7 +12,6 @@ class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 struct tagCALLGRAPHNODE;
 enum tagMEMPOOL { POOL_FUNC = 8 };
-struct tagSYMBOL;
 struct tagRICHTYPE {
     unsigned id;
     unsigned char kind;
@@ -22,16 +22,6 @@ struct tagRICHTYPE {
 struct tagSIGNATURE {
     char field_0;
     tagRICHTYPE *thisClass;
-};
-struct tagSYMBOL {
-    char field_0[0x30];
-    tagRICHTYPE *type;
-    char field_34[7];
-    unsigned field_3b_0 : 15;
-    unsigned hasOutParameters : 1;
-    unsigned field_3b_16 : 16;
-    char field_3f[0x19];
-    tagCALLGRAPHNODE *node;
 };
 #pragma pack(pop)
 struct Binding {

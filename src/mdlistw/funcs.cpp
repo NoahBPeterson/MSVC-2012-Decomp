@@ -1,4 +1,5 @@
 // Printing the start and end of a function in the emitted listing.
+#include "fesymbol.h"
 #include "func.h"
 #include "context.h"
 
@@ -11,22 +12,6 @@ public:
 };
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[8];
-    struct tagMOD *module;                          // 0x08
-    tagSYMBOL *segment;                             // 0x0c
-    char field_10[0x26];
-    unsigned char emitted : 1;                      // 0x36
-    unsigned char field_36 : 7;
-    char field_37[4];
-    unsigned flags3b;                               // 0x3b: low 5 bits are the base type
-    char field_3f[5];
-    unsigned long funcType;                         // 0x44: the type of the function's value
-    char field_48[5];
-    int token;                                      // 0x4d
-    char field_51[0x51];
-    unsigned long localSigKey;                      // 0xa2: the key of the symbol of the locals' signature
-};
 #pragma pack(pop)
 struct tagCALLSIGNATURE;
 struct SignatureRef { int field_0; tagCALLSIGNATURE *signature; };
@@ -132,7 +117,7 @@ void __fastcall WvmMdFuncBegin(tagFUNC *func)
     tagSYMBOL *symbol = func->symbol;
     tagSYMBOL *localSig = symlook(symbol->localSigKey, symbol->module);
     if (localSig)
-        tlsContext.column += LiPrint(" local varsig tk = 0x%X ", localSig->token);
+        tlsContext.column += LiPrint(" local varsig tk = 0x%X ", localSig->token_int);
     else
         tlsContext.column += LiPrint(" local varsig tk = 0x%X ", 0);
     NEW_LINE();
