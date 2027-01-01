@@ -1,12 +1,10 @@
 // refcounting.obj: finds the user variable a returned value is kept in.
+#include "bottomup.h"
 #include "symbol.h"
 #include "tuple.h"
 
 
 
-struct BottomUpInformation {
-    bool get_ipIsNoReturn();
-};
 
 struct CallGraphNode {
     char field_0[0x50];

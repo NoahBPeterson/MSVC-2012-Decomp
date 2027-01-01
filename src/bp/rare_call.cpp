@@ -1,11 +1,8 @@
 // build: /Oi
+#include "bottomup.h"
 #include "tuple.h"
 #include <string.h>
 #include "context.h"
-class BottomUpInformation {
-public:
-    bool get_ipIsNoReturn();
-};
 struct Summary {
     char field_0[0x50];
     BottomUpInformation bottomUp;

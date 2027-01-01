@@ -1,13 +1,10 @@
 // One pass of the flow optimisations that run early and late: the label at the head of each block and the branch at
 // its end. A block that changed is looked at again.
+#include "bottomup.h"
 #include "block.h"
 #include "context.h"
 struct tagSYMBOL;
 class Tuple;
-class BottomUpInformation {
-public:
-    bool get_ipIsNoReturn();
-};
 struct tagFUNCINFO { char field_0[0x50]; BottomUpInformation bottomUp; };
 #pragma pack(push, 1)
 struct tagSYMBOL {

@@ -1,4 +1,5 @@
 // Constructor calls whose `this` nothing else points to.
+#include "bottomup.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -19,10 +20,6 @@ struct tagSYMBOL {                                  // a function
 #pragma pack(pop)
 
 struct tagBV;
-class BottomUpInformation {
-public:
-    tagBV *get_ipNotGlobalParamsBv();
-};
 struct tagCALLGRAPHNODE {
     char pad_0[0x50];
     BottomUpInformation bottomUp;                   // +0x50

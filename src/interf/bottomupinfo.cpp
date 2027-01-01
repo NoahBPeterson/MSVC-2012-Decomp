@@ -1,30 +1,10 @@
 // Bottom-up interface information of the register allocator: the guarded BottomUpInformation
 // accessors, and two interface-list helpers.
+#include "bottomup.h"
 #include "internal.h"
 
 struct tagSSRTREE;
 
-class BottomUpInformation {
-    tagSSRTREE *ipKilledGlobs;                      // 0x00
-    tagSSRTREE *ipRefdGlobs;                        // 0x04
-    tagSSRTREE *ipKilledSafeGlobs;                  // 0x08
-    tagSSRTREE *ipRefdSafeGlobs;                    // 0x0c
-    int field_10;                                   // 0x10
-    tagBV *ipNotGlobalParamsBv;                     // 0x14
-    unsigned char field_18[0x21];
-    unsigned char byte_39;
-    unsigned char byte_3a;
-    unsigned char byte_3b;
-    bool CanWriteRealValue();                       // private: mangling is AAE, not QAE
-    bool CanReadRealValue();
-public:
-    void set_ipIsNoThrow(bool value);
-    tagSSRTREE *get_ipKilledGlobs();
-    tagSSRTREE *get_ipRefdGlobs();
-    tagSSRTREE *get_ipKilledSafeGlobs();
-    tagSSRTREE *get_ipRefdSafeGlobs();
-    tagBV *get_ipNotGlobalParamsBv();
-};
 
 // What a tuple keeps for an intrinsic call's arguments: offsets read off the code of
 // ItfIntrinArgInterf. Tuple::field_24 points at the record, the record's field_18 at a list

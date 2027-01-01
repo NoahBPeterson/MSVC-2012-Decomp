@@ -1,10 +1,9 @@
 // Replaces a destination operand and brings the volatile memory sets of the instruction up to date.
+#include "bottomup.h"
 #include "fesymbol.h"
 #include "tuple.h"
 #include "context.h"
 struct tagSYM { char field_0[12]; tagSYM *base; char field_10[16]; int number; long size, offset; };
-class BottomUpInformation {
-};
 struct CallSummary { char field_0[0x50]; BottomUpInformation bottomUp; };
 #pragma pack(push, 1)
 #pragma pack(pop)

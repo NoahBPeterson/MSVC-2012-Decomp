@@ -1,4 +1,5 @@
 // Inlines the tuples of every reference instruction and drops the instructions' source trees, then rebuilds the flow graph when asked.
+#include "bottomup.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
@@ -9,8 +10,6 @@ struct tagPROBEINFO;
 struct tagSYMLINK {
     int field_0;
     int field_4;
-};
-struct BottomUpInformation {
 };
 struct tagFUNCINFO {
     char field_0[0x50];

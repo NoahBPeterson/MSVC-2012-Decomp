@@ -1,4 +1,5 @@
 enum tagMEMPOOL { };
+#include "bottomup.h"
 #include "fesymbol.h"
 #include "symbol.h"
 #include "bitvector.h"
@@ -11,20 +12,6 @@ enum tagMEMPOOL { };
 
 // The instruction-level summary of a function. Its ip flags stand at +0x50 of the call graph node;
 // src/globopt/savant_b2.cpp has the same layout.
-struct BottomUpInformation {
-    int field_0;                        // 0x00 (0x50 in the node)
-    int field_4;                        // 0x04 (0x54)
-    int field_8;                        // 0x08 (0x58)
-    int field_c;                        // 0x0c (0x5c)
-    bool CanWriteRealValue();
-    void set_ipNoUnknownKills(bool);
-    void set_ipNoUnknownRefs(bool);
-    void set_ipSafeGlobalNotKilled(bool);
-    void set_ipSafeGlobalNotRefd(bool);
-    void set_ipNoGlobalStateMods(bool);
-    void set_ipNoGlobalStateRefs(bool);
-    void set_ipHasOnlyCanCseIntrinsics(bool);
-};
 
 struct tagCALLGRAPHNODE {
     char field_0[4];                    // 0x00
@@ -89,7 +76,7 @@ static __forceinline unsigned short SizeOf(TupleType *t)
 // Functions
 // ---------------------------------------------------------------------------
 
-// @ 0x1008cdc0 forced 0,1,2,3,5,6,7,14,8,9,10,11,13,15,4,12; frame align on; prio _b$1 first; reg _b$1 ebx; reg t392 ecx; reg _next$1 edi; reg _src$1 esi; prio _next$1 1; reg _r$1#1 eax; reg _r$1#2 eax; slot _old$1$11606 -12
+// @ 0x1008cdc0 forced 0,1,2,3,5,6,7,14,8,9,10,11,13,15,4,12; frame align on; prio _b$1 first; reg _b$1 ebx; reg t392 ecx; reg _next$1 edi; reg _src$1 esi; prio _next$1 1; reg _r$1#1 eax; reg _r$1#2 eax; slot _old$1$11800 -12
 Tuple *__fastcall SduReplicatePureTree(tagSYM *sym, Tuple **a, Tuple **b)
 {
     Tuple *t = Tuple::Copy(sym->definition, (tagMEMPOOL)0);

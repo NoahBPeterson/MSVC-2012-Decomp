@@ -1,4 +1,5 @@
 // Side effects of stores.
+#include "bottomup.h"
 #include "fleet/tuple_s045.h"
 #include "accessors.h"
 #include "context.h"
@@ -6,9 +7,6 @@
 CHECKED_READ(field_58)
 
 #pragma pack(push, 1)
-struct BottomUpInformation {
-    bool __thiscall get_ipIsNoReturn();
-};
 struct CallGraphNodeData {
     unsigned char pad[0x50];
     BottomUpInformation bui;

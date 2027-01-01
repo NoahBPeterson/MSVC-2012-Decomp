@@ -4,6 +4,7 @@
 // (globopt.obj).
 // build: ltcg /O2
 
+#include "bottomup.h"
 #include "func.h"
 #include "block.h"
 #include "bitvector.h"
@@ -143,12 +144,6 @@ struct tagBLOCKINFO {
     tagREGIONLINK *regions;
 };
 
-class BottomUpInformation {
-public:
-    bool get_ipIsNoReturn();
-    bool get_ipRecursive();
-    bool get_ipHasOnlyCanCseIntrinsics();
-};
 
 struct tagFUNCSYMINFO {
     unsigned char field_0[0x50];

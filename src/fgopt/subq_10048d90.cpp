@@ -1,15 +1,12 @@
 // build: ltcg
 // Code motion over the tuple list (fgopt.obj): moves the code behind a jump next to its only way in, replaces a jump to
 // a short tail with a copy of that tail, and collects code that ends in a call that does not return at the function's end.
+#include "bottomup.h"
 #include "func.h"
 #include "block.h"
 #include "context.h"
 
 class Tuple;
-class BottomUpInformation {
-public:
-    bool get_ipIsNoReturn();
-};
 
 struct FuncInfo {
     char pad_0[0x50];

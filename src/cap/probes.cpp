@@ -1,4 +1,5 @@
 // cap.obj: insert probe calls into a function.
+#include "bottomup.h"
 #include "func.h"
 #include "block.h"
 #include "accessors.h"
@@ -7,10 +8,6 @@
 enum tagMEMPOOL;
 class Tuple;
 
-class BottomUpInformation {
-public:
-    bool get_ipIsNoReturn();
-};
 struct FunctionInfo {
     char field_0[0x50];
     BottomUpInformation bottomUp;                       // 0x50

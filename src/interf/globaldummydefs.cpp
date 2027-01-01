@@ -1,5 +1,6 @@
 // Insert call-site references and definitions for tracked globals.
 // With a kill tree, emit a reference alone when the call can only read.
+#include "bottomup.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
@@ -18,13 +19,6 @@ public:
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 
 struct tagSSRTREE;
-class BottomUpInformation {
-public:
-    bool get_ipNoUnknownRefs();
-    bool get_ipNoUnknownKills();
-    tagSSRTREE *get_ipRefdGlobs();
-    tagSSRTREE *get_ipKilledGlobs();
-};
 struct CallSummary {
     char pad_0[0x50];
     BottomUpInformation info;

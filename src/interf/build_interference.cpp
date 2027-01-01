@@ -1,4 +1,5 @@
 // Build per-function interference and points-at information.
+#include "bottomup.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
@@ -15,14 +16,6 @@ struct SymChunk {
 struct tagBESYMTAB {
     char pad_0[0x10];
     SymChunk *head;
-};
-struct BottomUpInformation {
-    void set_ipSafeGlobalNotKilled(bool value);
-    void set_ipSafeGlobalNotRefd(bool value);
-    void set_ipNoUnknownKills(bool value);
-    void set_ipNoUnknownRefs(bool value);
-    void set_ipNoGlobalStateMods(bool value);
-    void set_ipNoGlobalStateRefs(bool value);
 };
 struct FunctionInfo {
     char pad_0[0x50];

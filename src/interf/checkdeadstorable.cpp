@@ -1,5 +1,6 @@
 // Check whether a function has no externally visible stores or calls, marking BottomUpInformation::ipIsDeadStoreable.
 // build: ltcg
+#include "bottomup.h"
 #include "tuple.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
@@ -58,13 +59,6 @@ struct tagFUNC {
     DeadStoreFlow *flow;            // 0x08
 };
 
-class BottomUpInformation {
-    unsigned char pad[0x3a];
-    unsigned char byte_3a;
-    bool CanWriteRealValue();
-public:
-    void set_ipIsDeadStoreable(bool value);
-};
 
 __declspec(noinline) void BottomUpInformation::set_ipIsDeadStoreable(bool value)
 {

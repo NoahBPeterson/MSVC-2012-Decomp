@@ -1,6 +1,7 @@
 // lowerw.obj, lur.obj, lower.obj: type conversions of the wide machine, shifts by one turned into strength-reduced
 // addresses, and the scratch registers of a call.
 
+#include "bottomup.h"
 #include "fesymbol.h"
 #include "bitvector.h"
 #include <string.h>
@@ -35,11 +36,6 @@ private:
 struct tagLOOP;
 class Tuple;
 
-class BottomUpInformation {
-public:
-    static bool __fastcall IsReadDeterministic(tagSYMBOL *sym);
-    tagBV *get_ipKilledRegsBv();
-};
 
 struct CallInfo {                                   // of a call graph node
     char field_0[4];

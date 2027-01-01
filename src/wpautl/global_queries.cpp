@@ -1,12 +1,8 @@
 // build: /Ob1
+#include "bottomup.h"
 #include "fesymbol.h"
 #include "context.h"
 struct tagSSRTREE;
-class BottomUpInformation {
-public:
-    tagSSRTREE *get_ipKilledSafeGlobs();
-    bool get_ipSafeGlobalNotKilled();
-};
 struct tagCALLGRAPHNODE {
     char field_0[0x50];
     BottomUpInformation info;

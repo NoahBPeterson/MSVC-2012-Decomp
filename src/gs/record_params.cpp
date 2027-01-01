@@ -1,4 +1,5 @@
 // build: ltcg
+#include "bottomup.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
@@ -8,16 +9,6 @@ struct tagCALLGRAPHNODE;
 class ValidateNoWorkerWrite {};
 template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
-class BottomUpInformation {
-    char field_0[0x28];
-    unsigned ipSecureParamsBv;
-    bool CanWriteRealValue();
-public:
-    void set_ipSecureParamsBv(unsigned mask) {
-        if (CanWriteRealValue())
-            ipSecureParamsBv = mask;
-    }
-};
 __declspec(noinline) bool BottomUpInformation::CanWriteRealValue()
 {
     return CGnodes.value != 0 && tlsContext.tls_dd00 == 0;

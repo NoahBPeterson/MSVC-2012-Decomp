@@ -1,3 +1,4 @@
+#include "bottomup.h"
 #include "nodes.h"
 
 struct tagSYMTAB;
@@ -5,11 +6,6 @@ extern tagSYMTAB Symtab0;
 tagSYMBOL *symtablook(tagSYMTAB *, unsigned long);
 unsigned SSSetIsWpaNoRestrict(tagSYMBOL *, unsigned);
 
-class BottomUpInformation {
-public:
-    bool get_ipIsRestrict();
-    void set_ipIsRestrict(bool value);
-};
 
 struct tagCALLGRAPHNODE {
     void *field_0;

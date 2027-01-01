@@ -1,4 +1,5 @@
 // Three functions of different object files, worked on together (batch 110).
+#include "bottomup.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
@@ -52,10 +53,6 @@ struct tagSYMBOL {
 
 // The backend symbol (tagSYM).
 
-class BottomUpInformation {
-public:
-    bool get_ipIsNoReturn();    // ?get_ipIsNoReturn@BottomUpInformation@@QAE_NXZ
-};
 
 extern TupleType g_103ea4b8;
 

@@ -1,5 +1,6 @@
 // build: ltcg
 // RgnRemoveOpleave (rgn.obj): turns the leave tuples (0x54f) of a function into branches, or removes them.
+#include "bottomup.h"
 #include "func.h"
 #include "block.h"
 #include <string.h>
@@ -15,9 +16,6 @@ struct tagREGION {
     int kind;                                           // 0x04
 };
 
-struct BottomUpInformation {
-    bool get_ipIsNoReturn();
-};
 
 class Tuple {
 public:

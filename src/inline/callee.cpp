@@ -1,4 +1,5 @@
 // Register-preservation information about a callee.
+#include "bottomup.h"
 #include "fleet/tuple_s012.h"
 #include "context.h"
 
@@ -8,10 +9,6 @@ class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 extern tagSYMBOL *__fastcall GetCandidateEntry(Tuple *t);
-class BottomUpInformation {
-public:
-    static bool __fastcall IsReadDeterministic(tagSYMBOL *s);
-};
 extern int __fastcall SSGetIsExpanding(tagSYMBOL *s);
 
 // @ 0x101c9e20 exact

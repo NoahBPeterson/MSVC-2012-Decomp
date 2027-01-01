@@ -1,14 +1,10 @@
 // Finds the parameter-pointer GS info record matching a given argument index.
+#include "bottomup.h"
 struct tagPARAMPTRGSINFO {
     unsigned short bits; // 0x00
     unsigned short pad_02;
 };
 
-class BottomUpInformation {
-public:
-    tagPARAMPTRGSINFO *get_ipParamPtrGSInfo();
-    unsigned char get_ipParamPtrGSInfoCount();
-};
 
 struct SymInfo {
     char pad_00[0x50];

@@ -1,10 +1,7 @@
 // build: ltcg
+#include "bottomup.h"
 #include "func.h"
 #include "context.h"
-class BottomUpInformation {
-public:
-    bool get_ipIsNoReturn();
-};
 struct FunctionInfo {
     char field_0[0x50];
     BottomUpInformation bottomUp;
