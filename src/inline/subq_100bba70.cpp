@@ -3,6 +3,7 @@
 // surrounds each. On the way it counts the instructions and brings trees that would be live across a statement end to
 // their uses.
 // InDPStubProcessing has its body here because GetInlineCandidates relies on the registers that it leaves alone.
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "accessors.h"
@@ -14,12 +15,6 @@ struct tagTUPLELIST;
 struct tagSYM;
 class Tuple;
 
-struct tagSYMBOL {
-    char field_0[0x28];
-    unsigned long number;           // 0x28
-    char field_2c[0x5c - 0x2c];
-    unsigned flags;                 // 0x5c: 0x2000 may be inlined inside a __try, 0x20000000 a function call operator
-};
 
 struct tagSYM {
     char field_0[4];
@@ -340,7 +335,7 @@ tagCANDIDATES *GetInlineCandidates(tagFUNC *func, int *count, int inlineFlag, in
                     tagSYMBOL *callee = target->kind == 4 ? target->symbol : target->sym->symbol;
                     int atCallSite;
                     if (((DpContext *&)tlsContext.funcSymbol) == (DpContext *)func->symbol
-                        && ((callee->flags & 0x20000000) || sub_102349a0(callee))) {
+                        && ((callee->flags_5c & 0x20000000) || sub_102349a0(callee))) {
                         atCallSite = 1;
                         SetVLineToDPCallSite();
                     } else {
@@ -378,7 +373,7 @@ tagCANDIDATES *GetInlineCandidates(tagFUNC *func, int *count, int inlineFlag, in
             c->onlyPartly = partly;
 
             unsigned insideTry;
-            if (inTry && (!(func->flags & 0x20) || inlineFlag) && !(callee->flags & 0x2000))
+            if (inTry && (!(func->flags & 0x20) || inlineFlag) && !(callee->flags_5c & 0x2000))
                 insideTry = 1;
             else
                 insideTry = 0;

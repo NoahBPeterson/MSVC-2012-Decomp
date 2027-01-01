@@ -1,10 +1,10 @@
 // Copies a variable and its parts to another symbol table.
+#include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 struct tagBV;
 #pragma pack(push, 1)
-struct tagSYMBOL { char field_0[0x18]; int offset; char field_1c[0x26]; unsigned char field_42_0 : 5; unsigned char isSpilled : 1; };
 #pragma pack(pop)
 struct SYMPOOL { SYMPOOL *next; tagSYM *end; int field_8; tagSYM symbols[1]; };
 struct tagBESYMTAB { char field_0[0x10]; SYMPOOL *pools; char field_14[0x2c]; tagBV *promoted; tagBV *field_44; tagBV *field_48; };

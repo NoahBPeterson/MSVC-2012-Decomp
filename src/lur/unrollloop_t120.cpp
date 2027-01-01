@@ -1,12 +1,12 @@
 // build: ltcg
 // Completely unrolls a loop whose trip count is known: the body is copied once for each iteration after the first.
+#include "fesymbol.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
 
 #pragma pack(push, 1)
 struct LabelInfo { char field_0[0x38]; int field_38; };
-struct tagSYMBOL { char field_0[0x37]; LabelInfo *label; };
 #pragma pack(pop)
 struct tagLOOP;
 struct LurExit { tagBLOCK *block; LurExit *next; };

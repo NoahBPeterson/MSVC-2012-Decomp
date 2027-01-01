@@ -1,9 +1,9 @@
 // build: ltcg /EHs-c-
 // Looks through the instructions of an outlined function for what its symbol and its attributes have to say.
+#include "fesymbol.h"
 #include "context.h"
 struct tagFUNC;
 struct tagSYM;
-struct tagSYMBOL;
 struct tagSYMTAB;
 struct tagBESYMTAB;
 
@@ -72,20 +72,6 @@ struct OutlinedProc {
     unsigned char field_41;             // +0x41
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;                     // +0x20
-    int field_24;
-    unsigned long hash;                 // +0x28
-    char field_2c[8];
-    unsigned char field_34;             // +0x34
-    char field_35[0xb];
-    unsigned char field_40;             // +0x40
-    char field_41[0x1b];
-    unsigned attributes;                // +0x5c
-    char field_60[0x52];
-    OutlinedProc *outlined;             // +0xb2
-};
 #pragma pack(pop)
 struct tagSYM {
     char field_0[0x39];
@@ -177,7 +163,7 @@ int OtlScanTuplist(tagFUNC *func, tagFUNC *from, Tuple *t, unsigned long mask, i
     bool nested = depth > 0;
     tagSYMBOL *sym = func->symbol;
     unsigned flags = sym->flags;
-    unsigned attributes = sym->attributes;
+    unsigned attributes = sym->attributes_5c;
     int found = 0;
     for (; t; t = t->next) {
         switch (t->opcode) {
@@ -300,7 +286,7 @@ int OtlScanTuplist(tagFUNC *func, tagFUNC *from, Tuple *t, unsigned long mask, i
     }
     if (found && from) {
         sym->flags = flags;
-        sym->attributes = attributes;
+        sym->attributes_5c = attributes;
     }
     return found;
 }

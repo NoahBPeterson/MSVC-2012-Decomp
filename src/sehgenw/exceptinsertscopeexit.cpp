@@ -1,7 +1,7 @@
 // Sends a branch or a switch case that leaves a scope through a new case of the scope's exit switches.
+#include "fesymbol.h"
 #include "context.h"
 struct tagSYM;
-struct tagSYMBOL;
 struct tagBLOCK;
 struct tagPROBEINFO;
 class TupleType {
@@ -44,7 +44,6 @@ public:
     static void ReplaceSwitchCaseTarget(Tuple *, Tuple *, int);
 };
 #pragma pack(push, 1)
-struct tagSYMBOL { char field_0[0x37]; Tuple *label; char field_3b[0xc]; unsigned short flags; };
 #pragma pack(pop)
 struct CaseNode { int field_0; CaseNode *next; int field_8[2]; int value; int field_14; Tuple *target; };
 extern TupleType g_103fa150;
@@ -62,11 +61,11 @@ unsigned long MapOpcode(unsigned long);
 void ExceptInsertScopeExit(Tuple *branch, Tuple *caseTuple, Tuple *exitSwitch, Tuple *outerSwitch)
 {
     Tuple *label = ExceptPrevInstrOrLab(ExceptPrevInstrOrLab(exitSwitch));
-    if (label->kind != 0x1a || !Bit(label->label->flags, 3)) {
+    if (label->kind != 0x1a || !Bit(label->label->flags_47, 3)) {
         Tuple *made = Tuple::MakeLabel(newlabel());
         Tuple::InsertAfter(label, made);
         label = made;
-        label->label->flags |= 8;
+        label->label->flags_47 |= 8;
     }
     Tuple *target = caseTuple ? caseTuple->prev : branch->src->symbol->label;
     CaseNode *found = exitSwitch->cases;

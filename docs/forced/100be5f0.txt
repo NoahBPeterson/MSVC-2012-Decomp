@@ -18,7 +18,7 @@ reg ?LoAddCallScratchRegs@@YIXPAVTuple@@@Z t1276 cl
 reg ?LoAddCallScratchRegs@@YIXPAVTuple@@@Z _dst$1#2 ebx
 reg ?LoAddCallScratchRegs@@YIXPAVTuple@@@Z _i$1#3 ecx
 reg ?LoAddCallScratchRegs@@YIXPAVTuple@@@Z t1252#1 ecx
-slot ?LoAddCallScratchRegs@@YIXPAVTuple@@@Z _killed$1$5729 -16
-slot ?LoAddCallScratchRegs@@YIXPAVTuple@@@Z _i$1$5738 -8
+slot ?LoAddCallScratchRegs@@YIXPAVTuple@@@Z _killed$1$9234 -16
+slot ?LoAddCallScratchRegs@@YIXPAVTuple@@@Z _i$1$9243 -8
 slot ?LoAddCallScratchRegs@@YIXPAVTuple@@@Z tv1252 -8
-slot ?LoAddCallScratchRegs@@YIXPAVTuple@@@Z _t$1$5730 -12
+slot ?LoAddCallScratchRegs@@YIXPAVTuple@@@Z _t$1$9235 -12

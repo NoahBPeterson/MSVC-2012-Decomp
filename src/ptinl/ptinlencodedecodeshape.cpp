@@ -1,4 +1,5 @@
 // Encodes the shape of the inlinee as one bit per branch arc, or decodes it back into the list of remainder entries.
+#include "fesymbol.h"
 #include "block.h"
 #include "bitvector.h"
 #include "tuple.h"
@@ -17,8 +18,7 @@ static __forceinline bool IsCondBranchOp(unsigned op)
     return true;
 }
 struct tagBLOCKLIST { tagBLOCK *block; tagBLOCKLIST *next; };
-struct tagFUNCINFO { char field_0[0x40]; tagBV *shape; };
-struct tagSYMBOL { char field_0[0x58]; tagFUNCINFO *info; };
+struct tagCALLGRAPHNODE { char field_0[0x40]; tagBV *shape; };
 class ValidateNoWorkerWrite;
 template <class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
@@ -29,7 +29,7 @@ char *getmem(unsigned, unsigned);
 void PtInlEncodeDecodeShape(tagFUNC *func, tagBLOCKLIST **list, unsigned long *count)
 {
     unsigned long bit = 0;
-    tagBV *shape = func->symbol->info->shape;
+    tagBV *shape = func->symbol->node->shape;
     for (tagBLOCK *block = func->graph->first; block; block = block->next) {
         int entry = block->flags & 1;
         Tuple *t = block->last->prev;

@@ -1,11 +1,10 @@
 // Bytes saved in one operand when a register holds the frame address moved by `base`.
+#include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYMBOL;
 struct tagBLOCK;
 struct tagPROBEINFO;
-struct tagSYMBOL { char field_0[0x18]; int offset; };
 struct tagBLOCK { char field_0[0x1c]; Tuple *first; };
 struct tagFLOWGRAPH { tagBLOCK *first; };
 

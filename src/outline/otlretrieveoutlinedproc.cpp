@@ -1,6 +1,6 @@
 // Makes the function of an outlined procedure the current one, with the options it was saved with.
+#include "fesymbol.h"
 #include "context.h"
-struct tagSYMBOL;
 struct warning_struct;
 struct tagFUNC { char field_0[0x18]; int field_18; int field_1c; int field_20; warning_struct *warnings; };
 struct OutlineOptions { int field_0; int field_4; int field_8; int field_c; int field_10; int field_14; int field_18; int field_1c; int field_20; };
@@ -25,7 +25,6 @@ struct OutlinedProc {
     unsigned char field_41;
 };
 #pragma pack(push, 1)
-struct tagSYMBOL { char field_0[0xb2]; OutlinedProc *outlined; };
 #pragma pack(pop)
 class MTDependencyGraph { public: void MarkCalleesBottomupSafe(tagSYMBOL *); };
 struct tagCALLGRAPHNODE;

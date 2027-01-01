@@ -1,17 +1,10 @@
 // build: ltcg
+#include "fesymbol.h"
 #include "func.h"
 #include <intrin.h>
 #include "context.h"
 struct tagMOD;
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[8];
-    tagMOD *module;
-    char field_c[0x2a];
-    long usageFlags;
-    char field_3a[0x68];
-    unsigned long localSignature;
-};
 #pragma pack(pop)
 struct DATABUF {
     void Write(const char *, unsigned);
@@ -23,7 +16,7 @@ extern AccessControlled<void (__fastcall *)(tagSYMBOL *), ValidateNoWorkerWrite>
 // As in weakentry.cpp, the linked accessor preserves ecx across the call.
 __declspec(noinline) unsigned long SSMarkWasUsed(tagSYMBOL *sym)
 {
-    return !_interlockedbittestandset(&sym->usageFlags, 0);
+    return !_interlockedbittestandset((long *)&sym->usageFlags, 0);
 }
 tagSYMBOL *symlook(unsigned long, tagMOD *);
 

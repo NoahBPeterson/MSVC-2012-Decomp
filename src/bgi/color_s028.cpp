@@ -1,8 +1,8 @@
 // Local memory colouring in bgi.obj.
+#include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 struct tagFUNC;
-struct tagSYMBOL { char pad[0x24]; int size; };
 struct tagSYMLIST { tagSYMLIST *next; tagSYMBOL *sym; };
 struct _tag_NSYMLIST { unsigned count; tagSYMLIST *head; };
 enum MemoryType { MT_UNKNOWN, MT_ONE };
@@ -15,7 +15,7 @@ void ColorMemory(tagFUNC *, Tuple *, Tuple *, int, unsigned __int64, Tuple *, Me
 void ColorLocal(tagFUNC *func, tagSYMBOL *sym, int, unsigned __int64 value, Tuple *t)
 {
     tagSYM *be = SSGetBESym(sym);
-    int size = be->sym->size;
+    int size = be->sym->size_24;
     Tuple *addr = AddressOfLocal(sym, t);
     MemoryType kind = be->kind == 5 ? MT_ONE : MT_UNKNOWN;
     ColorMemory(func, addr, Tuple::MakeIntConst(g_103e79ac, size), 2, value, t, kind);

@@ -1,11 +1,10 @@
 // Makes a short branch long when its target is out of reach; returns how much it grew.
+#include "fesymbol.h"
 #include "tuple.h"
 struct tagSYM;
-struct tagSYMBOL;
 struct tagBLOCK;
 struct tagPROBEINFO;
 #pragma pack(push, 1)
-struct tagSYMBOL { char field_0[0x36]; unsigned char field_36 : 5; unsigned char comdat : 1; };
 struct tagSECTION { char field_0[0x24]; unsigned char number; char field_25[7]; tagSYMBOL *symbol; };
 struct tagSYM { char field_0[0xc]; tagSYMBOL *function; char field_10[8]; long offset; char field_1c[0x18]; unsigned char kind; char field_35[2]; tagSECTION *section; };
 #pragma pack(pop)
@@ -37,7 +36,7 @@ long MdAdjustBranchLength(Tuple **branch, long position, unsigned char section, 
         distance += delta;
     distance -= position;
     if (function && label->function != function) {
-        to_be_emitted(target->symbol, target->symbol->comdat);
+        to_be_emitted(target->symbol, target->symbol->permanent);
         distance = 0x80;
     }
     if (FitsByte(distance))

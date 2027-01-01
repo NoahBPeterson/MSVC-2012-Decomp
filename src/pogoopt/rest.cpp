@@ -1,5 +1,6 @@
 // Profile-guided optimisation of the flow graph: the larger passes.
 // The source here is a readable transcription of the disassembly; the ones that are not byte-exact are left open.
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
@@ -14,7 +15,6 @@ CHECKED_READ(line)
 static __forceinline struct tagBLOCK *LabelBlock(Tuple *t) { return (struct tagBLOCK *)t->prev->field_28; }
 
 struct tagREGION;
-struct tagSYMBOL;
 struct tagTRACE;
 struct tagREGION {
     int field_0; int kind; int field_8; int field_c; tagREGION *parent; char pad_14[0x5c - 0x14]; Tuple *startTuple;
@@ -25,7 +25,6 @@ struct tagTRACE {
     tagTRACE *next; TRACEBLOCK *blocks; TRACEBLOCK *last;
     int field_c; int field_10; int field_14; unsigned live : 1; unsigned flags : 31; int field_1c;
 };
-struct tagSYMBOL { char pad_0[4]; char *name; char pad_8[0xc - 8]; tagSYMBOL *segment; };
 struct POGOSEGNODE { tagBLOCK *block; POGOSEGNODE *next; POGOSEGNODE *prev; };
 struct tagPOGOSEPCODE { tagSYMBOL *seg; int field4; POGOSEGNODE *blocks; tagPOGOSEPCODE *next; };
 
@@ -197,7 +196,7 @@ void __fastcall PogoOptSeparateDeadCode(tagFUNC *func, tagBLOCK *b)
 
 void __fastcall PogoOptHandleCodesegInFuncEntrance(tagFUNC *func);
 
-// @ 0x10213730 forced 0,1,2,3,4,6,5,7,8,9,10,11,13,14,12,15,16,17,18,19,20,21,22,23,24,25,26,27,28; conv ?FgBuildFlowGraphMinimal@@YIXPAUtagFUNC@@_N@Z dead=1; prio _segs$1 first; reg _segs$1 ebx; reg t338 ecx; slot _firstSeg$1$11780 -8; slot _found$1$11781 -4
+// @ 0x10213730 forced 0,1,2,3,4,6,5,7,8,9,10,11,13,14,12,15,16,17,18,19,20,21,22,23,24,25,26,27,28; conv ?FgBuildFlowGraphMinimal@@YIXPAUtagFUNC@@_N@Z dead=1; prio _segs$1 first; reg _segs$1 ebx; reg t338 ecx; slot _firstSeg$1$15275 -8; slot _found$1$15276 -4
 void __fastcall PogoOptAnnotationDirectedCodeMotion(tagFUNC *func)
 {
     if (!tlsContext.tls_1077c)

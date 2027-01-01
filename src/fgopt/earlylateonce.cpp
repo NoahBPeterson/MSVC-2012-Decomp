@@ -1,29 +1,12 @@
 // One pass of the flow optimisations that run early and late: the label at the head of each block and the branch at
 // its end. A block that changed is looked at again.
+#include "fesymbol.h"
 #include "bottomup.h"
 #include "block.h"
 #include "context.h"
-struct tagSYMBOL;
 class Tuple;
-struct tagFUNCINFO { char field_0[0x50]; BottomUpInformation bottomUp; };
+struct tagCALLGRAPHNODE { char field_0[0x50]; BottomUpInformation bottomUp; };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;                 // 0x20
-    char field_24[0x10];
-    unsigned char storage;          // 0x34
-    char field_35[2];
-    Tuple *label;                   // 0x37
-    unsigned field_3b_0 : 15;       // 0x3b
-    unsigned hasInfo : 1;
-    unsigned field_3b_16 : 16;
-    int refs;                       // 0x3f
-    int field_43;
-    unsigned short nonBranch : 1;   // 0x47
-    unsigned short field_47_1 : 15;
-    char field_49[0xf];
-    tagFUNCINFO *info;              // 0x58
-};
 #pragma pack(pop)
 struct FlowGraph { tagBLOCK *head; tagBLOCK *tail; };
 struct tagFUNC { int field_0[2]; FlowGraph *graph; };
@@ -66,7 +49,7 @@ int FgRemoveJumpToNextInstr(Tuple *, Tuple **);
 int FgRemoveChainCondUncondBranches(Tuple *);
 int FgFixInvertedBranches(Tuple *);
 #include "accessors.h"
-CHECKED_READ(info)
+CHECKED_READ(node)
 CHECKED_READ(sym)
 
 static __forceinline CContext *State()
@@ -106,7 +89,7 @@ static __forceinline unsigned NonBranch(tagSYMBOL *sym)
 // True for a function whose own information says that it never returns.
 static __forceinline bool KnownNoReturn(tagSYMBOL *sym)
 {
-    return (sym->flags & 0x80) || sym->storage == 4 && HasInfo(sym) && Read_info(sym)->bottomUp.get_ipIsNoReturn();
+    return (sym->flags & 0x80) || sym->storage == 4 && HasInfo(sym) && Read_node(sym)->bottomUp.get_ipIsNoReturn();
 }
 
 // @ 0x100b2f40 forced 0,1,2,58,61,41,32,33,34,35,36,37,38,39,42,28,29,59,30,31,6,7,8,3,13,4,9,10,11,12,15,16,17,18,19,20,21,22,23,24,62,63,40~,70,71,5,25,49,50,51,14,60,52,53,54,55,56,57/43,44,45,46,47,48,26,27,64,65,66,67,68,69,72,73,74,75,76,77; counts entry=100 bi@69.0=0:0:0 fill; speed off; reg call ecx

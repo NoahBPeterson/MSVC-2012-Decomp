@@ -1,3 +1,4 @@
+#include "fesymbol.h"
 #include "func.h"
 #include "context.h"
 extern "C" __declspec(dllimport) __int64 __stdcall InterlockedCompareExchange64(volatile __int64 *, __int64, __int64);
@@ -14,10 +15,6 @@ public:
 };
 extern InterlockedCounter<__int64> totalNumberOfFunc, totalNumberOfMnFunc;
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x3b];
-    unsigned flags;
-};
 #pragma pack(pop)
 struct tagMOD {
     char field_0[0x398];
@@ -29,7 +26,7 @@ void MscUpdateMnUnmRatio(tagFUNC *func)
 {
     if (func->flags_e6 & 1)
         return;
-    if ((tlsContext.module->flags & 2) && (func->symbol->flags & 0x20000))
+    if ((tlsContext.module->flags & 2) && (func->symbol->flags_3b & 0x20000))
         return;
     totalNumberOfFunc.Increment();
     if (tlsContext.managed)

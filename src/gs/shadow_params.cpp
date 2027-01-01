@@ -1,4 +1,5 @@
 // build: ltcg
+#include "fesymbol.h"
 #include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
@@ -16,7 +17,6 @@ struct tagBESYMTAB { char field_0[0x10]; SymbolChunk *chunks; };
 // Keep the symbol store before the TLS head load when linking a new parameter.
 struct ParamList { ParamList *next; tagSYM *volatile sym; };
 #pragma pack(push, 1)
-struct tagSYMBOL { char field_0[0x20]; unsigned flags; char field_24[0x17]; unsigned type; };
 #pragma pack(pop)
 struct tagFUNC { tagSYMBOL *symbol; };
 
@@ -28,7 +28,7 @@ __declspec(noinline) int GSIsPtr(tagSYM *s)
     tagSYMBOL *symbol = s->equiv->symbol;
     if (!symbol)
         return 0;
-    unsigned type = symbol->type & 31;
+    unsigned type = symbol->type_3b & 31;
     return type == 3 || type == 4 || type == 12;
 }
 void SbvSetBit(tagBV *, unsigned long);

@@ -1,9 +1,9 @@
 // build: ltcg
 // MscQuestionToAbs from misc.obj: x < 0 ? -x : x becomes the intrinsic for the absolute value.
+#include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 
-struct tagSYMBOL { char field_0[0x10]; int field_10; };
 struct s_realt { double value; };
 extern "C" int __cdecl memcmp(const void *a, const void *b, unsigned int size);
 

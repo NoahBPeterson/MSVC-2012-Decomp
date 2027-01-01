@@ -1,4 +1,5 @@
 // Merge the callee's killed globals into the points-at set of a call.
+#include "fesymbol.h"
 #include "bottomup.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -6,26 +7,15 @@
 #include "accessors.h"
 #include "context.h"
 
-CHECKED_READ(info)
+CHECKED_READ(node)
 
-struct tagSYMBOL;
 struct tagSSRTREE;
 struct tagPAS;
-struct CallInfo {
+struct tagCALLGRAPHNODE {
     char pad_0[0x50];
     BottomUpInformation facts;
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char pad_0[0x28];
-    unsigned long bit;
-    char pad_2c[8];
-    unsigned char kind;
-    char pad_35[6];
-    unsigned flags3b;
-    char pad_3f[0x19];
-    CallInfo *info;
-};
 #pragma pack(pop)
 struct tagASMINFO {
     char pad_0[4];
@@ -65,11 +55,11 @@ void __fastcall AdjustAsmInfoForCall(Tuple *t, tagASMINFO *info)
     tagSYMBOL *sym;
     if (CGnodes.value && !tlsContext.tls_dd00 && (sym = Tuple::GetCallFeSym(t)) != 0 &&
         sym->kind == 4 && Bit(sym->flags3b, 15) &&
-        Read_info(sym)->facts.get_ipSafeGlobalNotKilled()) {
-        if (Read_info(sym)->facts.get_ipKilledSafeGlobs()) {
+        Read_node(sym)->facts.get_ipSafeGlobalNotKilled()) {
+        if (Read_node(sym)->facts.get_ipKilledSafeGlobs()) {
             tagBV *bv = BvAllocPbv(Pool8);
             bv->pool = 8;
-            SsrTreePopulateBvSyms(Read_info(sym)->facts.get_ipKilledSafeGlobs(), bv);
+            SsrTreePopulateBvSyms(Read_node(sym)->facts.get_ipKilledSafeGlobs(), bv);
             for (SymLink *link = ((SymList *)tlsContext.tls_ec34)->head; link; link = link->next) {
                 if (SbvTestBit(bv, link->sym->symbol->bit))
                     info->pas = AddToPas(info->pas, link->sym, 0);

@@ -1,13 +1,13 @@
+#include "fesymbol.h"
 #include "exception_solver.h"
 #include "context.h"
 struct tagBV;
 #pragma pack(push, 1)
-struct FunctionInfo {
+struct tagCALLGRAPHNODE {
     char field_0[0xa6];
     tagBV *deadCatches;
 };
 #pragma pack(pop)
-struct tagSYMBOL { char field_0[0x58]; FunctionInfo *info; };
 struct tagFUNC { tagSYMBOL *symbol; };
 enum tagMEMPOOL { RegionPool = 8 };
 void freemem(tagMEMPOOL);
@@ -35,7 +35,7 @@ bool OptimizeFunction(tagFUNC *func)
     __assume(state != 0);
     if (!state->optimizing || FWvmSafe.value)
         return false;
-    FunctionInfo *info = func->symbol->info;
+    tagCALLGRAPHNODE *info = func->symbol->node;
     if (!info || !info->deadCatches)
         return false;
     tagBV *dead = info->deadCatches;

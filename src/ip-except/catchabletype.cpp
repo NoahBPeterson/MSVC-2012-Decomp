@@ -1,3 +1,4 @@
+#include "fesymbol.h"
 #pragma pack(push, 1)
 struct tagMOD;
 struct Initializer {
@@ -7,15 +8,9 @@ struct Initializer {
     char field_c[2];
     int value;
 };
-struct InitList {
+struct initil {
     int field_0;
     Initializer *first;
-};
-struct tagSYMBOL {
-    char field_0[8];
-    tagMOD *module;
-    char field_c[0x2b];
-    InitList *init;
 };
 #pragma pack(pop)
 tagSYMBOL *symlook(unsigned long key, tagMOD *module);
@@ -53,7 +48,7 @@ bool ThrowInfoMatchesCatch(tagSYMBOL *thrown, tagSYMBOL *caught, unsigned long a
 {
     ThrowInfo info;
     tagSYMBOL *array = GetCatchableTypeArraySymbol(thrown, &info);
-    InitList *list = array->init;
+    initil *list = array->init;
     HandlerType handler;
     handler.type = caught;
     Initializer *head = list->first;

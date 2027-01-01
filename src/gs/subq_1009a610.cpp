@@ -1,4 +1,5 @@
 // GSOptCheckCallUseIsSafe (gs.obj): whether one use of a call argument is a safe address expression.
+#include "fesymbol.h"
 #include "bottomup.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -8,7 +9,7 @@
 CHECKED_READ(sym)
 CHECKED_READ(definition)
 CHECKED_READ(src)
-CHECKED_READ(info)
+CHECKED_READ(node)
 
 struct tagBV;
 struct tagPARAMPTRGSINFO {
@@ -17,21 +18,11 @@ struct tagPARAMPTRGSINFO {
     unsigned short scale : 6;
     unsigned short offset;          // 0x02
 };
-struct FunctionInfo {
+struct tagCALLGRAPHNODE {
     char field_0[0x50];
     BottomUpInformation bottomUp;
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x3b];
-    unsigned field_3b_0 : 10;       // 0x3b
-    unsigned field_3b_10 : 1;
-    unsigned field_3b_11 : 4;
-    unsigned field_3b_15 : 1;
-    unsigned field_3b_16 : 16;
-    char field_3f[0x19];
-    FunctionInfo *info;             // 0x58
-};
 #pragma pack(pop)
 
 struct tagCALLGRAPHNODE;
@@ -106,7 +97,7 @@ int __fastcall GSOptCheckCallUseIsSafe(Tuple *call, Tuple *use, tagSYM **pbase,
         return 0;
     if (!Bit15(sym))
         return 0;
-    if (!Read_info(sym)->bottomUp.get_ipParamPtrGSInfo())
+    if (!Read_node(sym)->bottomUp.get_ipParamPtrGSInfo())
         return 0;
 
     int index = 1;
@@ -121,8 +112,8 @@ int __fastcall GSOptCheckCallUseIsSafe(Tuple *call, Tuple *use, tagSYM **pbase,
     if (!info)
         return 0;
     if (call->dst) {
-        if (!Read_info(sym)->bottomUp.get_ipReturnedParamsBv() ||
-            SbvTestBit(Read_info(sym)->bottomUp.get_ipReturnedParamsBv(), index - 1)) {
+        if (!Read_node(sym)->bottomUp.get_ipReturnedParamsBv() ||
+            SbvTestBit(Read_node(sym)->bottomUp.get_ipReturnedParamsBv(), index - 1)) {
             tagPARAMPTRGSINFO *returned = GSOptGetCallArgumentInfo(sym, 0);
             if (!returned)
                 return 0;

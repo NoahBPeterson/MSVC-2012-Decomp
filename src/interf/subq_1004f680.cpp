@@ -1,6 +1,7 @@
 // build: ltcg /Ob1
 // ItfSummarizeFuncInterf (interf.obj): after a function is compiled, records for its callers which parameters it
 // dereferences, writes through and returns, and whether it touches memory that the parameters do not lead to.
+#include "fesymbol.h"
 #include "bottomup.h"
 #include "func.h"
 #include "block.h"
@@ -22,25 +23,12 @@ struct tagCILMETASCOPE;
 struct tagOOHASH;
 
 
-struct FuncSummary {
+struct tagCALLGRAPHNODE {
     char field_0[0x50];
     BottomUpInformation bottomUp;   // 0x50
 };
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;                 // 0x20
-    char field_24[0x3b - 0x24];
-    unsigned baseType : 5;          // 0x3b
-    unsigned : 27;
-    char field_3f[0x58 - 0x3f];
-    FuncSummary *summary;           // 0x58
-    char field_5c[0x9e - 0x5c];
-    unsigned memberToken;           // 0x9e
-    char field_a2[0xaa - 0xa2];
-    tagSYMBOL *field_aa;            // 0xaa
-};
 #pragma pack(pop)
 
 // One of the memory locations that a pointer may lead to.
@@ -154,7 +142,7 @@ static __forceinline tagBV *NewBv(tagMEMPOOL pool)
 
 static __forceinline bool IsPointer(tagSYMBOL *symbol)
 {
-    unsigned type = symbol->baseType;
+    unsigned type = symbol->baseType_3b;
     return type == 3 || type == 0xc || type == 4;
 }
 
@@ -174,10 +162,10 @@ static __forceinline unsigned char NoRefs(Tuple *t) { unsigned char v = t->noRef
 CHECKED_READ(definition)
 
 // The summary of a function that is known to have one, plainly and through a checked pointer.
-static __forceinline BottomUpInformation *Info(tagSYMBOL *symbol) { return &symbol->summary->bottomUp; }
+static __forceinline BottomUpInformation *Info(tagSYMBOL *symbol) { return &symbol->node->bottomUp; }
 static __forceinline BottomUpInformation *Known(tagSYMBOL *symbol)
 {
-    FuncSummary *summary = symbol->summary;
+    tagCALLGRAPHNODE *summary = symbol->node;
     __assume(summary != 0);
     return &summary->bottomUp;
 }

@@ -1,6 +1,7 @@
 // build: ltcg /Ob1
 // ItfFuncInterf2 (interf.obj): walks a function's code once more after ItfSummarizeFuncInterf and records for its
 // callers which globals it writes and reads, directly or through what it calls, and whether it always returns.
+#include "fesymbol.h"
 #include "bottomup.h"
 #include "func.h"
 #include "block.h"
@@ -19,32 +20,14 @@ struct tagSBVNEXTPOS {
 };
 enum tagMEMPOOL { MEMPOOL_SUMMARY = 5, MEMPOOL_LOCAL = 8 };
 struct tagSSRTREE;
-struct tagSYMBOL;
 
 
-struct FuncSummary {
+struct tagCALLGRAPHNODE {
     char field_0[0x50];
     BottomUpInformation bottomUp;   // 0x50
 };
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;                 // 0x20: 0x2000 for one that others may use at any time
-    char field_24[4];
-    unsigned long number;           // 0x28
-    char field_2c[0x37 - 0x2c];
-    Tuple *label;                   // 0x37, of a label
-    unsigned type : 5;              // 0x3b
-    unsigned : 10;
-    unsigned hasSummary : 1;
-    unsigned : 16;
-    char field_3f[0x58 - 0x3f];
-    FuncSummary *summary;           // 0x58
-    unsigned field_5c;              // 0x5c: 0x20000 for one that may do anything
-    char field_60[0xaa - 0x60];
-    tagSYMBOL *field_aa;            // 0xaa
-};
 #pragma pack(pop)
 
 
@@ -235,7 +218,7 @@ static __forceinline unsigned HasSummary(tagSYMBOL *s) { unsigned v = s->hasSumm
 // The information in a symbol's summary, which must be there.
 static __forceinline BottomUpInformation *Info(tagSYMBOL *symbol)
 {
-    FuncSummary *summary = symbol->summary;
+    tagCALLGRAPHNODE *summary = symbol->node;
     __assume(summary != 0);
     return &summary->bottomUp;
 }
@@ -270,7 +253,7 @@ static __forceinline bool IsInfiniteLoop(Tuple *t)
     }
     if (kind == 0xe) {
         tagSYMBOL *callee = Tuple::GetCallFeSym(t);
-        if (callee && HasSummary(callee) && callee->summary && Info(callee)->get_hasInfiniteLoop())
+        if (callee && HasSummary(callee) && callee->node && Info(callee)->get_hasInfiniteLoop())
             return true;
     }
     return false;
@@ -578,15 +561,15 @@ void ItfFuncInterf2(tagFUNC *func)
         }
     }
     if (!otherIntrinsics)
-        symbol->summary->bottomUp.set_ipHasOnlyCanCseIntrinsics(true);
+        symbol->node->bottomUp.set_ipHasOnlyCanCseIntrinsics(true);
     SbvFree(killSyms);
     SbvFree(refSyms);
     SbvFree(safeKillSyms);
     SbvFree(safeRefSyms);
     SetLine(0);
     // The results are not used; they were probably printed or asserted on. These last calls reach the summary without Info.
-    symbol->summary->bottomUp.get_ipKillDerefParamsBv();
-    symbol->summary->bottomUp.get_ipRefDerefParamsBv();
-    symbol->summary->bottomUp.get_ipReturnedParamsBv();
-    symbol->summary->bottomUp.get_ipNotGlobalParamsBv();
+    symbol->node->bottomUp.get_ipKillDerefParamsBv();
+    symbol->node->bottomUp.get_ipRefDerefParamsBv();
+    symbol->node->bottomUp.get_ipReturnedParamsBv();
+    symbol->node->bottomUp.get_ipNotGlobalParamsBv();
 }

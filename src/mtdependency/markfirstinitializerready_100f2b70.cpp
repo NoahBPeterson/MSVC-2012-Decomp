@@ -1,14 +1,7 @@
 // build: ltcg /Ob1 /Zc:wchar_t-
+#include "fesymbol.h"
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x5c];
-    long instantiationFlags;
-    char field_60[0x20];
-    tagSYMBOL *nextEntry;
-    char field_84[0x36];
-    long pendingEdges;
-};
 #pragma pack(pop)
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
@@ -35,7 +28,7 @@ public:
 // LTCG sees that completing an edge needs only its destination.
 int MTDependencyGraph::MarkEdgeCompleted(tagSYMBOL *, tagSYMBOL *to)
 {
-    long left = InterlockedDecrement(&to->pendingEdges);
+    long left = InterlockedDecrement((long *)&to->pendingEdges);
     if (!left)
         g_WorkQueue.value->Enqueue(to);
     return left;

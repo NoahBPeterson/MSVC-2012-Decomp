@@ -1,8 +1,8 @@
 // Writes the debug records of the symbols of a lexical block.
+#include "fesymbol.h"
 #include <map>
 #include "pool.h"
 #include "context.h"
-struct tagSYMBOL { char field_0[4]; unsigned char *name; char field_8[0x2c]; unsigned char storage; };
 struct tagSYM { int field_0; tagSYMBOL *symbol; unsigned char kind; };
 struct SymLink { SymLink *next; tagSYMBOL *sym; };
 struct tagLOCBLK { int field_0; SymLink *syms; };
@@ -34,14 +34,14 @@ void CDPCDbgInfoGenerator::GenSymDbgInfoForLocBlk(tagLOCBLK *blk)
         tagSYMBOL *sym = l->sym;
         unsigned key = (unsigned)sym;
         if (sym->storage == 0xb) {
-            if (sym->name)
+            if (sym->name_unsignedchar)
                 dpcSymbols->db_typedef(sym, GetCrossScopeTI(sym, blk));
             continue;
         }
         tagSYM *bs = SSGetBESym(sym);
-        bool unnamed = sym->name == 0;
+        bool unnamed = sym->name_unsignedchar == 0;
         if (!bs && !unnamed)
-            bs = sub_102342d0()->groupShared->FindGroupSharedSym(sym->name);
+            bs = sub_102342d0()->groupShared->FindGroupSharedSym(sym->name_unsignedchar);
         bool mapped = false;
         if (bs)
             sym = bs->symbol;

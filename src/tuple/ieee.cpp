@@ -1,4 +1,5 @@
 // IEEE semantics of a call.
+#include "fesymbol.h"
 #include "bottomup.h"
 #include "fleet/tuple_s045.h"
 #include "context.h"
@@ -9,18 +10,10 @@ struct tagCALLGRAPHNODE;
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 
 #pragma pack(push, 1)
-struct CallGraphNodeData {
+struct tagCALLGRAPHNODE {
     unsigned char pad[0x50];
     BottomUpInformation bui;
     int after;
-};
-struct tagSYMBOL {
-    unsigned char pad[0x34];
-    unsigned char field_34;
-    unsigned char pad2[0x3b - 0x35];
-    int field_3b;
-    unsigned char pad3[0x58 - 0x3f];
-    CallGraphNodeData *field_58;
 };
 #pragma pack(pop)
 
@@ -29,8 +22,8 @@ int __fastcall Tuple::CallHasIEEE(Tuple *t)
 {
     if (CGnodes.value && !tlsContext.tls_dd00) {
         tagSYMBOL *sym = Tuple::GetCallFeSym(t);
-        if (sym && sym->field_34 == 4 && (sym->field_3b & 0x8000)) {
-            CallGraphNodeData *node = sym->field_58;
+        if (sym && sym->field_34 == 4 && (sym->field_3b_int & 0x8000)) {
+            tagCALLGRAPHNODE *node = sym->field_58_callgraphnode;
             if (node->bui.get_hasNoIEEE())
                 return 0;
         }

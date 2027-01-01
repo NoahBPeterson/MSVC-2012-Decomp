@@ -1,5 +1,6 @@
 // build: ltcg /O2
 // Which symbols of an instruction /GS has to treat as vulnerable parameters (gs.obj).
+#include "fesymbol.h"
 #include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
@@ -22,24 +23,11 @@ public:
     unsigned get_ipSecureParamsBv();
     __forceinline unsigned SecureParams() { __assume(this != 0); if (CanReadRealValue()) return ipSecureParamsBv; return 0; }
 };
-struct SymInfo {
+struct tagCALLGRAPHNODE {
     char field_0[0x50];
     BottomUpInformation info;
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;                             // 0x20
-    char field_24[0x10];
-    unsigned char kind;                         // 0x34
-    char field_35[6];
-    unsigned typeKind : 5;                      // 0x3b
-    unsigned field_3b_5 : 10;
-    unsigned hasSummary : 1;
-    unsigned field_3b_16 : 16;
-    char field_3f[0x19];
-    SymInfo *summary;                           // 0x58
-};
 #pragma pack(pop)
 struct GsNode {
     GsNode *next;
@@ -70,7 +58,7 @@ __declspec(noinline) int GSIsPtr(tagSYM *sym)
     if (sym->flags_a & 8)
         return 1;
     tagSYMBOL *symbol = sym->equiv->symbol;
-    if (symbol && (symbol->typeKind == 3 || symbol->typeKind == 4 || symbol->typeKind == 12))
+    if (symbol && (symbol->typeKind_3b == 3 || symbol->typeKind_3b == 4 || symbol->typeKind_3b == 12))
         return 1;
     return 0;
 }
@@ -186,8 +174,8 @@ static __forceinline int CallArgIsVulnerable(Tuple *call, unsigned index)
         return 1;
     tagSYMBOL *sym = Tuple::GetCallFeSym(call);
     if (sym && StorageOf(sym) == 4 && HasSummary(sym)) {
-        if (sym->summary->info.SecureParams()) {
-            if (sym->summary->info.get_ipSecureParamsBv() & (1u << index))
+        if (sym->node->info.SecureParams()) {
+            if (sym->node->info.get_ipSecureParamsBv() & (1u << index))
                 return 0;
         }
     }
@@ -286,7 +274,7 @@ void GSMarkParamCands(tagFUNC *, Tuple *, Tuple *instr)
         tagSYM *root = sym->equiv;
         if (root && root->kind == 5) {
             tagSYMBOL *symbol = root->symbol;
-            if (symbol->typeKind == 6 && (symbol->flags & 0x40000000) &&
+            if (symbol->typeKind_3b == 6 && (symbol->flags & 0x40000000) &&
                 ((symbol->flags & 0x4000000) || GSPODParamHasPtrMember(root, symbol)))
                 root->vulnerable = 1;
         }

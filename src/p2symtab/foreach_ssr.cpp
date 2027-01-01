@@ -1,6 +1,6 @@
 // build: /O2 /Zc:wchar_t-
+#include "fesymbol.h"
 #include "context.h"
-struct tagSYMBOL { tagSYMBOL *next; };
 struct tagSYMTAB { tagSYMBOL *buckets[1024]; };
 __declspec(noreturn) void assert(const unsigned short *, int);
 extern "C" void _ReadWriteBarrier();

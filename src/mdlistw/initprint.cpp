@@ -1,22 +1,12 @@
 // build: /Zc:wchar_t-
 // Printing initializer data in the emitted listing.
+#include "fesymbol.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 struct tagMOD;
 struct tagTOKENS { char field_0[0x10]; int token; };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x34];
-    unsigned char kind;                             // 0x34
-    char field_35[6];
-    unsigned flags3b;                               // 0x3b
-    int count;                                      // 0x3f: for a segment, the bytes emitted so far
-    char field_43[0xa];
-    int token;                                      // 0x4d
-    char field_51[3];
-    tagTOKENS *tokens;                              // 0x54
-};
 // One piece of a symbol's initial value.
 struct initil {
     int kind;
@@ -119,7 +109,7 @@ long WvmMdPrintInit(initil *init)
         tlsContext.column += LiPrint("TOKEN");
         LiSetColumn(0x10);
         tagSYMBOL *symbol = symlook(init->key, tlsContext.module);
-        tlsContext.column += LiPrint("%08X", symbol->kind == 4 ? symbol->tokens->token : symbol->token);
+        tlsContext.column += LiPrint("%08X", symbol->kind == 4 ? symbol->tokens->token : symbol->token_int);
         break;
     }
     default:

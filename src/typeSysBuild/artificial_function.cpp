@@ -1,6 +1,6 @@
+#include "fesymbol.h"
 #include "context.h"
 struct tagMOD { tagMOD *next; void *field_4; };
-struct tagSYMBOL { tagSYMBOL *next; char *name; };
 enum tagSSR_TYPE { ArtificialFunction = 14 };
 enum tagMEMPOOL { TypePool = 39 };
 class ValidateNoWorkerWrite;

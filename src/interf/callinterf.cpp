@@ -1,6 +1,7 @@
 // build: ltcg
 // What a call may read and write (interf.obj): ItfBuildCallInterf works out the summary of the call, and
 // ItfBuildOneSideCallInterf adds the symbol sets for one side of it.
+#include "fesymbol.h"
 #include "bottomup.h"
 #include "func.h"
 #include "symbol.h"
@@ -10,7 +11,7 @@
 #include "context.h"
 
 CHECKED_READ(definition)
-CHECKED_READ(info)
+CHECKED_READ(node)
 CHECKED_READ(kind)
 CHECKED_READ(members)
 CHECKED_READ(next)
@@ -21,7 +22,6 @@ CHECKED_READ(sym)
 extern const BitWord BIT_masks[];
 enum tagMEMPOOL { SummaryPool = 8, ArgumentPool = 9 };
 struct tagBLOCK;
-struct tagSYMBOL;
 struct tagSSRTREE;
 
 enum { SymOperand = 1, IndirOperand = 2, AddressOperand = 3, CallTuple = 0xe, IndirectCallTuple = 0x12 };
@@ -31,27 +31,11 @@ struct tagPAS {
     tagSYM *sym;
 };
 
-struct CallInfo {
+struct tagCALLGRAPHNODE {
     char field_0[0x50];
     BottomUpInformation summary;
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned char flags;
-    char field_21[0x13];
-    unsigned char kind;
-    char field_35[6];
-    union {
-        unsigned field_3b;
-        struct { unsigned bits_3b : 15, external : 1; };
-    };
-    char field_3f[4];
-    union { unsigned char field_43; unsigned char thisPointer : 1; };
-    char field_44[0x14];
-    CallInfo *info;
-    unsigned char field_5c;
-};
 #pragma pack(pop)
 
 struct VectorPools {
@@ -149,7 +133,7 @@ static __forceinline bool IsPointer(Tuple *operand)
 
 static __forceinline BottomUpInformation *Summary(tagSYMBOL *callee)
 {
-    CallInfo *info = Read_info(callee);
+    tagCALLGRAPHNODE *info = Read_node(callee);
     __assume(info != 0);
     return &info->summary;
 }
@@ -163,7 +147,7 @@ static __forceinline tagBV *NewSet(tagMEMPOOL pool)
 
 static __forceinline int IsThis(tagSYMBOL *symbol)
 {
-    int flag = symbol->field_43;
+    int flag = symbol->field_43_u8;
     flag &= 1;
     return flag;
 }
@@ -264,7 +248,7 @@ static __forceinline bool HasSummary(Tuple *call, tagSYMBOL *callee)
     if (!CGnodes.value || tlsContext.tls_dd00 || !callee || callee == tlsContext.funcSymbol || callee->kind != 4)
         return false;
     unsigned checkSafe = IsExternal(callee);
-    return (!checkSafe || (callee->field_5c & 2)) && callee->info && (checkSafe || !WpaTupIsNoAliasCall(call)) &&
+    return (!checkSafe || (callee->field_5c_u8 & 2)) && callee->node && (checkSafe || !WpaTupIsNoAliasCall(call)) &&
            (!(checkSafe > 0) || SSGetIsBottomUpSafe(callee)) && Summary(callee)->get_ipRefDerefParamsBv();
 }
 
@@ -286,7 +270,7 @@ void ItfBuildCallInterf(Tuple *call, tagBV *defs, unsigned pas, tagSYM *, tagBLO
     int useSummary;
     if (HasSummary(call, callee)) {
         useSummary = 1;
-        if (callee->flags & 0x40) {
+        if (callee->flags_u8 & 0x40) {
             variadic = 1;
             if (IsExternal(callee))
                 fixed = MscNumFormalParameters(callee) - 1;

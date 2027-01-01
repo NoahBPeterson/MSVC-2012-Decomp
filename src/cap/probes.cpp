@@ -1,4 +1,5 @@
 // cap.obj: insert probe calls into a function.
+#include "fesymbol.h"
 #include "bottomup.h"
 #include "func.h"
 #include "block.h"
@@ -8,25 +9,11 @@
 enum tagMEMPOOL;
 class Tuple;
 
-struct FunctionInfo {
+struct tagCALLGRAPHNODE {
     char field_0[0x50];
     BottomUpInformation bottomUp;                       // 0x50
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x18];
-    Tuple *definition;                                  // 0x18  the one tuple that sets it
-    char field_1c[4];
-    unsigned char flags;                                // 0x20
-    char field_21[0x13];
-    unsigned char storage;                              // 0x34
-    char field_35[6];
-    unsigned field_3b_0 : 15;                           // 0x3b
-    unsigned hasInfo : 1;
-    unsigned field_3b_16 : 16;
-    char field_3f[0x19];
-    FunctionInfo *info;                                 // 0x58
-};
 #pragma pack(pop)
 
 class TupleType {
@@ -69,7 +56,7 @@ Tuple *CapChangeSDSUtoSDMU(Tuple *t);
 
 CHECKED_READ(definition)
 CHECKED_READ(dst)
-CHECKED_READ(info)
+CHECKED_READ(node)
 CHECKED_READ(src)
 CHECKED_READ(sym)
 
@@ -100,9 +87,9 @@ static __forceinline int NeverReturns(Tuple *call)
     Tuple *callee = Read_src(call);
     if (callee->kind == 4 && Read_sym(callee)) {
         tagSYMBOL *sym = Read_sym(callee);
-        if (sym->flags & 0x80)
+        if (sym->flags_u8 & 0x80)
             return 1;
-        if (sym->storage == 4 && HasInfo(sym) && Read_info(Read_sym(callee))->bottomUp.get_ipIsNoReturn())
+        if (sym->storage == 4 && HasInfo(sym) && Read_node(Read_sym(callee))->bottomUp.get_ipIsNoReturn())
             return 1;
     }
     return 0;

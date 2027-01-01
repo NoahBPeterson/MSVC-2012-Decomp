@@ -2,6 +2,7 @@
 // lower.obj: the scratch registers of a call, added to its destinations as one register set. In a file of its own: the
 // link has to see that SbvTestBit changes nothing, and it places the thread's variables at offset 0xd0.
 
+#include "fesymbol.h"
 #include <string.h>
 #include "context.h"
 #pragma intrinsic(memset)
@@ -25,7 +26,6 @@ private:
     void Init(TyBaseType base, unsigned short size, TyFEAlign align);
 };
 
-struct tagSYMBOL;
 struct tagLOOP;
 class Tuple;
 struct tagBV;
@@ -36,7 +36,7 @@ public:
     tagBV *get_ipKilledRegsBv();
 };
 
-struct CallInfo {                                   // of a call graph node
+struct tagCALLGRAPHNODE {                                   // of a call graph node
     char field_0[4];
     tagSYMBOL *symbol;                              // +4
     char field_8[0x48];
@@ -46,14 +46,6 @@ struct CallInfo {                                   // of a call graph node
 };
 
 #pragma pack(push, 1)
-struct tagSYMBOL {                                  // a function's symbol
-    char field_0[0x34];
-    unsigned char kind;                             // +0x34
-    char field_35[6];
-    unsigned field_3b;
-    char field_3f[0x19];
-    CallInfo *info;                                 // +0x58
-};
 #pragma pack(pop)
 
 struct tagSYM {                                     // a register or a memory location
@@ -282,13 +274,13 @@ static __forceinline tagBV *KilledRegs(CContext *state, Tuple *callee)
     }
     if (!symbol || symbol->kind != 4 || !Flag15(symbol))
         return 0;
-    CallInfo *info = symbol->info;
+    tagCALLGRAPHNODE *info = symbol->node;
     if (!CGnodes)
         return 0;
     if (state->tls_dd00 || !BottomUpInformation::IsReadDeterministic(info->symbol) || !info->field_60
             || (((GlobalState *)state->func)->flags_e8 & 0x20))
         return 0;
-    CallInfo *node = symbol->info;
+    tagCALLGRAPHNODE *node = symbol->node;
     __assume(node != 0);
     return node->bottomUp.get_ipKilledRegsBv();
 }

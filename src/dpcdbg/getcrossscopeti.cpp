@@ -1,7 +1,7 @@
+#include "fesymbol.h"
 #include "accessors.h"
 CHECKED_READ(info)
 // The type index of a symbol, encoded across scopes when the block was inlined from another module.
-struct tagSYMBOL { char field_0[0x2c]; unsigned long type; };
 struct tagMOD;
 class IdScopeManager {
 public:
@@ -22,7 +22,7 @@ class CDPCDbgInfoGenerator {
 // @ 0x1023f8b0 forced frame align pad
 unsigned long CDPCDbgInfoGenerator::GetCrossScopeTI(tagSYMBOL *sym, tagLOCBLK *blk)
 {
-    unsigned long type = sym->type;
+    unsigned long type = sym->type_2c;
     if (InlineSite *site = blk->site) {
         tagMOD *mod = site->source->mod;
         type = Read_info(func->head)->ids->EncodeIdCrossScope(mod, false, type);

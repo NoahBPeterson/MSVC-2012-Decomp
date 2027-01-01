@@ -1,8 +1,8 @@
 // Accessors for the state hung off a symbol table entry.
+#include "fesymbol.h"
 #include <intrin.h>
 #include "context.h"
 
-struct tagSYMBOL;
 class LISTER_BUFFER;
 struct _WPAANALYSIS;
 
@@ -20,24 +20,8 @@ extern "C" __declspec(dllimport) int __stdcall MultiByteToWideChar(
 // Offsets are read off the disassembly of this object file. The fields live at
 // byte offsets that do not follow the natural alignment, so pack the struct.
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char pad_00[0x04];              // 0x00
-    char *name;                     // 0x04  the name in the source encoding
-    char pad_08[0x2e];
-    long usageFlags;                // 0x36
-    char pad_3a[8];
-    long pogoLive;                  // 0x42  bit 0: marked live by PGO
-    char pad_46[0x12];              // 0x46
-    void *field_58;                 // 0x58
-    long instantiationFlags;        // 0x5c
-    char pad_60[4];
-    unsigned long assignedID;       // 0x64
-    char pad_68[0x4a];
-    struct OutlineInfo *outline;    // 0xb2
-    LISTER_BUFFER *closedBuffer;    // 0xb6
-};
 
-struct OutlineInfo {
+struct OutlinedProc {
     char field_0[0x34];
     int field_34;
 };
@@ -71,19 +55,19 @@ bool SSGetIsOutlined(tagSYMBOL *sym)
 // @ 0x100f1970 exact
 unsigned long SSMarkWasUsed(tagSYMBOL *sym)
 {
-    return !_interlockedbittestandset(&sym->usageFlags, 0);
+    return !_interlockedbittestandset((long *)&sym->usageFlags, 0);
 }
 
 // @ 0x100f1930 exact
 int SSMarkIsInstantiate(tagSYMBOL *sym)
 {
-    return !_interlockedbittestandset(&sym->instantiationFlags, 5);
+    return !_interlockedbittestandset((long *)&sym->instantiationFlags, 5);
 }
 
 // @ 0x101e0b70 exact
 bool __fastcall SSMarkIsPogoLive(tagSYMBOL *sym)
 {
-    return !_interlockedbittestandset(&sym->pogoLive, 0);
+    return !_interlockedbittestandset((long *)&sym->pogoLive, 0);
 }
 
 // @ 0x101e0b10 exact

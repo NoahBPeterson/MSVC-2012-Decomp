@@ -1,18 +1,8 @@
 // build: ltcg /Ob1 /Zc:wchar_t-
+#include "fesymbol.h"
 #include <intrin.h>
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x5c];
-    long instantiationFlags;
-    char field_60[0x20];
-    tagSYMBOL *nextEntry;
-    char field_84[0x26];
-    void *field_aa;
-    unsigned char flags_ae;
-    char field_af[0xb];
-    long pendingEdges;
-};
 #pragma pack(pop)
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
@@ -42,7 +32,7 @@ public:
 // LTCG sees that completing an edge needs only its destination.
 int MTDependencyGraph::MarkEdgeCompleted(tagSYMBOL *, tagSYMBOL *to)
 {
-    long left = InterlockedDecrement(&to->pendingEdges);
+    long left = InterlockedDecrement((long *)&to->pendingEdges);
     if (!left)
         g_WorkQueue.value->Enqueue(to);
     return left;
@@ -50,7 +40,7 @@ int MTDependencyGraph::MarkEdgeCompleted(tagSYMBOL *, tagSYMBOL *to)
 
 int SSMarkIsInstantiate(tagSYMBOL *sym)
 {
-    return !_interlockedbittestandset(&sym->instantiationFlags, 5);
+    return !_interlockedbittestandset((long *)&sym->instantiationFlags, 5);
 }
 
 tagSYMBOL *MTDependencyGraph::FindNextEntryMarkedForInstantiation(tagSYMBOL *sym)
@@ -69,7 +59,7 @@ bool MTDependencyGraph::UseCallGraphDependencies()
 // @ 0x100f4a90 forced 0,4/1,2,3; speed off
 bool MTDependencyGraph::HasPogoThunk(tagSYMBOL *sym)
 {
-    return PogoMasterFlag.value && sym->field_aa && (sym->flags_ae & 8);
+    return PogoMasterFlag.value && sym->field_aa && (sym->flags_ae_u8 & 8);
 }
 
 // @ 0x100f1900 exact
