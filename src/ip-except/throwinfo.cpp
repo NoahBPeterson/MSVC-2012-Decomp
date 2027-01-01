@@ -1,4 +1,5 @@
 // build: ltcg /Ob1
+#include "fesymbol.h"
 #include "bitvector.h"
 
 #pragma pack(push, 1)
@@ -10,17 +11,9 @@ struct Initializer {
     char field_c[2];
     int value;
 };
-struct InitList {
+struct initil {
     int field_0;
     Initializer *first;
-};
-struct tagSYMBOL {
-    char field_0[8];
-    tagMOD *module;
-    char field_c[0x1c];
-    unsigned long index;
-    char field_2c[11];
-    InitList *init;
 };
 #pragma pack(pop)
 tagSYMBOL *symlook(unsigned long, tagMOD *);
@@ -78,6 +71,6 @@ bool CppEHRegionNode::AddInFlightThrowInfoSymbol(tagSYMBOL *symbol)
         bv->pool = (char)p;
         inFlight = bv;
     }
-    return !SbvTestAndSetBit(inFlight, symbol->index);
+    return !SbvTestAndSetBit(inFlight, symbol->index_28);
 }
 }

@@ -1,16 +1,7 @@
 // build: ltcg /Ob1
+#include "fesymbol.h"
 #include "callgraph.h"
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x3b];
-    unsigned attributes;
-    char field_3f[0x15];
-    int field_54;
-    tagCALLGRAPHNODE *node;
-    unsigned instantiationFlags;
-    char field_60[0x5a];
-    long pendingEdges;
-};
 #pragma pack(pop)
 struct tagCALLGRAPHEDGE {
     tagCALLGRAPHEDGE *next;
@@ -39,10 +30,10 @@ int SSMarkIsInstantiate(tagSYMBOL *);
 // @ 0x100f18a0 forced 0,1,6,14,7,8,13,9,10,12,11/2,3,4,5; speed off
 void CgMarkInstantiateAndPropagate(tagSYMBOL *sym, int propagate)
 {
-    if (sym->instantiationFlags & 0x20)
+    if (sym->instantiationFlags_u & 0x20)
         return;
     if (Ltcg.value && !propagate) {
-        if (sym->field_54 && (sym->attributes & 0x20000))
+        if (sym->field_54_int && (sym->attributes & 0x20000))
             g_MTDependencyGraph.value->MarkForInstantiation(sym);
         return;
     }
@@ -50,7 +41,7 @@ void CgMarkInstantiateAndPropagate(tagSYMBOL *sym, int propagate)
     if (CGnodes.value && sym->node) {
         for (tagCALLGRAPHEDGE *e = sym->node->callees; e; e = e->next) {
             tagSYMBOL *target = e->callee->symbol;
-            if (!(target->attributes & 0x400) && !(target->instantiationFlags & 0x20))
+            if (!(target->attributes & 0x400) && !(target->instantiationFlags_u & 0x20))
                 CgMarkInstantiateAndPropagate(target, propagate);
         }
     }
@@ -58,7 +49,7 @@ void CgMarkInstantiateAndPropagate(tagSYMBOL *sym, int propagate)
 
 int MTDependencyGraph::MarkEdgeCompleted(tagSYMBOL *, tagSYMBOL *to)
 {
-    long left = InterlockedDecrement(&to->pendingEdges);
+    long left = InterlockedDecrement((long *)&to->pendingEdges);
     if (!left)
         g_WorkQueue.value->Enqueue(to);
     return left;

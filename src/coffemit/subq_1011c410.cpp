@@ -1,5 +1,6 @@
 // build: ltcg
 // Attaching the data buffers that were kept back to their segments (coffemit.obj).
+#include "fesymbol.h"
 #include "context.h"
 extern "C" __declspec(dllimport) unsigned long __stdcall GetCurrentThreadId();
 extern "C" __declspec(dllimport) void __stdcall AcquireSRWLockExclusive(void **);
@@ -27,27 +28,6 @@ extern rwlock *global_symtab_lock;
 
 struct tagIFILE;
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x18];
-    unsigned long size;         // 0x18: of the segment
-    char field_1c[4];
-    unsigned long flags;        // 0x20
-    char field_24[0x12];
-    unsigned char : 5;          // 0x36
-    unsigned char emitFlag : 1;
-    unsigned char : 2;
-    char field_37[0x14];
-    unsigned char segmentKind;  // 0x4b
-    unsigned char segmentClass; // 0x4c
-    unsigned char : 3;          // 0x4d
-    unsigned char hasBuffers : 1;
-    unsigned char : 4;
-    char field_4e[0x10];
-    tagSYMBOL *base;            // 0x5e
-    unsigned char association;  // 0x62
-    char field_63[4];
-    tagIFILE *file;             // 0x67
-};
 #pragma pack(pop)
 
 struct DATABUF {
@@ -139,8 +119,8 @@ void CoffAttachDataBuffersToSegments()
         seg->hasBuffers = 1;
         DATABUF *tail = seg->file->tail;
         unsigned long used = IfileSize(seg->file);
-        if (used < seg->size) {
-            unsigned long gap = seg->size - used;
+        if (used < seg->size_18) {
+            unsigned long gap = seg->size_18 - used;
             DATABUF *fill = IfileAllocFixedBuf(gap, 0);
             fill->size = gap;
             memset(fill->data, 0, gap);
@@ -182,7 +162,7 @@ void CoffAttachDataBuffersToSegments()
         }
         seg->file->tail = tail;
         IFileUpdateCurUsed(seg->file, buf->size);
-        seg->size += buf->size;
+        seg->size_18 += buf->size;
         lock->Release();
         buf = next;
     }

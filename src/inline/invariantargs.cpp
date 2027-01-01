@@ -1,12 +1,13 @@
 // InlInvariantArgs (inline.obj): is every argument of a call that sits in a loop the same on each iteration?
 // The symbols the arguments read are collected (a fifth one gives up), then every instruction of the loop is checked for
 // a store to them, or for a change to memory when an argument is read through a pointer.
+#include "fesymbol.h"
 #include "block.h"
 #include "tuple.h"
 #include "accessors.h"
 
 CHECKED_READ(kind)
-CHECKED_READ(info)
+CHECKED_READ(node)
 CHECKED_READ(dst)
 
 #include "bottomup.h"
@@ -26,19 +27,12 @@ struct InlSym {
     long offset;                                     // 0x28
 };
 
-struct InlFuncInfo {
+struct tagCALLGRAPHNODE {
     char field_0[0x50];
     BottomUpInformation bottomUp;                    // 0x50
 };
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x3b];
-    unsigned : 15;
-    unsigned hasSummary : 1;                         // 0x3b bit 15
-    char field_3f[0x19];
-    InlFuncInfo *info;                               // 0x58
-};
 #pragma pack(pop)
 
 // The loop, and the chain from a block tuple to it.
@@ -139,19 +133,19 @@ int __fastcall InlInvariantArgs(Tuple *call)
         }
         // An address the callee may write through: it must not also be read through.
         if (Read_kind(value) == 3) {
-            if (!callee || !Read_info(callee)->bottomUp.get_ipKillDerefParamsBv()
-                || SbvTestBit(Read_info(callee)->bottomUp.get_ipKillDerefParamsBv(), argNumber)) {
+            if (!callee || !Read_node(callee)->bottomUp.get_ipKillDerefParamsBv()
+                || SbvTestBit(Read_node(callee)->bottomUp.get_ipKillDerefParamsBv(), argNumber)) {
                 if (symOf(value)->kind == 7)
                     return 0;
-                if (!Read_info(callee)->bottomUp.get_ipRefDerefParamsBv()
-                    || SbvTestBit(Read_info(callee)->bottomUp.get_ipRefDerefParamsBv(), argNumber))
+                if (!Read_node(callee)->bottomUp.get_ipRefDerefParamsBv()
+                    || SbvTestBit(Read_node(callee)->bottomUp.get_ipRefDerefParamsBv(), argNumber))
                     return 0;
             }
         }
         if (Read_kind(value) == 2
             || (Read_kind(value) == 3
-                && (!callee || !Read_info(callee)->bottomUp.get_ipRefDerefParamsBv()
-                    || SbvTestBit(Read_info(callee)->bottomUp.get_ipRefDerefParamsBv(), argNumber)))) {
+                && (!callee || !Read_node(callee)->bottomUp.get_ipRefDerefParamsBv()
+                    || SbvTestBit(Read_node(callee)->bottomUp.get_ipRefDerefParamsBv(), argNumber)))) {
             if (symOf(value)->kind == 7)
                 return 0;
             syms[count++] = symOf(value);
@@ -218,8 +212,8 @@ int __fastcall InlInvariantArgs(Tuple *call)
                 for (Tuple *a = t->src; a; a = a->next) {
                     if (!isDefinedValue(a) || !isArgumentPass(symOf(a)->definition))
                         continue;
-                    if (!other || !hasSummary(other) || !Read_info(other)->bottomUp.get_ipKillDerefParamsBv()
-                        || SbvTestBit(Read_info(other)->bottomUp.get_ipKillDerefParamsBv(), number)) {
+                    if (!other || !hasSummary(other) || !Read_node(other)->bottomUp.get_ipKillDerefParamsBv()
+                        || SbvTestBit(Read_node(other)->bottomUp.get_ipKillDerefParamsBv(), number)) {
                         Tuple *value = symOf(a)->definition->src;
                         if (Read_kind(value) == 3) {
                             for (int i = 0; i < count; ++i)

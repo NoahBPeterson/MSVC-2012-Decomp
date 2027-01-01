@@ -2,6 +2,7 @@
 // dpcdbg.obj: the debug records of the global buffers and of the other global symbols.
 // The map's classes are declared here with the members this function uses. The original calls find and the iterators'
 // comparison and expands the rest, so the rest is __forceinline.
+#include "fesymbol.h"
 #include "symbol.h"
 #include <stdio.h>
 
@@ -52,7 +53,6 @@ public:
 template<class K, class V, class Less, class A> class map : public _Tree<_Tmap_traits<K, V, Less, A, false> > {};
 }
 
-struct tagSYMBOL { char field_0[4]; unsigned char *name; };
 struct tagLOCBLK;
 struct tagFUNC { char field_0[0x28]; tagLOCBLK *blocks; };
 struct tagBV;
@@ -139,7 +139,7 @@ void CDPCDbgInfoGenerator::GenGlobalBufferSyms()
     while ((key = SbvNextEx(globals, &pos)) != (unsigned long)-1) {
         tagSYM *sym = SymKeyToSym(key);
         if ((sym->flags_50 & 8) && !SymTagMappingExists(sym->tagKey))
-            GenerateSymbolRecord(sym->symbol, sym, func->blocks, false, sym->symbol->name == 0);
+            GenerateSymbolRecord(sym->symbol, sym, func->blocks, false, sym->symbol->name_unsignedchar == 0);
         globals = 0;                                // the next bits of the same vector
     }
 }

@@ -1,8 +1,8 @@
 // build: /Zc:wchar_t-
 // The deepest evaluation stack reached from one instruction of a managed function on.
+#include "fesymbol.h"
 #include "context.h"
 struct tagSYM;
-struct tagSYMBOL;
 struct tagREGION;
 class TupleType {
 public:
@@ -46,13 +46,6 @@ public:
 #pragma pack(push, 1)
 struct tagSYM { char field_0[0x37]; Tuple *label; };
 struct LabelInfo { char field_0[0x3b]; int level; };        // the stack level at the label
-struct tagSYMBOL {
-    int field_0;
-    unsigned short *name;                           // 4
-    char field_8[0x33];
-    unsigned base : 5;                              // 0x3b: the base type of what the function returns
-    unsigned field_3b : 27;
-};
 #pragma pack(pop)
 
 struct tagFUNC { tagSYMBOL *symbol; };
@@ -190,8 +183,8 @@ int WvmGetMaxStackLevelRecurse(Tuple *t, int level)
             Tuple *value = Tuple::FindPrev(t, 0x19)->evaluated;
             if (!value || (value->opcode && tlsContext.optimizing)) {
                 if (tlsContext.module->flags & 4)
-                    fatal_sz(0x160, func->symbol->name, tlsContext.module->name);
-                if (func->symbol->base != 0xe && !WvmFuncReturnsByRef(func->symbol))
+                    fatal_sz(0x160, func->symbol->name_unsignedshort, tlsContext.module->name);
+                if (func->symbol->base_3b != 0xe && !WvmFuncReturnsByRef(func->symbol))
                     assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\mdmiscw.c", 0x4e2);
             }
             return deepest;
@@ -199,8 +192,8 @@ int WvmGetMaxStackLevelRecurse(Tuple *t, int level)
         t->visited = 1;
     }
     if (tlsContext.module->flags & 4)
-        fatal_sz(0x160, func->symbol->name, tlsContext.module->name);
-    unsigned base = func->symbol->base;
+        fatal_sz(0x160, func->symbol->name_unsignedshort, tlsContext.module->name);
+    unsigned base = func->symbol->base_3b;
     __assume(func->symbol != 0);                    // keeps the comparison 32 bits wide, as in the original
     if (base != 0xe)
         assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\mdmiscw.c", 0x4f3);

@@ -1,5 +1,6 @@
 // build: ltcg /Zc:wchar_t-
 // Pogo live-data marking and thread layout.
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
@@ -26,22 +27,6 @@ struct tagCALLGRAPHNODE {
     unsigned flags;                 // +0xfc
 };
 
-struct tagSYMBOL {
-    char field_0[0x34];
-    unsigned char storage;          // +0x34
-    char field_35;
-    unsigned char field_36;         // +0x36, bit 1
-    void *initializer;              // +0x37
-    char field_3b[7];
-    long pogoLive;                  // +0x42, bit 0: marked live by PGO
-    char field_46[0x58 - 0x46];
-    tagCALLGRAPHNODE *cg;           // +0x58
-    unsigned char field_5c;         // +0x5c, bit 1
-    char field_5d[0xae - 0x5d];
-    unsigned field_ae_0 : 5;
-    unsigned linkage : 2;           // +0xae, bits 5-6
-    unsigned field_ae_7 : 1;        // +0xae, bit 7
-};
 #pragma pack(pop)
 
 // The symbol behind a memory operand.
@@ -97,7 +82,7 @@ void LayoutFormSegments(tagLOGEDGE **const edges, int n, int maxDistance, __int6
 // In this file so that the link knows it leaves ecx alone (src/p2symtab-accessors/symtab.cpp).
 __declspec(noinline) bool SSMarkIsPogoLive(tagSYMBOL *sym)
 {
-    return !_interlockedbittestandset(&sym->pogoLive, 0);
+    return !_interlockedbittestandset((long *)&sym->pogoLive, 0);
 }
 
 void LayoutSetLiveInitData(tagSYMBOL *sym);
@@ -113,7 +98,7 @@ void LayoutSetPogoLiveData(tagFUNC *f)
         return;
     if (sym->field_ae_7)
         live = 1;
-    else if (sym->linkage == 1 && (!NoCodeGenPass.value || *info->counts > 0))
+    else if (sym->linkage_ae == 1 && (!NoCodeGenPass.value || *info->counts > 0))
         live = 1;
     else if ((info->flags & 0x80000) || !(info->flags & 0x2000))
         live = 1;
@@ -187,7 +172,7 @@ int LayoutThreadLayoutNodes(tagCALLGRAPHNODE **out)
     *out = last;
     int count = 1;
     while (n->field_20) {
-        if ((n->sym->field_36 & 2) && (n->sym->field_5c & 2)) {
+        if ((n->sym->field_36 & 2) && (n->sym->field_5c_u8 & 2)) {
             n = n->field_20;
             count++;
             last->layoutNext = n->sym->cg;

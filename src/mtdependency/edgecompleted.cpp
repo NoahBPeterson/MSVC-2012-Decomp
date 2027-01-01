@@ -1,8 +1,5 @@
+#include "fesymbol.h"
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0xba];
-    long pendingEdges;
-};
 #pragma pack(pop)
 extern "C" __declspec(dllimport) long __stdcall InterlockedDecrement(volatile long *n);
 template <class T> class WorkQueueBase {
@@ -21,7 +18,7 @@ class MTDependencyGraph {
 // @ 0x100f1940 exact
 int MTDependencyGraph::MarkEdgeCompleted(tagSYMBOL *, tagSYMBOL *to)
 {
-    long left = InterlockedDecrement(&to->pendingEdges);
+    long left = InterlockedDecrement((long *)&to->pendingEdges);
     if (left == 0)
         ((WorkQueueBase<tagSYMBOL *> *)g_WorkQueue.value)->Enqueue(to);
     return left;

@@ -1,11 +1,11 @@
 // Marks the definition a dereferenced by-reference parameter stands for, so that the alias analysis sees the use.
+#include "fesymbol.h"
 #include "context.h"
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 struct tagCALLGRAPHNODE;
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 #pragma pack(push, 1)
-struct tagSYMBOL { char field_0[0x3b]; unsigned storage : 5; unsigned rest : 27; };
 #pragma pack(pop)
 struct tagBASE { char field_0[0x10]; int field_10; };
 struct tagSYM { int field_0; tagSYMBOL *symbol; unsigned char kind; unsigned char flags; unsigned char field_a[2]; tagBASE *base; };
@@ -25,7 +25,7 @@ void ItfMarkParamDeref(tagSYM *sym)
         return;
     if (sym->kind != 5 || !(sym->flags & 8) || sym->base->field_10)
         return;
-    unsigned storage = sym->symbol->storage;
+    unsigned storage = sym->symbol->storage_3b_0;
     if (storage != 3 && storage != 0xc && storage != 4)
         return;
     if (((unsigned char &)tlsContext.tls_ec90) & 1)

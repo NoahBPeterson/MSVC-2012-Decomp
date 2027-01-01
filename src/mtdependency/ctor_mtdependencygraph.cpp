@@ -1,9 +1,9 @@
 // build: ltcg /Ob1
 // Builds the dependencies between the functions to compile from the call graph.
+#include "fesymbol.h"
 #include "callgraph.h"
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
-struct tagSYMBOL;
 struct tagSYMLIST {
     tagSYMLIST *next;
     tagSYMBOL *sym;
@@ -26,22 +26,6 @@ struct tagCALLGRAPHEDGE {
     unsigned char flags;
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;
-    char field_24[0x17];
-    unsigned field_3b;
-    char field_3f[0x19];
-    tagCALLGRAPHNODE *node;
-    unsigned char instantiationFlags;
-    char field_5d[0x23];
-    tagSYMBOL *nextEntry;
-    char field_84[0x26];
-    tagSYMBOL *thunk;
-    unsigned flags_ae;
-    char field_b2[8];
-    long pendingEdges;
-};
 #pragma pack(pop)
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 extern "C" __declspec(dllimport) long __stdcall InterlockedIncrement(volatile long *);
@@ -64,7 +48,7 @@ MTDependencyGraph::MTDependencyGraph(tagSYMBOL *syms, bool ignore, bool initiali
                 first = sym;
                 hasFirst = true;
             }
-            InterlockedIncrement(&sym->pendingEdges);
+            InterlockedIncrement((long *)&sym->pendingEdges);
         } else if (UseCallGraphDependencies()) {
             if (sym->node) {
                 for (tagCALLGRAPHEDGE *edge = sym->node->callees; edge; edge = edge->next) {
@@ -77,7 +61,7 @@ MTDependencyGraph::MTDependencyGraph(tagSYMBOL *syms, bool ignore, bool initiali
                 }
             }
         }
-        if (!(sym->instantiationFlags & 0x20))
-            InterlockedIncrement(&sym->pendingEdges);
+        if (!(sym->instantiationFlags_u8 & 0x20))
+            InterlockedIncrement((long *)&sym->pendingEdges);
     }
 }

@@ -1,5 +1,5 @@
 // Freeing an EH label from a function's label list (except.obj).
-struct tagSYMBOL { int x; };
+#include "fesymbol.h"
 struct SehLabelNode {
     SehLabelNode *next;                                 // +0
     char pad[0x18];                                     // +4..+0x1b

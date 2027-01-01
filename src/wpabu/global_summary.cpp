@@ -1,7 +1,7 @@
+#include "fesymbol.h"
 #include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
-struct tagSYMBOL { char field_0[0x28]; unsigned long number; };
 struct tagSSRTREE { int field_0; tagBV *bits; };
 class ValidateNoWorkerWrite;
 class ValidateNoWorkerAccess;

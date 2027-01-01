@@ -1,5 +1,6 @@
 // build: ltcg
 // Finds the part of a function worth inlining and records its shape and bottom-up information.
+#include "fesymbol.h"
 #include "block.h"
 #include "bitvector.h"
 #include "tuple.h"
@@ -16,7 +17,7 @@ static __forceinline tagBV *NewSet()
     return set;
 }
 struct tagBLOCKLIST;
-struct tagFUNCINFO {
+struct tagCALLGRAPHNODE {
     char field_0[0x40];
     tagBV *shape;
     char field_44[0x6e];
@@ -25,7 +26,6 @@ struct tagFUNCINFO {
     unsigned field_fc : 8;
     unsigned alwaysPartial : 1;
 };
-struct tagSYMBOL { char field_0[0x58]; tagFUNCINFO *info; };
 class ValidateNoWorkerWrite;
 template <class T, class V> class AccessControlled { public: T value; };
 struct tagCALLGRAPHNODE;
@@ -35,8 +35,8 @@ extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 // The accessor from p2symtab-accessors/attributes.cpp, whose body leaves ecx alone.
 __declspec(noinline) bool SSGetEEAlwaysPartialInline(tagSYMBOL *sym)
 {
-    if (CGnodes.value && !tlsContext.tls_dd00 && sym->info)
-        return sym->info->alwaysPartial;
+    if (CGnodes.value && !tlsContext.tls_dd00 && sym->node)
+        return sym->node->alwaysPartial;
     return false;
 }
 bool SSSetEEAlwaysPartialInline(tagSYMBOL *, bool);
@@ -73,7 +73,7 @@ void PtInlGetPartialInlineeShape(tagFUNC *func)
 {
     if (!CGnodes.value || IsPogo(&tlsContext) || PogoMasterFlag.value) {
         SSSetEEAlwaysPartialInline(func->symbol, false);
-        func->symbol->info->shape = NewShape();
+        func->symbol->node->shape = NewShape();
         return;
     }
     int removed = PtInlRemoveExitGotos(func);
@@ -82,13 +82,13 @@ void PtInlGetPartialInlineeShape(tagFUNC *func)
     FgNumberBlocksHelper(func->graph, func->symbol, 1);
     FgFindDominatorsGraph(func->graph);
     LgFindReachableGraph(func->graph);
-    func->symbol->info->shape = NewShape();
+    func->symbol->node->shape = NewShape();
     int size;
     tagBLOCKLIST *entries;
     if (PtInlFindInitialPartialInlinee(func, &size) && (entries = PtInlEnumRmdrEntries(func))) {
         if (!SSGetEEAlwaysPartialInline(func->symbol))
-            SbvFreeList(func->symbol->info->shape);
-        else if (func->symbol->info->flags_b2 & 2)
+            SbvFreeList(func->symbol->node->shape);
+        else if (func->symbol->node->flags_b2 & 2)
             PtInlMarkInlinedCallees(func);
         PtInlEncodeDecodeShape(func, 0, 0);
         PtInlCollectBUInfo(func, entries, size);

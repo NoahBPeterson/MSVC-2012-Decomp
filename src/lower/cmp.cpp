@@ -1,5 +1,6 @@
 // build: ltcg
 // Lower a comparison: choose the compare opcode and fix up the condition code for swapped or floating operands.
+#include "fesymbol.h"
 #include "context.h"
 class Tuple;
 class TupleType {
@@ -12,7 +13,6 @@ public:
 };
 
 #pragma pack(push, 1)
-struct tagSYMBOL { char field_0[0x37]; Tuple *label; };     // 0x37: where a label stands
 #pragma pack(pop)
 // A symbol, or a register: those stand in a table, 0x64 bytes each.
 struct tagSYM {

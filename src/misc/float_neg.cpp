@@ -1,8 +1,8 @@
 // Negating an SSE float or double constant (misc.obj).
+#include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 
-struct tagSYMBOL {};
 
 
 // These SingletonPtr conversions ignore their this pointer and return the negated mask symbol.

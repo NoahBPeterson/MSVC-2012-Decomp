@@ -1,4 +1,5 @@
 // vect_dd.obj: the trapezoidal analysis of one bound of a do-loop.
+#include "fesymbol.h"
 #include "tuple.h"
 #include "accessors.h"
 #include <intrin.h>
@@ -17,7 +18,6 @@ enum { OPCODE_ADD = 0x52c, OPCODE_SUB = 0x52d };
 
 char *getmem(unsigned pool, unsigned size);
 
-struct tagSYMBOL { int field_0; void *field_4; };
 CHECKED_READ(field_4)
 CHECKED_READ(definition)
 CHECKED_READ(kind)
@@ -71,7 +71,7 @@ static __forceinline int LeafMask(Tuple *t) { return LeafMaskOfKind(Read_kind(t)
 
 static __forceinline bool IsUserVariable(Tuple *t)
 {
-    return Read_kind(t) == KIND_SYMBOL && Read_field_4(t->sym) && !Read_field_4(t->sym)->field_4;
+    return Read_kind(t) == KIND_SYMBOL && Read_field_4(t->sym) && !Read_field_4(t->sym)->name;
 }
 
 static __forceinline bool IsUndefinedTemporary(Tuple *t)

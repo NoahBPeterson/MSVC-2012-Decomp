@@ -1,11 +1,8 @@
 // mtdependency.obj: dependency-edge bookkeeping.
+#include "fesymbol.h"
 #include "context.h"
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char pad_0[0xba];
-    long refcount;                                     // +0xba
-};
 #pragma pack(pop)
 
 struct EdgeNode {
@@ -40,7 +37,7 @@ int MTDependencyGraph::RemoveEdge(tagSYMBOL *a, tagSYMBOL *b)
             EdgeNode **free = (EdgeNode **)((char *)&tlsContext.freeSymLists);
             node->next = *free;
             *free = node;
-            InterlockedDecrement(&b->refcount);
+            InterlockedDecrement((long *)&b->refcount);
         }
         prev = node;
         node = next;

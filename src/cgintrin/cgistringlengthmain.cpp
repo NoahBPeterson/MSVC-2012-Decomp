@@ -1,8 +1,8 @@
 // Expands strlen or wcslen as a loop that counts characters until it finds a zero.
+#include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYMBOL;
 struct tagBLOCK;
 struct tagPROBEINFO;
 template <class T, class V> class AccessControlled { public: T value; };
@@ -15,7 +15,6 @@ extern TupleType g_103fa5cc;
 extern TupleType g_103fa608;
 unsigned long LoMOVorLEA(Tuple *);
 #pragma pack(push, 1)
-struct tagSYMBOL { char field_0[0x47]; unsigned short labelFlags; };
 #pragma pack(pop)
 tagSYMBOL *newlabel();
 // @ 0x10150660 forced 0,1,3,4,5,7/2,6; frame align on

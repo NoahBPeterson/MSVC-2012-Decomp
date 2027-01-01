@@ -1,4 +1,5 @@
 // build: ltcg /Ob1
+#include "fesymbol.h"
 struct tagCALLGRAPHNODE;
 class CallGraph;
 class ValidateNoWorkerWrite;
@@ -14,13 +15,9 @@ struct ExceptionSummary {
     InterProceduralExceptionOptimization::CppEHRegionNode *root;
 };
 #pragma pack(push, 1)
-struct FunctionInfo {
+struct tagCALLGRAPHNODE {
     char field_0[0x96];
     ExceptionSummary *summary;
-};
-struct tagSYMBOL {
-    char field_0[0x58];
-    FunctionInfo *info;
 };
 #pragma pack(pop)
 struct tagFUNC { tagSYMBOL *symbol; };
@@ -53,7 +50,7 @@ void SummarizeFunction(tagFUNC *func)
 {
     if (IsEnabled()) {
         CppEHRegionNode *root = BuildCppRegionTree(func, AllocateNodeFunction<44>, false);
-        func->symbol->info->summary->root = root;
+        func->symbol->node->summary->root = root;
     }
 }
 }

@@ -1,6 +1,7 @@
 // build: ltcg
 // The callback ECGInvasionAnalysisProcessGlobals gives to the walk over all symbols: notes the
 // types of visible variables, and the functions whose addresses their initial values take.
+#include "fesymbol.h"
 struct tagMOD;
 struct tagBV;
 struct TypeModifier {
@@ -19,22 +20,11 @@ struct InitialValue {
     InitialValue *next;
     unsigned long key;
 };
-struct Initializer {
+struct initil {
     int field_0;
     InitialValue *values;
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[8];
-    tagMOD *module;
-    char field_c[0x24];
-    tagRICHTYPE *type;
-    unsigned char kind;
-    char field_35[2];
-    Initializer *initializer;
-    unsigned field_3b_0 : 5;
-    unsigned storage : 4;
-};
 #pragma pack(pop)
 int ECGIsVftableSymbol(tagSYMBOL *);
 tagRICHTYPE *ECGInvasionAnalysisGetInvadingTypeClosure(tagRICHTYPE *, tagBV *, int);
@@ -69,7 +59,7 @@ void sub_1005f240(void *context, tagSYMBOL *symbol)
     default:
         return;
     }
-    if (symbol->storage == 2 || symbol->storage == 8) {
+    if (symbol->storage_3b == 2 || symbol->storage_3b == 8) {
         tagRICHTYPE *type = symbol->type;
         if (type)
             ECGInvasionAnalysisGetInvadingTypeClosure(type, (tagBV *)context, ECGTypeIsPointerOrReferenceType(type));

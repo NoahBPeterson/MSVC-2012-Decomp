@@ -1,6 +1,6 @@
 // Takes the indirect variables that may have been used off the list of dead ones.
+#include "fesymbol.h"
 #include "context.h"
-struct tagSYMBOL { char field_0[0x28]; unsigned pas; };
 struct tagSYM;
 struct INDIRADDRESS { char field_0[0xc]; tagSYM *base; };
 struct tagSYM {

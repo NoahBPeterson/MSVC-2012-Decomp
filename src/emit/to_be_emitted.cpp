@@ -1,31 +1,9 @@
 // Marks a symbol as used and puts it on the list of those to write out; gives 0 when nothing is to be done.
+#include "fesymbol.h"
 #include <intrin.h>
 #include "context.h"
-struct tagSYMBOL;
 struct tagMOD;
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[8];
-    tagMOD *module;
-    char field_c[0x14];
-    unsigned flags;
-    char field_24[0x10];
-    unsigned char kind;
-    char field_35;
-    long usageFlags;
-    char field_3a;
-    union {
-        long field_3b;
-        struct {
-            unsigned short field_3b_low;
-            unsigned short field_3d;
-            unsigned char field_3f_0 : 1;
-            unsigned char linkage : 3;
-        };
-    };
-    char field_40[0x1c];
-    unsigned long weakName;
-};
 #pragma pack(pop)
 struct tagSYMLIST {
     tagSYMLIST *next;
@@ -58,7 +36,7 @@ static __forceinline void Defer(tagSYMBOL *sym)
 }
 static __forceinline int MarkWasUsed(tagSYMBOL *sym)
 {
-    return !_interlockedbittestandset(&sym->usageFlags, 0);
+    return !_interlockedbittestandset((long *)&sym->usageFlags, 0);
 }
 static __forceinline unsigned KindOf(tagSYMBOL *sym) { unsigned kind = sym->kind; __assume(kind <= 0x20); return kind; }
 // @ 0x1011d690 forced 0,1,3,17,18,2~,4,5,6,7,8,9,10,12,11/13,14,15,16; frame align on; order 0 9 < 6

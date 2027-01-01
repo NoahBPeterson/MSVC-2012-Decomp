@@ -1,20 +1,19 @@
 // Puts a function on the list of outlined functions, or takes the module state of the one it came from.
 #include "context.h"
+#include "fesymbol.h"
 class Tuple;
 struct FlowBlock { char field_0[0x1c]; Tuple *first; Tuple *last; };
 struct FlowGraph { FlowBlock *head; FlowBlock *tail; };
 struct tagFUNC;
 struct InputState { int field_0[9]; };
-struct tagBESYMTAB {
+struct tagBESYMTAB;
+struct OutlinedProc {               // of a procedure that was split off
     tagFUNC *func;
-    tagBESYMTAB *next;
+    tagBESYMTAB *symbolTable;
     InputState *state;
     char field_c[0x35];
     unsigned char optLevel;
 };
-#pragma pack(push, 1)
-struct tagSYMBOL { char field_0[0xb2]; tagBESYMTAB *entry; };
-#pragma pack(pop)
 struct tagFUNC {
     tagSYMBOL *sym;
     int field_4;
@@ -36,15 +35,15 @@ int OtlEnqueueOutlinedFuncs(tagFUNC *func, unsigned char outlined)
     tagSYMBOL *sym = func->sym;
     if (!((long &)tlsContext.tls_1156c))
         return 0;
-    sym->entry->func = func;
+    sym->outlined->func = func;
     if (outlined) {
         ((long &)tlsContext.tls_1156c)++;
-        sym->entry->next = tlsContext.symtab;
+        sym->outlined->symbolTable = tlsContext.symtab;
         func->flags |= 0x400000;
         FgBuildNullFlowGraph(func, func->graph->head->first, func->graph->tail->last, 0);
     } else {
-        tlsContext.optLevel = sym->entry->optLevel;
-        InputState *state = sym->entry->state;
+        tlsContext.optLevel = sym->outlined->optLevel;
+        InputState *state = sym->outlined->state;
         tlsContext.managed = state->field_0[0];
         tlsContext.tls_123f8 = state->field_0[1];
         tlsContext.tls_123fc = state->field_0[2];

@@ -1,6 +1,7 @@
 // CxxEH_canons (ehexcept.obj): brings the tuples of C++ exception handling into their canonical form. It keeps the stack
 // of open tries while it walks the function, expands the state pushes and pops, and marks the jumps that leave a try.
 // build: ltcg /Zc:wchar_t-
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "accessors.h"
@@ -17,7 +18,6 @@ template<class T> static __forceinline auto Read_symbol(T *p) -> decltype(p->sym
 
 class Tuple;
 struct tagCALLGRAPHNODE;
-struct tagSYMBOL;
 
 class BottomUpInformation {
     bool CanReadRealValue();
@@ -40,7 +40,7 @@ public:
         return value;
     }
 };
-struct FunctionInfo {
+struct tagCALLGRAPHNODE {
     char field_0[0x50];
     BottomUpInformation bottomUp;   // 50
 };
@@ -48,24 +48,6 @@ struct FunctionInfo {
 enum { SYMBOL_NOTHROW = 0x800 };
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;             // 20
-    char field_24[0x34 - 0x24];
-    unsigned char storage;      // 34
-    char field_35[2];
-    Tuple *label;               // 37
-    union {
-        int state;              // 3b: of a label
-        struct {
-            unsigned field_3b_0 : 15;
-            unsigned hasInfo : 1;
-            unsigned field_3b_16 : 16;
-        };
-    };
-    char field_3f[0x58 - 0x3f];
-    FunctionInfo *info;         // 58
-};
 #pragma pack(pop)
 
 class TupleType {
@@ -169,7 +151,7 @@ __declspec(noinline) Tuple *Tuple::FindPrevInstr(Tuple *t)
 
 static __forceinline bool InfoIsNoThrow(tagSYMBOL *function)
 {
-    FunctionInfo *owner = function->info;
+    tagCALLGRAPHNODE *owner = function->node;
     __assume(owner != 0);
     return owner->bottomUp.get_ipIsNoThrow();
 }
@@ -312,7 +294,7 @@ void __fastcall CxxEH_canons(tagFUNC *func, int unshared)
                 if (func->flags & FUNC_NOTHROW_CALLS) {
                     tagSYMBOL *function = func->symbol;
                     if ((((function->flags & SYMBOL_NOTHROW) ||
-                          (function->storage == 4 && HasInfo(function) && function->info->bottomUp.IsNoThrow())) &&
+                          (function->storage == 4 && HasInfo(function) && function->node->bottomUp.IsNoThrow())) &&
                          !(func->flags & FUNC_CXX_EH)) ||
                         (tlsContext.func != func && CurrentIsNoThrow() && !(CurrentFunc()->flags & FUNC_CXX_EH)))
                         t->except->flags |= EXCEPT_DISCARD;

@@ -1,11 +1,11 @@
+#include "fesymbol.h"
 #include "bitvector.h"
 #include "accessors.h"
-CHECKED_READ(info)
+CHECKED_READ(node)
 enum tagMEMPOOL { MP_4 = 4, MP_5 = 5 };
 enum tagSSR_TYPE { SSR_14 = 14 };
 enum PutSymFlags { PUTSYM_NONE };
 struct tagSYMTAB { int field_0; };
-struct tagSYMBOL;
 class BottomUpInformation {
     unsigned field_0;
     unsigned field_4;
@@ -37,21 +37,6 @@ struct tagCALLGRAPHNODE {
     BottomUpInformation bui;
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    int field_0;
-    char *name;
-    char field_8[0x18];
-    unsigned flags;
-    char field_24[0x10];
-    unsigned char storage;
-    unsigned char field_35;
-    unsigned char field_36;
-    char field_37[4];
-    unsigned bits;
-    char field_3f[0x19];
-    tagCALLGRAPHNODE *info;
-    unsigned field_5c;
-};
 #pragma pack(pop)
 tagSYMBOL *newsym(tagSSR_TYPE, tagMEMPOOL);
 tagCALLGRAPHNODE *CgAllocNode();
@@ -72,7 +57,7 @@ void MscMakeDummyFuncSymbol()
     tagCALLGRAPHNODE *node = CgAllocNode();
     node->sym = sym;
     sym->bits |= 0x8000;
-    sym->info = node;
+    sym->node = node;
     sym->storage = 4;
     SSSetKey(sym, newkey());
     sym->name = pstrdup("__MscInitializerDummyFuncSymbolUniqueName1", MP_4);
@@ -84,21 +69,21 @@ void MscMakeDummyFuncSymbol()
     sym->bits |= 0x100000;
     tagBV *kills = BvAllocPbv(MP_5);
     kills->pool = 5;
-    Read_info(sym)->bui.set_field_20(kills);
-    Read_info(sym)->bui.set_ipNoUnknownKills(true);
-    Read_info(sym)->bui.set_ipNoUnknownRefs(true);
-    Read_info(sym)->bui.set_ipSafeGlobalNotKilled(true);
-    Read_info(sym)->bui.set_ipSafeGlobalNotRefd(true);
-    Read_info(sym)->bui.set_ipNoGlobalStateMods(true);
-    Read_info(sym)->bui.set_ipNoGlobalStateRefs(true);
-    Read_info(sym)->bui.set_ipHasOnlyCanCseIntrinsics(true);
+    Read_node(sym)->bui.set_field_20(kills);
+    Read_node(sym)->bui.set_ipNoUnknownKills(true);
+    Read_node(sym)->bui.set_ipNoUnknownRefs(true);
+    Read_node(sym)->bui.set_ipSafeGlobalNotKilled(true);
+    Read_node(sym)->bui.set_ipSafeGlobalNotRefd(true);
+    Read_node(sym)->bui.set_ipNoGlobalStateMods(true);
+    Read_node(sym)->bui.set_ipNoGlobalStateRefs(true);
+    Read_node(sym)->bui.set_ipHasOnlyCanCseIntrinsics(true);
     tagBV *refs = BvAllocPbv(MP_5);
     refs->pool = 5;
-    Read_info(sym)->bui.set_field_1c(refs);
-    Read_info(sym)->bui.set_field_0(0);
-    Read_info(sym)->bui.set_field_4(0);
-    Read_info(sym)->bui.set_field_8(0);
-    Read_info(sym)->bui.set_field_c(0);
+    Read_node(sym)->bui.set_field_1c(refs);
+    Read_node(sym)->bui.set_field_0(0);
+    Read_node(sym)->bui.set_field_4(0);
+    Read_node(sym)->bui.set_field_8(0);
+    Read_node(sym)->bui.set_field_c(0);
     putsym(&Symtab0, sym, PUTSYM_NONE);
     MscInitializerDummyFuncSymbol.value = sym;
 }

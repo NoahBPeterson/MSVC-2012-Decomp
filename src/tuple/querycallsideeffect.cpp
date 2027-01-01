@@ -1,5 +1,6 @@
 // Whether a call may have side effects, asking the call graph summary of the callee when there is one.
 // Whether the leaf's kind is one of the kinds in the mask.
+#include "fesymbol.h"
 #include "tuple.h"
 #include "context.h"
 static __forceinline int In(unsigned kind, int kinds)
@@ -14,19 +15,11 @@ class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 extern AccessControlled<int, ValidateNoWorkerWrite> WpaBUPass;
-struct CallSummary {
+struct tagCALLGRAPHNODE {
     char field_0[0xfc];
     unsigned field_fc_0 : 8, noSideEffects : 1, field_fc_9 : 23;
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x34];
-    unsigned char storage;
-    char field_35[6];
-    unsigned bits;
-    char field_3f[0x19];
-    CallSummary *info;
-};
 #pragma pack(pop)
 struct tagSYM {
     int field_0;
@@ -52,8 +45,8 @@ static __forceinline tagSYMBOL *CalleeOf(Tuple *t)
 // Whether the summary says the function has no side effects.
 static __forceinline bool SummaryHasNoSideEffects(tagSYMBOL *fe)
 {
-    if (CGnodes.value && !tlsContext.tls_dd00 && fe->info)
-        return fe->info->noSideEffects;
+    if (CGnodes.value && !tlsContext.tls_dd00 && fe->node)
+        return fe->node->noSideEffects;
     return false;
 }
 // @ 0x1010ab20 forced 0,1,2,3,8,9,10,12,13,14,15,16,17,18,19,21,23,25,24,4,5,7,6,22~,20/11

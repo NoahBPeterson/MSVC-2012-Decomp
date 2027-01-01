@@ -1,6 +1,6 @@
 // Adds a directed dependency edge between two symbols and increments the target's in-degree.
+#include "fesymbol.h"
 #include "context.h"
-struct tagSYMBOL;
 
 struct tagSYMLIST {
     tagSYMLIST *next; // 0x00
@@ -8,11 +8,6 @@ struct tagSYMLIST {
 };
 
 #pragma pack(push, 2)
-struct tagSYMBOL {
-    char pad_00[0xba];
-    long indegree;    // 0xba
-    tagSYMLIST *deps; // 0xbe
-};
 #pragma pack(pop)
 
 template <class T>
@@ -32,5 +27,5 @@ int MTDependencyGraph::AddEdge(tagSYMBOL *from, tagSYMBOL *to)
     node->sym = to;
     node->next = from->deps;
     from->deps = node;
-    return InterlockedIncrement(&to->indegree);
+    return InterlockedIncrement((long *)&to->indegree);
 }

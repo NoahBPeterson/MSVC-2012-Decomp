@@ -10,7 +10,7 @@ class Tuple;
 struct LISTER_BUFFER;
 struct initil;
 struct tagANNOTATION;
-struct tagBESYMTAB;
+struct OutlinedProc;            // our name: the record of a procedure that was split off
 struct tagCALLGRAPHNODE;
 struct tagCORSIG;
 struct tagFUNCINFO;
@@ -219,7 +219,7 @@ struct tagSYMBOL {
         struct { char _atae_field_ae_int[0x7a]; int field_ae_int; };
         struct { char _atae_flags_ae_u8[0x7a]; unsigned char flags_ae_u8; };
         struct { char _atb2_field_b2[0x7e]; unsigned field_b2; };
-        struct { char _atb2_entry_b2[0x7e]; tagBESYMTAB *entry_b2; };
+        struct { char _atb2_outlined[0x7e]; union { OutlinedProc *outlined, *outline, *entry_b2; }; };    // of a procedure that was split off
         struct { char _atb2_info_b2[0x7e]; tagFUNCINFO *info_b2; };
         struct { char _atb2_regInfo[0x7e]; tagSYM *regInfo; };
         struct { char _atb2_inlined[0x7e]; tagINLINE *inlined; };

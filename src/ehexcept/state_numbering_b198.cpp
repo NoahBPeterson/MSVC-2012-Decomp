@@ -1,6 +1,7 @@
 // EhStateNumbering (ehexcept.obj): walks a function's tuples once, gives the exception-handling states their numbers,
 // and adds the branches that keep the handlers reachable from the calls, returns and jumps that can leave a try block.
 // build: ltcg /O2
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "accessors.h"
@@ -19,7 +20,6 @@ CHECKED_READ(line)
 class Tuple;
 struct tagCALLGRAPHNODE;
 struct _eh_info;
-struct tagSYMBOL;
 typedef Tuple *TuplePointer;
 typedef tagSYMBOL *SymbolPointer;
 typedef _eh_info *StatePointer;
@@ -39,7 +39,7 @@ public:
     static bool IsReadDeterministic(struct tagSYMBOL *);
     bool get_ipIsNoThrow();
 };
-struct FunctionInfo {
+struct tagCALLGRAPHNODE {
     char field_0[4];
     tagSYMBOL *symbol;          // 04
     char field_8[0x50 - 8];
@@ -49,27 +49,6 @@ struct FunctionInfo {
 enum { SYMBOL_NOTHROW = 0x800 };
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;             // 20
-    unsigned char labelState;   // 24
-    char field_25[0x34 - 0x25];
-    unsigned char storage;      // 34
-    char field_35[2];
-    Tuple *label;               // 37
-    union {
-        int state;              // 3b: of a label
-        struct {
-            unsigned field_3b_0 : 10;
-            unsigned isFunctionPointer : 1;
-            unsigned field_3b_11 : 4;
-            unsigned hasInfo : 1;
-            unsigned field_3b_16 : 16;
-        };
-    };
-    char field_3f[0x58 - 0x3f];
-    FunctionInfo *info;         // 58
-};
 #pragma pack(pop)
 
 struct SymbolValue {
@@ -266,7 +245,7 @@ static __forceinline bool CannotThrow(const tagSYMBOL *callee, const CContext *s
         return true;
     if (callee->storage != 4 || !HasInfo(callee))
         return false;
-    FunctionInfo *info = callee->info;
+    tagCALLGRAPHNODE *info = callee->node;
     if (!CGnodes.value || state->tls_dd00 || !BottomUpInformation::IsReadDeterministic(info->symbol))
         return false;
     return info->bottomUp.deterministic;
@@ -290,7 +269,7 @@ static __forceinline bool IsNoThrow(tagSYMBOL *function)
         return true;
     if (function->storage != 4 || !HasInfo(function))
         return false;
-    FunctionInfo *owner = function->info;
+    tagCALLGRAPHNODE *owner = function->node;
     __assume(owner != 0);
     return owner->bottomUp.get_ipIsNoThrow();
 }

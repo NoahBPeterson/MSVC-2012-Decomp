@@ -2,6 +2,7 @@
 // Cache the transitive initializer references under the symbol-table lock. The whole-program link knows that
 // ItfFindInitValueRec and SSGetBESym leave ecx (their argument) alone, so it is not loaded again after them. Both are
 // the real bodies (interf/pasfree.cpp, 0x1012d380; p2symtab-accessors/attributes.cpp, 0x1005fc70).
+#include "fesymbol.h"
 #include "accessors.h"
 #include "context.h"
 
@@ -14,25 +15,12 @@ public:
 };
 struct tagBV;
 struct tagFUNC;
-struct InitNode {
+struct initil {
     unsigned kind;
-    InitNode *next;
+    initil *next;
     int id;
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char pad_0[0x20];
-    unsigned char flags;
-    char pad_21[7];
-    union {
-        unsigned bit;
-        unsigned char hash;
-    };
-    char pad_2c[8];
-    unsigned char kind;
-    char pad_35[2];
-    InitNode *values;
-};
 #pragma pack(pop)
 struct tagSYM {
     char pad_0[0xb];
@@ -68,7 +56,7 @@ void __fastcall SbvOr(tagBV *dst, tagBV *src);
 __declspec(noinline) tagBV *ItfFindInitValueRec(tagSYMBOL *sym)
 {
     tagITFINITVALREC *r;
-    for (r = g_103e7aa0[sym->hash].value; r; r = r->next)
+    for (r = g_103e7aa0[sym->hash_u8].value; r; r = r->next)
         if (r->sym == sym)
             break;
     if (!r)
@@ -94,7 +82,7 @@ tagBV *__fastcall ItfGetInitValues(tagSYMBOL *sym)
     tagBV *bv = ItfFindInitValueRec(sym);
     if (!bv) {
         bv = ItfInsertInitValueRec(sym);
-        InitNode *node = sym->values;
+        initil *node = sym->init;
         if (node && Read_kind(node) == 0) {
             while ((node = node->next) != 0) {
                 if (Read_kind(node) != 2)
@@ -102,7 +90,7 @@ tagBV *__fastcall ItfGetInitValues(tagSYMBOL *sym)
                 CContext *state = &tlsContext;
                 tagSYMBOL *found = SsrInitSymLookup(state->func, sym, node->id);
                 if (Read_kind(found) == 1 && !SbvTestAndSetBit(bv, found->bit) &&
-                    (found->flags & 0x80) && SSGetBESym(found) && (SSGetBESym(found)->flags & 0x80))
+                    (found->flags_u8 & 0x80) && SSGetBESym(found) && (SSGetBESym(found)->flags & 0x80))
                     SbvOr(bv, ItfGetInitValues(found));
             }
         }

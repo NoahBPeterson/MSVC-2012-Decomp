@@ -1,12 +1,12 @@
 // build: ltcg
 // Moving the blocks that belong to other code segments behind the function, one run of blocks per segment.
+#include "fesymbol.h"
 #include <string.h>
 #include "tuple.h"
 #include "context.h"
 
 #pragma intrinsic(strcmp)
 
-struct tagSYMBOL { char pad_0[4]; char *name; char pad_8[0xc - 8]; tagSYMBOL *segment; };
 struct tagBLOCK { tagBLOCK *next; tagBLOCK *prev; char pad_8[0x1c - 8]; Tuple *first; Tuple *last; };
 struct tagFLOWGRAPH { tagBLOCK *first; tagBLOCK *last; };
 struct tagFUNC { tagSYMBOL *symbol; int field_4; tagFLOWGRAPH *graph; };

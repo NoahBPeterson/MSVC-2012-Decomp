@@ -1,4 +1,5 @@
 // Makes the symbol under which a funclet is entered and puts it into the exception text section.
+#include "fesymbol.h"
 #include "func.h"
 #include "context.h"
 enum tagMEMPOOL { SymbolPool = 4 };
@@ -8,31 +9,6 @@ struct tagMOD {
     unsigned char flags;
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    tagSYMBOL *next;
-    char *name;
-    tagMOD *mod;
-    tagSYMBOL *segment;
-    char field_10[0x10];
-    unsigned flags;
-    char field_24[0x10];
-    unsigned char kind;
-    unsigned char field_35;
-    unsigned char field_36;
-    char field_37[4];
-    unsigned type : 5;
-    unsigned storage : 4;
-    unsigned field_3c : 5;
-    unsigned isText : 1;
-    unsigned isEntry : 1;
-    unsigned field_3d : 4;
-    unsigned isPlaced : 1;
-    unsigned field_3e : 11;
-    char field_3f[0x15];
-    char *extra;
-    char field_58[4];
-    long uses;
-};
 #pragma pack(pop)
 extern "C" void *__cdecl memset(void *, int, unsigned);
 extern "C" unsigned char _interlockedbittestandset(long volatile *, long);
@@ -65,17 +41,17 @@ tagSYMBOL *RgnMakeFuncletEntry(char *name, tagSYMBOL *base, int)
     sym->kind = SSR_LABEL;
     sym->mod = tlsContext.module;
     if (tlsContext.module->flags & 2)
-        sym->extra = getmem(4, 0x1d);
+        sym->extra_char = getmem(4, 0x1d);
     sym->field_36 |= 0x20;
     sym->isEntry = 1;
     sym->kind = SSR_FUNCTION;
     SSSetKey(sym, newkey());
     sym->name = pstrdup(name, SymbolPool);
     sym->flags = 0;
-    sym->type = 7;
-    sym->storage = 3;
+    sym->type_3b_0 = 7;
+    sym->storage_3b = 3;
     sym->isText = 1;
-    _interlockedbittestandset(&sym->uses, 5);
+    _interlockedbittestandset((long *)&sym->uses, 5);
     sym->uses |= 2;
     if ((!PogoMasterFlag.value || (PogoMasterFlag.value == 2 && tlsContext.linkOrder)) && !tlsContext.managed) {
         tagSYMBOL *entry = tlsContext.func->sym;

@@ -1,6 +1,6 @@
 // build: ltcg /Ob1
+#include "fesymbol.h"
 #include "context.h"
-struct tagSYMBOL;
 struct tagSYMLIST {
     tagSYMLIST *next;
     tagSYMBOL *symbol;
@@ -16,17 +16,6 @@ struct ScheduleInfo {
     IncomingEdge *incoming;
     char field_10[0xbf];
     unsigned size;
-};
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;
-    char field_24[0x34];
-    ScheduleInfo *schedule;
-    char field_5c[0x24];
-    tagSYMBOL *nextEntry;
-    char field_84[0x36];
-    long pendingEdges;
-    tagSYMLIST *dependencies;
 };
 #pragma pack(pop)
 class ValidateNoWorkerWrite;
@@ -56,7 +45,7 @@ public:
 // Keep the unused source argument visible to LTCG, as in edgecompleted.cpp.
 int MTDependencyGraph::MarkEdgeCompleted(tagSYMBOL *, tagSYMBOL *to)
 {
-    long left = InterlockedDecrement(&to->pendingEdges);
+    long left = InterlockedDecrement((long *)&to->pendingEdges);
     if (!left)
         g_WorkQueue.value->Enqueue(to);
     return left;
@@ -72,7 +61,7 @@ int MTDependencyGraph::RemoveEdge(tagSYMBOL *from, tagSYMBOL *to)
             *link = edge->next;
             edge->next = tlsContext.freeSymLists;
             tlsContext.freeSymLists = edge;
-            InterlockedDecrement(&to->pendingEdges);
+            InterlockedDecrement((long *)&to->pendingEdges);
         } else {
             link = &edge->next;
         }

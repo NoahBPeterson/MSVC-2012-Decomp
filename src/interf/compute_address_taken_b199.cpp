@@ -1,6 +1,7 @@
 // build: ltcg /O2
 // The first walk over a function's instructions: which symbols have their address taken, which globals and which
 // restrict variables the interference pass has to track, and whether the function can throw (interf.obj).
+#include "fesymbol.h"
 #include "block.h"
 #include "bitvector.h"
 #include "context.h"
@@ -9,7 +10,6 @@ extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
 struct tagSYM;
-struct tagSYMBOL;
 struct tagFUNC;
 
 class TupleType {
@@ -95,37 +95,13 @@ public:
     __forceinline bool IsNoThrow();
     void set_ipIsNoThrow(bool value);
 };
-struct SymInfo {
+struct tagCALLGRAPHNODE {
     int field_0;
     tagSYMBOL *symbol;
     char field_8[0x48];
     BottomUpInformation info;                   // 0x50
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;                             // 0x20
-    int field_24;
-    unsigned number;                            // 0x28
-    char field_2c[8];
-    unsigned char kind;                         // 0x34
-    char field_35[2];
-    Tuple *label;                               // 0x37
-    unsigned typeKind : 5;                      // 0x3b
-    unsigned storage : 4;
-    unsigned field_3b_9 : 1;
-    unsigned isNoThrow : 1;
-    unsigned field_3b_11 : 4;
-    unsigned hasSummary : 1;
-    unsigned field_3b_16 : 16;
-    unsigned char isRestrict : 1;               // 0x3f
-    unsigned char field_3f_1 : 7;
-    unsigned char field_40_0 : 2;
-    unsigned char isWpaNoRestrict : 1;          // 0x40
-    unsigned char field_40_3 : 5;
-    char field_41[0x17];
-    SymInfo *summary;                           // 0x58
-};
 #pragma pack(pop)
 struct tagSYM {
     unsigned type;
@@ -293,7 +269,7 @@ __declspec(noinline) Tuple *Tuple::FindDstSym(Tuple *t, tagSYM *sym)
 
 __forceinline bool BottomUpInformation::IsNoThrow()
 {
-    SymInfo *owner = (SymInfo *)((char *)this - 0x50);
+    tagCALLGRAPHNODE *owner = (tagCALLGRAPHNODE *)((char *)this - 0x50);
     if (CGnodes.value == 0 || State()->tls_dd00 != 0 || !IsReadDeterministic(owner->symbol))
         return false;
     return ipIsNoThrow;
@@ -330,7 +306,7 @@ VALUE_OF(SymbolKind, tagSYMBOL, kind)
 VALUE_OF(HasSummary, tagSYMBOL, hasSummary)
 VALUE_OF(IsNoThrowSymbol, tagSYMBOL, isNoThrow)
 VALUE_OF(IsRestrict, tagSYMBOL, isRestrict)
-VALUE_OF(StorageOf, tagSYMBOL, storage)
+VALUE_OF(StorageOf, tagSYMBOL, storage_3b)
 VALUE_OF(IsWpaNoRestrict, tagSYMBOL, isWpaNoRestrict)
 // (The barrier keeps the load in front of the arguments that follow it.)
 static __forceinline Tuple *LabelOf(tagSYMBOL *symbol)
@@ -377,7 +353,7 @@ static __forceinline int IsNoThrowCall(Tuple *t)
         return 0;
     if (symbol->flags & 0x800)
         return 1;
-    return SymbolKind(symbol) == 4 && HasSummary(symbol) && symbol->summary->info.IsNoThrow();
+    return SymbolKind(symbol) == 4 && HasSummary(symbol) && symbol->node->info.IsNoThrow();
 }
 
 static __forceinline int IsUserRestrict(Tuple *leaf)
@@ -445,7 +421,7 @@ static __forceinline int IsNewUnaliasedGlobal(tagSYM *sym)
     if (BaseTypeOf(sym) == 0x6000 || BaseTypeOf(sym) == 0x7000)
         return 0;
     tagSYMBOL *symbol = sym->symbol;
-    if (!symbol || (symbol->typeKind != 3 && symbol->typeKind != 4 && symbol->typeKind != 12))
+    if (!symbol || (symbol->typeKind_3b != 3 && symbol->typeKind_3b != 4 && symbol->typeKind_3b != 12))
         return 0;
     return !RootOf(sym)->next && !(FlagsOf(sym) & 6) && !(symbol->flags & 0x2000) &&
            !IsUsedUnaliasedGlobal(symbol);
@@ -624,7 +600,7 @@ unsigned ComputeAddressTaken(tagFUNC *func, Tuple *t)
     if ((func->symbol->flags & 0x400) && func->isNaked)
         FlagNakedAsmParams(func);
     if (noThrow)
-        tlsContext.funcSymbol->summary->info.set_ipIsNoThrow(true);
+        tlsContext.funcSymbol->node->info.set_ipIsNoThrow(true);
     if (instructions > 10000) {
         tlsContext.mergeAliases = 1;
         return 1;

@@ -1,6 +1,6 @@
 // build: /GS
+#include "fesymbol.h"
 #include "context.h"
-struct tagSYMBOL { int pad_00; char *name; };
 struct tagMOD { char pad_00[0x394]; int flags; };
 extern "C" __declspec(dllimport) int __stdcall WideCharToMultiByte(
     unsigned codePage, unsigned flags, const unsigned short *wideStr, int wideLen,

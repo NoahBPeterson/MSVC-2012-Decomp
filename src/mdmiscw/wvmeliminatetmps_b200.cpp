@@ -2,9 +2,9 @@
 // Removes the temporaries of a managed function that can live on the evaluation stack: one use, and one definition or
 // the two of "a = c ? x : y". The load and the store of such a temporary go away, and what lies between them runs one
 // level deeper.
+#include "fesymbol.h"
 #include "context.h"
 struct tagSYM;
-struct tagSYMBOL;
 struct tagFUNC;
 
 class TupleType {
@@ -59,7 +59,6 @@ struct NestedInfo { char field_0[0x34]; tagFUNC *func; };
 struct NestedOperand { int field_0; NestedInfo *info; };
 
 #pragma pack(push, 1)
-struct tagSYMBOL { char field_0[0x35]; unsigned char field_35; };
 struct tagSYM {                                     // 0x64 bytes
     TupleType type;
     tagSYMBOL *symbol;                              // 0x04

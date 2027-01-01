@@ -1,12 +1,12 @@
 // build: ltcg /EHs-c-
 // Makes the function that takes over a range of another one's instructions.
+#include "fesymbol.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "pool.h"
 #include <list>
 #include "context.h"
 
-struct tagSYMBOL;
 struct tagSYMTAB;
 struct tagBESYMTAB;
 struct DebugScope;
@@ -40,10 +40,6 @@ struct OutlinedProc {
     tagBESYMTAB *symbolTable;
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0xb2];
-    OutlinedProc *outlined;             // +0xb2
-};
 #pragma pack(pop)
 
 
