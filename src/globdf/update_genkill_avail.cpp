@@ -4,13 +4,14 @@
 // The layouts are the field offsets read off c2.dll 17.00.61030; the sparse bit-vector steps that the original has in
 // line are the library's (src/bitvect).
 
+#include "symbol.h"
 #include "bitvector.h"
 #include "accessors.h"
 #include "context.h"
 CHECKED_READ(assignKind)
 CHECKED_READ(kind)
 CHECKED_READ(storage)
-CHECKED_READ(opcode)
+CHECKED_READ(opcode_u32)
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -34,68 +35,17 @@ extern const BitWord BIT_clear_masks[];
 
 enum { OP_ASSIGN = 0x510, OP_CALL = 0x548 };
 enum { ASSIGN_COPY = 1, ASSIGN_NONE = 0x12 };    // Tuple::assignKind
-enum { KIND_REG = 1, KIND_SYM = 2, KIND_INDIR = 6, KIND_PAS_A = 0xa, KIND_PAS = 0xb, KIND_CALL = 0x14 };
+enum { KIND_SYM = 2, KIND_INDIR = 6, KIND_PAS_A = 0xa, KIND_CALL = 0x14 };
 enum { MASK_SYMBOLS = 6 };                       // KIND_REG and KIND_SYM, as 1 << kind
 
-struct tagSYM;
-class Tuple;
 
-class TupleType {
-public:
-    unsigned bits;                         // bits 12..16: the base type
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
 struct ValueUse {
     ValueUse *next;
     tagSYM *sym;
 };
 
-struct tagSYM {
-    TupleType type;                        // 0x00
-    char field_4[4];
-    unsigned char storage;                 // 0x08
-    unsigned char field_9;
-    char field_a[2];
-    tagSYM *overlaps;                      // 0x0c: the first of the symbols that share this one's storage
-    tagSYM *nextOverlap;                   // 0x10
-    char field_14[4];
-    Tuple *definition;                     // 0x18
-    void *value;                           // 0x1c: the hash entry
-    unsigned long number;                  // 0x20: its bit in the vectors
-    int size;                              // 0x24
-    int offset;                            // 0x28
-    char field_2c[0xe];
-    unsigned short flags;                  // 0x3a
-    char field_3c[8];
-    ValueUse *uses;                        // 0x44
-    tagBV *expressions;                    // 0x48: the expressions that read this symbol
-    tagBV *assignments;                    // 0x4c
-    unsigned generation;                   // 0x50: when it was killed last
-};
 
-class Tuple {
-public:
-    void *vtable;                          // 0x00
-    Tuple *next;                           // 0x04
-    unsigned long opcode;                  // 0x08
-    unsigned char kind;                    // 0x0c
-    char field_d[3];
-    TupleType type;                        // 0x10
-    char field_14[0x10];
-    union {
-        tagSYM *sym;                       // 0x24
-        int locations;                     // 0x24, KIND_PAS: the index of the set
-        struct {
-            char field_24;
-            unsigned char assignKind;      // 0x25, an instruction
-        };
-    };
-    int aliasSet;                          // 0x28, KIND_INDIR
-    tagSYM *loadedSym;                     // 0x2c, OP_ASSIGN: the symbol that stands for the memory read
-    Tuple *src;                            // 0x30
-    Tuple *dst;                            // 0x34
-};
 
 char *__fastcall getmem(unsigned pool, unsigned size);
 __declspec(noreturn) void __fastcall assert(const unsigned short *file, int line);
@@ -524,7 +474,7 @@ void __fastcall GdfUpdateGenKillForAvail(Tuple *t)
     tagSYM *storedTo = 0;
     tlsContext.generation++;
 
-    if (t->opcode == OP_ASSIGN) {
+    if (t->opcode_u32 == OP_ASSIGN) {
         Tuple *dst = t->dst;
         if (dst->kind == KIND_INDIR && !(IsSymRef(dst->src) && dst->src->sym->definition)) {
             storedTo = dst->src->sym;
@@ -549,11 +499,11 @@ void __fastcall GdfUpdateGenKillForAvail(Tuple *t)
             if (Read_assignKind(t) == ASSIGN_COPY)
                 break;
             tagSYM *sym = leaf->sym;
-            if (sym->value && !(sym->flags & 1) && t->assignKind != 0xe && !GoptIsCompromisedExpression(t))
+            if (sym->value_1c && !(sym->flags_3a & 1) && t->assignKind != 0xe && !GoptIsCompromisedExpression(t))
                 GdfKillAssignsInl(sym, 0);
             else
                 GdfKillExprInl(sym, 0);
-            if (IsStorage(leaf->sym, 7) || IsStorage(leaf->sym, 8) || (leaf->sym->field_9 & 2))
+            if (IsStorage(leaf->sym, 7) || IsStorage(leaf->sym, 8) || (leaf->sym->flags & 2))
                 GdfKillAliasesSym(leaf->sym);
             break;
         }
@@ -574,8 +524,8 @@ void __fastcall GdfUpdateGenKillForAvail(Tuple *t)
     valid = 1;
     Tuple *dst = t->dst;
     if (dst) {
-        if (IsSymRef(dst) && dst->sym->value) {
-            if (!(dst->sym->flags & 1))
+        if (IsSymRef(dst) && dst->sym->value_1c) {
+            if (!(dst->sym->flags_3a & 1))
                 GenSym<3, AllocInline<3> >(dst->sym);
         } else if (storedTo) {
             unsigned long bit = storedTo->number;
@@ -599,11 +549,11 @@ void __fastcall GdfUpdateGenKillForAvail(Tuple *t)
         if (!loadedAltered && SbvTestBit(State()->killedInBlock, bit))
             SbvClrBit(State()->killedInBlock, bit);
     }
-    if (t->opcode == OP_ASSIGN && valid && t->loadedSym)
+    if (t->opcode_u32 == OP_ASSIGN && valid && t->loadedSym)
         GenSym<4, AllocInline<4> >(t->loadedSym);
 
-    if (t->kind == KIND_CALL || t->opcode == OP_CALL) {
-        switch (Read_opcode(t)) {
+    if (t->kind == KIND_CALL || t->opcode_u32 == OP_CALL) {
+        switch (Read_opcode_u32(t)) {
         case OP_CALL:
         case 0x56f:
         case 0x570:

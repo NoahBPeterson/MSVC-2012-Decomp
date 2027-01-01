@@ -1,4 +1,5 @@
 // Marks the parameters of a function that its hot part passes on unchanged.
+#include "symbol.h"
 #include "callgraph.h"
 #include "fesymbol.h"
 #include "func.h"
@@ -6,7 +7,6 @@
 #include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
-struct tagSYM;
 struct tagPROBEINFO;
 struct BlockNumbers;
 enum tagMEMPOOL { MEMPOOL_0 };
@@ -22,13 +22,6 @@ struct BlockNumbers {
 struct tagEDGE;
 #pragma pack(push, 1)
 #pragma pack(pop)
-struct tagSYM {
-    char field_0[4];
-    tagSYMBOL *symbol;
-    unsigned char kind;
-    char field_9[3];
-    tagSYM *owner;
-};
 struct BlockEnd {
     char field_0[8];
     BlockNumbers *numbers;
@@ -89,12 +82,12 @@ void PogoInlineMarkSubstParamsBlock(tagBLOCK *, tagSYM *, Tuple *, tagBV *, tagB
 void SbvMinus(tagBV *, tagBV *);
 void SbvFree(tagBV *);
 CHECKED_READ(sym)
-CHECKED_READ(owner)
+CHECKED_READ(owner_sym)
 CHECKED_READ(symbol)
 CHECKED_READ(bits)
 static __forceinline bool HasClass(Tuple *leaf, int wanted)
 {
-    tagSYM *owner = Read_owner(Read_sym(leaf));
+    tagSYM *owner = Read_owner_sym(Read_sym(leaf));
     tagSYMBOL *symbol = Read_symbol(owner);
     int found = Read_bits(symbol) & 0x1f;
     return found == wanted && found == wanted;

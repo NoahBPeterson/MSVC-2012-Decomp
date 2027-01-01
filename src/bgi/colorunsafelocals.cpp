@@ -1,4 +1,5 @@
 // Sorts the unsafe locals, and fills them with a pattern on entry and checks it on exit.
+#include "func.h"
 #include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -21,7 +22,6 @@ template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 struct tagBLOCK;
 struct tagFUNCBODY { tagBLOCK *first; tagBLOCK *last; };
-struct tagFUNC { char field_0[8]; tagFUNCBODY *body; };
 struct SYMBOLNODE { SYMBOLNODE *next; tagSYMBOL *symbol; };
 struct _tag_NSYMLIST {
     unsigned count;
@@ -73,7 +73,7 @@ void ColorUnsafeLocals(tagFUNC *func, unsigned __int64 size, Tuple *a, Tuple *b,
     }
     unsigned __int64 total = TotalBytesForUnsafeLocals(&(*(_tag_NSYMLIST *)tlsContext.unsafeLocals));
     ColorOnEntry(func, &big, &small, &params);
-    if (tlsContext.optimizing && !FWvmSafe.value && MscCheckNoReturnBlock(func->body->last))
+    if (tlsContext.optimizing && !FWvmSafe.value && MscCheckNoReturnBlock(func->graph->last))
         return;
     UncolorOnExit(func, &(*(_tag_NSYMLIST *)tlsContext.unsafeLocals), 0, total, size, flag);
     UncolorAllocaOnExit(func, a, b, flag);

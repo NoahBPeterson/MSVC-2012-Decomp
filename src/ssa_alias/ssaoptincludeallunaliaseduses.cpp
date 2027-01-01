@@ -1,4 +1,7 @@
 // Notes the variables that are used although no definition reaches them.
+#include "symbol.h"
+#include "block.h"
+#include "func.h"
 #include "tuple.h"
 #include "context.h"
 static __forceinline bool IsKind(unsigned char kind, int wanted)
@@ -7,15 +10,9 @@ static __forceinline bool IsKind(unsigned char kind, int wanted)
     __assume(copy <= 0x7f);
     return copy == wanted;
 }
-struct tagSYM;
-struct tagBLOCK;
 struct tagPROBEINFO;
-struct tagSYM { char field_0[8]; unsigned char kind; unsigned char bits9; unsigned char bitsA; char field_b; tagSYM *owner; tagSYM *field_10; char field_14[4]; Tuple *def; Tuple *use; unsigned number; char field_24[0x20]; unsigned char bits44; };
 struct tagBV;
 struct FLOWARC { FLOWARC *next; int field_4[2]; tagBLOCK *block; };
-struct tagBLOCK { tagBLOCK *next; tagBLOCK *prev; int field_8; FLOWARC *succs; char field_10[8]; unsigned flags; Tuple *first; Tuple *last; char field_24[0x94]; int number; };
-struct BlockList { tagBLOCK *head; tagBLOCK *tail; };
-struct tagFUNC { char field_0[8]; BlockList *blocks; };
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
@@ -26,16 +23,16 @@ static __forceinline bool IsTemp(Tuple *leaf)
     if (NoCodeGenPass.value) {
         if (kind == 1)
             return true;
-        return kind == 2 && leaf->sym->bits44 & 4;
+        return kind == 2 && leaf->sym->flags_44 & 4;
     }
     if (kind == 1)
         return true;
     if (kind == 2) {
         tagSYM *sym = leaf->sym;
-        if (!sym->owner->field_10 && (sym->kind == 3 || sym->kind == 4 || sym->kind == 5 || sym->kind == 6)) {
-            if (!(sym->bits9 & 2))
+        if (!sym->owner_sym->next && (sym->kind == 3 || sym->kind == 4 || sym->kind == 5 || sym->kind == 6)) {
+            if (!(sym->flags & 2))
                 return true;
-            if (sym->bitsA & 0x80)
+            if (sym->flags_a & 0x80)
                 return false;
             return true;
         }
@@ -64,6 +61,6 @@ void SsaOptIncludeAllUnaliasedUses(tagFUNC *func)
                 continue;
             for (Tuple *leaf = t->src; leaf; leaf = leaf->next)
                 if (IsTemp(leaf) && !leaf->prev)
-                    SbvSetBit(tlsContext.undefined, leaf->sym->owner->number);
+                    SbvSetBit(tlsContext.undefined, leaf->sym->owner_sym->number);
         }
 }

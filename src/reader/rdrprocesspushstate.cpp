@@ -1,4 +1,5 @@
 // Handles the push-state marker of an inlined call: notes whether the inlinee needs its exception state saved and clears the marker.
+#include "func.h"
 #include "fesymbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -11,7 +12,6 @@ struct initil;
 #pragma pack(pop)
 class BottomUpInformation { public: bool get_ipIsNoThrow(); };
 struct tagFUNCINFO { char field_0[0x50]; BottomUpInformation bui; };
-struct tagFUNC { tagSYMBOL *sym; char field_4[0xe0]; unsigned flags; };
 struct InlineInfo { char field_0[8]; unsigned flags; int field_c; unsigned char state; };
 #include "accessors.h"
 CHECKED_READ(info)

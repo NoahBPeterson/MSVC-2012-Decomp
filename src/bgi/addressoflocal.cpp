@@ -1,14 +1,13 @@
 // Makes a tuple for the address of a local, copied through a temporary for one storage class.
+#include "symbol.h"
 #include "fesymbol.h"
 #include "tuple.h"
-struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
 struct tagMOD;
 struct initil;
 #pragma pack(push, 1)
 #pragma pack(pop)
-struct tagSYM { TupleType type; };
 enum tagMEMPOOL { POOL_DEFAULT };
 tagSYM *SSGetBESym(tagSYMBOL *);
 void ChangeToAddress(Tuple *);

@@ -1,4 +1,5 @@
 // Rewrite references to a spilled global register, preserving volatile memory transfers.
+#include "symbol.h"
 #include "func.h"
 #include "tuple.h"
 #include "accessors.h"
@@ -6,7 +7,6 @@
 
 CHECKED_READ(line)
 
-struct tagSYM { unsigned type; tagSYM *value; };
 enum tagMEMPOOL : int;
 
 

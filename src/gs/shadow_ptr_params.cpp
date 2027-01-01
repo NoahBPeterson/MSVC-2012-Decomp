@@ -1,5 +1,7 @@
 // build: ltcg
 // GSShadowPtrParams from gs.obj: copies the pointer parameters that an overrun could reach to protected locals.
+#include "block.h"
+#include "func.h"
 #include "module.h"
 #include "fesymbol.h"
 #include "symbol.h"
@@ -19,16 +21,6 @@ struct SymbolChunk {
 struct tagBESYMTAB {
     char field_0[0x10];
     SymbolChunk *chunks;            // 0x10
-};
-struct tagBLOCK { char field_0[0x1c]; Tuple *first; };
-struct Graph { tagBLOCK *first; };
-struct tagFUNC {
-    tagSYMBOL *symbol;              // 0x00
-    tagSYMBOL *hiddenParam;         // 0x04
-    Graph *graph;                   // 0x08
-    char field_c[0xd8];
-    unsigned madeCopy : 1;          // 0xe4
-    unsigned field_e4_1 : 31;
 };
 
 class ValidateNoWorkerWrite {};

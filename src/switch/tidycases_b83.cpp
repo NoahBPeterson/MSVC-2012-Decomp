@@ -1,12 +1,9 @@
 // build: ltcg
 // Dropping cases of a switch that need no test of their own: they go where the default goes, or continue the range of
 // the case before them.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYM {
-    int field_0;
-    int field_4;
-};
 
 
 // A case node of a switch's case list: the values low to high go to the label t.

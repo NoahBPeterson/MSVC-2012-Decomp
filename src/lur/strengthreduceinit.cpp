@@ -1,19 +1,15 @@
 // build: ltcg /Ob1
 // Computes the first value of a strength-reduced induction variable in front of the loop.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 enum SR_Action { SR_None = 0 };
 enum TyBaseType { TY_INT = 1 };
 enum TyFEAlign { TY_ALIGN_DEFAULT = 0 };
-struct tagSYM;
 struct tagBLOCK;
 struct tagLOOP;
 struct tagBV;
 
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;
-};
 extern const TupleType g_103e7fc0;  // the type of a shift count
 
 Tuple *LurFindIvWidenInsertionPoint(tagBLOCK *block);

@@ -1,4 +1,5 @@
 // Gives the stack variable for a temporary of the given number, making it the first time.
+#include "func.h"
 #include "fesymbol.h"
 #include "context.h"
 struct tagMOD;
@@ -7,7 +8,6 @@ enum tagSSR_TYPE { SSR_NONE, SSR_LOCAL };
 enum PutSymFlags { PUT_NONE };
 #pragma pack(push, 1)
 #pragma pack(pop)
-struct tagFUNC { char field_0[0x18]; tagSYMTAB *symtab; };
 struct TempEntry {
     TempEntry *next;
     tagSYMBOL *sym;

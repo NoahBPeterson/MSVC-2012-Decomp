@@ -1,15 +1,10 @@
 // Remembers the indirections through pointers that hold the same common expression, so that accesses to the same
 // storage get the same alias set (interf.obj).
+#include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 
-struct tagSYM {
-    unsigned char field_0[8];
-    unsigned char kind;             // 0x08: 3 a common expression
-    unsigned char field_9[0x38 - 9];
-    unsigned cse;                   // 0x38: the common expression the symbol holds
-};
 
 
 struct CseRef {

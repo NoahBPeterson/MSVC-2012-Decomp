@@ -1,19 +1,11 @@
 // build: /GS
 // OpenMP lowering: the static loop schedule and the helpers that build calls of the runtime.
+#include "symbol.h"
 #include "fesymbol.h"
 #include "tuple.h"
 #include "context.h"
 
 
-struct tagSYM {
-    TupleType type;
-    char field_4[4];
-    unsigned char storage;
-    char field_9[2];
-    unsigned char flags;
-    char field_c[12];
-    Tuple *def; // the tuple that computes it
-};
 
 struct SymList { tagSYM *next; };
 struct tagBLKNEST {
@@ -180,7 +172,7 @@ void OmpAddSymAddrArg(Tuple *t, tagSYM *sym)
     CContext *state = &tlsContext;
     Tuple *address = Tuple::MakeTmpUnary(0x50d, ((TupleType &)state->pointerType), Tuple::MakeDataAddr(SymExtractOpcode[sym->storage], sym),
                                          Tuple::InsertBefore, t);
-    address->dst->sym->flags |= 0x20;
+    address->dst->sym->flags_b |= 0x20;
     Tuple::InsertSrc2(t, Tuple::UseLeaf(address->dst));
 }
 

@@ -1,14 +1,11 @@
 // A store that changes one byte, word or dword of a memory operand and keeps the rest, x = x & mask | value, becomes a
 // store of that part alone.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 enum TyBaseType {};
 enum TyFEAlign {};
 struct tagBLOCK;
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;                             // 8
-};
 enum { KIND_SYM = 2, KIND_INDIR = 6, KIND_CONST = 7 };
 enum { OP_PAREN = 0x510, OP_SHL = 0x530, OP_AND = 0x531, OP_OR = 0x532 };
 

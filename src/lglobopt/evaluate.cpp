@@ -1,5 +1,7 @@
 // build: ltcg
 // Track whether a block has dirty upper halves of vector registers.
+#include "block.h"
+#include "func.h"
 #include "fesymbol.h"
 #include "bitvector.h"
 #include "context.h"
@@ -42,7 +44,6 @@ public:
     static Tuple *AppendSrc(Tuple *, Tuple *);
     static Tuple *AppendDst(Tuple *, Tuple *);
 };
-struct tagBLOCK { char pad[0xc]; int field_c; char pad_10[0xc]; Tuple *first, *last; };
 struct tagBlkInfo { char pad[0xc]; int hasXmmDef; };
 
 // LTCG drops the unused removal mode.
@@ -68,7 +69,6 @@ tagBV *BvAllocPbv(tagMEMPOOL);
 void SbvSetBit(tagBV *, unsigned long);
 #pragma pack(push, 1)
 #pragma pack(pop)
-struct tagFUNC { tagSYMBOL *symbol; };
 
 extern const TupleType g_103fa2b4, g_103fa2ac;
 extern TupleType g_103fa2b0;
@@ -185,7 +185,7 @@ int LgoEvaluateUpperBits(tagBLOCK *blk, tagBlkInfo *info, int dirty)
             }
             break;
         case 0x103:
-            if (!blk->field_c && dirty) {
+            if (!blk->succs_int && dirty) {
                 for (Tuple *op = t->src->next; ; op = op->next) {
                     if (!op) {
                         InsertClear(t, set);

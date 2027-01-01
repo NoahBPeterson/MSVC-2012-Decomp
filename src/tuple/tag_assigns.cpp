@@ -1,20 +1,13 @@
 // build: ltcg /Ob1
+#include "symbol.h"
 #include "fesymbol.h"
 #include "tuple.h"
-struct tagSYM {
-    int field_0;
-    tagSYMBOL *symbol;
-    int field_8;
-    tagSYM *base, *next;
-    char field_14[12];
-    int number;
-};
 int MscIsTupCopy(Tuple *, int);
 
 // The tag store preserves ecx for the copy test.
 __declspec(noinline) void Tuple::SetSymbolTag(Tuple *t, tagSYM *tag)
 {
-    int number = tag->number;
+    int number = tag->number_int;
     if (number > 65535)
         number = 65535;
     t->symbolTag = (unsigned short)number;

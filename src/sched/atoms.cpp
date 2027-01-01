@@ -1,26 +1,11 @@
 // Scheduler atom predicates: decisions made for one instruction or one graph edge.
+#include "symbol.h"
 #include "tuple.h"
 #include <stddef.h>
 #include "context.h"
 
 // The graph structures, with the field offsets used by 17.00.61030.
 struct tagDAGNODE;
-struct tagSYM {
-    int field_0;
-    int field_4;
-    int field_8;
-    void *field_c;
-    int field_10;
-    int field_14;
-    int field_18;
-    int field_1c;
-    int field_20;
-    int field_24;
-    int field_28;
-    int field_2c;
-    int field_30;
-    int field_34;
-};
 
 
 struct tagDAGEDGE {
@@ -69,7 +54,7 @@ int SchmdFuncUnitAvailable(int unit);
 int SchAtomCCFlagStall(tagDAGEDGE *edge, tagSYM *sym)
 {
     for (;;) {
-        if (sym->field_c != (void *)(((unsigned char *&)tlsContext.registers) + 0x89e4))
+        if (sym->base_p != (void *)(((unsigned char *&)tlsContext.registers) + 0x89e4))
             break;
         Tuple *atom = edge->field_c->atom;
         if (atom->kind == 0x11)
@@ -199,7 +184,7 @@ int SchAtomLoadToUseStall(tagDAGEDGE *edge, tagSYM *sym)
     Tuple *src = t->src;
     Tuple *u = edge->field_c->atom;
     if (u && u->kind == 2) {
-        if (((tagSYM *)u->field_24_tuple)->field_c == sym->field_c)
+        if (((tagSYM *)u->field_24_tuple)->base_p == sym->base_p)
             return 0;
     }
     unsigned char kind = src->kind;

@@ -1,5 +1,8 @@
 // build: /O2
 // Number the tuple positions and solve the backward and forward data-flow equations.
+#include "block.h"
+#include "loop.h"
+#include "func.h"
 #include "bitvector.h"
 #include "accessors.h"
 #include "context.h"
@@ -17,7 +20,6 @@ struct tagSYM {
     char pad_2c[0xc];
     unsigned index;                              // 0x38
 };
-struct tagBLOCK;
 class Tuple {
 public:
     void *vtable;
@@ -34,8 +36,8 @@ public:
     int field_2c;
     Tuple *src, *dst;
 };
-struct Edge {
-    Edge *nextOut, *nextIn;
+struct tagARC {
+    tagARC *nextOut, *nextIn;
     tagBLOCK *from, *to;
 };
 struct tagHOTZONE {
@@ -44,23 +46,6 @@ struct tagHOTZONE {
     __int64 count;                               // 0x18, as in NColBuildHotZones
 };
 struct Loop { char pad[0x14]; tagBLOCK *first; };
-struct tagBLOCK {
-    char pad[8];
-    Edge *pred, *succ;
-    char pad_10[0xc];
-    Tuple *first, *last;
-    char pad_24[0x78];
-    tagBV *dominators;                            // 0x9c
-    char pad_a0[0xc];
-    Loop *loop;
-    int field_b0;
-    tagHOTZONE *zone;
-    unsigned number;
-    short field_bc;
-    short depth;                                  // 0xbe
-};
-struct Blocks { tagBLOCK *first, *last; };
-struct tagFUNC { char pad[8]; Blocks *blocks; };
 struct BlockData {
     tagBV *in, *out;
     char pad[8];
@@ -248,7 +233,7 @@ void NColDoLiveness(tagFUNC *func, unsigned candidates, unsigned tupleCount)
                 if (switchBlock) {
                     tagBV *dom = state->blocks[block]->dominators;
                     if (dom->words[(unsigned)switchBlock >> 6] & BIT_masks[switchBlock & 63]) {
-                        if (depth && zone && (int)b->loop->first->number <= switchBlock)
+                        if (depth && zone && (int)b->loop->first->number_u <= switchBlock)
                             zone = zone->parent;
                     } else {
                         switchBlock = 0;
@@ -296,7 +281,7 @@ void NColDoLiveness(tagFUNC *func, unsigned candidates, unsigned tupleCount)
     if (state->profileMode == 2 && state->optimizing && !FWvmSafe.value && state->favorSpeed)
         NColPruneProblematicHotZones(state->zones);
 
-    unsigned last = func->blocks->last->number;
+    unsigned last = func->blocks->last->number_u;
     block = last;
     BlockData *exitBlock = &state->blockData[block];
     exitBlock->kill = NewSet();
@@ -359,8 +344,8 @@ void NColDoLiveness(tagFUNC *func, unsigned candidates, unsigned tupleCount)
         changed = 0;
         for (unsigned i = last - 1; i; --i) {
             SbvFreeList(work);
-            for (Edge *edge = state->blocks[i]->succ; edge; edge = edge->nextOut)
-                SbvOr(work, state->blockData[edge->to->number].liveIn);
+            for (tagARC *edge = state->blocks[i]->succ; edge; edge = edge->nextOut)
+                SbvOr(work, state->blockData[edge->to->number_u].liveIn);
             BlockData *data = &state->blockData[i];
             if (!Equal(work, data->liveOut)) {
                 SbvCopy(data->liveOut, work);
@@ -384,8 +369,8 @@ void NColDoLiveness(tagFUNC *func, unsigned candidates, unsigned tupleCount)
         changed = 0;
         for (unsigned i = 0; i <= last; ++i) {
             SbvFreeList(work);
-            for (Edge *edge = state->blocks[i]->pred; edge; edge = edge->nextIn)
-                SbvOr(work, state->blockData[edge->from->number].out);
+            for (tagARC *edge = state->blocks[i]->pred; edge; edge = edge->nextIn)
+                SbvOr(work, state->blockData[edge->from->number_u].out);
             BlockData *data = &state->blockData[i];
             SbvAnd(work, data->liveIn);
             if (!Equal(work, data->in)) {

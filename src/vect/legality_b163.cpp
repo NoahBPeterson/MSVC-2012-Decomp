@@ -1,8 +1,8 @@
 // Can a loop be vectorised? The answer is 0, or the number of the reason for the diagnostic.
+#include "func.h"
 #include "statements_b163.h"
 
 
-struct tagFUNC { char field_0[0xe8]; unsigned flags; };
 
 int __fastcall sub_101e7ef0(tagFUNC *func, Tuple *loop);
 void SbvSetBit(tagBV *, unsigned long);
@@ -20,7 +20,7 @@ int __fastcall sub_101e7ce0(tagFUNC *func, Tuple *loop, tagBV *written, Tuple **
         return 0x31;
     if (info->field_b2)
         return 0x2b;
-    if (func->flags & 0x800000)
+    if (func->flags_e8 & 0x800000)
         return 0x32;
     if (!info->field_38 && !info->field_b1)
         return 0x36;

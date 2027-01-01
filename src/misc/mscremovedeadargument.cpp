@@ -1,4 +1,5 @@
 // Replaces an argument that nobody reads by a dummy variable, and removes what computed it.
+#include "func.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -22,7 +23,6 @@ static __forceinline int In(unsigned kind, int kinds)
 }
 struct tagSYMTAB;
 enum tagMEMPOOL { POOL_0, POOL_1 };
-struct tagFUNC { char field_0[0x18]; tagSYMTAB *symtab; };
 #include "accessors.h"
 CHECKED_READ(def)
 tagSYMBOL *newnametabwithname(char *, tagSYMTAB *, unsigned, long, unsigned short, tagMEMPOOL, int, unsigned long, unsigned char, int);

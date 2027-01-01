@@ -1,5 +1,6 @@
 // build: ltcg
 // Killing the values reaching a call.
+#include "symbol.h"
 #include "tuple.h"
 #include <intrin.h>
 #include "context.h"
@@ -36,7 +37,6 @@ struct tagKillAct {
 
 // This file's link places the thread state at +0x30. Re-read the rename
 // stacks on every iteration, as the original does after a recursive kill.
-struct tagSYM { char field_0[0x64]; };
 struct SsaKillObject { int state; };
 
 unsigned long SbvNextEx(tagBV *bv, tagSBVNEXTPOS *pos);

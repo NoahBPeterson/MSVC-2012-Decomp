@@ -1,4 +1,5 @@
 // build: ltcg
+#include "block.h"
 #include "func.h"
 #include "bitvector.h"
 #include "tuple.h"
@@ -6,7 +7,6 @@
 // LpCanonicalizeLoops (loop.obj)
 // Gives a natural loop with several back edges one canonical entry block.
 
-struct tagBLOCK;
 struct tagARC;
 struct tagNATURALLOOP;
 
@@ -20,25 +20,6 @@ struct tagARC {
     unsigned char field_20;         // 0x20
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;                 // 0x00
-    tagBLOCK *prev;                 // 0x04
-    tagARC *incoming;               // 0x08
-    char field_c[8];
-    tagBLOCK *dfoNext;              // 0x14: the next block in depth-first order
-    char field_18[4];
-    Tuple *marker;                  // 0x1c
-    Tuple *last;                    // 0x20
-    char field_24[0x78];
-    tagBV *dominators;              // 0x9c
-    char field_a0[0x10];
-    tagNATURALLOOP *loop;           // 0xb0
-    int field_b4;                   // 0xb4
-    int number;                     // 0xb8
-    unsigned char field_bc;         // 0xbc
-    char field_bd[0x13];
-    unsigned __int64 weight;        // 0xd0
-};
 
 
 
@@ -93,8 +74,8 @@ int __fastcall LpCanonicalizeLoops(tagFUNC *func)
                     weight += entry->weight;
                 }
             }
-            split->field_bc = block->field_bc ? flag : 0;
-            split->weight = weight + arc->weight;
+            split->profiled = block->profiled ? flag : 0;
+            split->weight_d0_u64 = weight + arc->weight;
             FgRedirectTransfer(func, arc, split);
             FgChangeSink(arc, split, func);
             FgAddArc(func, split, header);

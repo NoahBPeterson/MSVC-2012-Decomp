@@ -1,7 +1,7 @@
+#include "symbol.h"
 #include "func.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYM { TupleType type; };
 struct SpillRangeNode {
     SpillRangeNode *next;
     tagSYM *reg;

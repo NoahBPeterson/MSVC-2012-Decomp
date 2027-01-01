@@ -1,10 +1,10 @@
 // gz.obj: record an uninitialised definition for the runtime check.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
 
 
-struct tagSYM {};
 
 extern TupleType g_103e79c4;
 

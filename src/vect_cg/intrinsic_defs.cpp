@@ -1,3 +1,4 @@
+#include "symbol.h"
 #include "tuple.h"
 enum ISA_AVAILABILITY { ISA_NONE = 0 };
 class VectorOpcodeTable {
@@ -6,10 +7,6 @@ public:
     unsigned short match(unsigned long, TupleType, int, ISA_AVAILABILITY) const;
 };
 extern const VectorOpcodeTable vectorOpcodeTable;
-struct tagSYM {
-    int field_0[6];
-    Tuple *def;
-};
 typedef void (*Insert)(Tuple *, Tuple *);
 TupleType VECT_CgVectorizeType(TupleType, int, TupleType *);
 Tuple *VECT_CgGetVectorSource(Tuple *);

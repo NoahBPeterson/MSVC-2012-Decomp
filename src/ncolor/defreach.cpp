@@ -1,10 +1,11 @@
 // build: ltcg
 // Propagate a reaching definition through the blocks in the requested interval.
+#include "block.h"
 #include "accessors.h"
 #include "context.h"
 CHECKED_READ(defs)
 CHECKED_READ(from)
-CHECKED_READ(number)
+CHECKED_READ(number_u)
 CHECKED_READ(position)
 
 struct tagNCOLTUPNUMLIST {
@@ -15,16 +16,9 @@ struct tagNCOLLIFETIME {
     char pad_0[0x14];
     tagNCOLTUPNUMLIST *defs;
 };
-struct tagBLOCK;
-struct Arc {
-    Arc *nextOut, *nextIn;
+struct tagARC {
+    tagARC *nextOut, *nextIn;
     tagBLOCK *from, *to;
-};
-struct tagBLOCK {
-    char pad_0[8];
-    Arc *preds;
-    char pad_c[0xb8 - 0xc];
-    unsigned number;
 };
 struct tagNCOLMINLIVE {
     unsigned first, last;
@@ -83,8 +77,8 @@ int NColDefReachesPoint(tagNCOLLIFETIME *life, unsigned def, unsigned point,
         for (unsigned i = firstBlock; i <= lastBlock; ++i) {
             if (tlsContext.tls_f68c[i].reachesEntry)
                 continue;
-            for (Arc *a = tlsContext.blocks[i]->preds; a; a = a->nextIn) {
-                unsigned p = Read_number(Read_from(a));
+            for (tagARC *a = tlsContext.blocks[i]->preds; a; a = a->nextIn) {
+                unsigned p = Read_number_u(Read_from(a));
                 if (p >= firstBlock && p <= lastBlock && tlsContext.tls_f68c[p].reachesExit) {
                     tlsContext.tls_f68c[i].reachesEntry = 1;
                     if (!Def(i)->reachesExit && !(tlsContext.tls_f68c + i)->first) {

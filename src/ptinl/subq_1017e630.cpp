@@ -1,11 +1,12 @@
 // build: ltcg
 // Finishing the remainder of a partially inlined function: replace the inlinee's
 // body with the remainder and wire the entries through a switch.
+#include "symbol.h"
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
-struct tagSYM;
 struct tagSYMBOL;
 
 enum { };            // Tuple::flags
@@ -17,16 +18,7 @@ extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
 struct tagARC { tagARC *nextOut; tagARC *nextIn; tagBLOCK *source; tagBLOCK *destination; };
-struct tagFLOWGRAPH { tagBLOCK *first, *last; };
-struct tagFUNC { tagSYMBOL *symbol; int field_4; tagFLOWGRAPH *graph; };
 struct tagBLOCKLIST { tagBLOCK *block; tagBLOCKLIST *next; int field_8; };
-struct tagSYM {
-    char field_0[0xc];
-    void *base;                     // 0x0c
-    char field_10[0x14];
-    int size;                       // 0x24
-    int offset;                     // 0x28
-};
 struct tagEHFLAG { tagEHFLAG *next; tagSYM *sym; };
 struct casenode_st {
     casenode_st *next;
@@ -72,7 +64,7 @@ __declspec(noinline) Tuple *Tuple::FindDstSym(Tuple *t, tagSYM *sym)
     for (leaf = t->dst; leaf; leaf = leaf->next)
         if ((1 << leaf->kind) & 6) {
             tagSYM *s = leaf->sym;
-            if (s->base == sym->base && (s == sym || (s->offset < sym->size + sym->offset && sym->offset < s->size + s->offset)))
+            if (s->base_p == sym->base_p && (s == sym || (s->offset < sym->size + sym->offset && sym->offset < s->size + s->offset)))
                 break;
         }
     return leaf;

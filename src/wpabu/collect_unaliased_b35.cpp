@@ -1,5 +1,6 @@
 // WpaBUCollectTupUnaliasedGlobals (wpabu.obj): what a tuple does to the globals nobody aliases, for the bottom-up pass.
 // build: ltcg
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
@@ -252,22 +253,6 @@ struct tagTUPLIST {
     Tuple *tuple;
 };
 
-struct tagFG {
-    tagBLOCK *first;
-};
-struct tagFUNC {
-    tagSYMBOL *entry;                               // 0x00
-    char field_4[4];
-    tagFG *graph;                                   // 0x08
-    char field_c[0xd8];
-    union {
-        unsigned flags;                             // 0xe4
-        struct {
-            unsigned flag0 : 1;
-            unsigned flag1 : 1;
-        };
-    };
-};
 namespace TypeSystem { int DoTypeOptimizations(); }
 namespace InterProceduralRestrictAnalysis { void SummarizeFunction(tagFUNC *func); }
 namespace InterProceduralExceptionOptimization { void SummarizeFunction(tagFUNC *func); }

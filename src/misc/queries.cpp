@@ -1,3 +1,4 @@
+#include "func.h"
 #include "module.h"
 #include "fesymbol.h"
 #include "tuple.h"
@@ -11,7 +12,6 @@ extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 
 #pragma pack(push, 1)
 #pragma pack(pop)
-struct tagFUNC { tagSYMBOL *symbol; };
 unsigned char MscAvoidGlobalRefetchingSym(tagSYM *);
 
 // @ 0x100ceab0 forced 0,3/1,2

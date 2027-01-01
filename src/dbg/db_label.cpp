@@ -1,4 +1,5 @@
 // Writes the record of a code label, skipping labels inside the current function that are not marked.
+#include "func.h"
 #include <string.h>
 #include "context.h"
 struct tagMOD;
@@ -79,7 +80,6 @@ protected:
     void GenerateReloc(int, tagSYMBOL *, tagSYMBOL *);
 };
 }
-struct tagFUNC;
 struct tagMOD;
 namespace DebugInfoClasses {
 class DebugSSymbols : public DebugSSubsection {
@@ -97,7 +97,6 @@ private:
 }
 #pragma intrinsic(strlen)
 char *__fastcall und_name_aux(tagSYMBOL *, int, int);
-struct tagFUNC { tagSYMBOL *sym; char field_4[0x68]; unsigned long size; };
 char *__fastcall namestring2(tagSYMBOL *, unsigned char);
 namespace DebugInfoClasses {
 static __forceinline void AppendByte(SymbolBuffer<1024> &buffer, unsigned char value) { buffer.Append(value); }

@@ -1,6 +1,7 @@
 // build: ltcg
 // Reordering blocks and restoring scope exits share the same graph links.
 // A following graph routine separates the cold inversion path at link time.
+#include "block.h"
 #include "loop.h"
 #include "func.h"
 #include "symbol.h"
@@ -8,19 +9,6 @@
 #include "context.h"
 
 struct tagARC;
-struct tagBLOCK {
-    tagBLOCK *next, *prev;
-    tagARC *incoming, *outgoing;
-    tagBLOCK *nextDFO;
-    char field_14[8];
-    Tuple *marker, *last;
-    char field_24[0xac - 0x24];
-    tagLOOP *loop;
-    char field_b0[12];
-    unsigned char field_bc;
-    char field_bd[0x13];
-    unsigned __int64 count;
-};
 
 // As in queries.cpp, this walk preserves edx across the call.
 __declspec(noinline) Tuple *FgFindLastTuple(tagBLOCK *block)
@@ -219,7 +207,7 @@ void FgUnFixScopeGotoFlow(tagFUNC *func)
             Tuple *end = FgGetNextScopeExit(&label, &scope, 0, 0);
             from = LabelBlock(end->next)->prev;
             for (tagBLOCK *p = start; ; p = p->next) {
-                p->count += original->count;
+                p->count_u64 += original->count;
                 if (p == from)
                     break;
                 edge = p->outgoing;
@@ -242,7 +230,7 @@ void FgUnFixScopeGotoFlow(tagFUNC *func)
             tagARC *edge = FindArc(b, dest);
             if (!edge || (edge->flags & 1)) {
                 edge = FgAddArc(func, b, dest);
-                edge->field_20 = b->field_bc;
+                edge->field_20 = b->profiled;
                 edge->count = 0;
             }
             edge->flags |= 1;

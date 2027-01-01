@@ -1,4 +1,5 @@
 // Lays out the unsafe locals in guarded slots and gives the bytes they take.
+#include "func.h"
 #include "fesymbol.h"
 #include "symbol.h"
 #include "context.h"
@@ -16,7 +17,6 @@ struct _tag_NSYMLIST {
     tagSYMLIST *tail;
     unsigned pool;
 };
-struct tagFUNC { char field_0[0x4c]; int stackAlign; };
 #include "accessors.h"
 CHECKED_READ(func)
 void SetStackAlignment(tagFUNC *);

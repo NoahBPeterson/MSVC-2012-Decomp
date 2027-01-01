@@ -1,17 +1,9 @@
 // build: /Ob1
+#include "block.h"
 #include "func.h"
 #include "vect.h"
 #include "context.h"
 
-struct tagBLOCK {
-    tagBLOCK *next, *prev;
-    char field_8[0x18];
-    Tuple *last;
-    char field_24[8];
-    int field_2c, discovery;
-    char field_34[0x14];
-    int field_48, field_4c;
-};
 struct tagDDEdge {
     tagDDEdge *next;
     char field_4[0x1c];
@@ -67,7 +59,7 @@ void DataDependence::DD_InitializeLoopSCCDiscovery(Tuple *loop)
         b->discovery = 0;
         b->field_48 = 0;
         b->field_4c = 0;
-        b->field_2c = 0;
+        b->liveIn_2c_int = 0;
     }
 }
 

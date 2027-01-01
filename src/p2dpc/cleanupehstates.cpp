@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t-
 // Removes the EH state tuples of a function once states are no longer needed, keeping the value a state copy carried.
+#include "block.h"
 #include "func.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -47,7 +48,6 @@ public:
     };
 };
 
-struct tagBLOCK { char pad[0x1c]; Tuple *first, *last; };
 
 static __forceinline int InKind(unsigned char kind, int kinds)
 {

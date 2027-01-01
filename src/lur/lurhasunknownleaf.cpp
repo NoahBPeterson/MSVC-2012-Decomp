@@ -1,10 +1,9 @@
 // Whether a leaf depends on something the loop changes and the unroller does not know.
+#include "symbol.h"
 #include "loop.h"
 #include "block.h"
 #include "tuple.h"
-struct tagSYM;
 struct tagPROBEINFO;
-struct tagSYM { char field_0[0x18]; Tuple *def; char field_1c[0x1e]; unsigned short flags; };
 struct tagTUPLIST { Tuple *instr; char field_4[0x10]; tagTUPLIST *next; };
 
 int LurTupInModifiedList(tagTUPLIST *, Tuple *, int);

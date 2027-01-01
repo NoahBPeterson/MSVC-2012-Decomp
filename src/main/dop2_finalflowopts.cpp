@@ -1,4 +1,5 @@
 // Runs the late flow-graph optimisations of a function.
+#include "func.h"
 #include "context.h"
 class ValidateNoWorkerWrite;
 template <class T, class V> class AccessControlled { public: T value; };
@@ -11,7 +12,6 @@ static __forceinline void BeginPass()
         ExitPass(0x80);
     tlsContext.line = 0;
 }
-struct tagFUNC { char field_0[0xe4]; unsigned flags, flags2; };
 enum FG_MERGE_ENUM { FG_MERGE_2 = 2 };
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 void FgDoLateFlowOpts(tagFUNC *, FG_MERGE_ENUM);

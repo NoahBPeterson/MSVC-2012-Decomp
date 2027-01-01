@@ -1,7 +1,6 @@
+#include "symbol.h"
 #include "tuple.h"
 enum tagMEMPOOL { DefaultPool = 0 };
-struct tagSYM;
-struct tagSYM { char field_0[0x18]; Tuple *definition; };
 struct tagTUPSTACK { tagTUPSTACK *next; Tuple *head, *tail; };
 void SduHoistTuple(Tuple *);
 

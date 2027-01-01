@@ -1,4 +1,5 @@
 // build: ltcg /O2 /Oy-
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "bitvector.h"
@@ -81,8 +82,6 @@ struct tagARC {
     tagARC *nextOut, *nextIn;
     tagBLOCK *from, *to;
 };
-struct tagFLOWGRAPH { tagBLOCK *first, *last; };
-struct tagFUNC { char field_0[8]; tagFLOWGRAPH *graph; };
 
 class StackPack {
     char field_0[12];

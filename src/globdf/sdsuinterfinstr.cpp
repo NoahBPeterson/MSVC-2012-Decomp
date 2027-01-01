@@ -1,19 +1,13 @@
 // Whether the instruction that uses a value defined once and used once interferes with moving the definition there
 // (globdf.obj).
 
+#include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
-struct tagSYM {
-    unsigned char field_0[0xc];
-    void *base;                     // 0x0c: the variable the symbol is a part of
-    unsigned char field_10[0x24 - 0x10];
-    int size;                       // 0x24
-    int offset;                     // 0x28
-};
 
 
 int GdfSDSUInterfHelper(Tuple *def, Tuple *t, Tuple *use);
@@ -46,7 +40,7 @@ static __forceinline int Overlap(tagSYM *a, tagSYM *b)
 
 static __forceinline int IsSameStorage(Tuple *t, tagSYM *sym)
 {
-    return Read_sym(t) == sym || (Read_sym(t)->base == sym->base && Overlap(Read_sym(t), sym));
+    return Read_sym(t) == sym || (Read_sym(t)->base_p == sym->base_p && Overlap(Read_sym(t), sym));
 }
 
 static __forceinline int IsStructType(Tuple *t)

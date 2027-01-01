@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // Bottom-up walk of a definition for the restrict analysis (wpabu.obj).
+#include "func.h"
 #include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -8,7 +9,6 @@
 enum WPA_PHASE { WPAP_BEGIN, WPAP_BOTTOMUP = 2 };
 
 struct tagCALLGRAPHNODE;
-struct tagFUNC { tagSYMBOL *symbol; };
 
 #pragma pack(push, 1)
 #pragma pack(pop)

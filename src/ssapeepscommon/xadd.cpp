@@ -1,7 +1,7 @@
 // The SSA peephole that folds the compare, increment or decrement after an XADD into a locked instruction.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYM { char field_0[0x64]; };
 
 
 struct SsaUse {

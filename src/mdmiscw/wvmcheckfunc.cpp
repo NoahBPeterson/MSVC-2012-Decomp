@@ -1,5 +1,6 @@
 // build: /GS
 // Checks whether a function can be compiled to managed code, and arranges a native version when it cannot.
+#include "func.h"
 #include "module.h"
 #include "fesymbol.h"
 #include "context.h"
@@ -13,7 +14,6 @@ static __forceinline int Bit(unsigned flags, int at)
 struct tagCILMETASCOPE;
 #pragma pack(push, 1)
 #pragma pack(pop)
-struct tagFUNC { tagSYMBOL *sym; };
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> DeferredDiagnosticPragma;

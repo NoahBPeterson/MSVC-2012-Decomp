@@ -1,4 +1,5 @@
 // More final-lowering helpers (finlower.obj).
+#include "func.h"
 #include "fleet/tuple_t138.h"
 #include "accessors.h"
 #include "context.h"
@@ -10,7 +11,6 @@ CHECKED_READ(dst)
 struct tagSYM { char pad[8]; unsigned char field_8; char pad9[3]; tagSYM *field_c; char pad10[8]; int field_18; char pad1c[8]; int size; union { int offset; tagSYM *field_28; }; char pad2c[0x38]; };
 // The machine's registers as symbols: the condition codes and one part of them (the part that inc and dec set, it seems).
 struct RegisterSyms { char pad[0x89e4]; tagSYM flags; tagSYM flagsPart; };
-struct tagFUNC { char pad[0x70]; int field_70; };
 
 class ValidateNoWorkerWrite {};
 template<class T, class V> class AccessControlled {

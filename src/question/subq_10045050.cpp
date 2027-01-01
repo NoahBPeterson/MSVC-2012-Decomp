@@ -1,13 +1,8 @@
 // Decides whether the ?: in t is worth lowering without jumps.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 #include "patterns.h"
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;                         // 8
-    char field_9[0xf];
-    Tuple *def;                                 // 18
-};
 
 class ValidateNoWorkerWrite {};
 template <class T, class V> class AccessControlled {

@@ -1,74 +1,17 @@
 // build: ltcg /Ob1
 // Appends the initializer records for a constant operand and gives the link where the next one goes.
+#include "symbol.h"
 #include "fesymbol.h"
 #include "context.h"
 struct tagMOD;
-struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    union { tagBLOCK *block; unsigned leafFlags; };
-    union { int line; unsigned short lineOffset; };
-    union { tagSYM *sym; unsigned char size; };
-    union {
-        struct {
-            union { int field_28; tagSYM *reg; tagBLOCK *start; tagPROBEINFO *probe; };
-            union { int field_2c; tagSYM *indirect; };
-        };
-        unsigned __int64 value;
-    };
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-    int field_3c;
-    int field_40;
-    int field_44;
-    unsigned short intrinNum;
-};
 struct tagSYMLINK {
     int field_0;
     int field_4;
     int field_8;
     void *field_c;
     int field_10;
-};
-struct tagSYM {
-    int field_0;
-    int field_4;
-    unsigned char kind;
-    unsigned char field_9;
-    unsigned char field_a;
-    unsigned char field_b;
-    union { tagSYMLINK *owner; tagSYM *first; };
-    tagSYM *next;
-    int field_14;
-    Tuple *def;
-    int field_1c;
-    int number;
-    int field_24;
-    int field_28;
-    int field_2c;
-    int field_30;
-    int field_34;
-    int field_38;
-    Tuple *last;
 };
 
 static __forceinline tagMOD *CurrentModule()
@@ -129,7 +72,7 @@ initil **MscDoInitIl(initil **link, tagSYM *, Tuple *value, int size, int count)
         (*link)->count = count;
         (*link)->size = size;
         (*link)->kind = iltype(value->type);
-        (*link)->value = value->value;
+        (*link)->value = value->value_u64;
         link = &(*link)->next;
     } else if (kind == 8) {
         if ((unsigned short)(value->type.bits & 0xfff) == 4) {
@@ -151,7 +94,7 @@ initil **MscDoInitIl(initil **link, tagSYM *, Tuple *value, int size, int count)
     } else if (kind == 4) {
         link = InitCreateSymbolicSubrec(link, (tagSYMBOL *)value->sym, 0, size, INIT_2);
     } else if (kind == 3) {
-        link = InitCreateSymbolicSubrec(link, (tagSYMBOL *)value->sym->owner->field_4, value->sym->field_28, size, INIT_2);
+        link = InitCreateSymbolicSubrec(link, (tagSYMBOL *)value->sym->owner->field_4, value->sym->offset, size, INIT_2);
     } else {
         tagSYMBOL *sym = (tagSYMBOL *)value->sym->field_4;
         if (sym->flags & 0x480) {

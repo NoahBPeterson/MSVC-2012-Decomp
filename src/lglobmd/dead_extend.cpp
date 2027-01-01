@@ -1,11 +1,8 @@
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 enum TyBaseType {};
 enum TyFEAlign {};
-struct tagSYM {
-    char field_0[12];
-    int id;
-};
 struct Use {
     Use *next;
     int field_4;
@@ -22,7 +19,7 @@ int LmdDeadExtendToMoveWorthIt(Tuple *t)
     Tuple *src = t->src;
     if (dst->kind == 1 && src->kind != 1)
         return 0;
-    if (src->type.size() < 4 && src->reg->id != dst->reg->id)
+    if (src->type.size() < 4 && src->reg->id_c != dst->reg->id_c)
         return 0;
     int worthIt = 0;
     unsigned count = 0;

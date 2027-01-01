@@ -2,28 +2,17 @@
 // constant 0 (opcode 0x2b5 and a constant source) is taken out, and the instruction is returned as the next one to
 // look at; a definition (opcode 3) of the symbol itself with the constant is turned into the move of 0 (0x13b). The
 // symbol's definition is followed back to the constant it stands for.
+#include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 
-struct tagSYM;
 
 
-struct tagSYM {
-    unsigned char field_0[8];
-    unsigned char kind;             // 0x08
-    unsigned char field_9[3];
-    int field_c;                    // 0x0c: the variable
-    unsigned char field_10[0x24 - 0x10];
-    int offset;                     // 0x24: where in the variable it begins
-    int size;                       // 0x28
-    unsigned char field_2c[0x3c - 0x2c];
-    Tuple *value;                   // 0x3c: the leaf it was defined with
-};
 
 unsigned long __fastcall MapOpcode(unsigned long op);
 Tuple *__fastcall MdmCCUsed(Tuple *t);
 
-CHECKED_READ(size)
+CHECKED_READ(size_28)
 
 // The assertion after the read keeps the register a value of its own.
 static __forceinline tagSYM *RegOf(Tuple *t)
@@ -58,7 +47,7 @@ static __forceinline Tuple *FindConstant(Tuple *leaf)
 // @ 0x101414d0 forced 0,1,4,5,2,3,10,6,7,8,9,14,15,16,17,20,21,22,23,24,25,26,27,28,11,12,13,18,19; counts entry=1000 fill; speed off; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; reg _dst$1 edi; reg _t$1 ebx; recalc _size$1 off; reg _src$1 esi; cse L26#2 off; reg t352 edx
 Tuple *__fastcall MdmRemoveOrModifyDef(Tuple *t, tagSYM *sym)
 {
-    Tuple *constant = FindConstant(sym->value);
+    Tuple *constant = FindConstant(sym->value_3c);
     if (!constant)
         return 0;
     Tuple *dst = t->dst;
@@ -80,13 +69,13 @@ Tuple *__fastcall MdmRemoveOrModifyDef(Tuple *t, tagSYM *sym)
         return 0;
     Tuple *other = Read_next(src);
     tagSYM *reg = dst->reg;
-    if (reg != other->reg || sym->field_c != reg->field_c)
+    if (reg != other->reg || sym->field_c_int != reg->field_c_int)
         return 0;
     tagSYM *target = RegOf(dst);
-    int size = Read_size(sym);
-    if (size > Read_size(target))
+    int size = Read_size_28(sym);
+    if (size > Read_size_28(target))
         return 0;
-    if (sym->offset + size < reg->offset + Read_size(reg))
+    if (sym->offset_24 + size < reg->offset_24 + Read_size_28(reg))
         return 0;
     if (Read_next(dst) && KindOf(Read_next(dst)) == 1 && Read_next(dst)->sym->kind != 1)
         return 0;

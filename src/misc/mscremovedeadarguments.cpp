@@ -1,11 +1,11 @@
 // Drops the arguments of every call that the called function is known not to read.
+#include "block.h"
 #include "callgraph.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagBLOCK;
 struct tagPROBEINFO;
 struct tagSYMLINK {
     int field_0;
@@ -24,7 +24,6 @@ static __forceinline int In(unsigned kind, int kinds)
 }
 #pragma pack(push, 1)
 #pragma pack(pop)
-struct tagBLOCK { char field_0[0x1c]; Tuple *first; };
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;

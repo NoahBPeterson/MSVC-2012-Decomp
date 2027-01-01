@@ -1,4 +1,5 @@
 // What is left to do when the SSA form of a function is done with (ssa_alias.obj).
+#include "symbol.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
@@ -10,33 +11,7 @@ struct RegisterInfo {
 };
 
 
-struct tagSYM {
-    unsigned char field_0[8];
-    unsigned char kind;             // 0x08
-    unsigned char field_9;          // 0x09
-    unsigned char field_a;          // 0x0a
-    unsigned char field_b;
-    tagSYMBOL *symbol;              // 0x0c
-    unsigned char field_10[0x44 - 0x10];
-    unsigned char field_44;         // 0x44
-};
 
-class Tuple {
-public:
-    void *vtable;                   // 0x00
-    Tuple *next;                    // 0x04
-    unsigned long opcode;           // 0x08
-    unsigned char kind;             // 0x0c: 1 a register, 2 a symbol, 0x17 the entry
-    unsigned char flags;            // 0x0d: bit 0: an instruction
-    unsigned char field_e[0x14 - 0xe];
-    unsigned long tag;              // 0x14: bits 0 and 1 say what udLink is
-    Tuple *udLink;                  // 0x18
-    unsigned char field_1c[8];
-    tagSYM *sym;                    // 0x24
-    RegisterInfo *reg;              // 0x28
-    Tuple *parameters;              // 0x2c
-    Tuple *src;                     // 0x30
-};
 
 
 
@@ -80,7 +55,7 @@ void SsaPostPass(tagFUNC *func, int partial, int linkAll)
                     if (!((1 << source->kind) & 0x66) || IsUntrackedRegister(source))
                         continue;
                     // volatile: the original reads all four bytes and masks the lowest.
-                    unsigned char tag = (unsigned char)*(volatile unsigned long *)&source->tag & 3;
+                    unsigned char tag = (unsigned char)*(volatile unsigned long *)&source->ssaBits & 3;
                     if (tag == 1)
                         source->udLink = t;
                 }
@@ -93,13 +68,13 @@ void SsaPostPass(tagFUNC *func, int partial, int linkAll)
                 if (!linkAll) {
                     for (Tuple *leaf = t->parameters; leaf; leaf = leaf->next) {
                         if (NoCodeGenPass.value) {
-                            if (leaf->kind == 1 || leaf->kind == 2 && (leaf->sym->field_44 & 4))
+                            if (leaf->kind == 1 || leaf->kind == 2 && (leaf->sym->flags_44 & 4))
                                 leaf->udLink = t;
                         } else if (leaf->kind == 1 ||
-                                   leaf->kind == 2 && !leaf->sym->symbol->field_10 &&
+                                   leaf->kind == 2 && !leaf->sym->symbol_c_symbol->field_10 &&
                                        (leaf->sym->kind == 5 || leaf->sym->kind == 3 || leaf->sym->kind == 4 ||
                                         leaf->sym->kind == 6) &&
-                                       (!(leaf->sym->field_9 & 2) || !(leaf->sym->field_a & 0x80))) {
+                                       (!(leaf->sym->flags & 2) || !(leaf->sym->field_a & 0x80))) {
                             leaf->udLink = t;
                         }
                     }

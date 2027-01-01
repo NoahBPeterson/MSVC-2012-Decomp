@@ -1,6 +1,7 @@
 // build: ltcg /O2
 // The first walk over a function's instructions: which symbols have their address taken, which globals and which
 // restrict variables the interference pass has to track, and whether the function can throw (interf.obj).
+#include "func.h"
 #include "fesymbol.h"
 #include "block.h"
 #include "bitvector.h"
@@ -10,7 +11,6 @@ extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
 struct tagSYM;
-struct tagFUNC;
 
 class TupleType {
 public:
@@ -117,20 +117,6 @@ struct tagSYM {
     char field_1c[8];
     int size;                                   // 0x24
     int offset;                                 // 0x28
-};
-struct tagGRAPH {
-    tagBLOCK *first;
-    tagBLOCK *last;
-};
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    int field_4;
-    tagGRAPH *graph;
-    char field_c[0xd8];
-    unsigned field_e4_0 : 5;                    // 0xe4
-    unsigned hasEh : 1;
-    unsigned isNaked : 1;
-    unsigned field_e4_7 : 25;
 };
 struct GlobalNode {
     GlobalNode *next;

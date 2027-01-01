@@ -1,10 +1,10 @@
 // build: ltcg
 // RgnMdMakeStateUnwindMap: makes the state-unwind-map symbol of a function and fills its
 // init records from the state table entries.
+#include "func.h"
 #include "context.h"
 struct tagSYMBOL;
 struct tagSYMTAB { int field_0; };
-struct tagFUNC;
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
 
@@ -50,7 +50,6 @@ struct tagSTATETABLE {
     int count;
     StateEntry *entries;
 };
-struct tagFUNC { tagSYMBOL *symbol; };
 
 enum INIT_TYPE { INIT_0 = 0, INIT_1 = 1, handlerReference = 0x12 };
 enum tagMEMPOOL { POOL_0 = 0, POOL_4 = 4 };

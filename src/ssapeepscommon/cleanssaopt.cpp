@@ -1,6 +1,7 @@
 // build: ltcg /GS
 // CleanSSA's walk that rewrites the uses of the tracked registers: in each block the instructions take the values that
 // their operands have there, and the block's own definitions replace those that reached its start.
+#include "symbol.h"
 #include "func.h"
 #include "block.h"
 #include <intrin.h>
@@ -13,37 +14,11 @@
 enum { TRACKED_REGS = 33, REG_COUNT = 0x160 };
 
 // Tuple::kind
-enum { KIND_REG = 1, KIND_SYM = 2, KIND_CONST = 7, KIND_REGSET = 0x0a, KIND_CALL = 0x14 };
+enum { KIND_SYM = 2, KIND_CONST = 7, KIND_REGSET = 0x0a, KIND_CALL = 0x14 };
 
-struct tagSYM {
-    char pad_0[8];
-    unsigned char kind;             // 0x08
-    char pad_9[3];
-    tagSYM *root;                   // 0x0c: the register that contains this one
-    char pad_10[0x20 - 0x10];       // 0x10
-    unsigned number;                // 0x20
-    char pad_24[0x64 - 0x24];       // 0x24
-};
 
 struct tagBV;
 
-class Tuple {
-public:
-    void *vtable;                   // 0x00
-    Tuple *next;                    // 0x04
-    unsigned opcode;                // 0x08
-    unsigned char kind;             // 0x0c
-    unsigned char flags;            // 0x0d: 1 for an instruction
-    char pad_e[0x14 - 0x0e];        // 0x0e
-    unsigned field_14;              // 0x14: the SSA definition number from bit 2 on
-    Tuple *prev;                    // 0x18: of an operand, its instruction
-    char pad_1c[0x24 - 0x1c];       // 0x1c
-    tagBV *regSet;                  // 0x24
-    tagSYM *reg;                    // 0x28
-    char pad_2c[0x30 - 0x2c];       // 0x2c
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-};
 
 // A set of register numbers: a sorted list of 64-bit words, or a flat array.
 #pragma pack(push, 4)
@@ -77,7 +52,7 @@ extern const unsigned __int64 BIT_masks[];
 extern const unsigned __int64 BIT_clear_masks[];
 
 CHECKED_READ(kind)
-CHECKED_READ(opcode)
+CHECKED_READ(opcode_u32)
 CHECKED_READ(reg)
 CHECKED_READ(root)
 
@@ -157,7 +132,7 @@ static __forceinline bool HasSsaDefNumber(Tuple *t)
 
 static __forceinline bool IsSkipped(Tuple *t)
 {
-    switch (Read_opcode(t)) {
+    switch (Read_opcode_u32(t)) {
     case 0x529:
     case 0x52a:
     case 0x53f:
@@ -170,7 +145,7 @@ static __forceinline bool IsSkipped(Tuple *t)
 // An instruction after which no register has a known value.
 static __forceinline bool ClobbersAll(Tuple *t)
 {
-    return (t->kind == KIND_CALL && t->opcode != 0x577) || t->opcode == 0x548;
+    return (t->kind == KIND_CALL && t->opcode_u32 != 0x577) || t->opcode_u32 == 0x548;
 }
 
 int __fastcall CleanSsaMdIsRedundantLoad(Tuple *, tagBLOCK *, unsigned *);
@@ -213,7 +188,7 @@ void __fastcall CleanSsaOpt(tagFUNC *func)
                     IsTracked(op->reg->root->number)) {
                     int index = State().trackedIndex[Read_root(op->reg)->number];
                     if (HasSsaDefNumber(op))
-                        current[index] = op->field_14 >> 2;
+                        current[index] = op->field_14_u32 >> 2;
                     else
                         current[index] = ~0u;
                 } else if (op->kind == KIND_REGSET) {

@@ -1,9 +1,8 @@
 // Profile-guided optimisation of the flow graph: trace formation.
 // This file is built without LTCG so that thread-local offsets are encoded as SECREL relocations.
+#include "func.h"
 #include "context.h"
 struct tagBLOCK;
-struct tagFLOWGRAPH { tagBLOCK *first; tagBLOCK *last; };
-struct tagFUNC { char pad[8]; tagFLOWGRAPH *graph; char pad_c[0xe4 - 0xc]; int flags; };
 struct tagTRACE;
 
 void __fastcall PogoOptPrepTraceFormation(tagFUNC *);
@@ -44,7 +43,7 @@ tagTRACE *__fastcall PogoOptFormTraces(tagFUNC *func, tagBLOCK **blocks)
     if (!tlsContext.profileMode)
         return 0;
     char *traces = getmem(8, ((int &)tlsContext.blockCount) * 4);
-    int flags = func->flags;
+    int flags = func->flags_int;
     if (flags & 0x4000000)
         PogoOptMergeSEHRegions(func);
     else if (flags & 0xa00000)

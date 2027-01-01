@@ -1,3 +1,4 @@
+#include "func.h"
 #include "fesymbol.h"
 #include "block.h"
 #include "tuple.h"
@@ -16,19 +17,6 @@ class ValidateNoWorkerWrite;
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 extern AccessControlled<MTDependencyGraph *, ValidateNoWorkerWrite> g_MTDependencyGraph;
-struct tagBLOCKS {
-    tagBLOCK *first;
-    tagBLOCK *last;
-};
-struct tagFUNC {
-    char field_0[8];
-    tagBLOCKS *blocks;
-    char field_c[0xd8];
-    unsigned field_e4_0 : 29;
-    unsigned preLowered : 1;
-    unsigned field_e4_30 : 2;
-    unsigned field_e8;
-};
 void ModStartFunction(tagSYMBOL *);
 void startproc(tagSYMBOL *);
 void PogoFunctionInit(tagSYMBOL *);
@@ -50,7 +38,7 @@ tagFUNC *ReadFunction(tagSYMBOL *sym)
         PogoFunctionInit(sym);
     tagFUNC *func = dop2_GetInitialTuples();
     if (!func) {
-        if (!tlsContext.func || !(tlsContext.func->field_e8 & 0x400000))
+        if (!tlsContext.func || !(tlsContext.func->flags_e8 & 0x400000))
             EmitClearEmitList();
         return 0;
     }

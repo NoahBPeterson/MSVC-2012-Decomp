@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // Passes a string parameter through a new local array of its size and gives the indirection that reads it.
+#include "func.h"
 #include "fesymbol.h"
 #include "tuple.h"
 enum TyBaseType { TyBase6 = 6 };
@@ -14,7 +15,6 @@ struct initil;
 enum tagMEMPOOL { MP_0 };
 struct tagSYMTAB;
 struct tagNODE { char field_0[0xc]; unsigned short flags; char field_e[0x22]; unsigned char align; };
-struct tagFUNC { char field_0[0x18]; tagSYMTAB *symtab; };
 struct AddrSym { int field_0; tagSYMBOL *symbol; char field_8[0x28]; unsigned char align; };
 extern TupleType g_103ea4b0;
 tagSYMBOL *newnametab(tagSYMTAB *, unsigned, long, unsigned short, tagMEMPOOL, int, unsigned long, unsigned char);

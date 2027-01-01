@@ -1,15 +1,15 @@
+#include "symbol.h"
+#include "func.h"
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 
 struct tagSYMBOL;
 
 struct FlowNode { char pad_0[0x20]; Tuple *last; };
-struct FlowGraph { char pad_0[4]; FlowNode *lastBlock; };
-struct tagFUNC { char pad_0[8]; FlowGraph *flow; };
 
 // The symbol of a label: the tuple it names.
 #pragma pack(push, 1)
-struct tagSYM { char pad_0[0x37]; Tuple *label; };
 #pragma pack(pop)
 
 struct RegisterTable { char pad_0[0x89e4]; char flags[4]; };

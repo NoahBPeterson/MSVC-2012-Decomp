@@ -1,14 +1,13 @@
 // MscExpandSaveLoc: takes the common dominators of the save places of a register, marks the first of them in postorder
 // that does not have the register live on entry yet, and moves the save there. From misc.obj; the shape is the 2005
 // source's.
+#include "symbol.h"
+#include "func.h"
 #include "block.h"
 #include "context.h"
 struct tagBV;
 struct Edge { char field_0[8]; tagBLOCK *src; };
-struct tagFLOWGRAPH { char field_0[8]; tagBLOCK *post_first; };
-struct tagFUNC { char field_0[8]; tagFLOWGRAPH *graph; };
 struct tagSHRINKLOC { tagSHRINKLOC *next; tagBLOCK *block; int field_8; Edge *edge; };
-struct tagSYM { char field_0[0x2c]; int field_2c; char field_30[0x34]; };
 unsigned char FbvTestBit(tagBV *, unsigned long);
 void FbvSetAll(tagBV *, unsigned long);
 void FbvAnd(tagBV *, tagBV *);

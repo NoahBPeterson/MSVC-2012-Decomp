@@ -1,9 +1,9 @@
 // Optimizes a loop and brings the available expressions after it up to date when they changed.
+#include "block.h"
 #include "loop.h"
 #include "bitvector.h"
 
 struct tagFUNC;
-struct tagBLOCK { tagBLOCK *next; char field_4[0x50]; tagBV *available; char field_58[0x60]; int order; };
 tagBV *GoptCountLoopAvailOut(tagLOOP *);
 tagBLOCK *LoptGetLastBlock(tagLOOP *);
 tagBV *SbvCreateFrom(tagBV *);

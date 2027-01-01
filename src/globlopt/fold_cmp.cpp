@@ -1,19 +1,15 @@
 // build: ltcg
 // Folding the comparison of two tuples to a constant (globlopt.obj): `(a op b) ? 1 : 0` is built on the calculation
 // list and folded there.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 struct tagBLOCK;
 struct tagFUNC;
-struct tagSYM;
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
 
 
 
-struct tagSYM {
-    unsigned char field_0[0x18];
-    Tuple *definition;              // 0x18
-};
 
 void LoptCalcClear();
 TupleType type_aryth(TupleType a, TupleType b);

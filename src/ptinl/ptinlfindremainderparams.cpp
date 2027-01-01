@@ -1,11 +1,10 @@
 // build: ltcg
 // Finds the parameter sets that the remainder of a partially inlined function needs.
+#include "func.h"
 #include "block.h"
 #include "bitvector.h"
 #include "tuple.h"
 struct tagARC { tagARC *nextOut; tagARC *nextIn; tagBLOCK *source; tagBLOCK *sink; };
-struct tagFLOWGRAPH { tagBLOCK *first, *last; };
-struct tagFUNC { tagSYMBOL *symbol; int field_4; tagFLOWGRAPH *graph; };
 enum tagMEMPOOL { POOL_9 = 9 };
 tagBV *BvAllocPbv(tagMEMPOOL);
 static __forceinline tagBV *NewSet()
@@ -19,7 +18,7 @@ void SbvFreeList(tagBV *);
 void PtInlParamsGenKill(tagFUNC *, tagBV *);
 __declspec(noinline) void PtInlIterateParamSets(tagFUNC *func)
 {
-    func->field_4 = 0;
+    func->hiddenParam_int = 0;
 }
 void PtInlGetMinParamSets(tagFUNC *, tagBLOCKLIST *, tagBV *, tagBV *, tagBV *);
 void SbvOr(tagBV *, tagBV *);

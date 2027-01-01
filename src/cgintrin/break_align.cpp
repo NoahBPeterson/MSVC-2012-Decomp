@@ -1,7 +1,7 @@
+#include "symbol.h"
 #include "module.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYM { char field_0[0x28]; long offset; };
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 int CgiBlkMovToCallLegal(Tuple *, Tuple **const);

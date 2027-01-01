@@ -1,4 +1,5 @@
 // Merges the code before the jumps to a label that only leads to the function's end.
+#include "func.h"
 #include "fesymbol.h"
 #include "block.h"
 struct tagREGION;
@@ -7,8 +8,6 @@ struct tagARC;
 class Tuple;
 #pragma pack(push, 1)
 #pragma pack(pop)
-struct FlowGraph { tagBLOCK *head; tagBLOCK *tail; };
-struct tagFUNC { int field_0[2]; FlowGraph *graph; };
 class Tuple {
 public:
     void *field_0;

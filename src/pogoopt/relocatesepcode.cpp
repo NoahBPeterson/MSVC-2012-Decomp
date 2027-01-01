@@ -1,5 +1,7 @@
 // build: ltcg
 // Moving the blocks that belong to other code segments behind the function, one run of blocks per segment.
+#include "block.h"
+#include "func.h"
 #include "fesymbol.h"
 #include <string.h>
 #include "tuple.h"
@@ -7,9 +9,6 @@
 
 #pragma intrinsic(strcmp)
 
-struct tagBLOCK { tagBLOCK *next; tagBLOCK *prev; char pad_8[0x1c - 8]; Tuple *first; Tuple *last; };
-struct tagFLOWGRAPH { tagBLOCK *first; tagBLOCK *last; };
-struct tagFUNC { tagSYMBOL *symbol; int field_4; tagFLOWGRAPH *graph; };
 // The blocks of one segment, listed in both directions.
 struct POGOSEGNODE { tagBLOCK *block; POGOSEGNODE *next; POGOSEGNODE *prev; };
 struct tagPOGOSEPCODE { tagSYMBOL *seg; int field_4; POGOSEGNODE *blocks; tagPOGOSEPCODE *next; };

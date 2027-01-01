@@ -5,6 +5,7 @@
 // The layouts are the offsets read off the disassembly; each class declares only what the
 // functions of this file touch.
 
+#include "symbol.h"
 #include "loop.h"
 #include "block.h"
 #include "tuple.h"
@@ -20,7 +21,6 @@ enum tagMEMPOOL { MP_HEAP = 0 };
 enum TyBaseType { TB_2 = 2, TB_6 = 6 };
 enum TyFEAlign { ALIGN_FFF = 0xfff };
 
-struct tagSYM;
 struct LoptSymUse;
 
 
@@ -33,23 +33,6 @@ struct LoptSymUse {
     Tuple *add;                         // 0x04
 };
 
-struct tagSYM {
-    unsigned bits;                      // 0x00
-    void *field_4;                      // 0x04
-    unsigned short field_8;             // 0x08
-    unsigned char field_a;              // 0x0a
-    unsigned char field_b;              // 0x0b
-    union { tagSYM *field_c; void *ptr_c; }; // 0x0c
-    union { int field_10; tagSYM *link_10; }; // 0x10
-    void *field_14;                     // 0x14
-    union { int field_18; void *ptr_18; };   // 0x18
-    char field_1c[4];                   // 0x1c
-    unsigned field_20;                  // 0x20
-    union { tagSYM *field_24; unsigned u24; }; // 0x24
-    int field_28;                       // 0x28
-    char field_2c[0x30];                // 0x2c..0x5b
-    union { LoptSymUse *uses; void *field_5c; }; // 0x5c
-};
 
 struct tagBVNode {
     unsigned key;                       // 0x00
@@ -92,7 +75,7 @@ CHECKED_READ(dst)
 static __forceinline tagSYM *Read_c(tagSYM *s)
 {
     __assume(s != 0);
-    return s->field_c;
+    return s->base;
 }
 
 static __forceinline tagSYM *SymOf(Tuple *t)
@@ -149,7 +132,7 @@ Tuple *__fastcall LoptCalcBinary(Tuple *a, Tuple *b, unsigned long op)
     for (Tuple *leaf = instr->src; leaf; leaf = leaf->next)
         LoptChangeLeafType(leaf, leafType);
     Tuple *dst = instr->dst;
-    if (SymOf(dst)->field_c->field_10) {
+    if (SymOf(dst)->base->field_10) {
         _ReadWriteBarrier();
         SymSetSyDef(dst->sym, 0);
     } else {
@@ -161,12 +144,12 @@ Tuple *__fastcall LoptCalcBinary(Tuple *a, Tuple *b, unsigned long op)
     if (result->opcode == 0x52d) {
         Tuple *src = result->src;
         if (src->kind == 7 && KindOf(Read_next(src)) == 3) {
-            __int64 v = Read_next(src)->sym->field_28;
+            __int64 v = Read_next(src)->sym->offset;
             if (v >= src->constValue) {
                 __int64 delta = v - src->constValue;
                 if (delta == (__int64)(int)delta) {
                     TupleType tt((TyBaseType)6, 0, (TyFEAlign)0xfff);
-                    tagSYM *base = Read_next(src)->sym->field_c;
+                    tagSYM *base = Read_next(src)->sym->base;
                     tagSYM *equiv = SymMakeEquiv(base, tt, 0, (long)delta);
                     Tuple::RemoveSrc(result, result->src);
                     result->opcode = MapOpcode(0x516);

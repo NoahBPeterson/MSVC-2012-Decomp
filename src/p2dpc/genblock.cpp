@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // DPCCodeEmitter declarations and expression emission.
+#include "func.h"
 #include "loop.h"
 #include "bitvector.h"
 #include "accessors.h"
@@ -83,8 +84,6 @@ struct tagBLOCK {
     char pad_b0[8];
     unsigned number;                      // 0xb8
 };
-struct Blocks { tagBLOCK *first, *last; };
-struct tagFUNC { char pad[8]; Blocks *blocks; };
 template<int Pool, class T> class UTCPoolAllocator;
 namespace std {
     template<class T, class Alloc> class vector {
@@ -224,7 +223,7 @@ void DPCCodeEmitter::GenMemoryOp(Tuple *t, unsigned, unsigned, BASE_TYPE_ID_TYPE
     GenVarUse(t->src, N, 0, 0);
 }
 
-// @ 0x1022d4b0 forced reg _k$1 dl; prio _cf$1 126; reg _left$1 ecx; prio _cmp$1 last; reg _cmp$1 edx; reg _compared$1 eax; prio t2038 first; prio t2016 last; prio s2280 last; spill s2293; cjoin _n$1$4325 _kind$1$4329; corder _cmp$1$4323 < _t$1$4338; slot _cmp$1$4323 -28; slot _mode$1$4346 -20; slot _dst$1 -20; prio _kind$1 last
+// @ 0x1022d4b0 forced reg _k$1 dl; prio _cf$1 126; reg _left$1 ecx; prio _cmp$1 last; reg _cmp$1 edx; reg _compared$1 eax; prio t2038 first; prio t2016 last; prio s2280 last; spill s2293; cjoin _n$1$5204 _kind$1$5208; corder _cmp$1$5202 < _t$1$5217; slot _cmp$1$5202 -28; slot _mode$1$5225 -20; slot _dst$1 -20; prio _kind$1 last
 void DPCCodeEmitter::GenBlock(tagBLOCK *block)
 {
     unsigned number = block->number;

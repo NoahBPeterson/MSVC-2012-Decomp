@@ -1,4 +1,5 @@
 // Clear BGI stack marks on the return paths of a function.
+#include "symbol.h"
 #include "module.h"
 #include "func.h"
 #include "block.h"
@@ -7,7 +8,6 @@
 struct tagSYMBOL;
 struct SymbolLink { SymbolLink *next; tagSYMBOL *symbol; };
 struct _tag_NSYMLIST { unsigned count; SymbolLink *head; };
-struct tagSYM { TupleType type; };
 enum tagMEMPOOL { POOL_0 };
 enum MemoryType { MT_ALLOCA = 3 };
 enum PadType { PAD_1 = 1 };

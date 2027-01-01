@@ -1,3 +1,4 @@
+#include "func.h"
 #include "fesymbol.h"
 #include "bitvector.h"
 #include "context.h"
@@ -14,7 +15,6 @@ struct tagCALLGRAPHNODE {
     BottomUpInfo *info;
 };
 #pragma pack(pop)
-struct tagFUNC { tagSYMBOL *symbol; };
 enum tagMEMPOOL { InlinePool = 9 };
 char *getmem(unsigned, unsigned);
 tagBV *BvAllocPbv(tagMEMPOOL);

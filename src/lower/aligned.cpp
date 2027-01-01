@@ -1,5 +1,7 @@
 // build: /Zc:wchar_t-
 // Lowering: aligned loads and stores.
+#include "block.h"
+#include "func.h"
 #include "context.h"
 class Tuple;
 enum tagMEMPOOL { MP_HEAP = 0 };
@@ -60,9 +62,6 @@ public:
     static Tuple *ReplaceDst(Tuple *t, Tuple *old, Tuple *dst);
 };
 
-struct tagBLOCK { char pad_0[0x1c]; Tuple *firstTuple; };   // 1c
-struct tagFLOWGRAPH { tagBLOCK *first; };
-struct tagFUNC { char pad_0[8]; tagFLOWGRAPH *graph; };     // 8
 
 extern const int g_100068e8[4];                                    // register numbers for the arguments of base type 5
 extern const int g_100068d8[4];                                    // register numbers for the other arguments

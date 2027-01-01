@@ -1,4 +1,5 @@
 // Printing the start and end of a function in the emitted listing.
+#include "block.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "context.h"
@@ -21,7 +22,6 @@ public:
     SignatureRef *src;                              // 0x30
     static Tuple *FindNext(Tuple *t, unsigned char kind);
 };
-struct tagBLOCK { char field_0[0x1c]; Tuple *first; };
 struct tagSYM {
     int field_0;
     tagSYMBOL *symbol;                              // 0x04

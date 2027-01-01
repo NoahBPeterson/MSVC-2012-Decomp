@@ -1,14 +1,11 @@
 // build: /Zc:wchar_t-
 // Vectorizer diagnostic messages: headers and message queues.
+#include "block.h"
 #include "loop.h"
 #include "tuple.h"
 #include "context.h"
 
 
-struct tagBLOCK {
-    unsigned char pad_1c[0x1c];
-    Tuple *field_1c;
-};
 
 
 enum LUR_ANALYSIS_RESULT {

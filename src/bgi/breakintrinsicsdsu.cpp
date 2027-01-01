@@ -1,4 +1,5 @@
 // Breaks the single-definition links of an intrinsic's sources, moving va_list setup before it, and gives the new insertion point.
+#include "func.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -21,7 +22,6 @@ static __forceinline int In(unsigned kind, int kinds)
 #include "accessors.h"
 CHECKED_READ(def)
 enum tagMEMPOOL { POOL_0 };
-struct tagFUNC { char field_0[0xe8]; unsigned flags; };
 int IsVaAList(Tuple *, Tuple *);
 unsigned long MapOpcode(unsigned long);
 // @ 0x101c5550 exact
@@ -44,7 +44,7 @@ Tuple *BreakIntrinsicSDSU(Tuple *t)
                     if (((unsigned short)s->type.bits & 0xfff) >= 0x10) {
                         CContext *state = &tlsContext;
                         __assume(state != 0);
-                        state->func->flags |= 8;
+                        state->func->flags_e8 |= 8;
                     }
                     Tuple *value = def->src;
                     if (value->kind != 7)

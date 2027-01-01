@@ -1,8 +1,8 @@
 // More unwind metadata (unwindmd.obj).
+#include "func.h"
 #include "fleet/tuple_s078.h"
 
 struct initil { int x; };
-struct tagFUNC { int x; };
 struct tagFUNCLOC { int field_0; int field_4; int field_8; int field_c; };
 struct tagWRAPRGN { char pad[0x3c]; Tuple *ops[4]; unsigned char count; };
 struct tagSEGDSCR { tagSEGDSCR *field_0; tagSEGDSCR *field_4; char pad[0x40]; unsigned char flags_47; };

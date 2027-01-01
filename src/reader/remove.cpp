@@ -1,12 +1,9 @@
 // Removing the base component from a tuple.
+#include "symbol.h"
 #include "tuple.h"
 enum TyBaseType { TYPE_INT = 1 };
 enum TyFEAlign {};
 
-struct tagSYM {
-    char field_0[0x18];
-    void *field_18;
-};
 
 // Only what this file calls (include/tuple.h does not declare TupleType::Init).
 enum { KIND_INDIR = 6 };
@@ -24,7 +21,7 @@ static __forceinline int IsSymOrReg(Tuple *t)
 // Reads through accessors with an assertion (docs/codegen.md).
 static __forceinline Tuple *SrcOf(Tuple *t) { __assume(t != 0); return t->src; }
 static __forceinline Tuple *NextOf(Tuple *t) { __assume(t != 0); return t->next; }
-static __forceinline int HasDef(Tuple *leaf) { return IsSymOrReg(leaf) && leaf->sym->field_18; }
+static __forceinline int HasDef(Tuple *leaf) { return IsSymOrReg(leaf) && leaf->sym->field_18_p; }
 
 // Whether the address of an indirect operand is made of single definitions only.
 static __forceinline int HasSimpleAddress(Tuple *t)

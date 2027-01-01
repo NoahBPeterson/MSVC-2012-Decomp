@@ -1,4 +1,5 @@
 // Whether a block holds nothing but a label and a jump.
+#include "func.h"
 #include "fesymbol.h"
 #include "block.h"
 #include "tuple.h"
@@ -8,8 +9,6 @@ struct tagPROBEINFO { int field_0; int type; };
 struct tagARC;
 #pragma pack(push, 1)
 #pragma pack(pop)
-struct FlowGraph { tagBLOCK *head; tagBLOCK *tail; };
-struct tagFUNC { int field_0[2]; FlowGraph *graph; };
 // Whether the branch keeps its condition with it: a compare-and-branch, or one that is more than a jump.
 static __forceinline bool IsCompound(Tuple *t)
 {

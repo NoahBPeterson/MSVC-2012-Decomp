@@ -4,6 +4,7 @@
 // a definition to BuildAddr and marks the symbols of the remaining operands.
 
 // build: /O2
+#include "symbol.h"
 #include "module.h"
 #include "func.h"
 #include "block.h"
@@ -20,14 +21,6 @@ CHECKED_READ(line)
 
 
 // A symbol of the tuple stream: a register, an address or a variable.
-struct tagSYM {
-    char field_0[0xc];
-    void *info;                 // 0x0c
-    char field_10[8];
-    Tuple *def;                 // 0x18
-    char field_1c[0x28];
-    int field_44;               // 0x44
-};
 
 
 // The tuple stream. Offsets seen in this function (17.00.61030).

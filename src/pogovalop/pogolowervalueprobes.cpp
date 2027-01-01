@@ -64,14 +64,13 @@ public:
 #pragma pack(pop)
 struct tagSYM { int field_0; struct SEGMENT *segment; unsigned char kind; unsigned char bits9; unsigned char bitsA; char field_b; tagSYM *owner; tagSYM *field_10; char field_14[4]; Tuple *def; Tuple *use; unsigned number; char field_24[0x20]; unsigned char bits44; };
 
+#include "func.h"
 #include "accessors.h"
 CHECKED_READ(kind)
 CHECKED_READ(next)
 CHECKED_READ(src)
 struct SEGMENT { char field_0[0x20]; unsigned flags; char field_24[0x10]; unsigned char kind; };
 struct tagBLOCK { char field_0[0x1c]; Tuple *first; Tuple *last; };
-struct BlockList { tagBLOCK *head; tagBLOCK *tail; };
-struct tagFUNC { char field_0[8]; BlockList *blocks; };
 struct tagPROBEINFO { int field_0; int kind; int id; char field_c[0xc]; int operation; };
 enum _pogo_probe_type { PROBE_NONE };
 extern TupleType g_103fa28c;

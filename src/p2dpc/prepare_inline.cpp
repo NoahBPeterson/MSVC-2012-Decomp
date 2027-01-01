@@ -1,3 +1,4 @@
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
@@ -27,8 +28,6 @@ struct tagSYM {
     unsigned index;
     char field_40[0x24];
 };
-struct BlockRange { tagBLOCK *first, *last; };
-struct tagFUNC { char pad[8]; BlockRange *blocks; };
 int sub_10234380(Tuple *, Tuple *, Tuple **);
 void sub_10236600(Tuple *);
 

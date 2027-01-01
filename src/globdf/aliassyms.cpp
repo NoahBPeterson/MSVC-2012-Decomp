@@ -1,4 +1,6 @@
 // Mark referenced symbols live and remove the whole alias chain from the kill set.
+#include "symbol.h"
+#include "fesymbol.h"
 #include "bitvector.h"
 #include "accessors.h"
 #include "context.h"
@@ -15,24 +17,10 @@ struct SymbolInfo {
 
 struct tagPAS;
 
-struct tagSYM {
-    char pad_0[4];
-    SymbolInfo *info;
-    unsigned char kind;
-    char pad_9[3];
-    tagSYM *base;
-    tagSYM *next;
-    int field_14;
-    void *definition;
-    int field_1c;
-    unsigned index;
-    char pad_24[0x14];
-    union { tagPAS *children; unsigned char marked; };
-};
 
 static __forceinline bool IgnoreBase(tagSYM *base)
 {
-    return base->base->info && base->info && (base->info->flags & 0x400);
+    return base->base->info_4 && base->info_4 && (base->info_4->flags & 0x400);
 }
 
 struct tagPAS {
@@ -115,7 +103,7 @@ void GdfSetAliasSymsLive(unsigned index, tagBV *live, tagBV *kill)
         }
 
         if (!IgnoreBase(symbol->base)) {
-            unsigned char marked = symbol->definition ? symbol->marked : TestBit(live, symbol->index);
+            unsigned char marked = symbol->definition_p ? symbol->marked : TestBit(live, symbol->index);
             if (!marked)
                 SetBit(live, symbol->index);
             for (tagSYM *s = symbol->base; s; s = s->next)

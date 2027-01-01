@@ -1,6 +1,6 @@
 // build: ltcg /O2
+#include "symbol.h"
 #include "tuple.h"
-struct tagSYM { char field_0[0x18]; Tuple *definition; };
 void Tuple::Unlink(Tuple *t)
 {
     if (t->prev)

@@ -1,4 +1,5 @@
 // build: /Ob1
+#include "symbol.h"
 #include "callgraph.h"
 #include "fesymbol.h"
 #include "bitvector.h"
@@ -20,10 +21,6 @@ struct SymbolDetails {
 struct RegisterInfo {
     char field_0[0x20];
     unsigned long number;
-};
-struct tagSYM {
-    char field_0[12];
-    RegisterInfo *reg;
 };
 
 // @ 0x1016d9d0 forced 0,2,3,4,5,6,8,9,10,7,1
@@ -68,7 +65,7 @@ void MscCollectRegsKilledByInstr(Tuple *instr, tagFUNC *func, tagBV *regs, int *
     for (Tuple *dst = instr->dst; dst; dst = dst->next) {
         switch (dst->kind) {
         case 1:
-            SbvSetBit(regs, dst->reg->reg->number);
+            SbvSetBit(regs, dst->reg->fullReg->number);
             break;
         case 10:
             SbvOr(regs, (tagBV *)dst->field_24);

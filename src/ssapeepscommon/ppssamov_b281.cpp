@@ -3,11 +3,11 @@
 // has to see for that.
 // The Tuple layout is read off 17.00.61030, as in src/include/tuple.h; the
 // members are declared here so their public names come out right.
+#include "symbol.h"
 #include "func.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYM;
 
 enum TyBaseType { TY_NONE };
 enum TyFEAlign { TY_ALIGN };
@@ -15,20 +15,6 @@ enum TyFEAlign { TY_ALIGN };
 
 
 #pragma pack(push, 1)
-struct tagSYM {
-    char pad_0[8];
-    unsigned char kind;             // 8
-    unsigned char flags_9;          // 9
-    char pad_a[2];
-    tagSYM *root;                   // 0xc
-    char pad_10[0x20 - 0x10];
-    unsigned number;                // 0x20
-    char pad_24[4];
-    int field_28;                   // 0x28
-    char pad_2c[0x38 - 0x2c];
-    unsigned flags;                 // 0x38
-    char pad_3c[0x64 - 0x3c];
-};
 
 struct SsaUse {
     Tuple **sym;                    // 0
@@ -204,7 +190,7 @@ int __fastcall PpSsaMov(Tuple *t, Tuple **out)
         if (dst->operandFlags & 0x2100)
             return 0;
         if (tlsContext.uses[dst->field_14_u32 >> 2].count == 0 && PpSsaMdCanDelete(t) && sym->kind == 4 &&
-            !(sym->flags_9 & 2)) {
+            !(sym->flags & 2)) {
             *out = t->next;
             PpSsaTupRemove(t);
             return 1;

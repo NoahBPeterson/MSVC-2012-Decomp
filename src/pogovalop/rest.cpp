@@ -1,5 +1,8 @@
 // Pogo value-profile optimisation: reading the value counts, choosing the value an instruction is specialised
 // for, and the test for that value. The remaining passes are still being reconstructed.
+#include "symbol.h"
+#include "func.h"
+#include "fesymbol.h"
 #include "tuple.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier(void);
@@ -16,16 +19,7 @@ struct tagFUNCSYM {
     tagCALLGRAPHNODE *node;                         // 0x58
 };
 
-struct tagFUNC {
-    tagFUNCSYM *sym;                                // 0x0
-    char field_4[0x44];
-    unsigned firstLine;                             // 0x48
-};
 
-struct tagSYM {
-    char field_0[0x18];
-    Tuple *def;                                     // 0x18
-};
 
 struct tagPGDVALUEPROBERECORD {
     unsigned short field_0;
@@ -112,7 +106,7 @@ static __forceinline void SetLine(tagFUNC *func, Tuple *t)
 {
     ((unsigned &)Block()->line) = Read_line(t);
     if (Read_line(t))
-        ((unsigned &)Block()->sourceLine) = Read_line(t) + func->firstLine;
+        ((unsigned &)Block()->sourceLine) = Read_line(t) + func->firstLine_u;
 }
 
 static __forceinline Tuple *DefOf(tagSYM *sym)

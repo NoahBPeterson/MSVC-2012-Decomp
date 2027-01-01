@@ -1,4 +1,6 @@
 // Lowering: the registers and the home slots of a function's formal parameters.
+#include "block.h"
+#include "func.h"
 #include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -11,9 +13,6 @@ extern "C" void _ReadWriteBarrier();
 
 
 
-struct tagBLOCK { char field_0[0x1c]; Tuple *firstTuple; };
-struct tagFLOWGRAPH { tagBLOCK *first; };
-struct tagFUNC { tagSYMBOL *symbol; int field_4; tagFLOWGRAPH *graph; };
 
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };

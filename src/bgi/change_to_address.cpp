@@ -4,6 +4,7 @@
 // InsertWriteCheck relies on the same of ChangeToAddress.
 // Below are the real bodies of all it calls: IsVolatileAddr (bgi/extra.cpp, 0x101c88b0), Tuple::ChangeToAddress
 // (tuple/operands.cpp, 0x1015a940) and Tuple::SetKind (0x10148220).
+#include "func.h"
 #include "module.h"
 #include "context.h"
 inline void *__cdecl operator new(unsigned, void *p) { return p; }
@@ -150,7 +151,6 @@ __declspec(noinline) void ChangeToAddress(Tuple *t)
     t->type = g_103e79a4;
 }
 
-struct tagFUNC { char field_0[0x48]; int baseLine; };
 
 extern TupleType g_103e79ac;
 int CanInsertRangeCheck(tagFUNC *fn, Tuple *t, Tuple *dst, __int64 size);

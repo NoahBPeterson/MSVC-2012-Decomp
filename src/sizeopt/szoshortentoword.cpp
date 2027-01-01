@@ -1,15 +1,13 @@
 // Makes the wide instructions of a block 16 or 32 bits wide where the upper bits do not matter.
+#include "symbol.h"
+#include "block.h"
+#include "func.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 CHECKED_READ(line)
-struct tagSYM;
-struct tagBLOCK;
 struct tagPROBEINFO;
-struct tagSYM { char field_0[8]; unsigned char kind; unsigned char bits9; unsigned char bitsA; char field_b; tagSYM *owner; tagSYM *field_10; char field_14[4]; Tuple *def; Tuple *use; unsigned number; char field_24[0x20]; unsigned char bits44; };
 
-struct tagBLOCK { char field_0[0x1c]; Tuple *first; Tuple *last; };
-struct tagFUNC { char field_0[0x48]; int firstLine; };
 int SzoInstrChangeable(Tuple *, int);
 int SmdResizeWorthIt(Tuple *, int);
 void SzoResizeInstr(Tuple *, int);

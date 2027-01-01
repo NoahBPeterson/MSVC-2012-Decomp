@@ -2,6 +2,7 @@
 // MscProcessIntrinsic (misc.obj): turns an intrinsic of the front end into what the back end can take: a call of the
 // run-time library, a block copy, other operands, or the same tuple with typed arguments. Gives the tuple to go on from.
 // Members without a public name are named after what this function does with them, or after their offset.
+#include "func.h"
 #include "module.h"
 #include "bottomup.h"
 #include "context.h"
@@ -81,15 +82,6 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 
-struct tagFUNC {
-    tagSYMBOL *symbol;                              // 0x00
-    char field_4[0x14];
-    tagSYMTAB *symtab;                              // 0x18
-    char field_1c[0xc8];
-    unsigned : 23;                                  // 0xe4
-    unsigned flag_e4_23 : 1;
-    unsigned : 8;
-};
 
 class Tuple {
 public:

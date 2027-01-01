@@ -139,11 +139,46 @@ struct tagFUNC {
         unsigned short flags_e4_u16;
         struct { char _ate4_flags_e6[2]; union { unsigned char flags_e6, flags_e6_u8; }; };
         struct { char _ate4_flags_e7[3]; unsigned char flags_e7; };
+        // the same as single bits
+        struct { unsigned e4_0 : 1; unsigned e4_1 : 1; unsigned e4_2 : 1; unsigned e4_3 : 1; unsigned e4_4 : 1;
+            unsigned e4_5 : 1; unsigned e4_6 : 1; unsigned e4_7 : 1; unsigned e4_8 : 1; unsigned e4_9 : 5; unsigned e4_14 : 1;
+            unsigned e4_15 : 17; };
+        struct { unsigned flag0 : 1; unsigned flag1 : 1; unsigned : 1; unsigned field_e4_3 : 1; unsigned hasUnsafeUse : 1;
+            unsigned hasEh : 1; unsigned isNaked : 1; unsigned hasNoFloat : 1; unsigned : 1; unsigned e4_9_e4 : 12;
+            unsigned e4_21 : 1; unsigned e4_22 : 1; unsigned bit_23 : 1; unsigned bit_24 : 1; unsigned bit_25 : 1;
+            unsigned e4_26 : 1; unsigned e4_27 : 1; unsigned e4_28 : 4; };
+        struct { unsigned madeCopy : 1; unsigned needsCookie : 1; unsigned : 4; unsigned e4_6_e4 : 2; unsigned : 4;
+            unsigned dynamic : 1; unsigned field_e4_13 : 1; unsigned : 2; unsigned isThunk : 1; unsigned field_e4_17 : 2;
+            unsigned isPagePacked : 1; unsigned : 1; unsigned eh : 1; unsigned ehBefore : 1; unsigned e4_23 : 1;
+            unsigned e4_24 : 1; unsigned e4_25 : 1; unsigned flag_4000000 : 1; unsigned : 2; unsigned preLowered : 1;
+            unsigned codegenResult : 1; };
+        struct { unsigned e4_0_e4 : 3; unsigned : 9; unsigned field_e4_12 : 1; unsigned : 3; unsigned field_e4_16 : 1;
+            unsigned : 2; unsigned returns : 1; unsigned : 3; unsigned flag_e4_23 : 1; unsigned hasCxxEH : 1; unsigned : 1;
+            unsigned bits_26 : 6; };
+        struct { unsigned flags_lo : 7; unsigned : 12; unsigned field_e4_19 : 1; unsigned : 5; unsigned field_e4_25 : 4;
+            unsigned skipCodegen : 1; unsigned field_e4_30 : 2; };
+        struct { unsigned bits_0 : 21; unsigned : 8; unsigned field_e4_29 : 1; };
+        struct { unsigned field_e4_0 : 5; unsigned : 2; unsigned field_e4_7 : 25; };
+        struct { unsigned field_e4_0_12 : 12; unsigned : 1; unsigned field_e4_13_19 : 19; };
+        struct { unsigned field_e4_0_13 : 13; unsigned : 7; unsigned field_e4_20 : 12; };
+        struct { unsigned field_e4_0_16 : 16; };
+        struct { unsigned field_e4_0_19 : 19; };
+        struct { unsigned field_e4_0_24 : 24; };
+        struct { unsigned field_e4_0_29 : 29; };
+        struct { unsigned : 1; unsigned field_e4_1 : 31; };
+        struct { unsigned char field_e4_0_5 : 5; unsigned char field_e4_5 : 1; unsigned char field_e4_6 : 2; };
     };
     union {  // 0xe8
         unsigned flags_e8, flags2, flags_e8_u, attr2, moreFlags, flags3, flagsE8;
         int flags2_int, flagsE8_int, flags_e8_int, moreFlags_int;
         unsigned char flags_e8_u8;
+        // the same as single bits
+        struct { unsigned e8_0 : 1; unsigned e8_1 : 1; unsigned e8_2 : 1; unsigned e8_3 : 1; unsigned usesXmm : 1;
+            unsigned usesYmm : 1; unsigned : 8; unsigned e8_14 : 1; unsigned e8_15 : 10; unsigned e8_25 : 1; unsigned e8_26 : 5;
+            unsigned e8_31 : 1; };
+        struct { unsigned e8_0_e8 : 2; unsigned : 1; unsigned e8_3_e8 : 11; unsigned : 1; unsigned e8_15_e8 : 16; };
+        struct { unsigned flags_0 : 4; unsigned e8_4 : 10; unsigned : 7; unsigned ignoresReturnUdt : 1; };
+        struct { unsigned field_e8_0 : 21; };
     };
     tagSYMBOL *coldSymbol;                                     // 0xec
     unsigned coldStart;                                        // 0xf0

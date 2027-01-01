@@ -1,10 +1,9 @@
 // Predicts a branch that guards the use of a pointer; it never decides.
+#include "symbol.h"
+#include "block.h"
 #include "tuple.h"
 #include "accessors.h"
 CHECKED_READ(opcode)
-struct tagBLOCK;
-struct tagSYM { char field_0[0x18]; Tuple *def; };
-struct tagBLOCK { char field_0[0x20]; Tuple *last; };
 extern const __int64 Opcode_dope[];
 // Whether an instruction is one of the machine's compares.
 static __forceinline bool IsMachineCompare(unsigned opcode)

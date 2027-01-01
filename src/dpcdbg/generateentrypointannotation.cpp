@@ -1,6 +1,7 @@
 // build: /GS
 // Writes the annotation that marks the entry point of the shader.
 extern "C" __declspec(dllimport) int __stdcall WideCharToMultiByte(unsigned, unsigned long, const wchar_t *, int, char *, int, const char *, int *);
+#include "func.h"
 #include <malloc.h>
 #include <map>
 #include "pool.h"
@@ -35,7 +36,6 @@ struct Symbols {
 struct DPCDebugSSymbols { void UpdateOffset(); };
 typedef std::map<unsigned, long, std::less<unsigned>,
                  UTCPoolAllocator<8, std::pair<unsigned, long> > > SymTagMap;
-struct tagFUNC { tagSYMBOL *sym; };
 struct AnnotationRecord {
     unsigned short length;
     unsigned short kind;

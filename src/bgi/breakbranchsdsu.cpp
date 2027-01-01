@@ -1,4 +1,5 @@
 // Copies the operands of a compare into temporaries and moves the compare to its branch.
+#include "func.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -12,7 +13,6 @@ struct tagSYMLINK {
     void *field_c;
     int field_10;
 };
-struct tagFUNC { char field_0[0xe8]; unsigned flags; };
 // Copies an operand of the instruction into a temporary, and uses that.
 static __forceinline void CopyOperand(Tuple *t, Tuple *leaf)
 {
@@ -20,7 +20,7 @@ static __forceinline void CopyOperand(Tuple *t, Tuple *leaf)
     if (temp->type.Size() >= 0x10) {
         CContext *state = &tlsContext;
         __assume(state != 0);
-        state->func->flags |= 8;
+        state->func->flags_e8 |= 8;
     }
     Tuple *copy = Tuple::MakeUnary(0x510, leaf->type, temp, Tuple::Copy(leaf, POOL_0), Tuple::InsertAfter, t);
     Tuple::ReplaceSrc(t, leaf, Tuple::Copy(copy->dst, POOL_0));

@@ -1,5 +1,5 @@
+#include "symbol.h"
 #include "tuple.h"
-struct tagSYM { char field_0[0x18]; Tuple *definition; };
 Tuple *SduMoveExpr(Tuple *);
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)

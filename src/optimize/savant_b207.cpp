@@ -2,6 +2,7 @@
 // WvmGetUnsupportedIntrinsicFromMSIL (mdmiscw.obj). Each object sees its own layout of the shared
 // records, so every function declares what it needs here.
 // build: /GS /Zc:wchar_t-
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -9,16 +10,8 @@ enum TyBaseType { };
 enum TyFEAlign { };
 
 
-struct tagSYM;
 
 
-struct tagSYM {
-    char field_0[0xc];
-    tagSYM *base;                   // 0x0c
-    int field_10;                   // 0x10
-    int field_14;
-    Tuple *field_18;                // 0x18
-};
 
 __declspec(noreturn) void __fastcall assert(const unsigned short *expr, int line);
 
@@ -91,7 +84,7 @@ Tuple *__fastcall OptTryBinPopCvt(Tuple *instr, Tuple *src, TupleType type, Tupl
                     if (tmp->base->field_10)
                         SymSetSyDef(tmp, s);
                     else
-                        tmp->field_18 = s;
+                        tmp->def = s;
                     s = OptPushShortConvertWayDown(s, instr);
                 }
             }

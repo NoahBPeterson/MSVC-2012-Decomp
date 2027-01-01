@@ -1,37 +1,24 @@
 // build: ltcg
 // The value-profile passes over a function: specialise operands for their usual value, split virtual calls,
 // expand the switches kept until now.
+#include "symbol.h"
+#include "func.h"
 #include "callgraph.h"
 #include "fesymbol.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYM;
 struct tagPROBEINFO;
 struct tagPOGOVALUEPROBE;
 
 
 
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;                             // 0x8
-    char field_9[0xf];
-    Tuple *def;                                     // 0x18
-};
 
-struct BlockList { tagBLOCK *head; };
 
 #pragma pack(push, 1)
 #pragma pack(pop)
 
 
-struct tagFUNC {
-    tagSYMBOL *sym;                                 // 0x0
-    int field_4;
-    BlockList *blocks;                              // 0x8
-    char field_c[0x3c];
-    unsigned firstLine;                             // 0x48
-};
 
 struct tagPOGOCALLSITE {
     char field_0[0x1c];
@@ -162,7 +149,7 @@ static __forceinline void SetLine(tagFUNC *func, Tuple *t)
 {
     ((unsigned &)tlsContext.line) = Read_line(t);
     if (Read_line(t))
-        ((unsigned &)tlsContext.sourceLine) = Read_line(t) + func->firstLine;
+        ((unsigned &)tlsContext.sourceLine) = Read_line(t) + func->firstLine_u;
 }
 
 // The kinds of a set that a tuple's kind is in.

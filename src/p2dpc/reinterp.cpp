@@ -1,11 +1,7 @@
+#include "symbol.h"
 #include "tuple.h"
 extern TupleType g_103fa598;
 
-struct tagSYM {
-    TupleType type;
-    char pad[8];
-    tagSYM *name;
-};
 class DPCCodeEmitter {
 protected:
     static int UseArray(tagSYM *);

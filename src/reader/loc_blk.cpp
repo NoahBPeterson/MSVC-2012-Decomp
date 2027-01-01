@@ -1,4 +1,5 @@
 // build: ltcg
+#include "block.h"
 #include "fesymbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -8,7 +9,6 @@ struct LocalBlock {
     tagSYMLIST *symbols;
     LocalBlock *parent, *next;
 };
-struct tagBLOCK { char field_0[0x1c]; Tuple *first; };
 struct Graph { tagBLOCK *entry; };
 struct tagFUNC {
     int field_0[2];

@@ -1,15 +1,12 @@
 // DisamRemoveConvert (globlopt.obj): a conversion between operands that are not of base type 5 whose source is
 // defined by another instruction of the list: every later use of the converted symbol is replaced by a copy of the
 // definition's destination, and the conversion is unlinked. A conversion without such a source becomes a move.
+#include "symbol.h"
 #include "tuple.h"
 enum tagMEMPOOL { MP_HEAP = 0 };
 enum { };
 
 
-struct tagSYM {
-    char field_0[0x18];
-    Tuple *def;                             // +18 the instruction that defines the symbol
-};
 
 
 unsigned long MapOpcode(unsigned long op);

@@ -1,8 +1,8 @@
 // Clean-up of a loop's body before the vectoriser looks at it.
+#include "func.h"
 #include "loopinfo.h"
 #include "context.h"
 
-struct tagFUNC { char field_0[0x48]; int firstLine; };
 enum ISA_AVAILABILITY { ISA_NONE };
 struct tagOPTIONS { char field_0[0x20]; unsigned flags; char field_24[0x24]; int firstLine; };
 

@@ -1,19 +1,11 @@
 // Clears a chain table and picks the combined type and size from the first store.
+#include "symbol.h"
 #include "module.h"
 #include "tuple.h"
 #include <string.h>
 #include "context.h"
 enum TyBaseType { TyInt = 2 };
 enum TyFEAlign { TyAlignDefault = 0 };
-struct tagSYM {
-    int field_0;
-    int field_4;
-    unsigned char kind;
-    char field_9[3];
-    tagSYM *base;                   // 0x0c
-    char field_10[0x10];
-    unsigned number;                // 0x20
-};
 union tagYMMVALTYPE {
     unsigned char bytes[32];
     __int64 quads[4];

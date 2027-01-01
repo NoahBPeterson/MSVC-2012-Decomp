@@ -2,6 +2,7 @@
 // What inlining one call would save, for the inliner's cost model (InlCallGraphDecision) and for the
 // profile's call graph: the call and its argument set-up, constant arguments that decide compares in the
 // callee, code and data addresses passed, a result compared with a constant, and pure callees already inlined.
+#include "func.h"
 #include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -50,7 +51,6 @@ struct tagCALLGRAPHNODE {
 
 #pragma pack(pop)
 
-struct tagFUNC { tagSYMBOL *symbol; };
 
 
 

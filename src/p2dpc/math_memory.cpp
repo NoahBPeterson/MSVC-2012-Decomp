@@ -1,9 +1,9 @@
 // build: ltcg
+#include "symbol.h"
 #include "tuple.h"
 #include "pool.h"
 #include <vector>
 
-struct tagSYM { TupleType type; };
 struct ptrInfo {
     char pad[0x20];
     tagSYM *sym;

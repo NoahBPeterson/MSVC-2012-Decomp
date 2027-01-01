@@ -1,20 +1,10 @@
 // build: ltcg
 // Vectoriser: undo an integer conversion by doing the operation in the narrower type.
+#include "symbol.h"
 #include "tuple.h"
-struct tagSYM;
 
 
 
-struct tagSYM {
-    char field_0[0xc];
-    tagSYM *base;                       // 0xc
-    int field_10;
-    int field_14;
-    Tuple *def;                         // 0x18: the only definition, when the symbol has one
-    char field_1c[8];
-    int size;                           // 0x24
-    int offset;                         // 0x28
-};
 
 // The body of 0x100a9fd0: the linked version discards the second argument.
 __declspec(noinline) void Tuple::Remove(Tuple *t, int)

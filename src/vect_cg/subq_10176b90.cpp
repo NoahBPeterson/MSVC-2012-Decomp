@@ -1,7 +1,7 @@
 // build: ltcg
 // Scalar reduction code generation for a vectorised reduction (vect_cg.obj).
+#include "symbol.h"
 #include "tuple.h"
-struct tagSYM;
 struct s_realt;
 
 enum ISA_AVAILABILITY { ISA_NONE = 0 };
@@ -12,10 +12,6 @@ public:
 extern const VectorOpcodeTable vectorOpcodeTable;
 extern s_realt Flzero;
 
-struct tagSYM {
-    char field_0[0x20];
-    int field_20;
-};
 
 
 // The record a reduction tuple points at (Tuple +0x3c), read at +0xc/+0x1c/+0x28/+0x5c.
@@ -67,7 +63,7 @@ void __fastcall VECT_GenerateScalarReductionCode(Tuple *a, Tuple *b, Tuple *c, T
     }
     Tuple *last = 0;
     for (Tuple *p = e->src; p != 0; p = p->next) {
-        if (p->kind == 2 && p->sym->field_20 == c->dst->sym->field_20) {
+        if (p->kind == 2 && p->sym->number_int == c->dst->sym->number_int) {
             last = p;
             break;
         }

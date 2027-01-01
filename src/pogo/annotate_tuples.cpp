@@ -1,6 +1,7 @@
 // build: ltcg
 // Gives every tuple of a function that Pogo counts its probe information and its number. The numbers have to come out the
 // same when the program is instrumented and when it is optimised.
+#include "func.h"
 #include "fesymbol.h"
 #include "block.h"
 #include "context.h"
@@ -117,21 +118,6 @@ struct tagCALLGRAPHCALLSITE {
     int field_0[2];
     int path;                                           // 0x8
 };
-struct tagFLOWGRAPH {
-    tagBLOCK *first;
-    tagBLOCK *last;
-};
-struct tagFUNC {
-    tagSYMBOL *symbol;                                  // 0x0
-    int field_4;
-    tagFLOWGRAPH *graph;                                // 0x8
-    int field_c[0xf];
-    unsigned firstLine;                                 // 0x48
-    int field_4c[0x26];
-    unsigned : 26;                                      // 0xe4
-    unsigned flag_4000000 : 1;
-    unsigned : 5;
-};
 struct tagREGION {
     tagREGION *next;
     int kind;                                           // 0x4
@@ -215,7 +201,7 @@ static __forceinline void SetLine(tagFUNC *func, Tuple *t)
 {
     ((unsigned &)Block()->line) = Read_line(t);
     if (Read_line(t))
-        ((unsigned &)Block()->sourceLine) = Read_line(t) + func->firstLine;
+        ((unsigned &)Block()->sourceLine) = Read_line(t) + func->firstLine_u;
 }
 static __forceinline int HasScalarBase(Tuple *t)
 {

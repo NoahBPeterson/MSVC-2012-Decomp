@@ -6,6 +6,9 @@
 // _FMrt_r4 and Tuple::MakeIntConst decide the /GS cookie of LoTurnFloatIntoInt: from the first body c2 sees that the
 // local it writes to is safe, so that the local keeps its place far from the cookie, and from the second that the
 // function has a by-value argument its callee never writes through, for which GSOpt keeps the cookie all the same.
+#include "symbol.h"
+#include "block.h"
+#include "func.h"
 #include "tuple.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
@@ -30,11 +33,6 @@ struct TypeWord {
     __forceinline unsigned short Size() const { return (unsigned short)bits & 0xfff; }
 };
 
-struct tagSYM {
-    TupleType type;                                 // 0x00
-    char field_4[0x14];
-    Tuple *def;                                     // 0x18: its only definition
-};
 
 // Offsets as in src/include/tuple.h.
 
@@ -48,9 +46,6 @@ union RealBits {
 };
 #pragma pack(pop)
 
-struct tagBLOCK { char field_0[0x1c]; Tuple *firstTuple; };
-struct tagFLOWGRAPH { tagBLOCK *first; };
-struct tagFUNC { char field_0[8]; tagFLOWGRAPH *graph; };
 
 extern s_realt Flzero;
 
