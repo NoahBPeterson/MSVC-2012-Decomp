@@ -4,6 +4,7 @@
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
+#include "fesymbol.h"
 #include "tuple.h"
 #include "context.h"
 struct tagMOD;
@@ -55,39 +56,6 @@ struct tagSYMDATA {
     unsigned char field_52_7 : 1;
     char field_53[0x5e - 0x53];
     tagSYMDATA *initialized;            // 0x5e
-};
-struct tagSYMBOL {
-    char field_0[8];
-    tagMOD *module;                     // 0x08
-    tagSYMDATA *data;                   // 0x0c
-    char field_10[0x10];
-    unsigned flags;                     // 0x20
-    int field_24;
-    unsigned long key;                  // 0x28
-    char field_2c[8];
-    unsigned char kind;                 // 0x34
-    char field_35;
-    unsigned char emitted : 1;          // 0x36
-    unsigned char field_36_1 : 1;
-    unsigned char : 3;
-    unsigned char field_36_5 : 1;
-    unsigned char : 2;
-    initil *init;                       // 0x37
-    unsigned : 5;                       // 0x3b
-    unsigned storage : 4;
-    unsigned : 11;
-    unsigned field_3d_4 : 1;
-    unsigned : 11;
-    unsigned char : 1;                  // 0x3f
-    unsigned char segment : 3;
-    unsigned char : 4;
-    char field_40[0x58 - 0x40];
-    tagCALLGRAPHNODE *node;             // 0x58
-    unsigned codeFlags;                 // 0x5c
-    char field_60[0x8d - 0x60];
-    unsigned char field_8d;             // 0x8d
-    char field_8e[4];
-    tagSYMBOL *partner;                 // 0x92
 };
 #pragma pack(pop)
 struct tagSYMLIST {
@@ -152,8 +120,8 @@ static __forceinline tagSYM *&CallSym()
     return sym;
 }
 static __forceinline unsigned char Bit36_1(tagSYMBOL *sym) { unsigned char bit = sym->field_36_1; return bit; }
-static __forceinline unsigned Bit3d_4(tagSYMBOL *sym) { unsigned bit = sym->field_3d_4; __assume(sym != 0); return bit; }
-static __forceinline int Segment(tagSYMBOL *sym) { int segment = sym->segment; return segment; }
+static __forceinline unsigned Bit3d_4(tagSYMBOL *sym) { unsigned bit = sym->field_3b_20; __assume(sym != 0); return bit; }
+static __forceinline int Segment(tagSYMBOL *sym) { int segment = sym->segment_3f; return segment; }
 static __forceinline int Kind(tagSYMBOL *sym) { int kind = sym->kind; __assume(sym != 0); return kind; }
 // Both ends of the range are passed in: the original reads the first call once and copies it.
 static __forceinline int MovableOver(Tuple *first, Tuple *last, Tuple *t) { return ItfMovableInRange(first, last, t); }
@@ -239,7 +207,7 @@ int MscGlobalCtorOpt(tagFUNC *func)
         if (sym->kind != 8 && sym->kind != 7)
             continue;
         tagSYMBOL *global = sym->owner->global;
-        if ((global->flags & 0x200) && (global->data->storage == 3 || global->data->field_52_7))
+        if ((global->flags & 0x200) && (((tagSYMDATA *)global->segment)->storage == 3 || ((tagSYMDATA *)global->segment)->field_52_7))
             continue;
         if (global->flags & 0x20000000)
             continue;
@@ -258,7 +226,7 @@ int MscGlobalCtorOpt(tagFUNC *func)
                 continue;
             if (read->kind != 7 && read->kind != 8)
                 continue;
-            if (source->storage == 2 || source->storage == 3)
+            if (source->storage_3b == 2 || source->storage_3b == 3)
                 continue;
             if (Segment(source) != 4 && !(source->flags & 0x4000) && (source->flags & 0x2000))
                 continue;
@@ -289,19 +257,19 @@ int MscGlobalCtorOpt(tagFUNC *func)
                     tlsContext.module = global->module;
                     put_init(init, global);
                     tlsContext.module = entry->module;
-                    if (!(global->flags & 0x200) || global->data->field_52_7) {
+                    if (!(global->flags & 0x200) || ((tagSYMDATA *)global->segment)->field_52_7) {
                         if ((global->flags & 0x20) && Ltcg)
-                            SsrFree((tagSYMBOL *)global->data);
-                        global->data = 0;
-                        global->segment = 2;
+                            SsrFree((tagSYMBOL *)global->segment);
+                        global->segment = 0;
+                        global->segment_3f = 2;
                         SsrSegmap(global, 0);
                     }
                     if (Kind(global) == 1 && (global->flags & 0x4000))
                         SsrRemoveFromDynamicInit(global);
                     to_be_emitted(global, global->field_36_5);
                     if (global->flags & 0x20) {
-                        SymbolEmission::FindInitializerSymbol(entry, 0)->data->initialized = global->data;
-                        global->data->hasInitializer = 1;
+                        ((tagSYMDATA *)SymbolEmission::FindInitializerSymbol(entry, 0)->segment)->initialized = (tagSYMDATA *)global->segment;
+                        ((tagSYMDATA *)global->segment)->hasInitializer = 1;
                     }
                 }
             } else {

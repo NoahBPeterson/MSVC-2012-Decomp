@@ -1,6 +1,6 @@
 // Flow checks of loops in the global-register pass.
+#include "loop.h"
 
-struct tagLOOP;
 struct FlowBlock;
 
 // A link in a block's list of arcs: the next link at +0, the block it reaches at +0xc.
@@ -21,16 +21,12 @@ struct LoopTail {
     FlowBlock *block;                           // 0x0
     LoopTail *next;                             // 0x4
 };
-struct tagLOOP {
-    char pad_0[0x24];
-    LoopTail *tails;                            // 0x24
-};
 
 // Is there a tail of the loop whose block, or an arc leaving it to a block outside the loop, goes backwards?
 // @ 0x1016bc30 forced 0,7,8,1,2,6,3,4,5,9,11,12,10; reg _number$1 edi
 int __fastcall LoopTailsBadFlow(tagLOOP *loop)
 {
-    for (LoopTail *t = loop->tails; t; t = t->next) {
+    for (LoopTail *t = (LoopTail *)loop->blocks; t; t = t->next) {
         FlowBlock *b = t->block;
         int number = b->number;
         if (number < 0)

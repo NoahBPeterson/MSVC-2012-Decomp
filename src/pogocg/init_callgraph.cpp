@@ -3,6 +3,7 @@
 #include "module.h"
 #include "accessors.h"
 #include "context.h"
+#include "fesymbol.h"
 
 struct tagCALLGRAPHNODE;
 
@@ -25,34 +26,6 @@ struct SymbolType {
     char field_4c[0x12];
     SectionName *section;                               // 0x5e
     unsigned char storage;                              // 0x62
-};
-struct tagSYMBOL {
-    int field_0;
-    char *name;                                         // 0x4
-    tagMOD *module;                                     // 0x8
-    SymbolType *type;                                   // 0xc
-    char field_10[0x10];
-    unsigned attributes;                                // 0x20
-    char field_24[0x12];
-    unsigned char field_36;                             // 0x36
-    char field_37[4];
-    union {
-        unsigned bits;                                  // 0x3b
-        struct {
-            unsigned field_3b : 10;
-            unsigned isImported : 1;
-            unsigned field_3c : 21;
-        };
-    };
-    char field_3f[0x19];
-    tagCALLGRAPHNODE *node;                             // 0x58
-    unsigned field_5c;                                  // 0x5c
-    char field_60[0x20];
-    tagSYMBOL *next;                                    // 0x80  the next function
-    char field_84[0xa];
-    int field_8e;                                       // 0x8e
-    char field_92[0x1c];
-    unsigned flags;                                     // 0xae
 };
 struct tagCALLGRAPHNODE {
     char field_0[0x18];
@@ -112,12 +85,12 @@ __declspec(noinline) void PogoCgDontProbe(tagSYMBOL *symbol)
 {
     if (tlsContext.profileMode == PROFILE_OPTIMIZE)
         tlsContext.profileMode = 0;
-    symbol->flags |= NO_CODE | NOT_PROBED;
+    symbol->flags_ae |= NO_CODE | NOT_PROBED;
 }
 
 static __forceinline int Imported(tagSYMBOL *symbol)
 {
-    unsigned imported = symbol->isImported;
+    unsigned imported = symbol->imported;
     __assume(imported <= 1);
     return imported != 0;
 }
@@ -125,11 +98,11 @@ static __forceinline bool IsNamed(const char *name, const char *other, unsigned 
 static __forceinline void Exclude(tagSYMBOL *symbol)
 {
     PogoCgDontProbe(symbol);
-    symbol->flags |= NOT_PROFILED;
+    symbol->flags_ae |= NOT_PROFILED;
 }
 static __forceinline bool IsDiscardedSection(tagSYMBOL *symbol)
 {
-    SymbolType *type = symbol->type;
+    SymbolType *type = (SymbolType *)symbol->segment;
     if (type && Read_kind(type) == TYPE_FUNCTION && (Read_storage(type) == 5 || Read_storage(type) == 8) && type->section) {
         char *name = type->section->name;
         return IsNamed(name, "INITPTGD", 9) || IsNamed(name, "INITKDBG", 9);
@@ -147,7 +120,7 @@ static __forceinline bool IsLocalVirtual()
 {
     if (Ltcg) return false;
     tagSYMBOL *symbol = CurrentSymbol();
-    return (symbol->attributes & SYMBOL_VIRTUAL) && !(symbol->bits & SYMBOL_IMPORTED);
+    return (symbol->attributes_20 & SYMBOL_VIRTUAL) && !(symbol->bits & SYMBOL_IMPORTED);
 }
 // @ 0x10208f60 forced frame align pad; conv ?CgAddNode@@YIPAUtagCALLGRAPHNODE@@PAUtagSYMBOL@@H@Z dead=1; reg t794 eax
 void PogoCgInitCallGraph()
@@ -176,7 +149,7 @@ void PogoCgInitCallGraph()
     }
     EntryOrderList = 0;
     NoCodeGenPass = 1;
-    for (tlsContext.funcSymbol = Eentry_list; tlsContext.funcSymbol; tlsContext.funcSymbol = tlsContext.funcSymbol->next) {
+    for (tlsContext.funcSymbol = Eentry_list; tlsContext.funcSymbol; tlsContext.funcSymbol = tlsContext.funcSymbol->next_80) {
         if (FPogoNtoskrnl
             && (IsNamed(tlsContext.funcSymbol->name, ".KeRaiseIrql", 13) || IsNamed(tlsContext.funcSymbol->name, ".KfRaiseIrql", 13)
                 || IsNamed(tlsContext.funcSymbol->name, ".KeLowerIrql", 13)))
@@ -205,10 +178,10 @@ void PogoCgInitCallGraph()
                 reason = "unreferenced import";
                 unprofiled = 1;
             }
-        } else if (symbol->attributes & SYMBOL_OPAQUE) {
+        } else if (symbol->attributes_20 & SYMBOL_OPAQUE) {
             reason = 0;
             unprofiled = 1;
-        } else if (symbol->attributes & SYMBOL_NAKED) {
+        } else if (symbol->attributes_20 & SYMBOL_NAKED) {
             reason = "naked";
             unprofiled = 1;
         } else if (!PogoMightInline(symbol)) {
@@ -221,7 +194,7 @@ void PogoCgInitCallGraph()
             if (reason)
                 PogoPrint(0x7f, "WRN:\t%s (%s) not profiled\n", tlsContext.funcSymbol->name, reason);
         } else if (uninlined) {
-            tlsContext.funcSymbol->flags |= NOT_PROBED;
+            tlsContext.funcSymbol->flags_ae |= NOT_PROBED;
             if (reason)
                 PogoPrint(0x7f, "WRN:\t%s (%s) won't be inlined\n", tlsContext.funcSymbol->name, reason);
         }

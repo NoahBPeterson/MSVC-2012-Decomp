@@ -1,14 +1,10 @@
 // GetShortFunctionName from p2symtab.obj, in a file of its own: symtab.h declares strrchr, strchr and isalnum as
 // __stdcall imports, and the original calls the CRT's cdecl ones.
 #include "fesymbol.h"
+#include "func.h"
 #include <string.h>
 #include <ctype.h>
 #pragma intrinsic(strlen)
-
-struct tagFUNC {
-    char field_0[0x44];
-    char *name_short;       // 0x44
-};
 
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0, POOL_FUNC = 8 };
 
@@ -27,8 +23,8 @@ char *GetShortFunctionName(tagSYMBOL *sym, tagFUNC *func)
     int depth = 0;
     if (!sym)
         return "";
-    if (func && func->name_short)
-        return func->name_short;
+    if (func && func->field_44)
+        return *(char **)&func->field_44;
     char *buf = cxx_undname_aux(sym->name, 0, 1);
     if (!buf)
         buf = pstrdup("Decorated", POOL_FUNC);
@@ -67,6 +63,6 @@ char *GetShortFunctionName(tagSYMBOL *sym, tagFUNC *func)
         pool = POOL_FUNC;
     char *name = pstrdup(buf, pool);
     if (func)
-        func->name_short = name;
+        *(char **)&func->field_44 = name;
     return name;
 }

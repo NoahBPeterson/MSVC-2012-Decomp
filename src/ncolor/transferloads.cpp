@@ -3,16 +3,11 @@
 // given window, the point recorded for that cluster is split out of its region and loaded.
 #include "context.h"
 struct tagBLOCK;
+#include "block.h"
 struct BlockNest {
     BlockNest *next;                        // 0
     char pad[8];                            // 4
     tagBLOCK *nested;               // 0xc
-};
-struct tagBLOCK {
-    char pad[0xc];
-    BlockNest *nests;                       // 0xc
-    char pad2[0xb8 - 0x10];
-    unsigned cluster;                       // 0xb8
 };
 
 struct tagSYM;
@@ -78,7 +73,7 @@ void __fastcall NColAddTransferLoads(tagNCOLLIFETIME *life, tagNCOLREGION *regio
 {
     unsigned number = tlsContext.blockOf[reg];
     tagBLOCK *block = tlsContext.blocks[number];
-    for (BlockNest *nest = block->nests; nest; nest = nest->next) {
+    for (BlockNest *nest = (BlockNest *)block->arcs; nest; nest = nest->next) {
         unsigned cluster = nest->nested->cluster;
         if (cluster > last || cluster < first) {
             unsigned point = tlsContext.blockData[cluster].field_24;

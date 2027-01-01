@@ -3,6 +3,7 @@
 // The register pass uses both candidate numbers and lifetime numbers here.
 #include "bitvector.h"
 #include "tuple.h"
+#include "block.h"
 #include "accessors.h"
 #include "context.h"
 
@@ -83,27 +84,6 @@ struct tagARC {
 struct LoopInfo {
     char pad_0[0x38];
     tagBV *refs;
-};
-
-struct tagBLOCK {
-    tagBLOCK *prev;
-    tagBLOCK *next;
-    tagARC *in;
-    char pad_c[0x10];
-    Tuple *stop;
-    Tuple *last;
-    char pad_24[8];
-    tagBV *gen;
-    tagBV *use;
-    tagBV *kill;
-    tagBV *reachIn;
-    tagBV *reachOut;
-    tagBV *numbersIn;
-    tagBV *numbersOut;
-    tagBV *liveIn;
-    tagBV *liveOut;
-    char pad_50[0x5c];
-    LoopInfo *loop;
 };
 
 static_assert(sizeof(tagSYM) == 0x64, "symbol table stride");
@@ -345,7 +325,7 @@ static __forceinline void partitionSets(tagBLOCK *first, int count)
 {
     tagBV *mask = newSet();
     SbvSetAll(mask, count);
-    for (tagBLOCK *b = first; b; b = b->next) {
+    for (tagBLOCK *b = first; b; b = b->prev) {
         if (!b->reachIn) {
             b->reachIn = newSet();
             b->reachOut = newSet();
@@ -626,7 +606,7 @@ int ComputeLifetimes(tagBLOCK *entryBlock, int count)
     for (;;) {
         tagBV *kill = b->kill;
         tagBV *use = b->use;
-        tagBV *loopRefs = b->loop ? b->loop->refs : 0;
+        tagBV *loopRefs = b->loop ? ((LoopInfo *)b->loop)->refs : 0;
         for (Tuple *t = b->last; t != b->stop; t = t->prev) {
             if (t->flags & TUPLE_IS_INSTR) {
                 defineOperands(t->dst, use, kill, active, number);
@@ -638,7 +618,7 @@ int ComputeLifetimes(tagBLOCK *entryBlock, int count)
         for (tagSYM *s = active; s; s = s->nextLive)
             setBit<3>(in, s->candidate->current);
 
-        tagBLOCK *next = b->next;
+        tagBLOCK *next = b->prev;
         int connected = 0;
         for (tagARC *edge = b->in; edge; edge = edge->nextIn) {
             tagBLOCK *pred = edge->from;
@@ -673,7 +653,7 @@ int ComputeLifetimes(tagBLOCK *entryBlock, int count)
     tagBV *use = entryBlock->use;
     addAliases(use, tlsContext.tls_ec30->members);
     addAliases(use, tlsContext.tls_ec34->members);
-    for (b = entryBlock; b; b = b->next) {
+    for (b = entryBlock; b; b = b->prev) {
         freeSet(b->reachIn);
         b->reachIn = b->liveIn;
         b->liveIn = 0;

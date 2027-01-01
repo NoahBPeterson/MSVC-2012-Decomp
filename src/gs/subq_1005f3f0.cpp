@@ -2,6 +2,7 @@
 // pointer parameters are written through within known bounds.
 // build: ltcg /GS /Ob1
 #include "func.h"
+#include "fesymbol.h"
 #include "block.h"
 #include "tuple.h"
 #include "bitvector.h"
@@ -47,21 +48,6 @@ inline void BottomUpInformation::set_ipParamPtrGSInfoCount(SymInfo *info, unsign
     if (info->bottomUp.CanWriteRealValue())
         info->bottomUp.ipParamPtrGSInfoCount = count;
 }
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x1c];
-    int size;
-    unsigned flags;                         // 0x20
-    char field_24[4];
-    unsigned hash;                          // 0x28
-    char field_2c[8];
-    unsigned char kind;                     // 0x34; 1: a variable
-    char field_35[0xa];
-    unsigned char storageBits;              // 0x3f; bits 1 to 3, 1: automatic, 3: parameter
-    char field_40[0x18];
-    SymInfo *info;                          // 0x58
-};
-#pragma pack(pop)
 struct tagSYM {
     unsigned type;
     tagSYMBOL *symbol;                      // 0x04
@@ -268,10 +254,10 @@ void GSOpt(tagFUNC *func, int keepInfo)
             infos[0].offset = UNKNOWN_OFFSET;
             infos[0].scale = 0x3f;
         }
-        BottomUpInformation::set_ipParamPtrGSInfoCount(symbol->info, used);
+        BottomUpInformation::set_ipParamPtrGSInfoCount((SymInfo *)symbol->info, used);
         if (used) {
             tagPARAMPTRGSINFO *list = (tagPARAMPTRGSINFO *)getmem(MEMPOOL_FUNC, used * sizeof(tagPARAMPTRGSINFO));
-            BottomUpInformation::set_ipParamPtrGSInfo(symbol->info, list);
+            BottomUpInformation::set_ipParamPtrGSInfo((SymInfo *)symbol->info, list);
             for (int i = 0; i <= count; i++)
                 if (infos[i].offset != UNKNOWN_OFFSET)
                     list[--used] = infos[i];

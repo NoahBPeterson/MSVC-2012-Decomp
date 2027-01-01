@@ -1,50 +1,7 @@
 // Marks a symbol as referenced and queues it for emission, following a managed reference to its definition.
 #include "module.h"
 #include "context.h"
-#pragma pack(push, 1)
-struct tagGLOBALREF;
-struct tagSYMBOL {
-    tagSYMBOL *nextL2;
-    unsigned short *name;           // 0x4
-    tagMOD *module;                 // 0x8
-    int field_c;
-    int field_10;
-    unsigned long l1Key;            // 0x14
-    int field_18;
-    int type;                       // 0x1c
-    union {
-        unsigned flags;             // 0x20
-        struct {
-            unsigned : 5;
-            unsigned initState : 2; // bits 5-6
-            unsigned : 25;
-        } bits;
-    };
-    int field_24;
-    unsigned long key;              // 0x28
-    int field_2c[2];
-    unsigned char kind;             // 0x34: 1 managed, 4 native
-    unsigned char field_35;
-    unsigned char flags36;          // 0x36
-    unsigned char field_37[4];
-    union {
-        unsigned typeInfo;          // 0x3b
-        struct {
-            unsigned : 5;
-            unsigned category : 4;  // bits 5-8
-            unsigned : 6;
-            unsigned isExtEntry : 1; // bit 15
-            unsigned isWeak : 1;    // bit 16
-            unsigned : 15;
-        } info;
-    };
-    unsigned char field_3f[0x15];
-    tagGLOBALREF *globalRef;        // 0x54
-    unsigned char field_58[4];
-    unsigned char flags5c;          // 0x5c
-    unsigned short refCount;        // 0x5d
-};
-#pragma pack(pop)
+#include "fesymbol.h"
 struct tagGLOBALREF { tagSYMBOL *definition; };
 struct tagSSRMAP;
 struct tagPCHFILELIST;
@@ -73,7 +30,7 @@ int ModMarkSymAsReferenced(tagSYMBOL *sym, int)
             ModMarkWeakEntryReferenced(sym, 1);
             result = 1;
         } else if ((info & 0x1e0) == 0x80) {
-            tagSYMBOL *def = sym->globalRef ? sym->globalRef->definition : 0;
+            tagSYMBOL *def = sym->field_54 ? ((tagGLOBALREF *)sym->field_54)->definition : 0;
             to_be_emitted(sym, sym->flags36 >> 5 & 1);
             result = 1;
             if (def && (def->typeInfo & 0x8000) && !(def->typeInfo & 0x20000) && (sym->typeInfo & 0x80000))

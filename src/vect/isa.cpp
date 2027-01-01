@@ -3,6 +3,7 @@
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
+#include "module.h"
 template <class T, class V> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 
@@ -31,10 +32,6 @@ struct ArchExtensionSupport {           // what the command line lets the compil
     bool sse42;                         // 3
     bool avx;                           // 4
 };
-struct tagMOD {
-    char field_0[0x360];
-    ArchExtensionSupport arch;          // 0x360
-};
 
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> IsaAvailableSymbol;
 extern TupleType g_103f38a0;            // a 4-byte integer
@@ -49,7 +46,7 @@ void PogoSetBranchProb(Tuple *);
 static __forceinline const ArchExtensionSupport *Arch()
 {
     tagMOD *&module = tlsContext.module;
-    const ArchExtensionSupport *arch = &module->arch;
+    const ArchExtensionSupport *arch = (const ArchExtensionSupport *)&module->field_360;
     return arch;
 }
 

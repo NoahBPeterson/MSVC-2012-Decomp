@@ -2,13 +2,13 @@
 #include "loop.h"
 #include "fleet/tuple_s003.h"
 #include "context.h"
+#include "block.h"
 
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
 struct tagNCOLREGION;
-struct tagBLOCK { char pad[0xb8]; unsigned idx; };
 
 tagLOOP *__fastcall NColFindDeepestRange(int);
 int __fastcall NColRangesCover(unsigned, unsigned, int, tagNCOLREGION *);
@@ -22,8 +22,8 @@ int __fastcall NColIsLousyCoverage(tagNCOLREGION *region, int n, unsigned *p1, u
     tagLOOP *loop = NColFindDeepestRange(n);
     if (!loop)
         return 0;
-    unsigned lo = *(unsigned *)((char *)((char *&)tlsContext.blockData) + loop->first->idx * 0x34 + 0x24);
-    unsigned hi = *(unsigned *)((char *)((char *&)tlsContext.blockData) + loop->tail->idx * 0x34 + 0x58) - 1;
+    unsigned lo = *(unsigned *)((char *)((char *&)tlsContext.blockData) + loop->first->index * 0x34 + 0x24);
+    unsigned hi = *(unsigned *)((char *)((char *&)tlsContext.blockData) + loop->tail->index * 0x34 + 0x58) - 1;
     if (a5 > lo || a6 < hi)
         return 0;
     if (NColRangesCover(lo, hi, n, region))

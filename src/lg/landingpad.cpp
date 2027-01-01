@@ -2,6 +2,7 @@
 // lg.obj: whether a loop has, or can get, a landing pad.
 #include "loop.h"
 #include "tuple.h"
+#include "block.h"
 
 struct tagFUNC;
 struct tagBLOCK;
@@ -15,19 +16,6 @@ struct tagGRAPHNODE {
     char field_0[0xc];
     tagGRAPHEDGE *outgoing;                            // +c
 };
-struct tagBLOCK {
-    tagBLOCK *next;                                    // +0
-    tagBLOCK *prev;                                    // +4
-    int field_8;
-    tagGRAPHEDGE *outgoing;                            // +c
-    char field_10[8];
-    unsigned flags;                                    // +18
-    Tuple *first;                                      // +1c
-    Tuple *last;                                       // +20
-    char field_24[0xac - 0x24];
-    tagLOOP *loop;                                     // +ac
-};
-
 // The body is that of graph.obj (src/graph/links.cpp): the link has to see which registers it leaves alone.
 __declspec(noinline) tagGRAPHEDGE *GrFindEdge(tagGRAPHNODE *source, tagGRAPHNODE *sink)
 {
@@ -61,7 +49,7 @@ int LgCanMakeLandingPad(tagLOOP *loop, tagFUNC *func)
         entered = header;
     else {
         entered = 0;
-        for (tagGRAPHEDGE *edge = before->outgoing; edge; edge = edge->nextOut)
+        for (tagGRAPHEDGE *edge = (tagGRAPHEDGE *)before->outgoing; edge; edge = edge->nextOut)
             if (((tagBLOCK *)edge->sink)->loop == loop)
                 entered = (tagBLOCK *)edge->sink;
     }

@@ -1,6 +1,7 @@
 // Marks the blocks that are entered by an arc from outside their loop and finds the exits of every loop.
 #include "loop.h"
 #include "block.h"
+#include "func.h"
 #include "context.h"
 struct tagARC;
 struct tagARC {
@@ -12,10 +13,6 @@ struct tagARC {
 struct tagGRAPH {
     tagBLOCK *first;
 };
-struct tagFUNC {
-    char field_0[8];
-    tagGRAPH *graph;
-};
 struct tagGRAPH;
 int LgIsParentLoop(tagLOOP *, tagLOOP *);
 void GrInitUnvisited(tagGRAPH *);
@@ -24,7 +21,7 @@ void WGIdentifyZeroTripTest(tagARC *, tagLOOP *);
 // @ 0x10065680 forced 0,21,1,2,19,20,22,3,4,5,13,14,18,7,10,11,12~,6,16,17,15/8,9; shrinkwrap off
 void WGIdentifyLoops(tagFUNC *func, int zeroTrip)
 {
-    for (tagBLOCK *b = func->graph->first; b; b = b->next) {
+    for (tagBLOCK *b = ((tagGRAPH *)func->graph)->first; b; b = b->next) {
         for (tagARC *a = b->outgoing; a; a = a->next) {
             tagLOOP *from = a->from->loop;
             tagLOOP *to = a->to->loop;
@@ -42,7 +39,7 @@ void WGIdentifyLoops(tagFUNC *func, int zeroTrip)
                 while (from->parent && to != from->parent)
                     from = from->parent;
             }
-            GrInitUnvisited(func->graph);
+            GrInitUnvisited((tagGRAPH *)func->graph);
             WGIdentifyLoopExits(a, inner, from);
         }
     }

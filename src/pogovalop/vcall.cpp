@@ -1,19 +1,17 @@
 // build: ltcg
 // Split a profiled virtual call into a checked direct call and its fallback.
+#include "fesymbol.h"
 class Tuple;
 struct tagPROBEINFO;
-struct tagSYMBOL {
-    int field_0;
-    char *name;
-    char field_8[0x2c];
-    unsigned char kind;
-    char field_35[10];
-    unsigned char : 1;
-    unsigned char storage : 3;
 
-    // The assertions keep c2 from merging the reads.
-    __forceinline unsigned Storage() const { unsigned s = storage; __assume(this != 0); return s; }
-};
+// The assertions keep c2 from merging the reads.
+static __forceinline unsigned SymbolStorage(const tagSYMBOL *s)
+{
+    unsigned st = s->storage_3f_1;
+    __assume(s != 0);
+    return st;
+}
+
 struct tagSYM {
     int field_0;
     tagSYMBOL *symbol;
@@ -69,7 +67,7 @@ public:
     __forceinline bool hasDef() const { return isSymbol() && sym->Definition(); }
     __forceinline bool unnamed() const {
         return isSymbol() && sym->Symbol() && sym->Symbol()->kind == 1 &&
-            sym->Symbol()->Storage() == 1 && !sym->Symbol()->name;
+            SymbolStorage(sym->Symbol()) == 1 && !sym->Symbol()->name;
     }
     static Tuple *MakeLabel(tagSYMBOL *);
     static Tuple *FindNext(Tuple *, unsigned char);

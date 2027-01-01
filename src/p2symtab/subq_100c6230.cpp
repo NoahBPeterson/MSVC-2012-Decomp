@@ -6,6 +6,7 @@
 #include "module.h"
 #include <stdarg.h>
 #include "context.h"
+#include "fesymbol.h"
 
 #pragma pack(push, 1)
 struct SymbolMethod {               // the managed-code half of a symbol
@@ -15,12 +16,6 @@ struct SymbolMethod {               // the managed-code half of a symbol
     char field_15[8];
 };
 #pragma pack(pop)
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;                 // 0x20
-    char field_24[0x30];
-    SymbolMethod *method;           // 0x54
-};
 struct tagCORSIG {
     unsigned len;                   // 0x00
     unsigned char data[1];          // 0x04
@@ -77,6 +72,7 @@ tagSYMBOL *__cdecl GetCorMethodSym(const unsigned short *name, const unsigned sh
     }
     tagSYMBOL *e = libentry(nm, 0, 0);
     if (IsCorModule && (e->flags & 0x200000) == 0) {
+        // the method of the symbol is kept at +0x54 (field_54_symbol)
         unsigned char *blob = (unsigned char *)_alloca(0x400);
         unsigned token;
 
@@ -97,9 +93,9 @@ tagSYMBOL *__cdecl GetCorMethodSym(const unsigned short *name, const unsigned sh
         va_end(args);
         IMetaGetSystemMethod(&tlsContext.module->scope, name, cls, blob, n, &token);
         e->flags |= 0x20000c;
-        e->method = (SymbolMethod *)getmem(4, 0x1d);
-        e->method->kind = kind;
-        e->method->token = token;
+        e->field_54_symbol = (tagSYMBOL *)getmem(4, 0x1d);
+        ((SymbolMethod *)e->field_54_symbol)->kind = kind;
+        ((SymbolMethod *)e->field_54_symbol)->token = token;
     }
     return e;
 }

@@ -2,6 +2,7 @@
 #include "callgraph.h"
 #include "fesymbol.h"
 #include "func.h"
+#include "block.h"
 class Tuple;
 
 struct tagPROBEVALUES {
@@ -43,13 +44,6 @@ struct tagARCLIST {
 struct tagBLOCKINFO {
     int field_0;
     tagARCLIST *arcs;                   // +0x04
-};
-struct tagBLOCK {
-    tagBLOCK *next;                     // +0x00
-    char field_4[0x24 - 4];
-    tagBLOCKINFO *info;                 // +0x24
-    char field_28[0xd0 - 0x28];
-    __int64 count;                      // +0xd0
 };
 
 class ValidateNoWorkerWrite;
@@ -93,7 +87,7 @@ void PogoPrepAddDataSetArcs(tagSYMBOL *sym, tagFLOWGRAPH *fg, tagPOGODATASET *ds
     unsigned total = 0;
 
     for (tagBLOCK *b = fg->blocks; b; b = b->next) {
-        for (tagARCLIST *l = b->info->arcs; l; l = l->next) {
+        for (tagARCLIST *l = ((tagBLOCKINFO *)b->field_24)->arcs; l; l = l->next) {
             if (!(l->flags & 1) && l->arc->probe)
                 total += l->arc->probe->info->count;
         }
@@ -107,7 +101,7 @@ void PogoPrepAddDataSetArcs(tagSYMBOL *sym, tagFLOWGRAPH *fg, tagPOGODATASET *ds
     }
     for (tagBLOCK *b = fg->blocks; b; b = b->next) {
         __int64 count = b->count;
-        for (tagARCLIST *l = b->info->arcs; l; l = l->next) {
+        for (tagARCLIST *l = ((tagBLOCKINFO *)b->field_24)->arcs; l; l = l->next) {
             if (l->flags & 1)
                 continue;
             tagARC *arc = l->arc;

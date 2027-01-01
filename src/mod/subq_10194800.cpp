@@ -1,5 +1,7 @@
 // ModEnumerateExternalFilenames from mod.obj: lists the other files that this compilation reads or writes.
+class rwlock;
 #include "context.h"
+#include "module.h"
 
 struct tagPCHFILELIST {
     tagPCHFILELIST *next;              // 0x00
@@ -14,12 +16,6 @@ struct comment {
     int kind;                       // 0x04
     char *text;                     // 0x08
 };
-struct tagCILMETASCOPE { char field_0[0xa4]; };
-struct tagMOD {
-    char field_0[0x2f4];
-    tagCILMETASCOPE scope;          // 0x2f4
-    unsigned char flags398;         // 0x398
-};
 
 class ValidateNoWorkerWrite;
 extern "C" void _ReadWriteBarrier();
@@ -28,7 +24,6 @@ template <class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 extern AccessControlled<comment *, ValidateNoWorkerWrite> Comment_list;
 extern AccessControlled<unsigned short *, ValidateNoWorkerWrite> PogoFilename;
-class rwlock;
 extern rwlock *global_symtab_lock;
 template <class T, rwlock *&lock> class LockedAccess { public: T value; };
 extern LockedAccess<tagPCHFILELIST *, global_symtab_lock> PchList;
@@ -102,7 +97,7 @@ unsigned long __fastcall ModEnumerateExternalFilenames(unsigned short *out, unsi
             const char *text = c->text;
             int textLength = strlen(text);
             if (out) {
-                *(unsigned long *)out = tlsContext.module->flags398 & 8 ? 4 : 3;
+                *(unsigned long *)out = tlsContext.module->flags398_u8 & 8 ? 4 : 3;
                 out += 2;
                 MultiByteToWideChar(65001, 0, text, -1, out, textLength + 1);
                 out += textLength + 1;

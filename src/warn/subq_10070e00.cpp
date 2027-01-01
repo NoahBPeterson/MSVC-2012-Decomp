@@ -3,6 +3,8 @@
 // itself (warn.obj).
 
 #include "func.h"
+#include "fesymbol.h"
+#include "block.h"
 #include "tuple.h"
 #include "bottomup.h"
 #include "context.h"
@@ -27,42 +29,6 @@ struct tagLABEL {
     struct tagGRAPHNODE *block;             // 0x28
 };
 
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    unsigned char field_0[0x20];
-    unsigned flags;                         // 0x20
-    unsigned char field_24[0x10];
-    unsigned char storage;                  // 0x34
-    unsigned char field_35[2];
-    Tuple *label;                           // 0x37
-    unsigned bits_3b;                       // 0x3b
-    unsigned char field_3f[0x15];
-    SymbolMeta *meta;                       // 0x54
-    tagFUNCINFO *info;                      // 0x58
-    unsigned char field_5c[0x42];
-    unsigned long token;                    // 0x9e
-
-    __forceinline int IsFunction()
-    {
-        int kind = storage;
-        __assume(kind < 0x40);
-        return kind == 4;
-    }
-    __forceinline unsigned HasInfo()
-    {
-        unsigned known = bits_3b >> 15 & 1;
-        __assume(known < 2);
-        return known;
-    }
-    __forceinline tagFUNCINFO *Info()
-    {
-        tagFUNCINFO *function = info;       // read into a register of its own, then the member's address
-        __assume(function != 0);
-        return function;
-    }
-};
-#pragma pack(pop)
-
 struct tagGRAPHEDGE {
     tagGRAPHEDGE *nextSucc;                 // 0x00
     tagGRAPHEDGE *nextPred;                 // 0x04
@@ -72,21 +38,6 @@ struct tagGRAPHEDGE {
 
 struct tagGRAPHNODE {
 };
-
-struct tagBLOCK : tagGRAPHNODE {
-    tagBLOCK *next;                         // 0x00
-    int field_4;
-    tagGRAPHEDGE *preds;                    // 0x08
-    tagGRAPHEDGE *succs;                    // 0x0c
-    unsigned char field_10[8];
-    unsigned flags;                         // 0x18
-    Tuple *first;                           // 0x1c
-    Tuple *last;                            // 0x20
-    unsigned char field_24[0x94];
-    unsigned long number;                   // 0xb8
-};
-
-
 
 enum { TUPLE_ENDS_BLOCK = 8 };
 
@@ -161,9 +112,30 @@ static __forceinline Tuple *PrevInstrBB(Tuple *t)
     return 0;
 }
 
+static __forceinline int SymIsFunction(tagSYMBOL *sym)
+{
+    int kind = sym->storage;
+    __assume(kind < 0x40);
+    return kind == 4;
+}
+
+static __forceinline unsigned SymHasInfo(tagSYMBOL *sym)
+{
+    unsigned known = sym->bits_3b >> 15 & 1;
+    __assume(known < 2);
+    return known;
+}
+
+static __forceinline tagFUNCINFO *SymInfo(tagSYMBOL *sym)
+{
+    tagFUNCINFO *function = sym->info;      // read into a register of its own, then the member's address
+    __assume(function != 0);
+    return function;
+}
+
 static __forceinline void MarkSuccs(tagBLOCK *b, unsigned flag)
 {
-    for (tagGRAPHEDGE *e = b->succs; e; e = e->nextSucc)
+    for (tagGRAPHEDGE *e = (tagGRAPHEDGE *)b->succs; e; e = e->nextSucc)
         e->flags |= flag;
 }
 
@@ -196,22 +168,22 @@ int __fastcall WrnMarkReturnBlocks(tagFUNC *func, tagBV *exits)
                     break;
                 if (t->kind == 0xe) {
                     tagSYMBOL *sym = Tuple::GetFeSym(t);
-                    if (sym && sym->IsFunction()) {
+                    if (sym && SymIsFunction(sym)) {
                         if ((sym->flags & 0x80)
-                            || (sym->IsFunction() && sym->HasInfo() && sym->info->bottomUp.get_ipIsNoReturn())) {
+                            || (SymIsFunction(sym) && SymHasInfo(sym) && sym->info->bottomUp.get_ipIsNoReturn())) {
                             bits |= PATH_SETS_RETURN | PATH_NO_RETURN;
                             found = 1;
                         }
                     }
                     if (sym == func->symbol) {
                         bits |= PATH_RECURSES;
-                        func->symbol->Info()->bottomUp.set_ipRecursive(true);
+                        SymInfo(func->symbol)->bottomUp.set_ipRecursive(true);
                     } else if (tlsContext.managed && sym && sym->storage == 4 && (sym->flags & 0x200000)
-                               && (sym->meta->token & 0xff000000) == 0x2b000000
-                               && IMetaTokenIsDefOfMethodSpec((tagCILMETASCOPE *)(((char *&)tlsContext.module) + 0x2f4), func->symbol->token,
-                                                              sym->meta->token)) {
+                               && (((SymbolMeta *)sym->extra)->token & 0xff000000) == 0x2b000000
+                               && IMetaTokenIsDefOfMethodSpec((tagCILMETASCOPE *)(((char *&)tlsContext.module) + 0x2f4), func->symbol->token_9e,
+                                                              ((SymbolMeta *)sym->extra)->token)) {
                         bits |= PATH_RECURSES;
-                        func->symbol->Info()->bottomUp.set_ipRecursive(true);
+                        SymInfo(func->symbol)->bottomUp.set_ipRecursive(true);
                     }
                 } else {
                     unsigned ignores = func->ignoresReturnUdt;
@@ -226,8 +198,8 @@ int __fastcall WrnMarkReturnBlocks(tagFUNC *func, tagBV *exits)
                                     || last->get_opcode() == 0x627 || last->get_opcode() == 0x63f
                                     || last->get_opcode() == 0x6ae || last->get_opcode() == 0x6af)
                                 && !(last->flags & TUPLE_ENDS_BLOCK))) {
-                            if (b->number != ~0ul)
-                                FbvSetBit(exits, b->number);
+                            if (b->number_u != ~0ul)
+                                FbvSetBit(exits, b->number_u);
                         }
                     }
                 }
@@ -236,7 +208,7 @@ int __fastcall WrnMarkReturnBlocks(tagFUNC *func, tagBV *exits)
             }
         }
         b->flags = b->flags & ~PATH_ALL | bits;
-        for (tagGRAPHEDGE *e = b->succs; e; e = e->nextSucc) {
+        for (tagGRAPHEDGE *e = (tagGRAPHEDGE *)b->succs; e; e = e->nextSucc) {
             e->flags &= ~(PATH_ALL | PATH_EXCEPTIONAL | PATH_CATCH);
             unsigned flags = e->flags;
             if (!(flags & 1) || (flags & 0x200))
@@ -247,11 +219,11 @@ int __fastcall WrnMarkReturnBlocks(tagFUNC *func, tagBV *exits)
         }
         if (last && (last->flags & TUPLE_ENDS_BLOCK)) {
             if (last->opcode_u32 == 0x54d) {
-                tagGRAPHEDGE *e = GrFindEdge(b, last->src->symbol->label->node);
+                tagGRAPHEDGE *e = GrFindEdge((tagGRAPHNODE *)b, last->src->symbol->label->node);
                 if (e)
                     e->flags |= PATH_EXCEPTIONAL;
             } else if (last->opcode_u32 == 0x54e) {
-                b->succs->flags |= PATH_EXCEPTIONAL;
+                ((tagGRAPHEDGE *)b->succs)->flags |= PATH_EXCEPTIONAL;
             } else if (last->opcode_u32 == 0x54c) {
                 Tuple *scope = last->prev;
                 while (scope) {
@@ -259,7 +231,7 @@ int __fastcall WrnMarkReturnBlocks(tagFUNC *func, tagBV *exits)
                         break;
                     scope = scope->prev;
                 }
-                GrFindEdge(b, SehGetScopeGotoLabel(0, last->src->symbol->label, (int)scope->condSetterList, 0)->node)
+                GrFindEdge((tagGRAPHNODE *)b, SehGetScopeGotoLabel(0, last->src->symbol->label, (int)scope->condSetterList, 0)->node)
                     ->flags |= PATH_EXCEPTIONAL;
             }
         }
@@ -274,7 +246,7 @@ int __fastcall WrnMarkReturnBlocks(tagFUNC *func, tagBV *exits)
         int exceptional = 1;
         int sets = 1;
         unsigned all = PATH_RECURSES | PATH_NO_RETURN | PATH_CATCH;
-        for (tagGRAPHEDGE *e = b->preds; e; e = e->nextPred) {
+        for (tagGRAPHEDGE *e = (tagGRAPHEDGE *)b->preds; e; e = e->nextPred) {
             unsigned edge = e->flags;
             all &= edge;
             if (!(edge & PATH_EXCEPTIONAL)) {
@@ -301,7 +273,7 @@ int __fastcall WrnMarkReturnBlocks(tagFUNC *func, tagBV *exits)
         }
         if (exceptional) {
             if ((b->flags & BLOCK_NO_INSTR) || (all & PATH_CATCH)) {
-                for (tagGRAPHEDGE *e = b->succs; e; e = e->nextSucc) {
+                for (tagGRAPHEDGE *e = (tagGRAPHEDGE *)b->succs; e; e = e->nextSucc) {
                     if (!(e->flags & PATH_EXCEPTIONAL)) {
                         e->flags |= PATH_EXCEPTIONAL;
                         if (all & PATH_CATCH)

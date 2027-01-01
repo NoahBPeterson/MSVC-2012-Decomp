@@ -1,5 +1,6 @@
 // build: ltcg
 // Reordering traces: each next one is the trace most entered from the traces laid out before it.
+#include "block.h"
 #include "func.h"
 #include "tuple.h"
 
@@ -14,20 +15,6 @@ struct tagGRAPHEDGE {
     char pad_10[0x18 - 0x10];
     __int64 count;
 };
-struct tagBLOCK {
-    tagBLOCK *next;
-    tagBLOCK *prev;
-    tagGRAPHEDGE *preds;
-    tagGRAPHEDGE *succs;
-    char pad_10[0x1c - 0x10];
-    Tuple *first;
-    Tuple *last;
-    tagTRACE *trace;
-    char pad_28[0xb8 - 0x28];
-    unsigned number;
-    char pad_bc[0xd0 - 0xbc];
-    __int64 count;
-};
 struct TRACEBLOCK { TRACEBLOCK *next; tagBLOCK *block; };
 struct tagTRACE {
     tagTRACE *next;
@@ -40,7 +27,7 @@ struct tagTRACE {
 
 __declspec(noinline) tagGRAPHEDGE *__fastcall GrFindEdge(tagGRAPHNODE *source, tagGRAPHNODE *dest)
 {
-    for (tagGRAPHEDGE *edge = ((tagBLOCK *)source)->succs; edge; edge = edge->nextSucc)
+    for (tagGRAPHEDGE *edge = (tagGRAPHEDGE *)((tagBLOCK *)source)->succs; edge; edge = edge->nextSucc)
         if (edge->dest == (tagBLOCK *)dest)
             return edge;
     return 0;
@@ -96,12 +83,12 @@ static __forceinline tagTRACE *NextTrace(tagTRACE *list, tagBLOCK *last)
     for (tagTRACE *t = list; t; t = t->next) {
         t->impact = 0;
         for (TRACEBLOCK *n = t->blocks; n; n = n->next) {
-            for (tagGRAPHEDGE *edge = n->block->preds; edge; edge = edge->nextPred) {
+            for (tagGRAPHEDGE *edge = (tagGRAPHEDGE *)n->block->preds; edge; edge = edge->nextPred) {
                 tagBLOCK *source = edge->source;
                 if (!source->count)
                     continue;
                 if (!source->trace) {
-                    if (source->number == 0)
+                    if (source->number_u == 0)
                         return t;
                 } else if (source->trace->flags & 2) {
                     t->impact += edge->count;
@@ -133,7 +120,7 @@ tagTRACE *__fastcall PogoOptReorderTracesImpactAffinityMod(tagFUNC *func, tagTRA
     if (func) {
         // The trace of the first block, then the trace with the 0x595 tuple.
         tagTRACE *entry = 0;
-        tagBLOCK *first = func->graph->first->succs->dest;
+        tagBLOCK *first = ((tagGRAPHEDGE *)func->graph->first->succs)->dest;
         for (tagTRACE *t = traces; t; t = t->next)
             for (TRACEBLOCK *n = t->blocks; n; n = n->next)
                 if (n->block == first)

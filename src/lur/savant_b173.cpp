@@ -5,6 +5,7 @@
 #include "accessors.h"
 #include "context.h"
 #include "typemap.h"
+#include "fesymbol.h"
 
 struct tagFUNC;
 struct tagSYMBOL;
@@ -23,10 +24,6 @@ struct FuncDescr {
     tagSYMBOL *descriptor;                  // 0x04
     char field_8[0xc];
     signed char field_14;                   // 0x14
-};
-struct tagSYMBOL {
-    char field_0[0x54];
-    FuncDescr *descr;                       // 0x54
 };
 
 
@@ -117,12 +114,12 @@ void WvmLoOperand(tagFUNC *func, Tuple *t)
             return;
         if (!ClrCallIL && !(CurrentThread()->module->field_398 & 1)) {
             tagSYMBOL *symbol = user->symbol;
-            FuncDescr *descr = symbol->descr;
+            FuncDescr *descr = (FuncDescr *)symbol->descriptor;
             if (!(descr != 0 && descr->field_14 >= 0 && descr->field_14 <= 5)) {
                 tagSYMBOL *descriptor = descr->descriptor;
                 if (descriptor == 0) {
                     WvmLoGetFuncDescrSym(symbol, 0);
-                    descriptor = user->symbol->descr->descriptor;
+                    descriptor = ((FuncDescr *)user->symbol->descriptor)->descriptor;
                 }
                 WvmMakeUnary(0x693, t->type, Tuple::MakeUserVar(descriptor));
                 return;

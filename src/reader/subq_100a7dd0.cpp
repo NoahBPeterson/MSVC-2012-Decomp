@@ -2,6 +2,7 @@
 // RdrOpName (reader.obj): pushes the address of the symbol that a name in the front end's tree stands for.
 #include "module.h"
 #include "func.h"
+#include "fesymbol.h"
 #include "context.h"
 extern "C" void *__cdecl memset(void *, int, unsigned);
 #pragma intrinsic(memset)
@@ -11,26 +12,6 @@ __forceinline void *__cdecl operator new(unsigned, void *p) { return p; }
 
 enum { SK_DATA = 1, SK_LABEL = 3, SK_FUNCTION = 4, SK_9 = 9 };      // tagSYMBOL::kind
 
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x14];
-    signed char storage;                                // 0x14
-    char field_15[0x20 - 0x15];
-    unsigned flags;                                     // 0x20
-    char field_24[0x34 - 0x24];
-    unsigned char kind;                                 // 0x34
-    char field_35[6];
-    unsigned : 10;                                      // 0x3b
-    unsigned imported : 1;                              // the address has to be read from an import table
-    unsigned : 4;
-    unsigned field_3b_15 : 1;
-    unsigned : 16;
-    char field_3f[0x54 - 0x3f];
-    tagSYMBOL *field_54;                                // 0x54
-    int field_58;
-    unsigned flags2;                                    // 0x5c
-};
-#pragma pack(pop)
 struct tagNODE {
     int op;                                             // 0x00
     int field_4[9];
@@ -193,7 +174,7 @@ static __forceinline unsigned Bit15(tagSYMBOL *symbol)
 }
 static __forceinline bool HasMappedStorage(tagSYMBOL *symbol)
 {
-    return symbol->field_54 && symbol->field_54->storage >= 0 && symbol->field_54->storage <= 5;
+    return symbol->field_54_symbol && (signed char)symbol->field_54_symbol->l1Key >= 0 && (signed char)symbol->field_54_symbol->l1Key <= 5;
 }
 
 // @ 0x100a7dd0 forced 0,1,2,3,27,20,21,22,23,24,6,7,8,9,10,11,12,13,47,48,15,16,17,29,30,18,37,38,44,45,46,54,55,66,67,4,50,51,56,53,14,31,32,33,34,35,36,19,58,52,28,59,61,62,60,63,64,5,41,42,43,49,68,57/69,70,71,72,73,74,25,26,39,40,75,76,77,78,79,65; conv ?MakeIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@1111GP6IX11@Z1@Z dead=0; prio s1358 first; counts entry=10000000 fill vflags@1=2 v@1=2:900000,6:20000,8:800000 @1=9 @2=1 @5=1 @6=0 @29=1 @30=0 @37=0 @38=1 @41=1 @42=0 @61=99 @62=1 @93=9 @94=1 @97=3 @98=1 @113=1000 @114=1 @121=1 @122=0 @153=1 @154=1000 @165=1 @166=0 @173=1000 @174=1 bi@169.0=0:0:0 bi@173.0=0:0:0 @177=1 @178=99 @181=99 @182=1 @189=30 @190=1 @217=3 @218=1 @229=9 @230=1 @233=1000 @234=1; reg _symbol$1 esi; reg t1231 ecx; prio t1227 last; prio _sym$1 last; reg _variable$1 ecx

@@ -2,6 +2,7 @@
 #include "symbol.h"
 #include "fesymbol.h"
 #include "func.h"
+#include "block.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "accessors.h"
@@ -10,11 +11,6 @@
 struct TupleList {
     void *field_0;
     Tuple *first;               // 4
-};
-struct tagBLOCK {
-    char pad_0[0x1c];
-    TupleList *tuples;          // 0x1c
-    Tuple *end;                 // 0x20
 };
 
 unsigned char __fastcall SbvTestBit(tagBV *, unsigned long);
@@ -39,7 +35,7 @@ CHECKED_READ(field_24b)
 void __fastcall WalkBlockAndEmit4700(tagFUNC *f, tagBLOCK *b, tagBV *use, tagBV *bv, int x)
 {
     int inCatch = 0;
-    for (Tuple *t = b->tuples->first; t != b->end; t = t->next) {
+    for (Tuple *t = ((TupleList *)b->tuples)->first; t != b->end; t = t->next) {
         if (t->opcode == 0x5a3) {
             inCatch = 1;
             continue;

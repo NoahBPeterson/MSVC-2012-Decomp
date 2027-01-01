@@ -6,6 +6,7 @@
 #include <utility>
 #include <string.h>
 #include "pool.h"
+#include "module.h"
 
 struct tagMOD;
 struct _GUID {
@@ -34,14 +35,6 @@ public:
 };
 
 struct ScopeOwner { char field_0[0x1c]; tagMOD *module; };
-
-struct tagMOD {
-    char field_0[0x2b0];
-    ScopeOwner *field_2b0;                            // 0x2b0
-    char field_2b4[0x10];
-    unsigned short *field_2c4;                        // 0x2c4
-    IdScopeManager *scope;                           // 0x2c8
-};
 
 namespace std {
 
@@ -236,14 +229,14 @@ void IdScopeManager::PopulateIdScope(Map *map)
     if (populated)
         return;
     populated = true;
-    unsigned short *rec = module->field_2c4;
+    unsigned short *rec = (unsigned short *)module->firstCountedString;
     if (!rec)
         return;
     tagMOD *other = 0;
-    if (module->field_2b0 && module->field_2b0->module && module->field_2b0->module != module) {
-        other = module->field_2b0->module;
-        if (other->scope)
-            other->scope->PopulateIdScope(map);
+    if (module->pch && ((ScopeOwner *)module->pch)->module && ((ScopeOwner *)module->pch)->module != module) {
+        other = ((ScopeOwner *)module->pch)->module;
+        if (other->idScope)
+            other->idScope->PopulateIdScope(map);
     }
     tagMOD *owner;
     if (*rec == 0x1515) {

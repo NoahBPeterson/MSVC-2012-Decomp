@@ -4,6 +4,7 @@
 #include "tuple.h"
 #include <string.h>
 #include "context.h"
+#include "fesymbol.h"
 #pragma function(memcpy)
 
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
@@ -18,25 +19,6 @@ struct tagCILMETASCOPE;
 typedef void (*InsertFn)(Tuple *, Tuple *);
 
 
-#pragma pack(push, 1)
-// What the front end's symbol says of a variable or field.
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;                                   // 0x2000000: has a signature
-    char field_24[0x17];
-    unsigned type;                                    // bits 0..4: the base type
-    char field_3f[0xe];
-    unsigned long token;
-    char field_51[4];
-    tagCORSIG *signature;
-    unsigned Base() const
-    {
-        unsigned base = type & 0x1f;
-        __assume(base <= 0x1f);                       // true of five bits; it keeps the callers' compares 32 bits wide
-        return base;
-    }
-};
-#pragma pack(pop)
 struct SymOwner {
     int field_0;
     tagSYMBOL *symbol;
@@ -142,7 +124,9 @@ Tuple *MSILStoreSym(Tuple *value, Tuple *target, Tuple *where)
     TupleType type = value->type;
     Tuple::ChangeToExtract(target);
     target->type = target->sym->type;
-    if (target->sym->owner->symbol->Base() == TYBT_GCREF) {
+    unsigned targetBase = target->sym->owner->symbol->type_3b & 0x1f;
+    __assume(targetBase <= 0x1f);
+    if (targetBase == TYBT_GCREF) {
         target->set_isGcPtrRef(1);
         target->sym->gcFlags |= 0x40;
     }

@@ -2,6 +2,7 @@
 #include "loop.h"
 #include "bitvector.h"
 #include "context.h"
+#include "block.h"
 
 enum tagMEMPOOL { tagMEMPOOL_9 = 9 };
 struct tagFUNC;
@@ -12,15 +13,6 @@ void __fastcall SbvFreeList(tagBV *bv);
 void __fastcall SbvOr(tagBV *dst, tagBV *src);
 void __fastcall SbvMinus(tagBV *dst, tagBV *src);
 void __fastcall SbvAnd(tagBV *dst, tagBV *src);
-
-struct tagBLOCK {
-    char pad_0[4];
-    tagBLOCK *next;
-    char pad_8[0x24];
-    tagBV *field_2c;
-    tagBV *field_30;
-    tagBV *field_34;
-};
 
 static __forceinline tagBV *NewLoopSet()
 {
@@ -41,8 +33,8 @@ void __fastcall GrgAvoidLousyLoadsInLoops(tagFUNC *func, tagLOOP *loop)
             continue;
         SbvFreeList(seen);
         SbvFreeList(loads);
-        tagBLOCK *stop = loop->head->next;
-        for (tagBLOCK *b = loop->tail; b != stop; b = b->next) {
+        tagBLOCK *stop = loop->head->prev;
+        for (tagBLOCK *b = loop->tail; b != stop; b = b->prev) {
             SbvOr(seen, b->field_2c);
             SbvOr(seen, b->field_30);
             SbvOr(loads, b->field_34);

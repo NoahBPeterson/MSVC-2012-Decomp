@@ -3,6 +3,7 @@
 #define _HAS_EXCEPTIONS 0
 #include "pool.h"
 #include <set>
+#include "func.h"
 #include "context.h"
 
 struct tagSYMBOL;
@@ -30,12 +31,6 @@ template<> bool _Tree_const_iterator<_Tree_val<_Tree_simple_types<tagLOCBLK *> >
 struct RegionInfo {
     char pad_0[0x54];
     LocBlkSet *parentBlocks;                     // 0x54
-};
-struct tagFUNC {
-    char pad_0[0x2c];
-    RegionInfo *regions;                         // 0x2c
-    char pad_30[0xe4 - 0x30];
-    unsigned flags_e4;                           // 0xe4
 };
 
 class ValidateNoWorkerWrite;
@@ -94,7 +89,7 @@ int DebugSSymbols::db_locals(tagSYMBOL *function, int count)
                 continue;
             }
         } else if (CurrentBlock()->locals && (tlsContext.func->flags_e4 & 0x80000)
-                   && Contains(tlsContext.func->regions->parentBlocks, tlsContext.lineBase)) {
+                   && Contains(((RegionInfo *)tlsContext.func->region)->parentBlocks, tlsContext.lineBase)) {
             opened = 0;
         } else {
             tlsContext.lineBase = tlsContext.lineBase->next;

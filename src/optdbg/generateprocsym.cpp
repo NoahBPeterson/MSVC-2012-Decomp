@@ -2,30 +2,13 @@
 // Writes the S_GPROC32/S_LPROC32 record (or its ID form) that opens the debug symbols of a function.
 // A file of its own: the generator's other methods live in other files.
 #include "bottomup.h"
+#include "fesymbol.h"
 #include "func.h"
 #include <string.h>
 #include <stddef.h>
 #pragma intrinsic(strlen, memset)
 
 struct tagINLINEINFO { char field_0[0x50]; BottomUpInformation bottomUp; };   // 0x50
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned char flags20;                          // 0x20: 0x80 marks a function that does not return
-    char field_21[0xb];
-    unsigned long typeIndex;                        // 0x2c
-    char field_30[4];
-    unsigned char storage;                          // 0x34
-    char field_35[6];
-    unsigned flags3b;                               // 0x3b: bits 5..8 are the kind; 0x8000 an inlinable body
-    char field_3f[0x19];
-    tagINLINEINFO *inlineInfo;                      // 0x58
-    unsigned flags5c;                               // 0x5c: bit 23 marks __declspec(noinline)
-    char field_60[0x10];
-    unsigned long debugStart;                       // 0x70
-    unsigned long debugEnd;                         // 0x74
-};
-#pragma pack(pop)
 namespace CPPCollectionClasses {
 template<int Pool> class PooledMemoryAllocator {};
 template<class T, unsigned N, class A> class Array {
@@ -85,14 +68,14 @@ char *__fastcall und_name_aux(tagSYMBOL *symbol, int, int);
 // The assertions keep these values apart, as they are in the original.
 static __forceinline bool IsNoInline(const tagSYMBOL *symbol)
 {
-    bool n = (symbol->flags5c >> 23 & 1);
+    bool n = (symbol->flags_5c >> 23 & 1);
     __assume(n < 2);
     return n;
 }
 
 static __forceinline tagINLINEINFO *InlineInfo(const tagSYMBOL *symbol)
 {
-    tagINLINEINFO *info = symbol->inlineInfo;
+    tagINLINEINFO *info = (tagINLINEINFO *)symbol->field_58_callgraphnode;
     __assume(info != 0);
     return info;
 }
@@ -114,9 +97,9 @@ static __forceinline bool IsNever(const tagFUNC *func, unsigned flags)
     if (flags & 0x80000)
         return false;
     tagSYMBOL *symbol = func->symbol;
-    if (symbol->flags20 & 0x80)
+    if (symbol->flags20_u8 & 0x80)
         return true;
-    return symbol->storage == 4 && (symbol->flags3b & 0x8000) && InlineInfo(symbol)->bottomUp.get_ipIsNoReturn();
+    return symbol->storage == 4 && (symbol->flags_3b & 0x8000) && InlineInfo(symbol)->bottomUp.get_ipIsNoReturn();
 }
 
 // @ 0x101dc730 forced frame align pad
@@ -128,7 +111,7 @@ void CDbgInfoGenerator::GenerateProcSym()
     PROCSYM32 rec;
     memset(&rec, 0, sizeof(rec));
     rec.reclen = (unsigned short)(offsetof(PROCSYM32, name) - sizeof(rec.reclen) + len);
-    if ((symbol->flags3b & 0x1e0) == 0xa0) {
+    if ((symbol->flags_3b & 0x1e0) == 0xa0) {
         if (EmitIDRefProcSym.value)
             rec.rectyp = 0x1147;                    // S_LPROC32_ID
         else

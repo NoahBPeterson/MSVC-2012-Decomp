@@ -1,8 +1,10 @@
 // build: /Ob1
+class rwlock;
 #include "fesymbol.h"
 #include "workers.h"
 #include <stdlib.h>
 #include "context.h"
+#include "module.h"
 
 class ValidateNoWorkerWrite;
 class NoValidation;
@@ -18,14 +20,6 @@ unsigned short *__cdecl nextword()
     return 0;
 }
 
-struct tagMOD {
-    tagMOD *next;
-    void *context;
-    char field_8[0x380];
-    unsigned char ilFlags;
-    char field_389[15];
-    unsigned char targetFlags;
-};
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
 
 // @ 0x100fbca0 exact
@@ -50,10 +44,6 @@ bool CompileTargetsClr()
     return false;
 }
 
-struct tagILMAP {
-    void *mapping;
-    void *data;
-};
 void ilmap_close(tagILMAP *);
 
 // @ 0x100faeb0 forced 0,1,3,4,5,2
@@ -64,7 +54,7 @@ void IlClose(tagILMAP *map)
             free(map->data);
         else
             ilmap_close(map);
-        map->mapping = 0;
+        map->field_0 = 0;
         map->data = 0;
     }
 }
@@ -138,7 +128,6 @@ bool InterlockedBoolean::CheckAndSet()
     return static_cast<bool>(previous);
 }
 
-class rwlock;
 extern rwlock *global_symtab_lock, *SsrMapLock, *ErrorReportingLock;
 extern rwlock *DbLogOutputLock, *ListingBufferSpillLock, *LtcgNonICFCandidateLock;
 template<class T> T *HeapAllocate();

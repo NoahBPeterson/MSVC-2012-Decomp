@@ -1,5 +1,6 @@
 // Collects what one function does to the restrict qualifiers of its symbols, before the bottom-up pass.
 #include "symbol.h"
+#include "func.h"
 #include "tuple.h"
 class ValidateNoWorkerWrite;
 template <class T, class Policy> class AccessControlled {
@@ -12,13 +13,6 @@ struct BODY {
         char field_0[0x1c];
         Tuple *first;
     } *tuples;
-};
-struct tagFUNC {
-    tagSYMBOL *entry;
-    tagSYMBOL *result;
-    BODY *body;
-    char field_c[0xe4 - 0xc];
-    unsigned flags;
 };
 enum WPA_PHASE { WPA_BOTTOM_UP };
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
@@ -45,11 +39,11 @@ void InterProceduralRestrictAnalysis::SummarizeFunction(tagFUNC *func)
     if (PogoMasterFlag.value == 1 || !WpaEntryIsTrackable(func->entry)) {
         if (func->result && WpaSymCanBeRestrict(SSGetBESym(func->result)))
             WpaSetSymNoRestrict(SSGetBESym(func->result), WPA_BOTTOM_UP);
-        for (t = Tuple::FindNext(func->body->tuples->first, 0x17)->args; t; t = t->next)
+        for (t = Tuple::FindNext(((BODY *)func->body)->tuples->first, 0x17)->args; t; t = t->next)
             if (WpaSymCanBeRestrict(t->sym))
                 WpaSetSymNoRestrict(t->sym, WPA_BOTTOM_UP);
     }
-    for (t = func->body->tuples->first; t; t = t->next)
+    for (t = ((BODY *)func->body)->tuples->first; t; t = t->next)
         if (t->flags & 1) {
             if (!(func->flags & 0x4a00000))
                 ChangeAddrSrcToSymSrc(t);
@@ -57,12 +51,12 @@ void InterProceduralRestrictAnalysis::SummarizeFunction(tagFUNC *func)
             WpaBUProcessUses(func, t, WPA_BOTTOM_UP, 0);
         }
     WpaBUAddParameterRestrictnessDependencies(func);
-    for (t = func->body->tuples->first; t; t = t->next)
+    for (t = ((BODY *)func->body)->tuples->first; t; t = t->next)
         if (t->flags & 1 && t->kind == 0xe)
             WpaBUCollectRestrictParams(t);
     WpaBUTryMakeFuncRestrict(func);
     WpaBUCollectAlmostRestrictParams(func);
-    for (t = func->body->tuples->first; t; t = t->next)
+    for (t = ((BODY *)func->body)->tuples->first; t; t = t->next)
         if (t->flags & 1 && !(func->flags & 0x4a00000)) {
             Tuple *next;
             for (Tuple *src = t->src; src; src = next) {

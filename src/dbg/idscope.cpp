@@ -1,6 +1,7 @@
 // IdScopeManager methods from dbg.obj.
 #include <map>
 #include "pool.h"
+#include "module.h"
 
 struct tagSYMBOL;
 struct tagMOD;
@@ -21,18 +22,14 @@ struct TypeScope {
     unsigned long firstLocalId;
     tagMOD *importedModule;
 };
-struct tagMOD {
-    char field_0[0x2c8];
-    TypeScope *scope;
-};
 
 // @ 0x1018bae0 forced 0,5,6,1,2,3,4
 bool IdScopeManager::IsIdCrossScope(tagMOD *source, unsigned long id)
 {
     if (id < 0x1000 || module == source)
         return false;
-    if (id < source->scope->firstLocalId)
-        source = source->scope->importedModule;
+    if (id < ((TypeScope *)source->scope_2c8)->firstLocalId)
+        source = ((TypeScope *)source->scope_2c8)->importedModule;
     // The explicit cast keeps the result in al without clearing all of eax.
     return static_cast<bool>(source != module);
 }

@@ -2,32 +2,8 @@
 // Mark reachable functions to a fixed point, then undo the reference
 // counts contributed by raw calls from unreachable functions.
 #include "context.h"
+#include "fesymbol.h"
 struct tagMOD;
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[8];
-    tagMOD *module;
-    char field_c[0x14];
-    unsigned flags;
-    char field_24[0x10];
-    unsigned char kind;
-    char field_35[6];
-    unsigned attributes_0 : 10;
-    unsigned dllImport : 1;
-    unsigned attributes_11 : 21;
-    unsigned char probeFlags;
-    char field_40[0x1c];
-    union {
-        unsigned instantiationFlags;
-        struct {
-            unsigned char field_5c;
-            unsigned short references;
-        } counts;
-    };
-    char field_60[0x4e];
-    unsigned profileFlags;
-};
-#pragma pack(pop)
 
 struct tagCGCALL {
     tagCGCALL *next;
@@ -129,12 +105,12 @@ void CgRemoveUnreachable()
                 }
                 tagSYMBOL *callee = c->symbol;
                 if (callee && callee->kind == 1)
-                    callee->counts.references -= c->count;
+                    callee->references_5d -= c->count;
             }
         }
-        e->instantiationFlags &= ~0x20u;
+        e->instantiationFlags_u &= ~0x20u;
         if (tlsContext.profileMode) {
-            e->profileFlags |= 0x100;
+            e->flags_ae |= 0x100;
             PogoPrint(0x86, "INF:\t%s not allowed to be inlined (globally unreferenced)\n",
                       und_name_aux(e, 0, 1));
         }

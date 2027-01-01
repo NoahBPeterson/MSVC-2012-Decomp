@@ -7,6 +7,7 @@
 #include "bitvector.h"
 #include "accessors.h"
 #include "context.h"
+#include "fesymbol.h"
 
 extern "C" void *__cdecl memset(void *, int, unsigned);
 
@@ -92,24 +93,6 @@ struct tagPAS {
     tagPAS *next;
     tagSYM *sym;
 };
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[4];
-    void *owner;                                // 04: the symbol whose storage a restrict pointer names
-    char field_8[0x20];
-    unsigned long hash;                         // 28
-    char field_2c[8];
-    unsigned char kind;                         // 34
-    char field_35;
-    unsigned char field_36_0 : 3;               // 36
-    unsigned char isTag : 1;
-    unsigned char field_36_4 : 4;
-    union { OpTuple *label; int level; struct { int field_37; int tryLevel; }; };     // 37, 3b
-    unsigned char isRestrict : 1;               // 3f
-    unsigned char storage : 3;
-    unsigned char field_3f_4 : 4;
-};
-#pragma pack(pop)
 struct DefinitionSet { tagBV *definitions; int field_4, field_8; tagSYM *target; };
 struct tagSYM {
     TupleType type;                             // 00
@@ -482,7 +465,7 @@ static __forceinline bool IsWholeFunctionEh(tagFUNC *func)
 
 static __forceinline unsigned StorageOf(tagSYMBOL *symbol)
 {
-    unsigned storage = symbol->storage;
+    unsigned storage = symbol->storage_3f_1;
     __assume(symbol != 0);
     return storage;
 }
@@ -536,7 +519,7 @@ unsigned ComputeReachesAndAliases(tagFUNC *func, tagBLOCK *block, unsigned scope
                         tagSYM *sym = SymAgain(dst);
                         tagSYM *root = sym->root;
                         tagSYMBOL *symbol = root->root->symbol;
-                        if (!(symbol && symbol->kind == 1 && StorageOf(symbol) == 1 && !symbol->owner) &&
+                        if (!(symbol && symbol->kind == 1 && StorageOf(symbol) == 1 && !symbol->name_04) &&
                             IsTag(root->symbol))
                             TagDefinitions(t, sym, bv);
                     }
@@ -816,7 +799,7 @@ unsigned ComputeReachesAndAliases(tagFUNC *func, tagBLOCK *block, unsigned scope
                             while (info && info->level > level) {
                                 if (info->handler == 2) {
                                     tagASMINFO *sets = NewAsmInfo();
-                                    OpTuple *first = info->handlerLabel->label, *last = info->endLabel->label;
+                                    OpTuple *first = (OpTuple *)info->handlerLabel->label, *last = (OpTuple *)info->endLabel->label;
                                     BuildTupleListPointsAtSets(first, last, 0, 1, 1,
                                                                sets, true);
                                     Tuple::AppendSrcSymSet(t, tlsContext.tls_ec48);
@@ -906,7 +889,7 @@ unsigned ComputeReachesAndAliases(tagFUNC *func, tagBLOCK *block, unsigned scope
                             } else {
                                 info = NewAsmInfo();
                                 OpTuple *first = t->except->record->first;
-                                OpTuple *last = first->except->record->catches->endLabel->label;
+                                OpTuple *last = (OpTuple *)first->except->record->catches->endLabel->label;
                                 BuildTupleListPointsAtSets(first, last, 0, 1, 0,
                                                            info, true);
                                 if (object)

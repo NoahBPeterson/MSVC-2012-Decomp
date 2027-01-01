@@ -2,6 +2,8 @@
 // Listing a function: its code line by line, its labels, and what profile-guided optimisation knows about it.
 #include "module.h"
 #include "block.h"
+#include "fesymbol.h"
+#include "func.h"
 #include "context.h"
 struct DATABUF;
 struct tagSOURCEHASH;
@@ -12,20 +14,6 @@ enum tagMEMPOOL { LISTING_POOL = 8 };
 struct SymbolExtra {
     char field_0[0xe7];
     unsigned short probeFlavor;                 // +0xe7
-};
-struct tagSYMBOL {
-    char *field_0;
-    char *name;                                 // +4
-    char field_8[0x10];
-    long offset;                                // +0x18
-    char field_1c[0x1f];
-    unsigned : 15, isProfiled : 1, : 16;        // +0x3b
-    char field_3f[0xd];
-    unsigned char kind;                         // +0x4c, 0x20: a scenario
-    char field_4d[0xb];
-    SymbolExtra *extra;                         // +0x58
-    char field_5c[0x52];
-    unsigned pogoFlags;                         // +0xae
 };
 #pragma pack(pop)
 
@@ -93,24 +81,6 @@ struct tagARC {
     int field_8;
     tagBLOCK *to;                               // +0xc
 };
-struct tagFLOWGRAPH {
-    tagBLOCK *first;
-    tagBLOCK *last;
-};
-
-struct tagFUNC {
-    tagSYMBOL *symbol;                          // +0
-    int field_4;
-    tagFLOWGRAPH *graph;                        // +8
-    char field_c[0x3c];
-    unsigned long firstLine;                    // +0x48
-    char field_4c[0x28];
-    int field_74;
-    int field_78;
-    int field_7c;
-    char field_80[0x64];
-    unsigned flags;                             // +0xe4
-};
 
 int __cdecl LiPrint(const char *format, ...);
 void LiDumpFuncOpts();
@@ -177,7 +147,7 @@ __declspec(noinline) Tuple *Tuple::FindNextLabelOrInstrBB(Tuple *t)
 }
 
 static __forceinline unsigned char KindOf(Tuple *t) { unsigned char v = t->kind; __assume(t != 0); return v; }
-static __forceinline unsigned IsProfiled(tagSYMBOL *s) { unsigned v = s->isProfiled; __assume(s != 0); return v; }
+static __forceinline unsigned IsProfiled(tagSYMBOL *s) { unsigned v = s->bit15; __assume(s != 0); return v; }
 
 static __forceinline void NewLine()
 {
@@ -191,7 +161,7 @@ __declspec(noinline) long LiPrintLabel(tagFUNC *f, Tuple *t, int *, unsigned lon
     long offset = t->label->offset;
     if (t->line) {
         tagSOURCEHASH *hash = 0;
-        int address = f->firstLine;
+        int address = f->firstLine_u;
         address += t->line;
         ((unsigned long &)State()->sourceLine) = LinVirtualToPhysicalExtended(address, &State()->tls_dcc4, &hash);
         if (LiFSetNewFile())
@@ -309,7 +279,7 @@ static __forceinline void MergeBlocks(tagFUNC *f)
 static __forceinline unsigned char SetLine(tagFUNC *f, Tuple *t)
 {
     tagSOURCEHASH *hash = 0;
-    unsigned long address = t->line + f->firstLine;
+    unsigned long address = t->line + f->firstLine_u;
     ((unsigned long &)State()->sourceLine) = LinVirtualToPhysicalExtended(address, &State()->tls_dcc4, &hash);
     return LiFSetNewFile();
 }
@@ -317,9 +287,9 @@ static __forceinline unsigned char SetLine(tagFUNC *f, Tuple *t)
 // @ 0x1011b3f0 forced 0,97/1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,89,90,91,92,93,94,95,96,56,57,58,59,60,61,62,63,64,68,65,66,67,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88; conv ?LiMdFuncInit@@YIXPAUtagFUNC@@@Z dead=0; conv ?FgBuildFlowGraphMinimal@@YIXPAUtagFUNC@@_N@Z dead=1; conv ?LiPrintLabel@@YIJPAUtagFUNC@@PAVTuple@@PAHPAK@Z dead=2; conv ?LiPrintInstr@@YIPAVTuple@@PAUtagFUNC@@PAV1@PAJ@Z dead=0; conv ?LiPrintBlock@@YIXPAUtagFUNC@@PAUtagBLOCK@@J@Z dead=0,2; frame align pad+callee; reg _symbol$1 ecx; reg _follower$1 edx; prio _follower$1 first
 void LiListFunction(tagFUNC *f)
 {
-    int saved78 = f->field_78;
-    int saved74 = f->field_74;
-    int saved7c = f->field_7c;
+    int saved78 = (int)f->reg78;
+    int saved74 = (int)f->reg74;
+    int saved7c = (int)f->reg7c;
     if (!State()->module->listing_394)
         return;
     LiDumpFuncOpts();
@@ -383,7 +353,7 @@ void LiListFunction(tagFUNC *f)
                     NewLine();
                 } else if (State()->profileMode == 1 && !(flags & 0x800)) {
                     LiStartComment();
-                    LiPrint(" %s probes", PogoProbeFlavorNames[function->symbol->extra->probeFlavor]);
+                    LiPrint(" %s probes", PogoProbeFlavorNames[((SymbolExtra *)function->symbol->field_58_callgraphnode)->probeFlavor]);
                     NewLine();
                 }
             }
@@ -418,7 +388,7 @@ void LiListFunction(tagFUNC *f)
                 NewLine();
                 LiStartComment();
                 tagSYMBOL *symbol = t->symbol;
-                if (symbol->kind == 0x20)
+                if (symbol->kind_4c == 0x20)
                     State()->column += LiPrint(" Scenario dead code below");
                 else
                     tlsContext.column += LiPrint(" User annotated segment '%s' below", symbol->name);
@@ -427,9 +397,9 @@ void LiListFunction(tagFUNC *f)
             break;
         }
     }
-    f->field_74 = saved74;
-    f->field_78 = saved78;
-    f->field_7c = saved7c;
+    f->reg74 = (tagSYM *)saved74;
+    f->reg78 = (tagSYM *)saved78;
+    f->reg7c = (tagSYM *)saved7c;
     State()->tls_dcac = 1;
     freemem(LISTING_POOL);
     if (State()->module->listBlocks)

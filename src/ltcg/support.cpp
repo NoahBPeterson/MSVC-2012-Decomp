@@ -1,4 +1,5 @@
 // Whole-program-link (LTCG) helpers in ltcg.obj.
+#include "fesymbol.h"
 #include "module.h"
 #include "context.h"
 #include "access.h"
@@ -6,11 +7,6 @@
 char *getmem(unsigned pool, unsigned size);
 
 struct tagSymbolData;
-struct tagSYMBOL {
-    char field_0[4];
-    char *name;            // 0x4
-    tagSymbolData *data;   // 0x8: the module this symbol belongs to
-};
 struct tagSymbolData {
     char field_0[0x2d8];
     unsigned __int64 token; // 0x2d8: the object-token pair (low and high)
@@ -28,7 +24,7 @@ void __fastcall LtcgSkipContrib(unsigned long count)
 // @ 0x101d17e0 exact
 void __fastcall LtcgGetSymToken(tagSYMBOL *sym, unsigned __int64 *token)
 {
-    *token = sym->data->token;
+    *token = sym->module->token;
 }
 
 // A pair of symbols whose object-code size disagreed.
@@ -96,8 +92,8 @@ tagSYMBOL *__fastcall ModFindL2GlobDefSymByName(char *name);
 unsigned __int64 __fastcall LtcgObjtkFromSzSymbol(char *name)
 {
     tagSYMBOL *sym = ModFindL2GlobDefSymByName(name);
-    if (sym && sym->data)
-        return sym->data->token;
+    if (sym && sym->module)
+        return sym->module->token;
     if (!sym)
         return (unsigned __int64)-1;
     return 0;

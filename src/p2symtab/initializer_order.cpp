@@ -1,21 +1,8 @@
 #include "fesymbol.h"
 #include "context.h"
+#include "module.h"
 struct tagFILEMAPLIST;
 struct tagOBJMAPLIST;
-struct tagILMAP { char *cursor; };
-struct tagMOD {
-    tagMOD *next;
-    void *context;
-    char field_8[0x1c];
-    void *field_24;
-    char field_28[0x22c];
-    tagFILEMAPLIST *files;
-    tagOBJMAPLIST *objects;
-    char field_25c[0x24];
-    tagILMAP map;
-    char field_284[0x104];
-    unsigned flags;
-};
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
@@ -30,10 +17,10 @@ void read_initil()
 {
     for (tlsContext.module = ModListHead.value; tlsContext.module; tlsContext.module = tlsContext.module->next) {
         tlsContext.moduleName = tlsContext.module->context;
-        if (Fcvtcil.value && !(tlsContext.module->flags & 2))
+        if (Fcvtcil.value && !(tlsContext.module->flags388 & 2))
             continue;
-        if (!(tlsContext.module->flags & 4))
-            process_initil(ModGetILMap(&tlsContext.module->map, tlsContext.module->files, tlsContext.module->objects, 3));
+        if (!(tlsContext.module->flags388 & 4))
+            process_initil(ModGetILMap(&tlsContext.module->map_280, tlsContext.module->files, tlsContext.module->objects, 3));
     }
 }
 
@@ -41,7 +28,7 @@ void read_initil()
 void SsrOrderInitializer()
 {
     tagSYMBOL *first = 0, *tail = 0, *last = 0;
-    if (!Eentry_list.value || (ModListHead.value->flags & 4) || ModListHead.value->field_24 == last) // last supplies zero in EBX.
+    if (!Eentry_list.value || (ModListHead.value->flags388 & 4) || (void *)ModListHead.value->initialized == last) // last supplies zero in EBX.
         return;
     tagSYMBOL **link = &Eentry_list.value;
     while (tagSYMBOL *sym = *link) {

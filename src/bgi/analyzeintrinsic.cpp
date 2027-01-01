@@ -3,6 +3,7 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
+#include "module.h"
 struct tagBLOCK;
 struct tagPROBEINFO;
 struct tagSYMLINK {
@@ -16,7 +17,6 @@ struct tagSYMLINK {
 CHECKED_READ(module)
 CHECKED_READ(src)
 struct tagFUNC;
-struct tagMOD { char field_0[0x398]; unsigned field_398_0 : 27; unsigned checks : 4; };
 void InstrumentAlloca(tagFUNC *func, Tuple *t, Tuple **a, Tuple **b);
 // The checking function that replaces an intrinsic.
 __declspec(noinline) char *IntrinsicWrapperName(unsigned short number)
@@ -70,12 +70,12 @@ void AnalyzeIntrinsic(tagFUNC *func, Tuple *t, Tuple **a, Tuple **b)
     if (t->intrinNum == 0xd8)
         InstrumentAlloca(func, t, a, b);
     else if (t->intrinNum == 0x97 || t->intrinNum == 0x96) {
-        unsigned checks = tlsContext.module->checks;
+        unsigned checks = tlsContext.module->bgiChecks;
         if ((checks == 1 || checks == 3 || checks == 5) && BLKIntrinsicIsSafe(func, t))
             return;
         InsertWriteCheckBeforeBLKIntrinsic(func, t);
     } else if (t->intrinNum == 0xad || t->intrinNum == 0xac) {
-        if ((Read_module(&tlsContext)->checks == 1 || Read_module(&tlsContext)->checks == 3 || Read_module(&tlsContext)->checks == 5) && MEMIntrinsicIsSafe(func, t))
+        if ((Read_module(&tlsContext)->bgiChecks == 1 || Read_module(&tlsContext)->bgiChecks == 3 || Read_module(&tlsContext)->bgiChecks == 5) && MEMIntrinsicIsSafe(func, t))
             return;
         BreakIntrinsicSDSU(t);
         Tuple *to = t->src->sym->def->src;

@@ -5,6 +5,7 @@
 #include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
+#include "func.h"
 struct tagSYMBOL;
 struct tagBLOCK;
 struct tagREGION;
@@ -39,7 +40,6 @@ struct tagSYM {
 
 
 struct tagFUNCBody { char pad[0x1c]; Tuple *first; };
-struct tagFUNC { char pad[8]; struct { tagFUNCBody *body; } *field_8; };
 enum tagMEMPOOL { MEMPOOL_DEFAULT };
 struct tagPOGOVALUETEMPLATE { int size; };
 struct tagPROBEINFO {
@@ -134,7 +134,7 @@ int __fastcall PogoMdIntrinIsCall(unsigned short op)
 // @ 0x1021d900 exact
 void __fastcall PogoMdAddProbeInterf(tagFUNC *func)
 {
-    for (Tuple *t = func->field_8->body->first; t; t = t->next) {
+    for (Tuple *t = ((tagFUNCBody *)func->graph->first)->first; t; t = t->next) {
         if (t->kind == 0x14 && t->opcode_u32 == 0x58f) {
             TupleType type = g_103fa2a0;
             Tuple::AppendDst(t, Tuple::MakePhysReg(0x161, type));
@@ -270,13 +270,13 @@ void __fastcall PogoMdFixFalseEpilogues(tagFUNC *func)
     if (state->separated == 0)
         return;
     int segment = current;
-    for (Tuple *t = func->field_8->body->first; t; t = t->next) {
+    for (Tuple *t = ((tagFUNCBody *)func->graph->first)->first; t; t = t->next) {
         if (t->kind == 0x1a)
             t->rangeNumber = segment;
         else if (t->kind == 0x16 && t->opcode_u32 == 0x59f)
             ++segment;
     }
-    for (Tuple *t = func->field_8->body->first; t; t = t->next) {
+    for (Tuple *t = ((tagFUNCBody *)func->graph->first)->first; t; t = t->next) {
         if (t->kind == 0x16 && t->opcode_u32 == 0x59f)
             ++current;
         if (t->kind != 0xe)

@@ -2,19 +2,15 @@
 // Merge two ordered lists of inclusive ranges. A caller retaining the input
 // list requests copies of the nodes that have to be inserted.
 #include "context.h"
+#include "block.h"
 struct tagNCOLTUPRGN {
     tagNCOLTUPRGN *next, *prev;
     unsigned start, end;
 };
-struct tagBLOCK;
 struct BlockNest {
     BlockNest *next;
     char pad_4[8];
     tagBLOCK *nested;
-};
-struct tagBLOCK {
-    char pad_0[0xc];
-    BlockNest *nests;
 };
 
 char *getmem(unsigned, unsigned);
@@ -22,7 +18,7 @@ char *getmem(unsigned, unsigned);
 // As in walks.cpp, the link can see what the successor check preserves.
 __declspec(noinline) int NColBlIsSucc(tagBLOCK *succ, tagBLOCK *block)
 {
-    for (BlockNest *edge = block->nests; edge; edge = edge->next)
+    for (BlockNest *edge = (BlockNest *)block->outgoing; edge; edge = edge->next)
         if (edge->nested == succ)
             return 1;
     return 0;

@@ -1,6 +1,7 @@
 // build: ltcg /Ob1 /Oy /GS /Zc:wchar_t-
 // MSIL module initialisation: the variables that the module's data sections hold.
 #include "fesymbol.h"
+#include "module.h"
 #include <stdio.h>
 #include <string.h>
 #pragma function(memcpy)
@@ -47,14 +48,6 @@ struct initil {
 struct NtHeaders {
     char field_0[0x30];
     unsigned __int64 imageBase;
-};
-struct tagCILMETASCOPE {
-    char *image;
-    NtHeaders *header;
-};
-struct tagMOD {
-    char field_0[0x2f4];
-    tagCILMETASCOPE scope;
 };
 struct Relocation {
     Relocation *next;
@@ -107,8 +100,8 @@ RVAMapElem *FindRvaPlace(unsigned long rva)
 void MSILCreateGlobalVars(tagMOD *mod)
 {
     tagCILMETASCOPE *scope = &mod->scope;
-    char *image = scope->image;
-    unsigned imageBase = (unsigned)scope->header->imageBase;
+    char *image = static_cast<char *>(scope->image);
+    unsigned imageBase = (unsigned)((NtHeaders *)scope->header_void)->imageBase;
     int index;
     RVAMapElem *elem;
     for (elem = g_103fa174.value, index = 0; elem; elem = elem->next, ++index) {

@@ -2,10 +2,10 @@
 #include "func.h"
 #include "tuple.h"
 #include "accessors.h"
+#include "block.h"
 CHECKED_READ(opcode)
 struct tagSYM;
 struct tagSYMBOL;
-struct tagBLOCK;
 struct tagPROBEINFO;
 struct tagSYMBOL;
 struct tagFUNCLOC {
@@ -58,19 +58,6 @@ struct tagWRAPRGN {
     char field_3c[0x1c];
     unsigned char flags;            // 0x58
 };
-struct tagBLOCK {
-    tagBLOCK *next;
-    int field_4;
-    void *incoming;
-    void *outgoing;
-    char field_10[12];
-    Tuple *first;
-    Tuple *last;
-    long generated;
-    long killed;
-    long liveIn;
-    long liveOut;
-};
 int UWShouldEmitEpilogUnwind();
 tagFUNCLOC *UWGetFuncLoc(Tuple *);
 tagSEGDSCR *UWGetSegDesc(int);
@@ -100,8 +87,8 @@ void UWGenerateChainedInfoTree(tagFUNC *func)
                 region->end = loc - 1;
             region = list->region;
         }
-        if (block->liveIn != region->mask)
-            region = UWShrinkWrapLiveDiff(func, block, region, block->liveIn);
+        if (block->liveIn_2c_int != region->mask)
+            region = UWShrinkWrapLiveDiff(func, block, region, block->liveIn_2c_int);
         if (block->generated)
             region = UWShrinkWrapSave(func, block, region);
         if (block->killed)

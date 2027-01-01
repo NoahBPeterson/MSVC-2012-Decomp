@@ -3,6 +3,7 @@
 // and of its funclets into their final form and drops the rest.
 #include "block.h"
 #include "context.h"
+#include "func.h"
 
 // The types are declared here because the original inlines TupleType's copy constructor even in the cold MakeInstr
 // call, which takes a __forceinline one.
@@ -36,14 +37,6 @@ struct RegionList {
     tagREGION *region;
     RegionList *next;
 };
-struct tagFLOWGRAPH { tagBLOCK *first, *last; };
-struct tagFUNC {
-    char field_0[8];
-    tagFLOWGRAPH *graph;
-    char field_c[0x24];
-    RegionList *regions;                            // 0x30
-};
-
 // What this pass reads in a function besides tagFUNC's fields.
 struct FuncletCode {
     char field_0[0x74];
@@ -87,7 +80,7 @@ void __fastcall RgnMdCompleteFunclets(tagFUNC *func)
     tagFUNC *saved = State()->func;
     if (State()->managed)
         return;
-    for (RegionList *r = func->regions; r; r = r->next) {
+    for (RegionList *r = (RegionList *)func->regions; r; r = r->next) {
         tagREGION *region = r->region;
         if (IsHandler(region)) {
             int state = State()->optimizing && !FWvmSafe.value;
@@ -110,7 +103,7 @@ void __fastcall RgnMdCompleteFunclets(tagFUNC *func)
     State()->func = saved;
 
     // Walks the function and then its funclets, each made current in turn.
-    RegionList *p = func->regions;
+    RegionList *p = (RegionList *)func->regions;
     tagFUNC *outer = State()->func;
     tagFUNC *current = func;
     do {

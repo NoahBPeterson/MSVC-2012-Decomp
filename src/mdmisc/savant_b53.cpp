@@ -2,35 +2,10 @@
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
+#include "func.h"
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
-
-// ---- what these functions walk ----------------------------------------------------------------
-
-struct tagFLOWGRAPH {
-    tagBLOCK *first;                 // +00
-    tagBLOCK *last;                  // +04
-};
-
-
-struct tagFUNC {
-    char field_0[8];
-    tagFLOWGRAPH *graph;             // +08
-    char field_c[0x2c - 0xc];
-    tagSYM *field_2c;                // +2c: the symbol being tracked
-    void *field_30;                  // +30: a list of nodes
-    char field_34[0x70 - 0x34];
-    int frameSize;                   // +70
-    char field_74[0x7c - 0x74];
-    tagSYM *field_7c;                // +7c: a register symbol
-    char field_80[0x88 - 0x80];
-    void *field_88;                  // +88: saved register-argument info
-    char field_8c[0xa4 - 0x8c];
-    int field_a4;                    // +a4: largest argument size
-    char field_a8[0xe4 - 0xa8];
-    unsigned field_e4;               // +e4: flags
-};
 
 #pragma pack(push, 1)
 struct tagSYM {
@@ -91,7 +66,7 @@ static __forceinline unsigned IsMarked(tagSYM *s)
 static __forceinline bool SetsFrameRegister(Tuple *t, tagFUNC *func)
 {
     Tuple *dst = t->dst;
-    return dst->kind == 1 && dst->reg == func->field_7c;
+    return dst->kind == 1 && dst->reg == func->stackSym;
 }
 
 // Count how many prolog bytes can be saved by folding register saves into pushes.
@@ -113,7 +88,7 @@ int __fastcall MdmCountPrologSavings(tagFUNC *func, Tuple **list, int flags, int
             break;
         unsigned op = t->opcode;
         if (op == 0x595) {
-            if ((func->field_e4 & 0x1000) && !end)
+            if ((func->flags & 0x1000) && !end)
                 break;
             continue;
         }
@@ -263,7 +238,7 @@ void __fastcall TryRemoveArgumentAreaFromStackFrame(tagFUNC *func)
             return;
         if (KindOf(s->next) != 7)
             return;
-        if (s->next->field_28 != func->frameSize)
+        if (s->next->field_28 != func->frameSize_int)
             return;
     }
 
@@ -272,7 +247,7 @@ void __fastcall TryRemoveArgumentAreaFromStackFrame(tagFUNC *func)
     if (((ArgSave *&)tlsContext.argSave)) {
         _ReadWriteBarrier();
         ArgSave *save = ((ArgSave *&)tlsContext.argSave);
-        int size = save->size - func->frameSize;
+        int size = save->size - func->frameSize_int;
         _ReadWriteBarrier();
         save->size = size;
     }
@@ -307,14 +282,14 @@ void __fastcall TryRemoveArgumentAreaFromStackFrame(tagFUNC *func)
                 if (q->field_8 == 5)
                     continue;
                 if (q->field_8 == 3)
-                    q->field_2c -= func->frameSize;
+                    q->field_2c -= func->frameSize_int;
                 else
-                    q->field_4->field_18 -= func->frameSize;
+                    q->field_4->field_18 -= func->frameSize_int;
             }
         }
-        s->field_4->field_18 -= func->frameSize;
+        s->field_4->field_18 -= func->frameSize_int;
     }
-    func->frameSize = 0;
+    func->frameSize_int = 0;
 }
 
 // ---- register-argument bookkeeping ------------------------------------------------------------
@@ -431,23 +406,23 @@ static __forceinline tagSYM *RegSym(unsigned reg) { return (tagSYM *)(((char *&)
 // @ 0x1006cb90 forced 0,1,2,3,4,5,6,7,8,9,16,17,18,19,20,21,22,23,24,25,26,27,28,36,30,31,38,12,13,43,14,15,29,55,56,57,58,59,63,69,65,66,67,68,64,60,61,75,32,33,34,10,35,11,62,37,71,40,41,42,48,49,50,53,54,72,73,74,44,52,45,51,46,47,70/76,77,78,79,39,80,81; conv ?FgBuildFlowGraphMinimal@@YIXPAUtagFUNC@@_N@Z dead=1; shrinkwrap off; reg _leaf$1 esi; prio _cur$1 last; reg s899 ecx; counts entry=1000 fill L21#1=30/10 L24#1=1000/100 L26#1=30/0 L32#1=3/1000 L38#1=30/3 L39#1=300/100 L52#1=100/1 L60#2=0/1000 L60#3=10/30 L64#2=300/1 L66#1=300/1 L66#2=30/1 L91#1=30/3 L96#1=1000/1 L69#1=1000/0 L83#1=1000/0 L68#1=1/10
 void __fastcall MdmRecalcArgSizeAndRegUsage(tagFUNC *func)
 {
-    MdmArgNode *cur = (MdmArgNode *)func->field_2c;
+    MdmArgNode *cur = (MdmArgNode *)func->regions_2c;
     MdmArgNode *leaf = cur;
     unsigned long *regs = MdmRegArgInfoAlloc();
-    func->field_88 = regs;
+    func->field_88 = (int)regs;
     MdmRegArgInfoSave(regs);
 
-    for (MdmNode *node = (MdmNode *)func->field_30; node; node = node->next) {
+    for (MdmNode *node = (MdmNode *)func->regions; node; node = node->next) {
         leaf = (MdmArgNode *)node->data;
         leaf->field_1c = 0;
     }
 
-    if (!(func->field_e4 & 0x80000)) {
+    if (!(func->flags & 0x80000)) {
         FgBuildFlowGraphMinimal(func, false);
         RgnPropagateRegionsThruFlowGraph(func);
     }
     MdmRegArgInfoClear();
-    func->field_a4 = 0;
+    func->argSize = 0;
 
     for (MdmTuple *t = (MdmTuple *)func->graph->first->first; t; t = t->next) {
         if (!(t->flags & 1))
@@ -460,7 +435,7 @@ void __fastcall MdmRecalcArgSizeAndRegUsage(tagFUNC *func)
                 SymAt(r * 0x64)->used |= 0x10;
             continue;
         }
-        if (!(func->field_e4 & 0x80000)) {
+        if (!(func->flags & 0x80000)) {
             for (leaf = t->args; leaf; leaf = leaf->field_10) {
                 int k = leaf->field_4;
                 if (k == 2 || k == 8 || k == 6 || k == 5 || k == 7)
@@ -509,21 +484,21 @@ void __fastcall MdmRecalcArgSizeAndRegUsage(tagFUNC *func)
             if (size <= 0x20)
                 size = 0x20;
             int most = size;
-            if (most <= func->field_a4)
-                most = func->field_a4;
-            func->field_a4 = most;
+            if (most <= func->argSize)
+                most = func->argSize;
+            func->argSize = most;
         } else if (t->opcode == 0x549) {
-            int most = func->field_a4;
+            int most = func->argSize;
             if (most < 0x10)
                 most = 0x10;
-            func->field_a4 = most;
+            func->argSize = most;
         }
     }
 
     if (!cur->field_1c)
         cur->field_1c = MdmRegArgInfoAlloc();
     MdmRegArgInfoSave(cur->field_1c);
-    unsigned long *used = ((MdmArgNode *)func->field_2c)->field_1c;
+    unsigned long *used = ((MdmArgNode *)func->regions_2c)->field_1c;
     MdmRegArgInfoClear();
     for (int i = 0; used[i]; i++)
         RegSym(used[i])->used |= 0x10;

@@ -4,6 +4,8 @@
 #include "tuple.h"
 #include <intrin.h>
 #include "context.h"
+#include "fesymbol.h"
+#include "func.h"
 
 struct tagFLOWGRAPH;
 struct tagSYMBOL;
@@ -16,34 +18,6 @@ struct SymbolAux {
     void *field_4;
 };
 
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    char pad_0[0x20];
-    unsigned field_20;                // 0x20
-    char pad_24[0x17];                 // 0x24..0x3a
-    unsigned field_3b;                // 0x3b
-    char pad_3f[0x16];                 // 0x3f..0x54
-    void *field_55;                   // 0x55
-    char pad_59[0x59];                 // 0x59..0xb1
-    SymbolAux *field_b2;              // 0xb2
-};
-struct tagFUNC {
-    tagSYMBOL *symbol;                // 0x00
-    char pad_4[4];
-    tagFLOWGRAPH *graph;              // 0x08
-    char pad_c[0x0c];
-    void *field_18;                   // 0x18
-    char pad_1c[0xc8];                // 0x1c..0xe3
-    union {
-        unsigned field_e4;            // 0xe4
-        struct {
-            char pad_e4[2];
-            unsigned char field_e6;   // 0xe6
-        } bytes;
-    };
-    unsigned field_e8;                // 0xe8
-};
-#pragma pack(pop)
 
 extern AccessControlled<int, ValidateNoWorkerWrite> MSILLowered, MSILLoweredReader, NoCodeGenPass, FWvmSafe;
 extern volatile long AbortInProgress;
@@ -77,7 +51,7 @@ void __cdecl warning(unsigned, int, ...);
 // The original reads this member again after testing it.
 static __forceinline SymbolAux *Aux(tagSYMBOL *sym)
 {
-    SymbolAux *aux = sym->field_b2;
+    SymbolAux *aux = (SymbolAux *)sym->field_b2;
     __assume(sym != 0);
     return aux;
 }
@@ -109,7 +83,7 @@ tagFUNC *__fastcall dop2_GetInitialTuples()
     if ((tlsContext.module->flags_398_u8 & 2) && !WvmCheckFunc(func))
         return 0;
 
-    if ((func->field_e8 & 0x800000) && (func->field_e8 & 0x20000000)) {
+    if ((func->flags_e8 & 0x800000) && (func->flags_e8 & 0x20000000)) {
         if (NoCodeGenPass.value)
             return 0;
         tagSYMBOL *sym = func->symbol;
@@ -121,8 +95,8 @@ tagFUNC *__fastcall dop2_GetInitialTuples()
 
     tlsContext.func = func;
     tlsContext.line = 0;
-    ((void *&)tlsContext.funcSymtab) = func->field_18;
-    if (func->bytes.field_e6 & 1) {
+    ((void *&)tlsContext.funcSymtab) = func->symtab;
+    if (func->flags_e6 & 1) {
         tlsContext.tls_dd00 = 1;
         tlsContext.optimizing = 0;
         tlsContext.favorSpeed = 0;
@@ -130,9 +104,9 @@ tagFUNC *__fastcall dop2_GetInitialTuples()
 
     if (!NoCodeGenPass.value) {
         MscUpdateMnUnmRatio(func);
-        if (func->field_e8 & 0x400000)
-            func->field_e8 &= ~0x400000;
-        else if (func->field_e8 & 0x800000) {
+        if (func->flags_e8 & 0x400000)
+            func->flags_e8 &= ~0x400000;
+        else if (func->flags_e8 & 0x800000) {
             if (AbortInProgress)
                 ExitPass(0x80);
             tlsContext.line = 0;
@@ -155,7 +129,7 @@ tagFUNC *__fastcall dop2_GetInitialTuples()
     MscRVOCleanup(func);
     tlsContext.line = 0;
 
-    if (func->field_e4 & 0x1800000) {
+    if (func->flags_e4 & 0x1800000) {
         if (AbortInProgress)
             ExitPass(0x80);
         tlsContext.line = 0;
@@ -174,7 +148,7 @@ tagFUNC *__fastcall dop2_GetInitialTuples()
         }
     }
 
-    if (func->field_e4 & 0x4000000) {
+    if (func->flags_e4 & 0x4000000) {
         if (AbortInProgress)
             ExitPass(0x80);
         tlsContext.line = 0;
@@ -187,7 +161,7 @@ tagFUNC *__fastcall dop2_GetInitialTuples()
 
     if (tlsContext.optimizing) {
         if (!FWvmSafe.value) {
-            if (func->field_e4 & 0x40) {
+            if (func->flags_e4 & 0x40) {
                 if (MscCheckAsm(func)) {
                     if (!MscIsAsmOnly(func))
                         warning(4, 0x2e4);

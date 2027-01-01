@@ -1,6 +1,7 @@
 // build: ltcg /GS
 // Finds the L2 SSR for a symbol: the one of the same name that it can be merged with.
 #include "module.h"
+#include "fesymbol.h"
 #include <string.h>
 #pragma intrinsic(strcmp)
 
@@ -10,51 +11,6 @@ enum {
     SYM_COMDAT     = 0x20,
     SYM_VFTABLE    = 0x80000,           // the address point is 8 bytes behind the start
 };
-
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    tagSYMBOL *nextL2;                  // 0x00
-    char *name;                         // 0x04
-    tagMOD *module;                     // 0x08
-    int segment;                        // 0x0c
-    int field_10[3];
-    int size;                           // 0x1c
-    unsigned flags;                     // 0x20
-    int field_24;
-    unsigned long key;                  // 0x28
-    int field_2c[2];
-    unsigned char kind;                 // 0x34
-    unsigned char field_35;
-    char field_36[5];
-    unsigned typeKind : 5;              // 0x3b
-    unsigned scope : 4;
-    unsigned : 1;
-    unsigned bit10 : 1;
-    unsigned isManaged : 1;
-    unsigned : 3;
-    unsigned bit15 : 1;
-    unsigned : 1;
-    unsigned bit17 : 1;
-    unsigned : 6;
-    unsigned char isRestrict : 1;       // 0x3f
-    unsigned char : 4;
-    unsigned char isArray : 1;
-    unsigned char isUnion : 1;
-    unsigned char : 1;
-    char field_40[2];
-    unsigned char : 1;                  // 0x42
-    unsigned char alignLog2 : 4;
-    unsigned char isAligned : 1;
-    unsigned char : 2;
-    char field_43[8];
-    unsigned char storageClass;         // 0x4b
-    signed char subKind;                // 0x4c
-    char field_4d[5];
-    unsigned field_52;                  // 0x52
-    char field_56[6];
-    unsigned field_5c;                  // 0x5c
-};
-#pragma pack(pop)
 
 struct tagHASHBUCKET {
     tagHASHBUCKET *next;
@@ -105,7 +61,7 @@ tagSYMBOL *get_import_helper(tagSYMBOL *sym, int);
 #define FIELD_READ(name, field) \
     static __forceinline unsigned name(tagSYMBOL *sym) { unsigned v = sym->field; __assume(sym != 0); return v; }
 FIELD_READ(KindOf, kind)
-FIELD_READ(TypeOf, typeKind)
+FIELD_READ(TypeOf, typeKind_3b)
 FIELD_READ(ScopeOf, scope)
 FIELD_READ(Bit10Of, bit10)
 FIELD_READ(IsManaged, isManaged)
@@ -124,10 +80,10 @@ static __forceinline bool IsStringClass(tagSYMBOL *sym)
 
 static __forceinline void SwapSegments(tagSYMBOL *sym, tagSYMBOL *old)
 {
-    int segment = sym->segment;
+    int segment = sym->segment_int;
     MscSwapSsrToBeAllocatedSegs(sym, old);
-    sym->segment = old->segment;
-    old->segment = segment;
+    sym->segment_int = old->segment_int;
+    old->segment_int = segment;
 }
 
 static __forceinline void SetKey(tagSYMBOL *sym, unsigned long key)
@@ -158,12 +114,12 @@ tagSYMBOL *ModFindL2Ssr(tagSYMBOL *sym, unsigned long hash, int merge)
             return 0;
         break;
     case 9:
-        switch (sym->subKind) {
+        switch (sym->segmentKind_4c_c) {
         case 0: case 9: case 14: case 16: case 18: case 19: case 20:
         case 26: case 27: case 32:
             return 0;
         }
-        if (((sym->field_52 & 0xa00) && sym->subKind == 4) || sym->storageClass == 7)
+        if (((sym->field_52 & 0xa00) && sym->segmentKind_4c_c == 4) || sym->storageClass == 7)
             return 0;
     }
 
@@ -178,7 +134,7 @@ tagSYMBOL *ModFindL2Ssr(tagSYMBOL *sym, unsigned long hash, int merge)
         if (kind == 4) {
             if (Bit15Of(sym) && ScopeOf(sym) == 5) {
                 int keep = ModKeepNewDef(sym, old);
-                if (keep && Bit15Of(old) && old->segment)
+                if (keep && Bit15Of(old) && old->segment_int)
                     SwapSegments(sym, old);
                 if (ScopeOf(old) == 4 || keep) {
                     if (Bit15Of(old) && !IsManaged(old) && !(old->module->flags_398_u8 & 2))
@@ -242,7 +198,7 @@ tagSYMBOL *ModFindL2Ssr(tagSYMBOL *sym, unsigned long hash, int merge)
             }
             if (ScopeOf(sym) == 1 || ScopeOf(sym) == 3) {
                 int keep = ModKeepNewDef(sym, old);
-                if (keep && old->segment)
+                if (keep && old->segment_int)
                     SwapSegments(sym, old);
                 if (ScopeOf(old) == 2 || (ScopeOf(old) == 3 && (ScopeOf(sym) == 1 || sym->size > old->size)) || keep)
                     return entry->symbol = ModReplaceL2Ssr(old, sym, 1);

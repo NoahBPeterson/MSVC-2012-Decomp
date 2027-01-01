@@ -1,6 +1,7 @@
 // mdmisc.obj and lur.obj: XMM retype-fault avoidance, MSIL instruction optimisation and loop conversion hoisting.
 #include "loop.h"
 #include "block.h"
+#include "func.h"
 #include "symbol.h"
 #include "tuple.h"
 
@@ -9,7 +10,6 @@
 // The view of a function the lowering passes walk.
 struct MdFuncInner { char pad[0x1c]; Tuple *first; };
 struct MdFuncWrap { MdFuncInner *body; };
-struct tagFUNC { char pad[8]; MdFuncWrap *field_8; };
 
 extern TupleType g_103fa818;
 extern TupleType g_103fa820;
@@ -88,7 +88,7 @@ static __forceinline int ReadsScalar(Tuple *t, unsigned long opcode)
 // @ 0x1018b290 forced 0,50,1,2,3,4,5,6,7,8,9,38,49,29,30,31,32,39,40,41,43,44,45,46,47,48,33,34,51,10,11,12,24,25,13,14,15,16,17,20,21,26,27,22,23/18,19,28,35,36,37,42~
 void __fastcall MdmAvoidRetypeFaults(tagFUNC *func)
 {
-    Tuple *t = func->field_8->body->first;
+    Tuple *t = ((MdFuncWrap *)func->graph)->body->first;
     for (;;) {
         if (!t)
             return;

@@ -1,6 +1,7 @@
 // build: /GS /EHs-c- /Zc:wchar_t-
 // Writing the debug symbols that belong to no function: globals, typedefs, file hashes, strings (emit.obj).
 #include "fesymbol.h"
+#include "module.h"
 #include "context.h"
 struct tagMOD;
 class ValidateNoWorkerWrite;
@@ -118,14 +119,6 @@ protected:
 
 }
 
-struct tagMOD {
-    tagMOD *next;
-    void *context;                  // 0x04
-    char field_8[0x380 - 8];
-    DebugInfoClasses::ModFileHash *fileHashes;   // 0x380
-    char field_384[0x394 - 0x384];
-    unsigned flags;                 // 0x394
-};
 #pragma pack(push, 1)
 #pragma pack(pop)
 
@@ -182,7 +175,7 @@ void sub_100fdf80()
     for (tlsContext.module = ModListHead.value; tlsContext.module; tlsContext.module = tlsContext.module->next) {
         tlsContext.moduleName = tlsContext.module->context;
         if (tlsContext.module->flags & 0x1000) {
-            tlsContext.module->fileHashes->EmitFileHashes();
+            ((DebugInfoClasses::ModFileHash *)tlsContext.module->field_380_void)->EmitFileHashes();
             DbgEmitStringTable(tlsContext.module);
             DbgEmitBuildInfo(tlsContext.module);
             freemem((tagMEMPOOL)8);

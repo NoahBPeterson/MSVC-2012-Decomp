@@ -3,6 +3,7 @@
 #include "fesymbol.h"
 #include "tuple.h"
 #include "context.h"
+#include "func.h"
 struct tagSYMLIST { tagSYMLIST *next; tagSYMBOL *symbol; };
 struct LocalBlock {
     int field_0;
@@ -10,12 +11,6 @@ struct LocalBlock {
     LocalBlock *parent, *next;
 };
 struct Graph { tagBLOCK *entry; };
-struct tagFUNC {
-    int field_0[2];
-    Graph *graph;
-    char field_c[0x1c];
-    LocalBlock *locals;
-};
 struct DpContext {
     char field_0[0x5c];
     unsigned long field_5c;             // bit 0x8000000 marks stub processing
@@ -43,8 +38,8 @@ void db_to_be_emitted(tagSYMLIST **, tagSYMBOL *);
 void RdrSetLocBlk(tagFUNC *func)
 {
     LocalBlock *current = 0;
-    LocalBlock *cursor = func->locals->next;
-    Tuple *t = func->graph->entry->first;
+    LocalBlock *cursor = ((LocalBlock *)func->locals_28)->next;
+    Tuple *t = ((Graph *)func->graph)->entry->first;
     for (; t; t = t->next) {
         switch (t->opcode) {
         case 0x598:

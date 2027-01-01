@@ -1,5 +1,6 @@
 // Global data-flow: update the available-expression and kill sets of a block.
 #include "context.h"
+#include "block.h"
 struct tagBV {
     tagBV *next;                 // +0, free-list link
     signed char poolId;          // +4
@@ -19,20 +20,6 @@ struct AvailNode {
     AvailInfo *info;             // +8
 };
 
-struct tagBLOCK {
-    unsigned char field_0[8];
-    AvailNode *nodes;            // +8
-    unsigned char field_c[0xc];
-    unsigned flags;              // +0x18
-    unsigned char field_1c[0x2c];
-    tagBV *before;               // +0x48
-    unsigned char field_4c[0x10];
-    tagBV *avail;                // +0x5c
-    tagBV *kill;                 // +0x60
-    unsigned char field_64[0x48];
-    unsigned key;                // +0xac
-};
-
 tagBV *__fastcall BvAllocPbv(tagMEMPOOL pool);
 void __fastcall SbvCopy(tagBV *dst, tagBV *src);
 void __fastcall SbvAnd(tagBV *dst, tagBV *src);
@@ -44,7 +31,7 @@ void __fastcall SbvFreeList(tagBV *bv);
 // @ 0x1015cf70 forced 0,1,2,3,4,5,6,16,17,19,18,7,8,9,10,11,12,15,13,14
 void __fastcall GdfUpdateLoopAvail(tagBLOCK *b, unsigned char flag, unsigned char *out)
 {
-    AvailNode *node = b->nodes;
+    AvailNode *node = (AvailNode *)b->arcs_8;
     if (!flag) {
         if (node && !(b->flags & 0x100000)) {
             SbvCopy(b->avail, node->info->bv);
@@ -66,7 +53,7 @@ void __fastcall GdfUpdateLoopAvail(tagBLOCK *b, unsigned char flag, unsigned cha
     }
 
     tagBV *before = b->before;
-    tagBV *kill = b->kill;
+    tagBV *kill = b->kill_60;
     tagBV *global = tlsContext.tls_dd50;
     tagBV *avail = b->avail;
     if (!*out) {

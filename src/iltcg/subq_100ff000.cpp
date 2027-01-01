@@ -1,9 +1,9 @@
 // LTCG object-file IL import (iltcg.obj): map the object a /GL module came from and walk its sections;
 // the ".cil$" ones hold the IL. 2005: MSVC-2005-Decomp/c2/iltcg.c IltcgInit.
 // build: ltcg /EHs-c-
+#include "module.h"
 #include "context.h"
 
-struct tagMOD;
 struct tagOBJMAPLIST;
 
 namespace objf {
@@ -86,13 +86,6 @@ struct ModuleEntry {
     int field_4;
     int field_8;
 };
-struct tagMOD {
-    char field_0[0x230];
-    int base;                                       // 0x230
-    int offsets[7];                                 // 0x234
-    char field_250[0x10];
-    ModuleEntry entries[8];                         // 0x260
-};
 
 void *LtcgMapFile(unsigned short *, unsigned long, unsigned long, unsigned *, int);
 tagOBJMAPLIST *LtcgNewObj(tagMOD *);
@@ -167,12 +160,12 @@ void IltcgInit(unsigned short *name, unsigned long start, unsigned long size)
     sections->slot0();
     if (whole) {
         tagMOD *module = tlsContext.module;
-        module->offsets[0] = module->entries[0].value - module->base;
-        module->offsets[1] = module->entries[1].value - module->base;
-        module->offsets[2] = module->entries[2].value - module->base;
-        module->offsets[3] = module->entries[3].value - module->base;
-        module->offsets[4] = module->entries[4].value - module->base;
-        module->offsets[5] = module->entries[5].value - module->base;
-        module->offsets[6] = module->entries[6].value - module->base;
+        module->field_234 = module->field_260 - module->base;
+        module->field_238 = module->field_26c - module->base;
+        module->field_23c = module->field_278 - module->base;
+        module->field_240 = module->field_284 - module->base;
+        module->field_244 = module->field_290 - module->base;
+        module->field_248 = module->field_29c - module->base;
+        module->field_24c = module->field_2a8 - module->base;
     }
 }

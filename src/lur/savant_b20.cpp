@@ -1,6 +1,7 @@
 // build: /O2 /GS
 // Functions of mdmisc.obj and lur.obj reconstructed from their disassembly.
 #include "module.h"
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "sym.h"
@@ -21,12 +22,6 @@ struct tagFUNCSTATE;
 // the register slot the lowering keeps there.
 struct tagFUNCDATA {
     tagBLOCK *blocks;                               // 0x00
-};
-struct tagFUNC {
-    char gap_0[8];
-    tagFUNCDATA *field_8;                            // 0x08
-    char gap_c[0x74 - 0xc];
-    char *field_74;                                 // 0x74
 };
 
 static __forceinline unsigned long MapOpcodeInline(unsigned long opcode)
@@ -54,8 +49,8 @@ static __forceinline bool HasOpcode(Tuple *t, unsigned long opcode)
 void __fastcall MdPrepAdjustBranchLength(tagFUNC *func)
 {
     char buf[0x40];
-    char *saved = func->field_74;
-    for (Tuple *t = func->field_8->blocks->first; t; t = t->next) {
+    tagSYM *saved = func->frame_74;
+    for (Tuple *t = func->blocks->first->first; t; t = t->next) {
         if (t->flags & TUPLE_IS_INSTR) {
             if (t->kind == 0x11 && IsLabel(t->src)) {
                 if (HasOpcode(t, 0xff))
@@ -82,8 +77,8 @@ void __fastcall MdPrepAdjustBranchLength(tagFUNC *func)
             ((char &)t->field_24) = 0;
             int c = ((tagSYM *)t->indirectSym)->field_35[0];
             if (c == 0x54 || c == 0x55)
-                func->field_74 = ((char *&)tlsContext.registers) + 0x258;
+                func->frame_74 = (tagSYM *)(((char *&)tlsContext.registers) + 0x258);
         }
     }
-    func->field_74 = saved;
+    func->frame_74 = saved;
 }

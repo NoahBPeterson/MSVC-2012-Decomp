@@ -1,6 +1,7 @@
 // build: ltcg
 // Moving the body of an assumption tuple out of the main instruction stream.
 #include "tuple.h"
+#include "func.h"
 
 extern TupleType g_103e7a9c;
 
@@ -16,11 +17,6 @@ struct FuncSlots {
     FuncRec *rec;
     FuncPart *part;
 };
-struct tagFUNC {
-    char pad_0[8];
-    FuncSlots *field_8;
-};
-
 void __fastcall SduMoveTreeBefore(Tuple *a, Tuple *b);
 
 // Tuple::Remove never reads its second argument: with its body here the link leaves edx alone at the call.
@@ -45,7 +41,7 @@ void __fastcall ItfOutlineAssumptions(tagFUNC *func)
 {
     TupleType ty = g_103e7a9c;
     Tuple *e = Tuple::MakeExcept(0x4f6, ty);
-    FuncSlots *slots = func->field_8;
+    FuncSlots *slots = (FuncSlots *)func->graph;
     Tuple *end = slots->part->end;
     Tuple *t = slots->rec->first->next;
     if (t != end) {

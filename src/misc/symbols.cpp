@@ -1,5 +1,6 @@
 // Symbol and instruction-list helpers in misc.obj.
 #include "fleet/tuple_s057.h"
+#include "func.h"
 
 #pragma pack(push, 1)
 struct tagSYM {
@@ -18,11 +19,6 @@ struct tagSYMLIST {
 
 struct FuncTuples { int field_0[7]; Tuple *first; };   // first at 0x1c
 struct FuncHead { FuncTuples *tuples; };
-struct tagFUNC {
-    int field_0;
-    int field_4;
-    FuncHead *head;                                     // 0x8
-};
 
 // @ 0x101d5ef0 exact
 int __fastcall MscCompareSymPriority(tagSYMLIST *a, tagSYMLIST *b)
@@ -41,7 +37,7 @@ int __fastcall MscCompareSymPriority(tagSYMLIST *a, tagSYMLIST *b)
 // @ 0x101d5fb0 exact
 int __fastcall MscIsAsmOnly(tagFUNC *f)
 {
-    for (Tuple *t = f->head->tuples->first; t; t = t->next) {
+    for (Tuple *t = ((FuncHead *)f->head)->tuples->first; t; t = t->next) {
         if (!(t->flags & TUPLE_IS_INSTR))
             continue;
         if (t->kind == 0x15 && t->opcode == 0x555)

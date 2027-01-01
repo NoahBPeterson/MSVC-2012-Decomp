@@ -2,6 +2,7 @@
 // The C++ exception regions of a function, read from its tuple list (ip-except.obj).
 #include "accessors.h"
 #include "tuple.h"
+#include "func.h"
 CHECKED_READ(intrinNum)
 
 // The first test reads the number for itself: the original compares one copy of it three times.
@@ -13,7 +14,6 @@ static __forceinline bool IsUnwindIntrinsic(Tuple *t)
 
 struct FunctionBody { char field_0[0x1c]; Tuple *first; };
 struct FunctionRecord { FunctionBody *body; };
-struct tagFUNC { char field_0[8]; FunctionRecord *record; };
 
 namespace InterProceduralExceptionOptimization {
 
@@ -54,7 +54,7 @@ CppEHRegionNode *BuildCppRegionTree(tagFUNC *func, RegionFactory makeRegion, boo
     CppEHRegionNode *root = makeRegion(CppEHRegionNode::Root, 0, 1);
     unsigned count = 2;
     CppEHRegionNode *node = root;
-    for (Tuple *t = func->record->body->first; t; t = t->next) {
+    for (Tuple *t = ((FunctionRecord *)func->flowGraph)->body->first; t; t = t->next) {
         switch (t->opcode) {
         case OP_TRY:
             node = makeRegion(CppEHRegionNode::Try, node, count++);

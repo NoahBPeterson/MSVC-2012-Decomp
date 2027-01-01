@@ -3,6 +3,7 @@
 // in front of the guard. It has no public name.
 #include "block.h"
 #include "symbol.h"
+#include "loop.h"
 #include "tuple.h"
 #include <intrin.h>
 
@@ -21,12 +22,6 @@ struct BlockEdge {
 struct LoopEntry {
     char field_0[8];
     BlockEdge *edge;                                // 0x08
-};
-struct tagLOOP {
-    char field_0[0x10];
-    LoopEntry *guard;                               // 0x10
-    tagBLOCK *header;                               // 0x14
-    tagBLOCK *latch;                                // 0x18
 };
 struct CondSetter {
     char field_0[0x10];
@@ -82,7 +77,7 @@ void __fastcall sub_10079580(tagLOOP *loop)
     if (branch->kind != KIND_CBRANCH || !HasCondition(branch))
         return;
     Tuple *test = ((CondSetter *)branch->field_3c)->instr;
-    Tuple *guard = loop->guard->edge->block->end->prev;
+    Tuple *guard = ((LoopEntry *)loop->field_10)->edge->block->end->prev;
     if (guard->kind != KIND_CBRANCH || !HasCondition(guard))
         return;
     Tuple *guardTest = guard->prev;

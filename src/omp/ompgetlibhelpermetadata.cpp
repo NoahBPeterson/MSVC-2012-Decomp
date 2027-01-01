@@ -2,6 +2,7 @@
 // Gives a library helper's symbol its metadata member reference and custom attribute.
 #include "module.h"
 #include "context.h"
+#include "fesymbol.h"
 enum OMPHELPER_ENUM { OMPH_MIN = 0 };
 struct tagCORSIG;
 struct tagCILMETASCOPE;
@@ -20,14 +21,6 @@ extern const tagOMPHELPER OmpHelperArray[];
 
 #pragma pack(push, 1)
 struct HelperInfo { char field_0[0x10]; unsigned long token; unsigned char kind; };
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned long flags;
-    char field_24[0x29];
-    unsigned long token;
-    char field_51[3];
-    HelperInfo *info;
-};
 #pragma pack(pop)
 tagCORSIG *__fastcall WvmEncodeOmpArg(unsigned char);
 tagCORSIG **__fastcall WvmEncodeOmpParams(char *, unsigned long);
@@ -48,8 +41,8 @@ void __fastcall OmpGetLibHelperMetadata(tagSYMBOL *sym, OMPHELPER_ENUM helper, u
     if (OmpHelperArray[helper].hasMetadata)
         sym->token = token;
     else {
-        sym->info->token = token;
-        sym->info->kind = 6;
+        ((HelperInfo *)sym->info_54)->token = token;
+        ((HelperInfo *)sym->info_54)->kind = 6;
     }
     sym->flags |= 0x1200000;
 }

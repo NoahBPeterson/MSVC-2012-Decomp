@@ -2,6 +2,7 @@
 // the exception list or the flow graph.
 #include "block.h"
 #include "context.h"
+#include "func.h"
 struct tagFUNC;
 struct Handler {
     char pad_0[4];
@@ -29,15 +30,6 @@ public:
     char pad_c[0x30];
     Funclet *funclet;
 };
-struct tagFLOWGRAPH {
-    tagBLOCK *first;
-};
-struct tagFUNC {
-    char pad_0[8];
-    tagFLOWGRAPH *graph;
-    char pad_c[0x24];
-    HandlerList *handlers;
-};
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
@@ -59,7 +51,7 @@ void StackPack::EhFuncletStackAlloc(tagFUNC *func)
             }
         }
     } else {
-        for (HandlerList *p = func->handlers; p; p = p->next)
+        for (HandlerList *p = (HandlerList *)func->regions; p; p = p->next)
             if (p->handler->kind == 7)
                 StkAllocateLocals(p->handler->func, tlsContext.optimizing && !FWvmSafe.value);
     }

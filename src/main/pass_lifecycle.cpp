@@ -1,18 +1,12 @@
 #include "module.h"
 #include "func.h"
+#include "fesymbol.h"
 #include "context.h"
 struct tagSYMBOL;
 struct SymbolState {
     int field_0;
     int initialized;
 };
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0xb2];
-    // The test and the following dereference each read the pointer.
-    SymbolState *volatile symbols;
-};
-#pragma pack(pop)
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
@@ -38,7 +32,8 @@ void startproc(tagSYMBOL *symbol)
     tlsContext.line = 0;
     RegInit(symbol);
     tagSYMBOL *current = tlsContext.funcSymbol;
-    if (!current->symbols || !current->symbols->initialized) {
+    // The test and the following dereference each read the pointer.
+    if (!((SymbolState *volatile &)current->field_b2) || !((SymbolState *volatile &)current->field_b2)->initialized) {
         SymInit();
         tlsContext.labelNumber = 1;
     }

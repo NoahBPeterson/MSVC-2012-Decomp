@@ -6,6 +6,7 @@
 #include "block.h"
 #include "accessors.h"
 #include "context.h"
+#include "fesymbol.h"
 
 struct tagSYM;
 struct tagSYMBOL;
@@ -86,27 +87,6 @@ struct tagTUPLELIST {
     tagTUPLELIST *next;
 };
 
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[8];
-    struct Module *module;                         // 0x8
-    char field_c[0x14];
-    unsigned flags;                                // 0x20
-    int field_24;
-    char field_28[0x13];
-    unsigned baseType : 5;                         // 0x3b
-    unsigned field_3b : 27;
-    unsigned char field_3f;
-    char field_40[2];
-    unsigned char field_42 : 5;
-    unsigned char field_42_5 : 1;
-    unsigned char field_42_6 : 2;
-    char field_43;
-    unsigned size;                                 // 0x44: of the variable, or of what the function returns
-    char field_48[0xd];
-    tagCORSIG *corSig;                             // 0x55
-};
-#pragma pack(pop)
 
 struct tagSYM {
     TupleType type;
@@ -387,7 +367,7 @@ int InlineInlinee(tagFUNC *inlinee, tagFUNC *caller, Tuple *entry, Tuple *where,
         }
     }
     if (tlsContext.managed) {
-        Module *module = tlsContext.funcSymbol->module;
+        tagMOD *module = tlsContext.funcSymbol->module;
         if (module != inlinee->symbol->module)
             WvmFixLocalCorSigs(tlsContext.func, inlinee);
     }
@@ -416,19 +396,19 @@ int InlineInlinee(tagFUNC *inlinee, tagFUNC *caller, Tuple *entry, Tuple *where,
             result = UseCallDst(call, &where, entry, marks);
             if (!result) {
                 TupleType type;
-                unsigned long size = function->size;
+                unsigned long size = function->size_44;
                 int flags = function->flags;
-                unsigned base = function->baseType;
+                unsigned base = (function->baseType & 0x1f);
                 if (MscHasStructParam(flags, p2type(base, size, 0, 0), size)) {
                     base = 3;
                     type = call->dst->type;
                 } else {
-                    base = function->baseType;
+                    base = (function->baseType & 0x1f);
                     if (base == 7) {
                         type = call->dst->type;
                         base = iltype(type);
                     } else {
-                        type = p2type(base, function->size, 0, 0);
+                        type = p2type(base, function->size_44, 0, 0);
                     }
                 }
                 tagSYMBOL *symbol;

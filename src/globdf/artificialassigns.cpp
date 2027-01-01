@@ -1,5 +1,6 @@
 // Assignments the program does not have, which tell the global optimiser what a variable holds (globdf.obj): those of
 // exception and argument instructions, and the zero or the initialiser of a constant global.
+#include "func.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
@@ -46,11 +47,6 @@ struct FuncCode {
     CodeList *list;
 };
 
-struct tagFUNC {
-    unsigned char field_0[8];
-    FuncCode *code;                 // 0x08
-};
-
 class ValidateNoWorkerWrite;
 template<class T, class Validate> class AccessControlled {
 public:
@@ -82,7 +78,7 @@ void GdfInsertArtificialAssigns(tagFUNC *func)
     tagBLOCK *block = 0;
     if (tlsContext.managed && FWvmSafe.value)
         WvmInsertMPtrInit(func, 1);
-    for (Tuple *t = func->code->list->first; t; t = t->next) {
+    for (Tuple *t = ((FuncCode *)func->graph)->list->first; t; t = t->next) {
         if (t->kind == 0x19)
             block = t->bb;
         switch (t->opcode_u32) {
@@ -114,7 +110,7 @@ void GdfInsertArtificialAssigns(tagFUNC *func)
         if (!value)
             continue;
         Tuple *dst = Tuple::MakeSym(SymExtractOpcode[sym->kind], type, sym);
-        Tuple *assign = Tuple::MakeUnary(0x510, type, dst, value, Tuple::InsertAfter, func->code->list->first);
+        Tuple *assign = Tuple::MakeUnary(0x510, type, dst, value, Tuple::InsertAfter, ((FuncCode *)func->graph)->list->first);
         assign->isArtificial = 1;
         HshEnterAssign(assign, 1);
     }

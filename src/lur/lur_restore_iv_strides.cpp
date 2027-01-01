@@ -2,39 +2,12 @@
 // The additions of the strides go back to the end of the loop, and each induction variable gets its sum from a move
 // after them (lur.obj).
 #include "block.h"
+#include "loop.h"
 #include "symbol.h"
 #include "tuple.h"
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
 
 
-
-#pragma pack(push, 1)
-#pragma pack(pop)
-
-struct tagLUR {
-    unsigned char field_0[0x48];
-    Tuple *iv;                      // 0x48
-    Tuple *stride;                  // 0x4c: the addition that makes its next value
-};
-
-// A secondary induction variable of the loop.
-struct tagSEC {
-    Tuple *iv;                      // 0x00
-    Tuple *step;                    // 0x04
-    Tuple *stride;                  // 0x08
-    int dominates;                  // 0x0c
-    int postDominates;              // 0x10
-    tagSEC *next;                   // 0x14
-};
-
-
-struct tagLOOP {
-    unsigned char field_0[0x18];
-    tagBLOCK *latch;                // 0x18
-    unsigned char field_1c[0x40 - 0x1c];
-    tagLUR *lur;                    // 0x40
-    tagSEC *secondary;              // 0x44
-};
 
 __declspec(noreturn) void assert(const unsigned short *file, int line);
 
@@ -69,7 +42,7 @@ void LurRestoreIvStrides(tagLOOP *loop)
     for (tagSEC *sec = loop->secondary; sec; sec = sec->next) {
         if (LurCanRenameSecondaryIV(sec)) {
             Tuple *iv = sec->iv;
-            Tuple *stride = sec->stride;
+            Tuple *stride = sec->stride_8;
             ASSERT(OpcodeOf(stride) == 0x52c || OpcodeOf(stride) == 0x52d, 0x2b45);
             Tuple *where = sec->dominates ? branch->src->sym->label : branch->prev->prev;
             Tuple::InsertAfter(where, stride);
@@ -81,7 +54,7 @@ void LurRestoreIvStrides(tagLOOP *loop)
         }
     }
     Tuple *iv = loop->lur->iv;
-    Tuple *stride = loop->lur->stride;
+    Tuple *stride = loop->lur->stride_4c;
     ASSERT(OpcodeOf(stride) == 0x52c || OpcodeOf(stride) == 0x52d, 0x2b60);
     Tuple::InsertAfter(branch->prev->prev, stride);
     Tuple *dst = stride->dst;

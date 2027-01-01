@@ -3,27 +3,13 @@
 #include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
+#include "func.h"
 #include "accessors.h"
 #include "context.h"
 
 
 
 
-struct tagFUNC {
-    char field_0[0x50];
-    int frameOffset;                                // 0x50
-    char field_54[4];
-    int field_58;                                   // 0x58
-    unsigned char field_5c;                         // 0x5c
-    char field_5d[0x17];
-    char *localBase;                                // 0x74: the register that locals are addressed from
-    char *parameterBase;                            // 0x78
-    char field_7c[0x44];
-    int field_c0;                                   // 0xc0
-    char field_c4[0x20];
-    unsigned flags_e4;                              // 0xe4
-    unsigned flags_e8;                              // 0xe8
-};
 
 void code_fixrelative(unsigned long offset, tagSYMBOL *sym);
 void code_fixoffset(unsigned long offset, tagSYMBOL *sym, unsigned short size, unsigned short);
@@ -127,17 +113,17 @@ int immed(unsigned char opcode, Tuple *t, Tuple *u, int size, int extend, int, c
             offset = u->displacement;
         }
         offset += sym->offset;
-        char *base;
+        tagSYM *base;
         if (sym->kind == 5 || (sym->root->symbol && OnParameterBase(sym->root->symbol)))
-            base = Func()->parameterBase;
+            base = Func()->paramBase;
         else
             base = Func()->localBase;
-        if (Func()->field_58) {
+        if (Func()->reserved) {
             int other = offset - Func()->frameOffset;
             if (!FitsByte(offset) || FitsByte(other))
                 offset = other;
         } else if (!(Func()->flags_e4 & 0x80000) && (Func()->flags_e8 & 0x4000000) &&
-                   !(Func()->field_5c & 1) && base != ((char *&)tlsContext.registers) + 0x258) {
+                   !(Func()->flags_5c & 1) && base != (tagSYM *)(((char *&)tlsContext.registers) + 0x258)) {
             int other = offset - Func()->field_c0;
             if ((offset < -0x80 || offset > 0x7f) && FitsByte(other))
                 offset = other;

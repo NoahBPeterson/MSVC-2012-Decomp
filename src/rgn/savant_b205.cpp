@@ -2,6 +2,7 @@
 // each function needs is declared here.
 // build: ltcg
 #include "fesymbol.h"
+#include "module.h"
 #include "tuple.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
@@ -11,10 +12,6 @@ class ValidateNoWorkerWrite;
 class ValidateNoWorkerAccess;
 template <class T, class V> class AccessControlled { public: T value; };
 
-struct tagMOD {
-    tagMOD *next;               // 0x00
-    int field_4;                // 0x04
-};
 struct tagCALLGRAPHNODE;
 
 // The front-end symbol, as the call-graph and WPA code sees it.
@@ -141,7 +138,7 @@ void __fastcall CgBuildCallGraph()
             node->field_96 = 0;
         tlsContext.module = node->symbol->module;
         tagMOD *mod = tlsContext.module;
-        ((int &)tlsContext.moduleName) = tlsContext.module->field_4;
+        ((int &)tlsContext.moduleName) = (int)tlsContext.module->id;
         int index = 0;
         for (CgWeakRef *wl = node->weakRefs; wl; wl = wl->next) {
             tagSYMBOL *sym = wl->symbol;

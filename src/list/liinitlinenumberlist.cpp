@@ -5,17 +5,9 @@
 
 
 struct tagBLOCK;
+#include "block.h"
 
 
-
-struct tagBLOCK {
-    tagBLOCK *next;                         // +0x0
-    char pad_4[8];
-    int field_c;                            // +0xc
-    char pad_10[0xc];
-    tagSYM *first;                          // +0x1c
-    tagSYM *last;                           // +0x20
-};
 
 struct tagSOURCEHASH;
 
@@ -31,13 +23,13 @@ void __fastcall LiInitLineNumberList(tagFUNC *func)
     tlsContext.markOffset = 0;
     tlsContext.markLine = 0;
     for (tagBLOCK *p = tlsContext.tls_6b4; p; p = p->next)
-        p->field_c = 0;
+        p->succs_int = 0;
     unsigned long prev = 0;
     // Two slots: the original keeps the hash pointer in the second dword of an 8-byte local at ebp-8,
     // with the address temporary above it, so the frame is 0xc.
     tagSOURCEHASH *hash[2];
     tlsContext.sourceLine = 0;
-    for (tagSYM *sym = func->graph->first->first; sym; sym = sym->next_4) {
+    for (tagSYM *sym = (tagSYM *)func->graph->first->first; sym; sym = sym->next_4) {
         unsigned short line = sym->line;
         if (line && sym->kind_c != 0x16) {
             hash[1] = 0;

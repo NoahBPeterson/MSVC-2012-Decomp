@@ -1,21 +1,6 @@
 #include "module.h"
+#include "fesymbol.h"
 #include "context.h"
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    int field_0;
-    const char *name;
-    tagMOD *module;
-    char field_c[0x2b];
-    tagSYMBOL *next;
-    char *className;
-    int field_3f;
-    unsigned long alignment;
-    char field_47[5];
-    unsigned char sectionType;
-    char field_4d[5];
-    unsigned long attributes;
-};
-#pragma pack(pop)
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> GlobalSegments, GlobalSegmentTail;
@@ -36,11 +21,11 @@ tagSYMBOL *newseg(const char *name, char *className, unsigned long key, int type
 {
     tagSYMBOL *seg = newsym(SSR_SEGMENT, POOL_SEGMENT);
     SSSetKey(seg, key);
-    seg->name = name;
+    seg->name = const_cast<char *>(name);
     seg->sectionType = (unsigned char)type;
     seg->className = className;
     SsrMapSectionAttributes(seg, 0, &key);
-    seg->attributes = key;
+    seg->attributes_52 = key;
     if (insert)
         seg = symadd(seg, 0);
     return seg;
@@ -52,7 +37,7 @@ void build_Text_seg()
     tagSYMBOL *seg = newseg(TextName.value, "CODE", 5, 0, 1);
     tlsContext.module->text = seg;
     seginit(seg);
-    seg->alignment = Seg_align.value;
+    seg->alignment_u = Seg_align.value;
     build_deadtext_segm(seg);
     build_septext_segm(seg);
 }
@@ -63,13 +48,13 @@ void addsegment(tagSYMBOL *seg)
     tagMOD *module = seg->module;
     if (!module) {
         if (GlobalSegments.value)
-            GlobalSegmentTail.value->next = seg;
+            GlobalSegmentTail.value->next_37 = seg;
         else
             GlobalSegments.value = seg;
         GlobalSegmentTail.value = seg;
     } else if (module->flags & 1) {
         if (module->segments)
-            module->tail->next = seg;
+            module->tail->next_37 = seg;
         else
             module->segments = seg;
         module->tail = seg;

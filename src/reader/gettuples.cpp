@@ -12,6 +12,8 @@
 #include "pool.h"
 #include "context.h"
 #include "imports.h"
+#include "fesymbol.h"
+#include "module.h"
 extern "C" void *__cdecl memset(void *, int, unsigned);
 #pragma intrinsic(memset)
 extern "C" void _ReadWriteBarrier();
@@ -45,7 +47,6 @@ enum {
     LEAVES = 0xffe, SYMBOL_LEAVES = 6, MEMREF_LEAVES = 0x60                 // sets of kinds
 };
 
-struct tagILMAP { unsigned char *cur; };
 struct tagRICHTYPE;
 struct s_realt;
 #pragma pack(push, 1)
@@ -75,29 +76,6 @@ public:
     __forceinline bool IsPointer() const { return BaseType() == 3 || BaseType() == 4; }
 };
 
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[8];
-    unsigned short *name;                               // 0x08
-    int field_c;                                        // 0x0c
-    char field_10[0x10];
-    unsigned attributes;                                // 0x20
-    char field_24[8];
-    unsigned typeId;                                    // 0x2c
-    tagRICHTYPE *richType;                              // 0x30
-    unsigned char kind;                                 // 0x34
-    char field_35[2];
-    Tuple *label;                                       // 0x37
-    char field_3b[4];
-    union {
-        int branchCount;                                // 0x3f, of a label
-        struct { unsigned char : 1, access : 3, : 4; unsigned char field_40[2], field_42; };
-    };
-    char field_43[0x15];
-    tagCALLGRAPHNODE *node;                             // 0x58
-    __forceinline unsigned Access() const { unsigned value = access; __assume(this != 0); return value; }   // the assertion keeps `shr; and 7`
-};
-#pragma pack(pop)
 struct tagSYM {
     TupleType type;                                     // 0x00
     tagSYMBOL *symbol;                                  // 0x04
@@ -362,15 +340,6 @@ private:
         return Where(High(bucket)->_Next);
     }
 };
-struct tagMOD {
-    char field_0[0x354];
-    int hasRichTypes;                                   // 0x354
-    char field_358[0x3e];
-    unsigned char flags_396, field_397, flags_398;      // 0x396
-    char field_399[7];
-    RichTypeMap *types;                                 // 0x3a0
-};
-
 struct pool { pool *next; unsigned size; };
 struct pool_header { pool *blocks; char *next; unsigned left; char *spare; unsigned spareLeft; };
 struct MEMALLO {
@@ -727,7 +696,7 @@ class ILReader {
         tagNODE *node = (tagNODE *)GetMem28<sizeof(tagNODE)>();
         if (atEnd)
             return 0;
-        unsigned char op = *il->cur++;
+        unsigned char op = *il->cur_u8++;
         if (op == P1_NONE)
             fatal(1, NODE_CPP, 0x82);
         if (op == P1_END) {
@@ -904,6 +873,8 @@ static __forceinline tagSYMBOL *SymbolOf(tagNODE *node)
     __assume(&sym != 0);
     return sym;
 }
+// The access of a symbol: bits 1..3 of the byte at 0x3f. The assertion keeps `shr; and 7`.
+static __forceinline unsigned SymbolAccess(tagSYMBOL *symbol) { unsigned value = symbol->field_3f_1_3; __assume(symbol != 0); return value; }
 static __forceinline Tuple *MakeLabel(tagSYMBOL *sym)
 {
     LabelTuple *t = AllocateTuple<LabelTuple>();
@@ -1182,7 +1153,7 @@ Tuple *MergeOperands(tagTUPSTACK **stack)
 __declspec(noinline) tagRICHTYPE *TypeSystem::GetType(tagMOD *module, unsigned id)
 {
     tagRICHTYPE *result = 0;
-    RichTypeMap *types = module->types;
+    RichTypeMap *types = (RichTypeMap *)module->types_3a0;
     if (types) {
         RichTypeHash::iterator it = types->lower_bound(id);
         if (it._Ptr != types->End())
@@ -1202,7 +1173,7 @@ static __forceinline tagMOD *ModuleAgain()
 static __forceinline tagRICHTYPE *FindRichType(unsigned id)
 {
     tagRICHTYPE *type = 0;
-    RichTypeMap *types = ModuleAgain()->types;
+    RichTypeMap *types = (RichTypeMap *)ModuleAgain()->types_3a0;
     if (types) {
         RichTypeHash::iterator it = types->lower_bound(id);
         if (it._Ptr != types->End())
@@ -1215,7 +1186,7 @@ static __forceinline tagRICHTYPE *FindRichType(unsigned id)
 // The same with the comparison of the iterators called
 static __forceinline tagRICHTYPE *FindRichTypeCold(unsigned id)
 {
-    RichTypeMap *types = State()->module->types;
+    RichTypeMap *types = (RichTypeMap *)State()->module->types_3a0;
     tagRICHTYPE *type = 0;
     if (types) {
         RichTypeHash::iterator it = types->lower_bound(id);
@@ -1232,7 +1203,7 @@ static __forceinline tagRICHTYPE *FindRichTypeCold(unsigned id)
 // (`type` is set after the table is read: the original keeps the module in ecx until then, 0x1012a423 and 0x1012a04d.)
 static __forceinline tagRICHTYPE *FindRichTypeInline(unsigned id)
 {
-    RichTypeMap *types = ModuleAgain()->types;
+    RichTypeMap *types = (RichTypeMap *)ModuleAgain()->types_3a0;
     tagRICHTYPE *type = 0;
     if (types) {
         RichTypeMap::Where it = types->FindEntry(id);
@@ -1277,7 +1248,7 @@ static __forceinline void RecordUnsafeCast(tagFUNC *func, tagNODE *node)
     int local = 0;
     tagNODE *from = node->tree->left->node;
     int op = from->op;
-    if (op == P1_NAME_VALUE && from->sym && from->sym->kind == 1 && from->sym->Access() == 3)
+    if (op == P1_NAME_VALUE && from->sym && from->sym->kind == 1 && SymbolAccess(from->sym) == 3)
         local = 1;
     tagRICHTYPE *target = TypeSystem::GetType(ModuleAgain(), node->typeId);
     tagRICHTYPE *source = TypeSystem::GetType(Module(), from->typeId);
@@ -1810,7 +1781,7 @@ Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cu
                 break;
             case 0xd8:
                 func->flags_e4 |= 0x1000;
-                if ((State()->module->flags_396 & 1) && !func->cookie && !(func->symbol->attributes & 0x10000000))
+                if ((State()->module->flags_396 & 1) && !func->cookie && !(func->symbol->attributes_20 & 0x10000000))
                     GSMakeArrayPad(func);
                 break;
             case 0xdb:
@@ -1914,7 +1885,7 @@ Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cu
             break;
         case P1_TEMPORARY: {
             int type = iltype(node->type);
-            if ((node->flags & 0x1000) && (State()->module->flags_398 & 2))
+            if ((node->flags & 0x1000) && (State()->module->flags_398_u8 & 2))
                 type = 0xc;
             int size = node->type.IsBlock() ? node->size : node->type.Size();
             tagSYMBOL *sym = do_allotemp(func, node->field_2c, type, size, node->align, node->flags & 0x2000);
@@ -2063,8 +2034,8 @@ Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cu
             break;
         case P1_FILE: {
             tagSYMBOL *file = node->sym;
-            State()->fileName = file->name;
-            State()->tls_11550 = file->field_c;
+            State()->fileName = file->name_8;
+            State()->tls_11550 = file->section_c_int;
             if (wcslen((const wchar_t *)State()->fileName) >= 0x104)
                 assert(VLINES_C, 0x74);
             State()->sourceLine = 0;

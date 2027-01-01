@@ -4,6 +4,7 @@
 // module (0xf7).
 #include "fesymbol.h"
 #include "buffer.h"
+#include "module.h"
 #include <malloc.h>
 
 template<int Pool, class T> class UTCPoolAllocator;
@@ -184,13 +185,6 @@ public:
     void Emit();
 };
 
-struct tagMOD {
-    char field_0[8];
-    const wchar_t *name;                                        // 0x08
-    char field_c[0x2bc];
-    IdScopeManager *scope;                                      // 0x2c8
-};
-
 namespace DebugInfoClasses {
 // A growable buffer that starts out in a storage of its own.
 template<int Bytes>
@@ -245,7 +239,7 @@ void IdScopeManager::Emit()
                 lines.push_back(0);
         }
         tagSYMBOL *type = it->first;
-        Id id = module->scope->EncodeIdCrossScope(type->module, true, type->typeId);
+        Id id = module->idScopes->EncodeIdCrossScope(type->module, true, type->typeId);
         Id file = it->second.first;
         Id line = it->second.second;
         lines.push_back(id);
@@ -283,9 +277,9 @@ void IdScopeManager::Emit()
     for (unsigned i = 0; i < moduleIds.size(); ++i) {
         IdList list = moduleIds[i];
         tagMOD *mod = moduleList[i];
-        int length = WideCharToMultiByte(65001, 0, mod->name, -1, 0, 0, 0, 0);
+        int length = WideCharToMultiByte(65001, 0, (const wchar_t *)mod->name, -1, 0, 0, 0, 0);
         char *name = (char *)_alloca(length);
-        WideCharToMultiByte(65001, 0, mod->name, -1, name, length, 0, 0);
+        WideCharToMultiByte(65001, 0, (const wchar_t *)mod->name, -1, name, length, 0, 0);
         imports.push_back(DbgAddStringToStringTable(name));
         imports.push_back(list.size());
         imports.insert(imports.end(), list.begin(), list.end());

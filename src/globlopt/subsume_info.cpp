@@ -4,6 +4,7 @@
 // Tuple::Copy's pool argument is a tagMEMPOOL enum in the public symbol, not the int of the shared header.
 #include "tuple.h"
 #include "accessors.h"
+#include "loop.h"
 
 CHECKED_READ(src)
 
@@ -37,18 +38,6 @@ struct SubsumeInfo {
     Tuple *tuple;                                  // +4
 };
 
-struct tagLOOP {
-    int field_0;
-    int field_4;
-    int field_8;
-    int field_c;
-    LoopBlock *block;                              // +0x10
-    char pad_14[0x28 - 0x14];
-    int field_28;                                   // +0x28
-    Tuple *field_2c;                                // +0x2c: what the candidate has to dominate
-    SubsumeInfo *subsumed;                          // +0x30
-};
-
 // The byte at +0x25 of a tuple, through the word at +0x24: what it says is not known (4 is tested below).
 static __forceinline unsigned char field25(Tuple *t)
 {
@@ -68,7 +57,7 @@ void LoptSaveSubsumeInductionVariableInfo(tagLOOP *loop)
 {
     if (loop->field_28 == 0)
         return;
-    LoopBlock *b = loop->block;
+    LoopBlock *b = (LoopBlock *)loop->field_10;
     for (Tuple *t = b->first->next; t != b->last; t = t->next) {
         if (t->opcode != 0x510)
             continue;
@@ -85,7 +74,7 @@ void LoptSaveSubsumeInductionVariableInfo(tagLOOP *loop)
             continue;
         if (cand->opcode != 0x52c && cand->opcode != 0x52d)
             continue;
-        if (!GoptInstrDominates(cand, loop->field_2c))
+        if (!GoptInstrDominates(cand, loop->exitTest))
             continue;
         SubsumeInfo *info = (SubsumeInfo *)getmem(0xc, 8);
         Tuple *copy = Tuple::Copy(cand, MP_HEAP);
@@ -93,7 +82,7 @@ void LoptSaveSubsumeInductionVariableInfo(tagLOOP *loop)
         if (value != Read_src(copy)->next)
             Tuple::ReplaceSrc(copy, Read_src(copy)->next, value);
         info->tuple = copy;
-        info->next = loop->subsumed;
-        loop->subsumed = info;
+        info->next = (SubsumeInfo *)loop->subsumeInfo;
+        loop->subsumeInfo = (Tuple *)info;
     }
 }

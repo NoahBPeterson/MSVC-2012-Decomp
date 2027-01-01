@@ -1,5 +1,7 @@
 // build: ltcg /GS /Zc:wchar_t-
 // Tuple::GetCallSignature: the types of a call's arguments and result, entered in the table of signatures (tuple.obj).
+#include "fesymbol.h"
+#include "module.h"
 enum { TYBT_STRUCT = 6, TYBT_BLOCK = 7, TYBT_GCREF = 0xc };                 // base types: 7 is also "no value"
 enum { KIND_CALL = 0xe, KIND_INTRINSIC = 0x12, KIND_ENTRY = 0x17 };         // kinds of tuples
 class TupleType {
@@ -40,20 +42,6 @@ struct tagFUNCINFO {
     char field_0[0x10];
     unsigned long signature;        // +0x10
     signed char convention;         // +0x14
-};
-struct tagSYMBOL {
-    char field_0[8];
-    tagMODULE *module;              // +0x08
-    char field_c[0x14];
-    unsigned field_20;              // +0x20
-    char field_24[0x17];
-    unsigned kind : 5, field_3b_5 : 27;     // +0x3b
-    char field_3f[5];
-    unsigned long size;             // +0x44
-    char field_48[5];
-    unsigned long callSignature;    // +0x4d
-    char field_51[3];
-    tagFUNCINFO *info;              // +0x54
 };
 #pragma pack(pop)
 struct tagSYM {
@@ -170,12 +158,12 @@ tagCALLSIGNATURE *Tuple::GetCallSignature(Tuple *t)
             unsigned long token;
             if (callee->kind == 4 && !symbol) {
                 symbol = callee->symbol;
-                token = symbol->info->signature;
+                token = symbol->info_54->signature;
             } else {
                 token = symbol->callSignature;
             }
             unsigned kind;
-            tagCILMETASCOPE *scope = (tagCILMETASCOPE *)symbol->module->scope;
+            tagCILMETASCOPE *scope = &symbol->module->scope;
             int failed = 0;
             IMetaGetCallSiteInfo(scope, token, 0, &kind, &resultSize,
                                  0, 0, 0, 0, 0, 0, &failed);
@@ -196,20 +184,20 @@ tagCALLSIGNATURE *Tuple::GetCallSignature(Tuple *t)
     case KIND_ENTRY: {
         tagSYMBOL *function = *t->symbols;
         arg = t->parameters;
-        if (function->field_20 & 0x200000) {
-            signed char convention = function->info->convention;
+        if (function->flags & 0x200000) {
+            signed char convention = function->info_54->convention;
             if (convention >= 0 && (convention <= 2 || convention == 4))
                 arg = arg->next;
         }
-        unsigned kind = function->kind;
+        unsigned kind = function->kind_3b;
         if (kind == TYBT_BLOCK) {
             resultType = g_103f3874;
         } else if (kind == TYBT_GCREF) {
             resultType = g_103f3880;
         } else {
-            resultType = p2type(kind, function->size, 0, 0);
+            resultType = p2type(kind, function->size_44, 0, 0);
             if (IsStructure(resultType))
-                resultSize = function->size;
+                resultSize = function->size_44;
         }
         break;
     }

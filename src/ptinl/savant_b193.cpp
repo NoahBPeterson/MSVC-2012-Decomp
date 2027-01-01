@@ -1,6 +1,7 @@
 // Functions of ptinl.obj brought together in one file.
 #include "fesymbol.h"
 #include "func.h"
+#include "block.h"
 #include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
@@ -27,23 +28,6 @@ struct tagCHAIN {
     tagBLOCK *field_c;              // 0x0c
 };
 
-// A basic block: the tuple list between first and end, its flags, two bit sets.
-struct tagBLOCK {
-    tagBLOCK *next;                 // 0x00
-    tagBLOCK *prev;                 // 0x04
-    tagBLOCKREF *refs;              // 0x08
-    tagCHAIN *chain;                // 0x0c
-    char field_10[8];               // 0x10
-    unsigned flags;                 // 0x18
-    Tuple *first;                   // 0x1c
-    Tuple *end;                     // 0x20
-    char field_24[0x10];            // 0x24
-    Tuple *field_34;                // 0x34
-    char field_38[0x64];            // 0x38
-    tagBV *field_9c;                // 0x9c
-    char field_a0[0x18];            // 0xa0
-    unsigned number;                // 0xb8
-};
 
 
 // The function being compiled; only what these functions read.
@@ -108,7 +92,7 @@ int __fastcall PtInlFindInitialPartialInlineeAux(tagFUNC *func, tagBV *bv, int *
     *out = 0;
     unsigned int count = 0;
     while (block) {
-        unsigned number = block->number;
+        unsigned number = block->number_u;
         if (FbvTestBit(bv, number))
             return 0;
         FbvSetBit(bv, number);
@@ -144,7 +128,7 @@ int __fastcall PtInlFindInitialPartialInlineeAux(tagFUNC *func, tagBV *bv, int *
                 return 0;
             t = t->next;
         }
-        tagCHAIN *chain = block->chain;
+        tagCHAIN *chain = (tagCHAIN *)block->succs;
         block->flags |= 1;
         if (!chain || chain->field_0)
             break;
@@ -156,12 +140,12 @@ int __fastcall PtInlFindInitialPartialInlineeAux(tagFUNC *func, tagBV *bv, int *
         return 0;
     if (!PtInlFindRmdrEntry(func))
         return 0;
-    tagBLOCKREF *r = block->refs;
+    tagBLOCKREF *r = (tagBLOCKREF *)block->preds;
     if (r) {
-        unsigned number = block->number;
+        unsigned number = block->number_u;
         do {
             tagBLOCK *b = r->block;
-            if (FbvTestBit(b->field_9c, number) && !(b->flags & 1))
+            if (FbvTestBit(b->bv_9c, number) && !(b->flags & 1))
                 return 0;
             r = r->next;
         } while (r);

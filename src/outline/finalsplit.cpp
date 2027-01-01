@@ -1,18 +1,10 @@
 // Finalizing the split of a function into an outlinee and its parent.
 #include "func.h"
+#include "fesymbol.h"
 #include "fleet/tuple_s062.h"
 #include "context.h"
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char pad_0[0x3b];
-    unsigned long field_3b;             // bit 10 is "has an import name"
-    char pad_3f[0x5c - 0x3f];
-    unsigned long field_5c;             // stored as the scan mask
-    char pad_60[0xb2 - 0x60];
-    struct SymAux *field_b2;            // auxiliary flags for the outlinee
-};
-
 struct SymAux {
     char pad_0[0x41];
     unsigned char byte_41;
@@ -44,7 +36,7 @@ void __fastcall OtlFinalizeFuncSplit(tagFUNC *f, tagFUNC *other)
             tagSYMBOL *nameSym = isImport ? get_nonimport(sym) : sym;
             warning(4, 0x2ca, und_namew(nameSym, 1));
         }
-        sym->field_b2->byte_41 = 0;
+        ((SymAux *)sym->field_b2)->byte_41 = 0;
         f->flags &= 0xfa5f677f;
         f->flags_e8 &= 0xfffcfec5;
         OtlScanFuncForAttribs(f, 0, mask, flag);

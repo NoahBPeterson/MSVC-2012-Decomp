@@ -5,6 +5,7 @@
 // carry the original names.
 #include "func.h"
 #include "symbol.h"
+#include "fesymbol.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -85,17 +86,8 @@ struct InlineData {
     unsigned char field_b2;                         // 0xb2
 };
 
-struct tagSYMBOL {
-    char field_0[0x58];                             // 0x00
-    union {
-        InlineData *inlineData;                     // 0x58
-        tagCALLGRAPHNODE *node;
-    };
-};
-
-
 // Read through an accessor so that each test of the flags stays a test in memory.
-static __forceinline InlineData *Data(tagFUNC *f) { __assume(f != 0); return f->symbol->inlineData; }
+static __forceinline InlineData *Data(tagFUNC *f) { __assume(f != 0); return (InlineData *)f->symbol->field_58; }
 struct tagINTR_INFO {
     unsigned __int64 attrs;                         // 0x00: tested as 64 bits (`or eax, 0`)
     int field_8[4];                                 // 0x08

@@ -1,5 +1,6 @@
 // Propagate a symbol tag through assignments and their reaching definitions.
 #include "symbol.h"
+#include "fesymbol.h"
 #include "tuple.h"
 #include "context.h"
 struct tagBV;
@@ -8,19 +9,6 @@ struct tagSBVNEXTPOS {
     tagSBV *node;
     unsigned low, high;
 };
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    char pad_0[4];
-    void *owner;
-    char pad_8[0x2c];
-    unsigned char kind;
-    char pad_35;
-    unsigned char flags;
-    tagSYM *tag;
-    char pad_3b[4];
-    unsigned char mode;
-};
-#pragma pack(pop)
 struct SymInfo {
     char pad_0[4];
     tagSYMBOL *symbol;
@@ -38,7 +26,7 @@ unsigned long __fastcall SbvNextEx(tagBV *, tagSBVNEXTPOS *);
 // The fields are read again for every test: an assertion on the pointer keeps the reads apart.
 static __forceinline unsigned char KindOf(tagSYMBOL *s) { __assume(s != 0); return s->kind; }
 static __forceinline unsigned char ModeOf(tagSYMBOL *s) { __assume(s != 0); return s->mode; }
-static __forceinline void *OwnerOf(tagSYMBOL *s) { __assume(s != 0); return s->owner; }
+static __forceinline void *OwnerOf(tagSYMBOL *s) { __assume(s != 0); return (void *)s->name_04; }
 static __forceinline bool CanTag(tagSYMBOL *s)
 {
     return s && KindOf(s) == 1 && (ModeOf(s) & 0xe) == 2 && !OwnerOf(s);
@@ -47,7 +35,7 @@ static __forceinline bool CanTag(tagSYMBOL *s)
 // @ 0x10189880 forced 0,1,2,4,6,7,16,17,29,30,31,24,25,26,27,28,35,36,8,9,10,11,12,13,18,19,20,23,5,14,15,21,22,32,33,34,3; frame align pad; counts entry=1000 bi@1.0=0:0:0 bi@61.0=0:0:0 fill; speed off; reg _tag$1 esi; reg _sym$1 edi
 void __fastcall TagDefinitions(Tuple *t, tagSYM *tag, tagBV *defs)
 {
-    while (tag->info_c->symbol->owner) {
+    while (tag->info_c->symbol->name_04) {
         t->symbolTag = (unsigned short)(tag->number_int > 0xffff ? 0xffff : tag->number_int);
         Tuple *src = t->src;
         if (!((1u << src->kind) & 6))
@@ -56,7 +44,7 @@ void __fastcall TagDefinitions(Tuple *t, tagSYM *tag, tagBV *defs)
         if (sym->info_c->next)
             return;
         tagSYMBOL *s = sym->info_c->symbol;
-        if (s && !CanTag(s) && (sym->symbol->flags & 8))
+        if (s && !CanTag(s) && (sym->symbol->flags_36 & 8))
             return;
         if (CanTag(sym->info_c->symbol) && !sym->symbol->tag)
             sym->symbol->tag = tag;

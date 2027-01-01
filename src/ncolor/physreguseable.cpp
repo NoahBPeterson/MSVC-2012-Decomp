@@ -3,6 +3,7 @@
 #include "bitvector.h"
 #include "accessors.h"
 #include "context.h"
+#include "func.h"
 
 struct tagSYM;
 struct tagBLOCK;
@@ -69,14 +70,6 @@ struct tagREGION {
     char pad_8[8];
     tagREGION *parent;                              // 0x10
 };
-struct tagFUNC {
-    char pad_0[0x80];
-    int field_80;                                   // differs from field_84 when the frame is aligned at run time
-    int field_84;
-    char pad_88[0x5c];
-    unsigned flags;                                 // 0xe4
-};
-
 // The table read through a pointer to the state: a value of its own next to a direct read.
 static __forceinline Tuple *TupleAt(unsigned position)
 {
@@ -117,7 +110,7 @@ static __forceinline int ExtentsOverlap(tagSYM *a, tagSYM *b)
 static __forceinline void TrimUseable(tagBV *useable, Tuple *t)
 {
     tagFUNC *f = tlsContext.func;
-    if (f->field_84 == f->field_80)
+    if (f->size_84 == (int)f->base)
         return;
     if (!(f->flags & 0x80000)) {
         unsigned kind = RgnFindContainingFunclet((tagREGION *)t->block)->kind;

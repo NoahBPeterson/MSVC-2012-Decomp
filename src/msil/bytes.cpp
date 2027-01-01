@@ -2,6 +2,7 @@
 // MSIL procedure reading and byte-to-tuple decoding (msil.obj).
 #include "wvm_opcodes.h"
 #include "context.h"
+#include "func.h"
 struct tagCILMETASCOPE;
 struct tagFUNC;
 struct tagMOD;
@@ -73,14 +74,6 @@ struct Block {
     Tuple *first, *last;                             // 0x1c, 0x20
 };
 struct Blocks { Block *first, *last; };
-struct tagFUNC {
-    char pad[8];
-    Blocks *blocks;                                  // 0x8
-    char pad_c[0x3c];
-    unsigned lineBase;                               // 0x48
-    char pad_4c[0x98];
-    unsigned flags, flags2;                          // 0xe4, 0xe8
-};
 struct tagLABELOFFSETLIST {
     tagLABELOFFSETLIST *next;
     Tuple *label;
@@ -289,7 +282,7 @@ void __fastcall MSILBytesToTuples(tagCILMETASCOPE *scope, tagFUNC *func, unsigne
     Tuple *stack = 0;
     int prefix = 0;
     unsigned offset = 0;
-    Block *last = func->blocks->last;
+    Block *last = ((Blocks *)func->blocks)->last;
     tag_TARGETFIXUPLIST *fixups = 0;
     Tuple *tail = last->last;
     unsigned char alignment = 0xff;
@@ -356,10 +349,10 @@ void __fastcall MSILBytesToTuples(tagCILMETASCOPE *scope, tagFUNC *func, unsigne
                 }
                 ((unsigned &)tlsContext.sourceLine) = LinSetLinenum(lines->line);
                 // Through State() here: the original reads the number again from memory for this test.
-                if (((unsigned &)State()->sourceLine) >= func->lineBase + 0x10000)
+                if (((unsigned &)State()->sourceLine) >= func->lineBase_u + 0x10000)
                     ((unsigned &)tlsContext.line) = 0xffff;
                 else
-                    ((unsigned &)tlsContext.line) = (unsigned short)(((unsigned &)tlsContext.sourceLine) - func->lineBase);
+                    ((unsigned &)tlsContext.line) = (unsigned short)(((unsigned &)tlsContext.sourceLine) - func->lineBase_u);
                 line = lines->line;
             }
             ++lines;
@@ -1025,7 +1018,7 @@ void __fastcall MSILBytesToTuples(tagCILMETASCOPE *scope, tagFUNC *func, unsigne
             fixups = fixups->next;
         }
     }
-    for (Tuple *t = func->blocks->first->first; t; t = t->next) {
+    for (Tuple *t = ((Blocks *)func->blocks)->first->first; t; t = t->next) {
         if ((t->flags & 1) && t->dst && (t->dst->flags & 0x80)) {
             func->flags2 |= 0x10000;
             break;

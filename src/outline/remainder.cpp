@@ -3,6 +3,8 @@
 #include "module.h"
 #include "block.h"
 #include "symbol.h"
+#include "fesymbol.h"
+#include "func.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include <string.h>
@@ -38,20 +40,6 @@ struct SymMetadata {
 };
 // What the compiler keeps about a function.
 struct FunctionInfo { char field_0[0x30]; tagSYM *registers; };
-struct tagSYMBOL {
-    char field_0[4];
-    char *name;                         // +4
-    char field_8[0x28 - 8];
-    unsigned long hash;                 // +0x28
-    char field_2c[0x36 - 0x2c];
-    unsigned char field_36;             // +0x36
-    char field_37[0x54 - 0x37];
-    SymMetadata *metadata;              // +0x54
-    char field_58[0x9e - 0x58];
-    unsigned long token;                // +0x9e
-    char field_a2[0xb2 - 0xa2];
-    FunctionInfo *info;                 // +0xb2
-};
 #pragma pack(pop)
 
 // tagSYM::kind
@@ -108,20 +96,6 @@ struct tagBLKNEST {
     unsigned char flag;                 // +0x24
 };
 
-struct tagFLOWGRAPH {
-    tagBLOCK *first;
-};
-
-struct tagFUNC {
-    tagSYMBOL *symbol;                  // +0
-    int field_4;
-    tagFLOWGRAPH *graph;                // +8
-    char pad_c[0x28 - 0xc];
-    DebugScope *scopes;                 // +0x28
-    char pad_2c[0x68 - 0x2c];
-    tagSYMBOL *field_68;                // +0x68
-};
-
 // The symbols a block-begin tuple declares.
 struct SymList {
     SymList *next;
@@ -145,7 +119,7 @@ void __fastcall OtlSplitDebugInfo(tagFUNC *a, tagFUNC *b, tagBLKNEST *nest)
     root->next = head;
     head->level = 1;
     head->prev = root;
-    b->scopes = root;
+    b->scopes = (tagLOCBLK *)root;
 
     DebugScope *first = nest->first_scope;
     DebugScope *last = nest->last_scope;
@@ -192,18 +166,18 @@ void __fastcall OtlCreateMetadataForOutlinee(tagFUNC *a, tagFUNC *b)
     retSig->size = 1;
     tagSYMBOL *from = a->symbol;
     tagSYMBOL *to = b->symbol;
-    unsigned parent = IMetaGetMethodParentToken(&tlsContext.module->scope, from->token);
+    unsigned parent = IMetaGetMethodParentToken(&tlsContext.module->scope, from->token_9e);
     char *name = to->name;              // read before the inner call
-    to->token = IMetaAddNewMemberDef(&tlsContext.module->scope, name, count, 0, retSig,
+    to->token_9e = IMetaAddNewMemberDef(&tlsContext.module->scope, name, count, 0, retSig,
                                      IMetaGetCorsigFromCorsigBuilder(builder, 8), 0, 0, parent);
-    to->metadata->token = to->token;
-    SymMetadata *md = from->metadata;
+    ((SymMetadata *)to->data_54)->token = to->token_9e;
+    SymMetadata *md = (SymMetadata *)from->data_54;
     if (md && md->kind >= 0 && md->kind <= 5) {
-        to->metadata->kind = 3;
-        IMetaAddCustomAttribute(&tlsContext.module->scope, to->metadata->token,
+        ((SymMetadata *)to->data_54)->kind = 3;
+        IMetaAddCustomAttribute(&tlsContext.module->scope, ((SymMetadata *)to->data_54)->token,
                                 &tlsContext.module->attributeCtor, 0, L"System.Runtime.CompilerServices.SuppressMergeCheckAttribute", 0);
     } else
-        to->metadata->kind = 6;
+        ((SymMetadata *)to->data_54)->kind = 6;
 }
 
 // Where a walk over the bits of a tagBV stands.
@@ -253,11 +227,11 @@ tagBESYMTAB *OtlSplitSymbolTable(tagFUNC *from, tagFUNC *to, tagBLKNEST *nest, T
         }
     }
     tagSYM *reg = Registers();
-    tagSYM *newRegisters = to->symbol->info->registers;
+    tagSYM *newRegisters = ((FunctionInfo *)to->symbol->info_b2)->registers;
     while (++reg < tlsContext.registers + REGISTER_COUNT)
         reg->copy = &newRegisters[reg->key];
-    if (from->field_68)
-        SSGetBESym(from->field_68)->usedOutside = 1;
+    if (from->cookie)
+        SSGetBESym(from->cookie)->usedOutside = 1;
     SymWalkFunction(to, OtlSplitSymtabCallbackNew, 0);
     SymWalkFunction(from, OtlSplitSymtabCallbackOld, 0);
 

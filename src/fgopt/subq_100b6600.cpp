@@ -3,10 +3,11 @@
 // branch around a jump is turned round, neighbouring labels become one, unused labels go, and a block that only the one
 // before it enters is joined to it. Returns whether anything changed.
 #include "loop.h"
+#include "block.h"
+#include "func.h"
 #include "fesymbol.h"
 #include "context.h"
 class Tuple;
-struct tagBLOCK;
 struct tagGRAPHNODE {};
 struct tagGRAPHEDGE {};
 struct tagGRAPH {};
@@ -60,28 +61,6 @@ struct tagARC : tagGRAPHEDGE {
     tagARC *nextIncoming;           // 0x04
     tagBLOCK *from;                 // 0x08
     tagBLOCK *to;                   // 0x0c
-};
-struct tagBLOCK : tagGRAPHNODE {
-    tagBLOCK *next;                 // 0x00
-    tagBLOCK *prev;                 // 0x04
-    tagARC *incoming;               // 0x08
-    tagARC *outgoing;               // 0x0c
-    char field_10[8];
-    unsigned flags;                 // 0x18
-    Tuple *first;                   // 0x1c
-    Tuple *last;                    // 0x20
-    char field_24[0x88];
-    tagLOOP *loop;                  // 0xac
-    char field_b0[0x20];
-    __int64 count;                  // 0xd0
-};
-struct tagFLOWGRAPH : tagGRAPH {
-    tagBLOCK *first;                // 0x00
-    tagBLOCK *last;                 // 0x04
-};
-struct tagFUNC {
-    int field_0[2];
-    tagFLOWGRAPH *graph;            // 0x08
 };
 // The thread's block, defined whole: the link of this one file then gives its members their offsets in the original.
 // Its address is known outside of this file, so that a store there can change a tuple.
@@ -256,7 +235,7 @@ static __forceinline bool RemoveTransfer(tagBLOCK *block, tagBLOCK *next, tagFUN
     Tuple *last = block->last->prev;
     if (last->kind == 0x11 && !(last->flags & 8)) {
         if (!IsJump<1>(last)) {
-            GrDeleteEdge(func->graph, block->outgoing);
+            GrDeleteEdge((tagGRAPH *)func->graph, block->outgoing);
             if (State()->profileMode == 1)
                 PogoTupCondToUncondBranch(last, 1);
         }
@@ -265,8 +244,8 @@ static __forceinline bool RemoveTransfer(tagBLOCK *block, tagBLOCK *next, tagFUN
     }
     if (last->kind == 0x13 && last->opcode != 0x551) {
         tagGRAPHEDGE *edge;
-        while ((edge = GrFindEdge(block, next)) != 0)
-            GrDeleteEdge(func->graph, edge);
+        while ((edge = GrFindEdge((tagGRAPHNODE *)block, (tagGRAPHNODE *)next)) != 0)
+            GrDeleteEdge((tagGRAPH *)func->graph, edge);
         FgAddArc(func, block, next);
         FgRemoveDeadCodeBeforeBranch(last);
         Tuple::RemoveSwitch(last);

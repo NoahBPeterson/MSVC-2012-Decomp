@@ -5,6 +5,7 @@
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
+#include "func.h"
 
 CHECKED_READ(line)
 CHECKED_READ(sourceLine)
@@ -35,22 +36,6 @@ enum { };
 enum { OPSEGMENT = 0x59f };
 enum { LINE_STEP_INTO = 0xf00f00, LINE_HIDDEN = 0xfeefee };
 
-struct tagFLOWGRAPH {
-    tagBLOCK *first;            // 00
-};
-struct tagFUNC {
-    tagSYMBOL *symbol;          // 00
-    int field_4;
-    tagFLOWGRAPH *graph;        // 08
-    char field_c[0x48 - 0xc];
-    int firstLine;              // 48
-    char field_4c[0x74 - 0x4c];
-    int field_74;
-    int field_78;
-    int field_7c;
-    char field_80[0xe4 - 0x80];
-    unsigned flags;             // e4
-};
 enum { FUNC_PAGE_PACKED = 0x80000, FUNC_EH = 0x5a00000 };
 
 struct DATABUF {
@@ -127,9 +112,9 @@ __forceinline void DATABUF::Append(const char *bytes, unsigned count, unsigned c
 // @ 0x100c0a30 forced 0,1,2,3,4,5,6,15,16,17,29,31,32,33,34,35,36,38,39,65,66,57,7,8,10,12,18,19,20,23,24,25,27,28,63,40,41,42,43,44,46,53,55,56,64,68,70,82,83,89,11,21,22,37,30,45,54,71,72,73,74,75,76,77,78,79,81,47,48,49,50,52,9,26,51,69,80/13,14,58,59,60,61,62,67,84,85,86,87,88; frame align pad; conv ?decode@@YIHPAUtagFUNC@@PAVTuple@@PADJHPAUtagSYMBOL@@PAUDATABUF@@@Z dead=0; conv ?WvmEmitFunctionHeader@@YIHPAUtagFUNC@@JPAUDATABUF@@@Z dead=1; reg _func$GSCopy$1#1 esi; reg _from$1#1 esi; reg _lastLine$1#1 ecx; reg _out$1#4 edx; reg _out$1#1 ebx; reg t899 ecx; reg t939#1 edx; reg s1073#1 ecx; reg t886#1 ecx; reg t887#1 eax; prio _count$1 last; reg _offset$1#1 eax; reg _offset$1#2 eax; reg _offset$1#3 eax; reg _offset$1#4 ecx; reg _offset$1#6 ecx; reg _offset$1#7 ecx; prio _homeEnd$1 last; reg _homeEnd$1#1 edi
 void Encode(tagFUNC *func)
 {
-    int saved78 = func->field_78;
-    int saved74 = func->field_74;
-    int saved7c = func->field_7c;
+    int saved78 = (int)func->paramBase;
+    int saved74 = (int)func->frameRegister;
+    int saved7c = (int)func->stackSym;
     tagSYMBOL *symbol = func->symbol;
     tagSYMBOL *home = symbol->segment;
     DATABUF *out = 0;
@@ -260,9 +245,9 @@ void Encode(tagFUNC *func)
         }
     }
 
-    func->field_74 = saved74;
-    func->field_78 = saved78;
-    func->field_7c = saved7c;
+    func->frameRegister = (tagSYM *)saved74;
+    func->paramBase = (tagSYM *)saved78;
+    func->stackSym = (tagSYM *)saved7c;
     if (tlsContext.managed && (func->flags & FUNC_EH)) {
         int pad = (4 - offset % 4) % 4;
         for (int i = 0; i < pad; i++)

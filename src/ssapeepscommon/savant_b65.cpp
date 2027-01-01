@@ -2,6 +2,7 @@
 // The Tuple layout is read off 17.00.61030, as in src/include/tuple.h; the
 // members are declared here so their public names come out right.
 #include "symbol.h"
+#include "fesymbol.h"
 #include "module.h"
 #include "bottomup.h"
 #include "func.h"
@@ -42,15 +43,6 @@ struct InlNode {
     char pad_f3[0xfc - 0xf3];
     unsigned flags;                 // 0xfc
 };
-
-struct tagSYMBOL {
-    char pad_0[0x58];
-    InlNode *node;                  // 0x58
-    long instantiationFlags;        // 0x5c
-};
-
-
-
 
 
 struct SsaUse {
@@ -410,7 +402,7 @@ void __fastcall InlCollectInfo(tagFUNC *func)
     unsigned short total;
     CmpTable table = Collect(func, func->flowGraph->first, t, size, total, effects);
 
-    InlNode *node = func->symbol->node;
+    InlNode *node = (InlNode *)func->symbol->node;
     node->field_20 = table;
     node->field_bb = (int)FuncSize(&tlsContext) > 0 ? (int)FuncSize(&tlsContext) : 1;
     node->field_e9 = size;

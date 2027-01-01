@@ -1,16 +1,12 @@
 // The dominator tree, and a new entry in the table of definitions for a forward edge.
 #include "block.h"
+#include "func.h"
 #include "bitvector.h"
 #include "context.h"
 
 struct tagGRAPH {
     tagBLOCK *first;                                    // 0x00
     tagBLOCK *last;                                     // 0x04
-};
-
-struct tagFUNC {
-    int field_0[2];                                     // 0x00
-    tagGRAPH *graph;                                    // 0x08
 };
 
 enum tagMEMPOOL { MEMPOOL_17 = 0x17 };
@@ -39,10 +35,10 @@ void SsaComputeDomTree(tagFUNC *func)
     tagBV *bv = BvAllocPbv(MEMPOOL_17);
     bv->pool = MEMPOOL_17;
     tlsContext.tls_114f4 = bv;
-    GrInitUnvisited(func->graph);
-    GrInitUnvisited2(func->graph);
-    SsaDeriveDomTree(func->graph->first);
-    for (tagBLOCK *block = func->graph->last; block; block = block->prev) {
+    GrInitUnvisited(((tagGRAPH *)func->graph));
+    GrInitUnvisited2(((tagGRAPH *)func->graph));
+    SsaDeriveDomTree(((tagGRAPH *)func->graph)->first);
+    for (tagBLOCK *block = ((tagGRAPH *)func->graph)->last; block; block = block->prev) {
         if (!block->state) {
             tlsContext.tls_114d0[((unsigned &)tlsContext.pathLength)] = block;
             ++((unsigned &)tlsContext.pathLength);

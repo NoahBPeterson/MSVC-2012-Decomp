@@ -5,6 +5,7 @@
 // are the library's (src/tuple, src/hash).
 #include "func.h"
 #include "context.h"
+#include "block.h"
 
 enum tagMEMPOOL { MEMPOOL_TUPLE = 0 };
 
@@ -155,14 +156,6 @@ struct tagFLOWEDGE {
     tagFLOWEDGE *nextPred;                  // 0x04
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;                         // 0x00
-    tagBLOCK *prev;                         // 0x04
-    tagFLOWEDGE *preds;                     // 0x08
-    tagFLOWEDGE *succs;                     // 0x0c
-    char field_10[0xc];
-    Tuple *first;                           // 0x1c
-};
 
 static __forceinline CContext *State()
 {
@@ -433,7 +426,7 @@ void __fastcall GdfInsertAssertion(tagFUNC *func, Tuple *t, tagBLOCK *block)
     Tuple *branch = Tuple::FindUseSym(t, SymOf(DstOf(t)), &use);
     if (!branch || branch->kind != KIND_BRANCH)
         return;
-    if (InstructionInBlock(t->next) != branch || !block->succs->nextSucc)
+    if (InstructionInBlock(t->next) != branch || !((tagFLOWEDGE *)block->succs)->nextSucc)
         return;
     Tuple *left = SrcOf(t);
     Tuple *right = SrcOf(t)->next;
@@ -450,7 +443,7 @@ void __fastcall GdfInsertAssertion(tagFUNC *func, Tuple *t, tagBLOCK *block)
         tagBLOCK *target = label->block;
         if (!target)
             target = ((LabelTuple *)Tuple::FindPrev(label, KIND_BLOCK))->block;
-        if (target->preds && !target->preds->nextPred
+        if (target->preds && !((tagFLOWEDGE *)target->preds)->nextPred
             && !(label->next->kind == KIND_LABEL && IsShared(((LabelTuple *)label->next)->info))) {
             SetLine(func, label);
             AssertAfter(label, op, t->type, left, right);
@@ -467,7 +460,7 @@ void __fastcall GdfInsertAssertion(tagFUNC *func, Tuple *t, tagBLOCK *block)
     Tuple *where = block->next->first;
     if (KindOf(where->next) == KIND_LABEL)
         where = where->next;
-    if (!block->next->preds || block->next->preds->nextPred)
+    if (!block->next->preds || ((tagFLOWEDGE *)block->next->preds)->nextPred)
         return;
     if (IsSharedLabel(where->next))
         return;

@@ -1,21 +1,6 @@
 // Opening a segment in the assembly listing.
 #include "context.h"
-
-#pragma pack(push, 1)
-struct tagSYMBOL {                                  // here always a segment
-    char pad_0[4];
-    char *name;                                     // +4, null for a COMDAT without a name
-    char pad_8[0x3b - 8];
-    char *className;                                // +0x3b
-    int pos;                                        // +0x3f, how much of the segment is listed
-    unsigned align;                                 // +0x43
-    char pad_47[4];
-    signed char combine;                            // +0x4b
-    char pad_4c[0x5e - 0x4c];
-    tagSYMBOL *associated;                          // +0x5e
-    unsigned char selection;                        // +0x62, how the linker picks among COMDATs
-};
-#pragma pack(pop)
+#include "fesymbol.h"
 
 struct tagListFuncTable {
     char pad_0[0x20];
@@ -48,7 +33,7 @@ tagSYMBOL *LiMdMasmPrintSegDef(tagSYMBOL *segment, int flag)
         assert((const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\list.c", 0x9cc);
     if (segment != CurrentSegment()) {
         tlsContext.segment = LiPrintSegEnd(tlsContext.segment);
-        switch (segment->combine) {
+        switch (segment->field_4b_c) {
         case 0:
             tlsContext.tls_98a4->printSegDef(segment, "", flag);
             break;
@@ -63,7 +48,7 @@ tagSYMBOL *LiMdMasmPrintSegDef(tagSYMBOL *segment, int flag)
             ;                                       // an empty statement: the switch still counts down to 7
         case 7: {                                   // a COMDAT
             tagSYMBOL *leader;
-            if (segment->selection != 5 && segment->selection != 8)
+            if (segment->selection_62 != 5 && segment->selection_62 != 8)
                 leader = segment->associated;
             else
                 leader = segment;
@@ -77,7 +62,7 @@ tagSYMBOL *LiMdMasmPrintSegDef(tagSYMBOL *segment, int flag)
             tlsContext.column += LiPrint("%s\tSEGMENT", MdGetSegName(leader));
             if (flag)
                 tlsContext.column += LiPrint("\t%s%s '%s'",
-                                    LiAlignToSz(((unsigned &)tlsContext.default_align) > leader->align ? ((unsigned &)tlsContext.default_align) : leader->align), " PUBLIC",
+                                    LiAlignToSz(((unsigned &)tlsContext.default_align) > leader->align_u ? ((unsigned &)tlsContext.default_align) : leader->align_u), " PUBLIC",
                                     leader->className);
             break;
         }

@@ -1,25 +1,10 @@
 #include "func.h"
 #include "context.h"
+#include "fesymbol.h"
 struct FunctionInfo {
     char field_0[12];
     unsigned long token;
 };
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x24];
-    unsigned long index;
-    char field_28[12];
-    unsigned char subclass;
-    char field_35[0x1c];
-    union {
-        unsigned long token;
-        struct {
-            char field_51[3];
-            FunctionInfo *info;
-        } function;
-    };
-};
-#pragma pack(pop)
 
 int coff_isTokenFixup(unsigned short);
 
@@ -27,10 +12,10 @@ int coff_isTokenFixup(unsigned short);
 unsigned long coff_fixup_helper(tagSYMBOL *sym, unsigned short type, unsigned char useCurrent)
 {
     if (!coff_isTokenFixup(type))
-        return sym->index;
+        return sym->index_u;
     if (sym->subclass != 4)
-        return sym->token;
+        return sym->token_51;
     if (useCurrent && tlsContext.func->token)
         return tlsContext.func->token;
-    return sym->function.info->token;
+    return ((FunctionInfo *)sym->info_54)->token;
 }

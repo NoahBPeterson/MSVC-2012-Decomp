@@ -6,6 +6,7 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
+#include "block.h"
 
 struct tagBLOCK;
 struct tagPROBEINFO;
@@ -35,24 +36,6 @@ struct tagEDGE {
     tagBLOCK *to;
     int field_10;
     int field_14;
-    __int64 count;
-};
-struct tagBLOCK {
-    tagBLOCK *next;
-    int field_4;
-    int field_8;
-    tagEDGE *successors;
-    int field_10;
-    int field_14;
-    unsigned flags;
-    Tuple *first;
-    Tuple *last;
-    BlockEnd *end;
-    char field_28[0x80];
-    tagBV *dominators;
-    char field_ac[0xc];
-    unsigned long number;
-    char field_bc[0x14];
     __int64 count;
 };
 struct tagBLOCKLIST {
@@ -131,18 +114,18 @@ tagBLOCKLIST *PogoInlineFindRmdrEntries(tagFLOWGRAPH *graph, tagPOGODATASET *dat
                 block = graph->first;
                 continue;
             }
-            BlockEnd *end = block->end;
+            BlockEnd *end = (BlockEnd *)block->flags_24;
             if (!end->kind) {
                 BlockNumbers *numbers = end->numbers;
                 unsigned first = Read_first(numbers) + Read_number(numbers) * 2;
                 if (number == first + 1) {
-                    arc = block->successors;
+                    arc = (tagEDGE *)block->successors;
                     if (arc->to != block->next)
                         arc = arc->next;
                     break;
                 }
                 if (number == first) {
-                    arc = block->successors;
+                    arc = (tagEDGE *)block->successors;
                     if (arc->to == block->next)
                         arc = arc->next;
                     break;
@@ -157,7 +140,7 @@ tagBLOCKLIST *PogoInlineFindRmdrEntries(tagFLOWGRAPH *graph, tagPOGODATASET *dat
         data->remainders[count++] = (int)arc->count;
         tagBLOCK *to = arc->to;
         tagBLOCKLIST *item;
-        if (!FbvTestAndSetBit(entries, to->number)) {
+        if (!FbvTestAndSetBit(entries, to->number_u)) {
             item = MscListNew<tagBLOCKLIST>(8, &g_103fa220.value);
             item->block = to;
             item->next = list;

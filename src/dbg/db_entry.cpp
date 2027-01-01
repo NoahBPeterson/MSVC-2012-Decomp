@@ -1,6 +1,7 @@
 // Writes the debug records of a function's entry: procedure, frame, locals, call sites and separated blocks.
 #include "module.h"
 #include "fesymbol.h"
+#include "func.h"
 #include "context.h"
 struct initil;
 #pragma pack(push, 1)
@@ -79,17 +80,6 @@ struct tagSEPBLOCK {
     int field_c;
     long size;
 };
-struct tagFUNC {
-    tagSYMBOL *sym;
-    char field_4[0x24];
-    int field_28;
-    char field_2c[0x3c];
-    tagSYMBOL *cookie;
-    char field_6c[0x78];
-    unsigned flags;
-    char field_e8[0x10];
-    tagSEPBLOCK *sepBlocks;
-};
 void assert(const unsigned short *, int);
 namespace DebugInfoClasses {
 // @ 0x10119210 forced 0,1,2,3,4,5,7,8,9,12,14,15,17,18,20,13,10,11,6/16,19; frame align pad; conv ?db_framecookie@DebugSSymbols@DebugInfoClasses@@AAEXPAUtagSYMBOL@@J@Z dead=2; conv ?db_sepstart@DebugSSymbols@DebugInfoClasses@@AAEXPAUtagSYMBOL@@0JJ@Z dead=3
@@ -111,7 +101,7 @@ void DebugSSymbols::db_entry(tagFUNC *func, bool start)
     db_frameproc(sym);
     if ((((unsigned char *)&tlsContext.module->flags)[2] & 1) && func->cookie && !tlsContext.managed)
         db_framecookie(func->cookie, 0);
-    ((int &)tlsContext.lineBase) = tlsContext.func->field_28;
+    ((int &)tlsContext.lineBase) = (int)tlsContext.func->blocks_28;
     unsigned flags = tlsContext.func->flags;
     if (!(flags & 0x80000) || !(flags & 0x20000))
         db_locals(sym, 0);

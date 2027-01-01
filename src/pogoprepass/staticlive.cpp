@@ -3,6 +3,7 @@
 #include "callgraph.h"
 #include "fesymbol.h"
 #include "func.h"
+#include "block.h"
 #include "context.h"
 #include "access.h"
 #include "pgdstreams.h"
@@ -21,21 +22,6 @@ struct tagARC {
     char field_4[0x1c];
     unsigned char visited;
 };
-
-struct tagBLOCK {
-    tagBLOCK *next;
-    char field_4[8];
-    tagARC *arcs;
-    char field_10[0x14];
-    unsigned short *instrCount;
-    char field_28[0x94];
-    unsigned char visited;
-    char field_bd[0x13];
-    __int64 count;
-};
-
-
-
 
 
 struct tagPOGODATASET {
@@ -107,7 +93,7 @@ void PogoPrepComputeStaticLiveInstDS(tagCALLGRAPHNODE *cg, tagPOGODATASET *ds)
     g_103fa254.value = 0;
     tagBLOCK *b = fg->blocks;
     while (b) {
-        b->visited = 0;
+        b->visited_bc = 0;
         tagARC *a = b->arcs;
         while (a) {
             a->visited = 0;
@@ -116,7 +102,7 @@ void PogoPrepComputeStaticLiveInstDS(tagCALLGRAPHNODE *cg, tagPOGODATASET *ds)
         b = b->next;
     }
     PogoGetProfileCount(0, &fg->blocks->count);
-    fg->blocks->visited = 1;
+    fg->blocks->visited_bc = 1;
     PogoPrepPostRead(fg);
     PogoPrepAnnotateFlowGraph(fg);
     PogoDbCloseFunction();
@@ -124,7 +110,7 @@ void PogoPrepComputeStaticLiveInstDS(tagCALLGRAPHNODE *cg, tagPOGODATASET *ds)
     b = fg->blocks;
     while (b) {
         if (b->count)
-            ds->liveInstrs += *b->instrCount;
+            ds->liveInstrs += *(unsigned short *)b->flags_24_u;
         b = b->next;
     }
     tlsContext.hasSwitches = saved;

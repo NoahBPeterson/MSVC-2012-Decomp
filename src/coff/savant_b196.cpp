@@ -1,5 +1,6 @@
 // Functions of batch 196: coff.obj, ehexcept.obj and coffemit.obj.
 #include "fesymbol.h"
+#include "func.h"
 #include "context.h"
 extern "C" __declspec(dllimport) void *__cdecl memcpy(void *, const void *, unsigned);
 extern "C" unsigned __cdecl strlen(const char *);
@@ -20,11 +21,6 @@ struct AssocSegNode {
     AssocSegNode *next;     // 0x00
     tagSYMBOL *key;         // 0x04
     tagSYMBOL *value;       // 0x08
-};
-
-struct tagFUNC {
-    char field_0[0x3c];
-    AssocSegNode *assoc;    // 0x3c
 };
 
 tagSYMBOL *__fastcall new_assocseg(tagSYMBOL *, tagSYMBOL *, int);
@@ -69,7 +65,7 @@ tagSYMBOL *__fastcall get_assocseg(tagSYMBOL *owner, tagSYMBOL *sym, tagFUNC *fu
         cls = 0x11;
     if (!IsListedClass(cls, sym, kind))
         return new_assocseg(seg, target, 5);
-    AssocSegNode *node = func->assoc;
+    AssocSegNode *node = (AssocSegNode *)func->field_3c;
     while (node) {
         if (node->key == target)
             return node->value;
@@ -78,8 +74,8 @@ tagSYMBOL *__fastcall get_assocseg(tagSYMBOL *owner, tagSYMBOL *sym, tagFUNC *fu
     node = (AssocSegNode *)getmem(0, sizeof(AssocSegNode));
     node->key = target;
     node->value = new_assocseg(seg, target, 5);
-    node->next = func->assoc;
-    func->assoc = node;
+    node->next = (AssocSegNode *)func->field_3c;
+    func->field_3c = (int)node;
     return node->value;
 }
 

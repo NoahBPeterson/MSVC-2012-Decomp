@@ -4,6 +4,7 @@
 // and offsets from the 2012 listing.
 #include "callgraph.h"
 #include "func.h"
+#include "fesymbol.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -16,19 +17,6 @@ struct s_realt;
 
 
 
-
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x34];
-    unsigned char cls;                  // 0x34
-    char field_35[6];
-    unsigned long attr;                 // 0x3b
-    char field_3f[0x19];
-    tagCALLGRAPHNODE *entry;             // 0x58
-
-    __forceinline unsigned Class() const { unsigned c = cls; __assume(c <= 0xff); return c; }
-};
-#pragma pack(pop)
 
 struct WPACONSTINFO {
     unsigned char kind;                 // 0x00
@@ -52,6 +40,13 @@ extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 
 Tuple *__fastcall WpaGenConstGlobAssume(Tuple *instr, Tuple *value, TupleType type);
 
+static __forceinline unsigned ClassOf(const tagSYMBOL *s)
+{
+    unsigned c = s->cls;
+    __assume(c <= 0xff);
+    return c;
+}
+
 void __fastcall WpaGenConstGlobInfoUse(tagFUNC *f)
 {
     tagCALLGRAPHNODE *cg = f->entry->entry;
@@ -69,7 +64,7 @@ void __fastcall WpaGenConstGlobInfoUse(tagFUNC *f)
     for (unsigned char i = 0; tab[i].ssr != 0; i++) {
         tagSYMBOL *ssr = tab[i].ssr;
         Tuple *dst = Tuple::MakeUserVar(ssr);
-        if (NoCodeGenPass != 0 && ssr->Class() == 1) {
+        if (NoCodeGenPass != 0 && ClassOf(ssr) == 1) {
             unsigned bt = ssr->attr & 0x1f;
             if (bt == 3 || bt == 4 || bt == 0xc)
                 dst->sym->fl7 |= 0x20;

@@ -4,6 +4,8 @@ struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
 struct tagPROBEINFO;
+#include "fesymbol.h"
+#include "func.h"
 class TupleType {
 public:
     unsigned bits;
@@ -85,18 +87,6 @@ public:
 template<int Pool, class T> class UTCPoolAllocator {};
 struct tagLOCBLK;
 struct InlinedFrame;
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x18];
-    int offset;
-    char field_1c[0x10];
-    unsigned long typeIndex;
-    char field_30[4];
-    unsigned char storage;
-    char field_35[10];
-    unsigned char field_3f;
-};
-#pragma pack(pop)
 namespace OptDbg { struct SymDefRangeInfo; struct InlineeInfo; class CDbgInfoGenerator; }
 struct tagSYM {
     int field_0;
@@ -111,22 +101,6 @@ struct tagSYM {
     int field_44;
     int field_48;
     char field_4c[0x18];
-};
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    char field_4[0x24];
-    tagLOCBLK *blocks;
-    char field_2c[0x40];
-    int field_6c;
-    char field_70[4];
-    tagSYM *field_74;
-    tagSYM *field_78;
-    char field_7c[0x68];
-    unsigned field_e4;
-    char field_e8[4];
-    tagSYMBOL *field_ec;
-    char field_f0[4];
-    unsigned short field_f4;
 };
 struct CV_LVARFLAGS {
     unsigned short fIsParam : 1;

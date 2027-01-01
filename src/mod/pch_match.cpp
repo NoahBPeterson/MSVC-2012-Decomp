@@ -1,21 +1,13 @@
 // build: /GS /Zc:wchar_t-
 #include <string.h>
 #include "accessors.h"
+#include "module.h"
 
-struct tagILMAP { char *cursor, *start; };
 struct tagPCHFILELIST {
     tagPCHFILELIST *next;
     unsigned short *name;
     char field_8[0x1c];
     char *signature;
-};
-struct tagMOD {
-    char field_0[8];
-    unsigned short *name;
-    char field_c[0x2a4];
-    tagPCHFILELIST *pch;
-    char timestamp[8];
-    unsigned timestampOffset;
 };
 tagILMAP *ModGetPchData(tagMOD *);
 void nread(tagILMAP *, int, char *);
@@ -44,6 +36,6 @@ void ModCheckPchTimestamp(tagMOD *module)
     map->cursor = map->start + module->timestampOffset;
     char timestamp[8];
     nread(map, sizeof(timestamp), timestamp);
-    if (memcmp(module->timestamp, timestamp, sizeof(timestamp)))
+    if (memcmp(&module->field_2b4, timestamp, sizeof(timestamp)))
         fatal(0x17e, pch->name, module->name);
 }

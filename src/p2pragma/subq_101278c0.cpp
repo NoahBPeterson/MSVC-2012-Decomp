@@ -2,11 +2,9 @@
 // read_pragma_info (p2pragma.obj): reads the operands of a pragma from the IL. A string for each pragma says how: one
 // character for each operand.
 #include "context.h"
+#include "module.h"
 extern "C" void *__cdecl memcpy(void *, const void *, unsigned);
 
-struct tagILMAP {
-    char *cur;
-};
 struct IL_INFO {
     const char *operands;       // 0x00
     int field_4;
@@ -17,10 +15,6 @@ struct SsrFile {
     SsrFile *next;              // 0x00
     unsigned long key;          // 0x04
     char *name;                 // 0x08
-};
-struct tagMOD {
-    char field_0[0x2c];
-    SsrFile *files[127];        // 0x2c
 };
 struct WarningList {
     int count;                  // 0x00
@@ -218,7 +212,7 @@ static __forceinline int ReadWarningsByLevel(tagILMAP *map, warning_struct *out)
 static __forceinline SsrFile *FindFile(unsigned long key)
 {
     unsigned long slot = key % 127;
-    SsrFile *file = tlsContext.module->files[slot];
+    SsrFile *file = (SsrFile *)tlsContext.module->fileTable[slot];
     while (file->key != key)
         file = file->next;
     return file;

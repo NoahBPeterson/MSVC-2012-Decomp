@@ -1,6 +1,8 @@
 // build: ltcg
 // gzmd.obj: fill the stack variables with Debug_stackfill (0xcccccccc) after the prolog:
 // mov rdi, rsp; mov rcx, count; mov eax, fill; rep stosd.
+#include "func.h"
+
 class TupleType {
 public:
     __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
@@ -35,12 +37,6 @@ public:
     static Tuple *AppendSrc(Tuple *, Tuple *);
     static Tuple *AppendDst(Tuple *, Tuple *);
 };
-struct tagFUNC {
-    char field_0[0x2c];
-    tagSYM *field_2c;                               // 0x2c
-    char field_30[0xe4 - 0x30];
-    unsigned flags;                                 // 0xe4
-};
 
 extern TupleType g_103fa6dc, g_103fa6e0;
 class ValidateNoWorkerWrite;
@@ -74,7 +70,7 @@ Tuple *RtcMDInsertStackInitialization(tagFUNC *func, Tuple *last, unsigned long 
             if (where->kind == 0x17)
                 break;
             if (where->opcode == 0x13b && where->dst->kind == 2 &&
-                where->dst->sym->base == func->field_2c->field_34)
+                where->dst->sym->base == ((tagSYM *)func->region)->field_34)
                 break;
             where = where->prev;
         }

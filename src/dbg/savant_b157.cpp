@@ -2,6 +2,7 @@
 // RdrSetUnionAccess (reader.obj). Each object file sees its own layout of the shared
 // records, so every function declares here what it needs.
 #include "module.h"
+#include "func.h"
 #include "fesymbol.h"
 #include "buffer.h"
 #include "tuple.h"
@@ -38,15 +39,9 @@ struct tagFuncRoot {
 };
 #pragma pack(pop)
 
-struct tagFUNC {
-    tagFuncRoot *field_0;     // 0x00
-    char field_4[0xe0];
-    unsigned field_e4;        // 0xe4
-};
-
-static __forceinline tagFuncRoot *Root(tagFUNC *f) { __assume(f != 0); return f->field_0; }
+static __forceinline tagFuncRoot *Root(tagFUNC *f) { __assume(f != 0); return (tagFuncRoot *)f->symbol; }
 static __forceinline unsigned NoReturn(tagFuncRoot *r) { unsigned v = r->field_3b.bits.isNoReturn; __assume(r != 0); return v; }
-CHECKED_READ(field_0) CHECKED_READ(field_20) CHECKED_READ(field_58) CHECKED_READ(field_e4)
+CHECKED_READ(field_20) CHECKED_READ(field_58)
 static __forceinline tagFUNC *CurFunc() { tagFUNC *f = ((tagFUNC * volatile&)tlsContext.func); __assume(f != 0); return f; }
 namespace DebugInfoClasses {
 
@@ -86,7 +81,7 @@ private:
     void db_procinfo(tagSYMBOL *);
 };
 
-// @ 0x1011a000 forced 0,2,3,10,12,4,5,6,7,9,8,1/11; reg t360 edi; prio t360 first; reg _sym$1 ebx; reg t350 eax; reg t349 ecx; slot $T14614 8; reg _func$1 ecx; reg t354 ecx; reg _f$1#1 ecx; reg s29 ecx; reg _f$1#2 ecx; reg s31 ecx; reg t355 ecx; prio _flags$1 last; corder $T14614 < $T14572 < _this$1$14618
+// @ 0x1011a000 forced 0,2,3,10,12,4,5,6,7,9,8,1/11; reg t360 edi; prio t360 first; reg _sym$1 ebx; reg t350 eax; reg t349 ecx; slot $T15473 8; reg _func$1 ecx; reg t354 ecx; reg _f$1#1 ecx; reg s29 ecx; reg _f$1#2 ecx; reg s31 ecx; reg t355 ecx; prio _flags$1 last; corder $T15473 < $T15431 < _this$1$15477
 void DebugSSymbols::db_procinfo(tagSYMBOL *sym)
 {
     bytes.AppendDWord(sym->typeIndex);
@@ -99,8 +94,8 @@ void DebugSSymbols::db_procinfo(tagSYMBOL *sym)
     bytes.AppendWord(0);
     unsigned char flags = 0;
     tagFUNC *func = ((tagFUNC * volatile&)tlsContext.func);
-    if (!(func->field_e4 & 0x80000)) {
-        if ((func->field_0->field_20 & 0x80)
+    if (!(func->flags & 0x80000)) {
+        if ((((tagFuncRoot *)func->symbol)->field_20 & 0x80)
             || (Root(CurFunc())->field_34 == 4 && NoReturn(Root(CurFunc()))
                  && ((BottomUpInformation *)((char *)Read_field_58(Root(CurFunc())) + 0x50))->get_ipIsNoReturn()))
             flags = 8;

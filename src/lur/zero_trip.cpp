@@ -1,5 +1,6 @@
 // Find the inner loop whose zero-trip test is a given tuple.
 #include "tuple.h"
+#include "loop.h"
 
 // What a branch jumps to: only the fields read here.
 struct BranchTarget {
@@ -17,14 +18,6 @@ struct LoopEntry {
     LoopEntryList *list;                            // 0x8
 };
 
-struct tagLOOP {
-    tagLOOP *next;                                  // 0x0: the next loop inside the same outer loop
-    tagLOOP *inner;                                 // 0x4: the first of the loops inside this one
-    char field_8[8];                                // 0x8
-    LoopEntry *entry;                               // 0x10
-    char field_14[0x38];                            // 0x14
-    unsigned char flags_4c;                         // 0x4c
-};
 
 // Looks through the loops directly inside `loop` for one that starts at the target of the branch t and has t in front of
 // it, tuples of opcode 0x52a in between left out.
@@ -35,7 +28,7 @@ int __fastcall LurIsZeroTripTestOfAnInnerLoop(Tuple *t, tagLOOP *loop, tagLOOP *
     found = 0;
     for (; l; l = l->next) {
         if (l->flags_4c & 2) {
-            BranchTarget *target = l->entry->list->target;
+            BranchTarget *target = ((LoopEntry *)l->field_10_void)->list->target;
             if (target == (BranchTarget *)t->field_2c) {
                 Tuple *test = target->field_20->prev;
                 while ((test->flags & TUPLE_IS_INSTR) && test->opcode == 0x52a)

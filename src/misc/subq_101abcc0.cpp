@@ -2,6 +2,7 @@
 // misc.obj: whether a tuple can lie in the loop between two statements.
 #include "bottomup.h"
 #include "func.h"
+#include "fesymbol.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -12,19 +13,6 @@ struct SymExt {
     char field_0[0x50];
     BottomUpInformation info;       // 0x50
 };
-
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned field_20;              // 0x20
-    char field_24[0x10];
-    unsigned char field_34;         // 0x34
-    char field_35[6];
-    unsigned field_3b;              // 0x3b
-    char field_3f[0x19];
-    SymExt *field_58;               // 0x58
-};
-#pragma pack(pop)
 
 
 char *__fastcall getmem(unsigned pool, unsigned size);
@@ -87,12 +75,12 @@ unsigned char __fastcall MscTupleCouldBeInLoop(Tuple *a, Tuple *b, Tuple *c)
                     tagSYMBOL *sym = Tuple::GetCallFeSym(t);
                     if (!sym)
                         return 1;
-                    if (!(sym->field_20 & 0x800)) {
+                    if (!(sym->flags & 0x800)) {
                         if (sym->field_34 != 4)
                             return 1;
                         if (!(sym->field_3b & 0x8000))
                             return 1;
-                        SymExt *ext = sym->field_58;
+                        SymExt *ext = (SymExt *)sym->field_58;
                         __assume(ext != 0);
                         if (!ext->info.get_ipIsNoThrow())
                             return 1;

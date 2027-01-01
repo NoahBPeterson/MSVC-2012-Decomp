@@ -1,20 +1,14 @@
 // Removing a function's placeholder tuples: those of opcode 0x577 that have no operands.
 // build: ltcg
 #include "tuple.h"
+#include "func.h"
 
-struct tagFUNC;
 struct FuncHead {
     void *field_0;
 };
 struct TupleHead {
     char pad_0[0x1c];
     Tuple *first;                                   // 0x1c: the function's first tuple
-};
-
-// What this reads of a function: the head of its tuple list at +8.
-struct tagFUNC {
-    char pad_0[8];
-    FuncHead *field_8;                              // 0x8
 };
 
 // What these read of a tuple (tuple.h has the whole class; Remove is not declared there).
@@ -38,7 +32,7 @@ __declspec(noinline) void Tuple::Remove(Tuple *t, int flag)
 // @ 0x1018a510 forced 0,1,5,6,2,3,4; frame align pad
 void NColRemovePlaceholders(tagFUNC *func)
 {
-    Tuple *t = ((TupleHead *)func->field_8->field_0)->first;
+    Tuple *t = ((TupleHead *)((FuncHead *)func->graph)->field_0)->first;
     while (t) {
         Tuple *next = t->next;
         if (t->opcode == 0x577)

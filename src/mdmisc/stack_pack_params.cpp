@@ -4,6 +4,7 @@
 // of the set at +0x9c is taken out of the chain, and those left get bit 2 at +0xa.
 #include "block.h"
 #include "tuple.h"
+#include "func.h"
 
 struct tagBV;
 unsigned char __fastcall FbvTestBit(tagBV *bv, unsigned long bit);
@@ -38,21 +39,15 @@ struct Blocks {
     BlockSet *set;                 // 0x04
 };
 
-struct tagFUNC {
-    FuncSym *field_0;              // 0x00
-    unsigned char pad_4[4];
-    Blocks *blocks;                // 0x08
-};
-
 // The walk that sets the bit is a do loop entered without a test: with a test it is there, and the end of the walk
 // of the blocks does not jump into it. The chain is never empty when a symbol is taken out of its head: the
 // function returns then.
 // @ 0x10072750 forced 0,1,3,4,5,6,27,7,26,8,24,25,9,10,11,12,23,13,22,14,15,16,17,18,19,21,29,30,31,2,20,28~; reg _t$1 ecx
 void __fastcall MdmFlagUnsafeForStackPackParams(tagFUNC *func)
 {
-    if (func->field_0->field_20 & 0x1c)
+    if (((FuncSym *)func->symbol)->field_20 & 0x1c)
         return;
-    Tuple *t = func->blocks->first->first;
+    Tuple *t = ((Blocks *)func->graph)->first->first;
     while (t->kind != 0x17)
         t = t->next;
     Tuple *params = t->parameters;
@@ -65,8 +60,8 @@ void __fastcall MdmFlagUnsafeForStackPackParams(tagFUNC *func)
         params = params->next;
         head = sym;
     } while (params);
-    tagBV *bits = func->blocks->set->bits;
-    for (tagBLOCK *b = func->blocks->first; b; b = b->next) {
+    tagBV *bits = ((Blocks *)func->graph)->set->bits;
+    for (tagBLOCK *b = ((Blocks *)func->graph)->first; b; b = b->next) {
         if (FbvTestBit(bits, b->number_u)) {
             for (Tuple *i = b->first; i != b->last; i = i->next) {
                 if (!(i->flags & TUPLE_IS_INSTR) || i->opcode == 0x50d || i->opcode == 0x524)

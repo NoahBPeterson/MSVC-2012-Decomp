@@ -1,6 +1,7 @@
 // The final decision whether one call is inlined.
 #include "bottomup.h"
 #include "fesymbol.h"
+#include "func.h"
 #include "inl_b226.h"
 #include "context.h"
 
@@ -16,12 +17,6 @@ struct tagCANDIDATES {
     unsigned field_1c_2 : 1;
     unsigned : 1;
     unsigned isCold : 1;
-};
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    char field_4[0x54];
-    struct tagFUNCINFO *info;                           // 0x58
-    unsigned flags;                                     // 0x5c
 };
 struct tagFUNCINFO {
     char field_0[0xfc];
@@ -97,7 +92,7 @@ int ShouldInlineCallTuple(tagCANDIDATES *candidate, tagFUNC *func, int depth, in
         node = callee->node;
         ((MTDependencyGraph *)0)->MarkCalleesBottomupSafe(callee);
     }
-    if (CurrentFunc() && (CurrentFunc()->flags & 0x8000000))
+    if (CurrentFunc() && (CurrentFunc()->flags_5c_u & 0x8000000))
         return 1;
     if (!PogoIs(0)) {
         if (PogoIs(1))
@@ -118,7 +113,7 @@ int ShouldInlineCallTuple(tagCANDIDATES *candidate, tagFUNC *func, int depth, in
         } else {
             if (callee->flags_5c & 0x2000)
                 return 1;
-            if (!(((tagFUNC *)tlsContext.funcSymbol)->info->flags & 0x40000))
+            if (!(((tagFUNCINFO *)((tagFUNC *)tlsContext.funcSymbol)->frameRegister_58)->flags & 0x40000))
                 return 0;
             if (!call->call)
                 return 0;

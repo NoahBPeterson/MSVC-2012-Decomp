@@ -1,21 +1,9 @@
 // build: /Zc:wchar_t-
 // Reads the function of a DPC invocation and runs the front half of the back end over it.
 #include "context.h"
+#include "func.h"
 struct tagSYMBOL;
 struct tagFLOWGRAPH;
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    int field_4;
-    tagFLOWGRAPH *graph;                            // 0x08
-    int field_c[3];
-    int field_18;
-    char field_1c[0xe4 - 0x1c];
-    unsigned field_e4_0 : 24;                       // 0xe4
-    unsigned hasCxxEH : 1;
-    unsigned field_e4_25 : 4;
-    unsigned field_e4_29 : 1;
-    unsigned field_e4_30 : 2;
-};
 
 void ModStartFunction(tagSYMBOL *symbol);
 void startproc(tagSYMBOL *symbol);
@@ -71,7 +59,7 @@ tagFUNC *ReadDPCInvocation(tagSYMBOL *symbol)
         assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\main.c", 0x52a);
     tlsContext.func = func;
     END_PASS();
-    ((int &)tlsContext.funcSymtab) = func->field_18;
+    ((int &)tlsContext.funcSymtab) = (int)func->symtab;
     BEGIN_PASS();
     MscRVOProcessFunc(func);
     MscRVOCleanup(func);

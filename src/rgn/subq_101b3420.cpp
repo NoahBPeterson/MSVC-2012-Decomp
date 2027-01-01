@@ -1,5 +1,6 @@
 // rgn: allocate the SEH symbols of a function's region entries.
 // @ 0x101b3420 forced 0,18,1,4,11,17,5,6,7,8,10,12,19/2,3,9,13,14,15,16; frame align pad
+#include "func.h"
 #include "symbol.h"
 #include "tuple.h"
 
@@ -30,16 +31,11 @@ struct RgnNode {
     RgnNode *next;           // 4
 };
 
-struct tagFUNC {
-    char pad_0[0x30];
-    RgnNode *list;           // 0x30
-};
-
 void __fastcall SymPromoteTmpvar(tagSYM *sym, int value);
 
 void __fastcall RgnAllocateSEHSymbols(tagFUNC *func, int)
 {
-    for (RgnNode *p = func->list; p; p = p->next) {
+    for (RgnNode *p = (RgnNode *)func->regions; p; p = p->next) {
         RgnEntry *e = p->entry;
         if (e->kind == 5 && (e->flags30 & 1)) {
             Tuple *t = e->tuple;

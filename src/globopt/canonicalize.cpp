@@ -15,6 +15,7 @@ struct tagHASHENTRY;
 struct tagGOPTLIST;
 struct s_realt;
 class Tuple;
+#include "fesymbol.h"
 
 enum tagMEMPOOL { POOL_0 };
 enum FPMOperation { FPM_0 };
@@ -150,26 +151,12 @@ struct tagFUNCSYMINFO {
     BottomUpInformation bottomUp;
 };
 
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    unsigned char field_0[0x20];
-    unsigned flags;                             // 0x20
-    unsigned char field_24[0x10];
-    unsigned char symbolClass;                  // 0x34  4: a function
-    unsigned char field_35[6];
-    unsigned field_3b_0 : 15;                   // 0x3b
-    unsigned hasInfo : 1;
-    unsigned char field_3f[0x19];
-    tagFUNCSYMINFO *funcInfo;                   // 0x58
-};
-
 #pragma pack(push, 4)
 struct tagCONSTTUPLE {                          // a constant operand
     unsigned char field_0[0x24];
     unsigned char real[4];                      // 0x24  a float constant starts here
     __int64 value;                              // 0x28
 };
-#pragma pack(pop)
 #pragma pack(pop)
 
 
@@ -316,7 +303,12 @@ CHECKED_READ(dst)
 CHECKED_READ(next)
 CHECKED_READ(hash)
 CHECKED_READ(line)
-CHECKED_READ(funcInfo)
+// The symbol's info for a function is the private tagFUNCSYMINFO, which the shared tagSYMBOL calls tagFUNCINFO.
+template<class T> static __forceinline auto Read_funcInfo(T *p) -> tagFUNCSYMINFO *
+{
+    __assume(p != 0);
+    return (tagFUNCSYMINFO *)p->info;
+}
 CHECKED_READ(kind)
 CHECKED_READ(sym)
 CHECKED_READ(operandFlags)
@@ -862,7 +854,7 @@ void __fastcall GoptCanonicalize(tagFUNC *func, unsigned char optimize)
                 tagSYMBOL *callee = Tuple::GetCallFeSym(t);
                 if (callee && callee != func->symbol && HasInfo(callee) && !(callee->flags & 0x80) &&
                     !(callee->symbolClass == 4 && HasInfo(callee) &&
-                      callee->funcInfo->bottomUp.get_ipIsNoReturn())) {
+                      ((tagFUNCSYMINFO *)callee->info)->bottomUp.get_ipIsNoReturn())) {
                     if (!Read_dst(t)) {
                         // nothing uses what the call computes
                         if (Read_funcInfo(callee)->bottomUp.get_ipRecursive())
@@ -877,7 +869,7 @@ void __fastcall GoptCanonicalize(tagFUNC *func, unsigned char optimize)
                         if (Read_kind(d) == 0xb)
                             hasMemory = true;
                     }
-                    if (!hasMemory && callee->funcInfo->bottomUp.get_ipHasOnlyCanCseIntrinsics()) {
+                    if (!hasMemory && ((tagFUNCSYMINFO *)callee->info)->bottomUp.get_ipHasOnlyCanCseIntrinsics()) {
                         Tuple::SetKind(t, 0x12);
                         t->opcode = MapOpcode(0x553);
                         t->intrinNum = 0xba4;

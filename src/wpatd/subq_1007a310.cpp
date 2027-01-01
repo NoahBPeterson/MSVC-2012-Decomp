@@ -1,6 +1,7 @@
 // wpatd.obj: collect the SSA based information: restrict facts, constants, ranges and memory reference
 // alignment. The per-instruction analysis passes are shared with other callers, so they stay out of line.
 #include "module.h"
+#include "func.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -17,16 +18,6 @@ struct BLOCK {
     char pad_4[0x18];
     Tuple *first;                   // +0x1c
     Tuple *end;                     // +0x20
-};
-struct FG {
-    GRNODE *first;                  // +0
-};
-struct tagFUNC {
-    char pad_0[8];
-    FG *fg;                         // +8
-    int loops;                      // +0xc
-    char pad_10[0xd4];
-    unsigned field_e4;              // +0xe4
 };
 
 class ValidateNoWorkerWrite;
@@ -79,28 +70,28 @@ void __fastcall WpaTDCollectSSABasedInfo(tagFUNC *f, int, int doConst, int, int 
         WpaTDPrepareFuncForRangePropAnalysis(f);
     if (doAlign)
         WpaTDPrepareFuncForMemRefAlignAnalysis(f);
-    for (GRNODE *g = f->fg->first; g; g = g->next) {
+    for (GRNODE *g = (GRNODE *)f->fg->first; g; g = g->next) {
         BLOCK *b = (BLOCK *)g;
         for (Tuple *t = b->first->next; t != b->end; t = t->next) {
             if (!(t->flags & 1))
                 continue;
             if (doConst && PogoMasterFlag.value != 1)
-                changed = CollectConstInfo(t, !((f->field_e4 >> 11) & 1)) || changed;
+                changed = CollectConstInfo(t, !((f->flags_e4 >> 11) & 1)) || changed;
             if (doAlign && PogoMasterFlag.value != 1)
                 alignChanged = WpaTDCollectMemRefAlignInfoInstr(t) || alignChanged;
         }
     }
-    if (f->loops != 0 && (changed || alignChanged)) {
+    if (f->loops_int != 0 && (changed || alignChanged)) {
         do {
             int thisConst = 0;
             int thisAlign = 0;
-            for (GRNODE *g = f->fg->first; g; g = g->next) {
+            for (GRNODE *g = (GRNODE *)f->fg->first; g; g = g->next) {
                 BLOCK *b = (BLOCK *)g;
                 for (Tuple *t = b->first->next; t != b->end; t = t->next) {
                     if (!(t->flags & 1))
                         continue;
                     if (changed)
-                        thisConst = WpaTDCollectSSAConstInfoInstr(t, !((f->field_e4 >> 11) & 1)) || thisConst;
+                        thisConst = WpaTDCollectSSAConstInfoInstr(t, !((f->flags_e4 >> 11) & 1)) || thisConst;
                     if (alignChanged)
                         thisAlign = WpaTDCollectMemRefAlignInfoInstr(t) || thisAlign;
                 }

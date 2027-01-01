@@ -2,33 +2,9 @@
 // Listing data symbols without an initial value: a COMM directive or a DUP (?) in their segment.
 #include "module.h"
 #include "context.h"
+#include "fesymbol.h"
 
 struct SymbolType { unsigned base : 5, storage : 4; };
-
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    void *field_0;
-    char *name;                                 // +4
-    tagMOD *module;                          // +8
-    tagSYMBOL *segment;                         // +0xc
-    char field_10[0xc];
-    int size;                                   // +0x1c
-    int flags20;                                // +0x20
-    char field_24[0x10];
-    unsigned char kind;                         // +0x34
-    char field_35;
-    unsigned char defined : 1, : 1, imported : 1;   // +0x36
-    char field_37[4];
-    SymbolType type;                            // +0x3b
-    union {
-        unsigned position;                      // +0x3f, of a segment: the next free offset
-        unsigned char data;                     // of a data symbol: bits 1 to 3 the kind, bit 5 an array
-    };
-    int align;                                  // +0x43, of a segment
-    char field_47[0x21];
-    int elementSize;                            // +0x68
-};
-#pragma pack(pop)
 
 int __cdecl LiPrint(const char *format, ...);
 void LiSetColumn(int column);
@@ -44,9 +20,9 @@ extern const char szNewline[];
 // Every read through this accessor stays a read of its own.
 static __forceinline CContext *State() { CContext *state = &tlsContext; __assume(state != 0); return state; }
 
-static __forceinline unsigned char IsDefined(tagSYMBOL *sym) { unsigned char v = sym->defined; __assume(sym != 0); return v; }
-static __forceinline unsigned char IsImported(tagSYMBOL *sym) { unsigned char v = sym->imported; __assume(sym != 0); return v; }
-static __forceinline unsigned StorageOf(tagSYMBOL *sym) { unsigned v = sym->type.storage; __assume(sym != 0); return v; }
+static __forceinline unsigned char IsDefined(tagSYMBOL *sym) { unsigned char v = sym->field_36_0; __assume(sym != 0); return v; }
+static __forceinline unsigned char IsImported(tagSYMBOL *sym) { unsigned char v = sym->bit36_2; __assume(sym != 0); return v; }
+static __forceinline unsigned StorageOf(tagSYMBOL *sym) { unsigned v = ((SymbolType *)&sym->bits)->storage; __assume(sym != 0); return v; }
 static __forceinline unsigned DataKindOf(tagSYMBOL *sym) { unsigned v = (sym->data >> 1) & 7; __assume(sym != 0); return v; }
 
 static __forceinline unsigned IsArray(unsigned data) { unsigned v = (data >> 5) & 1; __assume(v <= 1); return v; }
@@ -81,13 +57,13 @@ void LiPrintUninit(tagSYMBOL *sym)
         return;
     if (DataKindOf(sym) != 2 && DataKindOf(sym) != 6 && DataKindOf(sym) != 5)
         return;
-    if (sym->flags20 & 0x480)
+    if (sym->flags20_int & 0x480)
         return;
 
     State()->segment = LiPrintSegDef(segment, 0);
     unsigned data = sym->data;
     int size = IsArray(data) ? sym->elementSize : sym->size;
-    SymbolType type = sym->type;
+    SymbolType type = *(SymbolType *)&sym->bits;
     if (!LiSizeToMasmSz(type.base, size))
         size = 1;
     int count = sym->size / size;
@@ -118,11 +94,11 @@ void LiPrintUninit(tagSYMBOL *sym)
         }
     }
 
-    if (State()->segment->position % align) {
+    if (State()->segment->position_3f % align) {
         LiPrint("\tALIGN\t%d\n", align);
         NewLine();
         tagSYMBOL *current = State()->segment;
-        current->position = (current->position + align - 1) & ~(align - 1);
+        current->position_3f = (current->position_3f + align - 1) & ~(align - 1);
     }
     State()->column += LiPrint("%s", list_namestring(sym));
     LiSetColumn(8);
@@ -140,5 +116,5 @@ void LiPrintUninit(tagSYMBOL *sym)
     if (sym->name && *sym->name == '?')
         LiUndnameComment(sym, 1);
     NewLine();
-    State()->segment->position += count * size;
+    State()->segment->position_3f += count * size;
 }

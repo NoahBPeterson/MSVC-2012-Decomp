@@ -1,36 +1,8 @@
 // Sets up buffer-overrun coloring: off for managed code, otherwise empties the lists and makes the two initializer segments.
 #include "module.h"
 #include "context.h"
-struct tagSYMBOL;
+#include "fesymbol.h"
 struct initil;
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    tagSYMBOL *link;                // 0x00
-    int field_4;
-    tagMOD *mod;                    // 0x08
-    tagSYMBOL *segment;             // 0x0c
-    int field_10;
-    int field_14;
-    int offset;                     // 0x18
-    int size;                       // 0x1c
-    unsigned flags;                 // 0x20
-    int field_24[4];
-    unsigned char storage;          // 0x34
-    unsigned char field_35;
-    unsigned char field_36;
-    initil *init;                   // 0x37
-    unsigned bits;                  // 0x3b
-    unsigned char field_3f;
-    unsigned char field_40;
-    unsigned char field_41;
-    unsigned char field_42;
-    int alignment;                  // 0x43
-    char field_47[13];
-    tagSYMBOL **field_54;           // 0x54
-    struct tagFUNCINFO *info;       // 0x58
-    unsigned field_5c;
-};
-#pragma pack(pop)
 struct _tag_NSYMLIST { unsigned count; void *head; void *tail; unsigned pool; };
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
@@ -72,11 +44,11 @@ void BGIInit()
     g_103e7994.buckets = getmem(4, 0x4a3 * sizeof(char *));
     unsigned long key = newkey();
     g_103e7974.value = newseg(".ids$x", "CONST", key, 4, 1);
-    g_103e7974.value->field_47[4] = 0;
+    g_103e7974.value->field_4b = 0;
     g_103e7974.value->alignment = g_103e798c.value;
     key = newkey();
     g_103e7978.value = newseg(".fids$x", "CONST", key, 4, 1);
-    g_103e7978.value->field_47[4] = 0;
+    g_103e7978.value->field_4b = 0;
     g_103e7978.value->alignment = g_103e7990.value;
     g_103e799c.value = 1;
 }

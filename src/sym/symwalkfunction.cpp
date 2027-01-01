@@ -1,5 +1,6 @@
 // Calls a function for every back-end symbol that the tuples of a function and of its funclets name.
 #include "block.h"
+#include "func.h"
 #include "context.h"
 class Tuple;
 struct tagSYM;
@@ -12,12 +13,6 @@ typedef void (__fastcall *SymWalkCallback)(tagSYMWALKDATA *);
 struct tagFUNC;
 struct tagGRAPH {
     tagBLOCK *first;
-};
-struct tagFUNC {
-    int field_0, field_4;
-    tagGRAPH *graph;
-    char field_c[0x24];
-    struct RegionLink *regions;
 };
 struct tagREGION {
     int field_0;
@@ -40,7 +35,7 @@ void SymWalkFunction(tagFUNC *func, SymWalkCallback callback, int context)
     data.context = (void *)context;
     SymWalkTuples(func->graph->first->marker, callback, &data);
     if (!tlsContext.managed) {
-        for (RegionLink *link = func->regions; link; link = link->next) {
+        for (RegionLink *link = (RegionLink *)func->regions; link; link = link->next) {
             tagREGION *region = link->region;
             if (region->kind == 7 || region->kind == 8 || region->kind == 6 || region->kind == 5) {
                 if (region->func)

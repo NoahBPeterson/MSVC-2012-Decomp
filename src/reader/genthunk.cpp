@@ -1,6 +1,7 @@
 // Generates entry/exit tuples and builds an unmanaged thunk for a function.
 #include "tuple.h"
 struct tagFUNC;
+#include "func.h"
 
 
 struct BlockEntry {
@@ -18,13 +19,6 @@ struct tagGRAPH {
     BlockExit *exit;   // 0x04
 };
 
-struct tagFUNC {
-    char pad_00[0x08];
-    tagGRAPH *graph;     // 0x08
-    char pad_0c[0xd8];
-    unsigned long flags; // 0xe4
-};
-
 void __fastcall WvmMdMakeUnmanagedThunk(tagFUNC *fn, Tuple *entry);
 
 // @ 0x1014d050 forced frame align pad
@@ -32,8 +26,8 @@ void __fastcall RdrGenerateThunk(tagFUNC *fn, void (__fastcall *)(tagFUNC *, Tup
 {
     fn->flags |= 0x10000u;
     Tuple *entry = Tuple::MakeEntry(fn);
-    Tuple::InsertAfter(fn->graph->entry->last, entry);
+    Tuple::InsertAfter(((tagGRAPH *)fn->graph)->entry->last, entry);
     Tuple *exit = Tuple::MakeExit(fn);
-    Tuple::InsertBefore(fn->graph->exit->first, exit);
+    Tuple::InsertBefore(((tagGRAPH *)fn->graph)->exit->first, exit);
     WvmMdMakeUnmanagedThunk(fn, entry);
 }

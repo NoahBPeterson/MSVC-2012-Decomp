@@ -1,11 +1,7 @@
 // Symbols marked as used unaliased globals or as restrict user variables.
 #include "internal.h"
 #include "context.h"
-
-struct tagSYMBOL {
-    int field_0;
-    tagSYMBOL *field_4;
-};
+#include "fesymbol.h"
 
 struct GlobalNode {
     GlobalNode *next;                                   // +0
@@ -32,7 +28,7 @@ int __fastcall IsUsedUnaliasedGlobal(tagSYMBOL *sym)
     if (!sym)
         return 0;
     for (GlobalNode *p = tlsContext.tls_ebe4; p; p = p->next)
-        if (sym == p->sym->field_4)
+        if (sym == p->sym->next_4)
             return 1;
     return 0;
 }
@@ -43,7 +39,7 @@ int __fastcall IsKnownRestrictUserVar(tagSYMBOL *sym)
     if (!sym)
         return 0;
     for (GlobalNode *p = tlsContext.tls_ebe8; p; p = p->next)
-        if (sym == p->sym->field_4)
+        if (sym == p->sym->next_4)
             return 1;
     return 0;
 }

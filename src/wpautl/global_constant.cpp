@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 #include "context.h"
+#include "fesymbol.h"
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe, Ltcg;
@@ -11,22 +12,12 @@ struct Section {
     char field_4d[5];
     unsigned flags;
 };
-struct tagSYMBOL {
-    char field_0[0xc];
-    Section *section;
-    char field_10[0x10];
-    unsigned flags;
-    char field_24[0x10];
-    unsigned char kind, field_35, flags_36;
-    char field_37[4];
-    unsigned attributes;
-};
 #pragma pack(pop)
 
 // Expose the preserved symbol argument across the two queries to LTCG.
 unsigned char FeSymIsReadOnly(tagSYMBOL *sym)
 {
-    Section *section = sym->section;
+    Section *section = (Section *)sym->section_c;
     if (!section || (section->flags & 0x80000000))
         return 0;
     unsigned char kind = section->kind;

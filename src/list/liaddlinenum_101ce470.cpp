@@ -1,8 +1,5 @@
 #include "context.h"
-struct tagSYMBOL {
-    unsigned long line;
-    tagSYMBOL *next;
-};
+#include "fesymbol.h"
 
 char *__fastcall getmem(unsigned, unsigned);
 
@@ -10,21 +7,21 @@ char *__fastcall getmem(unsigned, unsigned);
 void __fastcall LiAddLineNum(unsigned long line)
 {
     if (!((tagSYMBOL * volatile&)tlsContext.firstLine) || ((tagSYMBOL * volatile&)tlsContext.firstLine)->line > line) {
-        tagSYMBOL *entry = reinterpret_cast<tagSYMBOL *>(getmem(sizeof(tagSYMBOL), 8));
+        tagSYMBOL *entry = reinterpret_cast<tagSYMBOL *>(getmem(sizeof(unsigned long) + sizeof(tagSYMBOL *), 8));
         entry->line = line;
-        entry->next = ((tagSYMBOL * volatile&)tlsContext.firstLine);
+        entry->next_4 = ((tagSYMBOL * volatile&)tlsContext.firstLine);
         tlsContext.curLine = entry;
         ((tagSYMBOL * volatile&)tlsContext.firstLine) = entry;
     } else {
         if (tlsContext.curLine->line > line)
             tlsContext.curLine = ((tagSYMBOL * volatile&)tlsContext.firstLine);
-        while (tlsContext.curLine->next && tlsContext.curLine->next->line <= line)
-            tlsContext.curLine = tlsContext.curLine->next;
+        while (tlsContext.curLine->next_4 && tlsContext.curLine->next_4->line <= line)
+            tlsContext.curLine = tlsContext.curLine->next_4;
         if (tlsContext.curLine->line != line) {
-            tagSYMBOL *entry = reinterpret_cast<tagSYMBOL *>(getmem(sizeof(tagSYMBOL), 8));
+            tagSYMBOL *entry = reinterpret_cast<tagSYMBOL *>(getmem(sizeof(unsigned long) + sizeof(tagSYMBOL *), 8));
             entry->line = line;
-            entry->next = tlsContext.curLine->next;
-            tlsContext.curLine->next = entry;
+            entry->next_4 = tlsContext.curLine->next_4;
+            tlsContext.curLine->next_4 = entry;
             tlsContext.curLine = entry;
         }
     }

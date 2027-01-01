@@ -1,7 +1,9 @@
 // LtcgMapFile (ltcg.obj): maps a part of a file, or finds the mapping that was made before.
 // build: /Zc:wchar_t-
 #include <string.h>
+class rwlock;
 #include "context.h"
+#include "module.h"
 #pragma intrinsic(wcscmp)
 
 struct tagFILEMAPLIST {
@@ -15,7 +17,6 @@ struct tagFILEMAPLIST {
     int id : 24;                // 0x1c
     unsigned isPch : 1;
 };
-class rwlock;
 extern rwlock *global_symtab_lock;
 template <class T, rwlock *&Lock>
 class LockedAccess {
@@ -24,14 +25,6 @@ public:
 };
 extern LockedAccess<tagFILEMAPLIST *, global_symtab_lock> FileMapList, FileMapListEnd;
 
-// What the thread compiles.
-struct tagMOD {
-    char field_0[0x230];
-    void *view;                 // 0x230
-    char field_234[0x250 - 0x234];
-    int fileId;                 // 0x250
-    tagFILEMAPLIST *file;       // 0x254
-};
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<unsigned, ValidateNoWorkerWrite> g_103e7fac;          // the number of the next mapped file

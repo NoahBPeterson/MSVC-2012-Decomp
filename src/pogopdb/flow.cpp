@@ -1,3 +1,5 @@
+#include "fesymbol.h"
+
 class ValidateNoWorkerWrite {};
 template <typename T, typename V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
@@ -12,7 +14,6 @@ struct tagPROBEINFO {
     unsigned int field_10;
 };
 struct Module2 { char field_0[0x2f0]; int *field_2f0; };
-struct tagSYMBOL { char field_0[4]; unsigned int field_4; Module2 *field_8; };
 struct FlowRecord { char field_0[4]; unsigned int field_4; unsigned short words[1]; };
 extern "C" __declspec(dllimport) FlowRecord * __stdcall PogoDbReadLinearFlowInlinees(unsigned id);
 
@@ -20,10 +21,10 @@ extern "C" __declspec(dllimport) FlowRecord * __stdcall PogoDbReadLinearFlowInli
 int __fastcall PogoQueryLinearFlowInlinee(tagSYMBOL *sym, tagPROBEINFO *pi)
 {
     ProgInfo *pinfo = pi->field_0;
-    unsigned int symId = sym->field_4;
+    unsigned int symId = (unsigned int)sym->name;
     int *pmodule;
     if (Ltcg.value) {
-        pmodule = sym->field_8->field_2f0;
+        pmodule = ((Module2 *)sym->module)->field_2f0;
         if (!pmodule)
             return 0;
     } else {

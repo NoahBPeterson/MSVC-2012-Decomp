@@ -1,12 +1,9 @@
 #include "func.h"
 #include "context.h"
+#include "fesymbol.h"
 struct CallInfo {
     char field_0[20];
     signed char kind;
-};
-struct tagSYMBOL {
-    char field_0[0x54];
-    CallInfo *info;
 };
 struct CallTarget {
     char field_0[8];
@@ -55,7 +52,7 @@ void WvmCoGenCallFixup(Tuple *call, long offset, DATABUF *buf)
     int direct = src->kind == 4;
     int special = call->opcode == 0x5f0 || call->opcode == 0x5f1;
     // Both calls below take the same symbol and the compiler makes one of them; the original still tests this.
-    int known = direct ? (src->symbol->info && src->symbol->info->kind >= 0 && src->symbol->info->kind <= 5) : 0;
+    int known = direct ? (((CallInfo *)src->symbol->info_54) && ((CallInfo *)src->symbol->info_54)->kind >= 0 && ((CallInfo *)src->symbol->info_54)->kind <= 5) : 0;
     if (Checked(direct)) {
         if (known)
             buf->Fixup(offset, special ? src->symbol : call->target->symbol, 13);

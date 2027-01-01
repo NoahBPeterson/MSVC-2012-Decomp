@@ -4,6 +4,7 @@
 // then the sets are iterated until nothing changes. The 2012 build inlines the updater and the
 // data-flow equation, and parts of the sparse bit-vector library with them.
 #include "loop.h"
+#include "block.h"
 #include "bitvector.h"
 #include "context.h"
 
@@ -59,22 +60,8 @@ struct tagGDFBLK {
 };
 
 
-struct tagBLOCK {
-    tagBLOCK *next;                        // 0x00
-    tagBLOCK *prev;                        // 0x04
-    tagEDGE *preds;                        // 0x08
-    tagEDGE *succs;                        // 0x0c
-    char field_10[8];                      // 0x10
-    unsigned flags;                        // 0x18
-    char field_1c[8];                      // 0x1c
-    tagGDFBLK g;                           // 0x24
-    char pad_6c[0xac - 0x6c];               // 0x6c
-    tagLOOP *loop;                         // 0xac
-    char pad_b0[0xb8 - 0xb0];               // 0xb0
-    int number;                            // 0xb8
-};
-
-#define GB(b) (&(b)->g)
+// The block's bytes from 0x24 on are the twelve-pointer set of the availability pass, seen as a tagGDFBLK.
+#define GB(b) ((tagGDFBLK *)&(b)->liveGen)
 #define GNF_SHARE_IN 0x100000
 
 extern const BitWord BIT_masks[];
@@ -475,7 +462,7 @@ static __forceinline void SbvCalcDataFlow(tagBV *out, tagBV *gen, tagBV *in, tag
 static __forceinline void GdfUpdateAvail(tagBLOCK *block, unsigned char *changed)
 {
     tagGDFBLK *g = GB(block);
-    tagEDGE *e = block->preds;
+    tagEDGE *e = (tagEDGE *)block->preds;
 
     if (e && !(block->flags & GNF_SHARE_IN)) {
         SbvCopy(g->availIn, GB(e->src)->availOut);
@@ -495,7 +482,7 @@ void __fastcall GdfCalcAvail(tagBLOCK *first, tagBLOCK *last)
     tagBLOCK *end = last->next;
     for (b = first; b != end; b = b->next) {
         if (b->loop && !(b->loop->flags & 1)) {
-            for (e = b->succs; e; e = e->next_succ) {
+            for (e = (tagEDGE *)b->succs; e; e = e->next_succ) {
                 if (b->number >= e->dst->number) {
                     SbvSetAll(GB(b)->availOut, State()->symtab->nextKey);
                     break;

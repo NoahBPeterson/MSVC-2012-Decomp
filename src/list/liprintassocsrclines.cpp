@@ -1,10 +1,7 @@
 // Prints the source lines that belong to a line of the listing.
 // build: ltcg
+#include "fesymbol.h"
 #include "context.h"
-struct tagSYMBOL {
-    unsigned long line;
-    tagSYMBOL *next;
-};
 
 void LiPrintRangeSrcLines(unsigned long, unsigned long);
 
@@ -17,8 +14,8 @@ __declspec(noinline) unsigned long LiGetPrevLine(unsigned long line)
         return tlsContext.firstLine->line - 1;
     // Start over when the last stop does not lie before the line.
     tlsContext.curLine = tlsContext.curLine->line >= line ? tlsContext.firstLine : tlsContext.curLine;
-    while (tlsContext.curLine->next->line < line)
-        tlsContext.curLine = tlsContext.curLine->next;
+    while (tlsContext.curLine->next_4->line < line)
+        tlsContext.curLine = tlsContext.curLine->next_4;
     return tlsContext.curLine->line;
 }
 

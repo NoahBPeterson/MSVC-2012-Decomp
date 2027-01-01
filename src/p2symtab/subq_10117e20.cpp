@@ -7,6 +7,7 @@
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 struct tagSYMBOL;
+#include "fesymbol.h"
 
 enum tagSSR_TYPE {
     SSR_VARIABLE = 1, SSR_VARIABLE_2 = 2, SSR_FUNCTION = 4, SSR_SEGMENT = 9, SSR_DEFINED_FUNCTION = 0xe,
@@ -30,61 +31,6 @@ struct Initializer {
 struct MsilInfo {
     tagSYMBOL *partner;
     tagSYMBOL *owned;
-};
-struct tagSYMBOL {
-    tagSYMBOL *next;            // 0x00
-    char *name;                 // 0x04
-    tagMOD *module;             // 0x08
-    tagSYMBOL *segment;         // 0x0c
-    char field_10[0x10];
-    unsigned flags;             // 0x20
-    int field_24;
-    unsigned long key;          // 0x28
-    char field_2c[8];
-    unsigned char kind;         // 0x34
-    char field_35;
-    unsigned char toBeEmitted : 1;      // 0x36
-    unsigned char field_36_1 : 7;
-    Initializer *initializer;   // 0x37
-    unsigned field_3b_0 : 5;    // 0x3b
-    unsigned storage : 4;
-    unsigned field_3c_1 : 1;
-    unsigned isImport : 1;              // bit 10
-    unsigned isImportHelper : 1;
-    unsigned field_3c_4 : 2;
-    unsigned isInLibrary : 1;           // bit 14
-    unsigned isDefined : 1;
-    unsigned isThunk : 1;               // bit 16
-    unsigned field_3d_1 : 1;            // bit 17
-    unsigned field_3d_2 : 2;
-    unsigned field_3d_4 : 1;            // bit 20
-    unsigned field_3d_5 : 11;
-    unsigned char field_3f_0 : 5;       // 0x3f
-    unsigned char field_3f_5 : 1;
-    unsigned char field_3f_6 : 2;
-    char field_40[7];
-    tagSYMLIST *symbols;        // 0x47: of a segment
-    char segmentClass;          // 0x4b
-    char segmentKind;           // 0x4c
-    char field_4d[7];
-    union {
-        MsilInfo *msil;         // 0x54: of a function
-        struct {
-            char field_54[2];
-            tagSYMBOL *related; // 0x56: of a segment
-        };
-        struct {
-            char field_54_2[4];
-            tagCALLGRAPHNODE *callNode;     // 0x58: of a function
-        };
-        struct {
-            char field_54_3[6];
-            tagSYMBOL *related2;        // 0x5a: of a segment
-        };
-    };
-    char field_5e[0x22];
-    tagSYMBOL *nextInOrder;     // 0x80
-    tagSYMBOL **linkInOrder;    // 0x84
 };
 #pragma pack(pop)
 struct tagHASHBUCKET {
@@ -137,10 +83,10 @@ BIT_READER(isImportHelper)
 BIT_READER(isInLibrary)
 BIT_READER(isDefined)
 BIT_READER(isThunk)
-BIT_READER(field_3d_1)
-BIT_READER(field_3d_4)
+static __forceinline unsigned Read_field_3d_1(tagSYMBOL *sym) { unsigned v = sym->field_3b_17; __assume(sym != 0); return v; }
+static __forceinline unsigned Read_field_3d_4(tagSYMBOL *sym) { unsigned v = sym->field_3b_20; __assume(sym != 0); return v; }
 BIT_READER(field_3f_5)
-BIT_READER(storage)
+static __forceinline unsigned Read_storage(tagSYMBOL *sym) { unsigned v = sym->storage_3b; __assume(sym != 0); return v; }
 static __forceinline unsigned char Read_toBeEmitted(tagSYMBOL *sym) { unsigned char v = sym->toBeEmitted; __assume(sym != 0); return v; }
 BIT_READER(key)
 BIT_READER(kind)
@@ -226,7 +172,7 @@ static __forceinline void RemoveFromSegment(tagSYMBOL *sym)
 
 static __forceinline void RemoveCallNode(tagSYMBOL *sym)
 {
-    tagCALLGRAPHNODE *node = sym->callNode;
+    tagCALLGRAPHNODE *node = sym->cgnode;
     if (node) {
         for (tagCALLGRAPHEDGE *edge = node->edges; edge;) {
             tagCALLGRAPHEDGE *next = edge->next;
@@ -249,13 +195,13 @@ static __forceinline void RemoveCallNode(tagSYMBOL *sym)
         node->next = state->freeCallNodes;
         state->freeCallNodes = node;
     }
-    if (sym->linkInOrder) {
-        *sym->linkInOrder = sym->nextInOrder;
-        if (sym->nextInOrder)
-            sym->nextInOrder->linkInOrder = sym->linkInOrder;
+    if (sym->prevLink) {
+        *sym->prevLink = sym->nextEntry;
+        if (sym->nextEntry)
+            sym->nextEntry->prevLink = sym->prevLink;
     }
-    sym->nextInOrder = 0;
-    sym->linkInOrder = 0;
+    sym->nextEntry = 0;
+    sym->prevLink = 0;
 }
 
 static __forceinline void RemoveSegment(tagSYMBOL *sym)
@@ -303,8 +249,8 @@ static __forceinline int FreeOwnSegment(tagSYMBOL *sym, tagSYMBOL *segment)
     if (Read_kind(sym) == SSR_FUNCTION && Read_isDefined(sym) && Read_storage(sym) != sym->kind) {
         if (segment->related)
             SsrFree(segment->related);
-        if (segment->related2)
-            SsrFree(segment->related2);
+        if (segment->field_5a)
+            SsrFree(segment->field_5a);
         SsrFree(segment);
         return 1;
     }
@@ -334,7 +280,7 @@ int SsrFree(tagSYMBOL *sym)
     if (sym->kind == SSR_FUNCTION && Read_isInLibrary(sym))
         remove_libentry(sym);
     if (Read_kind(sym) == SSR_FUNCTION ? Read_isDefined(sym) : Read_kind(sym) == SSR_DEFINED_FUNCTION && Read_kind(sym) != SSR_VARIABLE) {
-        if (sym->callNode && sym->callNode->wpaAnalysis)    // the test of the kind stands above: c2 repeats it otherwise
+        if (sym->cgnode && sym->cgnode->wpaAnalysis)    // the test of the kind stands above: c2 repeats it otherwise
             FreeWpaAnalysis(SSGetWpaAnalysis(sym));
     }
     if (type == SSR_DEFINED_FUNCTION)
@@ -343,17 +289,17 @@ int SsrFree(tagSYMBOL *sym)
         RemoveSegment(sym);
     if (sym->kind == SSR_VARIABLE && (sym->flags & 0x4000))
         SsrRemoveFromDynamicInit(sym);
-    else if (segment && segment->segmentKind == 0x1d)
+    else if (segment && segment->segmentKind_4c_c == 0x1d)
         SsrRemoveInitializerSyms(sym);
     if (Read_toBeEmitted(sym))
         ModRemoveFromToBeEmitted(sym);
     if (type == SSR_VARIABLE && (sym->flags & 0x480) && sym->initializer)
-        sym->initializer->freed = 1;
+        ((Initializer *)sym->initializer)->freed = 1;
     int freedSegment = 0;
-    if ((sym->flags & 0x20) && segment && segment->segmentClass == 7 && !(sym->flags & 0x200))
+    if ((sym->flags & 0x20) && segment && segment->segmentClass_4b == 7 && !(sym->flags & 0x200))
         freedSegment = FreeOwnSegment(sym, segment);
-    else if (type == SSR_SEGMENT && sym->segmentKind == 0x12 && sym->related2)
-        SsrFree(sym->related2);
+    else if (type == SSR_SEGMENT && sym->segmentKind_4c_c == 0x12 && sym->field_5a)
+        SsrFree(sym->field_5a);
     if (sym == WvmSsrCallUnwindDtor.value)
         WvmSsrCallUnwindDtor.value = 0;
     else if (sym == WvmSsrCallUnwindDelDtor.value)
@@ -364,14 +310,14 @@ int SsrFree(tagSYMBOL *sym)
         _ReadWriteBarrier();    // without it c2 stores without a branch, which the original does not
     }
     if (sym->kind == SSR_FUNCTION && Read_isDefined(sym) && sym->module->isMsil) {
-        if (sym->msil->owned)
-            SsrFree(sym->msil->owned);
+        if (((MsilInfo *)sym->cinfo)->owned)
+            SsrFree(((MsilInfo *)sym->cinfo)->owned);
         if (Read_field_3d_1(sym)) {
-            if (sym->msil->partner)
-                sym->msil->partner->msil->partner = 0;
+            if (((MsilInfo *)sym->cinfo)->partner)
+                ((MsilInfo *)((MsilInfo *)sym->cinfo)->partner->cinfo)->partner = 0;
         } else if (!Read_field_3d_4(sym)) {
-            if (sym->msil->partner)
-                sym->msil->partner->msil->partner = 0;
+            if (((MsilInfo *)sym->cinfo)->partner)
+                ((MsilInfo *)((MsilInfo *)sym->cinfo)->partner->cinfo)->partner = 0;
         }
     }
     RemoveFromMap(&(*(FESYMMAP *)tlsContext.symbolMap), sym);

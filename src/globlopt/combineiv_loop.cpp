@@ -1,20 +1,10 @@
 // Combining induction variables in a loop (globlopt.obj).
 #include "tuple.h"
+#include "block.h"
+#include "loop.h"
 #include "context.h"
 
-struct tagLOOP;
 struct tagGOPTLIST;
-
-struct IVBlock {
-    char pad_0[0x1c];
-    Tuple *first;                           // 0x1c
-    Tuple *last;                            // 0x20
-};
-
-struct tagLOOP {
-    char pad_0[0x10];
-    IVBlock *preheader;                     // 0x10
-};
 
 struct IVSym {
     char pad_0[0x20];
@@ -113,7 +103,7 @@ unsigned char __fastcall LoptCombineInductionVariables(tagLOOP *loop, tagFUNC *f
     }
 
     LoptCalcClear();
-    IVBlock *pre = loop->preheader;
+    tagBLOCK *pre = loop->preheader;
     Tuple *end = pre->last;
     for (Tuple *cur = pre->first->next, *next; cur != end; cur = next) {
         unsigned char state = *((unsigned char *)cur + 0x25);

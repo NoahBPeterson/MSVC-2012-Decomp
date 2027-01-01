@@ -3,6 +3,7 @@
 // EH try marker, move the handler code out to where its clauses need it.
 #include "block.h"
 #include "tuple.h"
+#include "func.h"
 
 struct tagFUNC;
 struct tagFG;
@@ -11,10 +12,6 @@ struct EHCATCH;
 struct EHCLAUSE;
 struct tagLABEL;
 
-struct tagFUNC {
-    char field_0[8];
-    tagFG *fg;                                  // 8
-};
 struct tagG {
     void *first;                                // 0
 };
@@ -60,7 +57,7 @@ void __fastcall WvmEhRealignClauses(tagFUNC *f)
 {
     Tuple *t;
 
-    for (t = ((tagBLOCK *)f->fg->g.first)->first; t; t = t->next) {
+    for (t = ((tagBLOCK *)((tagFG *)f->fg)->g.first)->first; t; t = t->next) {
         if (t->opcode == 0x57d) {
             EHTRY *tr = ((AUX *)t->field_3c)->f0c;
             Tuple *h = Tuple::FindNextLabelOrInstr(tr->scopeExit);

@@ -6,9 +6,9 @@
 #include "tuple.h"
 #include <stddef.h>
 #include "context.h"
+#include "func.h"
 
 struct REGIONNODE;
-struct tagFUNC;
 struct tagREGION;
 struct tagFLOWGRAPH;
 struct tagGRAPH;
@@ -71,18 +71,6 @@ struct tagREGION {
     __int64 count;                  // d0  (how often the training run came here)
 };
 
-struct tagFUNC {
-    tagSYMBOL *symbol;              // 0
-    char pad_4[4];
-    tagFLOWGRAPH *graph;            // 8
-    char pad_c[0x30 - 0xc];
-    REGIONNODE *regions;            // 30
-    char pad_34[0x48 - 0x34];
-    int lineBase;                   // 48
-    char pad_4c[0xe4 - 0x4c];
-    int flags;                      // e4
-};
-
 #pragma pack(push, 1)
 struct SEGNAMEINFO {
     int field0;                     // 0
@@ -116,11 +104,6 @@ struct tagARC {
     tagBLOCK *to;                   // 4
     tagBLOCK *sink;                 // 8
     tagBLOCK *source;               // c
-};
-
-struct tagFLOWGRAPH {
-    tagBLOCK *first;                // 0
-    tagBLOCK *last;                 // 4
 };
 
 struct REGIONNODE {
@@ -334,7 +317,7 @@ void __fastcall PogoOptCombineTwoTraces(tagTRACE *a, tagTRACE *b)
 // @ 0x10214dd0 exact
 void __fastcall PogoOptMergeCatchRegions(tagFUNC *func)
 {
-    for (REGIONNODE *n = func->regions; n; n = n->next)
+    for (REGIONNODE *n = (REGIONNODE *)func->regions; n; n = n->next)
         n->region->startTuple = 0;
     RgnWalkRegionBoundaries(func, PogoOptStartCatchRegion, PogoOptEndCatchRegion, 0, 0, 0);
 }
@@ -436,7 +419,7 @@ void __fastcall PogoOptRemoveCodesegAnnotation(tagFUNC *func)
 // @ 0x10214eb0 exact
 void __fastcall PogoOptMergeSEHRegions(tagFUNC *func)
 {
-    for (REGIONNODE *n = func->regions; n; n = n->next)
+    for (REGIONNODE *n = (REGIONNODE *)func->regions; n; n = n->next)
         n->region->startTuple = 0;
     RgnPropagateRegionsThruFlowGraph(func);
     RgnWalkRegionBoundaries(func, PogoOptStartSEHRegion, PogoOptEndSEHRegion, 0, 0, 0);
@@ -529,7 +512,7 @@ int __fastcall PogoOptTraceIsDead(tagTRACE *t)
     if (n->block->count)
         return 0;
     // The other blocks are looked at only in these cases.
-    if (tlsContext.flakyCounts || (tlsContext.func->flags & 0x4a00000)) {
+    if (tlsContext.flakyCounts || (tlsContext.func->flags_int & 0x4a00000)) {
         while ((n = n->next) != 0) {
             if (n->block->count)
                 return 0;

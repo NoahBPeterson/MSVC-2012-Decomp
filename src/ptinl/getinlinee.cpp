@@ -3,6 +3,7 @@
 #include "block.h"
 #include "bitvector.h"
 #include "context.h"
+#include "fesymbol.h"
 
 class Tuple;
 struct tagMOD;
@@ -15,23 +16,6 @@ struct InlineData {
     struct tagBV *field_40;                       // 0x40
 };
 
-struct tagSYMBOL {
-    tagSYMBOL *nextL2;                           // 0x00
-    char *name;                                  // 0x04
-    tagMOD *module;                              // 0x08
-    char pad_c[0x14];
-    unsigned long field_20;                      // 0x20
-    char pad_24[0x10];
-    unsigned char field_34;                      // 0x34
-    char pad_35[6];
-    unsigned field_3b;                           // 0x3b (unaligned)
-    char pad_3f[0x15];
-    tagSYMBOL *field_54;                         // 0x54
-    InlineData *inlineData;                      // 0x58
-    char pad_5c[0x36];
-    tagSYMBOL *field_92;                         // 0x92
-    tagSYMBOL *field_96;                         // 0x96
-};
 #pragma pack(pop)
 
 struct tagBLOCKLIST {
@@ -73,7 +57,7 @@ static __forceinline CContext *Context()
 // @ 0x1017e1c0 forced 0,2,9,11,13,14,12/1,3,4,5,6,7,8,10; conv ?FgBuildFlowGraphMinimal@@YIXPAUtagFUNC@@_N@Z dead=1; frame align pad; order 0 4 < 10
 tagFUNC *__fastcall PtInlGetInlinee(tagFUNC *func, Tuple *t)
 {
-    tagBV *bits = func->symbol->inlineData->field_40;
+    tagBV *bits = ((InlineData *)func->symbol->field_58_callgraphnode)->field_40;
     tagBLOCKLIST *entries = 0;
     unsigned long shape = 0;
     if (bits->head == 0 && Context()->profileMode == 0)

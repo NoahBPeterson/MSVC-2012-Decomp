@@ -1,6 +1,7 @@
 // build: /EHs-c-
 #include <new>
 #include "context.h"
+#include "module.h"
 char *getmem(unsigned, unsigned);
 class rwlock {
 public:
@@ -21,19 +22,12 @@ public:
     unsigned long AddSourceFile(const char *, unsigned char, unsigned char, unsigned char *);
 };
 }
-struct tagMOD {
-    char field_0[0x2c8];
-    IdScopeManager *scope;
-    rwlock *scopeLock;
-    char field_2d0[0xb0];
-    DebugInfoClasses::ModFileHash *files;
-};
 
 // @ 0x100f8cf0 forced 0,1,3/2
 extern "C" void __fastcall DbgInitIdScopeManager(tagMOD *module)
 {
     char *storage = getmem(4, sizeof(IdScopeManager));
-    module->scope = storage ? new (storage) IdScopeManager(module) : 0;
+    module->idScope = storage ? new (storage) IdScopeManager(module) : 0;
     module->scopeLock = HeapAllocate<rwlock>();
 }
 
@@ -43,7 +37,7 @@ extern "C" unsigned long __fastcall DbgNewSourceFile(const char *name, unsigned 
 {
     rwlock *lock = global_symtab_lock;
     lock->AcquireExclusive();
-    unsigned long id = tlsContext.module->files->AddSourceFile(name, kind, size, checksum);
+    unsigned long id = ((DebugInfoClasses::ModFileHash *)tlsContext.module->field_380_void)->AddSourceFile(name, kind, size, checksum);
     lock->Release();
     return id;
 }

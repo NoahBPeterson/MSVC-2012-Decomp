@@ -4,11 +4,11 @@
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
+#include "fesymbol.h"
 struct tagSYM;
 struct tagSYMBOL;
 struct tagPROBEINFO;
 #include "accessors.h"
-CHECKED_READ(info)
 CHECKED_READ(kindBits)
 static __forceinline int Bit(unsigned flags, int at)
 {
@@ -33,17 +33,11 @@ struct FuncInfo {
     char field_0[0x50];
     BottomUpInformation summary;
 };
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned char flags;
-    char field_21[0xf];
-    TypeRec *type;
-    unsigned char storage;
-    char field_35[6];
-    unsigned bits;
-    char field_3f[0x19];
-    FuncInfo *info;
-};
+template<class T> static __forceinline FuncInfo *Read_info(T *p)
+{
+    __assume(p != 0);
+    return (FuncInfo *)p->info;
+}
 #pragma pack(pop)
 struct SymEntry {
     int field_0;
@@ -78,12 +72,12 @@ unsigned long MarkDoublePointers(tagFUNC *func)
 {
     if (!(func->flags & 0x80000)) {
         tagSYMBOL *sym = func->symbol;
-        if (sym->flags & 0x80)
+        if (sym->flags20_u8 & 0x80)
             return 0;
         if (sym->storage == 4 && Bit(sym->bits, 15) && Read_info(sym)->summary.get_ipIsNoReturn())
             return 0;
     }
-    TypeRec *type = func->symbol->type;
+    TypeRec *type = (TypeRec *)func->symbol->type;
     if (!type || ((type->kindBits & 0xff) != 6 && (type->kindBits & 0xff) != 8))
         return 0;
     Pointer *pointer = type->pointer;
@@ -107,7 +101,7 @@ unsigned long MarkDoublePointers(tagFUNC *func)
         tagSYMBOL *symbol = s->symbol;
         if (!symbol)
             continue;
-        TypeRec *r = symbol->type;
+        TypeRec *r = (TypeRec *)symbol->type;
         if (!r)
             continue;
         if (r->kind != 7)

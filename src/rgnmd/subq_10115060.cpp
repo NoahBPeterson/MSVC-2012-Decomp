@@ -4,6 +4,8 @@
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
+#include "fesymbol.h"
+#include "func.h"
 
 struct tagSYMTAB { int field_0; };
 struct tagFUNC;
@@ -23,17 +25,6 @@ struct initil {
     char field_16[4];           // 0x16
     int count;                  // 0x1a
 };
-struct tagSYMBOL {
-    int field_0;
-    char *name;                 // 0x04
-    int field_8;
-    union { void *section; struct SymbolInfo *info; };  // 0x0c
-    char field_10[0x10];
-    char field_20[8];
-    int size;                   // 0x28
-    char field_2c[0xa];
-    unsigned char flags;        // 0x36
-};
 struct SymbolInfo {
     char field_0[0x56];
     void *section;              // 0x56
@@ -48,17 +39,6 @@ struct tagREGION {
 struct RegionList {
     tagREGION *region;
     RegionList *next;
-};
-struct tagFLOWGRAPH { tagBLOCK *first, *last; };
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    int field_4;
-    tagFLOWGRAPH *graph;        // 0x08
-    char field_c[0x20];
-    tagREGION *region;          // 0x2c
-    RegionList *regions;        // 0x30
-    char field_34[0xb0];
-    unsigned flags;             // 0xe4
 };
 struct tagFUNCLOC {
     int field_0;
@@ -157,7 +137,7 @@ void RgnMdEmitIpToStateMap(initil ***record, tagFUNC *func)
     starts[0] = 0;
     int count = 0;
     int state = -2;
-    RegionList *next = func->regions;
+    RegionList *next = (RegionList *)func->regions;
     tagFUNC *saved = tlsContext.func;
     tagFUNC *current = func;
     do {
@@ -213,10 +193,10 @@ void RgnMdEmitIpToStateMap(initil ***record, tagFUNC *func)
         __assume(size != 0);                         // computed before the arguments are pushed
         tagSYMBOL *map = newnametabwithname(0, symtab, 6, size, 4, pool, 4, 0x80, 0, 0, 0);
         RgnMdMakeSymName(map, "ip2state", func->symbol->name, 0);
-        map->section = ((SectionOwner *)tlsContext.tls_dcd0)->symbol->info->section;
+        map->section_c = (tagSYMBOL *)((SymbolInfo *)((SectionOwner *)tlsContext.tls_dcd0)->symbol->segment)->section;
         SymbolEmission::AssociateInitSymbol(map);
         SsrChangeAlignment(map, Log2(4));
-        head->symbolSize = map->size;
+        head->symbolSize = map->size_28;
         put_init(head, map);
         putsym(SymbolEmission::DeferSymbolEmission.value ? &Symtab0 : tlsContext.funcSymtab, map, PUT_2);
         initil *made = new_init(INIT_1);

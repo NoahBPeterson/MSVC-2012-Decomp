@@ -1,5 +1,6 @@
 // Splitting a basic block at a tuple.
 #include "block.h"
+#include "func.h"
 #include <string.h>
 #include "context.h"
 
@@ -40,20 +41,7 @@ __forceinline Tuple *Tuple::MakeBlock()
 
 struct tagGRAPHNODE;
 
-struct tagGRAPH {
-    tagBLOCK *first;
-    char field_4[12];
-    unsigned pool;
-    unsigned nodeSize;
-    int field_18;
-    tagBLOCK *freeNodes;
-};
-
-struct tagFUNC {
-    char field_0[8];
-    tagGRAPH *graph;
-};
-
+struct tagGRAPH;
 char *getmem(unsigned, unsigned);
 tagGRAPHNODE *GrAddNode(tagGRAPH *);
 void PogoFgSplitBlock(tagBLOCK *, tagBLOCK *, Tuple *);
@@ -68,16 +56,16 @@ tagBLOCK *FgSplitBlock(tagFUNC *func, tagBLOCK *block, Tuple *at)
     marker->prev->next = marker;
 
     Tuple *end = block->last;
-    tagGRAPH *graph = func->graph;
+    tagFLOWGRAPH *graph = func->graph;
     tagBLOCK *next = block->next;
     tagBLOCK *split;
     if (next) {
-        split = graph->freeNodes;
+        split = graph->freeBlocks;
         if (split) {
-            graph->freeNodes = split->next;
-            memset(split, 0, graph->nodeSize);
+            graph->freeBlocks = split->next;
+            memset(split, 0, graph->blockSize_u);
         } else {
-            split = (tagBLOCK *)getmem(graph->pool, graph->nodeSize);
+            split = (tagBLOCK *)getmem(graph->pool, graph->blockSize_u);
         }
 
         split->next = next;
@@ -88,7 +76,7 @@ tagBLOCK *FgSplitBlock(tagFUNC *func, tagBLOCK *block, Tuple *at)
             graph->first = split;
         next->prev = split;
     } else {
-        split = (tagBLOCK *)GrAddNode(graph);
+        split = (tagBLOCK *)GrAddNode((tagGRAPH *)graph);
     }
     split->last = end;
     split->marker = marker;

@@ -1,5 +1,6 @@
 // Global data-flow: find SDSU chains that must be broken into separate definitions and uses.
 #include "tuple.h"
+#include "func.h"
 
 int __fastcall GdfSDSUInterfInstr(Tuple *t);
 
@@ -9,10 +10,6 @@ struct InstrHead {
 };
 struct FuncInner {
     InstrHead *list;
-};
-struct tagFUNC {
-    char pad_0[8];
-    FuncInner *inner;
 };
 
 #pragma pack(push, 1)
@@ -27,7 +24,7 @@ struct SdsuSym {
 // @ 0x1016c1c0 forced 0,11,1,2,4,5,6,7,8,10,12,9,3
 void __fastcall GdfSDSUInterf(tagFUNC *func)
 {
-    for (Tuple *t = func->inner->list->first; t; t = t->next) {
+    for (Tuple *t = ((FuncInner *)func->flowGraph)->list->first; t; t = t->next) {
         if (!(t->flags & TUPLE_IS_INSTR))
             continue;
         if (t->kind == 0x15 && t->opcode == 0x555)

@@ -2,23 +2,7 @@
 // Data alignment of a symbol.
 
 struct field_0c_block;
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    char pad_0[0x0c];
-    field_0c_block *field_c;      // +0x0c
-    char pad_10[0x1c - 0x10];   // +0x10
-    int field_1c;               // +0x1c
-    int field_20;               // +0x20
-    char pad_24[0x3b - 0x24];   // +0x24
-    unsigned long flags_3b;     // +0x3b
-    unsigned char storageFlags; // +0x3f
-    unsigned char flags_40;     // +0x40: alignmentLog2 in the high nibble
-    char pad_41;                // +0x41
-    unsigned char flags42;      // +0x42
-    char pad_43[0x68 - 0x43];   // +0x43
-    int field_68;               // +0x68
-};
-#pragma pack(pop)
+#include "fesymbol.h"
 
 #pragma pack(push, 1)
 struct field_0c_block {
@@ -92,8 +76,8 @@ int __fastcall MdmDataAlignment(tagSYMBOL *sym)
     if (nibble == 2)
         return 1 << (sym->flags_40 >> 4);
 
-    int size = sym->field_1c;
-    field_0c_block *type = sym->field_c;
+    int size = sym->size;
+    field_0c_block *type = (field_0c_block *)sym->section_c;
     int align = 1;
     int bit = Bit(sym->flags42, align);
     if (bit) {
@@ -104,11 +88,11 @@ int __fastcall MdmDataAlignment(tagSYMBOL *sym)
             size = max(8, min(8, stored));
         }
         int natural;
-        if (size >= 8 && type->field_43 == 4 && !(sym->field_20 & 0x400))
+        if (size >= 8 && type->field_43 == 4 && !(sym->flags_int & 0x400))
             natural = 8;
         else
             natural = type->field_43;
-        if (size >= 8 && !(sym->field_20 & 0x400))
+        if (size >= 8 && !(sym->flags_int & 0x400))
             align = min(8, natural);
         else
             align = min(max(size, 1), min(4, natural));

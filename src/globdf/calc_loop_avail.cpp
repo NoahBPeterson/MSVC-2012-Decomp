@@ -5,6 +5,7 @@
 // until a pass changes nothing.
 #include "loop.h"
 #include "gdf.h"
+#include "block.h"
 
 struct AvailInfo {
     unsigned char field_0[0x54];
@@ -21,16 +22,6 @@ struct AvailNode {
     AvailInfo *info;               // 0x08
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;                // 0x00
-    tagBLOCK *field_4;             // 0x04             // 0x04
-    AvailNode *nodes;              // 0x08
-    unsigned char field_c[0x60 - 0xc];
-    tagBV *kill;                   // 0x60
-    unsigned char field_64[0xac - 0x64];
-    tagLOOP *loop;                 // 0xac: the loop the block is in
-};
-
 
 void __fastcall GdfAvailableExpressions(tagBLOCK *a, tagBLOCK *b);
 unsigned char __fastcall GdfQueryCodeMotionInNestedLoops(tagLOOP *loop);
@@ -44,7 +35,7 @@ void __fastcall GdfCalcLoopAvail(tagLOOP *loop, int n)
     tagBLOCK *last = loop->head;
     if (n || GdfQueryCodeMotionInNestedLoops(loop->inner))
         GdfAvailableExpressions(loop->landingPad, loop->end);
-    for (AvailNode *node = last->nodes; node; node = node->next)
+    for (AvailNode *node = (AvailNode *)last->arcs_8; node; node = node->next)
         if (node->info->key == loop)
             SbvCopy(node->info->bv, node->info->field_54);
     bool again = true;
@@ -56,9 +47,9 @@ void __fastcall GdfCalcLoopAvail(tagLOOP *loop, int n)
             if (again && !isLast) {
                 tagLOOP *owner = b->loop;
                 if (b == owner->head) {
-                    for (AvailNode *node = b->nodes; node; node = node->next)
+                    for (AvailNode *node = (AvailNode *)b->arcs_8; node; node = node->next)
                         if (node->info->key == owner)
-                            SbvOr(node->info->bv, b->field_4->kill);
+                            SbvOr(node->info->bv, b->prev->kill_60);
                 }
             }
             GdfUpdateLoopAvail(b, isLast, &changed);

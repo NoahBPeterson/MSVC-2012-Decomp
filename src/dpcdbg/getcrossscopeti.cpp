@@ -1,4 +1,5 @@
 #include "fesymbol.h"
+#include "func.h"
 #include "accessors.h"
 CHECKED_READ(info)
 // The type index of a symbol, encoded across scopes when the block was inlined from another module.
@@ -9,7 +10,6 @@ public:
 };
 struct ModInfo { char field_0[0x2c8]; IdScopeManager *ids; };
 struct FuncHead { int field_0; int field_4; ModInfo *info; };
-struct tagFUNC { FuncHead *head; };
 struct InlineSource { int field_0; int field_4; tagMOD *mod; };
 struct InlineSite { int field_0; InlineSource *source; };
 struct tagLOCBLK { char field_0[0x10]; InlineSite *site; };
@@ -25,7 +25,7 @@ unsigned long CDPCDbgInfoGenerator::GetCrossScopeTI(tagSYMBOL *sym, tagLOCBLK *b
     unsigned long type = sym->type_2c;
     if (InlineSite *site = blk->site) {
         tagMOD *mod = site->source->mod;
-        type = Read_info(func->head)->ids->EncodeIdCrossScope(mod, false, type);
+        type = Read_info((FuncHead *)func->symbol)->ids->EncodeIdCrossScope(mod, false, type);
     }
     return type;
 }

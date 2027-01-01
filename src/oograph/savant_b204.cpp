@@ -2,6 +2,7 @@
 // build: ltcg /GS /Zc:wchar_t-
 #include "fesymbol.h"
 #include "symbol.h"
+#include "module.h"
 #include "tuple.h"
 #include "flowblocks.h"
 #include "context.h"
@@ -39,17 +40,6 @@ struct MetaIntfVtbl {
 struct MetaIntf {
     MetaIntfVtbl *vtbl;             // +0x00
 };
-struct tagCILMETASCOPE {
-    char field_0[0x18];
-    MetaIntf *intf;                 // +0x18
-};
-struct tagMOD {
-    char field_0[0x2f4];
-    tagCILMETASCOPE scope;          // +0x2f4
-    char field_310[0x18];
-    tagOOHASH *typeHash;            // +0x328
-};
-
 struct tagGRAPHNODE;
 struct tagOONODE {                  // begins with a tagGRAPHNODE
     char field_0[0x20];
@@ -110,7 +100,7 @@ void __fastcall ooBuildInheritanceGraph(tagMOD *mod)
     unsigned count;
     unsigned buf[20];
     tagCILMETASCOPE *scope = &mod->scope;
-    MetaIntf *intf = scope->intf;
+    MetaIntf *intf = (MetaIntf *)scope->import;
     for (tagASSEMBLYLIST *entry = AssemblyList.value; entry; entry = entry->next)
         entry->token = 0;
     tagOOHASH *graph = ooCreateGraph(0);

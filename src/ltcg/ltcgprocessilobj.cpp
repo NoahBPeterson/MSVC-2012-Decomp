@@ -1,5 +1,6 @@
 // Opens an IL object as a new module for link-time code generation and reads its globals.
 #include "fesymbol.h"
+#include "module.h"
 #include <io.h>
 #include <share.h>
 #include <fcntl.h>
@@ -11,20 +12,6 @@ struct tagMOD;
 struct ModuleInfo {
     char field_0[8];
     int field_8;
-};
-struct tagMOD {
-    char field_0[8];
-    int field_8;
-    char field_c[0x24c];
-    ModuleInfo *info;
-    char field_25c[0x7c];
-    unsigned __int64 timestamp;
-    char field_2e0[0xa8];
-    unsigned field_388;
-    char field_38c[0xa];
-    unsigned char field_396;
-    unsigned char field_397;
-    unsigned field_398;
 };
 struct InitOnce {
     int value;
@@ -66,17 +53,17 @@ void *LtcgProcessIlObj(unsigned short *name, unsigned long base, unsigned long s
         _close(fd);
     }
     if (!FcvtcilLoadingPch.value)
-        tlsContext.module->field_388 |= 2;
+        tlsContext.module->field_388_u |= 2;
     IltcgInit(name, base, size);
     if (PogoMasterFlag.value == 2)
         PogoModuleInit(tlsContext.module, 0);
-    tlsContext.module->info->field_8 = tlsContext.module->field_8;
+    ((ModuleInfo *)tlsContext.module->objects)->field_8 = (int)tlsContext.module->file_8;
     tlsContext.tls_11560 = 0;
-    unsigned flags = tlsContext.module->field_398;
+    unsigned flags = tlsContext.module->flags_398;
     if ((flags & 2) || ((flags & 8) && !(flags & 0x80000000)))
         CoffOpenMetaData();
     LtcgReadGlobals(tlsContext.module);
-    if (!Fcvtcil.value && (tlsContext.module->field_396 & 1) && !(tlsContext.module->field_398 & 2) && ModuleGeneratesCode.value) {
+    if (!Fcvtcil.value && (tlsContext.module->field_396 & 1) && !(tlsContext.module->flags_398 & 2) && ModuleGeneratesCode.value) {
         static StaticValue<int> g_10304030;                  // whether the cookie check is entered
         if (!g_10304030.value) {
             libentry("__security_check_cookie", 1, 0)->flags |= 0x2000;

@@ -1,5 +1,6 @@
 // Emits the .xdata initialiser records for the SEH handlers of a function's regions.
 #include "context.h"
+#include "func.h"
 struct tagSYMBOL;
 struct tagFUNCLOC;
 class Tuple;
@@ -66,15 +67,6 @@ struct Boundary {
     Boundary *next;         // 0x0c
 };
 
-struct tagFUNC {
-    char field_0[8];
-    void *graph;
-    char field_c[0x28];
-    Boundary *boundaries;   // 0x34
-    char field_38[0x30];
-    int field_68;           // 0x68
-};
-
 // Appends a four-byte integer to a list of initialisers.
 #define APPEND_INT(where, number) \
     { \
@@ -90,12 +82,12 @@ struct tagFUNC {
 void __fastcall RgnMdEmitSehXdata(tagFUNC *func, int a2, initil ***out, int a4)
 {
     initil **where = *out;
-    if (UseOldHandlers.value || !(((MTDependencyGraph *)tlsContext.module)->flags & 1) || !func->field_68 || tlsContext.managed) {
+    if (UseOldHandlers.value || !(((MTDependencyGraph *)tlsContext.module)->flags & 1) || !(int)func->cookie || tlsContext.managed) {
         tagSYMBOL *handler = libentry("__C_specific_handler", 0, 0);
         where = InitCreateSymbolicSubrec(where, handler, 0, 4, handlerReference);
     }
     APPEND_INT(where, a2);
-    for (Boundary *b = func->boundaries; b; b = b->next) {
+    for (Boundary *b = (Boundary *)func->field_34; b; b = b->next) {
         tagREGION *region = b->region;
         where = UWEmitLocBeforeFL(where, b->first);
         where = UWEmitLocAfterFL(where, b->last);

@@ -1,6 +1,7 @@
 // Clears the visited mark of the function and its funclets, then flags each one whose symbol is not yet visited as first in its segment.
 #include "fesymbol.h"
 #include "context.h"
+#include "func.h"
 struct tagFUNC;
 struct tagEHSTATE {
     int field_0;
@@ -47,13 +48,6 @@ struct tagFUNCINFO {
     char field_0[0xc];
     tagSYMBOL *sym;
 };
-struct tagFUNC {
-    tagFUNCINFO *info;
-    char field_4[0x2c];
-    tagEHLIST *states;          // 0x30
-    char field_34[0xb4];
-    unsigned flags;             // 0xe8
-};
 static __forceinline unsigned IsVisited(FESYMMAP *map, tagSYMBOL *sym)
 {
     FESYMMAP::MapEntry *entry = map->buckets[sym->hash & 0x3ff];
@@ -74,7 +68,7 @@ void EncMarkFuncsFirstInSegment(tagFUNC *func)
     tagFUNC *f = func;
     do {
         tlsContext.func = f;
-        (*(FESYMMAP *)tlsContext.symbolMap).GetEntry(f->info->sym, true, false)->isVisited = 0;
+        (*(FESYMMAP *)tlsContext.symbolMap).GetEntry(((tagFUNCINFO *)f->symbol)->sym, true, false)->isVisited = 0;
         f = NextFunclet(func, f, list);
     } while (f);
     tlsContext.func = saved;
@@ -83,9 +77,9 @@ void EncMarkFuncsFirstInSegment(tagFUNC *func)
     f = func;
     do {
         tlsContext.func = f;
-        tagSYMBOL *sym = f->info->sym;
+        tagSYMBOL *sym = ((tagFUNCINFO *)f->symbol)->sym;
         if (!IsVisited(&(*(FESYMMAP *)tlsContext.symbolMap), sym)) {
-            f->flags |= 0x40000000;
+            f->flags_e8 |= 0x40000000;
             (*(FESYMMAP *)tlsContext.symbolMap).GetEntry(sym, true, false)->isVisited = 1;
         }
         f = NextFunclet(func, f, list);

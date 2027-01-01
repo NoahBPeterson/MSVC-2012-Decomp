@@ -7,6 +7,7 @@
 #include "module.h"
 #include "fesymbol.h"
 #include "block.h"
+#include "func.h"
 #include "bitvector.h"
 #include <string.h>
 #include "context.h"
@@ -72,15 +73,6 @@ struct tagGRAPH {
     tagBLOCK *first;
     tagBLOCK *last;
 };
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    int field_4;
-    tagGRAPH *graph;
-    tagLOOP *loops;
-    char field_10[0xd4];
-    unsigned flags;
-};
-
 struct DpContext {
     char field_0[0x5c];
     unsigned long field_5c;
@@ -333,7 +325,7 @@ void GlobalOptimize(tagFUNC *func)
             cmovs = SsaSearchCmovs(func);
             SsaOptimize(func, 1, 1, 0, cmovs, 0, 0);
             SsaPrunePhis(func);
-            GrInitUnvisited(func->graph);
+            GrInitUnvisited((tagGRAPH *)func->graph);
         } else {
             State()->line = 0;
             Vectorize_Finish(func);

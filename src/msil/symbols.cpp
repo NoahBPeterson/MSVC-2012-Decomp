@@ -2,6 +2,7 @@
 // Symbols that the MSIL reader makes: methods the metadata defines, and a function's arguments and locals.
 #include "module.h"
 #include "func.h"
+#include "fesymbol.h"
 #include <new>
 #include <stdio.h>
 #include <string.h>
@@ -28,66 +29,6 @@ struct ManagedInfo {
     unsigned long token;
     char hasExplicitThis;
 };
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    int field_0;
-    char *name;
-    int field_8;
-    void *owner;
-    char field_10[0xc];
-    int localSize;                                    // of an argument or a local
-    unsigned flags;
-    int field_24;
-    unsigned long key;
-    char field_2c[8];
-    unsigned char storage;
-    unsigned char level;
-    char field_36[5];
-    unsigned base : 5;                                // the base type
-    unsigned section : 4;
-    unsigned field_3b_9 : 6;
-    unsigned defined : 1;
-    unsigned field_3b_16 : 16;
-    unsigned char field_3f_0 : 1;
-    unsigned char field_3f_1 : 1;
-    unsigned char isArgument : 2;
-    unsigned char field_3f_4 : 4;
-    unsigned char field_40_0 : 4;
-    unsigned char alignment : 4;                      // of an argument or a local: the logarithm
-    char field_41[3];
-    unsigned size;
-    char field_48[5];
-    unsigned long dataToken;                          // of a symbol that is no function
-    char field_51[3];
-    union {
-        ManagedInfo *managed;                         // of a function
-        struct {
-            char field_54;
-            tagCORSIG *signature;                     // of an argument or a local
-        };
-    };
-    char field_59[3];
-    unsigned field_5c;
-    char field_60[2];
-    union {
-        unsigned short callConv;                      // of a function
-        struct {
-            char field_62;
-            unsigned char localKind;                  // 1: an argument, 2: a local
-        };
-    };
-    void *header;                                     // the method's IL header
-    char field_68[0x18];
-    tagSYMBOL *next;
-    int field_84;
-    long number;
-    unsigned char field_8c_0 : 2;
-    unsigned char hasThis : 1;
-    unsigned char field_8c_3 : 5;
-    char field_8d[0x11];
-    unsigned long token;
-};
-#pragma pack(pop)
 
 class ValidateNoWorkerWrite;
 template <class T, class V> class AccessControlled {
@@ -132,26 +73,26 @@ void MSILCreateSsrExtEntry(char *className, char *name, unsigned flags, unsigned
     tagSYMBOL *sym = newsym(SSR_FUNCTION, MEMPOOL_4);
     sym->storage = 4;
     SSSetKey(sym, newkey());
-    sym->base = base;
+    sym->base_3b = base;
     sym->level = 0;
-    sym->size = size;
+    sym->size_44 = size;
     sym->flags = flags | SYMFLAG_HAS_TOKEN;
     if (signature) {
-        sym->managed->signature = signature;
+        ((ManagedInfo *)sym->extra)->signature = signature;
         sym->flags |= SYMFLAG_SIGNATURE;
     }
-    sym->owner = tlsContext.module->text;
-    sym->section = 5;
+    sym->segment = (tagSYMBOL *)tlsContext.module->text;
+    sym->section_3b = 5;
     sym->defined = 1;
     sym->field_5c = 0x10000;
     SSMarkIsInstantiate(sym);
-    sym->callConv = callConv;
-    sym->token = token;
-    sym->managed->token = token;
-    sym->header = header;
-    sym->managed->hasExplicitThis = hasExplicitThis;
+    sym->field_62_u16 = callConv;
+    sym->token_9e = token;
+    ((ManagedInfo *)sym->extra)->token = token;
+    sym->assignedID = (unsigned)header;
+    ((ManagedInfo *)sym->extra)->hasExplicitThis = hasExplicitThis;
     sym->hasThis = hasThis;
-    sym->number = _InterlockedIncrement(&ExtNumber.value);
+    sym->field_88 = _InterlockedIncrement(&ExtNumber.value);
     MSILCreateSymbolName(tlsContext.nameBuffer, 0x101f, className, name, methodSig, methodSigSize);
     tlsContext.nameBuffer[0x101f] = 0;
     sym->name = symnames(sym, tlsContext.nameBuffer, 4);
@@ -159,10 +100,10 @@ void MSILCreateSsrExtEntry(char *className, char *name, unsigned flags, unsigned
         SsrSegmap(sym, 0);
         WvmHashStoreToken(token, sym);
         if (g_10304054.value) {
-            sym->next = g_10304054.value->next;
-            g_10304054.value->next = sym;
+            sym->nextEntry = g_10304054.value->nextEntry;
+            g_10304054.value->nextEntry = sym;
         } else {
-            sym->next = Eentry_list.value;
+            sym->nextEntry = Eentry_list.value;
             Eentry_list.value = sym;
         }
         g_10304054.value = sym;
@@ -193,7 +134,7 @@ unsigned MSILBuildLocalSyms(tagFUNC *func, unsigned *types, unsigned *sizes, tag
             if (isLocal) {
                 sym->isArgument = 0;
                 sym->field_3f_1 = 1;
-                sym->localKind = 2;
+                sym->field_63 = 2;
                 if (names && names[i]) {
                     name = names[i];
                 } else {
@@ -203,22 +144,22 @@ unsigned MSILBuildLocalSyms(tagFUNC *func, unsigned *types, unsigned *sizes, tag
             } else {
                 sym->isArgument = 1;
                 sym->field_3f_1 = 1;
-                sym->localKind = 1;
+                sym->field_63 = 1;
                 sprintf_s(buffer, sizeof(buffer), "Param%d", i);
                 name = buffer;
             }
             sym->name = symnames(sym, name, 0);
-            sym->base = types[i];
+            sym->base_3b = types[i];
             sym->localSize = sizes[i];
-            sym->section = 4;
-            if (sym->base == 5 && sym->localSize == 8)
-                sym->alignment = 3;
+            sym->section_3b = 4;
+            if (sym->base_3b == 5 && sym->localSize == 8)
+                sym->alignmentLog2 = 3;
             else if (sym->localSize >= 4)
-                sym->alignment = 2;
+                sym->alignmentLog2 = 2;
             else if (sym->localSize == 2)
-                sym->alignment = 1;
+                sym->alignmentLog2 = 1;
             else
-                sym->alignment = 0;
+                sym->alignmentLog2 = 0;
             if (signatures[i]) {
                 unsigned length = signatures[i]->length;
                 sym->flags |= SYMFLAG_SIGNATURE;
@@ -252,17 +193,17 @@ tagSYMBOL *MSILMakeTokenSym(tagCILMETASCOPE *scope, unsigned long token, int isM
             sym = newsym(SSR_METHOD, MEMPOOL_4);
             SSSetKey(sym, newkey());
             sym->level = 0;
-            sym->base = base;
-            sym->size = size;
+            sym->base_3b = base;
+            sym->size_44 = size;
             sym->flags = flags;
             if (signature) {
-                sym->managed->signature = signature;
+                ((ManagedInfo *)sym->extra)->signature = signature;
                 sym->flags |= SYMFLAG_SIGNATURE;
             }
-            sym->owner = tlsContext.module->text;
-            sym->section = 4;
-            sym->managed->token = token;
-            sym->managed->hasExplicitThis = IMetaGetMethodType(scope, token);
+            sym->segment = (tagSYMBOL *)tlsContext.module->text;
+            sym->section_3b = 4;
+            ((ManagedInfo *)sym->extra)->token = token;
+            ((ManagedInfo *)sym->extra)->hasExplicitThis = IMetaGetMethodType(scope, token);
             tagSYMBOL *found = putsym(&Symtab0, sym, PUTSYM_DEFAULT);
             if (found != sym)
                 return found;

@@ -36,11 +36,6 @@ public:
     unsigned short intrinNum;
     unsigned char get_isRefPtr();
 };
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;
-    Tuple *end;
-};
 struct tagSYMLINK {
     int field_0;
     int field_4;
@@ -63,24 +58,11 @@ struct tagFUNCINFO {
     char field_0[0x50];
     BottomUpInformation bottomUp;
 };
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned char flags;
-    char field_21[0x13];
-    unsigned char storage;
-    char field_35[6];
-    unsigned bits;
-    char field_3f[0x11];
-    unsigned callconv : 7;
-    unsigned field_50 : 25;
-    char field_54[4];
-    tagFUNCINFO *info;
-};
-#pragma pack(pop)
 #include "func.h"
 #include "bitvector.h"
 #include "pool.h"
+#include "fesymbol.h"
+#include "block.h"
 #include <map>
 enum tagMEMPOOL { LifetimePool = 8 };
 tagBV *BvAllocPbv(tagMEMPOOL);

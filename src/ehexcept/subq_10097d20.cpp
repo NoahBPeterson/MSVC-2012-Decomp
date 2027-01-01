@@ -5,6 +5,7 @@
 #include "func.h"
 #include "block.h"
 #include "context.h"
+#include "fesymbol.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 class Tuple;
@@ -25,26 +26,6 @@ struct tagCALLGRAPHNODE {
     char field_8[0x48];
     BottomUpInformation info;       // +0x50
 };
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;                 // +0x20
-    char field_24[0x10];
-    unsigned char storage;          // +0x34
-    char field_35[6];
-    unsigned field_3b_0 : 10;       // +0x3b
-    unsigned isFunction : 1;
-    unsigned field_3b_11 : 4;
-    unsigned hasInfo : 1;
-    unsigned field_3b_16 : 16;
-    char field_3f[0x19];
-    tagCALLGRAPHNODE *info;         // +0x58
-
-    // The original isolates these bits before it tests them; the __assume keeps the shift.
-    __forceinline unsigned HasInfo() { unsigned bit = hasInfo; __assume(bit <= 1); return bit; }
-    __forceinline unsigned IsFunction() { unsigned bit = isFunction; __assume(bit <= 1); return bit; }
-};
-#pragma pack(pop)
 struct tagSYMBASE { int field_0; tagSYMBOL *symbol; };
 struct tagSYM {
     char field_0[0xc];
@@ -138,10 +119,14 @@ __forceinline bool BottomUpInformation::IsNoThrow()
     return ipIsNoThrow;
 }
 
+// The original isolates these bits before it tests them; the __assume keeps the shift.
+static __forceinline unsigned HasInfo(tagSYMBOL *symbol) { unsigned bit = symbol->hasInfo; __assume(bit <= 1); return bit; }
+static __forceinline unsigned IsFunction(tagSYMBOL *symbol) { unsigned bit = symbol->isFunction; __assume(bit <= 1); return bit; }
+
 static __forceinline tagCALLGRAPHNODE *NodeOf(tagSYMBOL *symbol)
 {
     __assume(symbol != 0);
-    return symbol->info;
+    return symbol->cgnode;
 }
 static __forceinline bool SummarySaysNoThrow(tagSYMBOL *symbol)
 {
@@ -178,7 +163,7 @@ static __forceinline tagSYMBOL *CalleeOf(Tuple *call)
     __assume(mask <= 0x1e);
     if (mask) {
         tagSYMBOL *symbol = target->sym->base->symbol;
-        if (symbol && symbol->IsFunction())
+        if (symbol && IsFunction(symbol))
             return symbol;
     }
     return 0;
@@ -205,7 +190,7 @@ int EhSyncWalk(tagFUNC *func, int renumber)
                 tagSYMBOL *callee = CalleeOf(t);
                 if (!(func->flags & 0x20) || !callee
                     || (!(callee->flags & 0x800)
-                        && !(callee->storage == 4 && callee->HasInfo() && callee->info->info.IsNoThrow())))
+                        && !(callee->storage == 4 && HasInfo(callee) && callee->cgnode->info.IsNoThrow())))
                     MarkLiveStates();
             }
             break;
@@ -271,14 +256,14 @@ int EhSyncWalk(tagFUNC *func, int renumber)
         case 0x5a4: {
             tagSYMBOL *callee = t->callee;
             if ((callee->flags & 0x800)
-                || (callee->storage == 4 && callee->HasInfo() && SummarySaysNoThrow(callee)))
+                || (callee->storage == 4 && HasInfo(callee) && SummarySaysNoThrow(callee)))
                 noThrow--;
             break;
         }
         case 0x5a3: {
             tagSYMBOL *callee = t->callee;
             if ((callee->flags & 0x800)
-                || (callee->storage == 4 && callee->HasInfo() && SummarySaysNoThrow(callee)))
+                || (callee->storage == 4 && HasInfo(callee) && SummarySaysNoThrow(callee)))
                 noThrow++;
             break;
         }

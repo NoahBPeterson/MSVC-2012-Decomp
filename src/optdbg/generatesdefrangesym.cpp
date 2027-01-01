@@ -6,6 +6,7 @@
 #include "func.h"
 #include "block.h"
 #include "context.h"
+#include "fesymbol.h"
 struct tagMOD;
 struct InlinedFrame;
 class Tuple;
@@ -14,21 +15,6 @@ struct InlineOptions {
     int field_0;
     int field_4;
 };
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    int field_0;
-    const char *name;                               // 0x4
-    tagMOD *module;                                 // 0x8
-    char field_c[0x1c];
-    unsigned hash;                                  // 0x28
-    char field_2c[8];
-    unsigned char storage;                          // 0x34
-    char field_35[0xa];
-    unsigned char flags3f;                          // 0x3f: bits 1..3 are the storage class
-    char field_40[0x72];
-    InlineOptions *inlined;                         // 0xb2
-};
-#pragma pack(pop)
 struct CV_LVAR_ADDR_RANGE {
     unsigned long offStart;
     unsigned short isectStart;
@@ -290,7 +276,7 @@ void CDbgInfoGenerator::CollectBinaryAnnotation()
     }
 
     tagSYMBOL *symbol = func->symbol;
-    if (symbol->inlined && symbol->inlined->field_4 && strstr(symbol->name, "par"))
+    if (symbol->inlined && ((InlineOptions *)symbol->inlined)->field_4 && strstr(symbol->name, "par"))
         return;
 
     int offset = 0;

@@ -1,5 +1,6 @@
 // Freeing an EH label from a function's label list (except.obj).
 #include "fesymbol.h"
+#include "func.h"
 struct SehLabelNode {
     SehLabelNode *next;                                 // +0
     char pad[0x18];                                     // +4..+0x1b
@@ -11,12 +12,11 @@ struct SehLabelNode {
     tagSYMBOL *a6;                                      // +0x30
     tagSYMBOL *a7;                                      // +0x34
 };
-struct tagFUNC { char pad[0x1c]; SehLabelNode *labels; };
 
 // @ 0x10225ca0 exact
 void __fastcall free_seh_label(tagFUNC *f, tagSYMBOL *s)
 {
-    for (SehLabelNode *p = f->labels; p; p = p->next) {
+    for (SehLabelNode *p = (SehLabelNode *)f->first_1c; p; p = p->next) {
         if (p->a4 == s) p->a4 = 0;
         if (p->a5 == s) p->a5 = 0;
         if (p->a1 == s) p->a1 = 0;

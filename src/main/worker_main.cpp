@@ -2,21 +2,16 @@
 // build: /GS
 #include "workers.h"
 #include "context.h"
+#include "fesymbol.h"
 
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 struct tagFUNC;
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[8];
-    struct Owner { int field_0; void *module; } *owner;
-    char field_c[0x50];
-    unsigned flags;                             // 2: compiled; 0x10000000: not for the processor
-    char field_60[0x52];
-    struct FunctionInfo {
-        struct Attributes { char field_0[0xe8]; unsigned flags; } *attributes;
-    } *info;
-};
+// What the symbol's owner pointer leads to: the module is at offset 4.
+struct Owner { int field_0; void *module; };
+struct Attributes { char field_0[0xe8]; unsigned flags; };
+struct FunctionInfo { Attributes *attributes; };
 #pragma pack(pop)
 template<class T> class WorkQueueBase {
 public:
@@ -71,7 +66,7 @@ void WorkerThreadMain(ThreadPool::Thread *thread)
             if (!sym)
                 break;
             state->function = sym;
-            state->module = sym->owner->module;
+            state->module = ((Owner *)sym->mod)->module;
             if (InDPStubProcessing()) {
                 if (tagFUNC *func = ReadDPCInvocation(sym)) {
                     ProcessDPCInvocation(func);
@@ -79,7 +74,7 @@ void WorkerThreadMain(ThreadPool::Thread *thread)
                     if (Ltcg.value)
                         LtcgUpdateStatus();
                 }
-            } else if (sym->flags & 0x10000000) {
+            } else if (sym->flags_5c & 0x10000000) {
                 SkipCodeGenForNonCPUFunc(sym);
             } else if (tagFUNC *func = ReadFunction(sym)) {
                 ProcessFunction(func);
@@ -88,8 +83,8 @@ void WorkerThreadMain(ThreadPool::Thread *thread)
                     LtcgUpdateStatus();
             }
             endproc();
-            if (!sym->info || !(sym->info->attributes->flags & 0x400000))
-                sym->flags |= 2;
+            if (!sym->info_b2 || !(((FunctionInfo *)sym->info_b2)->attributes->flags & 0x400000))
+                sym->flags_5c |= 2;
             g_MTDependencyGraph.value->MarkCompleted(sym);
             g_WorkQueue.value->MarkWorkCompleted(sym);
         }

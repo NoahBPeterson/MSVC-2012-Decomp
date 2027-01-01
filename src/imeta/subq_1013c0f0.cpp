@@ -1,6 +1,7 @@
 // Opens an imported assembly's metadata scope (imeta.obj): the import interface, ALink's import of the assembly, and
 // the scopes of the further modules of a multi-module assembly.
 #include "context.h"
+#include "module.h"
 struct _GUID;
 struct VARIANT {
     unsigned short vt;
@@ -55,15 +56,6 @@ struct ModuleScope {
     unsigned short *name;               // 0x08
     ModuleScope *next;                  // 0x0c
 };
-struct tagCILMETASCOPE {
-    char field_0[0xc];
-    unsigned long scopeCount;           // 0x0c
-    unsigned file;                      // 0x10
-    ModuleScope *modules;               // 0x14
-    IMetaDataImport *import;            // 0x18
-    void *emit;                         // 0x1c
-    IMetaDataAssemblyImport *assemblyImport;    // 0x20
-};
 struct tagASSEMBLYLIST {
     unsigned field_0;
     unsigned short *name;               // 0x04
@@ -71,11 +63,6 @@ struct tagASSEMBLYLIST {
     unsigned token;                     // 0x0c
     tagCILMETASCOPE scope;              // 0x10
 };
-struct tagMOD {
-    char field_0[0x398];
-    unsigned char flags_398;            // bit 3: the program is compiled for the Windows Runtime
-};
-
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
 struct tagFILENAMEMAP;
@@ -111,12 +98,12 @@ void IMetaOpenImportedScope(tagASSEMBLYLIST *assembly, unsigned short *path)
 {
     unsigned short *file = path;
     unsigned long flags = 0;
-    if (tlsContext.module->flags_398 & 8) {
+    if (tlsContext.module->flags_398_u8 & 8) {
         flags = 0x1000;
         if (Ltcg.value)
             file = sub_1013db70(WinmdMap.value, file);
     }
-    assembly->scope.modules = 0;
+    assembly->scope.readers = 0;
     assembly->name = 0;
 
     long hr;
@@ -144,17 +131,17 @@ void IMetaOpenImportedScope(tagASSEMBLYLIST *assembly, unsigned short *path)
         }
     }
 
-    if (tlsContext.module->flags_398 & 8) {
+    if (tlsContext.module->flags_398_u8 & 8) {
         IALink3 *link;
         hr = g_103f9984.value->QueryInterface(__uuidof(IALink3), (void **)&link);
         if (hr < 0)
             fatal(0x66, hr);
         hr = link->ImportFileEx(file, 0, 0, 0x1000, &assembly->scope.file, &assembly->scope.assemblyImport,
-                                &assembly->scope.scopeCount);
+                                (unsigned long *)&assembly->scope.scopeCount);
         link->Release();
     } else {
         hr = g_103f9984.value->ImportFile(file, 0, 0, &assembly->scope.file, &assembly->scope.assemblyImport,
-                                    &assembly->scope.scopeCount);
+                                    (unsigned long *)&assembly->scope.scopeCount);
     }
     if (hr < 0) {
         error(0x237, path, ReasonText(hr));
@@ -189,7 +176,7 @@ void IMetaOpenImportedScope(tagASSEMBLYLIST *assembly, unsigned short *path)
             if (last)
                 last->next = module;
             else
-                assembly->scope.modules = module;
+                assembly->scope.readers = module;
             last = module;
         }
     }

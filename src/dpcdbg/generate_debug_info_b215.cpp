@@ -5,6 +5,7 @@
 typedef unsigned short wchar;
 class rwlock;
 extern rwlock *global_symtab_lock;
+#include "module.h"
 
 char *getmem(unsigned pool, unsigned size);
 extern "C" tagSYMBOL *__fastcall DbgGetDebugSSectionForSymbol(tagSYMBOL *, int);
@@ -12,11 +13,6 @@ extern "C" __declspec(dllimport) int __cdecl _ui64tow_s(unsigned long long, wcha
 extern "C" __declspec(dllimport) int __cdecl wcscat_s(wchar *, unsigned, const wchar *);
 extern "C" unsigned __cdecl wcslen(const wchar *);
 #pragma intrinsic(wcslen)
-
-struct tagMOD {
-    char field_0[0x394];
-    unsigned long flags;                            // +0x394: 0x1000 with debug information
-};
 
 struct IBlob {
     virtual long __stdcall QueryInterface(const void *, void **);

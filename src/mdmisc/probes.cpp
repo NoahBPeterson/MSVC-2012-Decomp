@@ -3,8 +3,9 @@
 #include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
+#include "block.h"
+#include "func.h"
 #include "context.h"
-struct tagFUNC;
 
 // @ 0x10252fb0 exact
 long __fastcall MdmGetRBPLocalOffset(tagFUNC *, long)
@@ -14,10 +15,6 @@ long __fastcall MdmGetRBPLocalOffset(tagFUNC *, long)
     return saved * -8 - ((tlsContext.temp_base - 1 + tlsContext.default_align) & ~(tlsContext.default_align - 1));
 }
 
-struct tagBLOCK {
-    int field_0;
-    volatile int kind;                      // volatile: the original compares it in memory at each test
-};
 extern TupleType g_103fa808;                // the type of a 64-bit integer
 extern TupleType g_103fa80c;                // the type of a code address
 extern TupleType g_103fa810;                // the type of the condition codes
@@ -27,15 +24,6 @@ struct EntryBlock {
 };
 struct BlockList {
     EntryBlock *first;
-};
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    char field_4[4];
-    BlockList *blocks;
-    char field_c[0x48 - 0xc];
-    int lineBase;
-    char field_4c[0x74 - 0x4c];
-    tagSYM *frameReg;                       // 0x74
 };
 #pragma pack(push, 1)
 #pragma pack(pop)
@@ -58,11 +46,13 @@ static __forceinline void InsertProbes(tagFUNC *func, Tuple *exit, Tuple *list)
 void __fastcall MdmInsertProfileExit(tagFUNC *func, Tuple *list)
 {
     Tuple *exit = 0;
-    for (Tuple *t = func->blocks->first->first; t; t = t->next) {
+    for (Tuple *t = ((BlockList *)func->blocks)->first->first; t; t = t->next) {
         if (t->kind != 0xf || (t->field_3c & 1))
             continue;
         tagBLOCK *block = t->block;
-        if (block && (block->kind == 5 || block->kind == 6 || block->kind == 7 || block->kind == 8))
+        // volatile: the original compares the block's kind in memory at each test
+        if (block && (((volatile int &)block->kind) == 5 || ((volatile int &)block->kind) == 6 ||
+                      ((volatile int &)block->kind) == 7 || ((volatile int &)block->kind) == 8))
             continue;
         do {
             if (t->opcode == 0x597)

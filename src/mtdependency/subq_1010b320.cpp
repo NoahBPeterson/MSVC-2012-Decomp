@@ -1,5 +1,6 @@
 // Marks the callees of a function as bottom-up safe before it is read.
 #include "context.h"
+#include "fesymbol.h"
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 struct tagSYMBOL;
@@ -16,22 +17,6 @@ struct ScheduleInfo {
     char field_0[0xc];
     IncomingEdge *incoming;  // 0x0c
 };
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x28];
-    unsigned hash;         // 0x28
-    char field_2c[0xf];
-    unsigned long flags_3b; // 0x3b
-    char field_3f[0x19];
-    ScheduleInfo *schedule;  // 0x58
-    char field_5c[0x4e];
-    tagSYMBOL *thunk;      // 0xaa
-    unsigned flags_ae;     // 0xae
-    char field_b2[8];
-    long indegree;         // 0xba
-    tagSYMLIST *deps;      // 0xbe
-};
-#pragma pack(pop)
 
 char *getmem(unsigned, unsigned);
 
@@ -104,7 +89,7 @@ void MTDependencyGraph::MarkCalleesBottomupSafe(tagSYMBOL *sym)
         return;
     if (CompilingDynamicInitializer())
         return;
-    for (IncomingEdge *edge = sym->schedule->incoming; edge; edge = edge->next) {
+    for (IncomingEdge *edge = ((ScheduleInfo *)sym->field_58_callgraphnode)->incoming; edge; edge = edge->next) {
         tagSYMBOL *callee = edge->source->sym;
         bool viaThunk = false;
         if (PogoMasterFlag.value && callee->thunk && (callee->flags_ae & 8)) {

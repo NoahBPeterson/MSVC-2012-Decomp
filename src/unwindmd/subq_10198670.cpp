@@ -5,12 +5,8 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
+#include "block.h"
 
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first, *last;
-    long generated, killed, liveIn, liveOut;
-};
 struct tagFUNCLOC {
     Tuple *tuple;
     int offset;
@@ -42,7 +38,7 @@ static __forceinline unsigned RegisterBit(unsigned number)
 tagWRAPRGN *UWShrinkWrapSave(tagFUNC *func, tagBLOCK *block, tagWRAPRGN *region)
 {
     long remaining = block->generated;
-    long live = block->liveIn;
+    long live = block->liveIn_2c_int;
     Tuple *t = block->first;
     do {
         t = Tuple::FindNextOpcodeBB(t, 0x7e, 0x141);

@@ -1,14 +1,13 @@
 // Add the read and write effects of restricted pointers at a call.
 #include "bottomup.h"
 #include "symbol.h"
+#include "fesymbol.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
-
-CHECKED_READ(call)
 
 struct tagSSRTREE;
 
@@ -17,16 +16,12 @@ struct CallInfo {
     BottomUpInformation info;
 };
 
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x34];
-    unsigned char kind;
-    char field_35[6];
-    unsigned flags;
-    char field_3f[0x19];
-    CallInfo *call;
-};
-#pragma pack(pop)
+// The call information of a function symbol: the header has it as a call graph node pointer at 0x58.
+template<class T> static __forceinline CallInfo *Read_call(T *p)
+{
+    __assume(p != 0);
+    return (CallInfo *)p->field_58_callgraphnode;
+}
 
 
 struct GlobalNode {
@@ -57,7 +52,7 @@ void ItfAddRestrictUserVarDerefSideEffect(Tuple *call, tagBV *bv, unsigned arg, 
         callee = (tagSYMBOL *)call->src->next->next->sym->owner_18->src->field_24;
 
     if (CGnodes.value && !tlsContext.tls_dd00 && callee && callee != tlsContext.funcSymbol &&
-        callee->kind == 4 && (callee->flags & 0x8000)) {
+        callee->kind == 4 && (callee->flags_3b & 0x8000)) {
         if (Read_call(callee)->info.get_ipNoUnknownRefs())
             globals = Read_call(callee)->info.get_ipRefdGlobs();
         if (Read_call(callee)->info.get_ipNoGlobalStateMods())

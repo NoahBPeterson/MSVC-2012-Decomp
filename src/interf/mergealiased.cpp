@@ -1,4 +1,5 @@
 // Move symbols named by alias pragmas to the shared PAS record.
+#include "func.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -20,7 +21,6 @@ struct FuncRec {
     Tuple *first;
 };
 struct FuncSlots { FuncRec *rec; };
-struct tagFUNC { char pad_0[8]; FuncSlots *field_8; };
 
 tagSYM *__fastcall SSGetBESym(tagSYMBOL *sym);
 char *__fastcall getmem(unsigned pool, unsigned bytes);
@@ -29,7 +29,7 @@ char *__fastcall getmem(unsigned pool, unsigned bytes);
 void __fastcall MergeAliasedSyms(tagFUNC *func)
 {
     Tuple *next;
-    for (Tuple *t = func->field_8->rec->first; t; t = next) {
+    for (Tuple *t = ((FuncSlots *)func->graph)->rec->first; t; t = next) {
         next = t->next;
         if (t->kind != 0x16)
             continue;

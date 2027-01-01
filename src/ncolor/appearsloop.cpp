@@ -1,5 +1,6 @@
 // Does any tup of a block fall inside a loop?
 #include "context.h"
+#include "block.h"
 struct LoopBv {
     char field_0[0xb8];
     unsigned first;                                 // 0xb8
@@ -11,15 +12,10 @@ struct LoopInfo {
     LoopBv *end;                                    // 0x18
 };
 
-struct tagBLOCK {
-    char field_0[0xac];
-    LoopInfo *loops;                                // 0xac
-};
-
 // @ 0x1018a140 exact
 int NColAppearsInLoop(tagBLOCK *block)
 {
-    LoopInfo *info = block->loops;
+    LoopInfo *info = (LoopInfo *)block->loops;
     unsigned i = info->start->first;
     unsigned last = info->end->first;
     do {

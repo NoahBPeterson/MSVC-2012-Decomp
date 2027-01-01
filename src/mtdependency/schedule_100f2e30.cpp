@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 #include "context.h"
+#include "fesymbol.h"
 struct tagSYMBOL;
 struct tagSYMLIST {
     tagSYMLIST *next;
@@ -16,17 +17,6 @@ struct ScheduleInfo {
     IncomingEdge *incoming;
     char field_10[0xbf];
     unsigned size;
-};
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;
-    char field_24[0x34];
-    ScheduleInfo *schedule;
-    char field_5c[0x24];
-    tagSYMBOL *nextEntry;
-    char field_84[0x36];
-    long pendingEdges;
-    tagSYMLIST *dependencies;
 };
 #pragma pack(pop)
 class ValidateNoWorkerWrite;
@@ -63,7 +53,7 @@ int MTDependencyGraph::RemoveEdge(tagSYMBOL *from, tagSYMBOL *to)
             *link = edge->next;
             edge->next = tlsContext.freeSymLists;
             tlsContext.freeSymLists = edge;
-            InterlockedDecrement(&to->pendingEdges);
+            InterlockedDecrement((volatile long *)&to->pendingEdges);
         } else {
             link = &edge->next;
         }
@@ -80,7 +70,7 @@ void MTDependencyGraph::Schedule()
     if (MTSchedLimit.value)
         limit = MTSchedLimit.value;
     for (tagSYMBOL *sym = first; sym; sym = sym->nextEntry) {
-        ScheduleInfo *info = sym->schedule;
+        ScheduleInfo *info = (ScheduleInfo *)sym->node;
         if (info && info->size > limit) {
             for (IncomingEdge *edge = info->incoming; edge; edge = edge->next)
                 RemoveEdge(edge->source->symbol, sym);
@@ -90,7 +80,7 @@ void MTDependencyGraph::Schedule()
 
 int MTDependencyGraph::MarkEdgeCompleted(tagSYMBOL *, tagSYMBOL *to)
 {
-    long left = InterlockedDecrement(&to->pendingEdges);
+    long left = InterlockedDecrement((volatile long *)&to->pendingEdges);
     if (!left)
         g_WorkQueue.value->Enqueue(to);
     return left;
