@@ -1,10 +1,10 @@
 // Lowering of integer constants, the branch opcodes, and the per-function start-up (lowerw.obj).
+#include "func.h"
 #include "module.h"
 #include "tuple.h"
 #include "context.h"
 #include "typemap.h"
 struct tagSYMBOL;
-struct tagFUNC;
 
 
 
@@ -20,7 +20,6 @@ struct tagSYMBOL {
     char field_0[0x54];
     NativeEntry *nativeEntry;
 };
-struct tagFUNC { tagSYMBOL *symbol; };
 
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };

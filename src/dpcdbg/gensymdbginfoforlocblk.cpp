@@ -1,9 +1,9 @@
 // Writes the debug records of the symbols of a lexical block.
+#include "symbol.h"
 #include "fesymbol.h"
 #include <map>
 #include "pool.h"
 #include "context.h"
-struct tagSYM { int field_0; tagSYMBOL *symbol; unsigned char kind; };
 struct SymLink { SymLink *next; tagSYMBOL *sym; };
 struct tagLOCBLK { int field_0; SymLink *syms; };
 class GroupSharedSymMap {

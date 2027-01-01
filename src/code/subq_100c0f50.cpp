@@ -1,5 +1,6 @@
 // build: /O2 /GS /Zc:wchar_t-
 // The encoder of the x64 code generator (code.obj): writes the machine code of one instruction.
+#include "symbol.h"
 #include "module.h"
 #include "tuple.h"
 #include "context.h"
@@ -36,15 +37,6 @@ struct tagSYMBOL {
 #pragma pack(pop)
 
 // A register: `number` names it (al is 0x41), `family` is the 64-bit register that it is a part of.
-struct tagSYM {
-    char field_0[0xc];
-    tagSYM *family;                                 // 0x0c
-    char field_10[0x10];
-    unsigned number;                                // 0x20
-    char field_24[8];
-    int code;                                       // 0x2c: the register's number in an instruction
-    char field_30[0x34];
-};
 
 
 #pragma pack(push, 2)

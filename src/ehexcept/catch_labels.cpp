@@ -1,4 +1,5 @@
 // build: /Oi
+#include "func.h"
 #include "fesymbol.h"
 #include "catch_records.h"
 #include <string.h>
@@ -6,7 +7,6 @@
 extern "C" __declspec(dllimport) int __cdecl sprintf_s(char *, unsigned, const char *, ...);
 #pragma pack(push, 1)
 #pragma pack(pop)
-struct tagFUNC { tagSYMBOL *symbol; };
 tagSYMBOL *newlabel();
 int WvmEHIsUnmanaged(tagSYMBOL *);
 void WvmEHTransformUnmanagedHandler(Tuple *, _eh_try_info *, _catch_info *);

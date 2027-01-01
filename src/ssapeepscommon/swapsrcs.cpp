@@ -1,14 +1,9 @@
 // build: ltcg
+#include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 
 // Exchanges the two operands of a commutative instruction when only the second one is a machine register.
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;     // 0x08
-    char field_9[0x20 - 9];
-    int reg;                // 0x20
-};
 extern const __int64 Opcode_dope[];
 extern const unsigned long RegAttrib[];
 extern const TupleType g_103e7370;
@@ -44,7 +39,7 @@ static __forceinline int IsTracked(Tuple *t)
     unsigned char kind = Read_kind(t);
     if (!((1 << kind) & 0x66))
         return 0;
-    if (kind == 1 && Read_reg(t) && t->reg->kind == 1 && RegAttrib[t->reg->reg] & 4)
+    if (kind == 1 && Read_reg(t) && t->reg->kind == 1 && RegAttrib[t->reg->reg_int] & 4)
         return 0;
     return 1;
 }

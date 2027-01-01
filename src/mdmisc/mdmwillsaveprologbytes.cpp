@@ -1,14 +1,12 @@
 // Bytes saved in one operand when a register holds the frame address moved by `base`.
+#include "block.h"
+#include "func.h"
 #include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagBLOCK;
 struct tagPROBEINFO;
-struct tagBLOCK { char field_0[0x1c]; Tuple *first; };
-struct tagFLOWGRAPH { tagBLOCK *first; };
 
-struct tagFUNC { char field_0[0x58]; int field_58; char field_5c[0x18]; tagSYM *frame; };
 unsigned SSGetPASIndex(tagSYMBOL *);
 tagSYM *MscGetCorrespondingXMMRegister(tagSYM *, int);
 // Whether an instruction names none of the registers that need a longer encoding.
@@ -42,7 +40,7 @@ int MdmWillSavePrologBytes(tagFUNC *func, Tuple *t, Tuple *operand, unsigned lon
     } else {
         if (operand->opcode != 0x4fc)
             return 0;
-        if (func->field_58 || func->frame != &tlsContext.registers[5])
+        if (func->frameReg || func->frame_74 != &tlsContext.registers[5])
             return 0;
         tagSYMBOL *symbol = operand->sym->owner_sym->symbol;
         if (!symbol || !SSGetPASIndex(symbol) || !(operand->sym->flags & 2))

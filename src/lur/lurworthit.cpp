@@ -1,8 +1,8 @@
+#include "func.h"
 #include "module.h"
 #include "lur.h"
 #include "context.h"
 
-struct tagFUNC { char pad[0xc]; int field_c; };
 
 struct LurState {
     int field_ef7c, field_ef80, field_ef84, field_ef88, field_ef8c, field_ef90, field_ef94, field_ef98;
@@ -16,7 +16,7 @@ int __fastcall LurWorthIt(tagFUNC *func)
         return 0;
     if (tlsContext.profileMode == 1)
         return 0;
-    if (func->field_c) {
+    if (func->loops_int) {
         ((LurState &)tlsContext.tls_ef7c).field_ef7c = 0;
         ((LurState &)tlsContext.tls_ef7c).field_ef80 = 0;
         ((LurState &)tlsContext.tls_ef7c).field_ef84 = 0;

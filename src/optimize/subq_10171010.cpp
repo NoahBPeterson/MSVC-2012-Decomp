@@ -1,16 +1,12 @@
 // Makes a memory-reference leaf address the bytes [offset, offset + size) of what it addressed.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 enum TyBaseType {};
 enum TyFEAlign {};
-struct tagSYM;
 
 
 
-struct tagSYM {
-    char pad_0[0x18];
-    Tuple *def;                    // 0x18
-};
 
 unsigned ItfNewPAS(unsigned pas, long offset, unsigned size);
 tagSYM *SymMakeEquiv(tagSYM *sym, TupleType type, unsigned long size, long offset);

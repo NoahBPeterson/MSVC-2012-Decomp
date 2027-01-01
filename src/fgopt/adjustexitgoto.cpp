@@ -1,4 +1,5 @@
 // FgAdjustJumpToExitGoto (fgopt.obj): a jump to a label whose first instruction is an exit goto.
+#include "block.h"
 #include "accessors.h"
 #include "context.h"
 
@@ -10,7 +11,6 @@ struct PragmaInfo { int field_0; int code; };
 // The record a branch target operand names: the label stands unaligned at 0x37.
 struct BranchTarget { char field_0[0x37]; Tuple *label; };
 #pragma pack(pop)
-struct tagBLOCK { int field_0; int kind; };
 
 class Tuple {
 public:

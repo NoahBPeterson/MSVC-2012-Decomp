@@ -1,7 +1,7 @@
 // Lowering: assigning a result, widening or narrowing it to the desired type.
+#include "symbol.h"
 #include "tuple.h"
 
-struct tagSYM { char pad[0xc]; tagSYM *field_c; };
 
 tagSYM *__fastcall RegGetSubReg(tagSYM *reg, int lo8, int zero);
 tagSYM *__fastcall SymMakeEquiv(tagSYM *sym, TupleType type, unsigned long a, long b);
@@ -20,7 +20,7 @@ Tuple *__fastcall LoAssignResult(Tuple *t, Tuple *a, Tuple *b)
     if ((unsigned short)as > ts) {
         tagSYM *sub = a->reg;
         if (sub)
-            sub = RegGetSubReg(sub->field_c, (type.bits & 0xfff) * 8, 0);
+            sub = RegGetSubReg(sub->base, (type.bits & 0xfff) * 8, 0);
         return Tuple::MakeUnary(0x13b, type, t,
             Tuple::MakeReg(0x4fb, type, SymMakeEquiv(a->sym, type, ts, 0), sub), ins, b);
     }

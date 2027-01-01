@@ -1,10 +1,10 @@
 // build: ltcg
 // RgnMdGenSehIntrin: the machine code of the SEH intrinsics that the front end leaves in the instruction stream.
+#include "symbol.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYM;
 enum REGIONKIND { REGION_2 = 2, REGION_EXCEPT = 3, REGION_FILTER = 4, REGION_FUNCTION = 5, REGION_6 = 6, REGION_7 = 7 };
 enum tagMEMPOOL { functionPool = 0 };
 enum { };
@@ -27,14 +27,6 @@ struct tagREGION {
 };
 #pragma pack(push, 1)
 #pragma pack(pop)
-struct tagSYM {
-    char field_0[0xa];
-    unsigned char flags;                // 0xa
-    unsigned char field_b;
-    tagSYMBOL *symbol;                  // 0xc
-    char field_10[8];
-    Tuple *def;                         // 0x18
-};
 
 
 extern TupleType g_103fa848;            // a pointer
@@ -110,7 +102,7 @@ static __forceinline Tuple *CopySymbol(Tuple *t, tagSYM *sym)
 
 // Turns the intrinsic t into code in front of it and returns the last instruction made. *label is where the unwinding
 // intrinsic goes on.
-// @ 0x101b3c50 forced 0,1,35,38,36,39,34,43,44,45,46,48,49,37,47/2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,20,19,21,22,23,24,25,26,27,28,29,30,31,32,33,40,41,42; frame align pad; conv ?LoMakeCall@@YIPAVTuple@@KVTupleType@@PAV1@1EP6IX11@Z1@Z dead=0,4,5; conv ?MakeCodeAddr@Tuple@@SIPAV1@KPAUtagSYMBOL@@@Z align; prio _result$2 last; slot _result$2$13974 -8
+// @ 0x101b3c50 forced 0,1,35,38,36,39,34,43,44,45,46,48,49,37,47/2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,20,19,21,22,23,24,25,26,27,28,29,30,31,32,33,40,41,42; frame align pad; conv ?LoMakeCall@@YIPAVTuple@@KVTupleType@@PAV1@1EP6IX11@Z1@Z dead=0,4,5; conv ?MakeCodeAddr@Tuple@@SIPAV1@KPAUtagSYMBOL@@@Z align; prio _result$2 last; slot _result$2$15087 -8
 Tuple *RgnMdGenSehIntrin(Tuple *t, Tuple **label)
 {
     Tuple *result = 0;
@@ -157,7 +149,7 @@ Tuple *RgnMdGenSehIntrin(Tuple *t, Tuple **label)
         if (!*frame) {
             *frame = newname(3, 8, 1, functionPool, 4, 0);
             tagSYM *var = SymMakeUserVar(*frame);
-            var->flags |= 4;
+            var->flags_a |= 4;
             ItfAddPasForTmpVar(var);
         }
         Tuple *base = Tuple::MakeReg(0x4fb, g_103fa848, SymMakeTmpVar(g_103fa848), REGISTER(2));
@@ -183,7 +175,7 @@ Tuple *RgnMdGenSehIntrin(Tuple *t, Tuple **label)
     }
     result->set_region(t->region);
     if (IsTemp(result->dst) && Sym(result->dst)->def) {
-        if (!Sym(result->dst)->symbol->field_10)
+        if (!Sym(result->dst)->symbol_c_symbol->field_10)
             Sym(result->dst)->def = result;
         else
             SymSetSyDef(Sym(result->dst), result);

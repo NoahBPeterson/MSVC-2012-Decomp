@@ -1,15 +1,10 @@
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
 struct RegInfo {
     char pad[0x20];
     unsigned number;                // +0x20
-};
-struct tagSYM {
-    char pad[8];
-    unsigned char kind;             // +8, 1: a register
-    char pad2[3];
-    RegInfo *info;                  // +0xc
 };
 
 int PpSsaCanRewrite(Tuple *t, Tuple *src, Tuple *dst);
@@ -33,7 +28,7 @@ int PpSsaTrySignExtendA(Tuple *t, Tuple **out)
         return 0;
     if (!HasSize(t, 8) && !HasSize(t, 4))
         return 0;
-    if (IsRegister(t->dst) && IsRegister(t->src) && t->dst->reg->info->number == 1 && t->src->reg->info->number != 1
+    if (IsRegister(t->dst) && IsRegister(t->src) && t->dst->reg->info_c->number == 1 && t->src->reg->info_c->number != 1
         && PpSsaCanRewrite(t, t->src, t->dst)) {
         *out = t;
         return 1;

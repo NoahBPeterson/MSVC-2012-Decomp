@@ -1,11 +1,11 @@
 // Lists in each segment's data buffer the emitted symbols that the function's entry and labels define.
+#include "block.h"
+#include "func.h"
 #include "fesymbol.h"
 #include "tuple.h"
 struct tagSYM;
-struct tagBLOCK;
 struct tagPROBEINFO;
 struct tagMOD;
-struct tagFUNC;
 struct initil {
     int kind;
     initil *next;
@@ -16,8 +16,6 @@ struct initil {
 #pragma pack(pop)
 struct tagSYMNODE { tagSYMNODE *next; tagSYMBOL *sym; };
 struct DATABUF { char field_0[0x20]; tagSYMNODE *symbols; };
-struct tagBLOCK { tagBLOCK *next; char field_4[0x18]; Tuple *first; };
-struct tagFUNC { tagSYMBOL *sym; int field_4; tagBLOCK *entry; };
 DATABUF *CoffGetDataBuffer(tagSYMBOL *, int);
 void CoffAppendSymbolToDataBuf(DATABUF *, tagSYMBOL *);
 char *getmem(unsigned, unsigned);
@@ -43,7 +41,7 @@ void SymbolEmission::SaveEmittedSymbols(tagFUNC *func)
 {
     tagSYMBOL *lastSegment = 0;
     DATABUF *buf = 0;
-    for (Tuple *t = func->entry->next->first; t; t = t->next) {
+    for (Tuple *t = func->entry_8->next->first; t; t = t->next) {
         tagSYMBOL *sym;
         switch (t->kind) {
         case 0x17:

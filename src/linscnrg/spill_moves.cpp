@@ -1,16 +1,8 @@
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
 // The reference list and spill chain both run from later positions to earlier ones.
-struct tagSYM {
-    TupleType type;
-    char pad_4[8];
-    tagSYM *symbol;
-    char pad_10[0x14];
-    unsigned long size;
-    long offset;
-    char pad_2c[0x38];
-};
 struct Position {
     unsigned number : 29;
     unsigned flags : 3;
@@ -55,7 +47,7 @@ void LsraInsertReloads(tagLSRAINTERVAL *iv)
             spill = spill->next;
         }
         Tuple *instruction = tlsContext.tls_ed3c[pos];
-        tagSYM *reg = SymMakeEquiv(&tlsContext.registers[regId], sym->type, sym->size, 0);
+        tagSYM *reg = SymMakeEquiv(&tlsContext.registers[regId], sym->type, sym->size_u, 0);
         NColMdInsertCandLoad(instruction, sym, reg);
     }
 }
@@ -75,7 +67,7 @@ void LsraInsertStores(tagLSRAINTERVAL *iv)
             spill = spill->next;
         }
         Tuple *instruction = tlsContext.tls_ed3c[pos];
-        tagSYM *reg = SymMakeEquiv(&tlsContext.registers[regId], sym->type, sym->size, 0);
+        tagSYM *reg = SymMakeEquiv(&tlsContext.registers[regId], sym->type, sym->size_u, 0);
         NColMdInsertCandStore(instruction, sym, reg);
     }
 }
@@ -88,7 +80,7 @@ inline unsigned short Tuple::get_tupleTypeSize()
 static __forceinline void ColorOperands(Tuple *op, tagLSRAINTERVAL *iv, unsigned long regId)
 {
     for (; op; op = op->next)
-        if (op->kind == KIND_REG && op->sym->symbol == iv->symbol)
+        if (op->kind == KIND_REG && op->sym->symbol_c == iv->symbol)
             op->reg = SymMakeEquiv(&tlsContext.registers[regId], op->type,
                                    op->get_tupleTypeSize(), op->sym->offset);
 }

@@ -1,5 +1,7 @@
 // build: /O2
 // The value table of the late global optimizer: counts the uses of each value and notes the instruction that defines it.
+#include "func.h"
+#include "block.h"
 #include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -8,7 +10,6 @@
 
 
 struct tagBODY { char field_0[0x1c]; Tuple *first; };
-struct tagFUNC { char field_0[8]; tagBODY **body; };
 struct tagVALTABLEENTRY {
     int field_0;
     int useCount;                           // +4
@@ -96,7 +97,7 @@ template<List list> static __forceinline void AddDefinitions(Tuple *leaf, Tuple 
 void LgoInitValueTable(tagFUNC *func)
 {
     VtInit(&State()->tls_ed0c);
-    for (Tuple *t = (*func->body)->first; t; t = t->next) {
+    for (Tuple *t = (*func->blocks_block)->first; t; t = t->next) {
         if (t->kind == 0x17) {
             AddDefinitions<LABELS>(t->labelDst, t);
             continue;

@@ -1,5 +1,7 @@
 // build: ltcg /O2
 // Dead code elimination: collects the instructions that can be deleted and marks the trees they are part of.
+#include "func.h"
+#include "block.h"
 #include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -10,7 +12,6 @@ struct SymFlags { unsigned char low : 7, tracked : 1; };
 
 
 struct tagBODY { char field_0[0x1c]; Tuple *first; };
-struct tagFUNC { char field_0[8]; tagBODY **body; };
 struct tagTUPLIST { tagTUPLIST *next; Tuple *tuple; };
 struct tagSYMLIST;
 
@@ -87,7 +88,7 @@ void LgoDeadCode(tagFUNC *func)
     State()->tls_ed2c = 0;
     tagTUPLIST *kill = 0;
 
-    Tuple *t = (*func->body)->first;
+    Tuple *t = (*func->blocks_block)->first;
     tagTUPLIST *work = 0;
     if (t) {
         do {
@@ -116,7 +117,7 @@ void LgoDeadCode(tagFUNC *func)
         ((tagTUPLIST *&)State()->tls_ed2c) = item;
     }
 
-    Tuple *first = (*func->body)->first;
+    Tuple *first = (*func->blocks_block)->first;
     Tuple *instr = first;
     if (instr) {
         int pass = NoCodeGenPass.value;

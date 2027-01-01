@@ -1,11 +1,10 @@
+#include "block.h"
+#include "func.h"
 #include "tuple.h"
 #include "accessors.h"
 
 CHECKED_READ(field_3c)
 
-struct tagBLOCK { char field_0[0x1c]; Tuple *first; };
-struct Graph { tagBLOCK *first; };
-struct tagFUNC { char field_0[8]; Graph *graph; };
 struct Handler { char field_0[0x34]; tagFUNC *func; };
 struct Funclet { int field_0; Handler *handler; };
 typedef void (*Visitor)(tagFUNC *, Tuple *, Tuple *);

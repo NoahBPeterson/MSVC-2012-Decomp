@@ -1,11 +1,12 @@
 // Small queries of the interference pass: a PAS operand's direction, the global-count limit, value numbers and
 // the WPA entry point.
+#include "func.h"
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 
 
 struct tagFUNCBODY { char pad_0[0x1c]; Tuple *first; };
-struct tagFUNC { char pad_0[8]; tagFUNCBODY **body; };
 enum WPA_PHASE {};
 
 template <class T, class Validation> class AccessControlled { public: T value; };
@@ -45,5 +46,5 @@ unsigned ItfCSEGetNextValNum()
 void ItfWPAfBuildInterference(tagFUNC *func, WPA_PHASE phase)
 {
     tlsContext.tls_ec48 = 2;
-    ItfWPASetPasIndexTupList((*func->body)->first, phase);
+    ItfWPASetPasIndexTupList((*func->blocks_block)->first, phase);
 }

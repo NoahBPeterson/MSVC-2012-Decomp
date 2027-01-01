@@ -1,9 +1,8 @@
 // build: ltcg /Ob1
+#include "func.h"
 #include "module.h"
 #include "context.h"
 struct tagBLOCK;
-struct Graph { tagBLOCK *first, *last; };
-struct tagFUNC { char field_0[8]; Graph *graph; };
 void FgBuildFlowGraphMinimal(tagFUNC *, bool);
 void FgFreeExistingGraph(tagFUNC *);
 class ValidateNoWorkerWrite;

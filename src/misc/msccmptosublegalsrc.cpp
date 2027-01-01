@@ -1,18 +1,8 @@
 // misc.obj: may a compare be turned into a subtract? Every source must be a constant that fits or a widened value.
+#include "symbol.h"
 #include "tuple.h"
 
 // What a register or symbol operand names.
-struct tagSYM {
-    char field_0[8];
-    unsigned char cls;                              // 0x08
-    unsigned char flags;                            // 0x09
-    char field_a[2];
-    tagSYM *base;                                   // 0x0c
-    char field_10[8];
-    Tuple *def;                                     // 0x18, the one instruction that defines it
-    char field_1c[8];
-    int id;                                         // 0x24
-};
 
 
 enum { KIND_SYM = 2, KIND_INTCONST = 7, KIND_INSTR = 0xc, KIND_PRAGMA = 0x16, };
@@ -75,7 +65,7 @@ int __fastcall MscCmpToSubLegalSrc(Tuple *t, unsigned char, Tuple *before)
             return 0;
         if (sym->flags & 2)
             return 0;
-        if (sym->id != sym->base->id)
+        if (sym->id_24 != sym->base->id_24)
             return 0;
         Tuple *p;
         Tuple *d;

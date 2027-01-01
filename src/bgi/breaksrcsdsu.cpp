@@ -1,4 +1,5 @@
 // Breaks the single-definition links of a tuple's sources, copying through a temporary where the definition is a call result.
+#include "func.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -12,7 +13,6 @@ struct tagSYMLINK {
     int field_10;
 };
 enum tagMEMPOOL { POOL_0 };
-struct tagFUNC { char field_0[0xe8]; unsigned flags; };
 void ChangeSymDef(tagSYM *, Tuple *);
 #include "accessors.h"
 CHECKED_READ(def)
@@ -36,7 +36,7 @@ void BreakSrcSDSU(Tuple *t)
                 if (((unsigned short)tmp->type.bits & 0xfff) >= 0x10) {
                     CContext *state = &tlsContext;
                     __assume(state != 0);
-                    state->func->flags |= 8;
+                    state->func->flags_e8 |= 8;
                 }
                 Tuple *move = Tuple::MakeUnary(0x510, s->type, tmp, Tuple::Copy(s, POOL_0), Tuple::InsertAfter, def);
                 ChangeSymDef(move->src->sym, def);

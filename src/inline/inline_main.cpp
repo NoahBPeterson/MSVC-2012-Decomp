@@ -1,5 +1,7 @@
 // The main driver of the function inliner: remove the first placeholder pragma when inlining is off, else compute
 // the function's inline budget, run DoInline, update floating-point and PGO state, and clear symbol marks.
+#include "func.h"
+#include "block.h"
 #include "fesymbol.h"
 #include "bottomup.h"
 #include "tuple.h"
@@ -36,23 +38,7 @@ struct BlockHead {
     Tuple *lastTuple;                               // 0x20
 };
 
-struct FlowGraph {
-    BlockHead *firstBlock;                          // 0x0
-    BlockHead *lastBlock;                           // 0x4
-};
 
-struct tagFUNC {
-    tagSYMBOL *sym;                                 // 0x0
-    int field_4;
-    FlowGraph *flowGraph;                           // 0x8
-    char pad_c[0x48 - 0xc];
-    int field_48;                                   // 0x48
-    char pad_4c[0x70 - 0x4c];
-    int field_70;                                   // 0x70
-    char pad_74[0xe4 - 0x74];
-    unsigned flags_lo : 7;                          // 0xe4
-    unsigned hasNoFloat : 1;
-};
 
 struct Symbol {
     char pad_0[8];
@@ -91,7 +77,7 @@ void Inline(tagFUNC *func)
         return;
 
     if (!MainMod.field_34c && !InDPStubProcessing()) {
-        FlowGraph *fg = func->flowGraph;
+        tagFLOWGRAPH *fg = func->flowGraph;
         Tuple *end = fg->lastBlock->lastTuple;
         for (Tuple *t = fg->firstBlock->firstTuple->next; t != end; ) {
             Tuple *next = t->next;
@@ -147,12 +133,12 @@ void Inline(tagFUNC *func)
     }
 
     if (tlsContext.profileMode == 2 && (FPogoNtoskrnl.value || FPogoKmode.value))
-        func->field_70 = 0;
+        func->frameSize_int = 0;
 
     InlEmitAllWarnings();
     tlsContext.compilingInlinee = 0;
     freemem(MP_8);
-    tlsContext.tls_dcb8 = func->field_48;
+    tlsContext.tls_dcb8 = func->firstLine;
 
     if (inlined > 0 || tlsContext.optimizing) {
         for (SymBlock *b = tlsContext.symtab->blocks; b; b = b->next) {

@@ -3,6 +3,7 @@
 // result is copied from another, so that both can be read again:
 //   1/x:       y = (y + y) - y * y * x
 //   1/sqrt(x): y = y * (x * y * y - 3) * -0.5
+#include "symbol.h"
 #include "tuple.h"
 struct s_realt;
 
@@ -14,12 +15,6 @@ struct tagSYMOWNER {
     void *nextEquiv;                                // +0x10
 };
 
-struct tagSYM {
-    char field_0[0xc];
-    tagSYMOWNER *owner;                             // +0xc
-    char field_10[8];
-    Tuple *def;                                     // +0x18
-};
 
 
 enum ISA_AVAILABILITY { ISA_NONE };
@@ -73,7 +68,7 @@ void __fastcall VECT_CgMdGenErrorTerm(Tuple *t, Tuple *where, ISA_AVAILABILITY i
     Tuple *copy = Tuple::MakeUnary(0x510, type, result, y, Tuple::InsertAfter, t);
     Tuple::AppendDst(t, y);
     if (IsRegOrTmp(copy->dst) && SymOf(copy->dst)->def) {
-        if (!SymOf(copy->dst)->owner->nextEquiv)
+        if (!SymOf(copy->dst)->owner_sym->nextEquiv)
             SymOf(copy->dst)->def = copy;
         else
             SymSetSyDef(SymOf(copy->dst), copy);

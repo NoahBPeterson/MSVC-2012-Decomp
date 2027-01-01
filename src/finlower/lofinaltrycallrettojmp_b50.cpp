@@ -1,5 +1,6 @@
 // finlower.obj: a call followed only by the return becomes a jump to the callee.
 // build: ltcg
+#include "func.h"
 #include "block.h"
 #include "context.h"
 
@@ -27,21 +28,7 @@ struct tagSYM {
 };
 
 
-struct tagFLOWGRAPH {
-    tagBLOCK *first;                // 0x00
-    tagBLOCK *last;                 // 0x04
-};
 
-struct tagFUNC {
-    char field_0[8];
-    tagFLOWGRAPH *graph;            // 0x08
-    char field_c[0x3c];
-    int firstLine;                  // 0x48
-    char field_4c[0x98];
-    unsigned field_e4 : 19;         // 0xe4
-    unsigned field_e4_19 : 1;       // a function that must not touch register 3 at its end
-    unsigned field_e4_20 : 12;
-};
 
 #pragma pack(push, 1)
 struct LabelInfo {

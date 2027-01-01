@@ -1,9 +1,10 @@
 // Starts a function in the listing: its segment, local variables, symbol and decorated name.
+#include "block.h"
+#include "func.h"
 #include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagBLOCK;
 struct tagPROBEINFO;
 struct tagMOD;
 struct initil;
@@ -21,9 +22,6 @@ void MdPrintLocals();
 struct tagSYMLINK { char field_0[9]; unsigned char bits0_4 : 5; unsigned char isMemory : 1; unsigned char bit6_7 : 2; };
 struct SymChunk { SymChunk *next; tagSYM *end; int field_8; tagSYM syms[1]; };
 struct tagBESYMTAB { char field_0[0x10]; SymChunk *chunks; };
-struct tagBLOCK { char field_0[0x1c]; Tuple *first; };
-struct BlockList { tagBLOCK *head; };
-struct tagFUNC { tagSYMBOL *sym; int field_4; BlockList *blocks; };
 // @ 0x102516b0 forced conv ?LiPrintSegDef@@YIPAUtagSYMBOL@@PAU1@H@Z dead=1
 void LiMdFuncBegin(tagFUNC *func)
 {

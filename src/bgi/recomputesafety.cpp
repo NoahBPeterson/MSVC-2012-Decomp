@@ -1,4 +1,5 @@
 // Clears the protection of every local of the function and marks the guarded lists protected again.
+#include "symbol.h"
 #include "fesymbol.h"
 #include "context.h"
 struct tagMOD;
@@ -20,7 +21,6 @@ template <class T, class V> class AccessControlledBase {
 public:
     operator const T() const;
 };
-struct tagSYM { char field_0[0x3c]; int protect; };
 struct LocalEntry {
     char field_0[8];
     unsigned char kind;

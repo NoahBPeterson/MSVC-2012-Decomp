@@ -1,8 +1,8 @@
 // Lowering: the machine register required at each source operand.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYM { char field_0[0x64]; };
 tagSYM *RegGetSubReg(tagSYM *reg, int width, int offset);
 
 // Spelled as in LoMdGetDstRegConstraint (savant_b57.cpp).

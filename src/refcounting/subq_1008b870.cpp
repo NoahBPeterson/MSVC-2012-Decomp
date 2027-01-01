@@ -1,4 +1,6 @@
 // build: ltcg /Ob1 /EHs-c-
+#include "block.h"
+#include "func.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "pool.h"
@@ -19,9 +21,6 @@ typedef UTCPoolAllocator<8, std::pair<int, RefLifetimeInfo *> > LifetimeAllocato
 typedef std::map<int, RefLifetimeInfo *, std::less<int>, LifetimeAllocator> LifetimeMap;
 template<> RefLifetimeInfo *&LifetimeMap::operator[](const int &);
 
-struct tagBLOCK { char field_0[0x1c]; Tuple *marker; };
-struct tagGRAPH { tagBLOCK *first; };
-struct tagFUNC { char field_0[8]; tagGRAPH *graph; };
 
 class RefCounting {
     LifetimeMap lifetimes;

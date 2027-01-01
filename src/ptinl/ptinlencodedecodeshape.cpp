@@ -1,11 +1,10 @@
 // Encodes the shape of the inlinee as one bit per branch arc, or decodes it back into the list of remainder entries.
+#include "func.h"
 #include "fesymbol.h"
 #include "block.h"
 #include "bitvector.h"
 #include "tuple.h"
 struct tagARC { tagARC *nextOut; tagARC *nextIn; tagBLOCK *source; tagBLOCK *sink; };
-struct tagFLOWGRAPH { tagBLOCK *first, *last; };
-struct tagFUNC { tagSYMBOL *symbol; int field_4; tagFLOWGRAPH *graph; char field_c[0x3c]; int field_48; };
 // A branch without a condition list whose opcode is a plain or extended goto.
 static __forceinline bool IsCondBranchOp(unsigned op)
 {

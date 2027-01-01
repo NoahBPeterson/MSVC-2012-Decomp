@@ -3,6 +3,8 @@
 // A file of its own: the original calls GenerateLocalSym, GenerateSDefRangeSym and EmitSavedSepCodeSymInfo.
 // The whole-program link knows that SSGetBESym leaves ecx (the symbol) alone, so the symbol stays in ecx over its
 // calls. SSGetBESym (p2symtab-accessors, 0x1005fc70) below is the real body.
+#include "func.h"
+#include "module.h"
 #include "fesymbol.h"
 #include "context.h"
 struct tagMOD;
@@ -36,7 +38,6 @@ public:
 };
 struct tagMODINFO { char field_0[0x2c8]; IdScopeManager *scopes; };
 struct tagFUNCSYMBOL { char field_0[8]; tagMODINFO *module; };
-struct tagFUNC { tagFUNCSYMBOL *symbol; };
 struct InlineeFunc { char field_0[8]; tagMOD *module; };
 struct InlineSite { int field_0; InlineeFunc *func; };
 struct LocalNode {

@@ -1,6 +1,7 @@
 // build: ltcg
 // A reverse pass over each block, with register candidates represented
 // by a distinguished placeholder symbol until assignment.
+#include "func.h"
 #include "block.h"
 #include "bitvector.h"
 #include "context.h"
@@ -57,8 +58,6 @@ public:
     unsigned char get_securitySideEffect();
     static Tuple *ChangeToReg(Tuple *, tagSYM *);
 };
-struct Blocks { tagBLOCK *first; };
-struct tagFUNC { char field_0[8]; Blocks *blocks; };
 
 static __forceinline CContext *State()
 {

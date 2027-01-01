@@ -3,6 +3,8 @@
 // nothing changes. Both are backward problems: live is joined with "or" over the successors, dead with "and".
 // The layouts are the field offsets read off c2.dll 17.00.61030; the sparse bit-vector steps that the original has in
 // line are the library's (src/bitvect).
+#include "block.h"
+#include "loop.h"
 #include "bitvector.h"
 #include "context.h"
 
@@ -15,9 +17,9 @@ static __forceinline CContext *State()
     return state;
 }
 
-struct tagFLOWEDGE {
-    tagFLOWEDGE *nextSucc;                 // 0x00
-    tagFLOWEDGE *nextPred;                 // 0x04
+struct tagARC {
+    tagARC *nextSucc;                 // 0x00
+    tagARC *nextPred;                 // 0x04
     struct tagBLOCK *pred;                 // 0x08
     struct tagBLOCK *succ;                 // 0x0c
 };
@@ -27,27 +29,6 @@ struct LoopInfo {
     unsigned char flags;                   // 0x4c
 };
 
-struct tagBLOCK {
-    unsigned field_0;                      // 0x00
-    tagBLOCK *next;                        // 0x04
-    tagFLOWEDGE *preds;                    // 0x08
-    tagFLOWEDGE *succs;                    // 0x0c
-    char field_10[8];
-    unsigned flags;                        // 0x18
-    char field_1c[8];
-    tagBV *liveGen;                        // 0x24
-    tagBV *liveKill;                       // 0x28
-    tagBV *liveIn;                         // 0x2c: at the head of the block
-    tagBV *liveOut;                        // 0x30: at its end
-    tagBV *deadGen;                        // 0x34
-    tagBV *deadKill;                       // 0x38
-    tagBV *deadIn;                         // 0x3c
-    tagBV *deadOut;                        // 0x40
-    char field_44[0x68];
-    LoopInfo *loop;                        // 0xac
-    char field_b0[8];
-    int number;                            // 0xb8: blocks are numbered in depth-first order
-};
 
 enum { BLOCK_FIXED = 0x200000 };           // tagBLOCK::flags: the sets at the block's end stay as they are
 
@@ -393,11 +374,11 @@ static __forceinline void CalcDead(tagBV *out, tagBV *gen, tagBV *in, tagBV *kil
 // @ 0x100d59e0 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,67,68,53,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,51,52,54,55,56,57,59,80,75,76,77,78,79~,81,82,118,84,85,86,87,88,89,144,145,147,148,149,150,151,152,130,110,111,60,61,62,63,64,65,66,112,113,114,115,116,117,69,70,71,72,73,74,122,135,123,131,132,133,134,124,125,126,127,128,129,90,91,92,93,94,95,96,97,98,99,119,120,121,153,154,155,156,157,158,159,160,161,83,136,137,138,139,140,100,165,166,167,168,102,103,104,105,106,107,108,109,172,58,143,146,163,164,162,101,142,50,171,141/174,175,176,177,178,179,173,170,169~; lines docs/forced/100d59e0.txt
 void __fastcall GdfCalcLiveDead(tagBLOCK *region, tagBLOCK *first)
 {
-    tagBLOCK *end = region->next;
-    for (tagBLOCK *block = first; block != end; block = block->next) {
+    tagBLOCK *end = region->prev;
+    for (tagBLOCK *block = first; block != end; block = block->prev) {
         if (!block->loop || (block->loop->flags & 1))
             continue;
-        for (tagFLOWEDGE *edge = block->preds; edge; edge = edge->nextPred) {
+        for (tagARC *edge = block->preds; edge; edge = edge->nextPred) {
             if (block->number <= edge->pred->number && edge->pred->succs->nextSucc) {
                 SbvCopy(block->deadIn, State()->tls_dd74);
                 break;
@@ -408,20 +389,20 @@ void __fastcall GdfCalcLiveDead(tagBLOCK *region, tagBLOCK *first)
     bool changed;
     do {
         changed = false;
-        tagBLOCK *last = region->next;
-        for (tagBLOCK *b = first; b != last; b = b->next) {
-            tagFLOWEDGE *out = b->succs;
+        tagBLOCK *last = region->prev;
+        for (tagBLOCK *b = first; b != last; b = b->prev) {
+            tagARC *out = b->succs;
             if (out && !(b->flags & BLOCK_FIXED)) {
                 tagBLOCK *succ = out->succ;
-                SbvCopy(b->liveOut, succ->liveIn);
+                SbvCopy(b->liveOut_30, succ->liveIn_2c);
                 SbvCopy(b->deadOut, succ->deadIn);
                 for (out = out->nextSucc; out; out = out->nextSucc) {
                     succ = out->succ;
-                    SbvOr(b->liveOut, succ->liveIn);
+                    SbvOr(b->liveOut_30, succ->liveIn_2c);
                     SbvAnd(b->deadOut, succ->deadIn);
                 }
             }
-            CalcLive(b->liveIn, b->liveGen, b->liveOut, b->liveKill, &changed);
+            CalcLive(b->liveIn_2c, b->liveGen, b->liveOut_30, b->liveKill, &changed);
             CalcDead(b->deadIn, b->deadGen, b->deadOut, b->deadKill, &changed);
         }
     } while (changed);

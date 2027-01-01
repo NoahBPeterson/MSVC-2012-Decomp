@@ -1,6 +1,7 @@
 // build: ltcg
 // Takes the scope markers out of a function. A local whose storage other locals share is marked as changed where its
 // scope begins (interf.obj).
+#include "func.h"
 #include "fesymbol.h"
 #include "block.h"
 #include "accessors.h"
@@ -59,14 +60,6 @@ struct FuncCode {
     tagBLOCK *first;                // 0x00
     tagBLOCK *last;                 // 0x04
 };
-struct tagFUNC {
-    unsigned char field_0[8];
-    FuncCode *code;                 // 0x08
-    unsigned char field_c[0x48 - 0xc];
-    unsigned line;                  // 0x48: the function's first line
-    unsigned char field_4c[0xe4 - 0x4c];
-    unsigned flags_e4;              // 0xe4
-};
 
 // The map from the front end's symbols to ours.
 struct SymMapEntry {
@@ -112,14 +105,14 @@ __declspec(noinline) Tuple *Tuple::FindNextInstr(Tuple *t)
 // @ 0x100cc6d0 forced 0,1,41,42,2,4,39,40,5,6,7,8,9,10,12,13,15,16,17,19,20,22,35,36,37,38,3,11,18,23,24,25,33,34,26,27,28,29,30,31,32,14,21; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; cse L15#4 off; cse L15#6 off; cse L15#7 off; reg symbol ebx; spill end#2; reg __tls_index#2 ecx; reg __tls_array#1 ecx; reg __tls_array#2 edx; reg t536 edx
 void ItfRemoveScopes(tagFUNC *func)
 {
-    Tuple *end = func->code->last->last;
-    for (Tuple *t = func->code->first->first->next, *next; t != end; t = next) {
+    Tuple *end = func->graph->last->last;
+    for (Tuple *t = func->graph->first->first->next, *next; t != end; t = next) {
         next = t->next;
         if (t->kind != 0x16)
             continue;
         ((unsigned &)tlsContext.line) = t->line;
         if (t->line)
-            ((unsigned &)tlsContext.sourceLine) = t->line + func->line;
+            ((unsigned &)tlsContext.sourceLine) = t->line + func->line_u;
         if (t->opcode == 0x598) {
             if (t->prev->opcode != 0x592 && !tlsContext.managed) {
                 for (ScopeLocal *local = t->locals; local; local = local->next) {

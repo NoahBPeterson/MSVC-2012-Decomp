@@ -2,11 +2,11 @@
 // Lowers an interlocked exchange intrinsic: makes the exchange temporary and the address
 // temporary, an indirect volatile memory tuple, copies it and builds the exchange, then
 // appends the destination.
+#include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 CHECKED_READ(kind)
 enum tagMEMPOOL { POOL_0 };
-struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
 struct MemFlags {
@@ -15,7 +15,6 @@ struct MemFlags {
     unsigned isVolatile : 1;
 };
 static __forceinline MemFlags &Mem(Tuple *t) { return *(MemFlags *)&t->block; }
-struct tagSYM { char field_0[0x64]; };
 Tuple *LoMakeTmpVarReg(TupleType);
 unsigned CgiGetSrcPasIndex(Tuple *);
 Tuple *CgiLockXchg(unsigned long op, Tuple *t, Tuple **srcs)

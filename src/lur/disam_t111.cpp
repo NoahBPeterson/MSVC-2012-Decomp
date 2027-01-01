@@ -1,9 +1,9 @@
 // Disassembler's expression parser in the loop unroller (lur.obj).
+#include "symbol.h"
 #include "tuple.h"
 #include <stddef.h>
 #include "context.h"
 
-struct tagSYM { char pad_0[0x18]; Tuple *field_18; };
 
 
 int __fastcall DisamParseExpr(Tuple *t);
@@ -17,9 +17,9 @@ static __forceinline int ParseSrc(Tuple *s)
     unsigned bit = 1u << s->kind;
     if (bit & 6) {
         tagSYM *sym = s->sym;
-        if (sym->field_18) {
+        if (sym->def) {
             _ReadWriteBarrier(); // Reload the definition for the recursive call.
-            return DisamParseExpr(sym->field_18);
+            return DisamParseExpr(sym->def);
         }
     }
     return DisamParseTerminal(s);

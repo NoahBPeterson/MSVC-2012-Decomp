@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // Whether the operand argument of a call is restrict, during bottom-up WPA (wpabu.obj).
+#include "func.h"
 #include "callgraph.h"
 #include "fesymbol.h"
 #include "symbol.h"
@@ -10,7 +11,6 @@ extern "C" void _ReadWriteBarrier();
 
 enum WPA_PHASE { WPAP_BEGIN, WPAP_BOTTOMUP = 2 };
 
-struct tagFUNC { tagSYMBOL *symbol; };
 
 #pragma pack(push, 1)
 #pragma pack(pop)

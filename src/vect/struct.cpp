@@ -1,4 +1,5 @@
 // Vectoriser: whether a structure access is invariant in the loop.
+#include "symbol.h"
 #include "vect.h"
 #include "accessors.h"
 
@@ -11,14 +12,6 @@ struct LoopScope {
     Tuple *firstMarker;             // 0x24
 };
 
-struct tagSYM {
-    char pad_0[8];
-    unsigned char storage;          // 0x08
-    char pad_9[0xf];
-    Tuple *def;                     // 0x18
-    char pad_1c[4];
-    int reg;                        // 0x20
-};
 
 bool __fastcall VECT_ScalarIsInvariantUserVar(Tuple *t, Tuple *loop);
 int __fastcall ItfPartialInterf(Tuple *a, Tuple *b);
@@ -71,7 +64,7 @@ static __forceinline bool IsCandidate(Tuple *t, Tuple *loop)
         return false;
     if (!InMask(operandKind, 6) && !InMask(memoryKind, 0x60))
         return false;
-    if (registerKind == 1 && t->reg && t->reg->storage == 1 && (RegAttrib[t->reg->reg] & 4))
+    if (registerKind == 1 && t->reg && t->reg->storage == 1 && (RegAttrib[t->reg->reg_int] & 4))
         return false;
     if (!t->prev || !(t->prev->field_14 & ~3) || !t->prev->prev)
         return false;

@@ -1,5 +1,6 @@
 // Writes the start record of a managed procedure (S_GMANPROC or S_LMANPROC).
 // build: /Oi
+#include "func.h"
 #include "bottomup.h"
 #include "fesymbol.h"
 #include <string.h>
@@ -11,17 +12,6 @@ struct tagFUNCINFO {
 };
 #pragma pack(push, 1)
 #pragma pack(pop)
-struct tagFUNC {
-    tagSYMBOL *sym;
-    char field_4[0x68];
-    unsigned long codeSize;         // 0x6c
-    char field_70[0x74];
-    unsigned field_e4 : 16;
-    unsigned isThunk : 1;
-    unsigned field_e6 : 2;
-    unsigned returns : 1;
-    unsigned field_e6_4 : 12;
-};
 namespace CPPCollectionClasses {
 template<int Pool> class PooledMemoryAllocator;
 template<class T, int N, class Alloc> class Array {

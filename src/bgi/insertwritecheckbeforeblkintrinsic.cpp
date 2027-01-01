@@ -1,4 +1,5 @@
 // Inserts a write check for the destination and byte count of a block intrinsic.
+#include "func.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -11,7 +12,6 @@ struct tagSYMLINK {
     void *field_c;
     int field_10;
 };
-struct tagFUNC { char field_0[0x48]; int lineBase; };
 extern TupleType g_103e79ac;
 Tuple *BreakIntrinsicSDSU(Tuple *);
 void InsertWriteCheck(tagFUNC *, Tuple *, Tuple *, Tuple *);

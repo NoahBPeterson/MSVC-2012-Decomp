@@ -1,5 +1,6 @@
 // build: ltcg
 // Reordering traces: each next one is the trace most entered from the traces laid out before it.
+#include "func.h"
 #include "tuple.h"
 
 struct tagTRACE;
@@ -27,8 +28,6 @@ struct tagBLOCK {
     char pad_bc[0xd0 - 0xbc];
     __int64 count;
 };
-struct tagFLOWGRAPH { tagBLOCK *first; tagBLOCK *last; };
-struct tagFUNC { char pad_0[8]; tagFLOWGRAPH *graph; };
 struct TRACEBLOCK { TRACEBLOCK *next; tagBLOCK *block; };
 struct tagTRACE {
     tagTRACE *next;

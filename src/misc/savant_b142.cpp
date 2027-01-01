@@ -1,10 +1,10 @@
 // c2 17.00.61030: pass entry points around register allocation and frame layout (main.obj),
 // the volatile-memory-op conversion (misc.obj) and the synchronous EH cleanup (ehexcept.obj).
+#include "func.h"
 #include "fesymbol.h"
 #include "block.h"
 #include "context.h"
 
-struct Graph { tagBLOCK *first, *last; };
 // An entry of the EH cleanup list.
 struct _eh_list {
     _eh_list *next;               // 0x00
@@ -28,19 +28,6 @@ struct _eh_info {
     char field_0[0xc];
     _eh_info *field_c;            // 0x0c
     unsigned flags;             // 0x10
-};
-struct tagFUNC {
-    struct tagSYMBOL *symbol;   // 0x00
-    char field_4[4];
-    Graph *graph;               // 0x08
-    char field_c[0x30];
-    EhState *state;             // 0x3c
-    char field_40[0xc];
-    unsigned field_4c;          // 0x4c  stack alignment
-    char field_50[0xc];
-    unsigned char flags_5c;     // 0x5c
-    char field_5d[0x87];
-    unsigned flags_e4;          // 0xe4
 };
 
 class TupleType {

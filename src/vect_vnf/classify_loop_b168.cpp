@@ -1,4 +1,5 @@
 // vect_vnf.obj: can a loop become a do-loop? The answer is 0, or a number that says why not. No public name.
+#include "symbol.h"
 #include "block.h"
 #include "tuple.h"
 
@@ -31,7 +32,6 @@ struct tagLUR {
     Tuple *iv;                                      // 0x48
 };
 struct SymInfo { char field_0[0x10]; int field_10; };
-struct tagSYM { char field_0[0xc]; SymInfo *info; };
 
 int LurCanonicalBottomTestedWithAnalysis(tagLOOP *, Tuple *, unsigned char, LUR_ANALYSIS_RESULT *);
 Tuple *LurDeriveTestFromSsa(Tuple *);
@@ -124,7 +124,7 @@ int __fastcall sub_10087d90(tagLOOP *loop, Tuple **limit, Tuple **culprit)
     if (!loop->field_1c)
         return 0x12;
     Tuple *iv = loop->lur->iv;
-    if (iv->kind == KIND_SYMBOL && iv->sym->info->field_10)
+    if (iv->kind == KIND_SYMBOL && iv->sym->info_c->field_10)
         return 0x1b;
     return 0;
 }

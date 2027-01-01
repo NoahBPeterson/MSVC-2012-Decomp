@@ -1,10 +1,10 @@
 // build: ltcg /Ob1
 // MSIL lowering: control flow, stack operations and token translation.
+#include "symbol.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
-struct tagSYM;
 struct tagLABELOFFSETLIST;
 
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
@@ -14,10 +14,6 @@ enum { KIND_MEMREF = 2, KIND_INSTR = 6, KIND_EH_MARKER = 0x16 };
 
 
 
-struct tagSYM {
-    char field_0[0x18];
-    Tuple *def;                                     // the one instruction that sets this temporary
-};
 
 // Read again for every use, as the original does.
 static __forceinline Tuple *DefOf(tagSYM *sym)

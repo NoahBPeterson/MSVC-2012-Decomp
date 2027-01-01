@@ -1,4 +1,5 @@
 // Whether a call to the symbol may have side effects that the SSA pass must respect.
+#include "func.h"
 #include "fesymbol.h"
 #include "accessors.h"
 #include "context.h"
@@ -40,7 +41,6 @@ struct NodeEntry {
     int field_8;
     unsigned char flags;
 };
-struct tagFUNC { char field_0[0x20]; unsigned flags; };
 static __forceinline bool IsKind(unsigned char kind, int wanted) { return kind == wanted; }
 class MTDependencyGraph { public: char field_0[8]; bool active; __forceinline bool IsActive() const { bool copy = active; __assume(copy != 2); return copy; } };
 class ValidateNoWorkerWrite {};
@@ -74,7 +74,7 @@ static __forceinline bool Inlined(tagFUNCINFO *info)
     if (!State()->tls_dd00) {
         tagCALLGRAPHNODE *node = info->node;
         CContext *state = &tlsContext;
-        if (!state || !state->tls_6ec || (g_MTDependencyGraph.value->IsActive() && (((tagFUNC *)state->funcSymbol)->flags & 0x400000)) || NodeIsReady(state, node))
+        if (!state || !state->tls_6ec || (g_MTDependencyGraph.value->IsActive() && (((tagFUNC *)state->funcSymbol)->flags_20 & 0x400000)) || NodeIsReady(state, node))
             return (unsigned char)(info->bu.flags_39 >> 7);
     }
     return false;

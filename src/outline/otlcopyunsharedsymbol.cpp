@@ -1,4 +1,5 @@
 // Copies a symbol into the outlined function's table and moves or copies what it names there.
+#include "func.h"
 #include "module.h"
 #include "context.h"
 struct tagSYMTAB;
@@ -27,7 +28,6 @@ struct tagSYM {
     int field_3c;
     tagSYM *copy;
 };
-struct tagFUNC { char field_0[0x18]; tagSYMTAB *symtab; };
 tagSYMBOL *symlook(unsigned long, tagMOD *);
 tagSYMBOL *symlookglobal(unsigned long, tagMOD *);
 void symcopy(tagSYMBOL *, tagSYMTAB *);

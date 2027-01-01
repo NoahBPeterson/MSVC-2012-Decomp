@@ -1,4 +1,5 @@
 // Replaces an intrinsic by a call to its checked wrapper with the same sources and destinations.
+#include "func.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -12,7 +13,6 @@ struct tagSYMLINK {
     void *field_c;
     int field_10;
 };
-struct tagFUNC { char field_0[0x48]; int lineBase; };
 enum tagMEMPOOL { POOL_0 };
 extern TupleType g_103e79ac;
 char *IntrinsicWrapperName(unsigned short);

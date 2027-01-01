@@ -1,12 +1,12 @@
 // build: /O2
 // Insert assertions while walking the blocks of a function. A memory operand can
 // establish a non-null address only if no destination interferes with that address.
+#include "block.h"
 #include "func.h"
 #include <string.h>
 #include "context.h"
 
 class Tuple;
-struct tagBLOCK { char pad[0x1c]; Tuple *first; };
 struct Expression {
     int field_0;
     unsigned opcode;

@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // The registers a tail call kills.
+#include "symbol.h"
 #include "callgraph.h"
 #include "fesymbol.h"
 #include "bitvector.h"
@@ -25,10 +26,6 @@ struct RegisterInfo {
     char field_0[0x20];
     unsigned long number;
 };
-struct tagSYM {
-    char field_0[12];
-    RegisterInfo *reg;
-};
 
 int MscCanCollectInterProcRegInfo(tagFUNC *);
 
@@ -41,7 +38,7 @@ __declspec(noinline) void MscCollectRegsKilledByInstr(Tuple *instr, tagFUNC *fun
     for (Tuple *dst = instr->dst; dst; dst = dst->next) {
         switch (dst->kind) {
         case 1:
-            SbvSetBit(regs, dst->reg->reg->number);
+            SbvSetBit(regs, dst->reg->fullReg->number);
             break;
         case 10:
             SbvOr(regs, (tagBV *)dst->field_24);

@@ -1,5 +1,6 @@
 // The first pass of Pogo over a function: puts the probes in, or reads its profile and leaves the function alone if
 // there is none that fits.
+#include "symbol.h"
 #include "callgraph.h"
 #include "fesymbol.h"
 #include "func.h"
@@ -9,10 +10,6 @@
 enum TyBaseType { TY_6 = 6 };
 enum TyFEAlign { ALIGN_NONE = 0 };
 enum { KIND_ENTRY = 0x17 };
-struct tagSYM {
-    char field_0[0xa];
-    unsigned char flags_a;                              // 0xa
-};
 #pragma pack(push, 1)
 #pragma pack(pop)
 enum { CGN_HAS_PROFILE = 0x2000 };

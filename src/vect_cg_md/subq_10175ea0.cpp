@@ -2,14 +2,10 @@
 // VECT_CgMdTranslateReduce_i128 (vect_cg_md.obj): translates a 128-bit vector reduction:
 // shifts the vector by half its width and combines both halves until one element is left,
 // then reads that element. Reconstructed from the 2012 listing only (no 2005/2008 source exists).
+#include "symbol.h"
 #include "tuple.h"
-struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
-struct tagSYM {
-    char pad_0[0x18];
-    Tuple *def;                 // 0x18
-};
 enum ISA_AVAILABILITY { ISA_NONE };
 class VectorOpcodeTable {
 public:

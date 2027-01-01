@@ -1,5 +1,5 @@
+#include "symbol.h"
 #include "context.h"
-struct tagSYM { int pad[0x50 / 4]; unsigned char field_50; };
 int __fastcall sub_102348a0(tagSYM *);
 
 struct DPCCodeEmitter {
@@ -25,7 +25,7 @@ void __thiscall DPCCodeEmitter::GenArrayUse(tagSYM *sym, unsigned index, int arg
             fmt = "[%d]";
         } else {
             fmt = "_%d";
-            if (sym->field_50 & 8)
+            if (sym->flags_50 & 8)
                 fmt = "[%d]";
         }
         buf.Format(fmt, index);

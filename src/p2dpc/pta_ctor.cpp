@@ -1,8 +1,8 @@
+#include "func.h"
 #include "fleet/p2dpc_s016.h"
 
 callStubInfo *__fastcall sub_102342d0();
 
-struct tagFUNC { char pad[1]; };
 
 class PointsToAnalysis {
 public:

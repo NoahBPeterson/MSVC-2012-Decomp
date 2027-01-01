@@ -1,15 +1,9 @@
 // build: /Zc:wchar_t-
 // MscTypeIntrinArgs from misc.obj: gives the arguments of an intrinsic call the types that the intrinsic takes.
+#include "symbol.h"
 #include "tuple.h"
 enum TyBaseType {};
 enum TyFEAlign {};
-struct tagSYM {
-    TupleType type;                                 // 0x00
-    char field_4[0x18 - 4];
-    Tuple *definition;                              // 0x18
-    char field_1c[0x24 - 0x1c];
-    unsigned size;                                  // 0x24
-};
 
 struct tagINTR_INFO {
     __int64 flags;                                  // 0x20: the types of the arguments are listed one by one
@@ -70,7 +64,7 @@ void __fastcall MscTypeIntrinArgs(Tuple *t)
             def->dst->type = *type;
             leaf->type = *type;
             leaf->sym->type = *type;
-            leaf->sym->size = leaf->sym->type.Size();
+            leaf->sym->size_u = leaf->sym->type.Size();
         }
     }
 }

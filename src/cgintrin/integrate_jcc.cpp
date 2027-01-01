@@ -1,5 +1,5 @@
+#include "symbol.h"
 #include "tuple.h"
-struct tagSYM { char field_0[8]; unsigned char kind; };
 unsigned char CCPTupCondcode(Tuple *);
 int CgiAllUsesCompareWithZero(Tuple *, int, int *);
 extern "C" void _ReadWriteBarrier();

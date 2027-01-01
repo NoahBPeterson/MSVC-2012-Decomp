@@ -1,7 +1,7 @@
 // Expands a string fill intrinsic (_strset, _wcsset): a loop that stores the value until it finds the terminator.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
 struct tagPROBEINFO;
@@ -10,24 +10,6 @@ enum tagMEMPOOL { MPOOL_0 };
 struct tagSYMLINK {
     char field_0[0x10];
     int field_10;
-};
-struct tagSYM {
-    int field_0;
-    int field_4;
-    unsigned char kind;             // 0x08
-    unsigned char field_9;
-    unsigned char field_a;
-    unsigned char field_b;
-    tagSYMLINK *owner;              // 0x0c
-    int field_10;
-    int field_14;
-    Tuple *def;                     // 0x18
-    int field_1c;
-    int number;                     // 0x20
-    char field_24[0x13];
-    tagSYMBOL *symbol;              // 0x37
-    char field_3b[9];
-    unsigned char flags_44;         // 0x44
 };
 #pragma pack(pop)
 struct tagFUNC;

@@ -1,5 +1,6 @@
 // build: ltcg
 // SmdResizeWorthIt: is it worth shrinking this instruction to `size` bytes?
+#include "symbol.h"
 #include "module.h"
 #include "tuple.h"
 #include "context.h"
@@ -7,7 +8,6 @@
 extern "C" void _ReadBarrier();
 #pragma intrinsic(_ReadBarrier)
 
-struct tagSYM;
 
 // The low 12 bits of a type are its size; the 5 above them the base type.
 
@@ -15,12 +15,6 @@ struct tagSYM;
 enum { KIND_CONST = 7 };
 
 
-struct tagSYM {
-    char field_0[0x18];
-    Tuple *def;                 // 0x18: the only definition of a temporary
-    char field_1c[0x14];
-    unsigned char align;        // 0x30: log2 + 1, 0 when it is not known
-};
 
 
 // The body of isshift.cpp: SmdResizeWorthIt relies on the registers that it leaves alone.
@@ -122,7 +116,7 @@ int SmdResizeWorthIt(Tuple *t, int size)
             unsigned char kind = Kind(t->src);     // read again, not kept: the original copies it
             if (((1 << kind) & 0x60) && Alignment(src->align) < 4)
                 return 1;
-            if (kind == KIND_REG && src->sym->align && Alignment(src->sym->align) < 4)
+            if (kind == KIND_REG && src->sym->alignment && Alignment(src->sym->alignment) < 4)
                 return 1;
             return 0;
         }
@@ -203,7 +197,7 @@ int SmdResizeWorthIt(Tuple *t, int size)
                     return 1;
                 if (size == 4)
                     return 1;
-            } else if (opr->kind == KIND_REG && opr->sym->align && Alignment(opr->sym->align) < 8) {
+            } else if (opr->kind == KIND_REG && opr->sym->alignment && Alignment(opr->sym->alignment) < 8) {
                 return 1;
             }
             return 0;

@@ -1,9 +1,6 @@
 // build: ltcg /Ob1
+#include "symbol.h"
 #include "tuple.h"
-struct tagSYM {
-    char field_0[0x18];
-    Tuple *definer;
-};
 typedef void (__fastcall *Insert)(Tuple *, Tuple *);
 
 // LTCG needs the temporary builder and a caller using the other insertion callback.
@@ -12,7 +9,7 @@ Tuple *Tuple::MakeTmpIntrinsic(unsigned long, TupleType type, Tuple *a, Tuple *b
 {
     Tuple *dest = MakeTmpReg(type);
     Tuple *instr = MakeIntrinsic(0x553, type, dest, a, b, c, 0, number, insert, where);
-    dest->sym->definer = instr;
+    dest->sym->def = instr;
     return instr;
 }
 

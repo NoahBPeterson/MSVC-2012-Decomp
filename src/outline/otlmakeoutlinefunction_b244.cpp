@@ -1,5 +1,6 @@
 // build: ltcg /EHs-c-
 // Makes the function that takes over a range of another one's instructions.
+#include "func.h"
 #include "fesymbol.h"
 #include "tuple.h"
 #include "bitvector.h"
@@ -15,24 +16,6 @@ enum tagMEMPOOL { SYM_LIST_POOL = 0x21 };
 struct tagSYM;
 typedef std::list<tagSYM *, UTCPoolAllocator<33, tagSYM *> > SymPtrList;
 
-struct tagFUNC {
-    tagSYMBOL *symbol;                  // +0
-    char field_4[0x14];
-    tagSYMTAB *symbols;                 // +0x18
-    char field_1c[4];
-    int field_20;                       // +0x20
-    int field_24;
-    DebugScope *scopes;                 // +0x28
-    char field_2c[0x1c];
-    int field_48;                       // +0x48
-    char field_4c[0xe4 - 0x4c];
-    // +0xe4: the attributes of the function
-    unsigned e4_0 : 1, e4_1 : 1, e4_2 : 1, e4_3 : 1, e4_4 : 1, e4_5 : 1, e4_6 : 2;
-    unsigned e4_8 : 1, e4_9 : 5, e4_14 : 1, e4_15 : 17;
-    // +0xe8
-    unsigned e8_0 : 2, e8_2 : 1, e8_3 : 11, e8_14 : 1, e8_15 : 10, e8_25 : 1, e8_26 : 5, e8_31 : 1;
-    char field_ec[0x20];
-};
 
 // What is kept of an outlined function until it is compiled.
 struct OutlinedProc {
@@ -88,10 +71,10 @@ tagFUNC *OtlMakeOutlineFunction(tagFUNC *from, tagSYMBOL *symbol, tagBLKNEST *ne
     func->symbols = (tagSYMTAB *)getmem(0, 0x1000);
     ThreadVariables *state = (ThreadVariables *)((char *)&tlsContext - 8);
     state->context.argumentCasts = 0;
-    func->field_48 = from->field_48;
-    func->field_24 = from->field_24;
+    func->firstLine = from->firstLine;
+    func->warnings = from->warnings;
     func->e4_5 = from->e4_5;
-    func->field_20 = from->field_20;
+    func->pragstat_int = from->pragstat_int;
     func->e4_14 = from->e4_14;
     func->e4_8 = from->e4_8;
     func->e8_25 = from->e8_25;

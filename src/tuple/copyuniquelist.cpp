@@ -1,4 +1,5 @@
 // build: /Zc:wchar_t-
+#include "symbol.h"
 #include "bottomup.h"
 #include "fesymbol.h"
 #include "tuple.h"
@@ -6,7 +7,6 @@
 #include "context.h"
 CHECKED_READ(kind)
 // Copies a list of tuples and points the copied branches and switches at the copied labels.
-struct tagSYM { char field_0[12]; tagSYM *base; char field_10[16]; int number; long size, offset; };
 struct CallSummary { char field_0[0x50]; BottomUpInformation bottomUp; };
 #pragma pack(push, 1)
 #pragma pack(pop)

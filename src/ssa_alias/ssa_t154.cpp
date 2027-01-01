@@ -1,5 +1,6 @@
 // SSA alias analysis: rename stack maintenance, use lists and hash tables.
 // The compiler's per-thread SSA state lives at fixed offsets in the thread block.
+#include "func.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -8,7 +9,6 @@ extern "C" void *__cdecl memcpy(void *dst, const void *src, unsigned n);
 extern "C" void __fastcall freemem(void *p);
 
 struct tagBLOCK;
-struct tagFUNC;
 struct tagSYM;
 struct tagKillAct;
 
@@ -67,7 +67,6 @@ struct SsaSym { int field_0; int field_4; unsigned char kind; unsigned char fiel
                 unsigned char field_a; unsigned char field_b; void *field_c; int field_10;
                 int field_14; int field_18; int field_1c; unsigned field_20; };
 struct SsaFuncNode { SsaFuncNode *next; char pad[0x14]; int flags; };
-struct tagFUNC { char pad[8]; SsaFuncNode *field_8; };
 
 struct HshEntry { HshEntry *field_0; int field_4; Tuple *field_8; };
 int SsaOptHshEa(Tuple *t);

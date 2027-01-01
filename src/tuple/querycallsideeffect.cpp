@@ -1,5 +1,6 @@
 // Whether a call may have side effects, asking the call graph summary of the callee when there is one.
 // Whether the leaf's kind is one of the kinds in the mask.
+#include "symbol.h"
 #include "fesymbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -21,12 +22,6 @@ struct tagCALLGRAPHNODE {
 };
 #pragma pack(push, 1)
 #pragma pack(pop)
-struct tagSYM {
-    int field_0;
-    tagSYMBOL *symbol;
-    int field_8;
-    tagSYM *base;
-};
 enum FPMOperation { FPM_OP_29 = 0x1d };
 unsigned char FPMOperationIsAllowed(FPMOperation);
 // The function a call goes to, when it is known.

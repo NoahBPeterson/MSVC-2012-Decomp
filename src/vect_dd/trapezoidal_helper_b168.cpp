@@ -1,10 +1,10 @@
 // vect_dd.obj: the trapezoidal analysis of one bound of a do-loop.
+#include "symbol.h"
 #include "fesymbol.h"
 #include "tuple.h"
 #include "accessors.h"
 #include <intrin.h>
 
-struct tagSYM;
 struct tagBLOCK;
 struct tagFUNC;
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
@@ -18,21 +18,12 @@ enum { OPCODE_ADD = 0x52c, OPCODE_SUB = 0x52d };
 
 char *getmem(unsigned pool, unsigned size);
 
-CHECKED_READ(field_4)
+CHECKED_READ(symbol)
 CHECKED_READ(definition)
 CHECKED_READ(kind)
 CHECKED_READ(ud_link)
 CHECKED_READ(next)
 CHECKED_READ(src)
-struct tagSYM {
-    int field_0;
-    tagSYMBOL *field_4;                              // 0x04
-    unsigned char storage;                          // 0x08
-    char field_9[3];
-    int field_c;                                    // 0x0c
-    char field_10[8];
-    Tuple *definition;                              // 0x18
-};
 
 // bound = iv * factor + addend
 struct Coefficient {
@@ -71,7 +62,7 @@ static __forceinline int LeafMask(Tuple *t) { return LeafMaskOfKind(Read_kind(t)
 
 static __forceinline bool IsUserVariable(Tuple *t)
 {
-    return Read_kind(t) == KIND_SYMBOL && Read_field_4(t->sym) && !Read_field_4(t->sym)->name;
+    return Read_kind(t) == KIND_SYMBOL && Read_symbol(t->sym) && !Read_symbol(t->sym)->name;
 }
 
 static __forceinline bool IsUndefinedTemporary(Tuple *t)
@@ -165,7 +156,7 @@ void DataDependence::DD_TrapezoidalAnalysisHelper(tagFUNC *, Tuple *, Tuple *bou
             tagSYM *sym = p->iv->sym;
             __assume(sym != 0);
             tagSYM *nextSym = next->iv->sym;
-            if (sym->field_c == nextSym->field_c)
+            if (sym->field_c_int == nextSym->field_c_int)
                 return;
             p = next;
         }

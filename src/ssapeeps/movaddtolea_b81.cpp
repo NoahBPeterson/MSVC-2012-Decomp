@@ -1,24 +1,12 @@
 // An SSA peephole of ssapeeps.obj: a move followed by an addition becomes a lea.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYM;
 enum TyBaseType { TYPE_NONE };
 enum TyFEAlign { ALIGN_NONE };
 
 
 
-struct tagSYM {
-    TupleType type;                                     // 0x00
-    int field_4;                                        // 0x04
-    unsigned char kind;                                 // 0x08: 1: register
-    char pad_9[3];
-    tagSYM *field_c;                                    // 0x0c: the register it is a part of, or itself
-    char pad_10[0x20 - 0x10];
-    unsigned number;                                    // 0x20
-    int size;                                           // 0x24
-    int field_28;                                       // 0x28: where the part starts
-    char pad_2c[0x64 - 0x2c];
-};
 
 struct SsaUse {
     void *sym;                                          // 0x00
@@ -86,7 +74,7 @@ static __forceinline Tuple *DefinitionOf(Tuple *use)
 // Give a register operand another type, and the part of its register that has that size.
 static __forceinline tagSYM *PartOf(Tuple *t, const TupleType &type)
 {
-    unsigned number = t->reg->field_c->number;
+    unsigned number = t->reg->base->number;
     int bits = (type.bits & 0xfff) * 8;
     return RegGetSubReg(&tlsContext.registers[number], bits, 0);
 }
@@ -108,7 +96,7 @@ int __fastcall PpSsaMovAddToLea(Tuple *t, Tuple **out)
         return 0;
     if (!IsRealReg(t->src))
         return 0;
-    if (RegOf(t->dst)->field_c != RegOf(t->src)->field_c)
+    if (RegOf(t->dst)->base != RegOf(t->src)->base)
         return 0;
     if (HasNext(t->src) && !IsIntConst(NextOf(t->src)) && !IsRealReg(NextOf(t->src)))
         return 0;
@@ -127,7 +115,7 @@ int __fastcall PpSsaMovAddToLea(Tuple *t, Tuple **out)
     Tuple *from = move->src;
     if (!IsRealReg(move->src))
         return 0;
-    if (RegOf(move->src)->field_28 - RegOf(move->src)->field_c->field_28)
+    if (RegOf(move->src)->offset - RegOf(move->src)->base->offset)
         return 0;
     if (move->field_2c != t->field_2c)
         return 0;

@@ -1,11 +1,9 @@
 // Turns moves into plain assignments where it can and propagates copies inside the blocks.
+#include "block.h"
+#include "func.h"
 #include "symbol.h"
 #include "tuple.h"
-struct tagBLOCK;
 struct tagPROBEINFO;
-struct tagBLOCK { tagBLOCK *next; char field_4[0x14]; unsigned flags; Tuple *first; Tuple *last; };
-struct BlockList { tagBLOCK *head; tagBLOCK *tail; };
-struct tagFUNC { char field_0[8]; BlockList *blocks; char field_c[0x3c]; int firstLine; };
 
 unsigned long MapOpcode(unsigned long);
 unsigned char GoptLocalForwardCopyPropagation(Tuple *);

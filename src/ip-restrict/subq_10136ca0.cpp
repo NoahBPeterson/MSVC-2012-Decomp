@@ -1,5 +1,6 @@
 // @ 0x10136ca0 forced 0,2,4,5,1,3; frame align on; reg symbol$1 ebx
 // The restrictness node of a symbol, made on first use (ip-restrict.obj).
+#include "func.h"
 #include "nodes.h"
 #include "context.h"
 
@@ -37,7 +38,6 @@ struct tagCALLGRAPHNODE {
     InterProceduralRestrictAnalysis::Pending *pending;
 };
 #pragma pack(pop)
-struct tagFUNC { tagSYMBOL *symbol; };
 
 namespace InterProceduralRestrictAnalysis {
 

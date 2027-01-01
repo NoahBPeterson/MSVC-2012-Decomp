@@ -1,4 +1,5 @@
 // Creates the two locals that bracket alloca blocks and initializes them at the function's entry.
+#include "func.h"
 #include "tuple.h"
 struct tagSYM;
 struct tagSYMBOL;
@@ -6,7 +7,6 @@ struct tagBLOCK;
 struct tagPROBEINFO;
 enum tagMEMPOOL { POOL_0 };
 struct tagSYMTAB;
-struct tagFUNC { char field_0[0x18]; tagSYMTAB *symtab; };
 Tuple *FirstInstruction(tagFUNC *);
 tagSYMBOL *newnametabwithname(char *, tagSYMTAB *, unsigned, long, unsigned short, tagMEMPOOL, int, unsigned long, unsigned char, int);
 void InsertSecuritySideEffect(tagFUNC *, Tuple *);

@@ -1,5 +1,6 @@
 // build: ltcg
 // Lower a comparison: choose the compare opcode and fix up the condition code for swapped or floating operands.
+#include "func.h"
 #include "module.h"
 #include "fesymbol.h"
 #include "context.h"
@@ -60,7 +61,6 @@ public:
     static Tuple *MakeLabel(tagSYMBOL *symbol);
 };
 
-struct tagFUNC { char field_0[0xc]; int field_c; char field_10[0xe4 - 0x10]; unsigned flags_e4; };
 enum FPMOperation { FPM_3 = 3 };
 
 extern TupleType g_103fa6fc;                        // the type of the condition codes
@@ -216,7 +216,7 @@ Tuple *LoCmp(Tuple *t)
         Tuple *src = t->src;
         int swap = src->kind == 8 && KindOf(src->next) != 6;
         swap |= IsKind(src, 6);
-        if (src->kind == 6 && KindOf(src->next) == 8 && _FMcompare(1, &src->next->real, &Flzero) && tlsContext.func->field_c
+        if (src->kind == 6 && KindOf(src->next) == 8 && _FMcompare(1, &src->next->real, &Flzero) && tlsContext.func->loops_int
             && tlsContext.func->flags_e4 & 0x8000 && tlsContext.realConstants <= 1)
             swap = 0;
         if (swap) {

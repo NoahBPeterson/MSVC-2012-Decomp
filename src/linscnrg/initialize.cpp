@@ -1,5 +1,6 @@
 // build: ltcg
 // Set up linear scan's instruction arrays and one interval for each distinct virtual register.
+#include "block.h"
 #include "func.h"
 #include "bitvector.h"
 #include "tuple.h"
@@ -13,7 +14,6 @@ struct VectorPools { char pad_0[0x5c0]; tagBV *vectors[47]; };
 #include <intrin.h>
 #pragma intrinsic(_BitScanForward)
 
-struct tagBLOCK { char pad_0[0x1c]; Tuple *first; };
 
 // See alloc.cpp. An endpoint's kind occupies only the low byte of its second word.
 struct Point {

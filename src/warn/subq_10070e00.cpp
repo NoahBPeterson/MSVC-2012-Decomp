@@ -2,6 +2,7 @@
 // Marks the blocks and edges that lead to a return without a value, and those that reach a call of the function
 // itself (warn.obj).
 
+#include "func.h"
 #include "tuple.h"
 #include "bottomup.h"
 #include "context.h"
@@ -85,15 +86,6 @@ struct tagBLOCK : tagGRAPHNODE {
     unsigned long number;                   // 0xb8
 };
 
-struct tagFUNC {
-    tagSYMBOL *symbol;                      // 0x00
-    int field_4;
-    tagBLOCK **blocks;                      // 0x08
-    unsigned char field_c[0xd8];
-    unsigned flags_e4;                      // 0xe4
-    unsigned field_e8_0 : 21;               // 0xe8
-    unsigned ignoresReturnUdt : 1;
-};
 
 
 enum { TUPLE_ENDS_BLOCK = 8 };
@@ -181,11 +173,11 @@ int __fastcall WrnMarkReturnBlocks(tagFUNC *func, tagBV *exits)
     int found = 0;
     tagSYM *udt;
     if (tlsContext.managed)
-        udt = EntryHasReturnUDT(Tuple::FindNext((*func->blocks)->first, 0x17));
+        udt = EntryHasReturnUDT(Tuple::FindNext((*func->blocks_block)->first, 0x17));
     else
         udt = 0;
 
-    for (tagBLOCK *b = *func->blocks; b; b = b->next) {
+    for (tagBLOCK *b = *func->blocks_block; b; b = b->next) {
         b->flags &= ~BLOCK_NO_INSTR;
         Tuple *t = PrevInstrBB(b->last);
         unsigned bits = 0;
@@ -273,7 +265,7 @@ int __fastcall WrnMarkReturnBlocks(tagFUNC *func, tagBV *exits)
         }
     }
 
-    for (tagBLOCK *b = *func->blocks; b; b = b->next) {
+    for (tagBLOCK *b = *func->blocks_block; b; b = b->next) {
         if (!b->preds)
             continue;
         unsigned flags = b->flags;

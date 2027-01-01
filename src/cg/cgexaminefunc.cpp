@@ -1,16 +1,11 @@
 // Counts the instructions of a function for the call graph, leaving out labels, moves that vanish and calls that inlining will replace.
+#include "func.h"
 #include "callgraph.h"
 #include "fesymbol.h"
 #include "block.h"
 #include "tuple.h"
 struct tagSYM;
 struct tagPROBEINFO;
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    int field_4;
-    struct tagFLOWGRAPH *graph;
-};
-struct tagFLOWGRAPH { tagBLOCK *first, *last; };
 #pragma pack(push, 1)
 #pragma pack(pop)
 struct LabelSym {

@@ -1,6 +1,7 @@
 // GSReplaceVulnerableAppearances (gs.obj): rewrite parameter leaves of one tuple to their protected copies.
 // 2005 skeleton: MSVC-2005-Decomp/c2/misc.c, MscGSReplaceVulnerableAppearances (10b9bed0).
 
+#include "symbol.h"
 #include "fesymbol.h"
 #include "tuple.h"
 #include "accessors.h"
@@ -9,18 +10,6 @@ struct tagFUNC;
 
 
 
-struct tagSYM {
-    TupleType type;                                 // 0
-    tagSYMBOL *field_4;                              // 4
-    unsigned char kind;                             // 0x8
-    char pad_9[3];
-    tagSYM *equiv;                                  // 0xc
-    char pad_10[0x14];
-    unsigned size;                                  // 0x24
-    long offset;                                    // 0x28
-    char pad_2c[0xc];
-    tagSYM *field_38;                               // 0x38
-};
 
 
 struct SYMBOLNODE {
@@ -44,7 +33,7 @@ static __forceinline Tuple *SrcOf(Tuple *t)
     return src;
 }
 
-CHECKED_READ(field_38)
+CHECKED_READ(field_38_sym)
 extern const unsigned long SymExtractOpcode[];
 tagSYM *__fastcall SymMakeEquiv(tagSYM *, TupleType, unsigned long, long);
 
@@ -68,14 +57,14 @@ void __fastcall GSReplaceVulnerableAppearances(tagFUNC *, Tuple *, Tuple *t)
         }
         if (sym != 0) {
             tagSYM *base = sym->equiv;
-            if (base->kind == 5 && Read_field_38(base) != 0) {
-                tagSYM *eq = SymMakeEquiv(Read_field_38(base), sym->type, sym->size, sym->offset);
+            if (base->kind == 5 && Read_field_38_sym(base) != 0) {
+                tagSYM *eq = SymMakeEquiv(Read_field_38_sym(base), sym->type, sym->size_u, sym->offset);
                 if (eq != 0) {
                     if (cur->kind > 3)
                         cur->indirectSym = eq;
                     else
                         cur->sym = eq;
-                    tagSYMBOL *ssr = base->field_4;
+                    tagSYMBOL *ssr = base->symbol;
                     if (ssr->flags_20_u8 & 8) {
                         CContext *state = &tlsContext;
                         __assume(state != 0);

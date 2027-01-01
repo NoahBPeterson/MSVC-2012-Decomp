@@ -1,4 +1,5 @@
 // build: ltcg /Ob1
+#include "func.h"
 #include "fesymbol.h"
 struct tagCALLGRAPHNODE;
 class CallGraph;
@@ -20,7 +21,6 @@ struct tagCALLGRAPHNODE {
     ExceptionSummary *summary;
 };
 #pragma pack(pop)
-struct tagFUNC { tagSYMBOL *symbol; };
 
 // @ 0x1013a5a0 exact
 void enop_ul_psym_us(unsigned long, tagSYMBOL *, unsigned short)

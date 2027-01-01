@@ -1,5 +1,6 @@
 // build: ltcg
 // Closes an exception state at the instruction before a tuple by inserting the fault that ends its try.
+#include "func.h"
 #include "tuple.h"
 #include "context.h"
 struct tagSYM;
@@ -7,7 +8,6 @@ struct tagBLOCK;
 struct tagPROBEINFO;
 #include "accessors.h"
 CHECKED_READ(line)
-struct tagFUNC { char field_0[0x48]; int field_48; };
 struct _eh_info {
     char field_0[0x10];
     unsigned flags;
@@ -44,7 +44,7 @@ int WvmEhCloseState(int state, Tuple *t)
         State()->line = t->line;
         unsigned short line = t->line;
         if (line)
-            tlsContext.sourceLine = line + tlsContext.func->field_48;
+            tlsContext.sourceLine = line + tlsContext.func->firstLine;
         if ((info->flags & 0x2000) && info->state < WvmTCState())
             WvmEhSetDtorFlag(info, 1, Tuple::InsertAfter, t);
         else {

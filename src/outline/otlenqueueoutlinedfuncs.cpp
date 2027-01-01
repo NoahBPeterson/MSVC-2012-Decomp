@@ -1,10 +1,10 @@
 // Puts a function on the list of outlined functions, or takes the module state of the one it came from.
+#include "func.h"
+#include "block.h"
 #include "context.h"
 #include "fesymbol.h"
 class Tuple;
 struct FlowBlock { char field_0[0x1c]; Tuple *first; Tuple *last; };
-struct FlowGraph { FlowBlock *head; FlowBlock *tail; };
-struct tagFUNC;
 struct InputState { int field_0[9]; };
 struct tagBESYMTAB;
 struct OutlinedProc {               // of a procedure that was split off
@@ -13,13 +13,6 @@ struct OutlinedProc {               // of a procedure that was split off
     InputState *state;
     char field_c[0x35];
     unsigned char optLevel;
-};
-struct tagFUNC {
-    tagSYMBOL *sym;
-    int field_4;
-    FlowGraph *graph;
-    char field_c[0xdc];
-    unsigned flags;
 };
 struct tagCALLGRAPHNODE;
 class ValidateNoWorkerWrite;
@@ -39,7 +32,7 @@ int OtlEnqueueOutlinedFuncs(tagFUNC *func, unsigned char outlined)
     if (outlined) {
         ((long &)tlsContext.tls_1156c)++;
         sym->outlined->symbolTable = tlsContext.symtab;
-        func->flags |= 0x400000;
+        func->flags_e8 |= 0x400000;
         FgBuildNullFlowGraph(func, func->graph->head->first, func->graph->tail->last, 0);
     } else {
         tlsContext.optLevel = sym->outlined->optLevel;

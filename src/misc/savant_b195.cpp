@@ -1,22 +1,14 @@
 // misc.obj: MscCxxGetSDMUSrc; ehexcept.obj: EhGenFunclet; mod.obj: ModMarkSymAsReferenced.
+#include "symbol.h"
 #include "func.h"
 #include "block.h"
 #include "mod.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
-CHECKED_READ(field_18)
+CHECKED_READ(def)
 
 // The symbol as this code reads it (the offsets of src/include/internal.h, whose field_18 is an int).
-struct tagSYM {
-    int field_0;
-    int field_4;
-    union { int field_8; unsigned char byte_8; };
-    int field_c;
-    int field_10;
-    int field_14;
-    Tuple *field_18;                    // heads a list of tuples
-};
 
 Tuple *__fastcall SduReplicateDeftree(Tuple *def, Tuple *src, Tuple **first, Tuple **last);
 
@@ -34,21 +26,21 @@ Tuple *__fastcall MscCxxGetSDMUSrc(Tuple *t, Tuple *where)
 {
     if (t->kind == 6) {
         Tuple *u = t->src;
-        if (!u || (SymMask(u) && u->sym->field_18)) {
+        if (!u || (SymMask(u) && u->sym->def)) {
             Tuple *v = t->dst;
-            if (!v || (SymMask(v) && v->sym->field_18)) {
+            if (!v || (SymMask(v) && v->sym->def)) {
                 Tuple *tmp = Tuple::MakeTmpVar(t->type);
                 Tuple::MakeUnary(0x510, t->type, tmp, t, Tuple::InsertBefore, where);
                 return tmp;
             }
         }
     }
-    if (SymMask(t) && t->sym->field_18) {
+    if (SymMask(t) && t->sym->def) {
         Tuple *first, *last;
-        Tuple *src = Read_field_18(t->sym);
+        Tuple *src = Read_def(t->sym);
         Tuple *def = src->dst;
         Tuple *copy = SduReplicateDeftree(def, src, &first, &last);
-        if (((1u << copy->kind) & 6) && copy->sym->byte_8 == 3 && !copy->sym->field_18
+        if (((1u << copy->kind) & 6) && copy->sym->kind == 3 && !copy->sym->def
             && first == last && first->opcode == 0x510) {
             Tuple::InsertListAfter(src, first, 0);
             return copy;

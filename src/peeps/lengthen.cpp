@@ -1,19 +1,9 @@
 // Lengthening immediates, SSA peepholes.
+#include "symbol.h"
 #include "tuple.h"
 enum TyBaseType { TY_NONE };
 enum TyFEAlign { ALIGN_NONE };
 
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;
-    char field_9[3];
-    tagSYM *sym;
-    char field_10[0x28];
-    int field_38;
-    int field_3c;
-    int field_40;
-    int field_44;
-};
 
 #pragma pack(push, 4)
 #pragma pack(pop)
@@ -27,7 +17,7 @@ void __fastcall PpLengthenImmeds(Tuple *t)
     if (dst->kind != 1 || dst->reg)
         return;
     tagSYM *old = dst->sym;
-    if (old->kind != 3 || old->sym != old)
+    if (old->kind != 3 || old->sym_sym != old)
         return;
     const TupleType wide((TyBaseType)t->type.BaseType(), 4);
     // Copy the constructed value so its bits stay in a register across SymMakeEquiv.

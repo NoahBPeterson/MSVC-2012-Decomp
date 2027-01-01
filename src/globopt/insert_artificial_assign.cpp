@@ -1,6 +1,7 @@
 // build: ltcg
 // globdf.obj: GdfInsertArtificialAssign. The layouts are the field offsets read off the disassembly of c2.dll 17.00.61030.
 
+#include "block.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "accessors.h"
@@ -16,7 +17,7 @@ CHECKED_READ(label)
 CHECKED_READ(line)
 CHECKED_READ(next)
 CHECKED_READ(opcode)
-CHECKED_READ(outgoing)
+CHECKED_READ(outgoing_bv)
 CHECKED_READ(prev)
 CHECKED_READ(src)
 CHECKED_READ(sym)
@@ -67,13 +68,6 @@ struct tagSYM {
 };
 
 
-struct tagBLOCK {
-    tagBLOCK *next;                // 0x00
-    char field_4[8];
-    tagBV *outgoing;               // 0x0c
-    char field_10[0xc];
-    Tuple *marker;                 // 0x1c  (first tuple)
-};
 
 class Tuple {
 public:
@@ -233,7 +227,7 @@ void __fastcall GdfInsertArtificialAssign(tagFUNC *func, Tuple *t, tagBLOCK *blo
     Tuple *symLeaf;
     Tuple *memLeaf;
     Tuple *value = 0;
-    if (!block->outgoing)
+    if (!block->outgoing_bv)
         return;
 
     switch (t->opcode) {
@@ -290,7 +284,7 @@ void __fastcall GdfInsertArtificialAssign(tagFUNC *func, Tuple *t, tagBLOCK *blo
         Tuple *n = id->next;
         if (Read_kind(n) == KIND_LABEL && LabelFlag(Read_label(n)))
             return;
-        if (!Read_field_0(Read_outgoing(block)))
+        if (!Read_field_0(Read_outgoing_bv(block)))
             return;
         __int64 off = memLeaf->value;
         for (Tuple *def = use; (def = Read_prev(def)) != t; ) {

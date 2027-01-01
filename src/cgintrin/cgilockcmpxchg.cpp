@@ -1,11 +1,11 @@
 // Lowers an interlocked compare-exchange intrinsic to a locked cmpxchg on memory, with the comparand in EAX.
+#include "symbol.h"
 #include "module.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 CHECKED_READ(kind)
 enum tagMEMPOOL { POOL_0 };
-struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
 struct MemFlags {
@@ -15,7 +15,6 @@ struct MemFlags {
 };
 static __forceinline MemFlags &Mem(Tuple *t) { return *(MemFlags *)&t->block; }
 static __forceinline bool IsKind(unsigned char kind, int wanted) { return kind == wanted; }
-struct tagSYM { char field_0[0x64]; };
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> NoPrefetch;

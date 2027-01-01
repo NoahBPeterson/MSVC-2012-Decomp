@@ -1,54 +1,12 @@
 // Merging two equal comparisons in the flow graph.
-struct tagSYM;
-class Tuple;
+#include "symbol.h"
 #pragma pack(push, 1)
 // The record a branch target operand names: the label stands unaligned at 0x37.
 struct BranchTarget { char pad[0x37]; Tuple *label; };
 #pragma pack(pop)
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() : bits(0) {}
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
-struct tagSYM {
-    char pad_0[0x20];
-    int number;                    // 0x20
-};
 
-class Tuple {
-public:
-    void *vtable;                  // 0x00
-    Tuple *next;                   // 0x04
-    int opcode;                    // 0x08
-    unsigned char kind;            // 0x0c
-    unsigned char isInstr : 1;     // 0x0d
-    unsigned char flag1 : 1;
-    unsigned char lockStep : 1;    // the compare belongs together with the one before it
-    unsigned char field_e;         // 0x0e
-    unsigned char condition;       // 0x0f
-    TupleType type;                // 0x10
-    int field_14;                  // 0x14
-    Tuple *prev;                   // 0x18
-    int field_1c;                  // 0x1c
-    int field_20;                  // 0x20
-    BranchTarget *target;          // 0x24
-    tagSYM *reg;                   // 0x28
-    int field_2c;                  // 0x2c
-    Tuple *src;                    // 0x30
-    Tuple *dst;                    // 0x34
-    int field_38;                  // 0x38
-    int field_3c;                  // 0x3c: set on a branch that tests a condition
-
-    static Tuple *FindNextLabelOrInstr(Tuple *t);
-    static Tuple *FindSrcRegInterf(Tuple *t, tagSYM *sym);
-    static Tuple *FindDstRegInterf(Tuple *t, tagSYM *sym);
-    static int IsSttniCmp(Tuple *t);
-    static Tuple *MakePhysReg(unsigned long reg, TupleType type);
-    static void Free(Tuple *t);
-};
 
 extern const __int64 Opcode_dope[];
 extern TupleType g_103e7364;
@@ -76,7 +34,7 @@ static __forceinline bool IsOtherBranch(unsigned op)
 
 static __forceinline Tuple *TargetOf(Tuple *branch)
 {
-    return branch->src->target->label;
+    return branch->src->sym->label;
 }
 
 static __forceinline unsigned char KindOf(Tuple *t)
@@ -159,7 +117,7 @@ Tuple *FgCompareMergeHelper(Tuple *a, Tuple *b, Tuple *c, int taken, int flag)
                     return 0;
         }
         if (Tuple::IsSttniCmp(c)) {
-            Tuple *result = Tuple::MakePhysReg(c->dst->reg->number, c->dst->type);
+            Tuple *result = Tuple::MakePhysReg(c->dst->reg->number_int, c->dst->type);
             if (ItfKilledInRange(start->next, first->prev, result))
                 flag = 1;
         }

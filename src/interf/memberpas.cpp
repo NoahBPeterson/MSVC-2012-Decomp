@@ -1,7 +1,8 @@
 // build: /O2 /Oy-
 // Resolve extended indices before checking membership in a points-at set.
+#include "symbol.h"
+#include "fesymbol.h"
 #include "context.h"
-struct tagSYM;
 struct tagPAS {
     tagPAS *next;
     tagSYM *sym;
@@ -9,16 +10,6 @@ struct tagPAS {
 struct Symbol {
     char pad_0[0x20];
     unsigned flags;
-};
-struct tagSYM {
-    char pad_0[4];
-    Symbol *symbol;
-    unsigned char kind;
-    unsigned char flags;
-    char pad_a[2];
-    tagSYM *base;
-    char pad_10[0x28];
-    tagPAS *members;
 };
 struct Extended {
     unsigned index;

@@ -1,4 +1,6 @@
 // Peepholes on pairs of branches that use the profile: the more frequent way is made the shorter one.
+#include "block.h"
+#include "func.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
@@ -16,9 +18,6 @@ struct PROFILECOUNTS {
     __int64 taken;
     __int64 notTaken;
 };
-struct tagBLOCK { tagBLOCK *next; tagBLOCK *prev; char pad_8[0x1c - 8]; Tuple *first; Tuple *last; };
-struct tagFLOWGRAPH { tagBLOCK *first; tagBLOCK *last; };
-struct tagFUNC { char pad_0[8]; tagFLOWGRAPH *graph; char pad_c[0x48 - 0xc]; int lineBase; };
 struct _iobuf;
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };

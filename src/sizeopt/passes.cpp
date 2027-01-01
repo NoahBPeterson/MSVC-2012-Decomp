@@ -1,20 +1,9 @@
 // Conversion and resizing in the late size pass.
+#include "symbol.h"
 #include "tuple.h"
 enum TyBaseType { TyUnsigned = 2 };
 enum TyFEAlign { TyAlignDefault = 0 };
 
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind, flags;
-    char field_a[2];
-    tagSYM *base;
-    char field_10[8];
-    Tuple *definition;
-    char field_1c[8];
-    int size;
-    int offset;
-    int field_2c;
-};
 
 tagSYM *SymMakeEquiv(tagSYM *, TupleType, unsigned long, long);
 tagSYM *RegGetSubReg(tagSYM *, int, int);

@@ -1,3 +1,4 @@
+#include "func.h"
 #include "nodes.h"
 #include "context.h"
 
@@ -40,7 +41,6 @@ struct tagCALLGRAPHNODE {
     InterProceduralRestrictAnalysis::Pending *pending;
 };
 #pragma pack(pop)
-struct tagFUNC { tagSYMBOL *symbol; };
 
 namespace InterProceduralRestrictAnalysis {
 // @ 0x101afcb0 exact

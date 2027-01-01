@@ -1,4 +1,6 @@
 // Termination of a lowering pass.
+#include "block.h"
+#include "func.h"
 #include "fleet/lowerw_s007.h"
 #include "context.h"
 
@@ -8,9 +10,6 @@ void __fastcall LoClearWarnBVs();
 void __fastcall freemem(tagMEMPOOL);
 void __fastcall FgBuildNullFlowGraph(tagFUNC *, Tuple *, Tuple *, int);
 
-struct tagBLOCK { char field_0[0x1c]; Tuple *tuples; };
-struct tagFLOWGRAPH { tagBLOCK *first; };
-struct tagFUNC { char field_0[8]; tagFLOWGRAPH *graph; char field_c[0xd8]; unsigned flags; };
 
 // @ 0x101ae2e0 forced reg t174 edx; reg t172 ecx
 void __fastcall WvmLoTerm(tagFUNC *func)

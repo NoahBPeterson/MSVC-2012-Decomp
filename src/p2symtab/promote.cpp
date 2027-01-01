@@ -1,6 +1,6 @@
+#include "func.h"
 #include "context.h"
 struct tagSYMTAB;
-struct tagFUNC;
 struct KeyList {
     unsigned long key;
     int field_4;
@@ -21,7 +21,6 @@ struct tagSYMBOL {
     KeyList *keys;
 };
 #pragma pack(pop)
-struct tagFUNC { tagSYMBOL *symbol; };
 class ValidateNoWorkerWrite {};
 template<class T, class Policy> class AccessControlled { public: T value; };
 class SymbolEmission {

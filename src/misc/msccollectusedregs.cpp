@@ -1,9 +1,10 @@
 // Collects into a new sparse bit vector every register an instruction of the function writes.
+#include "block.h"
+#include "func.h"
 #include "tuple.h"
 #include "bitvector.h"
 
 struct tagSYM;
-struct tagBLOCK;
 struct tagPROBEINFO;
 extern const BitWord BIT_masks[];
 enum tagMEMPOOL { MP_5 = 5 };
@@ -12,8 +13,6 @@ tagSBV *SbvAlloc(tagBV *);
 void SbvOr(tagBV *, tagBV *);
 struct tagREGINFO { char field_0[0x20]; unsigned long number; };
 struct Reg { char field_0[0xc]; tagREGINFO *info; };
-struct tagBLOCK { char field_0[0x1c]; Tuple *first; };
-struct tagFUNC { tagSYM *sym; int field_4; tagBLOCK **graph; };
 static __forceinline tagSBV *GetOrAdd(tagBV *bv, unsigned long bit)
 {
     unsigned long first = bit & ~63UL;
@@ -39,10 +38,10 @@ tagBV *MscCollectUsedRegs(tagFUNC *func, int *)
 {
     tagBV *used = BvAllocPbv(MP_5);
     used->pool = 5;
-    for (Tuple *t = (*func->graph)->first; t; t = t->next) {
+    for (Tuple *t = (*func->graph_block)->first; t; t = t->next) {
         if (!(t->flags & 1))
             continue;
-        if (t->kind == 0xe && t->src->kind == 4 && t->src->sym == func->sym)
+        if (t->kind == 0xe && t->src->kind == 4 && t->src->sym == func->sym_sym)
             continue;
         for (Tuple *d = t->dst; d; d = d->next) {
             switch (d->kind) {

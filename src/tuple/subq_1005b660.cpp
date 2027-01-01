@@ -1,5 +1,6 @@
 // build: /O2
 // Tuple::QuerySideEffectHelper: whether evaluating a tuple may have a side effect (tuple.obj).
+#include "func.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -10,10 +11,6 @@ struct tagINTR_INFO {
 extern const tagINTR_INFO Intrin_attrs[];
 extern const __int64 Opcode_dope[];
 
-struct tagFUNC {
-    char field_0[0xe4];
-    unsigned char field_e4_0 : 5, field_e4_5 : 1, field_e4_6 : 2;
-};
 
 int MscCanCSEIntrin(unsigned short intrinsic, Tuple *t);
 int MscWantToCSEIntrin(Tuple *t);

@@ -1,11 +1,12 @@
 // build: ltcg
 // Split a hot-zone boundary and redirect branches that cross it.
+#include "block.h"
+#include "loop.h"
 #include "tuple.h"
 #include "context.h"
 struct tagFUNC;
 struct tagSYMBOL;
 struct tagHOTZONE;
-struct tagBLOCK;
 struct tagGRAPHNODE;
 struct tagGRAPHEDGE;
 
@@ -25,24 +26,6 @@ struct LoopInfo {
     LoopInfo *parent;
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;
-    tagBLOCK *prev;
-    tagARC *incoming;
-    tagARC *outgoing;
-    char pad_10[0xc];
-    Tuple *marker;
-    char pad_20[0x8c];
-    LoopInfo *loop;
-    char pad_b0[4];
-    tagHOTZONE *zone;
-    char pad_b8[4];
-    unsigned char countValid;
-    char pad_bd[1];
-    short depth;
-    char pad_c0[0x10];
-    unsigned __int64 count;
-};
 
 struct ZoneExit {
     tagBLOCK *block;
@@ -152,17 +135,17 @@ int NColForceLandingPadsAux(tagHOTZONE *zone, tagFUNC *func)
     }
     FgAddArc(func, pad, first);
     if (tlsContext.profileMode == 2) {
-        pad->count = 0;
+        pad->count_u64 = 0;
         pad->countValid = 1;
         for (a = pad->incoming; a; a = a->nextIn) {
             if (!a->countValid) {
                 pad->countValid = 0;
                 break;
             }
-            pad->count += a->count;
+            pad->count_u64 += a->count;
         }
         pad->outgoing->countValid = pad->countValid;
-        pad->outgoing->count = pad->count;
+        pad->outgoing->count = pad->count_u64;
     }
     return 1;
 }
@@ -193,7 +176,7 @@ int NColForceSinkPadsAux(tagHOTZONE *zone, tagFUNC *func)
     tagARC *out = FgAddArc(func, pad, sink);
     if (tlsContext.profileMode == 2) {
         out->countValid = pad->countValid;
-        out->count = pad->count;
+        out->count = pad->count_u64;
     }
     return 1;
 }

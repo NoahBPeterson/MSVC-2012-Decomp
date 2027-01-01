@@ -1,4 +1,5 @@
 // build: ltcg
+#include "func.h"
 #include "fesymbol.h"
 #include "symbol.h"
 #include "bitvector.h"
@@ -18,7 +19,6 @@ struct tagBESYMTAB { char field_0[0x10]; SymbolChunk *chunks; };
 struct ParamList { ParamList *next; tagSYM *volatile sym; };
 #pragma pack(push, 1)
 #pragma pack(pop)
-struct tagFUNC { tagSYMBOL *symbol; };
 
 // The linked pointer test preserves edx on the path that skips allocation.
 __declspec(noinline) int GSIsPtr(tagSYM *s)

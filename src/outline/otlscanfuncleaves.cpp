@@ -1,4 +1,5 @@
 // Marks in a function the kinds of variables its outlined code uses; returns whether there are any.
+#include "func.h"
 #include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -11,7 +12,6 @@ struct tagPROBEINFO;
 struct SymbolChunk { SymbolChunk *next; tagSYM *end; int field_8; tagSYM symbols[1]; };
 struct tagBESYMTAB { char field_0[0x10]; SymbolChunk *chunks; };
 
-struct tagFUNC { char field_0[0xe4]; int flags; int moreFlags; };
 extern const TupleType g_103e8184;
 extern const TupleType g_103e8188;
 extern const TupleType g_103e818c;
@@ -39,20 +39,20 @@ int OtlScanFuncLeaves(tagFUNC *func, Tuple *t)
             const TupleType &type = operand->type;
             unsigned base = type.BaseType();
             if (base == 5) {
-                func->flags |= 0x80;
+                func->flags_int |= 0x80;
                 result = 1;
             } else if ((base == 0xc && type.size() <= 0x10) || (base == 0xd && type.size() <= 0x10) || (base == 0xe && type.size() <= 0x10)) {
-                func->moreFlags |= 0x10;
+                func->moreFlags_int |= 0x10;
                 result = 1;
             } else if (TupleType::EquivType(type, g_103e8184) || TupleType::EquivType(type, g_103e8188) || TupleType::EquivType(type, g_103e818c)) {
-                func->moreFlags |= 0x20;
+                func->moreFlags_int |= 0x20;
                 result = 1;
             }
             if (operand->kind == 2 || operand->kind == 3) {
                 tagSYM *sym = operand->sym;
                 if ((sym->field_b & 0x10) && (sym->kind == 3 || sym->kind == 4 || sym->kind == 5 || sym->kind == 6)
                     && (__int64)1 << (unsigned char)(sym->alignment - 1) > 0x10) {
-                    func->moreFlags |= 8;
+                    func->moreFlags_int |= 8;
                     result = 1;
                 }
             }

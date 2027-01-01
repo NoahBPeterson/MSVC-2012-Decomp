@@ -1,4 +1,5 @@
 // Making the references to parts of an induction variable refer to the whole variable (globlopt.obj).
+#include "symbol.h"
 #include "loop.h"
 #include "block.h"
 #include "tuple.h"
@@ -12,7 +13,6 @@ __forceinline unsigned char LoptCanonInductionVariableRef(Tuple *o, Tuple *instr
 
 typedef void (__fastcall *InsertFn)(Tuple *, Tuple *);
 
-struct tagSYM;
 struct tagSBVNODE;
 struct tagSBV { tagSBVNODE *head; };
 #pragma pack(push, 4)
@@ -25,16 +25,6 @@ struct tagSBVNODE {
 
 extern const unsigned __int64 BIT_masks[];
 
-struct tagSYM {
-    TupleType ty;                  // 0x00
-    char field_4[8];
-    tagSYM *base;                  // 0x0c
-    tagSYM *equivNext;             // 0x10
-    char field_14[0xc];
-    unsigned key;                  // 0x20
-    int size;                      // 0x24
-    int offset;                    // 0x28
-};
 
 
 void __fastcall GoptRehashLexicalHelper(Tuple *t, unsigned char, unsigned char, unsigned char, unsigned char);
@@ -72,11 +62,11 @@ static __forceinline unsigned char SbvTestBitInl(tagSBV *bv, unsigned bit)
 __forceinline unsigned char LoptCanonInductionVariableRef(Tuple *o, Tuple *instr)
 {
     tagSYM *s = o->sym;
-    for (tagSYM *m = s->base; m; m = m->equivNext) {
+    for (tagSYM *m = s->base; m; m = m->next) {
         if (m->offset <= s->offset && m->size + m->offset >= s->size + s->offset &&
             SbvTestBitInl((tagSBV *)CurrentState()->tls_dd8c, m->key) && s != m) {
             Tuple *c = Tuple::Copy(o, MEMPOOL_DEFAULT);
-            TupleType mty = m->ty;
+            TupleType mty = m->type;
             Tuple::ChangeLeafType(c, mty);
             if (s->size != m->size) {
                 if (mty.BaseType() == 6 || mty.BaseType() == 7) {

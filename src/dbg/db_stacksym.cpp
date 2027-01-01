@@ -1,4 +1,5 @@
 // Writes the record of a frame-relative local with its register and undecorated name.
+#include "func.h"
 #include <string.h>
 #include "context.h"
 struct tagMOD;
@@ -77,7 +78,6 @@ public:
     __forceinline ~DebugSSubsection() {}
 };
 }
-struct tagFUNC;
 struct tagMOD;
 namespace DebugInfoClasses {
 class DebugSSymbols : public DebugSSubsection {
@@ -121,7 +121,6 @@ static __forceinline void PutBytes(SymbolBuffer<1024> &buffer, const void *data,
 }
 }
 struct tagSLOT { char field_0[0x20]; int reg; };
-struct tagFUNC { char field_0[0x74]; tagSLOT *frame; tagSLOT *parameters; };
 extern const unsigned short g_10022368[356];
 namespace DebugInfoClasses {
 // @ 0x10119b60 forced 0,2,3,4,5,6,8,9,10,7/1; frame align pad
@@ -142,7 +141,7 @@ void DebugSSymbols::db_stacksym(tagSYMBOL *sym, tagSYMBOL *, int offset)
     if ((sym->storage == 1 && (sym->field_3f & 0xe) == 6) || (sym->field_42 & 0x80))
         slot = tlsContext.func->parameters;
     else
-        slot = tlsContext.func->frame;
+        slot = tlsContext.func->frame_74_slot;
     buffer.AppendWord(g_10022368[slot->reg]);
     PutBytes(buffer, name, len);
 }

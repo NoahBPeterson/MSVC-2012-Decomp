@@ -1,4 +1,5 @@
 // build: /EHs-c-
+#include "func.h"
 #include "workers.h"
 #include <new>
 #include <stdlib.h>
@@ -41,12 +42,6 @@ void MEMALLO::ReserveMemoryAllocatorSlots(unsigned long workers)
     allocators.value->resize(workers + 1);
 }
 
-struct tagFUNC {
-    char field_0[0xe4];
-    unsigned field_e4 : 29;
-    unsigned skipCodegen : 1;
-    unsigned codegenResult : 1;
-};
 int dop2_Codegen(tagFUNC *);
 
 // @ 0x10095cf0 exact

@@ -1,10 +1,9 @@
 // Lowers the integer abs intrinsic to a sign mask, an xor and a subtract.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
-struct tagSYM { char field_0[0x64]; };
 extern TupleType g_103fa5bc;
 extern TupleType g_103fa5c4;
 extern TupleType g_103fa5c8;

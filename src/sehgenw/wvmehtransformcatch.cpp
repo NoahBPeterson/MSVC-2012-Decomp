@@ -1,4 +1,5 @@
 // build: /Zc:wchar_t-
+#include "func.h"
 #include "accessors.h"
 #include "context.h"
 CHECKED_READ(line)
@@ -44,7 +45,6 @@ public:
     static Tuple *FindPrevInstr(Tuple *);
 };
 struct EhLink { int state; tagSYMBOL *sym; int field_8[3]; int depth; unsigned char flags; char field_19[3]; };
-struct tagFUNC { char field_0[0x48]; int field_48; };
 extern TupleType g_103fa150;
 char *getmem(unsigned pool, unsigned size);
 int WvmEHIsUnmanaged(tagSYMBOL *);
@@ -65,13 +65,13 @@ void WvmEHTransformCatch(Tuple *handler, Tuple *unused, Tuple *end, int depth)
     unsigned short line = handler->line;
     tlsContext.line = line;
     if (handler->line)
-        tlsContext.sourceLine = handler->line + tlsContext.func->field_48;
+        tlsContext.sourceLine = handler->line + tlsContext.func->firstLine;
     Tuple::InsertAfter(handler, MakeEh(0x57d));
     Tuple::InsertAfter(handler, MakeEh(0x57d));
     Tuple *last = Tuple::FindPrevInstr(end);
     tlsContext.line = last->line;
     if (last->line)
-        tlsContext.sourceLine = Read_line(last) + tlsContext.func->field_48;
+        tlsContext.sourceLine = Read_line(last) + tlsContext.func->firstLine;
     Tuple *catchTuple = Tuple::MakeExcept(0x57e, g_103fa150);
     catchTuple->done = 1;
     catchTuple->link = (EhLink *)getmem(0, sizeof(EhLink));

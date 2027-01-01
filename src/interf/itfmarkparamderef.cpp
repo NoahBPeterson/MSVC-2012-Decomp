@@ -1,4 +1,5 @@
 // Marks the definition a dereferenced by-reference parameter stands for, so that the alias analysis sees the use.
+#include "symbol.h"
 #include "fesymbol.h"
 #include "context.h"
 class ValidateNoWorkerWrite;
@@ -8,7 +9,6 @@ extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 #pragma pack(push, 1)
 #pragma pack(pop)
 struct tagBASE { char field_0[0x10]; int field_10; };
-struct tagSYM { int field_0; tagSYMBOL *symbol; unsigned char kind; unsigned char flags; unsigned char field_a[2]; tagBASE *base; };
 #pragma pack(push, 4)
 struct tagSBV { unsigned first; unsigned __int64 bits; tagSBV *next; };
 #pragma pack(pop)

@@ -1,13 +1,12 @@
 // build: ltcg /Ob1
 // Live sets at managed variable definitions.
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
 
 enum tagMEMPOOL { Scratch = 8 };
-struct Blocks { tagBLOCK *first, *last; };
-struct tagFUNC { char pad[8]; Blocks *blocks; };
 void FgBuildBasicBlocks(tagFUNC *);
 void FgAddAllArcs(tagFUNC *);
 void GrgPropagateSetsBackwards(tagFUNC *);

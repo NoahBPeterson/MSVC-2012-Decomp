@@ -1,4 +1,5 @@
 // Marks the symbols of the lexical blocks of a function that may need the side-effect flag in the debug information.
+#include "func.h"
 #include "fesymbol.h"
 #include "symbol.h"
 #include <map>
@@ -13,7 +14,6 @@ struct tagLOCBLK {
     tagLOCBLK *next;                                // +0xc
     ScopeInfo *inlinee;                             // +0x10
 };
-struct tagFUNC { char field_0[0x28]; tagLOCBLK *blocks; };
 int IsDPDebugCodegen();
 bool sub_10240400(tagSYMBOL *symbol);
 tagSYM *__fastcall SSGetBESym(tagSYMBOL *);
@@ -27,7 +27,7 @@ void GenMayNeedSideEffectFlag(tagFUNC *func)
 {
     if (!IsDPDebugCodegen())
         return;
-    for (tagLOCBLK *blk = func->blocks; blk; blk = blk->next) {
+    for (tagLOCBLK *blk = func->blocks_28; blk; blk = blk->next) {
         if (!blk->syms)
             continue;
         int userCode = 1;

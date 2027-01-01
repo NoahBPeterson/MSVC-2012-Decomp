@@ -2,10 +2,11 @@
 // Removes the temporaries of a managed function that can live on the evaluation stack: one use, and one definition or
 // the two of "a = c ? x : y". The load and the store of such a temporary go away, and what lies between them runs one
 // level deeper.
+#include "block.h"
+#include "func.h"
 #include "fesymbol.h"
 #include "context.h"
 struct tagSYM;
-struct tagFUNC;
 
 class TupleType {
 public:
@@ -50,9 +51,6 @@ public:
     static Tuple *MakeInstr(unsigned long op, TupleType type, void (*insert)(Tuple *, Tuple *), Tuple *t);
 };
 
-struct tagBLOCK { char field_0[0x1c]; Tuple *first; };
-struct BlockRange { tagBLOCK *first; };
-struct tagFUNC { int field_0[2]; BlockRange *blocks; char field_c[0xbc]; int maxStack; };
 
 // What an instruction with a function nested in it carries.
 struct NestedInfo { char field_0[0x34]; tagFUNC *func; };
@@ -440,11 +438,11 @@ void WvmEliminateTmps(tagFUNC *func)
     }
 
     if (done) {
-        int deepest = func->maxStack;
+        int deepest = func->maxStack_int;
         for (Tuple *deep = func->blocks->first->first; deep; deep = deep->next)
             if ((FlagsOf(deep) & 1) && deep->depth > deepest)
                 deepest = deep->depth;
-        func->maxStack = deepest;
+        func->maxStack_int = deepest;
         for (tagSYM *gone = done; gone; gone = gone->link) {
             Tuple::Remove(table[gone->firstDef], 1);
             Tuple::Remove(table[gone->use], 1);

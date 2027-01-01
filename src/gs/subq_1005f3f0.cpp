@@ -1,6 +1,7 @@
 // GSOpt (gs.obj): works out whether a function needs its /GS cookie at all, and records for its callers which of its
 // pointer parameters are written through within known bounds.
 // build: ltcg /GS /Ob1
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "bitvector.h"
@@ -71,26 +72,6 @@ struct tagSYM {
     tagSYM *base;                           // 0x0c
     char field_10[0x10];
     unsigned long number;                   // 0x20
-};
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    tagSYMBOL *returnSymbol;                // 0x04
-    tagBLOCK **blocks;                      // 0x08
-    char field_c[0xc];
-    tagSYMTAB *symbols;                     // 0x18
-    char field_1c[0x4c];
-    tagSYMBOL *cookie;                      // 0x68
-    char field_6c[0x78];
-    unsigned : 1;                           // 0xe4
-    unsigned needsCookie : 1;
-    unsigned : 1;
-    unsigned field_e4_3 : 1;
-    unsigned hasUnsafeUse : 1;
-    unsigned : 7;
-    unsigned field_e4_12 : 1;
-    unsigned : 3;
-    unsigned field_e4_16 : 1;
-    unsigned : 15;
 };
 
 struct FESYMMAP {
@@ -212,7 +193,7 @@ void GSOpt(tagFUNC *func, int keepInfo)
         return;
     if (FWvmSafe.value || tlsContext.managed)
         return;
-    Tuple *entry = Tuple::FindNext(func->blocks[0]->first, 0x17);
+    Tuple *entry = Tuple::FindNext(func->blocks_block[0]->first, 0x17);
     for (Tuple *param = entry->parameters; param; param = param->next)
         ++count;
     if ((unsigned)count >= 0x1f)

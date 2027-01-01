@@ -1,6 +1,7 @@
 // build: /O2 /GS
 // The removal of dead stores in SSA form. Reconstructed from the disassembly of
 // ssapeepscommon.obj.
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -34,8 +35,6 @@ CHECKED_READ(reg)
 CHECKED_READ(blockCount)
 CHECKED_READ(registers)
 
-struct BlockList { tagBLOCK *first; tagBLOCK *last; };
-struct tagFUNC { char pad[8]; BlockList *blocks; };
 
 
 struct tagTUPLIST { tagTUPLIST *next; Tuple *tuple; };

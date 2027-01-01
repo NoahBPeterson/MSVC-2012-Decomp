@@ -1,16 +1,10 @@
 // Puts a test before a use of a variable that calls the runtime check when the variable was never written.
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
 struct tagPROBEINFO;
-struct tagSYM {
-    int field_0;
-    tagSYMBOL *symbol;
-    int field_8;
-    tagSYM *owner;
-};
 struct RTCFRAMEDESC {
     tagSYMBOL *symbol;
     Tuple *name;
@@ -30,7 +24,7 @@ void RtcUninitUse(Tuple *t, int index, tagSYM *sym)
     Tuple *branch = Tuple::MakeBranch(0x546, 2, label, test->dst, test, Tuple::InsertBefore, t);
     if (tlsContext.profileMode)
         PogoHandleLateIntrinsicBranch(branch, 1);
-    tagSYM *owner = sym->owner;
+    tagSYM *owner = sym->owner_sym;
     if (owner != sym)
         sym = owner;
     RTCFRAMEDESC *desc = RtcFindOrCreateSymDesc(sym->symbol);

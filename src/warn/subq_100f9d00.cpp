@@ -1,4 +1,5 @@
 // Warning C4700, use of an uninitialised variable: the walk over one block (warn.obj).
+#include "symbol.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "tuple.h"
@@ -6,14 +7,6 @@
 #include "accessors.h"
 #include "context.h"
 
-struct tagSYM {
-    char pad_0[0xa];
-    unsigned char fl6;          // 0xa
-    tagSYMBOL *field_c;         // 0xc: base
-    struct tagSYM *equivNext;   // 0x10
-    char pad_14[0x24];
-    unsigned field_38;          // 0x38: index in WrnAutoSyms
-};
 struct TupleList {
     void *field_0;
     Tuple *first;               // 4
@@ -35,7 +28,7 @@ int __fastcall GetWarnLevel(int);
 void __fastcall SetUserWarningLevel(short, short);
 void __fastcall ResetUserWarningLevel(short, short);
 
-CHECKED_READ(field_38)
+CHECKED_READ(field_38_u)
 CHECKED_READ(line)
 CHECKED_READ(field_24b)
 
@@ -63,9 +56,9 @@ void __fastcall WalkBlockAndEmit4700(tagFUNC *f, tagBLOCK *b, tagBV *use, tagBV 
         for (Tuple *l = t->src; l; l = l->next) {
             if (l->kind != 2 && l->kind != 3)
                 continue;
-            if (!Read_field_38(l->sym))
+            if (!Read_field_38_u(l->sym))
                 continue;
-            unsigned idx = Read_field_38(l->sym);
+            unsigned idx = Read_field_38_u(l->sym);
             if (!SbvTestBit(use, idx))
                 continue;
             if (False4700(f, b, idx) || ApparentlyLegalUseBeforeDef(t, l)) {
@@ -77,15 +70,15 @@ void __fastcall WalkBlockAndEmit4700(tagFUNC *f, tagBLOCK *b, tagBV *use, tagBV 
             if ((l->sym->fl6 & 0x40) && !(f->flags2_int & 0x4000)) {
                 int level = GetWarnLevel(0x2bc);
                 SetUserWarningLevel(0x2bc, 14);
-                warning(1, 0x2bc, und_namew(tlsContext.syms[idx]->field_c->ssr, 1));
+                warning(1, 0x2bc, und_namew(tlsContext.syms[idx]->symbol_c_symbol->ssr, 1));
                 ResetUserWarningLevel(0x2bc, (short)level);
             } else {
                 int level = (f->flags2_int & 0x4000) ? 4 : 1;
-                warning(level, 0x2bc, und_namew(tlsContext.syms[idx]->field_c->ssr, 1));
+                warning(level, 0x2bc, und_namew(tlsContext.syms[idx]->symbol_c_symbol->ssr, 1));
             }
-            for (tagSYM *m = (tagSYM *)tlsContext.syms[idx]->field_c; m; m = m->equivNext) {
-                SbvClrBit(use, m->field_38);
-                SbvClrBit(bv, m->field_38);
+            for (tagSYM *m = (tagSYM *)tlsContext.syms[idx]->symbol_c_symbol; m; m = m->next) {
+                SbvClrBit(use, m->field_38_u);
+                SbvClrBit(bv, m->field_38_u);
             }
         }
         if (use->head == 0)

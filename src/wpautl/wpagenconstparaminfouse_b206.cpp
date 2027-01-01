@@ -2,6 +2,8 @@
 // WpaGenConstParamInfoUse (wpautl.obj): puts the constants that the whole-program analysis found for a function's
 // parameters into the function: an assignment after its entry, or, for the address of a symbol, the address itself in
 // place of each use.
+#include "block.h"
+#include "func.h"
 #include "fesymbol.h"
 #include "tuple.h"
 #include "bitvector.h"
@@ -24,9 +26,7 @@ struct tagSYM {
     tagSYM *owner;                  // 0x0c
     int field_10;                   // 0x10
 };
-struct tagBLOCK { int field_0[7]; Tuple *first; };
 struct tagFUNCBODY { tagBLOCK *first; };
-struct tagFUNC { tagSYMBOL *symbol; int hiddenParam; tagFUNCBODY *body; };
 struct tagTUPLIST { tagTUPLIST *next; Tuple *tuple; };
 struct tagPOSSYMLIST { tagPOSSYMLIST *next; tagSYM *sym; unsigned char position; };
 struct tagCONSTPARAMINFO {
@@ -137,7 +137,7 @@ void WpaGenConstParamInfoUse(tagFUNC *func)
     tagCONSTPARAMINFO *info = WpaEntryConstParamInfo(symbol);
     if (!info)
         return;
-    Tuple *entry = Tuple::FindNext(func->body->first->first, 0x17);
+    Tuple *entry = Tuple::FindNext(func->graph->first->first, 0x17);
     Tuple *after = Tuple::FindNext(entry, 0x16);
     while (after && after->opcode != 0x598)
         after = Tuple::FindNext(after, 0x16);
@@ -145,7 +145,7 @@ void WpaGenConstParamInfoUse(tagFUNC *func)
     tagPOSSYMLIST *list = 0;        // their parameters
     unsigned char index;
     unsigned char param;
-    if (func->hiddenParam) {
+    if (func->hiddenParam_int) {
         if (WpaWpaParamIsConst(1, symbol, &index))
             WpaClearConstParamInfo(index, info);
         param = 2;
@@ -193,7 +193,7 @@ void WpaGenConstParamInfoUse(tagFUNC *func)
     if (addresses) {
         tagTUPLIST *uses = 0;
         int changed = 0;            // a parameter is assigned to: none of the uses is replaced
-        Tuple *t = func->body->first->first;
+        Tuple *t = func->graph->first->first;
         if (t) {
             for (; t; t = t->next) {
                 if (!(t->flags & 1))
@@ -244,7 +244,7 @@ void WpaGenConstParamInfoUse(tagFUNC *func)
             }
         }
     }
-    unsigned char number = (func->hiddenParam != 0) + 1;
+    unsigned char number = (func->hiddenParam_int != 0) + 1;
     for (Tuple *q = entry->params; q; q = q->next) {
         if (WpaWpaParamIsConst(number, symbol, &index)) {
             TupleType type2 = q->type;

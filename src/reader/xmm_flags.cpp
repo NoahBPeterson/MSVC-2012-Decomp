@@ -1,5 +1,5 @@
+#include "func.h"
 #include "tuple.h"
-struct tagFUNC { char field_0[0xe8]; unsigned flags; };
 extern const TupleType g_103e818c;
 extern const TupleType g_103e8188;
 extern const TupleType g_103e8184;
@@ -18,9 +18,9 @@ void RdrSetXmmFlagsFromTuple(tagFUNC *func, Tuple *t)
     unsigned base = type.BaseType();
     if ((base == 12 && FitsXmm(type)) || (base == 13 && FitsXmm(type)) ||
         (base == 14 && FitsXmm(type)))
-        func->flags |= 0x10;
+        func->flags_e8 |= 0x10;
     else if (TupleType::EquivType(type, g_103e8184) ||
              TupleType::EquivType(type, g_103e8188) ||
              TupleType::EquivType(type, g_103e818c))
-        func->flags |= 0x20;
+        func->flags_e8 |= 0x20;
 }

@@ -1,13 +1,5 @@
 // Hoisting the conversion of a loop's induction variable (lur.obj).
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() : bits(0) {}
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    __forceinline unsigned long Base() const { return (bits >> 12) & 0x1f; }
-    // The size is read as 16 bits, as in the original.
-    __forceinline int Size() const { return *(const unsigned short *)&bits & 0xfff; }
-};
+#include "symbol.h"
 extern TupleType g_103e7fc4;        // the type of an address
 
 struct SsaRegister {
@@ -17,34 +9,10 @@ struct SsaRegister {
     unsigned long number;           // 0x20
 };
 
-struct tagSYM {
-    unsigned char field_0[0x18];
-    class Tuple *definition;       // 0x18
-};
 
 struct tagLOOP;
 enum SR_Action { SR_None = 0 };
 
-class Tuple {
-public:
-    void *vtable;                   // 0x00
-    Tuple *next;                    // 0x04
-    unsigned long opcode;           // 0x08
-    unsigned char kind;             // 0x0c: 1 a register, 2 a symbol
-    unsigned char field_d[3];
-    TupleType type;                 // 0x10
-    unsigned long field_14;         // 0x14: bits 0 and 1 tag the link
-    Tuple *udLink;                  // 0x18
-    unsigned char field_1c[8];
-    tagSYM *sym;                    // 0x24
-    SsaRegister *reg;               // 0x28
-    unsigned char field_2c[4];
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-
-    static Tuple *FindUse(Tuple *t, Tuple **leaf);
-    static Tuple *ReplaceSrc(Tuple *t, Tuple *leaf, Tuple *by);
-};
 
 extern const unsigned long RegAttrib[];     // bit 2: a register the compiler does not follow
 
@@ -97,12 +65,12 @@ void LurTryHoistConvert(tagLOOP *loop, Tuple *t)
         Tuple *user = Tuple::FindUse(t, &leaf);
         Tuple *by = Tuple::ReplaceSrc(user, leaf, wide);
         by->udLink = wide;
-        by->field_14 &= ~3;
+        by->field_14_u32 &= ~3;
         SduRemoveTree(t);
         LurInsertTreeForSrc(user, by);
     } else {
         Tuple *old = t->src;
-        t->opcode = MapOpcode(0x510);
+        t->opcode_u32 = MapOpcode(0x510);
         if (KindIn(old, 6)) {
             // volatile: the original reads the definition again for the call.
             tagSYM *sym = old->sym;
@@ -111,7 +79,7 @@ void LurTryHoistConvert(tagLOOP *loop, Tuple *t)
         }
         Tuple::ReplaceSrc(t, old, wide);
         t->src->udLink = wide;
-        t->src->field_14 &= ~3;
+        t->src->field_14_u32 &= ~3;
         LurInsertTreeForSrc(t, t->src);
     }
 }

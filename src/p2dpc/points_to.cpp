@@ -1,6 +1,7 @@
 // build: ltcg /Zc:wchar_t-
 // PointsToAnalysis: the preprocessing pass, and the propagation of known addresses through the data-parallel code, so
 // that loads and stores through a pointer become plain uses of the symbol it points to.
+#include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -15,13 +16,6 @@ struct tagARC {
     void *field_0;
     tagARC *next;
     tagBLOCK *block;
-};
-struct BlockRange { tagBLOCK *first, *last; };
-struct tagFUNC {
-    char field_0[8];
-    BlockRange *blocks;                             // 0x8
-    char field_c[0x3c];
-    unsigned lineBase;                              // 0x48
 };
 
 struct SymChunk {
@@ -123,7 +117,7 @@ extern "C" void _ReadBarrier();
 #pragma intrinsic(_ReadBarrier)
 CHECKED_READ(line)
 CHECKED_READ(sym)
-CHECKED_READ(lineBase)
+CHECKED_READ(lineBase_u)
 CHECKED_READ(src)
 CHECKED_READ(next)
 
@@ -147,7 +141,7 @@ static __forceinline void SetCurrentLine(Tuple *t)
     ((unsigned &)tlsContext.line) = Read_line(t);
     _ReadWriteBarrier();
     if (Read_line(t))
-        ((unsigned &)tlsContext.sourceLine) = t->line + Read_lineBase(tlsContext.func);
+        ((unsigned &)tlsContext.sourceLine) = t->line + Read_lineBase_u(tlsContext.func);
 }
 
 // The leaf's kind, if it is one that names a symbol. The local keeps the `and`, which the original has.
@@ -259,7 +253,7 @@ void PointsToAnalysis::AddressOfPropagation()
                 // SetCurrentLine once more; with a volatile first read the thread's block is loaded before the line.
                 ((unsigned &)tlsContext.line) = *(volatile unsigned short *)&t->line;
                 if (Read_line(t))
-                    ((unsigned &)tlsContext.sourceLine) = t->line + Read_lineBase(tlsContext.func);
+                    ((unsigned &)tlsContext.sourceLine) = t->line + Read_lineBase_u(tlsContext.func);
                 ProcessInstrForAddrOfPropagation(t, in[index]);
                 ReplaceDerefInInstr(t, in[index]);
             }

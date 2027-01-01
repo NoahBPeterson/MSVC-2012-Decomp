@@ -1,18 +1,12 @@
 // build: ltcg /Ob1
 // @ 0x1016c410 forced 0,2,3,1; frame align pad
 // Expands a strcpy/wcscpy intrinsic into a byte/word copy loop; returns the result copy (misc.obj).
+#include "symbol.h"
 #include "tuple.h"
 enum tagMEMPOOL { MPOOL_0 = 0, MPOOL_1 = 1, MPOOL_4 = 4 };
-struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
 struct tagPROBEINFO;
-struct tagSYM {
-    char pad_00[0x04];
-    tagSYMBOL *symbol;     // 0x04
-    char pad_08[0x10];
-    Tuple *value;          // 0x18
-};
 struct tagFUNC;
 tagSYMBOL *funcnewlabel(tagFUNC *);
 extern TupleType g_103e8178, g_103e8174;
@@ -50,10 +44,10 @@ Tuple *MscStringCopy(tagFUNC *func, Tuple *t, int wide)
     Tuple *i1;
     Tuple *resultCopy;
 
-    Tuple *def = srcArg->sym->value;
+    Tuple *def = srcArg->sym->value_18;
     def->opcode = MapOpcode(0x510);
     Tuple::ChangeSDSUtoSDMU(def);
-    def = dstArg->sym->value;
+    def = dstArg->sym->value_18;
     def->opcode = MapOpcode(0x510);
     Tuple::ChangeSDSUtoSDMU(def);
     i1 = Tuple::MakeUnaryNoDst(0x510, t->type, dstArg, Tuple::InsertBefore, t);   // keeps the result: dst pointer

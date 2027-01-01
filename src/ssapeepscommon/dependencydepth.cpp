@@ -1,14 +1,9 @@
 // build: ltcg /Ob1
 // How many instructions deep the chain of definitions behind an operand is.
+#include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;     // 0x08
-    char field_9[0x20 - 9];
-    int reg;                // 0x20
-};
 extern const unsigned long RegAttrib[];
 
 // Same PpSsaFindDef as in ssapeepscommon/definitions.cpp, kept visible for LTCG's analysis of the output pointer.
@@ -54,7 +49,7 @@ static __forceinline int IsTracked(Tuple *t)
 {
     if (!IsIn(t, 6) && !IsIn(t, 0x60))
         return 0;
-    if (t->kind == 1 && t->reg && t->reg->kind == 1 && RegAttrib[t->reg->reg] & 4)
+    if (t->kind == 1 && t->reg && t->reg->kind == 1 && RegAttrib[t->reg->reg_int] & 4)
         return 0;
     return 1;
 }

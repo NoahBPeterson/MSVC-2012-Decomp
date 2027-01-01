@@ -1,4 +1,5 @@
 // Devirtualizes a call: replaces the callee operand with the real code address (typeSysInterface.obj).
+#include "symbol.h"
 #include "fesymbol.h"
 #include "tuple.h"
 struct tagFUNC;
@@ -7,7 +8,6 @@ struct tagFUNC;
 #pragma pack(pop)
 
 
-struct tagSYM { char field_0[0x18]; Tuple *def; };
 
 
 class ValidateNoWorkerWrite;

@@ -1,15 +1,12 @@
 // build: /O2
 // Counts the uses of every value in the blocks that can be reached from one block.
+#include "symbol.h"
+#include "block.h"
+#include "func.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYM;
-struct tagBLOCK;
 struct tagPROBEINFO;
-struct tagSYM { char field_0[8]; unsigned char kind; unsigned char bits9; unsigned char bitsA; char field_b; tagSYM *owner; tagSYM *field_10; char field_14[4]; Tuple *def; Tuple *use; unsigned number; char field_24[0x20]; unsigned char bits44; };
-struct FLOWARC { FLOWARC *next; int field_4[2]; tagBLOCK *block; };
-struct tagBLOCK { tagBLOCK *next; tagBLOCK *prev; int field_8; FLOWARC *succs; char field_10[8]; unsigned flags; Tuple *first; Tuple *last; char field_24[0x94]; int number; };
-struct BlockList { tagBLOCK *head; tagBLOCK *tail; };
-struct tagFUNC { char field_0[8]; BlockList *blocks; };
+struct tagARC { tagARC *next; int field_4[2]; tagBLOCK *block; };
 extern const unsigned long RegAttrib[];
 // Whether the leaf is a fixed register that is never renamed.
 static __forceinline bool IsFixedReg(Tuple *leaf)
@@ -44,7 +41,7 @@ void SsaComputeForwardVectSizes(tagBLOCK *block)
                     tlsContext.uses[def->defNo].vectorUses++;
             }
     }
-    for (FLOWARC *arc = block->succs; arc; arc = arc->next) {
+    for (tagARC *arc = block->succs; arc; arc = arc->next) {
         tagBLOCK *succ = arc->block;
         if (!(succ->flags & 1)) {
             succ->flags |= 1;

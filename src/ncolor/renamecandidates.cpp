@@ -1,6 +1,7 @@
 // build: ltcg
 // Replace legal dead-store candidates on both operand lists. Keep the next
 // links before each edit since the tuple routines splice the current entry out.
+#include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
@@ -16,8 +17,6 @@ struct tagSYM {
     char pad_9[0x38-9];
     RenamePair *rename;
 };
-struct BlockList { tagBLOCK *first; tagBLOCK *last; };
-struct tagFUNC { char pad_0[8]; BlockList *blocks; };
 
 // The list of duplicate-spill groups that NColDetectDuplicateSpills builds (walked in dds_t041.cpp too).
 struct tagNCOLDDSSYM {

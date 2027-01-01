@@ -1,4 +1,5 @@
 // Vectoriser: a run-time test in front of a vector loop for the instruction set that it needs.
+#include "symbol.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
@@ -6,7 +7,6 @@ template <class T, class V> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 
 struct tagSYMBOL;
-struct tagSYM;
 struct tagFUNC;
 
 // The values of __isa_available in the C library. The names of the members are ours.
@@ -15,10 +15,6 @@ enum POGOBRANCHTYPE { PogoBranchDefault, PogoBranchTaken, PogoBranchNotTaken, Po
 enum { OP_COMPARE = 0x53d, OP_BRANCH = 0x546 };
 
 
-struct tagSYM {
-    TupleType type;
-    tagSYMBOL *symbol;                  // 4
-};
 
 
 struct tagPROBEINFO {

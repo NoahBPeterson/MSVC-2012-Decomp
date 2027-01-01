@@ -1,5 +1,7 @@
 // build: ltcg
 // Points-to sets for the data-parallel code generator.
+#include "func.h"
+#include "block.h"
 #include "bitvector.h"
 #include "pool.h"
 #include <map>
@@ -96,8 +98,6 @@ public:
     __forceinline bool IsSsa() const { return IsSymbol() && sym->def; }
 };
 struct Block { char pad[0x1c]; Tuple *first; };
-struct Blocks { Block *first; };
-struct tagFUNC { char pad[8]; Blocks *blocks; };
 struct callStubInfo {
     char pad[0x40];
     unsigned count;

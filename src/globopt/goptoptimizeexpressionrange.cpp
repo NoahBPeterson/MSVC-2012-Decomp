@@ -1,16 +1,13 @@
 // Optimizes the expressions of a run of instructions, then propagates copies in it.
+#include "symbol.h"
+#include "block.h"
+#include "func.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 CHECKED_READ(line)
-struct tagSYM;
-struct tagBLOCK;
 struct tagPROBEINFO;
-struct tagBLOCK { tagBLOCK *next; char field_4[0x14]; unsigned flags; Tuple *first; Tuple *last; };
-struct BlockList { tagBLOCK *head; tagBLOCK *tail; };
-struct tagFUNC { char field_0[8]; BlockList *blocks; char field_c[0x3c]; int firstLine; };
 
-struct tagSYM { char field_0[0x18]; Tuple *def; };
 Tuple *OptInstrExpr(Tuple *);
 unsigned char GoptLocalForwardCopyPropagation(Tuple *);
 unsigned char GoptLocalReverseCopyPropagation(Tuple *);

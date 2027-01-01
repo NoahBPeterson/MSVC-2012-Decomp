@@ -1,12 +1,10 @@
 // Folds constants in the calls and branches of a function and rebuilds its flow graph when that changed it.
+#include "block.h"
+#include "func.h"
 #include "tuple.h"
 #include "context.h"
 struct tagSYM;
-struct tagBLOCK;
 struct tagPROBEINFO;
-struct tagBLOCK { tagBLOCK *next; char field_4[0x14]; unsigned flags; Tuple *first; Tuple *last; };
-struct BlockList { tagBLOCK *head; tagBLOCK *tail; };
-struct tagFUNC { char field_0[8]; BlockList *blocks; char field_c[0x3c]; int firstLine; };
 
 Tuple *GoptConstantFold(Tuple *, tagBLOCK *, tagFUNC *);
 void GoptRebuildFlowGraph(tagFUNC *, unsigned char);

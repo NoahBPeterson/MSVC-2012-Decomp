@@ -1,5 +1,6 @@
 // build: ltcg
 // Reuse the home of a parameter when its name matches the defining symbol.
+#include "func.h"
 #include "module.h"
 #include <string.h>
 #include <ctype.h>
@@ -59,12 +60,6 @@ struct tagNCOLLIFETIME {
     char pad_34[0x18];
     unsigned flags;
 };
-struct tagFUNC {
-    char pad_0[0x68];
-    void *field_68;
-    char pad_6c[0x78];
-    unsigned char flags;
-};
 // The original reads the thread state again where one plain access would be read once. Reached through a checked pointer
 // (State) a field is a value of its own beside the direct read; which read uses which form was found by comparing the code.
 static __forceinline CContext *State()
@@ -84,7 +79,7 @@ static __forceinline int IsRegOrMem(Tuple *t)
 // @ 0x10065930 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41; speed off; counts entry=10000000 fill L2#3=9849989/19739 L4#1=19740/9850249 L16#1=37254/3425748 L29#1=12389/6182297 L32#1=6169932/12365 L35#1=113173/6056759 L35#3=813473/3377863; reg def$1 esi; reg t449 ecx; reg t450 edx
 int __fastcall NColAttemptToReuseParamHome(tagNCOLLIFETIME *life)
 {
-    if ((tlsContext.module->flags_396 & 1) && (tlsContext.func->field_68 || (tlsContext.func->flags & 1)))
+    if ((tlsContext.module->flags_396 & 1) && (tlsContext.func->cookie || (tlsContext.func->flags_e4_u8 & 1)))
         return 0;
     if (!life->def || life->def->index > tlsContext.entryEnd)
         return 0;

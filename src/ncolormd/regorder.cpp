@@ -1,8 +1,8 @@
 // build: /Zc:wchar_t-
 // Select the physical register order for the symbol's base type and width.
+#include "symbol.h"
 #include "tuple.h"
 
-struct tagSYM { TupleType type; };
 
 __declspec(noreturn) void __fastcall assert(const unsigned short *, int);
 unsigned long *__fastcall NColMdGetPrefRegOrder(tagSYM *);

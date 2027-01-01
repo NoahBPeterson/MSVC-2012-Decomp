@@ -1,11 +1,11 @@
 // Inserts a call to the library's write check for a destination and a size before a tuple.
+#include "func.h"
 #include "tuple.h"
 #include "context.h"
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
 struct tagPROBEINFO;
-struct tagFUNC { char field_0[0x48]; int lineBase; };
 // The line of the first use below. The reference and the __assume are invented: they keep this read apart from the next
 // one, and move that one out of the ten instructions after BreakSDSU in which the compiler leaves eax to its result.
 static __forceinline unsigned short LineOf(Tuple *t)

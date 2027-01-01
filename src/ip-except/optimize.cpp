@@ -1,3 +1,4 @@
+#include "func.h"
 #include "fesymbol.h"
 #include "exception_solver.h"
 #include "context.h"
@@ -8,7 +9,6 @@ struct tagCALLGRAPHNODE {
     tagBV *deadCatches;
 };
 #pragma pack(pop)
-struct tagFUNC { tagSYMBOL *symbol; };
 enum tagMEMPOOL { RegionPool = 8 };
 void freemem(tagMEMPOOL);
 class ValidateNoWorkerWrite;

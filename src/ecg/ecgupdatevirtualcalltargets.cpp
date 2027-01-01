@@ -4,7 +4,6 @@ struct tagMOD;
 namespace TypeSystem { struct Vftable; }
 struct tagSYMBOL;
 struct tagCALLGRAPHNODE;
-class Tuple;
 struct tagRICHTYPE;
 enum tagMEMPOOL { POOL_FUNC = 8, POOL_WPA = 0x12 };
 #pragma pack(push, 4)
@@ -91,28 +90,6 @@ struct tagSYMBOL {
     tagCALLGRAPHNODE *node;
 };
 #pragma pack(pop)
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;
-    char field_9[0x17];
-    int number;
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind, flags;
-    char field_e[6];
-    unsigned field_14;
-    char field_18[0x10];
-    tagSYM *reg;
-    Tuple *params;
-    char field_30[0x13];
-    unsigned char callFlags;
-    char field_44[8];
-    unsigned short site;
-};
 tagBV *BvAllocPbv(tagMEMPOOL);
 static __forceinline tagBV *NewSet(tagMEMPOOL pool)
 {
@@ -137,6 +114,7 @@ struct Vftable {
     VftableSlot *GetSlot(unsigned long index);
 };
 }
+#include "symbol.h"
 #include "func.h"
 #include "pool.h"
 #include <vector>

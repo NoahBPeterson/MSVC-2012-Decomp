@@ -1,4 +1,5 @@
 // build: ltcg /Ob1
+#include "block.h"
 #include "loop.h"
 #include "fesymbol.h"
 #include "context.h"
@@ -79,10 +80,6 @@ public:
     static __int64 FixIval(__int64, TupleType);
 };
 
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first, *last;
-};
 
 int __fastcall ItfPartialInterf(Tuple *, Tuple *);
 Tuple *__fastcall ItfDefInRange(Tuple *, Tuple *, Tuple *);

@@ -1,12 +1,12 @@
 // build: ltcg /Ob1
 // Adds a function that is a dynamic initialiser to the list of those seen.
+#include "func.h"
 #include "fesymbol.h"
 #include "context.h"
 struct tagMOD;
 struct initil;
 #pragma pack(push, 1)
 #pragma pack(pop)
-struct tagFUNC { tagSYMBOL *sym; };
 struct tagSYMLIST {
     tagSYMLIST *next;
     tagSYMBOL *sym;

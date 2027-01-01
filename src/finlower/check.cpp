@@ -1,4 +1,7 @@
 // Lowering: deciding whether a call's return can become a jump.
+#include "func.h"
+#include "fesymbol.h"
+#include "block.h"
 #include "module.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -18,18 +21,6 @@ struct tagPAS {
 struct FunctionSymbol { char field_0[0x20]; unsigned char flags20; };
 struct FunctionBody { struct Entry { char field_0[0x1c]; Tuple *first; } *entry; };
 
-struct tagFUNC {
-    FunctionSymbol *symbol;
-    char field_4[4];
-    FunctionBody *body;             // 0x08
-    char field_c[0x5c - 0xc];
-    unsigned char flags5c;
-    char field_5d[0x8c - 0x5d];
-    int parameterSlots;             // 0x8c: of eight bytes
-    char field_90[0xe4 - 0x90];
-    int flagsE4;
-    int flagsE8;
-};
 
 // Accessors with an assertion: the compiler reads the field again at each use.
 static __forceinline Tuple *SrcOf(Tuple *t) { __assume(t != 0); return t->src; }
@@ -88,7 +79,7 @@ static __forceinline int IsBarrier(Tuple *t)
 // Whether the call can take the place of the function's return: nothing of the frame is used after it, and the code
 // behind it only moves the result and leaves. Then `last` is the instruction after those moves, and `stores` holds
 // for each argument on the stack the instruction that stores it.
-// @ 0x1016cfe0 forced 0,111,112,1,2,3,4,5,6,7,8,9,10,11,41,42,43,58,59,60,61,76,77,78,79,80,81,82,83,91,92,97,98,99,100,101,102,107,108,109,110,44,56,57,45,49,50,51,52,53,54,55,46,48,62,74,75,63,67,68,69,70,71,72,73,64,66,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,31,32,33,34,36,37,38,39,84,85,86,87,88,89,90,93,94,95,96,103,104,105,106,65,29,30,35,40,47; counts entry=0 bi@97.0=0:0:0 bi@109.0=0:0:0 bi@169.0=0:0:0 bi@185.0=0:0:0 bi@313.0=0:0:0 fill; speed off; spill k1; reg t1023 esi; reg _dst$1 edx; reg s1177 edx; reg t1010 edx
+// @ 0x1016cfe0 forced 0,111,112,1,2,3,4,5,6,7,8,9,10,11,41,42,43,58,59,60,61,76,77,78,79,80,81,82,83,91,92,97,98,99,100,101,102,107,108,109,110,44,56,57,45,49,50,51,52,53,54,55,46,48,62,74,75,63,67,68,69,70,71,72,73,64,66,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,31,32,33,34,36,37,38,39,84,85,86,87,88,89,90,93,94,95,96,103,104,105,106,65,29,30,35,40,47; counts entry=0 bi@97.0=0:0:0 bi@109.0=0:0:0 bi@169.0=0:0:0 bi@185.0=0:0:0 bi@313.0=0:0:0 fill; speed off; spill k1; reg t1021 esi; reg _dst$1 edx; reg s1177 edx; reg t1008 edx
 int LoCheckCallRetToJmp(Tuple *instr, tagFUNC *func, Tuple *call, Tuple **last, Tuple ***stores)
 {
     if (!tlsContext.optimizing)
@@ -97,9 +88,9 @@ int LoCheckCallRetToJmp(Tuple *instr, tagFUNC *func, Tuple *call, Tuple **last, 
         return 0;
     if (Flags394(tlsContext.module) & 0x4000000)
         return 0;
-    if (func->flagsE4 & 0x1800)
+    if (func->flagsE4_int & 0x1800)
         return 0;
-    if (func->flagsE8 & 0x100)
+    if (func->flagsE8_int & 0x100)
         return 0;
     if (func->flags5c & 1)
         return 0;
@@ -126,7 +117,7 @@ int LoCheckCallRetToJmp(Tuple *instr, tagFUNC *func, Tuple *call, Tuple **last, 
         for (start = call->prev; start; start = start->prev)
             if (IsBarrier(start))
                 break;
-        Tuple *entry = Tuple::FindNext(func->body->entry->first, 0x17);
+        Tuple *entry = Tuple::FindNext(func->graph->entry->first, 0x17);
         int size = 8;
         for (offset = 0x20; offset < (int)call->argumentBytes; offset += size) {
             int slot = offset / size;

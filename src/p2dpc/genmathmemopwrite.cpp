@@ -1,10 +1,10 @@
 // build: ltcg
 // Writes the operation of a math call on shared memory into the generated shader.
+#include "symbol.h"
 #include "tuple.h"
 #include "pool.h"
 #include <vector>
 
-struct tagSYM { TupleType type; };
 struct ptrInfo {
     char pad[0x20];
     tagSYM *sym;

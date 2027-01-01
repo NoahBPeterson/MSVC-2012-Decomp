@@ -1,11 +1,10 @@
 // build: ltcg
 // Removes the entry blocks that only jump on, redirecting their predecessors and merging duplicate entries in the list.
+#include "func.h"
 #include "block.h"
 #include "bitvector.h"
 #include "tuple.h"
 struct tagARC { tagARC *nextOut; tagARC *nextIn; tagBLOCK *source; tagBLOCK *sink; };
-struct tagFLOWGRAPH { tagBLOCK *first, *last; };
-struct tagFUNC { tagSYMBOL *symbol; int field_4; tagFLOWGRAPH *graph; };
 // An unconditional branch: no condition list, and its opcode is a plain or extended goto.
 static __forceinline bool IsGoto(Tuple *t)
 {

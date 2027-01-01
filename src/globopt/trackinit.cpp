@@ -1,4 +1,5 @@
 // Tracking whether a symbol is referenced by a variable's initializer.
+#include "func.h"
 #include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -10,7 +11,6 @@ CHECKED_READ(flags)
 // The front end's record of a variable.
 #pragma pack(push, 1)
 #pragma pack(pop)
-struct tagFUNC { tagSYMBOL *symbol; };
 
 struct tagBV;
 extern unsigned char __fastcall SbvTestBit(tagBV *bv, unsigned long bit);
