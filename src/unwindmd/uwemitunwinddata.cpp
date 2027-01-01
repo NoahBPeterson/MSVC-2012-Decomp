@@ -1,4 +1,5 @@
 // Makes the initialiser of a region's unwind data: a reference to its symbol, the header and the codes.
+#include "module.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "context.h"
@@ -67,10 +68,6 @@ public:
 extern AccessControlled<int, ValidateNoWorkerWrite> UseOldHandlers;
 #pragma pack(push, 1)
 #pragma pack(pop)
-struct tagMOD {
-    char field_0[0x396];
-    unsigned char field_396;
-};
 enum INIT_TYPE { INIT_0 = 0, INIT_1 = 1, INIT_12 = 0x12 };
 #pragma pack(push, 1)
 struct initil {

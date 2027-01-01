@@ -1,3 +1,4 @@
+#include "module.h"
 #include "fesymbol.h"
 #include "type_builder.h"
 #include "pool.h"
@@ -6,10 +7,6 @@ struct tagSSRMAP {
     tagSSRMAP *next;
     unsigned long l1Key;
     unsigned long GetL2Key() const;
-};
-struct tagMOD {
-    char field_0[12];
-    tagSSRMAP **buckets;
 };
 template<int Pool, class T> T *Allocate();
 namespace TypeSystem {

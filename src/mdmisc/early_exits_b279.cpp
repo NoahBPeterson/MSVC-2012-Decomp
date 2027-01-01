@@ -1,5 +1,6 @@
 // build: ltcg
 // MdmEarlyExits, linked with Tuple::FindNextInstr, which leaves edx alone.
+#include "module.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
@@ -16,10 +17,6 @@ struct EntryBlock {
 };
 #pragma pack(push, 1)
 #pragma pack(pop)
-struct tagMOD {
-    char field_0[0x394];
-    unsigned flags;                         // 0x394
-};
 
 extern TupleType g_103e7364;                // the type of the condition codes in a leaf
 extern const unsigned long RegAttrib[];

@@ -1,4 +1,5 @@
 // Marks a field access of a union as unsafe unless the field's layout says otherwise.
+#include "module.h"
 #include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -14,11 +15,6 @@ struct OperandFlags {
 };
 static __forceinline OperandFlags &Flags(Tuple *t) { return *(OperandFlags *)&t->block; }
 static __forceinline bool IsKind(unsigned char kind, int wanted) { return kind == wanted; }
-struct tagCILMETASCOPE { int field_0; };
-struct tagMOD {
-    char field_0[0x2f4];
-    tagCILMETASCOPE scope;
-};
 struct tagSYMLINK {
     int field_0;
     int field_4;

@@ -1,14 +1,11 @@
 // Promotion of a structure temporary to a variable with a signature of its own (lowerw.obj).
+#include "module.h"
 #include "fesymbol.h"
 #include "tuple.h"
 #include "context.h"
 struct tagCORSIG;
 struct tagCILMETASCOPE;
 
-struct tagMOD {
-    char field_0[0x2f4];
-    char metaScope[1];                      // a tagCILMETASCOPE
-};
 
 struct tagSYM {
     unsigned type;                          // bits 0..11: the size
@@ -39,7 +36,7 @@ void WvmPromoteStructTemp(Tuple *t, tagCORSIG *sig)
     if (!(symbol->flags & 0x2000000) || !symbol->signature) {
         if (!sig) {
             sig = (tagCORSIG *)getmem(0, 9);
-            IMetaCreateUniqStruct((tagCILMETASCOPE *)tlsContext.module->metaScope, sig, 0, type & 0xfff);
+            IMetaCreateUniqStruct(&tlsContext.module->metaScope, sig, 0, type & 0xfff);
         }
         symbol->flags |= 0x2000000;
         symbol->signature = sig;

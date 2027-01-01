@@ -1,5 +1,6 @@
 // build: ltcg
 // Allocation of an automatic, including the unsafe-local and address-taken paths.
+#include "module.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "context.h"
@@ -22,10 +23,6 @@ struct Block {
     Tuple *marker;
 };
 
-struct tagMOD {
-    char field_0[0x398];
-    unsigned flags;
-};
 struct _tag_NSYMLIST { unsigned field_0, field_4; };
 struct MapEntry {
     MapEntry *next;
@@ -73,7 +70,7 @@ class StackPack {
 // @ 0x1005f9d0 forced 0,3,4,5,8,9,10,11,12,13,16,18,19,21,22,24,28,29,30,31,17,25,26,20,23,27/1,2,6,7,14,15; shrinkwrap off
 void StackPack::StkAllocateAutomatic(tagSYMBOL *sym)
 {
-    if ((tlsContext.module->flags & 0x78000000) && Contains(&(*(_tag_NSYMLIST *)tlsContext.unsafeLocals), sym)) {
+    if ((tlsContext.module->flags_398 & 0x78000000) && Contains(&(*(_tag_NSYMLIST *)tlsContext.unsafeLocals), sym)) {
         BGIAllocateUnsafeLocal(sym);
     } else if (tlsContext.rtcStackVerify && (needsAddress(sym) || sym == ((tagSYMBOL *&)tlsContext.tls_e0e8[1]))) {
         RtcAllocateAddrTaken(sym);

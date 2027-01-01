@@ -1,6 +1,7 @@
 // Functions of batch 157: db_procinfo (dbg.obj), ProcessSegmentInits (p2symtab.obj) and
 // RdrSetUnionAccess (reader.obj). Each object file sees its own layout of the shared
 // records, so every function declares here what it needs.
+#include "module.h"
 #include "fesymbol.h"
 #include "buffer.h"
 #include "tuple.h"
@@ -85,7 +86,7 @@ private:
     void db_procinfo(tagSYMBOL *);
 };
 
-// @ 0x1011a000 forced 0,2,3,10,12,4,5,6,7,9,8,1/11; reg t360 edi; prio t360 first; reg _sym$1 ebx; reg t350 eax; reg t349 ecx; slot $T13379 8; reg _func$1 ecx; reg t354 ecx; reg _f$1#1 ecx; reg s29 ecx; reg _f$1#2 ecx; reg s31 ecx; reg t355 ecx; prio _flags$1 last; corder $T13379 < $T13337 < _this$1$13383
+// @ 0x1011a000 forced 0,2,3,10,12,4,5,6,7,9,8,1/11; reg t360 edi; prio t360 first; reg _sym$1 ebx; reg t350 eax; reg t349 ecx; slot $T14614 8; reg _func$1 ecx; reg t354 ecx; reg _f$1#1 ecx; reg s29 ecx; reg _f$1#2 ecx; reg s31 ecx; reg t355 ecx; prio _flags$1 last; corder $T14614 < $T14572 < _this$1$14618
 void DebugSSymbols::db_procinfo(tagSYMBOL *sym)
 {
     bytes.AppendDWord(sym->typeIndex);
@@ -137,13 +138,6 @@ struct SegmentInitData {
 };
 #pragma pack(pop)
 
-struct tagMOD {
-    char field_0[0x10];
-    initil *initlist;         // 0x10
-    unsigned field_14;        // 0x14
-    char field_18[0x10];
-    initil *field_28;         // 0x28
-};
 
 struct AccessControl { int value; };
 extern AccessControl Obj_name;
@@ -160,7 +154,6 @@ void __fastcall ProcessSegmentInits();
 // ---------------------------------------------------------------------------
 
 struct tagCILMETASCOPE;
-struct tagMOD;
 struct tagSYMInfo {
     char field_0[4];
     void *field_4;            // 0x04

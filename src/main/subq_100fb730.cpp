@@ -1,5 +1,6 @@
 // dop2 (main.obj): drive one compilation - open the IL streams, build the call graph, run WPA under LTCG,
 // then hand the function list to the per-function pipeline.
+#include "module.h"
 #include "context.h"
 class ValidateNoWorkerWrite;
 class ValidateNoWorkerRead;
@@ -8,25 +9,10 @@ template <class T, class V> class RaceToWrite { public: T value; };
 template <class T> class InterlockedCounter { public: T value; };
 
 struct tagCALLGRAPHNODE;
-struct tagILMAP { int field_0, field_4, field_8; };
 enum tagMEMPOOL { POOL_20 = 0x20 };
 struct tagFILEMAPLIST;
 struct tagOBJMAPLIST;
 
-struct tagMOD {
-    tagMOD *next;                   // 0x00
-    char *name;                     // 0x04
-    char pad_8[0x254 - 8];
-    tagFILEMAPLIST *files;          // 0x254
-    tagOBJMAPLIST *objects;         // 0x258
-    char pad_25c[0x268 - 0x25c];
-    tagILMAP field_268;             // 0x268
-    tagILMAP field_274;             // 0x274
-    char pad_280[0x388 - 0x280];
-    unsigned flags_388;              // 0x388
-    char pad_38c[0x398 - 0x38c];
-    unsigned flags_398;              // 0x398
-};
 
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
@@ -85,11 +71,11 @@ void dop2()
 {
     if (!Ltcg.value) {
         for (tlsContext.module = ModListHead.value; tlsContext.module; tlsContext.module = tlsContext.module->next) {
-            ((char *&)tlsContext.moduleName) = tlsContext.module->name;
+            ((char *&)tlsContext.moduleName) = tlsContext.module->name_4_char;
         _ReadWriteBarrier();    // the module is loaded again after this store, not before it
-            if (!(tlsContext.module->flags_388 & 4)) {
-                IlOpen(ModGetILMap(&tlsContext.module->field_274, tlsContext.module->files, tlsContext.module->objects, 2), "ex");
-                IlOpen(ModGetILMap(&tlsContext.module->field_268, tlsContext.module->files, tlsContext.module->objects, 1), "sy");
+            if (!(tlsContext.module->flags_388_u & 4)) {
+                IlOpen(ModGetILMap(&tlsContext.module->map_274, tlsContext.module->files, tlsContext.module->objects, 2), "ex");
+                IlOpen(ModGetILMap(&tlsContext.module->symbolMap, tlsContext.module->files, tlsContext.module->objects, 1), "sy");
             }
         }
     }
@@ -97,10 +83,10 @@ void dop2()
     int metaLoaded = 0;
     CheckAbort();
     for (tlsContext.module = ModListHead.value; tlsContext.module; tlsContext.module = tlsContext.module->next) {
-        ((char *&)tlsContext.moduleName) = tlsContext.module->name;
+        ((char *&)tlsContext.moduleName) = tlsContext.module->name_4_char;
         _ReadWriteBarrier();
         if (((tlsContext.module->flags_398 & 2) || ((tlsContext.module->flags_398 & 8) && (int)tlsContext.module->flags_398 >= 0))
-            && !(tlsContext.module->flags_388 & 4)) {
+            && !(tlsContext.module->flags_388_u & 4)) {
             if (!metaLoaded) {
                 IMetaLoadALink();
                 IMetaGetImportedMetaData();

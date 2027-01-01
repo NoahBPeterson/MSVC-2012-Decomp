@@ -1,5 +1,6 @@
 // build: ltcg /EHs-c-
 // Looks through the instructions of an outlined function for what its symbol and its attributes have to say.
+#include "module.h"
 #include "fesymbol.h"
 #include "context.h"
 struct tagFUNC;
@@ -79,7 +80,6 @@ struct tagSYM {
     unsigned char field_3a;             // +0x3a
 };
 
-struct tagMOD { char field_0[0x388]; unsigned char field_388; char field_389[0xf]; unsigned char field_398; };
 // The part of the thread's state that starts at 8.
 // The state of the thread, defined here so that this file's own link puts it at 0 as in the original.
 

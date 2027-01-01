@@ -1,8 +1,8 @@
 // Writes the procedure-start record of a function, or a thunk record for a thunk.
+#include "module.h"
 #include "fesymbol.h"
 #include <string.h>
 #include "context.h"
-struct tagMOD;
 struct initil;
 #pragma pack(push, 1)
 #pragma pack(pop)
@@ -53,7 +53,6 @@ public:
 };
 }
 struct tagFUNC;
-struct tagMOD;
 namespace DebugInfoClasses {
 class DebugSSymbols : public DebugSSubsection {
     int field_530, field_534, field_538;
@@ -104,7 +103,6 @@ static __forceinline void AppendDWord(SymbolBuffer<1024> &buffer, unsigned long 
     buffer.AppendWord(words[1]);
 }
 }
-struct tagMOD { char field_0[0x398]; unsigned char flags; };
 struct tagFUNC { char field_0[0x6c]; unsigned long size; char field_70[0x76]; unsigned char flags; };
 class ValidateNoWorkerWrite;
 template<class T, class P> class AccessControlled { public: T value; };
@@ -113,7 +111,7 @@ namespace DebugInfoClasses {
 // @ 0x1011a1c0 forced 0,1,3,4,5,7,8,10,6,9/2
 void DebugSSymbols::db_procstart(tagSYMBOL *sym)
 {
-    if ((tlsContext.func->flags & 1) || ((tlsContext.module->flags & 2) && (sym->bits & 0x20000))) {
+    if ((tlsContext.func->flags & 1) || ((tlsContext.module->flags_398_u8 & 2) && (sym->bits & 0x20000))) {
         db_thunk(sym);
         return;
     }

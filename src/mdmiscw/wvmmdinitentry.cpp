@@ -1,14 +1,10 @@
 // Decides whether the function is compiled to managed or native code, and clears the counters for it.
+#include "module.h"
 #include "fesymbol.h"
 #include "context.h"
-struct tagMOD;
 struct initil;
 #pragma pack(push, 1)
 #pragma pack(pop)
-struct tagMOD {
-    char field_0[0x398];
-    unsigned char flags;
-};
 
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
@@ -35,9 +31,9 @@ void WvmMdInitEntry()
             tlsContext.funcSymbol->flags |= 0x800000;
         }
     } else if (Read_flags(tlsContext.funcSymbol) & 0x800000) {
-        if (tlsContext.module->flags & 1)
+        if (tlsContext.module->flags_398_u8 & 1)
             tlsContext.tls_12418 = 0x80;
-    } else if (tlsContext.module->flags & 2) {
+    } else if (tlsContext.module->flags_398_u8 & 2) {
         if (tlsContext.tls_123f8) {
             tlsContext.managed = 1;
             tlsContext.tls_123fc = 0;
@@ -50,7 +46,7 @@ void WvmMdInitEntry()
         if (!NoCodeGenPass.value)
             tlsContext.funcSymbol->flags |= 0x1000000;
     }
-    if (tlsContext.module->flags & 2) {
+    if (tlsContext.module->flags_398_u8 & 2) {
         tlsContext.uninitChecks = 0;
         tlsContext.rtcStackVerify = 0;
         tlsContext.putShorteningConverts = 0;

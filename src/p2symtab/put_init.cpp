@@ -1,8 +1,8 @@
 // build: /Zc:wchar_t-
+#include "module.h"
 #include "fesymbol.h"
 #include "context.h"
 struct initil { int field_0[2]; initil *next; };
-struct tagMOD { char field_0[0x28]; initil *initializers; };
 class ValidateNoWorkerWrite {};
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;

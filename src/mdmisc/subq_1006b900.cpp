@@ -1,14 +1,11 @@
 // build: ltcg
 // The size of a function's frame, before its prologue is written (mdmisc.obj).
+#include "module.h"
 #include "func.h"
 #include "symbol.h"
 #include "context.h"
 
 // An entry of the table of physical registers.
-struct tagMOD {
-    unsigned char field_0[0x394];
-    unsigned long flags;            // 0x394
-};
 extern const unsigned long RegAttrib[];
 
 int MdmIsOneOfFrameRegs(tagFUNC *func, unsigned long reg);

@@ -1,3 +1,4 @@
+#include "module.h"
 #pragma pack(push, 1)
 struct initil {
     unsigned field_0[2];
@@ -13,16 +14,12 @@ struct initil {
     };
 };
 #pragma pack(pop)
-struct tagMOD {
-    char field_0[0x388];
-    unsigned flags;
-};
 
 static __forceinline int is_zero(__int64 v) { return v == 0; }
 // @ 0x1019ad50 forced 0,2,3,13,14,15,22,25,4,5,6,7,8,9,12,19,21,27,28,24,20,16,17,18,10,11,23,1,26
 int init_object_is_zero(initil *init, tagMOD *module)
 {
-    if (module->flags & 4)
+    if (module->flags_388_u & 4)
         return 0;
     switch (init->kind) {
     case 1:

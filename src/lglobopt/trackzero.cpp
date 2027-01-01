@@ -1,6 +1,7 @@
 // build: ltcg
 // Tracking the 32-bit parts of the XMM registers that are zero at the end of each block, to a fixed point over the
 // flow graph. LgoEvaluateZero does one block.
+#include "module.h"
 #include "func.h"
 #include "block.h"
 #include "bitvector.h"
@@ -32,10 +33,6 @@ struct tagBlkInfo {
     int upperOut;                            // +0x18
 };
 
-struct tagMOD {
-    char field_0[0x364];
-    unsigned char field_364;
-};
 
 enum tagMEMPOOL : int;
 

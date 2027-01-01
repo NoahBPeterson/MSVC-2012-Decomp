@@ -1,4 +1,5 @@
 // ShouldInlineInlinee (inline.obj): whether a function that is ready to be put in place of a call may be.
+#include "module.h"
 #include "bottomup.h"
 #include "fesymbol.h"
 #include "func.h"
@@ -7,10 +8,6 @@
 #include "accessors.h"
 #include "context.h"
 
-struct tagMOD {
-    char field_0[0x364];
-    unsigned char field_364;        // 0x364
-};
 
 #pragma pack(push, 1)
 #pragma pack(pop)

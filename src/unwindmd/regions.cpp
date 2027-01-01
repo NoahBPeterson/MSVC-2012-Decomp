@@ -1,12 +1,9 @@
 // build: /Ob1
+#include "module.h"
 #include "func.h"
 #include "unwind.h"
 #include "context.h"
 
-struct tagMOD {
-    char field_0[0x394];
-    unsigned flags;
-};
 void UWCalcLocalLiveRegs(tagFUNC *);
 void UWPropagateLiveRegs(tagFUNC *);
 void UWGenerateChainedInfoTree(tagFUNC *);

@@ -1,9 +1,6 @@
+#include "module.h"
 #include <stdio.h>
 #include "context.h"
-struct tagMOD {
-    char field_0[0x398];
-    unsigned char flags;
-};
 struct tagListFuncTable;
 extern const tagListFuncTable LiMdWvmFuncTable, LiMdNativeFuncTable;
 class ValidateNoWorkerWrite;
@@ -13,7 +10,7 @@ extern AccessControlled<const char *, ValidateNoWorkerWrite> TextName, DataName,
 // @ 0x100f8630 forced 0,1,3,4,2
 void LiInit()
 {
-    if (tlsContext.module && (tlsContext.module->flags & 2)) {
+    if (tlsContext.module && (tlsContext.module->flags_398_u8 & 2)) {
         ((const tagListFuncTable *&)tlsContext.tls_98a4) = &LiMdWvmFuncTable;
         TextName.value = ".text";
         DataName.value = ".data";

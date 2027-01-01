@@ -1,6 +1,7 @@
 // build: ltcg
 // misc.obj: a load that reads a part of what a wider store has just written would stall; read the wide value instead
 // and shift the part out of it.
+#include "module.h"
 #include "context.h"
 
 enum TyBaseType { TY_UNSIGNED = 2 };
@@ -100,10 +101,6 @@ struct tagFUNC {
     int firstLine;                      // 0x48
 };
 
-struct tagMOD {
-    char field_0[0x398];
-    unsigned char flags;                // 0x398
-};
 
 extern TupleType g_103e8168;
 extern const TupleType g_103e8184;
@@ -313,7 +310,7 @@ bool MscAvoidStoreForwardStalls(tagFUNC *func)
                     type = TupleType(TY_UNSIGNED, part);
                     store = SymMakeEquiv(store, type, part, skip);
                 } else if (type.get_class() == 5) {
-                    if (State()->module->flags & 0x40)
+                    if (State()->module->flags_398_u8 & 0x40)
                         continue;
                     type = TupleType(TY_UNSIGNED, type.get_size());
                     store = SymMakeEquiv(store, type, type.get_size(), 0);

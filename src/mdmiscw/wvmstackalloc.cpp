@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t-
 // Counts the uses of the managed function's locals and gives each a number, the most used first.
+#include "module.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
@@ -12,11 +13,6 @@ struct tagPROBEINFO;
 struct tagCORSIG {
     unsigned length;
     unsigned char bytes[1];
-};
-struct tagMOD {
-    char field_0[0x2f4];
-    char scope[0xa0];
-    unsigned flags;
 };
 // Whether the leaf's kind is one of the kinds in the mask.
 static __forceinline int In(unsigned kind, int kinds)

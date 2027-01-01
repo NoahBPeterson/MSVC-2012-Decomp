@@ -1,4 +1,5 @@
 // The last passes over a function: from its flow graph to its encoded code.
+#include "module.h"
 #include "fesymbol.h"
 #include "bottomup.h"
 #include "func.h"
@@ -6,10 +7,6 @@
 struct tagCALLGRAPHNODE {
     char field_0[0x50];
     BottomUpInformation bottomUp;       // 50
-};
-struct tagMOD {
-    char field_0[0x394];
-    unsigned flags;                     // 394
 };
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };

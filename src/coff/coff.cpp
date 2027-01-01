@@ -1,4 +1,5 @@
 // COFF symbol and relocation helpers.
+#include "module.h"
 #include "fesymbol.h"
 #include "context.h"
 
@@ -9,10 +10,6 @@ extern void IfilePutNbytes(const char *, unsigned int, int);
 #pragma pack(push, 1)
 #pragma pack(pop)
 
-struct tagMOD {
-    char pad[0x398];
-    unsigned char flags;
-};
 
 // Nothing to do for an object file. The linker keeps one empty function, enop_v, for these and those of emit.obj.
 struct DATABUF;
@@ -31,7 +28,7 @@ unsigned short __fastcall coff_type(tagSYMBOL *s)
         int f = s->flags_3b_int;
         if (!(f & 0x400))
             return 0x20;
-        if ((tlsContext.module->flags & 2) && tlsContext.managed != 0)
+        if ((tlsContext.module->flags_398_u8 & 2) && tlsContext.managed != 0)
             return 0x20;
         if (f & 0x800)
             return 0x20;

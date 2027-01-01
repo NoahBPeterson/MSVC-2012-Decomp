@@ -1,4 +1,5 @@
 // Lowering an operand of managed code: pushing its value (lowerw.obj); indir_addr_b349.cpp pushes the address it stands for.
+#include "module.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
@@ -28,10 +29,6 @@ struct tagSYMBOL {
     FuncDescr *descr;                       // 0x54
 };
 
-struct tagMOD {
-    char field_0[0x398];
-    unsigned char field_398;                // bit 0
-};
 
 static __forceinline CContext *CurrentThread()
 {

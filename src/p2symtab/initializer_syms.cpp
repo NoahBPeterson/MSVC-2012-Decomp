@@ -1,12 +1,9 @@
+#include "module.h"
 #include "fesymbol.h"
 #include "context.h"
 struct tagSYMLIST {
     tagSYMLIST *next;
     tagSYMBOL *symbol;
-};
-struct tagMOD {
-    char field_0[0x24];
-    tagSYMLIST *initializers;
 };
 tagSYMBOL *SsrAddInitializerSeg(tagSYMBOL *);
 tagSYMBOL *SsrInitGetFirstSymbolic(tagSYMBOL *);
@@ -22,13 +19,13 @@ void SsrAddInitializerSyms(tagSYMBOL *sym)
         SsrAddInitializerSeg(sym->segment);
     tagSYMLIST *node = MscListNew(31, &tlsContext.freeSymLists);
     node->symbol = sym;
-    if (!tlsContext.module->initializers) {
-        tlsContext.module->initializers = node;
+    if (!tlsContext.module->initializers_24) {
+        tlsContext.module->initializers_24 = node;
         return;
     }
     tagSYMLIST *tail;
     if (SsrInitGetFirstSymbolic(sym)->initFlags & 1) {
-        tagSYMLIST **link = &tlsContext.module->initializers;
+        tagSYMLIST **link = &tlsContext.module->initializers_24;
         while (*link) {
             tail = *link;
             if (!(SsrInitGetFirstSymbolic(tail->symbol)->initFlags & 1)) {
@@ -39,7 +36,7 @@ void SsrAddInitializerSyms(tagSYMBOL *sym)
             link = &(*link)->next;
         }
     } else
-        tail = MscListGetTail(tlsContext.module->initializers);
+        tail = MscListGetTail(tlsContext.module->initializers_24);
     node->next = tail->next;
     tail->next = node;
 }

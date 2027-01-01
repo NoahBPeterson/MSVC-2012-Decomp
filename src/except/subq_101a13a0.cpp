@@ -1,6 +1,7 @@
 // build: ltcg
 // process_SEH (except.obj): turns the __try, __except and __finally marks of a function into labels, scope tuples and
 // edges, and finds the branches and returns that leave a __try early.
+#include "module.h"
 #include "seh_b217.h"
 #include "context.h"
 
@@ -14,10 +15,6 @@ struct ScopeEntry {
     ScopeEntry *next;
 };
 
-struct tagMOD {
-    char pad_0[0x388];
-    unsigned char flags_388;            // 4: jumps into a __try are allowed
-};
 
 void except_push(tagSEHINFO *info);
 tagSEHINFO *find_ti(tagSEHINFO *tries, int level);

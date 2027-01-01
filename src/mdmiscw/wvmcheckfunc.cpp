@@ -1,5 +1,6 @@
 // build: /GS
 // Checks whether a function can be compiled to managed code, and arranges a native version when it cannot.
+#include "module.h"
 #include "fesymbol.h"
 #include "context.h"
 static __forceinline int Bit(unsigned flags, int at)
@@ -10,12 +11,6 @@ static __forceinline int Bit(unsigned flags, int at)
     return found;
 }
 struct tagCILMETASCOPE;
-struct tagMOD {
-    char field_0[0x2f4];
-    char scope[0xa0];
-    unsigned field_394;
-    unsigned char field_398;
-};
 #pragma pack(push, 1)
 #pragma pack(pop)
 struct tagFUNC { tagSYMBOL *sym; };
@@ -42,7 +37,7 @@ static __forceinline void MakeNative(tagSYMBOL *sym)
     tagSYMBOL *native = CiCreateNativeEntrySymbol(sym, 0);
     CiChangeManagedEntryToUnmanaged(sym, native, 1);
     if (sym->token_9e_int)
-        IMetaDeleteMethodDef((tagCILMETASCOPE *)tlsContext.module->scope, sym->token_9e_int, 0);
+        IMetaDeleteMethodDef(&tlsContext.module->scope, sym->token_9e_int, 0);
 }
 static __forceinline unsigned Reasons() { unsigned *p = &((unsigned &)tlsContext.tls_12418); __assume(p != 0); return *p; }
 // @ 0x101ae9f0 forced 0,4,5,15,16,17,41,1,3/2,6,7,8,9,10,28,29,11,12,13,14,18,19,20,21,22,23,24,25,26,27,30,31,32,33,34,35,36,37,38,39,40; conv ?CiCreateNativeEntrySymbol@@YIPAUtagSYMBOL@@PAU1@H@Z dead=1; conv ?IMetaDeleteMethodDef@@YIXPAUtagCILMETASCOPE@@HH@Z dead=2; frame align pad; recalc k0x2c7e9 on

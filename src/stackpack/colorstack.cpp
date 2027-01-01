@@ -1,4 +1,5 @@
 // build: ltcg
+#include "module.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "bitvector.h"
@@ -25,10 +26,6 @@ struct tagSYM {
 };
 
 
-struct tagMOD {
-    char field_0[0x396];
-    unsigned char flags;
-};
 struct Overlay;
 
 extern const BitWord BIT_masks[];
@@ -82,7 +79,7 @@ static __forceinline tagSYM *StackSymbol(int number)
 
 static __forceinline bool CheckBuffers()
 {
-    return ((tlsContext.module->flags & 1) && tlsContext.func->cookie) || (tlsContext.func->flagsE4_u8 & 1);
+    return ((tlsContext.module->flags_396 & 1) && tlsContext.func->cookie) || (tlsContext.func->flagsE4_u8 & 1);
 }
 
 static __forceinline int StackAlignment(tagSYM *sym)

@@ -1,4 +1,5 @@
 // Functions of batch 228: main.obj and dbg.obj.
+#include "module.h"
 #include "buffer.h"
 #include "tuple.h"
 #include <intrin.h>
@@ -25,12 +26,6 @@ struct tagSYMBOL {
     void *field_55;                   // 0x55
     char pad_59[0x59];                 // 0x59..0xb1
     SymbolAux *field_b2;              // 0xb2
-};
-struct tagMOD {
-    char pad_0[0x388];
-    unsigned char flags_388;          // 0x388
-    char pad_389[0xf];                 // 0x389..0x397
-    unsigned char flags_398;          // 0x398
 };
 struct tagFUNC {
     tagSYMBOL *symbol;                // 0x00
@@ -111,7 +106,7 @@ tagFUNC *__fastcall dop2_GetInitialTuples()
         func = RdrReadProc(tlsContext.funcSymbol);
     }
 
-    if ((tlsContext.module->flags_398 & 2) && !WvmCheckFunc(func))
+    if ((tlsContext.module->flags_398_u8 & 2) && !WvmCheckFunc(func))
         return 0;
 
     if ((func->field_e8 & 0x800000) && (func->field_e8 & 0x20000000)) {

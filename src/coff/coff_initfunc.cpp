@@ -1,21 +1,14 @@
 // build: ltcg
 // Starts the object file output of a function: symbols, debug section and metadata flags.
+#include "module.h"
 #include "fesymbol.h"
 #include "context.h"
-struct tagMOD;
 #pragma pack(push, 1)
 #pragma pack(pop)
 struct tagSYMEXTRA {
     int field_0[3];
     long field_c;
     unsigned long field_10;
-};
-struct tagCILMETASCOPE { int field_0; };
-struct tagMOD {
-    char field_0[0x2f4];
-    tagCILMETASCOPE scope;
-    char field_2f8[0x9c];
-    unsigned flags;             // 0x394
 };
          // SymbolEmission::DeferSymbolEmission
 template <class T, class Validation> class AccessControlled { public: T value; };

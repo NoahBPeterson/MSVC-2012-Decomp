@@ -1,4 +1,5 @@
 // Lowering: whether an assignment of 16 bytes of memory can be a move through an xmm register (lower.obj).
+#include "module.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "context.h"
@@ -125,10 +126,6 @@ extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 void __fastcall SsrChangeAlignment(tagSYMBOL *sym, unsigned char align);
 
 // The compiler's per-thread state. What the flags stand for is not known.
-struct tagMOD {
-    char field_0[0x394];
-    unsigned field_394;
-};
 
 // How c2 numbers an alignment: the position of its highest bit, counted from 1.
 static __forceinline unsigned AlignmentCode()

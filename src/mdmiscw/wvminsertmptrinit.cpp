@@ -1,4 +1,5 @@
 // Sets the managed function's locals that hold pointers to zero at its start.
+#include "module.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
@@ -12,11 +13,6 @@ struct tagPROBEINFO;
 struct tagCORSIG {
     unsigned length;
     unsigned char bytes[1];
-};
-struct tagMOD {
-    char field_0[0x2f4];
-    char scope[0xa0];
-    unsigned flags;
 };
 static __forceinline bool IsKind(unsigned char kind, int wanted) { return kind == wanted; }
 struct s_realt;

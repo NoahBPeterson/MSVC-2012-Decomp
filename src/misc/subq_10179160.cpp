@@ -1,4 +1,5 @@
 // MscWrnAvxSseMixing from misc.obj: warn when AVX and SSE instructions are mixed.
+#include "module.h"
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
@@ -7,10 +8,6 @@
 
 
 
-struct tagMOD {
-    char field_0[0x364];
-    unsigned char field_364;
-};
 
 extern const __int64 Opcode_dope[];
 extern const int Vex_Opcodes[];

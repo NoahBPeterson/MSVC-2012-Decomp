@@ -1,5 +1,6 @@
 // build: ltcg
 // Lower a comparison: choose the compare opcode and fix up the condition code for swapped or floating operands.
+#include "module.h"
 #include "fesymbol.h"
 #include "context.h"
 class Tuple;
@@ -59,7 +60,6 @@ public:
     static Tuple *MakeLabel(tagSYMBOL *symbol);
 };
 
-struct tagMOD { char field_0[0x394]; unsigned flags_394; };
 struct tagFUNC { char field_0[0xc]; int field_c; char field_10[0xe4 - 0x10]; unsigned flags_e4; };
 enum FPMOperation { FPM_3 = 3 };
 

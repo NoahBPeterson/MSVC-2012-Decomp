@@ -2,6 +2,7 @@
 // Reconstructs flat instruction tuples from an optimized expression tree (optimize.obj).
 // Helpers that are templates over Site do nothing with the number: it gives each place its own copy, whose branches can
 // be told apart when the profile's counts are given to the compiler.
+#include "module.h"
 #include "context.h"
 extern "C" void *__cdecl memset(void *, int, unsigned);
 __forceinline void *__cdecl operator new(unsigned, void *p) { return p; }
@@ -151,10 +152,6 @@ struct tagBESYMTAB {
     tagBV *field_48;                // +0x48
 };
 
-struct tagMOD {
-    char field_0[0x388];
-    unsigned char flags_388;        // +0x388: bit 2 = reverse call args on non-x86 / convention flag
-};
 
 struct tagINTR_INFO {
     __int64 attrs;

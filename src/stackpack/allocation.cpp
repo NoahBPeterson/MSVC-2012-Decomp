@@ -1,3 +1,4 @@
+#include "module.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
@@ -5,10 +6,6 @@
 #include "tuple.h"
 #include "context.h"
 
-struct tagMOD {
-    char field_0[0x396];
-    unsigned char flags;
-};
 struct CatchHandler {
     CatchHandler *next;
     char field_4[0x10];
@@ -53,7 +50,7 @@ void StackPack::EhCatchObjectAlloc(tagFUNC *)
 // @ 0x10091ff0 forced 0,1,3,4,2
 void StackPack::StkAllocateSecurityCookie()
 {
-    if (tlsContext.module->flags & 1) {
+    if (tlsContext.module->flags_396 & 1) {
         tagSYMBOL *cookie = tlsContext.func->cookie;
         if (cookie) {
             AllocateObject(cookie);

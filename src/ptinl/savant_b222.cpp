@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t-
 // Functions of ptinl.obj and p2symtab.obj brought together in one file.
+#include "module.h"
 #include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -90,15 +91,8 @@ void __fastcall PtInlGetInstrEffect(Tuple *t, tagBV *defs, tagBV *uses)
 class ValidateNoWorkerWrite;
 template <class T, class V> class AccessControlled { public: T value; };
 
-struct tagMOD;
 
 
-struct tagMOD {
-    tagMOD *next;             // 0x00
-    void *context;            // 0x04
-    char field_8[0x1c];
-    tagSYMLIST *field_24;      // 0x24
-};
 
 // A node of the sorted list: the symbol at +8.
 struct SsrNode {
@@ -132,7 +126,7 @@ void __fastcall SsrSortInitializerEvalOrder(tagSYMBOL *first, tagSYMBOL *last)
     SsrNode *hint = 0;
     for (tlsContext.module = ModListHead.value; tlsContext.module; tlsContext.module = tlsContext.module->next) {
         tlsContext.moduleName = tlsContext.module->context;
-        for (tagSYMLIST *p = tlsContext.module->field_24; p; p = p->next) {
+        for (tagSYMLIST *p = tlsContext.module->initializers_24; p; p = p->next) {
             tagSYMBOL *newSym = p->sym;
             SsrNode *q = hint;
             auto *segment = newSym->segment;

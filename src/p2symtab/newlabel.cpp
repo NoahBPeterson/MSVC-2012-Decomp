@@ -1,4 +1,5 @@
 // Makes a new label symbol in the current module and adds it to the symbol table.
+#include "module.h"
 #include "fesymbol.h"
 #include "context.h"
 #pragma pack(push, 1)
@@ -23,16 +24,6 @@ struct initil {
 struct tagSYMLIST {
     tagSYMLIST *next;
     tagSYMBOL *symbol;
-};
-struct tagMOD {
-    char field_0[0x10];
-    initil *pending;                // 0x10
-    int field_14;
-    char field_18[0xc];
-    tagSYMLIST *initialized;        // 0x24
-    initil *segments;               // 0x28
-    char field_2c[0x35c];
-    unsigned flags;                 // 0x388
 };
 struct SymbolReference {
     unsigned long key;

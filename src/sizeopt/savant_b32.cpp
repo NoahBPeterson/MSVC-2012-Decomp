@@ -1,5 +1,6 @@
 // Late size optimisation over leaves and instructions: whether a leaf can change to a size of n bytes, and whether an
 // instruction can.
+#include "module.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -35,10 +36,6 @@ struct tagSYM {
 };
 #pragma pack(pop)
 
-struct tagMOD {
-    char field_0[0x398];
-    unsigned flags;                 // 0x398
-};
 
 static __forceinline int IsSymbolOperand(Tuple *t)
 {
@@ -119,7 +116,7 @@ static __forceinline Tuple *Definition(tagSYM *sym)
     return sym->definition;
 }
 
-// @ 0x10144250 forced 0,20,21,22,23,30,24,25,26,31,51,57,58,33,34,35,36,37,38,39,46,50~,1,2,3,4,32,5,6,7,40,41,42,43,44,45,47,48,27,28,29,8,9,10,12,14,18,19,15,17,16/11,13,49,52,53,54,55,56; counts entry=0 bi@29.0=0:0:0 fill; speed off; reg _n$1 ebx; reg _sym$1 edx; reg _t$1 esi; reg _result$1 edi; reg s736 eax; spill s736; reg t586 eax; corder _limit$1$9496 < _t$1$9497; tailmerge L70,L72#1 off; order 1 6 < 5
+// @ 0x10144250 forced 0,20,21,22,23,30,24,25,26,31,51,57,58,33,34,35,36,37,38,39,46,50~,1,2,3,4,32,5,6,7,40,41,42,43,44,45,47,48,27,28,29,8,9,10,12,14,18,19,15,17,16/11,13,49,52,53,54,55,56; counts entry=0 bi@29.0=0:0:0 fill; speed off; reg _n$1 ebx; reg _sym$1 edx; reg _t$1 esi; reg _result$1 edi; reg s736 eax; spill s736; reg t586 eax; corder _limit$1$10736 < _t$1$10737; tailmerge L70,L72#1 off; order 1 6 < 5
 int __fastcall SzoLeafChangeable(Tuple *t, int n)
 {
     unsigned char kind = t->kind;
@@ -164,7 +161,7 @@ int __fastcall SzoLeafChangeable(Tuple *t, int n)
                     return 0;
             }
         }
-        if (tlsContext.module->flags & 0x78000000) {
+        if (tlsContext.module->flags_398 & 0x78000000) {
             if (((1 << KindOf(t)) & 6) && sym->definition)
                 return 1;
             if (sym && (sym->field_9 & 2) && sym->offset + n > sym->base->size)
@@ -175,7 +172,7 @@ int __fastcall SzoLeafChangeable(Tuple *t, int n)
     case 2: {
         int result = 0;
         if ((t->opcode == 0x4fc && !tlsContext.managed && !(tlsContext.rtcStackVerify && (t->sym->field_9 & 2)) &&
-            !((tlsContext.module->flags & 0x78000000) && (t->sym->field_9 & 2)))
+            !((tlsContext.module->flags_398 & 0x78000000) && (t->sym->field_9 & 2)))
                 ? n >= Size(t) || !(t->operandFlags & 0x100)
                 : n <= Size(t) && !(t->operandFlags & 0x100)) {
             _ReadWriteBarrier();

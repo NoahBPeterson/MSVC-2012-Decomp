@@ -1,4 +1,5 @@
 // Builds the debug info of the function: flow graph, symbol reset, reaching names, then the local symbols.
+#include "module.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "symbol.h"
@@ -65,12 +66,6 @@ struct InlinedFrame;
 class IdScopeManager {
 public:
     unsigned long EncodeIdCrossScope(tagMOD *mod, bool, unsigned long id);
-};
-struct tagMOD {
-    char field_0[8];
-    const wchar_t *file;
-    char field_c[0x2bc];
-    IdScopeManager *idScopes;
 };
 namespace OptDbg { struct InlineSite; }
 struct tagLOCSYM {

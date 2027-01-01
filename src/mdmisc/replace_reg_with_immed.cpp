@@ -1,12 +1,9 @@
 // Whether a register operand of an instruction can become an immediate (mdmisc.obj).
+#include "module.h"
 #include "tuple.h"
 #include "context.h"
 
 
-struct tagMOD {
-    unsigned char field_0[0x398];
-    unsigned char field_398;        // 0x398
-};
 
 // The size in bytes, read as 16 bits as the original does.
 #define SIZE_OF(t) (*(unsigned short *)&(t)->type.bits & 0xfff)

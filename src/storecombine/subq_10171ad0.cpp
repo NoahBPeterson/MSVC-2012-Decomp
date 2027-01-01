@@ -1,5 +1,6 @@
 // build: /GS
 // Pack the memory operand from each column into a single vector.
+#include "module.h"
 #include "symbol.h"
 #include <string.h>
 #include "tuple.h"
@@ -14,10 +15,6 @@ struct Chaintbl {
     int field_b8;
     Tuple *first[10], *last[10];
     Tuple *packed[10];
-};
-struct tagMOD {
-    char field_0[0x364];
-    unsigned char field_364;
 };
 union tagYMMVALTYPE {
     unsigned char bytes[32];

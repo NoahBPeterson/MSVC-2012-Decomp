@@ -1,5 +1,6 @@
 // build: ltcg /O2
 // RdrAddCvts (reader.obj): give the tuple *leafPtr the wanted type, with a conversion after *where when one is needed.
+#include "module.h"
 #include <new>
 #include "context.h"
 
@@ -93,10 +94,6 @@ struct tagSYM {
     InstrTuple *definition;         // 0x18
 };
 
-struct tagMOD {
-    char field_0[0x388];
-    unsigned char field_388;        // 0x388
-};
 
 extern TupleType g_103ea4b4, g_103ea4bc;    // int and unsigned, four bytes
 

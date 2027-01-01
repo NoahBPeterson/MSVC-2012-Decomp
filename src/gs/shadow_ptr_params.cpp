@@ -1,5 +1,6 @@
 // build: ltcg
 // GSShadowPtrParams from gs.obj: copies the pointer parameters that an overrun could reach to protected locals.
+#include "module.h"
 #include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -29,7 +30,6 @@ struct tagFUNC {
     unsigned madeCopy : 1;          // 0xe4
     unsigned field_e4_1 : 31;
 };
-struct tagMOD { char field_0[0x396]; unsigned char flags; };
 
 class ValidateNoWorkerWrite {};
 template<class T, class Policy> class AccessControlled { public: T value; };
@@ -80,7 +80,7 @@ void GSShadowPtrParams(tagFUNC *func)
         }
     }
     LoRecordGSShadowFormalParams(func);
-    if (!(tlsContext.module->flags & 1) || !GSIsPtrParamCandidateFunction(func))
+    if (!(tlsContext.module->flags_396 & 1) || !GSIsPtrParamCandidateFunction(func))
         return;
 
     Tuple *entry = Tuple::FindNext(func->graph->first->first, 0x17);

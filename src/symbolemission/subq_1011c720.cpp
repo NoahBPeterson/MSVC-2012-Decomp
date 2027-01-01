@@ -1,13 +1,10 @@
 // build: /O2
 // SymbolEmission::CompareSymOrderInternal: sort order of two symbols.
+#include "module.h"
 #include <string.h>
 #include "context.h"
 #pragma intrinsic(strcmp)
 
-struct tagMOD {
-    char field_0[0x390];
-    unsigned short index;           // 0x390
-};
 
 struct tagSYMBOL;
 

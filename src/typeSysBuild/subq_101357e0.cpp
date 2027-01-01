@@ -1,13 +1,10 @@
 // build: ltcg
+#include "module.h"
 #include "pool.h"
 #include <unordered_map>
 #include <utility>
 
 struct tagBV;
-struct tagMOD {
-    char field_0[0x3a0];
-    int field_3a0;
-};
 
 namespace TypeSystem {
 class LookupContext;

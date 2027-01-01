@@ -1,3 +1,4 @@
+#include "module.h"
 #include "nextcoffsym.h"
 struct tagFILEMAPLIST {
     char field_0[0x14];
@@ -10,11 +11,6 @@ struct tagOBJMAPLIST {
     unsigned sizes[8], offsets[8], mappedSizes[8];
     int owners[8];
     tagFILEMAPLIST *file;
-};
-struct tagMOD {
-    char field_0[0x254];
-    tagFILEMAPLIST *file;
-    tagOBJMAPLIST *object;
 };
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;

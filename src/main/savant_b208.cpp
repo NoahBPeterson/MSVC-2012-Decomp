@@ -5,6 +5,7 @@
 // namestring2 (p2symtab.obj): the decorated name a symbol is written under.
 // LtcgProcessSection (ltcg.obj): the ".cil$" sections of a CLR object, handed to the module state.
 
+#include "module.h"
 #include "fesymbol.h"
 #include "func.h"
 #include <string.h>
@@ -23,23 +24,7 @@ struct tagOBJMAPLIST;
 #pragma pack(pop)
 
 
-struct tagILMAP {
-    char *cur;              // 0x00: where the reader stands
-    char *start;            // 0x04
-    int end;                // 0x08
-};
 
-struct tagMOD {
-    char field_0[0x254];
-    tagFILEMAPLIST *files;  // 0x254
-    tagOBJMAPLIST *objects;  // 0x258
-    tagILMAP maps[7];       // 0x25c: one IL stream per .cil$ section kind
-    char field_2b0[0x388 - 0x2b0];
-    unsigned flags_388;     // 0x388
-    unsigned field_38c;     // 0x38c
-    char field_390[4];
-    unsigned flags_394;     // 0x394
-};
 
 extern volatile long AbortInProgress;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
@@ -180,7 +165,7 @@ static __forceinline unsigned LabelBit(tagSYMBOL *sym, int bit)
 // three reads share, as in the original.
 static __forceinline unsigned NameLimit(tagMOD *mod)
 {
-    unsigned &limit = mod->field_38c;
+    unsigned &limit = mod->field_38c_u;
     return limit;
 }
 
@@ -350,7 +335,7 @@ void LtcgProcessSection(char *name, unsigned char *data, unsigned size)
             tlsContext.module->maps[6].cur = (char *)data;
             tlsContext.module->maps[6].start = (char *)data;
             tlsContext.module->maps[6].end = size;
-            tlsContext.module->flags_388 |= 0x40;
+            tlsContext.module->flags_388_u |= 0x40;
             return;
         default:
             if (!FcvtcilLoadingPch.value) {

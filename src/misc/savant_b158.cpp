@@ -1,4 +1,5 @@
 // misc.obj: MscCxxGenChkHelper and MscFixGotoLinenumber; getflags.obj: substr.
+#include "module.h"
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
@@ -30,13 +31,6 @@ struct BranchTargetSym {
 struct tagARC;
 
 // The thread-local compiler state, at offset 0 of the thread block.
-struct tagMOD {
-    char field_0[0x394];
-    union {
-        unsigned flags;                         // 0x394
-        unsigned char flagByte;                 // its low byte, read on its own
-    };
-};
 
 
 // Tuple kinds and the branch opcodes (as fgopt's tail merging reads them).

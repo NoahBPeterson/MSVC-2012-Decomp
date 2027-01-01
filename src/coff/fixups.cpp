@@ -1,9 +1,6 @@
 // build: /Ob1
+#include "module.h"
 #include "context.h"
-struct tagMOD {
-    char field_0[0x398];
-    unsigned char flags;
-};
 struct tagSYMBOL;
 unsigned long coff_fixup_helper(tagSYMBOL *, unsigned short, unsigned char);
 
@@ -17,7 +14,7 @@ struct DATABUF {
 // @ 0x1011e540 exact
 unsigned short coff_tokenFixupType()
 {
-    if (tlsContext.module->flags & 2)
+    if (tlsContext.module->flags_398_u8 & 2)
         return 0xd;
     return 0xd;
 }

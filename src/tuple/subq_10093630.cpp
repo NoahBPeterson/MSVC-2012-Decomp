@@ -1,10 +1,10 @@
 // Tuple::MakeBinary: a binary OpTuple taken from the free list, with its operands
 // attached, inserted, and finished (line stamp).
 // The same shape as Tuple::MakeUnary (src/tuple/subq_100da230.cpp).
+#include "module.h"
 #include "context.h"
 
 struct tagSYM;
-struct tagMOD;
 
 class TupleType {
 public:
@@ -48,10 +48,6 @@ public:
     __forceinline OpTuple() : Tuple(12) {}
 };
 
-struct tagMOD {
-    char field_0[0x364];
-    unsigned char vex;              // +0x364
-};
 
 extern const int Vex_Opcodes[];
 

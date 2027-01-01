@@ -1,5 +1,6 @@
 // build: /O2
 // RdrOpName (reader.obj): pushes the address of the symbol that a name in the front end's tree stands for.
+#include "module.h"
 #include "func.h"
 #include "context.h"
 extern "C" void *__cdecl memset(void *, int, unsigned);
@@ -106,12 +107,6 @@ struct tagTUPSTACK {
     tagTUPSTACK *prelist;                               // 0x14
     tagTUPSTACK *postlist;                              // 0x18
 };
-struct tagMOD {
-    char field_0[0x364];
-    unsigned char vex;                                  // 0x364
-    char field_365[0x398 - 0x365];
-    unsigned char flags;                                // 0x398
-};
 
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
@@ -148,7 +143,7 @@ static __forceinline unsigned char UsesVex(tagMOD *module)
 template<int Mask> static __forceinline bool HasFlag(tagMOD *module)
 {
     __assume(module != 0);
-    return (module->flags & Mask) != 0;
+    return (module->flags_398_u8 & Mask) != 0;
 }
 static __forceinline CContext *State()
 {

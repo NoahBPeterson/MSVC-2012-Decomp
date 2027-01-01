@@ -1,5 +1,6 @@
 // build: ltcg /EHs-c-
 // Passes a variable that both functions use to the outlined one, by value or by address.
+#include "module.h"
 #include "fesymbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -7,7 +8,6 @@ struct tagFUNC;
 struct tagSYMTAB;
 struct tagBESYMTAB;
 struct tagSYMLIST;
-struct tagMOD;
 struct tagRICHTYPE;
 struct hashtab;
 enum tagMEMPOOL { POOL_0 };
@@ -50,7 +50,6 @@ struct tagFUNC {
     unsigned moreFlags;                 // +0xe8
 };
 
-struct tagMOD { char field_0[0x39c]; hashtab *addressTypes; };
 
 namespace TypeSystem { tagRICHTYPE *GetType(tagMOD *, unsigned); }
 char *getmem(unsigned pool, unsigned size);

@@ -1,3 +1,4 @@
+#include "module.h"
 #include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
@@ -9,7 +10,6 @@ extern "C" void _ReadWriteBarrier(void);
 
 struct SsaUse { Tuple **link; Tuple *instruction; };
 struct SsaDefUses { unsigned count, capacity; SsaUse *list; };
-struct tagMOD { char field_0[0x398]; unsigned char flags; };
 extern const unsigned long RegAttrib[];
 
 enum { REG_FLAGS = 0x161 };
@@ -181,7 +181,7 @@ int PpSsaALUToLea(Tuple *t, Tuple **out)
         return 0;
     int opcode = *(volatile int *)&t->opcode;
     if (opcode == 3 && !IsConstant(NextOf(src))) {
-        if (!(tlsContext.module->flags & 0x40))
+        if (!(tlsContext.module->flags_398_u8 & 0x40))
             return 0;
         Tuple *second = NextOf(src);
         if (!IsRegister(second))
@@ -217,7 +217,7 @@ int PpSsaALUToLea(Tuple *t, Tuple **out)
         break;
     case 0x75:
         // The assignment in both arms (c2 merges them) gives the original's `or` for the high half of the -1.
-        if (tlsContext.module->flags & 0x40)
+        if (tlsContext.module->flags_398_u8 & 0x40)
             offset = -1;
         else if (tlsContext.favorSpeed)
             offset = -1;
@@ -225,7 +225,7 @@ int PpSsaALUToLea(Tuple *t, Tuple **out)
             return 0;
         break;
     case 0xf7:
-        if (!(tlsContext.module->flags & 0x40) && !tlsContext.favorSpeed)
+        if (!(tlsContext.module->flags_398_u8 & 0x40) && !tlsContext.favorSpeed)
             return 0;
         offset = 1;
         break;

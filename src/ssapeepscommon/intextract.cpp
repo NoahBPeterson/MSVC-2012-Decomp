@@ -1,5 +1,6 @@
 // An instruction that extracts an integer from an XMM register, and a store of the result that is its only use: the store
 // becomes the extract with a memory destination.
+#include "module.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -9,7 +10,6 @@
 
 struct SsaUse { Tuple **link; Tuple *instr; };
 struct SsaDefUses { unsigned count, capacity; SsaUse *list; };
-struct tagMOD { char field_0[0x363]; unsigned char field_363; };
 
 extern const unsigned long RegAttrib[];
 extern const __int64 Opcode_dope[];

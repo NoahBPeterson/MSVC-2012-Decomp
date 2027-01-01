@@ -1,11 +1,8 @@
 // build: ltcg
 // ValidateInlineeSwitches (inline.obj): may a function of another module be inlined, as far as the options go?
+#include "module.h"
 #include "fesymbol.h"
 #include "context.h"
-struct tagMOD {
-    char field_0[0x394];
-    int options;                    // 0x394
-};
 struct DpContext {
     char field_0[0x5c];
     unsigned long flags;            // 0x5c

@@ -1,16 +1,8 @@
 // build: ltcg /Ob1
 // Ends the bottom-up pass: adds the effects of address-taken functions to the conservative summary and clears entries that cannot be tracked.
+#include "module.h"
 #include "callgraph.h"
 #include "fesymbol.h"
-struct tagMOD {
-    int field_0;
-    int field_4;
-    char field_8[0x10];
-    int field_18;
-    int field_1c;
-    char field_20[0x368];
-    unsigned char field_388;
-};
 #pragma pack(push, 1)
 #pragma pack(pop)
 class ValidateNoWorkerWrite;

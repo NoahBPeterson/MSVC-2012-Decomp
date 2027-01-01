@@ -1,13 +1,7 @@
 // build: ltcg /Ob1
 // Read a managed procedure into a flow graph.
+#include "module.h"
 #include "context.h"
-struct tagCILMETASCOPE { void *image; };
-struct tagMOD {
-    char pad[0x2f4];
-    tagCILMETASCOPE scope;
-    char pad_2f8[0x394 - 0x2f8];
-    unsigned flags;                                    // 0x394
-};
 struct tagCORSIG;
 struct COMLINEINFO;
 struct tagCOMEHMARKER;

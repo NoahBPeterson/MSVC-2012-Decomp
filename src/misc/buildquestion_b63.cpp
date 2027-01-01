@@ -1,4 +1,5 @@
 // misc.obj: turns the flow graphs that came from ?: back into QUESTION tuples.
+#include "module.h"
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
@@ -17,10 +18,6 @@ struct FuncData {
 
 
 // The compiler's module state, reached through the thread block at TLS offset 8.
-struct tagMOD {
-    char field_0[0x398];
-    unsigned field_398;        // 0x398
-};
 
 static __forceinline decltype(tlsContext.module) &State_850()
 {
@@ -66,7 +63,7 @@ static __forceinline bool MscNotQuestionOpcode(unsigned op)
 void __fastcall MscBuildQuestion(tagFUNC *func)
 {
     int flag = 1;
-    if (State_850()->field_398 & 0x1000) {
+    if (State_850()->field_398_u & 0x1000) {
         if (MscHasBlock(func->graph->blocks->first))
             flag = 0;
     }

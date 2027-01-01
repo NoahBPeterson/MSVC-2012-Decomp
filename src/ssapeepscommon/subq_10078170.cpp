@@ -1,6 +1,7 @@
 // build: ltcg
 // Folds a load into every use of its result, when each use accepts the memory operand in place of the register. The
 // load goes away then.
+#include "module.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -10,7 +11,6 @@
 
 struct SsaUse { Tuple **link; Tuple *instr; };
 struct SsaDefUses { unsigned count, capacity; SsaUse *list; };
-struct tagMOD { char field_0[0x398]; unsigned char flags; };
 
 extern const unsigned long RegAttrib[];
 extern const __int64 Opcode_dope[];
@@ -184,7 +184,7 @@ int __fastcall PpSsaMovIndir(Tuple *t, unsigned, Tuple **out)
     unsigned alignment = 1;
     unsigned needed = 1;
     unsigned limit = 2;
-    if (State()->module->flags & 0x40)
+    if (State()->module->flags_398_u8 & 0x40)
         limit = 4;
     if (State()->profileMode == 1)
         return 0;
@@ -385,7 +385,7 @@ int __fastcall PpSsaMovIndir(Tuple *t, unsigned, Tuple **out)
             }
             if (!HasTrait(op, 0x800))
                 return 0;
-            if ((use->type.bits & 0x1f000) == 0x5000 && !(State()->module->flags & 0x40))
+            if ((use->type.bits & 0x1f000) == 0x5000 && !(State()->module->flags_398_u8 & 0x40))
                 return 0;
             if (leaf != first)
                 return 0;

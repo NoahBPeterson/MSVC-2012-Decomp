@@ -1,5 +1,6 @@
 // build: ltcg
 // SmdResizeWorthIt: is it worth shrinking this instruction to `size` bytes?
+#include "module.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -21,10 +22,6 @@ struct tagSYM {
     unsigned char align;        // 0x30: log2 + 1, 0 when it is not known
 };
 
-struct tagMOD {
-    char field_0[0x398];
-    unsigned char flags;        // 0x398: 0x40 when 16-bit immediates cost nothing
-};
 
 // The body of isshift.cpp: SmdResizeWorthIt relies on the registers that it leaves alone.
 __declspec(noinline) int SmdOpcodeIsShift(Tuple *t)
@@ -74,7 +71,7 @@ static __forceinline int CheapImmediates()
 {
     CContext *state = &tlsContext;
     __assume(state != 0);
-    return state->module->flags & 0x40;
+    return state->module->flags_398_u8 & 0x40;
 }
 
 // Does this instruction make a 16-bit value: a widening of one, or a 16-bit move?
@@ -118,7 +115,7 @@ int SmdResizeWorthIt(Tuple *t, int size)
             // A copy.
             Tuple *src = t->src;
             if (Kind(t->src) == KIND_CONST && src->value32 != 0) {
-                if (tlsContext.module->flags & 0x40)
+                if (tlsContext.module->flags_398_u8 & 0x40)
                     return 1;
                 return size != 2;
             }
@@ -137,7 +134,7 @@ int SmdResizeWorthIt(Tuple *t, int size)
                     return 0;
                 if ((char)Value(Next(t->src)) == Value(Next(t->src)))       // read twice: the second is a copy
                     return 0;
-                return (tlsContext.module->flags >> 6) & 1;
+                return (tlsContext.module->flags_398_u8 >> 6) & 1;
             }
             if (size == 1) {
                 Tuple *dst = t->dst;

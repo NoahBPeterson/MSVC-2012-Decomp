@@ -1,5 +1,6 @@
 // build: ltcg
 // Encodes one instruction of the managed code generator: opcode bytes, then the operand that its form asks for.
+#include "module.h"
 #include "accessors.h"
 #include "wvm_opcodes.h"
 #include "context.h"
@@ -50,10 +51,6 @@ public:
 #pragma pack(pop)
 
 // How an instruction's operand is written.
-struct tagMOD {
-    char field_0[0x398];
-    unsigned char field_398;
-};
 
 static __forceinline tagMOD *CurrentModule()
 {

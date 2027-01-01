@@ -1,10 +1,6 @@
 // build: /Ob1
+#include "module.h"
 #include "context.h"
-struct tagMOD {
-    char field_0[0x394];
-    unsigned flags;
-    int flags398;
-};
 struct DiffSizeNode;
 
 extern tagMOD MainMod;
@@ -64,7 +60,7 @@ void LtcgBuildSegments()
 // @ 0x101ad8c0 forced 0,1,3,5,7,8,2,4,6
 unsigned long LtcgGetCilObjHeaderSize()
 {
-    int flags = MainMod.flags398;
+    int flags = MainMod.flags398_int;
     int version = (flags & 2) || ((flags & 8) && flags >= 0) ? 2 : 1;
     switch (version) {
     case 1: return 0x20;

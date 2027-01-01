@@ -1,5 +1,6 @@
 // MscDeleteUnrefSsr: when linking with /LTCG and /OPT:REF, frees a symbol that nothing refers to (other than __fltused);
 // returns whether it did. From misc.obj; the shape is the 2005 source's.
+#include "module.h"
 #include "fesymbol.h"
 #include <string.h>
 #include "context.h"
@@ -10,10 +11,6 @@ template<class T, class V> class AccessControlled { public: T value; };
 #pragma pack(push, 1)
 #pragma pack(pop)
 
-struct tagMOD {
-    char field_0[0x398];
-    unsigned char flags_398;  // 0x398
-};
 
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg, OptRef, BGIEnabled;
 int SsrFree(tagSYMBOL *);
@@ -28,7 +25,7 @@ unsigned char __fastcall MscDeleteUnrefSsr(tagSYMBOL *ssr)
         return 0;
     if (BGIEnabled.value && !tlsContext.module)
         return 0;
-    if ((tlsContext.module->flags_398 & 2) && (FlagsOf(ssr) & 0x2000000))
+    if ((tlsContext.module->flags_398_u8 & 2) && (FlagsOf(ssr) & 0x2000000))
         return 0;
     if (!(ssr->field_44_u8 & 1) && memcmp(ssr->name, "__fltused", 10) != 0)
         return SsrFree(ssr);

@@ -1,11 +1,11 @@
 // build: /O2 /Zc:wchar_t-
 // SsrFree (p2symtab.obj): takes a symbol out of every list and table that names it and puts its record on the free
 // list of its type.
+#include "module.h"
 #include "callgraph.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
-struct tagMOD;
 struct tagSYMBOL;
 
 enum tagSSR_TYPE {
@@ -30,11 +30,6 @@ struct Initializer {
 struct MsilInfo {
     tagSYMBOL *partner;
     tagSYMBOL *owned;
-};
-struct tagMOD {
-    char field_0[0x398];
-    unsigned field_398_0 : 1;
-    unsigned isMsil : 1;
 };
 struct tagSYMBOL {
     tagSYMBOL *next;            // 0x00

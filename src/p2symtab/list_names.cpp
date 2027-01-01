@@ -1,12 +1,8 @@
 // build: ltcg
 // The names of symbols for the listing file, in the console's code page when the source had them in UTF-8.
+#include "module.h"
 #include "fesymbol.h"
 #include "context.h"
-struct tagMOD {
-    char field_0[0x394];
-    unsigned char utf16 : 6;
-    unsigned char keepUtf8 : 1;
-};
 enum { LIST_NAME_SIZE = 0x1020, CP_ANSI = 0, CP_UTF_8 = 0xfde9 };
 
 extern "C" __declspec(dllimport) int __stdcall MultiByteToWideChar(unsigned, unsigned long, const char *, int,

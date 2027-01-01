@@ -4,6 +4,7 @@
 //
 // The whole-program link: SmdCanResizeReg reads none of its arguments, so the original loads neither its first nor its
 // third one, and it keeps sizeA in edx over the call. Its body is here for that.
+#include "module.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -12,10 +13,6 @@
 
 
 
-struct tagMOD {
-    char field_0[0x398];
-    unsigned flags;                                 // 0x398
-};
 
 // The thread's state from offset 8 on.
 // Defined here with its first 8 bytes, so that the link gives every member its offset in the original.
@@ -48,7 +45,7 @@ static __forceinline unsigned GlobalFlags()
 {
     CContext *state = &tlsContext;
     __assume(state != 0);
-    return state->module->flags;
+    return state->module->flags_398;
 }
 
 // @ 0x101ad8f0 forced 0,45,46,1,2,3,4,5,22,23,35,39,40,41,43,44,27,34/6,7,8,9,10,19,20,21,11,12,13,42,14,15,16,17,18,24,25,26,28,29,30,31,32,33,36,37,38; reg _t$1#1 eax; reg t537 ecx

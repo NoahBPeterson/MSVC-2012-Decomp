@@ -1,6 +1,7 @@
 // build: /Zc:wchar_t-
 // @ 0x100649a0 forced 0,1,2,3,4,5,23,24,25,26,15,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,50,51,53,54,55,56,57,58,62,64,65,68,69,70,72,73,75,74,16,19,21,22,17,49,20,59,60,61,6,7,10,11,12,52,66,67,28,30/8,9,27,13,14~,18,29,63,71; speed off; shrinkwrap off; counts fill entry=1000 L2#1=1/0 @0=0; prio _state$1 29; prio t840 24; prio t830 34; prio _func$1 36
 // datalloc: give a data symbol its home (frame, parameter area or segment); returns its size.
+#include "module.h"
 #include "fesymbol.h"
 #include "func.h"
 #include <stddef.h>
@@ -10,7 +11,6 @@
 class ValidateNoWorkerWrite {};
 template <class T, class V> class AccessControlled { public: T value; };
 
-struct tagMOD;
 struct tagCALLGRAPHNODE;
 class MTDependencyGraph { public: char field_0[8]; bool field_8; };
 
@@ -18,10 +18,6 @@ class MTDependencyGraph { public: char field_0[8]; bool field_8; };
 #pragma pack(pop)
 
 
-struct tagMOD {
-    char field_0[0x396];
-    unsigned char flags;     // 0x396
-};
 
 // The front-end symbol map entry.
 struct MapEntry {
@@ -139,7 +135,7 @@ static __forceinline int GSBufferCandidate(tagFUNC *func, tagSYMBOL *sym)
 static __forceinline void GSMakeArrayPadIfNeeded(tagSYMBOL *sym, unsigned kind)
 {
     CContext *state = State();
-    if (kind != 1 || !(state->module->flags & 1))
+    if (kind != 1 || !(state->module->flags_396 & 1))
         return;
     tagFUNC *func = state->tls_dcd0;
     if (func->cookie)

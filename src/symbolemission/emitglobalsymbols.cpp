@@ -1,5 +1,6 @@
 // build: /EHs-c- /GS
 // Emits the global symbols, or leaves them for the end of the link when that is asked for.
+#include "module.h"
 #include "fesymbol.h"
 #include "context.h"
 template<int Pool, class T> class UTCPoolAllocator;
@@ -21,13 +22,6 @@ public:
 enum tagMEMPOOL { POOL_4 = 4, POOL_8 = 8 };
 struct tagSYMTAB;
 struct tagSYMLIST;
-struct tagMOD {
-    tagMOD *next;                           // 0x00
-    unsigned id;                            // 0x04
-    char field_8[0x10];
-    tagSYMLIST *symbols;                    // 0x18
-    tagSYMLIST *last;                       // 0x1c
-};
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;

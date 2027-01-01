@@ -1,9 +1,6 @@
 // Gives the vector opcode that implements a scalar math intrinsic, or the plain call opcode when there is none.
+#include "module.h"
 #include "context.h"
-struct tagMOD {
-    char field_0[0x398];
-    unsigned flags;
-};
 class VectorOpcodeTable {
 public:
     static unsigned long GetOpcode(unsigned short intrinsic);
@@ -24,7 +21,7 @@ unsigned long VectorOpcodeTable::GetOpcode(unsigned short intrinsic)
     case 0xe6:
         return 0x559;
     }
-    if (tlsContext.module->flags & 0x200000)
+    if (tlsContext.module->flags_398 & 0x200000)
         return 0x4f6;
     switch (intrinsic) {
     case 0x17:

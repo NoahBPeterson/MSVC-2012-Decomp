@@ -1,4 +1,5 @@
 // Functions of mod.obj, reader.obj and dbg.obj (batch 206).
+#include "module.h"
 #include "fesymbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -48,10 +49,6 @@ struct DebugState {
     unsigned long field_e4;             // 0xe4
 };
 
-struct tagMOD {
-    char field_0[0x396];
-    unsigned char field_396;            // 0x396
-};
 
 long __fastcall MdmCvFrameProcFlags();
 

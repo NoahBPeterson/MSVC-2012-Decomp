@@ -1,4 +1,5 @@
 // Makes an address-of-data leaf from the recycled node pool.
+#include "module.h"
 #include "fesymbol.h"
 #include "context.h"
 extern "C" void *__cdecl memset(void *, int, unsigned);
@@ -10,10 +11,6 @@ extern const int Vex_Opcodes[];
 struct tagSYM {
     int field_0;
     tagSYMBOL *symbol;
-};
-struct tagMOD {
-    char field_0[0x364];
-    unsigned char vex;
 };
 class TupleType {
 public:

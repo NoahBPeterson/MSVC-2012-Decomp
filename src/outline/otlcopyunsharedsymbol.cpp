@@ -1,6 +1,6 @@
 // Copies a symbol into the outlined function's table and moves or copies what it names there.
+#include "module.h"
 #include "context.h"
-struct tagMOD { char field_0[0x394]; unsigned flags; };
 struct tagSYMTAB;
 struct tagBESYMTAB;
 struct SymbolRef { int field_0; SymbolRef *next; unsigned long hash; };

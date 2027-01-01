@@ -1,5 +1,6 @@
 // Tuple::MakeIndir (tuple.obj): an indirect memory operand from the free list at TLS+0x7fc,
 // with the alignment byte of its type.
+#include "module.h"
 #include "context.h"
 extern "C" void *__cdecl memset(void *, int, unsigned);
 inline void *__cdecl operator new(unsigned, void *p) { return p; }
@@ -8,10 +9,6 @@ extern const int Vex_Opcodes[];
 
 struct tagSYM {
     char field_0[0x24];
-};
-struct tagMOD {
-    char field_0[0x364];
-    unsigned char vex;
 };
 
 class TupleType {

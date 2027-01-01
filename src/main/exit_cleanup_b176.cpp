@@ -1,5 +1,6 @@
 // build: ltcg
 // ExitCleanup (main.obj): closes the files of a compilation, deletes the unfinished object file and frees everything.
+#include "module.h"
 #include "context.h"
 class ValidateNoWorkerWrite;
 class NoValidation;
@@ -8,28 +9,6 @@ template<class T> class InterlockedCounter { public: volatile T value; };
 struct _iobuf;
 struct tagFILEMAPLIST;
 struct tagOBJMAPLIST;
-struct tagILMAP {
-    char *cursor;              // 0x00
-    char *start;               // 0x04
-    unsigned size;             // 0x08
-};
-struct tagMOD {
-    tagMOD *next;              // 0x00
-    void *context;             // 0x04
-    char field_8[0x24c];
-    tagFILEMAPLIST *files;     // 0x254
-    tagOBJMAPLIST *objects;    // 0x258
-    char field_25c[0xc];
-    tagILMAP map_268;          // 0x268
-    tagILMAP map_274;          // 0x274
-    tagILMAP map_280;          // 0x280
-    char field_28c[0x44];
-    char *temporaryFile;       // 0x2d0: a file to delete
-    char field_2d4[0xc];
-    void **pdb;                // 0x2e0
-    char field_2e4[0xa4];
-    unsigned char flags_388;   // bit 0: pdb is open
-};
 
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
@@ -108,7 +87,7 @@ __declspec(noinline) void __cdecl ExitCleanup(int failed)
             if (tlsContext.module->flags_388 & 1)
                 PDBClose(*tlsContext.module->pdb);
             IlClose(ModGetILMap(&tlsContext.module->map_274, tlsContext.module->files, tlsContext.module->objects, 2));
-            IlClose(ModGetILMap(&tlsContext.module->map_268, tlsContext.module->files, tlsContext.module->objects, 1));
+            IlClose(ModGetILMap(&tlsContext.module->symbolMap, tlsContext.module->files, tlsContext.module->objects, 1));
             IlClose(ModGetILMap(&tlsContext.module->map_280, tlsContext.module->files, tlsContext.module->objects, 3));
         }
         if (ObjDirty.value || Nerrors.value) {

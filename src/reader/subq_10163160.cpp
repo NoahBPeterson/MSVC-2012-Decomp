@@ -1,4 +1,5 @@
 // @ 0x10163160 forced 0,6,7,8,12,13,14,15,16,5,17,18,22,24,25,26,27,28,36,23,1,9,10,4,2,11,3/29,30,31,32,19,20,21,33,34,35~; counts entry=1000000 fill L15#1=100/1 L41#1=100/1 L28#1=100/1; speed off; reg _x$1 edi; reg _y$1 esi; spill k0x1f000; spill k0x5000; reg t327 edx; prio t327 first; reg _base$1 ecx; reg _base$1#2 eax
+#include "module.h"
 #include "context.h"
 
 enum TyBaseType { TY_BASE_1 = 1 };
@@ -25,7 +26,6 @@ static __forceinline bool IsFloat(const TupleType &type) { return (type.bits & 0
 extern TupleType g_103ea4d8;
 
 // The thread's block: the reader state sits at offset 8 and holds the module at +0x848.
-struct tagMOD { char field_0[0x388]; unsigned char flags_388; };
 
 static __forceinline CContext *CurrentState()
 {

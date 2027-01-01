@@ -2,14 +2,10 @@
 // build: /GS
 // DebugInfoClasses::DebugSSymbols::db_symbol from dbg.obj: emits the CodeView
 // record of one symbol, dispatching on its storage class and type.
-struct tagMOD;
+#include "module.h"
 struct tagSEGDSCR {
     char field_0[0x4c];
     unsigned char field_4c;
-};
-struct tagMOD {
-    char field_0[0x394];
-    unsigned flags;                 // 0x394
 };
 #pragma pack(push, 1)
 struct tagSYMBOL {

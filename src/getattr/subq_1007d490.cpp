@@ -1,13 +1,11 @@
 // build: /O2 /GS /Zc:wchar_t-
 // Reading a node's type record from the IL stream and turning it into a type of the compiler (getattr.obj).
+#include "module.h"
 #include "context.h"
 
 struct tagFUNC;
 struct tagNODE;
 
-struct tagILMAP {
-    unsigned char *cursor;
-};
 
 enum TyBaseType { TyPointer = 3, TyStruct5 = 5, TyStruct6 = 6, TyStruct7 = 7 };
 enum TyFEAlign { DefaultAlign = 0 };
@@ -50,12 +48,6 @@ struct TypeBits {
     unsigned rest : 15;
 };
 
-struct tagMOD {
-    char field_0[0x354];
-    int hasTypeIndex;               // 0x354: the record is followed by a type index
-    char field_358[0x398 - 0x358];
-    unsigned flags398;              // 2: managed types are kept
-};
 
 extern const TupleType g_103e7378, g_103e737c, g_103e7380, g_103e7384, g_103e7388;
 extern const TupleType g_103e738c, g_103e7390, g_103e7394, g_103e7398;
@@ -72,7 +64,7 @@ static __forceinline int HasTypeIndex() { int *p = TypeIndexFlag(tlsContext.modu
 
 static __forceinline unsigned char ReadByte(tagILMAP *map)
 {
-    unsigned char byte = *map->cursor++;
+    unsigned char byte = *map->cursor_u8++;
     return byte;
 }
 

@@ -1,4 +1,5 @@
 // Choose the opcode of the move (or lea) that brings an operand into a register.
+#include "module.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
@@ -24,10 +25,6 @@ unsigned long LoUnalignedMoveOpcode(TupleType type);
 
 extern const int Vex_Opcodes[];
 
-struct tagMOD {
-    char field_0[0x364];
-    unsigned char useVex;          // 0x364
-};
 
 static __forceinline unsigned long MapVex(unsigned long op)
 {

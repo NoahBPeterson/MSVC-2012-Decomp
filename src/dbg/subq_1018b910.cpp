@@ -4,6 +4,7 @@
 // member out of line. The bodies of find, insert and the iterator comparisons below, and that of
 // AutoWriteLock's constructor, are stand-ins, simpler than the library's: they are only here so that
 // the link sees what the callees keep of their arguments, which decides the stack slots.
+#include "module.h"
 char *getmem(unsigned pool, unsigned size);
 
 class rwlock {
@@ -133,7 +134,6 @@ public:
 };
 }
 
-struct tagMOD;
 typedef unsigned long Id;
 typedef std::pair<tagMOD *, Id> ModuleId;
 typedef std::vector<Id, UTCPoolAllocator<4, Id> > IdList;
@@ -158,19 +158,14 @@ public:
     Id EncodeIdCrossScope(tagMOD *, bool, Id);
 };
 
-struct tagMOD {
-    char field_0[0x2c8];
-    IdScopeManager *scope;         // 0x2c8
-    rwlock *lock;                  // 0x2cc
-};
 
 // @ 0x1018b910 forced 0,10,11,1,2,3,4,5,7,8,9,6; frame align on; order 3 7 < 8
 Id IdScopeManager::EncodeIdCrossScope(tagMOD *source, bool flag, Id id)
 {
     if (!IsIdCrossScope(source, id))
         return id;
-    if (id < source->scope->firstLocalId)
-        source = source->scope->importedModule;
+    if (id < source->scope_2c8->firstLocalId)
+        source = source->scope_2c8->importedModule;
 
     tagMOD *mod = source;
     Id item = DecoratedItemId(flag, id);
@@ -213,6 +208,6 @@ Id IdScopeManager::EncodeIdCrossScope(tagMOD *source, bool flag, Id id)
 
     tagMOD *owner = mod;
     AutoWriteLock guard(owner->lock, 0, 0);
-    owner->scope->used.insert(member);
+    owner->scope_2c8->used.insert(member);
     return index;
 }

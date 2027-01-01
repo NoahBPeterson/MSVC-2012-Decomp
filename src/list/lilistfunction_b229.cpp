@@ -1,5 +1,6 @@
 // build: ltcg /GS
 // Listing a function: its code line by line, its labels, and what profile-guided optimisation knows about it.
+#include "module.h"
 #include "block.h"
 #include "context.h"
 struct DATABUF;
@@ -8,10 +9,6 @@ struct tagSYM;
 enum tagMEMPOOL { LISTING_POOL = 8 };
 
 #pragma pack(push, 1)
-struct tagMOD {
-    char field_0[0x394];
-    unsigned char listing : 1, : 1, bytes : 1, : 1, sourceLines : 1, blocks : 1;    // +0x394
-};
 struct SymbolExtra {
     char field_0[0xe7];
     unsigned short probeFlavor;                 // +0xe7
@@ -204,7 +201,7 @@ __declspec(noinline) long LiPrintLabel(tagFUNC *f, Tuple *t, int *, unsigned lon
     if (*printed != line && line != 0xfeefee && line != 0xf00f00) {
         tagMOD *module = State()->module;
         *printed = line;
-        if (module->sourceLines)
+        if (module->listSource)
             LiPrintAssocSrcLines(line);
         else
             LiPrintLineNum(line);
@@ -242,13 +239,13 @@ __declspec(noinline) Tuple *LiPrintInstr(tagFUNC *f, Tuple *t, long *offset)
         return t;
     }
     int length = 0;
-    if (State()->module->listing) {
+    if (State()->module->listing_394) {
         while (!State()->managed && (Opcode_dope[last->opcode] & 0x100)) {
             length += Decode(f, last, buffer, offset, length);
             last = last->next;
         }
         length += Decode(f, last, buffer, offset, length);
-        if (State()->module->bytes)
+        if (State()->module->listCode)
             State()->tls_98a4->bytes(*offset, length, buffer);
         LiSetColumn(0x18);
         *offset += length;
@@ -323,13 +320,13 @@ void LiListFunction(tagFUNC *f)
     int saved78 = f->field_78;
     int saved74 = f->field_74;
     int saved7c = f->field_7c;
-    if (!State()->module->listing)
+    if (!State()->module->listing_394)
         return;
     LiDumpFuncOpts();
     LiMdFuncInit(f);
-    if (State()->module->sourceLines)
+    if (State()->module->listSource)
         LiInitLineNumberList(f);
-    if (State()->module->blocks) {
+    if (State()->module->listBlocks) {
         if (State()->profileMode == 2 && (f->flags & 0x8000))
             State()->countsOnly = 0;
         FgBuildFlowGraphMinimal(f, false);
@@ -342,7 +339,7 @@ void LiListFunction(tagFUNC *f)
     ((unsigned long &)State()->sourceLine) = printed;
     Tuple *next;
     for (Tuple *t = f->graph->first->head; t; t = next) {
-        if (State()->module->blocks && t->kind == 0x19 && t->block && t->block->number > 0)
+        if (State()->module->listBlocks && t->kind == 0x19 && t->block && t->block->number > 0)
             LiPrintBlock(f, t->block, offset);
         if (t->flags & 1) {
             if (t->line)
@@ -350,7 +347,7 @@ void LiListFunction(tagFUNC *f)
             unsigned long line = ((unsigned long &)State()->sourceLine);
             if (printed != line && line != 0xfeefee && line != 0xf00f00) {
                 printed = line;
-                if (State()->module->sourceLines)
+                if (State()->module->listSource)
                     LiPrintAssocSrcLines(line);
                 else
                     LiPrintLineNum(line);
@@ -435,7 +432,7 @@ void LiListFunction(tagFUNC *f)
     f->field_7c = saved7c;
     State()->tls_dcac = 1;
     freemem(LISTING_POOL);
-    if (State()->module->blocks)
+    if (State()->module->listBlocks)
         FgFreeExistingGraph(f);
     State()->segment = LiPrintSegEnd(State()->segment);
 }

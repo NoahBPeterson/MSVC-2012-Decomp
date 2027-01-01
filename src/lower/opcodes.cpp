@@ -1,13 +1,10 @@
 // Lowering: picking the instruction opcode for a move.
+#include "module.h"
 #include "tuple.h"
 #include "context.h"
 
 extern const int Vex_Opcodes[];
 
-struct tagMOD {
-    char field_0[0x364];
-    unsigned char useVex;          // 0x364
-};
 
 static __forceinline unsigned long MapVex(unsigned long op)
 {

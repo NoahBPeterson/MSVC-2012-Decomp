@@ -1,5 +1,6 @@
 // build: ltcg /GS /Oi /Zc:wchar_t-
 // message (error.obj): prints one diagnostic, "file(line) : error C1234: text".
+#include "module.h"
 #include "fesymbol.h"
 #include <string.h>
 #include <wchar.h>
@@ -10,10 +11,6 @@ struct tagSOURCEHASH;
 #pragma pack(push, 1)
 #pragma pack(pop)
 
-struct tagMOD {
-    char field_0[0x398];
-    unsigned char flags_398;                    // 2: templates can switch their warnings off
-};
 
 // A global that worker threads may not write.
 class ValidateNoWorkerWrite {};
@@ -77,7 +74,7 @@ void __cdecl message(int kind, int number, unsigned short *text, int narrow, cha
         kind = FatalError;
     }
     tagSYMBOL *function = tlsContext.funcSymbol;
-    if (CurrentModule() && (CurrentModule()->flags_398 & 2) && function && IsInstantiated(function) && kind != FatalError) {
+    if (CurrentModule() && (CurrentModule()->flags_398_u8 & 2) && function && IsInstantiated(function) && kind != FatalError) {
         tagSYMBOL *origin = *function->origin_54;
         if (origin && NoWarnings(origin))
             return;

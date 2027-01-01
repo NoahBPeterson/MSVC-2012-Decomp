@@ -1,4 +1,5 @@
 // Order-list initialization (pogocg.obj).
+#include "module.h"
 #include "callgraph.h"
 #include "fesymbol.h"
 #include "context.h"
@@ -14,10 +15,6 @@ public:
     T value;
 };
 
-struct tagMOD {
-    char field_0[0x3c];
-    unsigned functions;
-};
 struct tagPGDFUNCRECORD {
     char field_0[0x18];
     unsigned short order; // place in the list; 0: none

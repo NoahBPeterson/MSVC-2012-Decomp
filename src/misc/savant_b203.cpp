@@ -1,13 +1,9 @@
 // ModGetILMap: the IL section of an object file, mapped or promoted on demand (whole-program optimisation). From
 // mod.obj.
 // build: /EHs-c-
+#include "module.h"
 #include "context.h"
 
-struct tagILMAP {
-    char *cursor;           // 0x00
-    char *start;            // 0x04
-    int size;               // 0x08
-};
 
 struct tagFILEMAPLIST {
     tagFILEMAPLIST *next;   // 0x00
@@ -30,10 +26,6 @@ struct tagOBJMAPLIST {
     int states[8];          // 0xac  -1: copied
 };
 
-struct tagMOD {
-    char field_0[0x250];
-    int offset;             // 0x250
-};
 
 extern "C" __declspec(dllimport) unsigned long __stdcall GetCurrentThreadId();
 extern "C" __declspec(dllimport) void __stdcall AcquireSRWLockExclusive(void **);
@@ -148,12 +140,12 @@ tagILMAP *ModGetILMap(tagILMAP *map, tagFILEMAPLIST *file, tagOBJMAPLIST *object
             int size;
             map->start = LtcgMapILSection(file->name, object, section, &size);
             map->cursor = map->start + used;
-            map->size = size;
+            map->size_int = size;
         } else {
             int used = map->cursor - map->start;
             map->start = object->sectionBase[section];
             map->cursor = map->start + used;
-            map->size = object->sectionSize[section];
+            map->size_int = object->sectionSize[section];
             LtcgPromoteObj(object);
         }
     }

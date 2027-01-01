@@ -1,6 +1,7 @@
 // build: /O2
 // Vectoriser: finish processing a function after a loop has been transformed.
 #define TUPLETYPE_COPY __forceinline
+#include "module.h"
 #include "symbol.h"
 #include "flowblocks.h"
 #include "accessors.h"
@@ -42,10 +43,6 @@ struct tagBESYMTAB {
     PoolChunk *chunks;              // 0x10
 };
 
-struct tagMOD {
-    char pad_0[0x398];
-    unsigned flags;                 // 0x398
-};
 
 void __fastcall freemem(tagMEMPOOL pool);
 void __fastcall VNF_SimpleDeadStores(tagFUNC *func);
@@ -58,7 +55,7 @@ unsigned long __fastcall MapOpcode(unsigned long op);
 tagSYM *__fastcall SymMakeEquiv(tagSYM *sym, TupleType type, unsigned long offset, long size);
 
 CHECKED_READ(kind)
-CHECKED_READ(flags)
+CHECKED_READ(flags_398)
 CHECKED_READ(src)
 
 static __forceinline unsigned char BaseOf(Tuple *t)
@@ -100,7 +97,7 @@ void __fastcall Vectorize_Finish(tagFUNC *func)
     for (Tuple *t = func->graph->first->marker->next; t != end; t = next) {
         next = t->next;
         if (t->kind == 0x16 && IsVectorPragma(t)) {
-            if ((Read_flags(tlsContext.module) & 0x8000) || (Read_flags(tlsContext.module) & 0x400000))
+            if ((Read_flags_398(tlsContext.module) & 0x8000) || (Read_flags_398(tlsContext.module) & 0x400000))
                 tlsContext.diagnostics->QueueAbandonedPragmaDiagnostic(t);
             Tuple::RemoveEx(t);
         }

@@ -1,5 +1,6 @@
 // build: ltcg /GS
 // Prepares the call graph for a profiled build: which functions get no counters, and which may not be inlined.
+#include "module.h"
 #include "accessors.h"
 #include "context.h"
 
@@ -13,11 +14,6 @@ public:
     __forceinline T operator=(T other) { return value = other; }
 };
 
-struct tagMOD {
-    tagMOD *next;
-    char *name;                                         // 0x4
-    char *path;                                         // 0x8
-};
 struct SectionName {
     int field_0;
     char *name;                                         // 0x4
@@ -165,7 +161,7 @@ void PogoCgInitCallGraph()
             for (tagMOD *module = ModListHead; module; module = module->next) {
                 CContext *state = &tlsContext;
                 __assume(state != 0);
-                ((char *&)state->moduleName) = module->name;
+                ((char *&)state->moduleName) = module->name_4_char;
                 char *path = module->path;
                 PogoDbSetLogicalModuleFromName(path);
                 PogoDbUpdateHistory(&history, path);
@@ -174,7 +170,7 @@ void PogoCgInitCallGraph()
         for (tagMOD *module = ModListHead; module; module = module->next) {
             CContext *state = &tlsContext;
             __assume(state != 0);
-            ((char *&)state->moduleName) = module->name;
+            ((char *&)state->moduleName) = module->name_4_char;
             PogoModuleInit(module, 0);
         }
     }

@@ -1,14 +1,10 @@
 // Runs the passes that turn a function into CLR instructions.
+#include "module.h"
 #include "func.h"
 #include "context.h"
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
-struct tagMOD;
 struct tagSYMBOL;
-struct tagMOD {
-    char field_0[0x388];
-    unsigned char flags;
-};
 #pragma pack(push, 1)
 #pragma pack(pop)
 enum FG_MERGE_ENUM { FG_MERGE_0 };
@@ -69,7 +65,7 @@ void WvmCodegen(tagFUNC *func)
             EndPass();
         }
     }
-    if (FWvmSafe.value && !(tlsContext.module->flags & 4) && WvmFuncReturnsByRef(func->symbol)) {
+    if (FWvmSafe.value && !(tlsContext.module->flags_388 & 4) && WvmFuncReturnsByRef(func->symbol)) {
         BeginPass();
         WvmStackAllocByRefReturnValues(func);
         EndPass();

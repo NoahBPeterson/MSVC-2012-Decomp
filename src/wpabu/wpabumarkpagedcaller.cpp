@@ -1,15 +1,7 @@
 // Records the paged code segment a function runs in and passes it on to the functions that call it.
+#include "module.h"
 #include "callgraph.h"
 #include "fesymbol.h"
-struct tagMOD {
-    int field_0;
-    int field_4;
-    char field_8[0x10];
-    int field_18;
-    int field_1c;
-    char field_20[0x368];
-    unsigned char field_388;
-};
 #pragma pack(push, 1)
 #pragma pack(pop)
 #pragma pack(push, 1)

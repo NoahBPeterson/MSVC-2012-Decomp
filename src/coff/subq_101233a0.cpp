@@ -1,5 +1,6 @@
 // build: /O2
 // The segment that belongs to another one, such as the exception data of a COMDAT function (coff.obj).
+#include "module.h"
 #include "context.h"
 extern "C" __declspec(dllimport) unsigned long __stdcall GetCurrentThreadId();
 extern "C" __declspec(dllimport) void __stdcall AcquireSRWLockExclusive(void **);
@@ -41,7 +42,6 @@ public:
 };
 extern rwlock *global_symtab_lock;
 
-struct tagMOD;
 struct initil {
     char field_0[0x10];
     unsigned long owner;        // 0x10
@@ -118,12 +118,6 @@ struct tagSYMBOL {
     __forceinline unsigned getBit3f5() { unsigned v = field_3f_5; __assume(this != 0); return v; }
 };
 #pragma pack(pop)
-struct tagMOD {
-    char field_0[0x228];
-    tagSYMBOL *segments, *tail; // 0x228
-    char field_230[0x164];
-    unsigned char ownSegments : 1; // 0x394
-};
 struct tagSYMTAB {
     tagSYMBOL *buckets[0x400];
 };

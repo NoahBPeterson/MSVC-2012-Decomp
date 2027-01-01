@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t-
 // Writes the metadata signature of a symbol's type.
+#include "module.h"
 #include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -17,10 +18,6 @@ struct tagCORSIG {
     unsigned char bytes[1];
 };
 struct tagCILMETASCOPE;
-struct tagMOD {
-    char field_0[0x2f4];
-    char scope[4];
-};
 extern "C" void *__cdecl memcpy(void *, const void *, unsigned);
 #pragma function(memcpy)
 __declspec(noreturn) void assert(const unsigned short *, int);
@@ -45,7 +42,7 @@ int WvmWriteSig(unsigned char *out, unsigned long size, tagSYM *sym)
         tagCORSIG *sig = (tagCORSIG *)getmem(0, 9);
         CContext *state = &tlsContext;
         __assume(state != 0);
-        IMetaCreateUniqStruct((tagCILMETASCOPE *)state->module->scope, sig, 0, index);
+        IMetaCreateUniqStruct(&state->module->scope, sig, 0, index);
         if (sig->length >= size)
             assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\mdmiscw.c", 0x213);
         memcpy(out, sig->bytes, sig->length);

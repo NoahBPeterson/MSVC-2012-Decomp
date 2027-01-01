@@ -1,7 +1,7 @@
 // Writes the debug records of a function's entry: procedure, frame, locals, call sites and separated blocks.
+#include "module.h"
 #include "fesymbol.h"
 #include "context.h"
-struct tagMOD { char field_0[0x394]; unsigned flags; };
 struct initil;
 #pragma pack(push, 1)
 #pragma pack(pop)
@@ -49,7 +49,6 @@ public:
 };
 }
 struct tagFUNC;
-struct tagMOD;
 namespace DebugInfoClasses {
 class DebugSSymbols : public DebugSSubsection {
     int field_530, field_534, field_538;

@@ -1,6 +1,7 @@
 // CxxEH_canons (ehexcept.obj): brings the tuples of C++ exception handling into their canonical form. It keeps the stack
 // of open tries while it walks the function, expands the state pushes and pops, and marks the jumps that leave a try.
 // build: ltcg /Zc:wchar_t-
+#include "module.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
@@ -116,10 +117,6 @@ enum {
     FUNC_CXX_STATES = 0x200000, // e4: the function has states to number
     FUNC_CXX_EH = 0x800000,     // e4
 };
-struct tagMOD {
-    char field_0[0x388];
-    unsigned char flags;        // 388
-};
 
 extern TupleType g_103fa54c;    // the type of an int
 
@@ -227,7 +224,7 @@ void __fastcall CxxEH_canons(tagFUNC *func, int unshared)
         if (Read_line(t))
             tlsContext.sourceLine = Read_line(t) + func->firstLine;
 
-        if ((tlsContext.module->flags & 4) && t->kind == 0x11 && !(t->flags & 8)) {
+        if ((tlsContext.module->flags_388 & 4) && t->kind == 0x11 && !(t->flags & 8)) {
             // A jump out of a try to a label of an outer one gets a label of its own there.
             int number = CurrentTry() ? CurrentTry()->number : -1;
             int state = TargetOf(t)->state;

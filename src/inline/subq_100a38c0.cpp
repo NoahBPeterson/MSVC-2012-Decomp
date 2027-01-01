@@ -1,6 +1,7 @@
 // build: ltcg
 // CleanupInlinee (inline.obj): goes over the instructions of a function that is about to replace a call to it. They get
 // the call's line, a return becomes an assignment to the call's result, and the markers of the function go away.
+#include "module.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
@@ -98,18 +99,11 @@ public:
     static Tuple *AppendDst(Tuple *t, Tuple *leaf);
 };
 
-struct tagMOD;
 class IdScopeManager {
 public:
     unsigned long EncodeIdCrossScope(tagMOD *module, bool, unsigned long id);
 };
 
-struct tagMOD {
-    char field_0[0x2c8];
-    IdScopeManager *idScopes;                       // 0x2c8
-    char field_2cc[0x394 - 0x2cc];
-    unsigned flags;                                 // 0x394: 0x1000 when it has line numbers
-};
 
 
 struct tagSYM {

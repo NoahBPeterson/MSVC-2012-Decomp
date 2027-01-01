@@ -1,15 +1,8 @@
+#include "module.h"
 #include "type_records.h"
 #include "context.h"
-struct tagILMAP { unsigned char *cursor; };
 struct tagFILEMAPLIST;
 struct tagOBJMAPLIST;
-struct tagMOD {
-    char field_0[0x254];
-    tagFILEMAPLIST *files;
-    tagOBJMAPLIST *objects;
-    char field_25c[0x30];
-    tagILMAP map;
-};
 tagILMAP *ModGetILMap(tagILMAP *, tagFILEMAPLIST *, tagOBJMAPLIST *, int);
 tagILMAP *ModGetPchData(tagMOD *);
 
@@ -21,12 +14,12 @@ void ILTRP::StartReadingVftableRecords()
     stream = 0;
     pchStream = 0;
     if (hasRecords) {
-        stream = ModGetILMap(&owner->map, owner->files, owner->objects, 4);
-        start = stream->cursor;
+        stream = ModGetILMap(&owner->debugIL, owner->files, owner->objects, 4);
+        start = stream->cursor_u8;
     }
     if (hasPchRecords) {
         pchStream = ModGetPchData(owner);
-        pchStart = pchStream->cursor;
+        pchStart = pchStream->cursor_u8;
     }
 }
 }

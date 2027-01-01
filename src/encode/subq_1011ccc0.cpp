@@ -1,5 +1,6 @@
 // build: /GS /O2 ltcg
 // EncProcessSymbols (encode.obj): marks every symbol that a function's code refers to as one that the object file needs.
+#include "module.h"
 #include "block.h"
 #include <string.h>
 #include <intrin.h>
@@ -13,10 +14,6 @@ enum PutSymFlags { PUTSYM_0 };
 class ValidateNoWorkerWrite;
 template <class T, class V> class AccessControlled { public: T value; };
 
-struct tagMOD {
-    char pad_0[0x394];
-    unsigned flags_394;                 // 0x1000: labels are written to the object file
-};
 
 #pragma pack(push, 1)
 

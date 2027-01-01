@@ -1,4 +1,5 @@
 // build: /Oi
+#include "module.h"
 #include "fesymbol.h"
 #include <string.h>
 #include "context.h"
@@ -9,12 +10,6 @@ template<class T, class V> class AccessControlled { public: T value; };
 struct tagSYMLIST {
     tagSYMLIST *next;
     tagSYMBOL *symbol;
-};
-struct tagMOD {
-    tagMOD *next;
-    char *name;
-    char field_8[0x18];
-    tagSYMLIST *initializers;
 };
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
 long datalloc(tagSYMBOL *);
@@ -35,9 +30,9 @@ void SsrProcessDynamicInit()
     tlsContext.module = module;
     while (module) {
         _ReadWriteBarrier();
-        ((char *&)tlsContext.moduleName) = tlsContext.module->name;
+        ((char *&)tlsContext.moduleName) = tlsContext.module->name_4_char;
         _ReadWriteBarrier();
-        for (tagSYMLIST *p = tlsContext.module->initializers; p; p = p->next) {
+        for (tagSYMLIST *p = tlsContext.module->initializers_20; p; p = p->next) {
             tagSYMBOL *sym = p->symbol;
             sym->flags &= ~0x4000;
             if (!(sym->flags & 0x80))

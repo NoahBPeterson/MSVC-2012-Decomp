@@ -1,4 +1,5 @@
 // Expands a memcpy of a constant size into a loop that moves 128 bytes at a time through an XMM register.
+#include "module.h"
 #include "fesymbol.h"
 #include "accessors.h"
 #include "context.h"
@@ -60,10 +61,6 @@ public:
     static Tuple *MakeUserAddr(tagSYMBOL *);
 };
 
-struct tagMOD {
-    char field_0[0x363];
-    unsigned char fastUnaligned;                   // 0x363: the target moves unaligned XMM data fast
-};
 extern TupleType g_103fa5e8, g_103fa608;           // of an index, and of the flags
 enum { REG_FLAGS = 353 };
 

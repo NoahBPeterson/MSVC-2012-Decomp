@@ -1,6 +1,7 @@
 // Functions of ssapeepscommon.obj, ssapeeps.obj and inline.obj, from c2.dll 17.00.61030.
 // The Tuple layout is read off 17.00.61030, as in src/include/tuple.h; the
 // members are declared here so their public names come out right.
+#include "module.h"
 #include "bottomup.h"
 #include "func.h"
 #include "block.h"
@@ -77,12 +78,6 @@ struct SsaDefUses {
     SsaUse *list;                   // 8
 };
 
-struct tagMOD {
-    char pad_0[0x363];
-    unsigned char field_363;        // 0x363
-    char pad_364[0x398 - 0x364];
-    unsigned char flags;            // 0x398
-};
 
 struct DcccInfo {
     char pad_0[0x58];
@@ -453,7 +448,7 @@ void __fastcall InlCollectInfo(tagFUNC *func)
         ed = 0;
     node->field_ed = ed;
 
-    if (tlsContext.module->flags & 2) {
+    if (tlsContext.module->flags_398_u8 & 2) {
         node->field_f1 = WvmComputeRegisterPressure(func, 0, 0, 0);
         node->field_f2 = WvmComputeMaxLifeTimes(func);
         WvmCollectDirectSubstCandidates(func);

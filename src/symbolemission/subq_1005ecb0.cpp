@@ -1,4 +1,5 @@
 // Symbol emission: adds a global symbol to its module's emit list (symbolemission.obj).
+#include "module.h"
 #include "fesymbol.h"
 struct tagSYMLIST;
 
@@ -10,15 +11,6 @@ struct tagSYMLIST {
     tagSYMBOL *symbol;
 };
 
-struct tagMOD {
-    struct tagMOD *next;           // 0x00
-    unsigned id;                   // 0x04
-    char field_8[16];
-    tagSYMLIST *emitHead;          // 0x18
-    tagSYMLIST *emitTail;          // 0x1c
-    char field_20[0x398 - 0x20];
-    unsigned field_398;            // 0x398
-};
 
 class SymbolEmission {
     static void EmitGlobalSymbol(void *, tagSYMBOL *);
@@ -109,7 +101,7 @@ void __fastcall SymbolEmission::EmitGlobalSymbol(void *section, tagSYMBOL *sym)
     if (!section && Kind(sym) == 4 && External(sym) && (sym->flags & 0x400000))
         return;
     tagMOD *module = sym->module;
-    if ((module->field_398 & 2) || Ltcg.value) {
+    if ((module->field_398_u & 2) || Ltcg.value) {
         if (Kind(sym) == 4) {
             if (External(sym) && !sym->keep && (DataKind(sym) == 5 || DataKind(sym) == 3))
                 return;

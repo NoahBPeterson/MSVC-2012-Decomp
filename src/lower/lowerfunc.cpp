@@ -1,6 +1,7 @@
 // build: ltcg /O2
 // The driver of the lowering: every instruction of a function, last to first, then the legalization and the
 // condition codes.
+#include "module.h"
 #include "fesymbol.h"
 #include "block.h"
 #include "tuple.h"
@@ -46,7 +47,6 @@ struct tagFUNC {
     unsigned flags_e4;
     unsigned flags_e8;
 };
-struct tagMOD { char field_0[0x394]; unsigned flags_394; };
 
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };

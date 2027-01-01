@@ -1,5 +1,6 @@
 // build: ltcg
 // Dead tuples after a terminator and the repeated pass over the graph.
+#include "module.h"
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
@@ -8,10 +9,6 @@
 
 
 
-struct tagMOD {
-    char field_0[0x388];
-    unsigned flags;
-};
 
 int FgPretendToRemoveExitGoto(Tuple *);
 unsigned char FgRemoveLabelIfUnused(Tuple *);
@@ -73,7 +70,7 @@ unsigned FgRemoveDeadCodeAfterBranchOrReturn(tagFUNC *f, Tuple *t)
                 int op = n->opcode;
                 if (op == 0x56d || op == 0x57d)
                     break;
-                if (tlsContext.managed && (tlsContext.module->flags & 4) && (op == 0x56e || op == 0x57f))
+                if (tlsContext.managed && (tlsContext.module->flags_388_u & 4) && (op == 0x56e || op == 0x57f))
                     break;
                 Tuple::Remove(n, 0);
                 ++removed;

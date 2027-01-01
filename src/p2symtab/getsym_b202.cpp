@@ -1,6 +1,7 @@
 // build: /O2
 // getsym (p2symtab.obj): reads the symbol records of a module, or of one function, from the IL and enters them into
 // the symbol tables.
+#include "module.h"
 #include "symbol.h"
 #include "context.h"
 #include "staticvalue.h"
@@ -131,13 +132,6 @@ struct MapEntry {
     tagSYM *sym;                                        // 0x08
 };
 struct SymbolMap { MapEntry *buckets[0x400]; };
-struct tagMOD {
-    char field_0[0x34c];
-    int linkMode;                                       // 0x34c
-    char field_350[0x44];
-    unsigned flags;                                     // 0x394
-    unsigned managedFlags;                              // 0x398
-};
 struct pool {
     pool *next;
     unsigned size;

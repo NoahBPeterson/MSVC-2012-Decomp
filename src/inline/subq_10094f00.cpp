@@ -1,4 +1,5 @@
 // Reads the body of a candidate for inlining and prepares it for its place in the caller.
+#include "module.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "tuple.h"
@@ -10,12 +11,6 @@ struct tagTYPE {
 };
 #pragma pack(pop)
 
-struct tagMOD {
-    char pad_00[4];
-    void *field_4;
-    char pad_08[0x38e];
-    unsigned char flags_396;
-};
 
 
 
@@ -60,7 +55,7 @@ tagFUNC *__fastcall GetInlinee(tagCANDIDATES *cand, tagFUNC *f, long *budget, in
         first = 1;
     }
     tlsContext.module = symbol->module;
-    tlsContext.moduleName = tlsContext.module->field_4;
+    tlsContext.moduleName = tlsContext.module->context;
     if (tlsContext.profileMode == 0 && ((cand->flags & 0x10) || SSGetEEAlwaysPartialInline(symbol))) {
         savedSpeed = ((unsigned &)tlsContext.favorSpeed);
         ((unsigned &)tlsContext.favorSpeed) = symbol->type_58->flags_b7 & 0x800000;
@@ -94,7 +89,7 @@ tagFUNC *__fastcall GetInlinee(tagCANDIDATES *cand, tagFUNC *f, long *budget, in
         GSOpt(inlinee, 1);
     if (Ltcg.value) {
         tlsContext.module = savedModule;
-        tlsContext.moduleName = savedModule->field_4;
+        tlsContext.moduleName = savedModule->context;
     }
     if (first)
         tlsContext.tls_ebbc = 0;

@@ -1,5 +1,6 @@
 // build: ltcg /Ob1 /Oy /GS /Oi
 // Read a managed image and construct the module's metadata and RVA maps.
+#include "module.h"
 #include "tuple.h"
 #include <string.h>
 #include "context.h"
@@ -24,24 +25,6 @@ struct _IMAGE_SECTION_HEADER {
 struct Image {
     char field_0[0x3c];
     Dword ntOffset;
-};
-struct tagCILMETASCOPE {
-    Image *image;
-    _IMAGE_NT_HEADERS64 *header;
-    _IMAGE_SECTION_HEADER *sections;
-};
-struct tagMOD {
-    tagMOD *next;
-    void *name;
-    char field_8[0x2f4 - 8];
-    tagCILMETASCOPE scope;
-    char field_300[0x48];
-    int language;
-    char field_34c[0x3c];
-    unsigned flags;
-    char field_38c[8];
-    unsigned : 12;
-    unsigned debug : 1;
 };
 struct FileHeader {
     Word machine, sections;
@@ -161,7 +144,7 @@ void __fastcall MSILInit(tagMOD *mod, Word *filename, tagSYMBOL **syms, Word cou
     g_103fa164.value = 0;
     g_103fa160.value = 0;
     LongTypeIndex.value = 1;
-    mod->debug = MSILDebug.value;
+    mod->debug_394 = MSILDebug.value;
 
     _IMAGE_SECTION_HEADER *section, *fixupSection;
     Word path[260], *part;
@@ -222,10 +205,10 @@ void __fastcall MSILInit(tagMOD *mod, Word *filename, tagSYMBOL **syms, Word cou
         assert((unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\msil.c", 0x1642);
     CliHeader *cli = (CliHeader *)MSILRvaToVa(scope, nt->optional.options.dirs[14].rva);
     if (!(cli->flags & 2) && nt->file.machine == 0x14c)
-        mod->flags &= ~8;
+        mod->flags_388_u &= ~8;
     else {
         FWvmSafe.value = 0;
-        mod->flags |= 8;
+        mod->flags_388_u |= 8;
     }
     if (!(cli->flags & 1))
         assert((unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\msil.c", 0x1655);
@@ -308,7 +291,7 @@ void __fastcall MSILInit(tagMOD *mod, Word *filename, tagSYMBOL **syms, Word cou
 
     TupleType integer(IntegerType, 8);
     tlsContext.pointerType = integer.bits;
-    ((unsigned &)tlsContext.tls_dcc4) = (unsigned)MainMod.name;
+    ((unsigned &)tlsContext.tls_dcc4) = (unsigned)MainMod.name_4;
     mod->language = IMetaExtractLanguage(scope);
     tlsContext.noConsts = 1;
     IMetaEnumerateDefdMethods(scope, entry, count);

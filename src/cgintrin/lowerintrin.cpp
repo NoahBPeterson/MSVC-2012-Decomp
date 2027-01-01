@@ -3,6 +3,7 @@
 // computes) and then calls the helper for the intrinsic's number, or CgiExpandMMIntrin for the vector intrinsics.
 // At the end the intrinsic's own instruction is removed, unless a helper has kept it (keepInstr).
 
+#include "module.h"
 #include "func.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -17,10 +18,6 @@ struct tagSYMBOL;
 
 
 
-struct tagMOD {
-    char field_0[0x398];
-    unsigned char flags_398;                        // 0x398, 0x20: other opcodes in place of the locked ones
-};
 
 typedef void (__fastcall *Insertion)(Tuple *, Tuple *);
 
@@ -468,13 +465,13 @@ Tuple *__fastcall CgiLowerIntrin(Tuple *instr)
     case 0x8a9:
     case 0x8aa:
         if (instr->dst) {
-            if (tlsContext.module->flags_398 & 0x20)
+            if (tlsContext.module->flags_398_u8 & 0x20)
                 opcode = 0x2b2;
             else
                 opcode = 0x126;
             result = CgiLockXchg(opcode, instr, args);
         } else {
-            if (tlsContext.module->flags_398 & 0x20)
+            if (tlsContext.module->flags_398_u8 & 0x20)
                 opcode = 0x3;
             else
                 opcode = 0x11f;
@@ -486,7 +483,7 @@ Tuple *__fastcall CgiLowerIntrin(Tuple *instr)
     case 0x15b:
     case 0x5fc:
     case 0x8a8:
-        if (tlsContext.module->flags_398 & 0x20)
+        if (tlsContext.module->flags_398_u8 & 0x20)
             opcode = 0x54;
         else
             opcode = 0x121;
@@ -693,14 +690,14 @@ Tuple *__fastcall CgiLowerIntrin(Tuple *instr)
         result = CgiBitTest(instr, 0x14, args, g_103fa5c4);
         break;
     case 0x5e6:
-        if (tlsContext.module->flags_398 & 0x20)
+        if (tlsContext.module->flags_398_u8 & 0x20)
             opcode = 0x15;
         else
             opcode = 0x17;
         result = CgiBitTest(instr, opcode, args, g_103fa5c4);
         break;
     case 0x5e7:
-        if (tlsContext.module->flags_398 & 0x20)
+        if (tlsContext.module->flags_398_u8 & 0x20)
             opcode = 0x14;
         else
             opcode = 0x16;
@@ -719,14 +716,14 @@ Tuple *__fastcall CgiLowerIntrin(Tuple *instr)
         result = CgiBitTest(instr, 0x14, args, g_103fa5bc);
         break;
     case 0x5ec:
-        if (tlsContext.module->flags_398 & 0x20)
+        if (tlsContext.module->flags_398_u8 & 0x20)
             opcode = 0x15;
         else
             opcode = 0x17;
         result = CgiBitTest(instr, opcode, args, g_103fa5bc);
         break;
     case 0x5ed:
-        if (tlsContext.module->flags_398 & 0x20)
+        if (tlsContext.module->flags_398_u8 & 0x20)
             opcode = 0x14;
         else
             opcode = 0x16;
@@ -772,7 +769,7 @@ Tuple *__fastcall CgiLowerIntrin(Tuple *instr)
     case 0x65e:
     case 0x65f:
     case 0x660:
-        if (tlsContext.module->flags_398 & 0x20)
+        if (tlsContext.module->flags_398_u8 & 0x20)
             opcode = 0x54;
         else
             opcode = 0x121;
@@ -1057,7 +1054,7 @@ Tuple *__fastcall CgiLowerIntrin(Tuple *instr)
     case 0xb6a:
     case 0xb6c:
     case 0xb6e:
-        if (tlsContext.module->flags_398 & 0x20)
+        if (tlsContext.module->flags_398_u8 & 0x20)
             opcode = 0x54;
         else
             opcode = 0x4ea;
@@ -1066,7 +1063,7 @@ Tuple *__fastcall CgiLowerIntrin(Tuple *instr)
     case 0xb6b:
     case 0xb6d:
     case 0xb6f:
-        if (tlsContext.module->flags_398 & 0x20)
+        if (tlsContext.module->flags_398_u8 & 0x20)
             opcode = 0x54;
         else
             opcode = 0x4ed;
@@ -1075,13 +1072,13 @@ Tuple *__fastcall CgiLowerIntrin(Tuple *instr)
     case 0xb70:
     case 0xb72:
         if (instr->dst) {
-            if (tlsContext.module->flags_398 & 0x20)
+            if (tlsContext.module->flags_398_u8 & 0x20)
                 opcode = 0x2b2;
             else
                 opcode = 0x4eb;
             result = CgiLockXchg(opcode, instr, args);
         } else {
-            if (tlsContext.module->flags_398 & 0x20)
+            if (tlsContext.module->flags_398_u8 & 0x20)
                 opcode = 0x3;
             else
                 opcode = 0x4e9;
@@ -1091,13 +1088,13 @@ Tuple *__fastcall CgiLowerIntrin(Tuple *instr)
     case 0xb71:
     case 0xb73:
         if (instr->dst) {
-            if (tlsContext.module->flags_398 & 0x20)
+            if (tlsContext.module->flags_398_u8 & 0x20)
                 opcode = 0x2b2;
             else
                 opcode = 0x4ee;
             result = CgiLockXchg(opcode, instr, args);
         } else {
-            if (tlsContext.module->flags_398 & 0x20)
+            if (tlsContext.module->flags_398_u8 & 0x20)
                 opcode = 0x3;
             else
                 opcode = 0x4ec;

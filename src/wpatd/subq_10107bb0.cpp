@@ -2,6 +2,7 @@
 // build: ltcg
 // wpatd: what a call to a trackable function says about the memory-reference alignment of its parameters. The callee's
 // list, when it has one, is lowered to what this call guarantees; else a new list is made from this call.
+#include "module.h"
 #include "callgraph.h"
 #include "fesymbol.h"
 #include "symbol.h"
@@ -18,10 +19,6 @@ struct tagMEMREFALIGNPARAMINFO {
 };
 #pragma pack(push, 1)
 #pragma pack(pop)
-struct tagMOD {
-    char field_0[0x398];
-    unsigned char flags;                            // 0x398
-};
 enum tagMEMPOOL { MEMPOOL_9 = 9 };
 
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag, Ltcg;
@@ -73,7 +70,7 @@ static __forceinline unsigned SsaName(Tuple *leaf)
 
 void WpaCollectCallMemRefAlignParamInfo(Tuple *call, tagSYMBOL *sym)
 {
-    if (tlsContext.managed && (tlsContext.module->flags & 1))
+    if (tlsContext.managed && (tlsContext.module->flags_398_u8 & 1))
         return;
     if (PogoMasterFlag.value == 1 || !sym || !Ltcg.value)
         return;

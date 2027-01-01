@@ -1,16 +1,8 @@
 // Gives the native entry symbol that stands for a managed function's formal, creating it on first use.
+#include "module.h"
 #include "callgraph.h"
 #include "fesymbol.h"
 #include "context.h"
-struct tagCILMETASCOPE {
-    int field_0;
-};
-struct tagMOD {
-    char field_0[0x2f4];
-    tagCILMETASCOPE scope;          // 0x2f4
-    char field_2f8[0xa0];
-    unsigned char field_398;        // 0x398
-};
 struct initil;
 #pragma pack(push, 1)
 #pragma pack(pop)

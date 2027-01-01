@@ -1,16 +1,11 @@
 // The alignment of a segment: fixed for code and the debug sections, the segment's own otherwise.
+#include "module.h"
 #include "fesymbol.h"
 #include "context.h"
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
 #pragma pack(push, 1)
 #pragma pack(pop)
-struct tagMOD {
-    char field_0[0x362];
-    bool field_362;
-    char field_363[0x31];
-    unsigned flags;
-};
 extern AccessControlled<unsigned long, ValidateNoWorkerWrite> Seg_align;
 extern AccessControlled<int, ValidateNoWorkerWrite> ForceFuncAlign, PogoMasterFlag;
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> Drectve;
@@ -38,7 +33,7 @@ int GetSegmentAlign(int type, tagSYMBOL *seg, int function)
             return 4;
         if (function && (tlsContext.favorSpeed || ForceFuncAlign.value || PogoMasterFlag.value == 2 && tlsContext.pogoSpeed))
             return Seg_align.value;
-        if ((tlsContext.module->flags & 0x400000) && !function && tlsContext.module->field_362)
+        if ((tlsContext.module->flags & 0x400000) && !function && tlsContext.module->field_362_bool)
             return Seg_align.value;
         return 4;
 }

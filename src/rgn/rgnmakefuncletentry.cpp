@@ -1,13 +1,10 @@
 // Makes the symbol under which a funclet is entered and puts it into the exception text section.
+#include "module.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "context.h"
 enum tagMEMPOOL { SymbolPool = 4 };
 enum tagSSR_TYPE { SSR_FUNCTION = 4, SSR_LABEL = 14 };
-struct tagMOD {
-    char field_0[0x398];
-    unsigned char flags;
-};
 #pragma pack(push, 1)
 #pragma pack(pop)
 extern "C" void *__cdecl memset(void *, int, unsigned);
@@ -40,7 +37,7 @@ tagSYMBOL *RgnMakeFuncletEntry(char *name, tagSYMBOL *base, int)
     }
     sym->kind = SSR_LABEL;
     sym->mod = tlsContext.module;
-    if (tlsContext.module->flags & 2)
+    if (tlsContext.module->flags_398_u8 & 2)
         sym->extra_char = getmem(4, 0x1d);
     sym->field_36 |= 0x20;
     sym->isEntry = 1;

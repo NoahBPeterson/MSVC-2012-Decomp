@@ -1,12 +1,9 @@
 // Lowers a locked exchange-and-add of a constant.
+#include "module.h"
 #include "accessors.h"
 #include "expand.h"
 #include "context.h"
 
-struct tagMOD {
-    char field_0[0x398];
-    unsigned char field_398;                       // 0x20: prefer ADD to INC
-};
 
 CHECKED_READ(kind)
 

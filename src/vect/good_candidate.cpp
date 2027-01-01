@@ -1,6 +1,7 @@
 // Vectoriser: decide whether a loop is a good vectorisation candidate.
 // build: ltcg
 #define TUPLETYPE_COPY __forceinline
+#include "module.h"
 #include "symbol.h"
 #include "vect.h"
 #include "flowblocks.h"
@@ -72,10 +73,6 @@ public:
     void QueueVectorizationDiagnostic(Tuple *loop, LUR_ANALYSIS_RESULT reason);
 };
 
-struct tagMOD {
-    char pad_0[0x398];
-    unsigned flags;                             // 0x398
-};
 
 
 // The record of a loop, where this function reads it.
@@ -201,7 +198,7 @@ bool __fastcall VECT_LoopIsGoodCandidate(Tuple *loop, int vectorBits)
         return Report(loop, LOOP_REJECTED);
     if (!info->counted)
         return Report(loop, LOOP_NOT_COUNTED);
-    if (!(tlsContext.module->flags & 0x8000))
+    if (!(tlsContext.module->flags_398 & 0x8000))
         return Report(loop, LOOP_OPTION_OFF);
     // Compute the induction type address separately for each test, as in the original.
     if (TupleType::EquivType(RecordOf(loop)->type, g_103f38ac)
@@ -215,7 +212,7 @@ bool __fastcall VECT_LoopIsGoodCandidate(Tuple *loop, int vectorBits)
         return Report(loop, LOOP_IV_IS_FLOAT);
     if (!IsConst(StrideOf(info)) || ConstValue(StrideOf(info)) != 1)
         return Report(loop, LOOP_STEP_NOT_ONE);
-    if ((tlsContext.module->flags & 0x40) && SizeOf(info) > 4)
+    if ((tlsContext.module->flags_398 & 0x40) && SizeOf(info) > 4)
         return Report(loop, LOOP_WIDE_IV);
 
     if (IsConst(LowerOf(info)) && IsConst(UpperOf(info))) {

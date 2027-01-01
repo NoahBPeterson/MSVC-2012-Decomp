@@ -1,5 +1,6 @@
 // build: ltcg
 // Replaces a use of a renamed variable by its new name and loads the new name in front of it.
+#include "module.h"
 #include "tuple.h"
 #include "context.h"
 enum tagMEMPOOL { MEMPOOL_0 };
@@ -8,10 +9,6 @@ struct tagBLOCK;
 struct tagPROBEINFO;
 enum SSA_CONTEXT { SSA_CONTEXT_2 = 2 };
 void SsaOptPushDef(Tuple *t, SSA_CONTEXT context, Tuple *name, int hash);
-struct tagMOD {
-    char field_0[0x364];
-    unsigned char vex;
-};
 extern const int Vex_Opcodes[];
 
 // The body from src/tupleGetSet/operands.cpp: it leaves ecx alone.

@@ -1,5 +1,6 @@
 // build: ltcg /Zc:wchar_t-
 // Hoist a constant or symbol displacement into the definition of an add operand.
+#include "module.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
@@ -8,7 +9,6 @@
 enum tagMEMPOOL { MP_DEFAULT };
 struct tagBV;
 struct DefUses { unsigned count, capacity; void *list; };
-struct tagMOD { char pad[0x364]; unsigned char vex; };
 
 extern const unsigned long RegAttrib[];
 extern const int Vex_Opcodes[];

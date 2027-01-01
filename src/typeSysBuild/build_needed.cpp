@@ -1,5 +1,5 @@
+#include "module.h"
 #include "context.h"
-struct tagMOD { tagMOD *next; unsigned id; };
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;

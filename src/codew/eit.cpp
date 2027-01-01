@@ -1,5 +1,6 @@
 // build: ltcg
 // The exception table of a method that uses structured exception handling.
+#include "module.h"
 #include "context.h"
 struct tagFUNC;
 struct tagSYMBOL;
@@ -46,10 +47,6 @@ struct tagEIT {
     tagEIT *next;
 };
 
-struct tagMOD {
-    char field_0[0x2f4];
-    char scope[4];                                  // 0x2f4: a tagCILMETASCOPE
-};
 
 unsigned long IMetaClassToken(tagCILMETASCOPE *scope, const unsigned short *name);
 void WvmEmitEITHeader(unsigned count, DATABUF *buf);
@@ -69,7 +66,7 @@ __declspec(noinline) long WvmCoGetLabelOffset(Tuple *tuple)
 
 static __forceinline unsigned long ClassToken()
 {
-    return IMetaClassToken((tagCILMETASCOPE *)tlsContext.module->scope, (const unsigned short *)L"System.ClassReferenceNull");
+    return IMetaClassToken(&tlsContext.module->scope, (const unsigned short *)L"System.ClassReferenceNull");
 }
 
 // @ 0x101f2210 exact

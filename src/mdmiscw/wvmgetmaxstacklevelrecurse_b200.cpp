@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t-
 // The deepest evaluation stack reached from one instruction of a managed function on.
+#include "module.h"
 #include "fesymbol.h"
 #include "context.h"
 struct tagSYM;
@@ -49,7 +50,6 @@ struct LabelInfo { char field_0[0x3b]; int level; };        // the stack level a
 #pragma pack(pop)
 
 struct tagFUNC { tagSYMBOL *symbol; };
-struct tagMOD { int field_0; unsigned short *name; char field_8[0x380]; unsigned char flags; };
 
 __declspec(noreturn) void assert(const unsigned short *, int);
 __declspec(noreturn) void __cdecl fatal(int, ...);
@@ -101,7 +101,7 @@ int WvmGetMaxStackLevelRecurse(Tuple *t, int level)
             case 0x54a: case 0x570: case 0x575: case 0x587: case 0x58c:
                 if (level != 0)
                     assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\mdmiscw.c", 0x436);
-                if (tlsContext.module->flags & 4) {
+                if (tlsContext.module->flags_388 & 4) {
                     t->visited = 1;
                     return deepest;
                 }
@@ -162,9 +162,9 @@ int WvmGetMaxStackLevelRecurse(Tuple *t, int level)
                 }
             }
         } else if (kind == 0xf) {
-            if (tlsContext.module->flags & 4) {
+            if (tlsContext.module->flags_388 & 4) {
                 if (level != 0 && (t->opcode != 0x6ac || level != 1))
-                    fatal(0x160, SSGetUnameW(func->symbol), tlsContext.module->name);
+                    fatal(0x160, SSGetUnameW(func->symbol), tlsContext.module->name_4_unsignedshort);
             } else {
                 if (level != 0 && (t->opcode != 0x6ac || level != 1))
                     assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\mdmiscw.c", 0x4bf);
@@ -172,7 +172,7 @@ int WvmGetMaxStackLevelRecurse(Tuple *t, int level)
             t->visited = 1;
             return deepest;
         } else if (t->opcode == 0x675) {
-            if (level != 0 && !(tlsContext.module->flags & 4))
+            if (level != 0 && !(tlsContext.module->flags_388 & 4))
                 assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\mdmiscw.c", 0x4c8);
             t->visited = 1;
             return deepest;
@@ -182,8 +182,8 @@ int WvmGetMaxStackLevelRecurse(Tuple *t, int level)
         } else if (t->opcode == 0x593) {
             Tuple *value = Tuple::FindPrev(t, 0x19)->evaluated;
             if (!value || (value->opcode && tlsContext.optimizing)) {
-                if (tlsContext.module->flags & 4)
-                    fatal_sz(0x160, func->symbol->name_unsignedshort, tlsContext.module->name);
+                if (tlsContext.module->flags_388 & 4)
+                    fatal_sz(0x160, func->symbol->name_unsignedshort, tlsContext.module->name_4_unsignedshort);
                 if (func->symbol->base_3b != 0xe && !WvmFuncReturnsByRef(func->symbol))
                     assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\mdmiscw.c", 0x4e2);
             }
@@ -191,8 +191,8 @@ int WvmGetMaxStackLevelRecurse(Tuple *t, int level)
         }
         t->visited = 1;
     }
-    if (tlsContext.module->flags & 4)
-        fatal_sz(0x160, func->symbol->name_unsignedshort, tlsContext.module->name);
+    if (tlsContext.module->flags_388 & 4)
+        fatal_sz(0x160, func->symbol->name_unsignedshort, tlsContext.module->name_4_unsignedshort);
     unsigned base = func->symbol->base_3b;
     __assume(func->symbol != 0);                    // keeps the comparison 32 bits wide, as in the original
     if (base != 0xe)

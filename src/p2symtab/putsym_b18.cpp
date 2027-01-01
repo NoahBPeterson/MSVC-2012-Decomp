@@ -1,4 +1,5 @@
 // putsym (p2symtab.obj): puts a symbol into a symbol table.
+#include "module.h"
 #include "context.h"
 extern "C" __declspec(dllimport) unsigned long __stdcall GetCurrentThreadId();
 extern "C" __declspec(dllimport) void __stdcall AcquireSRWLockExclusive(void *);
@@ -35,10 +36,6 @@ public:
     }
 };
 
-struct tagMOD {
-    char field_0[0x388];
-    unsigned char flags_388;    // 0x388
-};
 
 #pragma pack(push, 1)
 struct tagSYMBOL {

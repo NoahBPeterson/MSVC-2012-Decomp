@@ -1,14 +1,10 @@
 // @ 0x10155280 forced 0,3,4,7,8,9,10,12,13,14,15,23,24,5,6,16,17,21,18,19,20,11/1,2,22; frame align pad; conv ?CgiBlkInitOrMovToCall@@YIPAVTuple@@PAV1@EQAPAV1@@Z dead=2
 // CgiBlockIntrin: expands a block memory intrinsic (copy or fill) the way CgiBestBlockIntrinExpansionMethod picks.
+#include "module.h"
 #include "fesymbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagMOD {
-    char field_0[0x394];
-    unsigned long flags_394;
-    unsigned char flags_398;
-};
 
 extern "C" int __cdecl memcmp(const void *, const void *, unsigned);
 void MscMemCpyWarning(Tuple *, Tuple *, int);
@@ -38,7 +34,7 @@ Tuple *CgiBlockIntrin(Tuple *instr, Tuple **const args, int *isCall)
 {
     MscMemCpyWarning(args[0], args[2], ElementSize(instr));
     *isCall = 0;
-    int check = (tlsContext.module->flags_394 & 0x40000) || !(tlsContext.module->flags_398 & 2);
+    int check = (tlsContext.module->flags_394 & 0x40000) || !(tlsContext.module->flags_398_u8 & 2);
     int fill;
     switch (IntrinsicOf(instr) - 0x96) {            // the original subtracts before it tests
     case 0:

@@ -1,6 +1,6 @@
 // build: /GS
 // Emits a module's build-info record into its debug section (dbg.obj).
-struct tagMOD;
+#include "module.h"
 struct tagSYMBOL;
 struct tagLOCBLK;
 namespace CodeViewInfo { class BinaryAnnotation; }
@@ -90,12 +90,6 @@ protected:
 
 }
 
-struct tagMOD {
-    char field_0[0x2c0];
-    unsigned long field_2c0;
-    char field_2c4[0x394 - 0x2c4];
-    unsigned flags;                 // 0x394
-};
 
 extern "C" void __fastcall DbgEmitBuildInfo(tagMOD *mod);
 

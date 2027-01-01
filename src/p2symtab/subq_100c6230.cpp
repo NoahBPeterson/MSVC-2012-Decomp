@@ -3,6 +3,7 @@
 // (p2symtab.obj).
 // build: /GS /Zc:wchar_t-
 
+#include "module.h"
 #include <stdarg.h>
 #include "context.h"
 
@@ -26,10 +27,6 @@ struct tagCORSIG {
 };
 struct tagCILMETASCOPE;
 struct tagSYM;
-struct tagMOD {
-    char field_0[0x2f4];
-    char scope[0x40];               // 0x2f4: a tagCILMETASCOPE
-};
 
 class NoValidation;
 template <class T, class Validate> class AccessControlled {
@@ -98,7 +95,7 @@ tagSYMBOL *__cdecl GetCorMethodSym(const unsigned short *name, const unsigned sh
         for (int k = 0; k < nargs; k++)
             n += WvmWriteSig(blob + n, 0x3ff - n, va_arg(args, tagSYM *));
         va_end(args);
-        IMetaGetSystemMethod((tagCILMETASCOPE *)tlsContext.module->scope, name, cls, blob, n, &token);
+        IMetaGetSystemMethod(&tlsContext.module->scope, name, cls, blob, n, &token);
         e->flags |= 0x20000c;
         e->method = (SymbolMethod *)getmem(4, 0x1d);
         e->method->kind = kind;

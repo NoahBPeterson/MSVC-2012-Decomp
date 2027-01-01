@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t-
 // Remaining outline.obj functions, recorded as open pending a byte-exact source.
+#include "module.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -52,7 +53,6 @@ struct tagSYMBOL {
     FunctionInfo *info;                 // +0xb2
 };
 #pragma pack(pop)
-struct tagMOD { char field_0[0x2f4]; char scope[0x44]; unsigned attributeCtor; };
 
 // tagSYM::kind
 enum {
@@ -192,15 +192,15 @@ void __fastcall OtlCreateMetadataForOutlinee(tagFUNC *a, tagFUNC *b)
     retSig->size = 1;
     tagSYMBOL *from = a->symbol;
     tagSYMBOL *to = b->symbol;
-    unsigned parent = IMetaGetMethodParentToken((tagCILMETASCOPE *)tlsContext.module->scope, from->token);
+    unsigned parent = IMetaGetMethodParentToken(&tlsContext.module->scope, from->token);
     char *name = to->name;              // read before the inner call
-    to->token = IMetaAddNewMemberDef((tagCILMETASCOPE *)tlsContext.module->scope, name, count, 0, retSig,
+    to->token = IMetaAddNewMemberDef(&tlsContext.module->scope, name, count, 0, retSig,
                                      IMetaGetCorsigFromCorsigBuilder(builder, 8), 0, 0, parent);
     to->metadata->token = to->token;
     SymMetadata *md = from->metadata;
     if (md && md->kind >= 0 && md->kind <= 5) {
         to->metadata->kind = 3;
-        IMetaAddCustomAttribute((tagCILMETASCOPE *)tlsContext.module->scope, to->metadata->token,
+        IMetaAddCustomAttribute(&tlsContext.module->scope, to->metadata->token,
                                 &tlsContext.module->attributeCtor, 0, L"System.Runtime.CompilerServices.SuppressMergeCheckAttribute", 0);
     } else
         to->metadata->kind = 6;

@@ -1,12 +1,9 @@
+#include "module.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
 
-struct tagMOD {
-    char field_0[0x398];
-    unsigned flags;
-};
 int PpSsaCanRewrite(Tuple *instr, Tuple *source, Tuple *destination);
 
 static __forceinline bool IsRegister(Tuple *t)
@@ -30,7 +27,7 @@ int PpSsaTryRewriteLea(Tuple *t, Tuple **out)
     if ((index && src->field_38) || src->indirectSym)
         return 0;
     Tuple *base = src->src;
-    if ((tlsContext.module->flags & 0x78000000) && !base)
+    if ((tlsContext.module->flags_398 & 0x78000000) && !base)
         return 0;
     if (!IsRegister(base))
         return 0;

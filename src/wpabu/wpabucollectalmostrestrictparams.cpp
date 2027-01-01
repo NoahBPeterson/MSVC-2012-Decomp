@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // Collects the parameters, this included, that would be restrict if the callers agree, and notes what each of them depends on.
+#include "module.h"
 #include "callgraph.h"
 #include "fesymbol.h"
 #include "func.h"
@@ -16,15 +17,6 @@ struct tagSYMLINK {
     int field_8;
     void *field_c;
     int field_10;
-};
-struct tagMOD {
-    int field_0;
-    int field_4;
-    char field_8[0x10];
-    int field_18;
-    int field_1c;
-    char field_20[0x368];
-    unsigned char field_388;
 };
 #pragma pack(push, 1)
 #pragma pack(pop)

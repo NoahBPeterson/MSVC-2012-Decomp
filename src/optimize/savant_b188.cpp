@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t-
 // Functions of misc.obj, optimize.obj and p2symtab.obj.
+#include "module.h"
 #include "fesymbol.h"
 #include "symbol.h"
 #include <string.h>
@@ -17,10 +18,6 @@ Tuple *__fastcall OptTreeToTuples(Tuple *t);
 #pragma pack(pop)
 
 // The compiler state at thread offset 0x850, as far as this reads it.
-struct tagMOD {
-    char field_0[0x398];
-    unsigned char flags_398; // 0x398
-};
 
 // ---- p2symtab.obj ----
 
@@ -61,7 +58,7 @@ char *__fastcall symnames(tagSYMBOL *sym, char *name, int pool)
     }
     switch (KindOf(sym)) {
     case 4:
-        if (State()->module->flags_398 & 2)
+        if (State()->module->flags_398_u8 & 2)
             break;
     case 1:
         if (IsImported(sym)) {

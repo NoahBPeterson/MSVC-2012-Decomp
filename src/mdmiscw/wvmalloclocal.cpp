@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t-
 // Gives a local variable its number and adds its type to the signature of the locals.
+#include "module.h"
 #include "fesymbol.h"
 #include "context.h"
 #pragma pack(push, 1)
@@ -7,11 +8,6 @@
 struct tagCORSIG {
     unsigned length;
     unsigned char bytes[1];
-};
-struct tagMOD {
-    char field_0[0x2f4];
-    char scope[0xa0];
-    unsigned flags;
 };
 struct tagSYM {
     unsigned type;

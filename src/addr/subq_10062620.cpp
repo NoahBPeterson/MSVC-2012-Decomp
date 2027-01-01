@@ -4,6 +4,7 @@
 // a definition to BuildAddr and marks the symbols of the remaining operands.
 
 // build: /O2
+#include "module.h"
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
@@ -34,10 +35,6 @@ struct tagSYM {
 
 
 
-struct tagMOD {
-    char field_0[0x398];
-    unsigned flags_398;         // 0x398
-};
 
 // The whole-program link leaves out arguments a callee does not read.
 void __fastcall BuildAddr(Tuple *t, Tuple *a, Tuple *ref, __int64 offset,

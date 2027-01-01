@@ -1,8 +1,8 @@
 // Initialise functional units and select the architecture's scheduling callbacks.
+#include "module.h"
 #include "context.h"
 #include "processors.h"
 struct tagFUNC;
-struct tagMOD { char pad[0x398]; unsigned flags_398; };
 
 struct FuncUnit { short first, second, busy, pad; int avail; };
 struct tagDAGNODE;

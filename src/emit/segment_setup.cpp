@@ -1,5 +1,5 @@
+#include "module.h"
 #include "context.h"
-struct tagMOD;
 #pragma pack(push, 1)
 struct tagSYMBOL {
     int field_0;
@@ -16,14 +16,6 @@ struct tagSYMBOL {
     unsigned long attributes;
 };
 #pragma pack(pop)
-struct tagMOD {
-    char field_0[0x228];
-    tagSYMBOL *segments, *tail;
-    char field_230[0xb4];
-    tagSYMBOL *text;
-    char field_2e8[0xac];
-    unsigned flags;
-};
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> GlobalSegments, GlobalSegmentTail;

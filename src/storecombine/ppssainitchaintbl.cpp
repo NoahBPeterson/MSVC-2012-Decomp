@@ -1,4 +1,5 @@
 // Clears a chain table and picks the combined type and size from the first store.
+#include "module.h"
 #include "tuple.h"
 #include <string.h>
 #include "context.h"
@@ -60,11 +61,6 @@ static __forceinline Tuple *SsaDef(Tuple *t)
         return 0;
     return t->def;
 }
-struct tagMOD {
-    char field_0[0x363];
-    unsigned char field_363;
-    unsigned char field_364;
-};
 int PpSsaIsIntConst(Tuple *, __int64 *);
 extern TupleType g_103fa2f4;
 extern TupleType g_103fa2f8;

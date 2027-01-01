@@ -1,4 +1,5 @@
 // The comment at the end of an instruction's line in the listing.
+#include "module.h"
 #include "fesymbol.h"
 #include "context.h"
 struct tagBLOCK;
@@ -55,10 +56,6 @@ extern const __int64 Opcode_dope[];
 extern const char Opcode_oprnum[];
 extern TupleType g_103fa7f4;
 
-struct tagMOD {
-    char field_0[0x394];
-    unsigned char field_394;
-};
 
 // The thread's block.
 #pragma pack(push, 1)
@@ -76,7 +73,7 @@ void __fastcall MdPrintComment(Tuple *t, char *s, int n)
 {
     int col = 1;
     Tuple *op = 0;
-    if ((tlsContext.module->field_394 & 8) && n > 0) {
+    if ((tlsContext.module->field_394_u8 & 8) && n > 0) {
         col = LiNextComment(col);
         tlsContext.column += LiPrint("bytes=%d", n);
     }

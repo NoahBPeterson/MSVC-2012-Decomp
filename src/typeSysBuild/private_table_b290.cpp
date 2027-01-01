@@ -1,12 +1,9 @@
 // build: ltcg /Ob1
+#include "module.h"
 #include "fesymbol.h"
 #include "type_builder.h"
 
 struct tagSYMTAB { tagSYMBOL *buckets[0x400]; };
-struct tagMOD {
-    char field_0[0x3a0];
-    tagRICHTYPE **types;
-};
 
 namespace TypeSystem {
 
@@ -14,7 +11,7 @@ namespace TypeSystem {
 // no memory, which is what lets the link share the two reads of symbol->kind around the call.
 __declspec(noinline) tagRICHTYPE *GetType(tagMOD *module, unsigned id)
 {
-    return module->types ? module->types[id] : 0;
+    return module->types_3a0 ? module->types_3a0[id] : 0;
 }
 
 static __forceinline unsigned TypeIndex(tagSYMBOL *symbol, unsigned char kind)

@@ -1,11 +1,11 @@
 // @ 0x10116db0 forced 0,1,2,3,4,5,9,10,12,13,14,16,6,7,8/11,15; frame align on; reg _pool esi; reg __tls_index eax; order 6 12 < 4; order 6 14 < 6
 // UWAllocateUnwindSym: makes the unwind-data symbol of a region, registers it and
 // builds its pdata record (unwindmd.obj).
+#include "module.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "context.h"
 struct tagSYMTAB;
-struct tagMOD;
 struct tagUWLIST;
 struct tagFUNCLOC;
 struct tagWRAPLST;
@@ -53,10 +53,6 @@ struct tagSYMTAB { int field_0; };
 extern tagSYMTAB Symtab0;
 extern AccessControlled<int, ValidateNoWorkerWrite> UseOldHandlers;
 
-struct tagMOD {
-    char field_0[0x396];
-    unsigned char flags;             // 0x396
-};
 
 class SymbolEmission {
 public:
@@ -100,7 +96,7 @@ void __fastcall UWAllocateUnwindSym(tagFUNC *func, tagWRAPRGN *rgn, int index, t
 
     const char *prefix = parent ? "chain" : "unwind";
     if (parent == 0) {
-        if (!UseOldHandlers.value && (tlsContext.module->flags & 1) && func->cookie && !tlsContext.managed) {
+        if (!UseOldHandlers.value && (tlsContext.module->flags_396 & 1) && func->cookie && !tlsContext.managed) {
             extra = (rgn->handlerSize == 0) ? 1 : 0;
             extra++;
             if (func->flags_5c & 1)

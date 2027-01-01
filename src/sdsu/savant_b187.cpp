@@ -1,5 +1,6 @@
 // build: ltcg /Oi /Zc:wchar_t-
 // Batch 187: SduReplicateDeftree (sdsu.obj), libentry (p2symtab.obj), LmdBegin (lglobmd.obj).
+#include "module.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "symbol.h"
@@ -90,10 +91,6 @@ extern rwlock *global_symtab_lock;
 enum tagSSR_TYPE { };
 
 #pragma pack(push, 1)
-struct tagMOD {
-    char field_0[8];                               // 0x00
-    int field_8;                                   // 0x08
-};
 #pragma pack(pop)
 
 struct SymbolEmission {
@@ -162,7 +159,7 @@ tagSYMBOL *__fastcall libentry(const char *name, int type, unsigned long flags)
         if (!(sym->field_5c_u8 & 0x20))
             CgMarkInstantiateAndPropagate(sym, 1);
         if (!type && !(sym->flags & 0x2000))
-            error(0x10c, und_namew(sym->field_3b & 0x400 ? get_nonimport(sym) : sym, 0), sym->module->field_8);
+            error(0x10c, und_namew(sym->field_3b & 0x400 ? get_nonimport(sym) : sym, 0), sym->module->name);
     }
     if (sym->field_3b & 0x400)
         g_103ea220[bucket].value = get_nonimport(sym);

@@ -1,5 +1,6 @@
 // The first and the last step of a compilation, each under a guard that reports a crash as an internal error.
 // build: /GS /Zc:wchar_t-
+#include "module.h"
 #include <excpt.h>
 #include <string.h>
 #include "context.h"
@@ -10,12 +11,6 @@ struct _EXCEPTION_POINTERS;
 int ExceptFilter(unsigned long, _EXCEPTION_POINTERS *);
 __declspec(noreturn) void assert(const unsigned short *, int);
 
-struct tagMOD {
-    tagMOD *next;
-    void *field_4;
-    char field_8[0x380];
-    unsigned flags;                             // 2: made by this compiler run; 4: has managed code
-};
 struct tagSYMTAB { char field_0[0x1000]; };
 extern AccessControlled<int, ValidateNoWorkerWrite> CilToObjPass, PogoMasterFlag, FPogoOverride, P2IsCOM, Ltcg, Argc;
 extern AccessControlled<unsigned short **, ValidateNoWorkerWrite> Argv;
@@ -52,9 +47,9 @@ void MainEnd()
         // every use reads the thread's variable again
 #define CURRENT (*(tagMOD *volatile *)&tlsContext.module)
         for (CURRENT = ModListHead.value; CURRENT; CURRENT = CURRENT->next) {
-            tlsContext.moduleName = CURRENT->field_4;
+            tlsContext.moduleName = CURRENT->context;
             tagMOD *mod = CURRENT;
-            if (mod->flags & 4)
+            if (mod->flags_388_u & 4)
                 MSILFinish(mod);
         }
     } __except (ExceptFilter(GetExceptionCode(), GetExceptionInformation())) {
@@ -89,7 +84,7 @@ void MainInit(int argc, unsigned short **argv)
             if (!Ltcg.value) {
                 tlsContext.module = &MainMod;
                 ModListHead.value = &MainMod;
-                tlsContext.module->flags |= 2;
+                tlsContext.module->flags_388_u |= 2;
             }
             memset(&Symtab0, 0, sizeof(Symtab0));
             MscFltInit();

@@ -1,4 +1,5 @@
 // PpSsaShuffleToBroadcast: a shuffle of a broadcast becomes a move, or a load that broadcasts one lane.
+#include "module.h"
 #include "context.h"
 class Tuple;
 // The call does not keep the address it is given, so the slot of the leaf is free again after it.
@@ -6,10 +7,6 @@ __declspec(noalias) Tuple *PpSsaFindDef(Tuple *, Tuple **);
 #include "immediates_b263.h"
 
 extern const __int64 Opcode_dope[];
-struct tagMOD {
-    char field_0[0x363];
-    unsigned char field_363;
-};
 int PpSsaIsBroadcast(Tuple *, int);
 int MscIsTupCopy(Tuple *, int);
 unsigned long LoMoveOpcode(TupleType);
