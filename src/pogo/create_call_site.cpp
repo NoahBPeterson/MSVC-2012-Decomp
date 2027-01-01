@@ -1,5 +1,6 @@
 // build: ltcg
 // The profile's record of one inlined call: PrepareInlinee asks for it before the callee's code is copied in.
+#include "callgraph.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
@@ -9,14 +10,6 @@ struct tagPOGOCALLSITE;
 struct tagCALLGRAPHEDGE;
 
 #pragma pack(push, 1)
-struct tagCALLGRAPHNODE {
-    char pad_0[0xc7];
-    unsigned path;                       // 0xc7
-    char pad_cb[4];
-    unsigned instrCount;                 // 0xcf
-    char pad_d3[0x29];
-    unsigned flags_fc;                   // 0xfc, 0x2000: the profile has counts for it
-};
 #pragma pack(pop)
 
 struct tagCALLGRAPHCALLSITE {

@@ -1,4 +1,5 @@
 // Extracting a function's size estimate from its call-graph node.
+#include "callgraph.h"
 #include "func.h"
 #include "fleet/tuple_s012.h"
 #include "context.h"
@@ -16,12 +17,6 @@ struct CompileState {
     tagFUNC *func;                              // +0x58
 };
 #pragma pack(push, 1)
-struct tagCALLGRAPHNODE {
-    char pad_0[4];
-    tagSYMBOL *sym;                             // +4
-    char pad_8[0xbb - 8];
-    int field_bb;                               // +0xbb: the recorded size
-};
 #pragma pack(pop)
 
 struct ProfileState {

@@ -1,5 +1,6 @@
 // The first pass of Pogo over a function: puts the probes in, or reads its profile and leaves the function alone if
 // there is none that fits.
+#include "callgraph.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
@@ -13,12 +14,6 @@ struct tagSYM {
     unsigned char flags_a;                              // 0xa
 };
 #pragma pack(push, 1)
-struct tagCALLGRAPHNODE {
-    char field_0[0xc7];
-    int pogoFunctionId;                                 // 0xc7
-    char field_cb[0xfc - 0xcb];
-    unsigned flags_fc;                                  // 0xfc
-};
 #pragma pack(pop)
 enum { CGN_HAS_PROFILE = 0x2000 };
 enum { SYM_NOT_PROBED = 0x800 };

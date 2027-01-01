@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // The registers a tail call kills.
+#include "callgraph.h"
 #include "fesymbol.h"
 #include "bitvector.h"
 #include "flowblocks.h"
@@ -8,7 +9,6 @@
 
 template<class T, class V> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
-struct tagCALLGRAPHNODE;
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 // Whether real values may be written (gs/realvalue.cpp), here so the linked build sees it does not use `this`.
 __declspec(noinline) bool BottomUpInformation::CanWriteRealValue()
@@ -21,10 +21,6 @@ tagBV *BvAllocPbv(tagMEMPOOL);
 void SbvOr(tagBV *, tagBV *);
 void SbvSetBit(tagBV *, unsigned long);
 
-struct tagCALLGRAPHNODE {
-    char field_0[0x50];
-    BottomUpInformation info;
-};
 struct RegisterInfo {
     char field_0[0x20];
     unsigned long number;

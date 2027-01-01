@@ -1,4 +1,5 @@
 // Gives the set of stack parameters that hold a function's external out parameters.
+#include "callgraph.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
@@ -7,7 +8,6 @@
 #include "bitvector.h"
 #include "context.h"
 struct tagMOD;
-struct tagCALLGRAPHNODE;
 struct tagRICHTYPE;
 enum tagMEMPOOL { POOL_FUNC = 8, POOL_WPA = 0x12 };
 struct tagSBVNEXTPOS { unsigned state[3]; };
@@ -48,18 +48,6 @@ struct CallGraphInfo {
     tagBV *outParams;
 };
 #pragma pack(push, 1)
-struct tagCALLGRAPHNODE {
-    char field_0[0x96];
-    CallGraphInfo *info;
-    char field_9a[0x19];
-    unsigned flags;
-    char field_b7[0x18];
-    int size;
-    char field_d3[0x21];
-    unsigned short firstSite, endSite;
-    tagVirtualCalleeMapEntry *sites;
-    unsigned field_fc;
-};
 #pragma pack(pop)
 extern const unsigned long RegAttrib[];
 unsigned long SbvNextEx(tagBV *, tagSBVNEXTPOS *);
@@ -77,11 +65,11 @@ tagBV *ECGGetExternalOutParameters(tagFUNC *func)
 {
     tagCALLGRAPHNODE *node = func->symbol->node;
     tagBV *result = 0;
-    if (node && node->info->outParams) {
+    if (node && node->escapes->outParams) {
         tagBV *bits = FbvCreate(POOL_FUNC, ParamCount() + 1);
         Tuple *entry = Tuple::FindNext(func->blocks->entry->first, 0x17);
         tagSBVNEXTPOS pos;
-        for (unsigned long i = SbvNextEx(node->info->outParams, &pos); i != ~0ul; i = SbvNextEx(0, &pos)) {
+        for (unsigned long i = SbvNextEx(node->escapes->outParams, &pos); i != ~0ul; i = SbvNextEx(0, &pos)) {
             unsigned number = 1;
             Tuple *p;
             for (p = entry->params; p; p = p->next)

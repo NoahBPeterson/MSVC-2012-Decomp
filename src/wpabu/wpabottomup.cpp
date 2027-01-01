@@ -1,7 +1,7 @@
 // Runs the bottom-up whole-program pass over every entry point, leaving the marked ones for a second round.
+#include "callgraph.h"
 #include "fesymbol.h"
 #include "context.h"
-struct tagCALLGRAPHNODE;
 struct tagMOD {
     int field_0;
     int field_4;
@@ -17,11 +17,6 @@ class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 struct tagSYMLIST;
 #pragma pack(push, 1)
-struct tagCALLGRAPHNODE {
-    tagCALLGRAPHNODE *next;
-    char field_4[0xf8];
-    unsigned flags;                 // 0xfc
-};
 #pragma pack(pop)
 enum tagMEMPOOL { POOL_TYPES = 0x27 };
 namespace TypeSystem {

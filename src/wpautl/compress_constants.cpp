@@ -1,3 +1,4 @@
+#include "callgraph.h"
 struct tagSYMBOL;
 struct tagCONSTGLOBINFO {
     tagSYMBOL *symbol;
@@ -8,11 +9,6 @@ struct tagCONSTGLOBINFO {
 struct tagCONSTPARAMINFO {
     unsigned char param;
     char field_1[23];
-};
-struct tagCALLGRAPHNODE {
-    char field_0[0x28];
-    tagCONSTPARAMINFO *constParams;
-    tagCONSTGLOBINFO *constGlobals;
 };
 char *getmem(unsigned, unsigned);
 

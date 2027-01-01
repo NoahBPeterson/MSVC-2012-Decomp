@@ -1,4 +1,5 @@
 // build: ltcg /Ob1
+#include "callgraph.h"
 #include "fesymbol.h"
 #include "tuple.h"
 
@@ -10,13 +11,6 @@ struct tagWPARANGEDESC;
 struct tagWPARANGEPARAMINFO {
     unsigned char param;
     tagWPARANGEDESC *range;
-};
-struct tagCALLGRAPHNODE {
-    char field_0[0x38];
-    tagBV *restrictParams;
-    tagBV *almostRestrictParams;
-    char field_40[0xbc];
-    unsigned char visitFlags;
 };
 #pragma pack(push, 1)
 #pragma pack(pop)

@@ -1,7 +1,7 @@
 // build: ltcg
 // cg.obj: stepping an iterator over a node's edges, and where such a range of edges ends.
+#include "callgraph.h"
 
-struct tagCALLGRAPHNODE;
 struct tagCALLGRAPHEDGE;
 
 class CallGraph {
@@ -33,14 +33,6 @@ struct tagCALLGRAPHEDGE {
     tagCALLGRAPHNODE *callee;                                               // +0x08: for an edge to a callee
     tagCALLGRAPHNODE *caller;                                               // +0x0c: for an edge to a caller
     void *callSites;                                                        // +0x10
-};
-struct tagCALLGRAPHNODE {
-    tagCALLGRAPHEDGE *callees;                                              // +0x00: when it stands for a caller
-    char field_4[8];
-    tagCALLGRAPHEDGE *list_c;                                               // +0x0c
-    tagCALLGRAPHEDGE *list_10;                                              // +0x10: when it stands for a callee
-    char field_14[0x9f];
-    unsigned char field_b3;                                                 // // 0xb3: bit 3 set for a symbol id, not a node
 };
 #pragma pack(pop)
 

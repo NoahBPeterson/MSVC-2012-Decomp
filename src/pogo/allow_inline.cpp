@@ -1,5 +1,6 @@
 // build: ltcg
 // Whether a call may be inlined in a function that has a profile.
+#include "callgraph.h"
 #include "func.h"
 #include "tuple.h"
 #include "context.h"
@@ -10,12 +11,6 @@ struct tagPGDFUNCRECORD;
 struct tagPGDPARTIALINLINEESRECORD;
 
 #pragma pack(push, 1)
-struct tagCALLGRAPHNODE {
-    char field_0[0x80];
-    unsigned stackSize;                                 // 0x80
-    char field_84[0xfc - 0x84];
-    unsigned flags_fc;                                  // 0xfc
-};
 struct tagSYMBOL {
     int field_0;
     char *name;                                         // 0x4

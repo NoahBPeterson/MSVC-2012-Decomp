@@ -1,12 +1,6 @@
+#include "callgraph.h"
 #include "fesymbol.h"
 struct tagBV;
-struct tagCALLGRAPHNODE {
-    tagCALLGRAPHNODE *next;
-    tagSYMBOL *symbol;
-    char field_8[0x84];
-    unsigned number : 31;
-    unsigned field_8c_31 : 1;
-};
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
@@ -28,5 +22,5 @@ void CallGraph::IdentifyEntryPoints()
     FbvZeroAll(entryPoints);
     for (tagCALLGRAPHNODE *n = CGnodes.value; n; n = n->next)
         if (IsValidNode(n) && (n->symbol->flags_20 & 0x2040))
-            FbvSetBit(entryPoints, n->number);
+            FbvSetBit(entryPoints, n->index);
 }

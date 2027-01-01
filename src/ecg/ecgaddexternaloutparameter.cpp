@@ -1,4 +1,5 @@
 // Notes that a function, or each callee of a virtual call site, writes through one of its pointer parameters.
+#include "callgraph.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "symbol.h"
@@ -7,7 +8,6 @@
 #include "accessors.h"
 CHECKED_READ(callees)
 struct tagMOD;
-struct tagCALLGRAPHNODE;
 struct tagRICHTYPE;
 enum tagMEMPOOL { POOL_FUNC = 8, POOL_WPA = 0x12 };
 struct tagSBVNEXTPOS { unsigned state[3]; };
@@ -48,18 +48,6 @@ struct CallGraphInfo {
     tagBV *outParams;
 };
 #pragma pack(push, 1)
-struct tagCALLGRAPHNODE {
-    char field_0[0x96];
-    CallGraphInfo *info;
-    char field_9a[0x19];
-    unsigned flags;
-    char field_b7[0x18];
-    int size;
-    char field_d3[0x21];
-    unsigned short firstSite, endSite;
-    tagVirtualCalleeMapEntry *sites;
-    unsigned field_fc;
-};
 #pragma pack(pop)
 tagBV *BvAllocPbv(tagMEMPOOL);
 void SbvSetBit(tagBV *, unsigned long);
@@ -75,9 +63,9 @@ static __forceinline tagVirtualCalleeMapEntry &EntryOf(tagCALLGRAPHNODE *node, u
 }
 static __forceinline void AddOutParameter(tagCALLGRAPHNODE *node, int index)
 {
-    if (!node->info->outParams)
-        node->info->outParams = NewSet(POOL_WPA);
-    SbvSetBit(node->info->outParams, index);
+    if (!node->escapes->outParams)
+        node->escapes->outParams = NewSet(POOL_WPA);
+    SbvSetBit(node->escapes->outParams, index);
 }
 // @ 0x101a0f00 forced 0,7,8,9,10,6,11/1,2,3,4,5; frame align pad
 void ECGAddExternalOutParameter(tagSYMBOL *function, int index, tagCALLGRAPHNODE *caller, unsigned short site)

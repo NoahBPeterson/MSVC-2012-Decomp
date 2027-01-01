@@ -1,6 +1,7 @@
 // build: ltcg
 // inline.obj: whether a call of the call graph is worth inlining. Built at link time: the original knows that
 // InlBenefit and InlBadCandidate do not read the function they are given.
+#include "callgraph.h"
 #include "func.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
@@ -8,7 +9,6 @@ extern "C" void _ReadWriteBarrier();
 #pragma pack(push, 1)
 class Tuple;
 struct tagSYMBOL;
-struct tagCALLGRAPHNODE;
 
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
@@ -29,28 +29,7 @@ struct tagCALLGRAPHEDGE {
     unsigned field_14;            // 0x14
 };
 
-class BottomUpInformation {
-public:
-    char pad_0[0x30];
-    bool get_ipIsNoReturn();
-};
 
-struct tagCALLGRAPHNODE {
-    tagCALLGRAPHNODE *next;       // 0x00
-    tagSYMBOL *sym;               // 0x04
-    tagSYMBOL *alias;             // 0x08
-    tagCALLGRAPHEDGE *callees;    // 0x0c
-    char pad_10[0x50 - 0x10];
-    BottomUpInformation bottomUp; // 0x50
-    unsigned size;                // 0x80
-    char pad_84[0xbb - 0x84];
-    unsigned inlinees;            // 0xbb
-    char pad_bf[0xef - 0xbf];
-    unsigned char field_ef;       // 0xef: how much a function argument is worth
-    unsigned char field_f0;       // 0xf0
-    char pad_f1[0xfc - 0xf1];
-    unsigned char field_fc;       // 0xfc
-};
 
 struct tagSYMBOL {
     char pad_0[0x20];
@@ -119,7 +98,7 @@ int InlPogoBenefit(tagCALLGRAPHNODE *node, Tuple *call, tagFUNC *func)
 
 static __forceinline unsigned SizeOf(tagCALLGRAPHNODE *node)
 {
-    unsigned size = node->size;
+    unsigned size = node->size_80;
     __assume(node != 0);
     return size;
 }
@@ -185,7 +164,7 @@ int InlCallGraphDecision(tagCALLGRAPHNODE *node, tagCANDIDATES *cand, tagFUNC *f
     tagSYMBOL *sym = node->sym;
     if (!(sym->field_5c & 0x2000)) {
         tagCALLGRAPHNODE *entry = sym->entry;
-        if (entry->size > 0x2000)
+        if (entry->size_80 > 0x2000)
             return 0;
         _ReadWriteBarrier();
         if (HasMarkedCallee(func) && SizeOf(entry) > 0x1000)
@@ -243,7 +222,7 @@ int InlCallGraphDecision(tagCALLGRAPHNODE *node, tagCANDIDATES *cand, tagFUNC *f
         }
         cost += penalty;
     }
-    if (node->field_fc & 0x20)
+    if (node->field_fc_u8 & 0x20)
         cost -= tlsContext.tls_eb30;
     int full = tlsContext.favorSpeed != 0 && !(cand->flags & 2);
     if (tlsContext.managed && func->loops_int) {

@@ -1,10 +1,10 @@
 // Whole-program inlining decisions.
+#include "callgraph.h"
 #include "fesymbol.h"
 #include "fleet/tuple_s084.h"
 #include "context.h"
 
 struct tagFUNC;
-struct tagCALLGRAPHNODE;
 
 struct SpecNode {
     char field_0[8];
@@ -31,15 +31,4 @@ int __fastcall LTCGCanSpeculativelyInline(Tuple *t)
 
 
 #pragma pack(push, 1)
-struct tagCALLGRAPHNODE {
-    char field_0[4];
-    tagSYMBOL *field_4;
-    char field_8[0xaa];
-    unsigned char field_b2;
-    char field_b3[0x1c];
-    unsigned field_cf;
-    unsigned field_d3;
-    char field_d7[0x25];
-    unsigned field_fc;
-};
 #pragma pack(pop)

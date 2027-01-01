@@ -1,4 +1,5 @@
 // build: ltcg
+#include "callgraph.h"
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 class rwlock;
@@ -26,12 +27,6 @@ struct tagSYMBOL {
     unsigned char flags_36;
     char field_37[0x25];
     unsigned char flags_5c;
-};
-struct tagCALLGRAPHNODE {
-    int field_0;
-    tagSYMBOL *symbol;
-    int field_8[4];
-    tagCALLGRAPHNODE *next;
 };
 struct tagSYMLIST {
     tagSYMLIST *next;
@@ -80,12 +75,12 @@ void LtcgGetOrderList(void *data)
         count = PogoCgGenerateLTCGOrderList();
     else {
         CgReverseOrderList();
-        for (tagCALLGRAPHNODE *n = EntryOrderList.value; n; n = n->next)
+        for (tagCALLGRAPHNODE *n = EntryOrderList.value; n; n = n->next_18)
             if (Include(n->symbol))
                 ++count;
     }
     LinkEntry *out = (LinkEntry *)((CLinkData *)data)->AllocBuffer(count * sizeof(LinkEntry));
-    for (tagCALLGRAPHNODE *n = EntryOrderList.value; n; n = n->next)
+    for (tagCALLGRAPHNODE *n = EntryOrderList.value; n; n = n->next_18)
         if (Include(n->symbol))
             Emit(out, n->symbol);
 }

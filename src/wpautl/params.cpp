@@ -1,4 +1,5 @@
 // Parameter summaries attached to whole-program call graph entries.
+#include "callgraph.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "paraminfo.h"
@@ -29,15 +30,6 @@ struct tagWPARANGEPARAMINFO {
     tagWPARANGEDESC *range;
 };
 
-struct tagCALLGRAPHNODE {
-    unsigned char field_0[0x28];
-    tagCONSTPARAMINFO *constParams;
-    tagCONSTGLOBINFO *constGlobals;
-    tagMEMREFALIGNPARAMINFO *alignments;
-    tagWPARANGEPARAMINFO *ranges;
-    tagBV *restrictParams;
-    tagBV *almostRestrictParams;
-};
 
 
 tagCALLGRAPHNODE *WpaChkEntryCG(tagSYMBOL *sym);

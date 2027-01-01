@@ -1,28 +1,10 @@
 // Moves the weight of the calls in an inlined function over to the function it went into.
+#include "callgraph.h"
 #include "fesymbol.h"
 struct tagPOGOCOMP;
-struct tagPGOINFO;
 #pragma pack(push, 1)
-struct tagCALLGRAPHNODE {
-    char field_0[0x9e];
-    tagPGOINFO *info;               // 0x9e
-    char field_a2[0x1d];
-    int order;                      // 0xbf
-    char field_c3[0x3b];
-    unsigned char flags;            // 0xfe
-};
 #pragma pack(pop)
 // What the profile says about one function.
-struct tagPGOINFO {
-    __int64 weight;                 // 0x00
-    char field_8[0x10];
-    unsigned count;                 // 0x18
-    char field_1c[0x1c];
-    tagSYMBOL **callees;            // 0x38
-    tagPOGOCOMP *component;         // 0x3c
-    char field_40[0x28];
-    int section;                    // 0x68
-};
 // A weighted edge between two components.
 struct tagCOMPARC {
     tagPOGOCOMP *component[2];      // 0x00
@@ -66,10 +48,10 @@ void PogoLayoutInline(tagSYMBOL *caller, tagSYMBOL *callee, tagPOGODATASET *data
     PogoLayoutAddArc(caller, callee, -weight);
     if (!data)
         return;
-    for (int i = 0; (unsigned)i < node->info->count; i++) {
-        tagSYMBOL *target = i >= 0 && (unsigned)i < node->info->count ? node->info->callees[i] : 0;
+    for (int i = 0; (unsigned)i < node->profile->symbolCount; i++) {
+        tagSYMBOL *target = i >= 0 && (unsigned)i < node->profile->symbolCount ? node->profile->callees[i] : 0;
         if (target) {
-            __int64 count = i >= 0 && (unsigned)i < data->node->info->count ? data->counts[i] : 0;
+            __int64 count = i >= 0 && (unsigned)i < data->node->profile->symbolCount ? data->counts[i] : 0;
             if (count) {
                 PogoLayoutAddArc(callee, target, -count);
                 PogoLayoutAddArc(caller, target, count);

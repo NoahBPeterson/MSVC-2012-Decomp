@@ -1,9 +1,9 @@
 // consider_initializer: for a symbol whose initializer is being emitted, follow the symbols it
 // refers to (records of kinds 2 / 0x12 / 0x14 / 0x1a) and under managed code replace a function
 // reference by its descriptor symbol.
+#include "callgraph.h"
 #include "context.h"
 struct tagMOD;
-struct tagCALLGRAPHNODE;
 struct tagCALLGRAPHEDGE;
 
 struct Record {
@@ -65,12 +65,6 @@ struct tagCALLGRAPHEDGE {
     tagCALLGRAPHNODE *callee;   // 0x0c
 };
 
-struct tagCALLGRAPHNODE {
-    tagCALLGRAPHNODE *next;     // 0x00
-    tagSYMBOL *symbol;          // 0x04
-    int field_8;                // 0x08
-    tagCALLGRAPHEDGE *callees;  // 0x0c
-};
 
 struct tagGLOBALSTATE {
     char field_0[0x398];

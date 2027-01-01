@@ -1,10 +1,10 @@
 // Constructor calls whose `this` nothing else points to.
+#include "callgraph.h"
 #include "bottomup.h"
 #include "tuple.h"
 #include "context.h"
 
 #pragma pack(push, 1)
-struct tagCALLGRAPHNODE;
 struct tagSYMBOL {                                  // a function
     char pad_0[0x20];
     unsigned flags;                                 // +0x20
@@ -20,10 +20,6 @@ struct tagSYMBOL {                                  // a function
 #pragma pack(pop)
 
 struct tagBV;
-struct tagCALLGRAPHNODE {
-    char pad_0[0x50];
-    BottomUpInformation bottomUp;                   // +0x50
-};
 
 
 class ValidateNoWorkerWrite;

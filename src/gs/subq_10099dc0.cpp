@@ -103,7 +103,7 @@ __declspec(noinline) int GSBufferCandidate(tagFUNC *func, tagSYMBOL *local)
         return 0;
     if (!(local->flags & 0x4000000))
         return 0;
-    if (func->_ate4_flags_e6)
+    if (func->flags_e4 & 8)
         return 1;
     return local->size > 4;
 }

@@ -1,6 +1,7 @@
 // build: ltcg /Ob1
 // The parameters of a call that are constant (wpatd.obj): the first call of a function lists them in its call graph
 // entry, and every later call strikes out the ones it passes another value for.
+#include "callgraph.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "symbol.h"
@@ -20,10 +21,6 @@ struct tagCONSTPARAMINFO {
     unsigned char param;                                // from 1; 0 ends the list, 0xff: struck out
     char field_1[7];
     tagWPACONSTINFO value;
-};
-struct tagCALLGRAPHNODE {
-    char field_0[0x28];
-    tagCONSTPARAMINFO *constParams;
 };
 #pragma pack(push, 1)
 #pragma pack(pop)

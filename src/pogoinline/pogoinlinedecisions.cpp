@@ -1,4 +1,5 @@
 // Chooses which calls in a function to inline, within a size limit from the profile.
+#include "callgraph.h"
 #include "fesymbol.h"
 #include "symbol.h"
 #include "bitvector.h"
@@ -11,7 +12,6 @@ struct BlockNumbers {
     char field_c[8];
     unsigned char number;
 };
-struct tagCALLGRAPHNODE;
 #pragma pack(push, 1)
 #pragma pack(pop)
 struct tagPOGODATASET {
@@ -26,20 +26,6 @@ struct tagPOGODATASET {
     tagBV *params;
     int *remainders;
 };
-struct PogoNodeData {
-    char field_0[8];
-    tagPOGODATASET *first;
-    int field_c;
-    tagPOGODATASET *current;
-    int field_14;
-    unsigned callees;
-    tagBV *indirect;
-    char field_20[0x18];
-    tagSYMBOL **symbols;
-    char field_3c[0x1c];
-    struct tagFLOWGRAPH *graph;
-    unsigned size;
-};
 struct tagCALLGRAPHCALLSITE {
     tagCALLGRAPHCALLSITE *next;
     int field_4;
@@ -52,19 +38,6 @@ struct tagCALLGRAPHEDGE {
     tagCALLGRAPHCALLSITE *sites;
 };
 #pragma pack(push, 1)
-struct tagCALLGRAPHNODE {
-    tagCALLGRAPHNODE *next;
-    char field_4[8];
-    tagCALLGRAPHEDGE *callees;
-    char field_10[0x8e];
-    PogoNodeData *data;
-    char field_a2[0x25];
-    unsigned long id;
-    char field_cb[8];
-    int depth;
-    char field_d7[0x25];
-    union { unsigned flags; struct { unsigned char field_fc; unsigned char field_fd; unsigned char field_fe; }; };
-};
 #pragma pack(pop)
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
@@ -78,11 +51,11 @@ void PogoInlineDecisions(tagCALLGRAPHNODE *node)
     unsigned flags = node->flags;
     if ((flags & 0x10000) || !(flags & 0x2000))
         return;
-    PogoNodeData *data;
+    FunctionProfile *data;
     unsigned size;
     int limit;
     if (PogoInlineThreshold.value == 50) {
-        data = node->data;
+        data = node->profile;
         size = data->size;
         limit = (int)(size * 11.0);
         if (limit < 100)
@@ -91,7 +64,7 @@ void PogoInlineDecisions(tagCALLGRAPHNODE *node)
         double threshold = PogoInlineThreshold.value;
         float ratio = (float)((double)PogoInlineThreshold.value / 50.0);
         int least = (int)(ratio * 100.0);
-        data = node->data;
+        data = node->profile;
         size = data->size;
         limit = (int)(threshold / 5.0 * size);
         if (least > limit)
@@ -102,8 +75,8 @@ void PogoInlineDecisions(tagCALLGRAPHNODE *node)
     if (limit > 25000)
         limit = 25000;
     if (!data->current)
-        node->data->current = PogoPrepAllocateDataSet(node, -1);
-    node->data->current->id = node->id;
+        node->profile->current = PogoPrepAllocateDataSet(node, -1);
+    node->profile->current->id = node->id;
     PogoPrepComputeStaticLiveInstCG(node);
-    PogoInlineDecisionsFunc(node, node, node->data->current, node->data->current, limit, 0, 0);
+    PogoInlineDecisionsFunc(node, node, node->profile->current, node->profile->current, limit, 0, 0);
 }

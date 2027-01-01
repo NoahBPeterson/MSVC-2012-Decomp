@@ -1,3 +1,4 @@
+#include "callgraph.h"
 #include "fesymbol.h"
 struct tagBV;
 struct tagPOGODATASET {
@@ -5,17 +6,7 @@ struct tagPOGODATASET {
     char field_4[0x3c];
     tagBV *field_40;
 };
-struct tagPGD {
-    char field_0[8];
-    tagPOGODATASET *datasets;
-};
 #pragma pack(push, 1)
-struct tagCALLGRAPHNODE {
-    char field_0[0x9e];
-    tagPGD *pgd;
-    char field_a2[0x5a];
-    unsigned flags;
-};
 #pragma pack(pop)
 class ValidateNoWorkerWrite {};
 template<class T, class V> class AccessControlled {
@@ -32,7 +23,7 @@ void PogoInlineUndoPartialInlinee(tagSYMBOL *sym)
     tagCALLGRAPHNODE *node = sym->node;
     node->flags &= ~0x100;
     if (WpaBUPass.value) {
-        for (tagPOGODATASET *ds = node->pgd->datasets; ds; ds = ds->next) {
+        for (tagPOGODATASET *ds = node->profile->datasets; ds; ds = ds->next) {
             SbvFree(ds->field_40);
             ds->field_40 = 0;
             PogoInlineUndoPartialInlineDS(node, ds);

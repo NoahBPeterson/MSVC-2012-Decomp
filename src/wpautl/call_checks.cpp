@@ -1,3 +1,4 @@
+#include "callgraph.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
@@ -5,20 +6,7 @@
 #include "tuple.h"
 #include "context.h"
 
-class BottomUpInformation {
-public:
-    bool get_ipIsRestrict();
-};
-struct GlobalAccess {
-    tagBV *before, *after;
-};
 #pragma pack(push, 1)
-struct tagCALLGRAPHNODE {
-    char field_0[0x50];
-    BottomUpInformation bottomUp;
-    char field_51[0x45];
-    GlobalAccess *globals;
-};
 #pragma pack(pop)
 int WpaIsWvmRestrictCall(Tuple *);
 int WpaIsCtorThisParam(tagFUNC *, Tuple *, tagSYM *);

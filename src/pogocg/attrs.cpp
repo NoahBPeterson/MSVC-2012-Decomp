@@ -1,31 +1,17 @@
 // Attribute determination (pogocg.obj).
+#include "callgraph.h"
 struct tagSYMBOL;
-struct tagCALLGRAPHNODE;
 struct PathInfo {
     char field_0[8];
     unsigned start;
 };
-struct AttributeEdge {
-    AttributeEdge *next;
+struct tagCALLGRAPHEDGE {
+    tagCALLGRAPHEDGE *next;
     char field_4[8];
     tagCALLGRAPHNODE *node;
     PathInfo *path;
 };
 #pragma pack(push, 1)
-struct tagCALLGRAPHNODE {
-    tagCALLGRAPHNODE *next;
-    tagSYMBOL *sym;
-    int field_8;
-    AttributeEdge *callees;
-    char field_10[0x34];
-    unsigned field_44;
-    char field_48[0x7f];
-    unsigned optStart, instStart, instructions;
-    char field_d3[0x14];
-    unsigned short flavor;
-    char field_e9[0x13];
-    unsigned flags;
-};
 #pragma pack(pop)
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
@@ -43,7 +29,7 @@ extern "C" void _ReadWriteBarrier();
 // @ 0x10208210 exact
 void __fastcall PogoCgDetermineAttributes()
 {
-    for (AttributeEdge *edge = g_103fa200.value->callees; edge; edge = edge->next) {
+    for (tagCALLGRAPHEDGE *edge = g_103fa200.value->callees; edge; edge = edge->next) {
         tagCALLGRAPHNODE *node = edge->node;
         unsigned start = edge->path->start;
         node->optStart = start;
@@ -54,7 +40,7 @@ void __fastcall PogoCgDetermineAttributes()
                 node->instStart = start;
             node->flavor = (f != 0);
         }
-        edge->node->field_44 = 0;
+        edge->node->fromRoot = 0;
     }
     if (PogoLogFile.value == 0) return;
     tagCALLGRAPHNODE *n = CGnodes.value;

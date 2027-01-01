@@ -1,7 +1,7 @@
 // build: ltcg /Ob1
 // Ends the bottom-up pass: adds the effects of address-taken functions to the conservative summary and clears entries that cannot be tracked.
+#include "callgraph.h"
 #include "fesymbol.h"
-struct tagCALLGRAPHNODE;
 struct tagMOD {
     int field_0;
     int field_4;
@@ -26,10 +26,6 @@ struct tagSYMLIST {
     tagSYMBOL *symbol;
 };
 #pragma pack(push, 1)
-struct tagCALLGRAPHNODE {
-    char field_0[0x96];
-    tagSSRTREE *unaliased;          // 0x96
-};
 #pragma pack(pop)
 enum tagMEMPOOL { POOL_WPA = 0x13 };
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag, NoCodeGenPass, WpaBUPass;

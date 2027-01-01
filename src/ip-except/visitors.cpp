@@ -1,4 +1,5 @@
 // build: ltcg /Ob1 /EHs-c- /GR-
+#include "callgraph.h"
 #include "bitvector.h"
 #include "callgraph_pass.h"
 #include "exception_solver.h"
@@ -11,14 +12,6 @@ struct ExceptionSummary {
     InterProceduralExceptionOptimization::CppEHRegionNode *root;
 };
 #pragma pack(push, 1)
-struct tagCALLGRAPHNODE {
-    char field_0[0x8c];
-    unsigned long index : 31;
-    char field_90[6];
-    ExceptionSummary *summary;
-    char field_9a[12];
-    tagBV *deadCatches;
-};
 #pragma pack(pop)
 struct tagCALLGRAPHEDGE {
     char field_0[12];
@@ -87,7 +80,7 @@ void PropagateInFlightThrownTypesVisitor::VisitNodeHelper(CppEHRegionNode *regio
         return;
     tagCALLGRAPHNODE *target = node;
     if (target && region->Calls(target)) {
-        CppEHRegionNode *root = target->summary->root;
+        CppEHRegionNode *root = target->exceptions->root;
         if (types && root->UpdateInFlightThrowInfoSymbols(types))
             changed = 1;
         if (unknown && root->SetHasUnknownInFlightThrownTypes())
@@ -122,7 +115,7 @@ void DeleteDeadCatchesVisitor::VisitTry(CppEHRegionNode *) {}
 // @ 0x10138780 exact
 void ThrownExceptionSolver::FinalizeNode(tagCALLGRAPHNODE *node)
 {
-    CppEHRegionNode *root = node->summary->root;
+    CppEHRegionNode *root = node->exceptions->root;
     if (root) {
         // The aligned visitor makes the compiler realign esp and address both fields through it.
         __declspec(align(8)) CollectDeadCatchesVisitor visitor(DeadCatchPool);
@@ -135,7 +128,7 @@ void ThrownExceptionSolver::FinalizeNode(tagCALLGRAPHNODE *node)
 bool ThrownExceptionSolver::PropagateToCaller(tagCALLGRAPHNODE *node, tagCALLGRAPHEDGE *edge, bool revisit, bool)
 {
     bool changed = false;
-    CppEHRegionNode *root = node->summary->root;
+    CppEHRegionNode *root = node->exceptions->root;
     if (root) {
         if (revisit || !edge) {
             thrown.Reset();
@@ -155,7 +148,7 @@ bool ThrownExceptionSolver::PropagateToCallee(tagCALLGRAPHNODE *node, tagCALLGRA
     tagCALLGRAPHNODE *target = 0;
     if (edge)
         target = edge->node;
-    CppEHRegionNode *root = node->summary->root;
+    CppEHRegionNode *root = node->exceptions->root;
     if (root) {
         inFlight.Reset(target);
         root->PostOrderTraversal(&inFlight);

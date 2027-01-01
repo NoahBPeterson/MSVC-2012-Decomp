@@ -1,5 +1,6 @@
 // build: ltcg
 // Extended call graph: classify the call instructions of a function.
+#include "callgraph.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
@@ -12,7 +13,6 @@ struct CallTuple {             // the call instruction's own fields
     unsigned char isVirtual : 1;  // +0x43
 };
 struct tagRICHTYPE;
-struct tagCALLGRAPHNODE;
 enum tagMEMPOOL { PoolZero };
 #pragma pack(push, 1)
 #pragma pack(pop)
@@ -23,24 +23,14 @@ struct tagRICHTYPE {
     void *modifiers;
     tagRICHTYPE *base;         // +0x14
 };
-struct CallEdge {
-    CallEdge *next;            // +0
+struct tagCALLGRAPHEDGE {
+    tagCALLGRAPHEDGE *next;            // +0
     unsigned field_4, field_8;
     tagCALLGRAPHNODE *callee;  // +0xc
     unsigned field_10;
     unsigned char flags;       // +0x14
 };
 #pragma pack(push, 1)
-struct tagCALLGRAPHNODE {
-    unsigned field_0;
-    tagSYMBOL *symbol;         // +4
-    unsigned field_8;
-    CallEdge *callees;         // +0xc
-    char field_10[0xb3 - 0x10];
-    unsigned flags;            // +0xb3
-    char field_b7[0xf8 - 0xb7];
-    tagSYMBOL *target;         // +0xf8
-};
 #pragma pack(pop)
 
 tagBV *BvAllocPbv(tagMEMPOOL);
@@ -106,7 +96,7 @@ void __fastcall ECGAnalyzeCallInstructions(tagFUNC *f)
             tagSYMBOL *target = Tuple::GetCallFeSym(t);
             if (target) {
                 tagCALLGRAPHNODE *node = f->symbol->node;
-                node->flags |= 8;
+                node->flags_b3_u |= 8;
                 node->target = target;
             }
             return;
@@ -176,12 +166,12 @@ void __fastcall ECGAnalyzeCallInstructions(tagFUNC *f)
     }
 
     if (constructors->head) {
-        for (CallEdge *e = f->symbol->node->callees; e; e = e->next)
+        for (tagCALLGRAPHEDGE *e = f->symbol->node->callees; e; e = e->next)
             if (SbvTestBit(constructors, e->callee->symbol->id))
                 e->flags |= 4;
     }
     if (vftableCallees && vftableCallees->head) {
-        for (CallEdge *e = f->symbol->node->callees; e; e = e->next)
+        for (tagCALLGRAPHEDGE *e = f->symbol->node->callees; e; e = e->next)
             if (SbvTestBit(vftableCallees, e->callee->symbol->id))
                 e->flags |= 8;
     }

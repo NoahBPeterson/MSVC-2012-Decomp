@@ -1,12 +1,9 @@
 // Emits the data symbol that describes a managed-to-managed entry, with the method's signature in the metadata.
+#include "callgraph.h"
 #include "fesymbol.h"
 #include "context.h"
 struct tagCILMETASCOPE {
     int field_0;
-};
-struct tagCALLGRAPHNODE {
-    int field_0;
-    struct tagSYMBOL *sym;          // 0x04
 };
 struct tagMOD {
     char field_0[0x2f4];

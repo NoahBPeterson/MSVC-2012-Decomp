@@ -1,14 +1,9 @@
+#include "callgraph.h"
 #include "fesymbol.h"
 #include "tuple.h"
 #include "context.h"
 
 #pragma pack(push, 1)
-struct tagCALLGRAPHNODE {
-    char field_0[0xb2];
-    unsigned char precisionFlags;
-    char field_b3[4];
-    unsigned flags;
-};
 #pragma pack(pop)
 
 int MscHasStructParam(int, TupleType, unsigned long);
@@ -35,9 +30,9 @@ int PtInlHasBigStack(tagFUNC *)
 int PtInlCGPathMixesPrecision(tagCALLGRAPHNODE *path, tagCALLGRAPHNODE *node)
 {
     unsigned char modes = path->precisionFlags >> 5;
-    if ((modes & 2) && !(node->flags & 0x40000))
+    if ((modes & 2) && !(node->flags_b7 & 0x40000))
         return 1;
-    if ((modes & 1) && (node->flags & 0x40000))
+    if ((modes & 1) && (node->flags_b7 & 0x40000))
         return 1;
     return 0;
 }

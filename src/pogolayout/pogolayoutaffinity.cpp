@@ -1,31 +1,13 @@
 // build: /GS
 // Which of the four ways to join two components puts related functions closest together.
+#include "callgraph.h"
 #include "fesymbol.h"
 #include <string.h>
 #pragma intrinsic(memset)
 struct tagPOGOCOMP;
-struct tagPGOINFO;
 #pragma pack(push, 1)
-struct tagCALLGRAPHNODE {
-    char field_0[0x9e];
-    tagPGOINFO *info;               // 0x9e
-    char field_a2[0x1d];
-    int order;                      // 0xbf
-    char field_c3[0x3b];
-    unsigned char flags;            // 0xfe
-};
 #pragma pack(pop)
 // What the profile says about one function.
-struct tagPGOINFO {
-    __int64 weight;                 // 0x00
-    char field_8[0x10];
-    unsigned count;                 // 0x18
-    char field_1c[0x1c];
-    tagSYMBOL **callees;            // 0x38
-    tagPOGOCOMP *component;         // 0x3c
-    char field_40[0x28];
-    int section;                    // 0x68
-};
 // A weighted edge between two components.
 struct tagCOMPARC {
     tagPOGOCOMP *component[2];      // 0x00

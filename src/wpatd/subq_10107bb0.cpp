@@ -2,6 +2,7 @@
 // build: ltcg
 // wpatd: what a call to a trackable function says about the memory-reference alignment of its parameters. The callee's
 // list, when it has one, is lowered to what this call guarantees; else a new list is made from this call.
+#include "callgraph.h"
 #include "fesymbol.h"
 #include "symbol.h"
 #include "bitvector.h"
@@ -14,10 +15,6 @@ template <class T, class V> class AccessControlled { public: T value; };
 struct tagMEMREFALIGNPARAMINFO {
     unsigned char param;                            // 0x00: counted from 1; 0 ends the list
     unsigned char alignment;                        // 0x01
-};
-struct tagCALLGRAPHNODE {
-    char field_0[0x30];
-    tagMEMREFALIGNPARAMINFO *alignments;            // 0x30
 };
 #pragma pack(push, 1)
 #pragma pack(pop)

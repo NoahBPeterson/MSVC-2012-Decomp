@@ -1,6 +1,7 @@
 // @ 0x1007b220 forced 0,1,15,2,3,4,5,14,6,7,11,12,13/8,9,10; shrinkwrap off; prio _tab$1 first; reg _formal$1 edi; reg _ssa$1 ebx; reg _info$1 eax; reg _f$1 edi
 // build: ltcg
 // wpatd.obj: the value ranges the call graph recorded for the formals, indexed by SSA name.
+#include "callgraph.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
@@ -9,19 +10,12 @@
 #include "context.h"
 
 struct tagWPARANGEDESC;
-struct tagCALLGRAPHNODE;
 
 struct tagWPARANGEPARAMINFO {
     unsigned char param;            // 0x00
     tagWPARANGEDESC *range;         // 0x04
 };
 
-struct tagCALLGRAPHNODE {
-    char field_0[0x34];
-    tagWPARANGEPARAMINFO *ranges;   // 0x34
-    char field_38[0x7a];
-    unsigned char flags;            // 0xb2
-};
 
 
 
@@ -63,7 +57,7 @@ Tuple *NextOfKind(Tuple *t, unsigned char kind) { return Tuple::FindNext(t, kind
 
 static __forceinline unsigned char FlagsOf(tagCALLGRAPHNODE *cg)
 {
-    unsigned char flags = cg->flags;
+    unsigned char flags = cg->flags_b2;
     __assume(cg != 0);
     return flags;
 }

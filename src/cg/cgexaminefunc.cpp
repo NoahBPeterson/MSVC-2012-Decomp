@@ -1,4 +1,5 @@
 // Counts the instructions of a function for the call graph, leaving out labels, moves that vanish and calls that inlining will replace.
+#include "callgraph.h"
 #include "fesymbol.h"
 #include "block.h"
 #include "tuple.h"
@@ -11,11 +12,6 @@ struct tagFUNC {
 };
 struct tagFLOWGRAPH { tagBLOCK *first, *last; };
 #pragma pack(push, 1)
-struct tagCALLGRAPHNODE {
-    char field_0[0xcf];
-    unsigned count;
-    unsigned params;
-};
 #pragma pack(pop)
 struct LabelSym {
     char field_0[0x24];

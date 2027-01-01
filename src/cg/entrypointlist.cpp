@@ -1,8 +1,5 @@
+#include "callgraph.h"
 #include "fesymbol.h"
-struct tagCALLGRAPHNODE {
-    tagCALLGRAPHNODE *next;
-    tagSYMBOL *symbol;
-};
 struct tagCALLGRAPHNODELIST {
     tagCALLGRAPHNODELIST *next;
     tagCALLGRAPHNODE *node;

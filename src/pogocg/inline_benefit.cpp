@@ -1,20 +1,14 @@
 // What inlining each call of a function would save, recorded at the call sites of the call graph.
+#include "callgraph.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
-struct tagCALLGRAPHNODE;
 enum tagMEMPOOL;
 enum { POOL_POGO_SITES = 5, POOL_LOCAL = 9 };           // tagMEMPOOL values
 
-class BottomUpInformation {
-public:
-    tagBV *get_ipReturnedParamsBv();
-    tagBV *get_ipKillDerefParamsBv();
-    tagBV *get_ipRefDerefParamsBv();
-};
 #pragma pack(push, 1)
 struct tagCALLSITEINFO {
     char field_0[0x10];
@@ -49,14 +43,6 @@ struct tagCALLGRAPHEDGE {
     tagCALLGRAPHNODE *callee;                           // 0xc
 };
 #pragma pack(push, 1)
-struct tagCALLGRAPHNODE {
-    tagCALLGRAPHNODE *next;
-    tagSYMBOL *symbol;                                  // 0x4
-    char field_8[0x48];
-    BottomUpInformation summary;                        // 0x50
-    char field_51[0x86];
-    unsigned derefParams;                               // 0xd7  how often parameters are used through a pointer
-};
 #pragma pack(pop)
 struct Parameter {
     char field_0[0x3c];

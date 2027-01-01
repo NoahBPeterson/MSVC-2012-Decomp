@@ -1,15 +1,6 @@
 // ecg.obj: the last steps on the extended call graph.
+#include "callgraph.h"
 
-struct tagCALLGRAPHNODE {
-    tagCALLGRAPHNODE *next;              // 0: the list of all nodes
-    char field_4[0xb3 - 4];
-    unsigned char flags_b3;              // 0xb3: bit 1 says the node has call sites left to add
-    char field_b4[0xf4 - 0xb4];
-    unsigned short countF4;              // 0xf4
-    unsigned short countF6;              // 0xf6
-    char field_f8[4];
-    unsigned flags_fc;                   // 0xfc
-};
 
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;

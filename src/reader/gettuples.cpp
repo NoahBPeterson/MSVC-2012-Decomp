@@ -4,6 +4,7 @@
 // end of a statement empties it into the function's list.
 // The original has many small functions in line at the places its profile saw run, and calls them at the others. A
 // forced profile inlines only __forceinline functions, so the copies in line are written out below.
+#include "callgraph.h"
 #include "func.h"
 #include <deque>
 #include <unordered_map>
@@ -75,10 +76,6 @@ public:
 };
 
 #pragma pack(push, 1)
-struct tagCALLGRAPHNODE {
-    char field_0[0xb3];
-    unsigned char field_b3;                             // 0xb3, 2: seen already
-};
 struct tagSYMBOL {
     char field_0[8];
     unsigned short *name;                               // 0x08

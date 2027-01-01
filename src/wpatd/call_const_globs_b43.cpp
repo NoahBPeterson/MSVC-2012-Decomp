@@ -1,5 +1,6 @@
 // build: ltcg
 // The collection of a call's constant globals (wpatd.obj).
+#include "callgraph.h"
 #include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -23,10 +24,6 @@ struct tagCONSTGLOBINFO {
     tagWPACONSTINFO info;           // +0x08
 };
 
-struct tagCALLGRAPHNODE {
-    char field_0[0x2c];
-    tagCONSTGLOBINFO *entries;      // +0x2c: one per constant call operand, 0-terminated
-};
 
 #pragma pack(push, 1)
 #pragma pack(pop)

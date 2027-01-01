@@ -1,12 +1,9 @@
 // build: /Ob1 /EHs-c-
 // Exception regions and the visitors that propagate thrown-type information.
+#include "callgraph.h"
 #include "exception_solver.h"
 #include <new>
 struct tagBV;
-struct tagCALLGRAPHNODE {
-    char field_0[0x8c];
-    unsigned long index : 31;
-};
 struct CatchFlags {
     char field_0[0x18];
     unsigned char flags;

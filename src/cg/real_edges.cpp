@@ -1,11 +1,6 @@
 // build: ltcg /Ob1
+#include "callgraph.h"
 struct tagCALLGRAPHEDGE;
-struct tagCALLGRAPHNODE {
-    char field_0[0xc];
-    tagCALLGRAPHEDGE *callees, *callers;
-    char field_14[0x9f];
-    unsigned char flags;
-};
 struct tagCALLGRAPHEDGE {
     tagCALLGRAPHEDGE *nextCallee, *nextCaller;
     tagCALLGRAPHNODE *caller, *callee;
@@ -36,7 +31,7 @@ bool CallGraph::EdgeIterator::IsNull() const
 void CallGraph::EdgeIterator::Advance()
 {
     if (flags & 1) {
-        while (first && (first->caller->flags & 8)) {
+        while (first && (first->caller->flags_b3 & 8)) {
             if (first->caller->callers) {
                 flags |= 0x10;
                 last = first->caller->callers;
@@ -45,7 +40,7 @@ void CallGraph::EdgeIterator::Advance()
             first = first->nextCaller;
         }
     } else {
-        while (first && (first->callee->flags & 8)) {
+        while (first && (first->callee->flags_b3 & 8)) {
             if (first->callee->callees) {
                 flags |= 0x10;
                 last = first->callee->callees;

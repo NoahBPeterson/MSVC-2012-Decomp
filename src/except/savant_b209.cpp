@@ -1,5 +1,6 @@
 // except.obj, p2symtab.obj and wpatd.obj pieces (batch 209).
 // build: /EHs-c- /GS /Zc:wchar_t-
+#include "callgraph.h"
 #include "fesymbol.h"
 #include "block.h"
 #include "symbol.h"
@@ -8,7 +9,6 @@
 
 struct tagMOD;
 struct tagSYMTAB;
-struct tagCALLGRAPHNODE;
 enum tagMEMPOOL;
 
 // A basic block: its tuple range.
@@ -314,18 +314,6 @@ struct tagSYMLIST {
     tagSYMBOL *sym;           // 0x04
 };
 
-struct tagCALLGRAPHNODE {
-    tagCALLGRAPHNODE *next;   // 0x00
-    tagSYMBOL *symbol;        // 0x04
-    tagSYMBOL *field_8;        // 0x08
-    char field_c[0x1c];
-    void *field_28;           // 0x28
-    void *field_2c;           // 0x2c
-    void *field_30;           // 0x30
-    void *field_34;           // 0x34
-    char field_38[0xc4];
-    unsigned flags;           // 0xfc
-};
 
 class ValidateNoWorkerWrite;
 class ValidateNoWorkerAccess;
@@ -366,7 +354,7 @@ static __forceinline tagMOD *CurrentModule()
 static __forceinline tagSYMBOL *ReadField8(tagCALLGRAPHNODE *node)
 {
     __assume(node != 0);
-    return node->field_8;
+    return node->alias;
 }
 
 static __forceinline unsigned FlagsAe(tagSYMBOL *sym)
@@ -453,13 +441,13 @@ void __fastcall WpaTopDown(tagSYMLIST *list)
                     count++;
             }
         }
-        if (node->field_28)
+        if (node->constants)
             WpaCompressConstParamInfo(node);
-        if (node->field_2c)
+        if (node->constGlobals)
             WpaCompressConstGlobInfo(node);
-        if (node->field_34)
+        if (node->ranges)
             WpaCompressRangeParamInfo(node);
-        if (node->field_30)
+        if (node->alignments)
             WpaCompressMemRefAlignParamInfo(node);
         if (node->flags & 0x100)
             PtInlDecision(node);

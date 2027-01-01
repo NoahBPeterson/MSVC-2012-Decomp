@@ -1,3 +1,4 @@
+#include "callgraph.h"
 #include "bitvector.h"
 #include "tuple.h"
 enum tagMEMPOOL { GraphPool = 18 };
@@ -27,11 +28,6 @@ struct tagVirtualCalleeMapEntry {
     int field_0[2];
     Callee *callee;
     int field_c[3];
-};
-struct tagCALLGRAPHNODE {
-    char field_0[0xf4];
-    unsigned short first;
-    tagVirtualCalleeMapEntry *entries;
 };
 struct tagRICHTYPE {
     char field_0[0x24];
@@ -65,7 +61,7 @@ static __forceinline unsigned char CalleeFlags(Callee *callee)
 tagBV *ECGInvasionAnalysisProcessVirtualCall(Tuple *call, tagCALLGRAPHNODE *node)
 {
     int index = (unsigned short)call->field_4c;
-    tagVirtualCalleeMapEntry &entry = node->entries[index - node->first];
+    tagVirtualCalleeMapEntry &entry = node->entries_f8[index - node->first];
     Callee *callee = entry.callee;
     tagBV *types = 0;
     if (callee)

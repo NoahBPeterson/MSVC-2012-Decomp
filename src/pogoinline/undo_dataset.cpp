@@ -1,17 +1,10 @@
+#include "callgraph.h"
 class ValidateNoWorkerWrite {};
 template<class T, class Validator> class AccessControlled {
 public:
     T value;
 };
-struct tagPGD {
-    char field_0[0x5c];
-    int field_5c;
-};
 #pragma pack(push, 1)
-struct tagCALLGRAPHNODE {
-    char field_0[0x9e];
-    tagPGD *pgd;
-};
 #pragma pack(pop)
 struct tagPOGODATASET {
     tagPOGODATASET *next_free;
@@ -33,5 +26,5 @@ void PogoInlineUndoPartialInlineDS(tagCALLGRAPHNODE *node, tagPOGODATASET *ds)
         PogoDataSetsFreeList.value = child;
         ds->child = 0;
     }
-    ds->field_20 = node->pgd->field_5c;
+    ds->field_20 = node->profile->field_5c_int;
 }

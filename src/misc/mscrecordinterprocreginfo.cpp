@@ -1,4 +1,5 @@
 // build: ltcg /Ob1
+#include "callgraph.h"
 #include "fesymbol.h"
 #include "symbol.h"
 #include "bitvector.h"
@@ -6,7 +7,6 @@
 #include "bottomup.h"
 #include "context.h"
 
-struct tagCALLGRAPHNODE;
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
@@ -18,10 +18,6 @@ __declspec(noinline) bool BottomUpInformation::CanWriteRealValue()
 void SbvOr(tagBV *, tagBV *);
 void SbvFree(tagBV *);
 
-struct tagCALLGRAPHNODE {
-    char field_0[0x50];
-    BottomUpInformation info;
-};
 struct SymbolDetails {
     char field_0[0x62];
     unsigned char field_62;

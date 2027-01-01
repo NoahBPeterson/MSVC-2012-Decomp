@@ -1,6 +1,7 @@
 // build: ltcg
 // The value-profile passes over a function: specialise operands for their usual value, split virtual calls,
 // expand the switches kept until now.
+#include "callgraph.h"
 #include "fesymbol.h"
 #include "block.h"
 #include "tuple.h"
@@ -21,10 +22,6 @@ struct tagSYM {
 struct BlockList { tagBLOCK *head; };
 
 #pragma pack(push, 1)
-struct tagCALLGRAPHNODE {
-    char field_0[0xcf];
-    unsigned id;                                    // 0xcf
-};
 #pragma pack(pop)
 
 
@@ -283,7 +280,7 @@ void PogoAnalyzeVCallProbe(tagFUNC *func, Tuple *t)
                     LtcgNonICFCandidateList.value = item;
                 }
                 first = 0;
-                PogoWriteLog("OPT:\tAdded VCall check on line %u for '%s' (%I64d out of %I64d; %d instrs)\n", ((unsigned &)tlsContext.sourceLine), sym->name, count, total, sym->node->id);
+                PogoWriteLog("OPT:\tAdded VCall check on line %u for '%s' (%I64d out of %I64d; %d instrs)\n", ((unsigned &)tlsContext.sourceLine), sym->name, count, total, sym->node->id_cf);
                 if (++split >= 5)
                     break;
             }

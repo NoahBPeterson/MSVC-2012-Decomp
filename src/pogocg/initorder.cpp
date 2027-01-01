@@ -1,4 +1,5 @@
 // Order-list initialization (pogocg.obj).
+#include "callgraph.h"
 #include "fesymbol.h"
 #include "context.h"
 extern "C" long __cdecl _InterlockedExchangeAdd(volatile long *, long);
@@ -24,17 +25,6 @@ struct tagPGDFUNCRECORD {
     unsigned liveCount;
 };
 #pragma pack(push, 1)
-struct tagCALLGRAPHNODE {
-    tagCALLGRAPHNODE *next;
-    tagSYMBOL *sym;
-    char field_8[0xb7];
-    unsigned order;       // 0xbf
-    char field_c3[0x18];
-    unsigned liveCount;   // 0xdb
-    unsigned field_df;
-    char field_e3[0x1b];
-    unsigned char field_fe;
-};
 #pragma pack(pop)
 
 extern InterlockedCounter<int> PogoStaInstLiveCount;
@@ -67,16 +57,16 @@ void PogoCgInitOrderList()
         if (node->field_fe & 1)
             continue;
         if (!PogoLocateFunction(node->sym, 0, node->sym->module)) {
-            node->order = 0;
+            node->order_u = 0;
             continue;
         }
         unsigned order;
         if (FPogoSkipPGOPT.value) {
             order = tlsContext.tls_10814->order;
-            node->order = order;
+            node->order_u = order;
             node->liveCount = tlsContext.tls_10814->liveCount;
         } else {
-            order = node->order;
+            order = node->order_u;
         }
         if (order) {
             PogoStaInstLiveCount += node->liveCount;

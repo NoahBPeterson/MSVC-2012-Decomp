@@ -102,7 +102,7 @@ __declspec(noinline) int DataDependence::DD_DeriveDoLoopLevelFromIv(Tuple *iv)
     Tuple *loop = iv->prev;
     if (loop->opcode_u32 != 0x556)
         loop = loop->prev;
-    return loop->condSetterList->level;
+    return ((VectInfo *)loop->condSetterList)->level;    // for a loop, its record of the vectoriser stands here
 }
 
 // The factor of a term: a constant, or 1 for a bare variable.

@@ -1,14 +1,9 @@
 // Marks a callee as unfit for partial inlining when one of its call sites rules it out.
 // build: ltcg
+#include "callgraph.h"
 #include "func.h"
 class Tuple;
 struct tagMOD;
-struct tagCALLGRAPHNODE {
-    char field_0[0xb2];
-    unsigned char flags_b2;
-    char field_b3[0x49];
-    unsigned long flags_fc;
-};
 #pragma pack(push, 1)
 struct tagSYMBOL {
     char field_0[8];

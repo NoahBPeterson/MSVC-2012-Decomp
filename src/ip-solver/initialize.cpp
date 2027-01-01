@@ -1,4 +1,5 @@
 // Empties both work lists and asks every enabled solver which call graph nodes to start from.
+#include "callgraph.h"
 #include "callgraph_solver.h"
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
@@ -8,15 +9,6 @@ void FbvZeroAll(tagBV *);
 struct tagCALLGRAPHEDGE;
 struct tagCALLEE {
     char field_0[0x5c];
-    unsigned char flags;
-};
-struct tagCALLGRAPHNODE {
-    tagCALLGRAPHNODE *next;
-    tagCALLEE *sym;
-    char field_8[0x84];
-    unsigned index : 31;
-    unsigned : 1;
-    char field_90[0x23];
     unsigned char flags;
 };
 struct tagCALLGRAPHEDGE {
@@ -107,7 +99,7 @@ void CallGraphPass::Initialize()
     calleePasses = 0;
     callerPasses = 0;
     for (tagCALLGRAPHNODE *node = CGnodes.value; node; node = node->next) {
-        if (graph->IsValidNode(node) && !(node->flags & 8)) {
+        if (graph->IsValidNode(node) && !(node->flags_b3 & 8)) {
             bool entry = IsEntryPoint(node);
             for (SolverIterator i = solvers.begin(); i.position != solvers.end().position; ++i) {
                 CallGraphSolver *solver = *i;

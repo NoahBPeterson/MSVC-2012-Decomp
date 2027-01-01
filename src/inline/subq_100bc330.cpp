@@ -1,12 +1,12 @@
 // build: ltcg
 // Whether one call tuple is a candidate for inlining: the per-call test of the inline pass.
+#include "callgraph.h"
 #include "bottomup.h"
 #include "fesymbol.h"
 #include "func.h"
 #include <intrin.h>
 #include "accessors.h"
 
-struct tagCALLGRAPHNODE;
 class Tuple;
 
 struct tagSYM {
@@ -36,10 +36,6 @@ public:
     __forceinline unsigned short get_number() const { unsigned short number = field_48; __assume(this != 0); return number; }
 };
 
-struct tagCALLGRAPHNODE {
-    char pad_0[0xfc];
-    unsigned flags_fc;                              // 0xfc
-};
 
 #pragma pack(push, 1)
 #pragma pack(pop)

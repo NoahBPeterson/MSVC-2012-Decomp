@@ -1,5 +1,6 @@
 // Static live-instruction counting of one data set: reads the function's flow graph and counts, then sums the
 // instruction counts of the blocks that ran.
+#include "callgraph.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "context.h"
@@ -34,21 +35,8 @@ struct tagBLOCK {
 };
 
 
-struct tagCgPgoInfo {
-    char field_0[0x50];
-    tagPGDFUNCRECORD *handle;
-    char field_54[4];
-    tagFLOWGRAPH *fg;
-    int liveInstrs;
-};
 
 
-struct tagCALLGRAPHNODE {
-    char field_0[4];
-    tagSYMBOL *sym;
-    char field_8[0x96];
-    tagCgPgoInfo *pgo;
-};
 
 struct tagPOGODATASET {
     char field_0[0x10];
@@ -96,14 +84,14 @@ void PogoPrepComputeStaticLiveInstDS(tagCALLGRAPHNODE *cg, tagPOGODATASET *ds)
         return;
     }
     if ((cg->sym->flags_ae & 0x60) == 0x20) {
-        ds->liveInstrs = cg->pgo->liveInstrs;
+        ds->liveInstrs = cg->profile->liveInstrs;
         return;
     }
     int saved = tlsContext.hasSwitches;
     tlsContext.hasSwitches = 0;
-    tagPGDFUNCRECORD *handle = cg->pgo->handle;
+    tagPGDFUNCRECORD *handle = cg->profile->handle;
     PogoDbOpenFunction(handle);
-    tagFLOWGRAPH *fg = cg->pgo->fg;
+    tagFLOWGRAPH *fg = cg->profile->fg;
     tlsContext.funcSymbol = cg->sym;
     FgNumberBlocksHelper(fg, cg->sym, 1);
     PogoFgPrepForAnnotation(0, 0);              // its arguments are never read; what the author passed is unknown

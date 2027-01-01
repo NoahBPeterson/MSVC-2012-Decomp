@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // Collects the parameters, this included, that would be restrict if the callers agree, and notes what each of them depends on.
+#include "callgraph.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
@@ -16,7 +17,6 @@ struct tagSYMLINK {
     void *field_c;
     int field_10;
 };
-struct tagCALLGRAPHNODE;
 struct tagMOD {
     int field_0;
     int field_4;
@@ -42,10 +42,6 @@ bool SymbolRestrictnessPending(tagSYMBOL *symbol);
 RestrictnessNode *GetSymbolRestrictnessNode(tagSYMBOL *symbol);
 void AddRestrictToRestrictDependencyEdge(tagCALLGRAPHNODE *node, RestrictnessNode *dependent, RestrictnessNode *source);
 }
-struct tagCALLGRAPHNODE {
-    char field_0[0x3c];
-    tagBV *almostRestrictParams;    // 0x3c
-};
 enum tagMEMPOOL { POOL_BITS = 5 };
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg, Fcvtcil;
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;

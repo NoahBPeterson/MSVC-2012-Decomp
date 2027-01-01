@@ -1,7 +1,7 @@
 // Drives the work on the call graph for a profiled build: what is instrumented, and the order the functions go in.
+#include "callgraph.h"
 #include "context.h"
 struct tagMOD;
-struct tagCALLGRAPHNODE;
 
 class ValidateNoWorkerWrite {};
 template <class T, class V> class AccessControlled {
@@ -44,27 +44,6 @@ struct tagCALLGRAPHEDGE {
     tagCALLGRAPHNODE *callee;                           // 0xc
 };
 #pragma pack(push, 1)
-struct tagCALLGRAPHNODE {
-    tagCALLGRAPHNODE *next;
-    tagSYMBOL *symbol;                                  // 0x4
-    char field_8[4];
-    tagCALLGRAPHEDGE *callees;                          // 0xc
-    char field_10[0xaf];
-    unsigned order;                                     // 0xbf  its place in the order the profile gives
-    unsigned paths;                                     // 0xc3  how many ways lead here
-    unsigned field_c7;                                  // 0xc7
-    char field_cb[0x10];
-    unsigned liveInstructions;                          // 0xdb
-    unsigned field_df;                                  // 0xdf
-    char field_e3[0x19];
-    union {
-        unsigned flags;                                 // 0xfc
-        struct {
-            unsigned short field_fc;
-            unsigned char field_fe;
-        };
-    };
-};
 #pragma pack(pop)
 enum { NODE_INTERNAL_COPY = 0x1000 };                   // in tagCALLGRAPHNODE::flags
 

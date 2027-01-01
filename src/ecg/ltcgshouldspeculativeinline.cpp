@@ -1,10 +1,10 @@
 // Whole-program inlining decisions.
+#include "callgraph.h"
 #include "fesymbol.h"
 #include "fleet/tuple_s084.h"
 #include "context.h"
 
 struct tagFUNC;
-struct tagCALLGRAPHNODE;
 
 struct SpecNode {
     char field_0[8];
@@ -20,17 +20,6 @@ extern AccessControlled<unsigned, ValidateNoWorkerWrite> LTCGSpeculativeInlining
 
 
 #pragma pack(push, 1)
-struct tagCALLGRAPHNODE {
-    char field_0[4];
-    tagSYMBOL *field_4;
-    char field_8[0xaa];
-    unsigned char field_b2;
-    char field_b3[0x1c];
-    unsigned field_cf;
-    unsigned field_d3;
-    char field_d7[0x25];
-    unsigned field_fc;
-};
 #pragma pack(pop)
 
 // Whether the callee is small and simple enough. An inline function of its own: with these tests written out in the
@@ -46,9 +35,9 @@ static __forceinline int IsCheapToInline(tagCALLGRAPHNODE *node)
         return 0;
     if (!(node->field_fc & 0x400))
         return 0;
-    if (node->field_4->flags_u8 & 0x80)
+    if (node->symbol->flags_u8 & 0x80)
         return 0;
-    if (!InlMightInlineEntry(node->field_4, 0))
+    if (!InlMightInlineEntry(node->symbol, 0))
         return 0;
     return tlsContext.favorSpeed != 0;
 }
@@ -56,7 +45,7 @@ static __forceinline int IsCheapToInline(tagCALLGRAPHNODE *node)
 // @ 0x101c1840 exact
 int __fastcall LTCGShouldSpeculativeInline(tagCALLGRAPHNODE *node)
 {
-    if (node->field_4->field_5c & 0x2000)
+    if (node->symbol->field_5c & 0x2000)
         return 1;
     return IsCheapToInline(node);
 }

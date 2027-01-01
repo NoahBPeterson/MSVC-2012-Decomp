@@ -1,21 +1,8 @@
 // Decide which functions are compiled for speed: those above the speed threshold of the dynamic instruction count.
+#include "callgraph.h"
 struct tagSYMBOL;
-struct tagPGDINFO;
 #pragma pack(push, 1)
-struct tagCALLGRAPHNODE {
-    tagCALLGRAPHNODE *next;
-    tagSYMBOL *sym;
-    char field_8[0x96];
-    tagPGDINFO *pgd;                // 0x9e
-    char field_a2[0x5a];
-    unsigned flags;                 // 0xfc
-};
 #pragma pack(pop)
-struct tagPGDINFO {
-    char field_0[0x60];
-    __int64 dynInst;                // 0x60
-    unsigned rank;                  // 0x68, the node's place when ordered by dynInst
-};
 struct ProfileSummary {
     char field_0[0x48];
     __int64 hotCount;               // 0x48, dynInst of the last node inside the hot region
@@ -50,8 +37,8 @@ void __fastcall PogoPrepDecideSizeSpeed()
     __int64 sum = 0;
     for (i = 0; i < PogoPrepNodeCount.value; i++) {
         tagCALLGRAPHNODE *node = g_103fa260.value[i];
-        node->pgd->rank = i;
-        sum += node->pgd->dynInst;
+        node->profile->rank = i;
+        sum += node->profile->dynInst;
     }
     __assume(sum == PogoPrepTotalDynInst.value);    // an assertion, presumably: the loop keeps its sum though nothing reads it
     __int64 speedLimit = (__int64)((double)(PogoSpeedThreshold.value * PogoPrepTotalDynInst.value) / 100000.0);
@@ -59,7 +46,7 @@ void __fastcall PogoPrepDecideSizeSpeed()
     sum = 0;
     for (i = 0; i < PogoPrepNodeCount.value; i++) {
         tagCALLGRAPHNODE *node = g_103fa260.value[i];
-        tagPGDINFO *pgd = node->pgd;
+        FunctionProfile *pgd = node->profile;
         if (pgd->dynInst > speedLimit || PogoPrepTotalStaInst.value < MIN_STATIC_INSTRS) {
             node->flags |= NODE_FOR_SPEED;
             speed++;
@@ -67,7 +54,7 @@ void __fastcall PogoPrepDecideSizeSpeed()
         total++;
         if (sum <= hotLimit)
             g_103fa244.value->hotCount = pgd->dynInst;
-        sum += node->pgd->dynInst;
+        sum += node->profile->dynInst;
     }
     if (total == 0)
         dbprint("no profile data found in program database\n");

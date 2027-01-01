@@ -1,4 +1,5 @@
 // Finds whether a virtual call site can call only one function, or one of two.
+#include "callgraph.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "symbol.h"
@@ -7,7 +8,6 @@
 
 struct tagMOD;
 namespace TypeSystem { struct Vftable; }
-struct tagCALLGRAPHNODE;
 struct tagRICHTYPE;
 struct tagSBVNEXTPOS { unsigned state[3]; };
 struct TypeModifier {
@@ -49,20 +49,6 @@ struct CallGraphInfo {
     tagBV *invadingTypes;
 };
 #pragma pack(push, 1)
-struct tagCALLGRAPHNODE {
-    int field_0;
-    tagSYMBOL *function;
-    char field_8[0x8e];
-    CallGraphInfo *info;
-    char field_9a[0x19];
-    unsigned flags;
-    char field_b7[0x18];
-    int size;
-    char field_d3[0x21];
-    unsigned short firstSite, endSite;
-    tagVirtualCalleeMapEntry *sites;
-    unsigned field_fc;
-};
 #pragma pack(pop)
 namespace TypeSystem {
 tagRICHTYPE *GetTypeWithId(unsigned id);

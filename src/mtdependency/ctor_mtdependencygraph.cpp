@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // Builds the dependencies between the functions to compile from the call graph.
+#include "callgraph.h"
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 struct tagSYMBOL;
@@ -17,19 +18,12 @@ public:
     bool UseCallGraphDependencies();
     MTDependencyGraph(tagSYMBOL *, bool, bool);
 };
-struct tagCALLGRAPHNODE;
 struct tagCALLGRAPHEDGE {
     tagCALLGRAPHEDGE *next;
     int field_4, field_8;
     tagCALLGRAPHNODE *callee;
     int field_10;
     unsigned char flags;
-};
-struct tagCALLGRAPHNODE {
-    int field_0;
-    tagSYMBOL *sym;
-    int field_8;
-    tagCALLGRAPHEDGE *callees;
 };
 #pragma pack(push, 1)
 struct tagSYMBOL {
