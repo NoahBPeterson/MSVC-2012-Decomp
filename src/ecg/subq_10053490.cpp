@@ -2,9 +2,9 @@
 // ECGSynthesizeTypeForVirtualFunction from ecg.obj: finds the vftable slot that
 // a virtual member function occupies in its class type's virtual function list
 // and caches a synthesized pointer-to-member type (kind 7) on the symbol.
+#include "fesymbol.h"
 #include "pool.h"
 
-struct tagSYMBOL;
 struct tagRICHTYPE;
 
 template<int Pool, class T> class UTCPoolAllocator;
@@ -24,12 +24,6 @@ struct VFNode {
     PtrVector *slots;               // 0x10
     char field_14[4];
     VFNode *next;                   // 0x18
-};
-struct tagSYMBOL {
-    char field_0[0x28];
-    unsigned long id;               // 0x28
-    char field_2c[4];
-    tagRICHTYPE *type;              // 0x30
 };
 struct tagRICHTYPE {
     unsigned id;                    // 0

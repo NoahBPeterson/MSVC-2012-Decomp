@@ -1,8 +1,5 @@
+#include "fesymbol.h"
 struct tagBV;
-struct tagSYMBOL {
-    char field_0[0x28];
-    unsigned long number;
-};
 struct tagCONSTGLOBINFO {
     tagSYMBOL *symbol;
     int field_4;

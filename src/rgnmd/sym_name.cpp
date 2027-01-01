@@ -1,11 +1,8 @@
 // build: /GS /Oi
+#include "fesymbol.h"
 #include <malloc.h>
 #include <stdio.h>
 #include <string.h>
-struct tagSYMBOL {
-    int field_0;
-    char *name;
-};
 char *getmem(unsigned, unsigned);
 
 // @ 0x10116f20 forced 0,1,2,3,4,6,7,8,9,5; reg capacity esi; reg name ebx

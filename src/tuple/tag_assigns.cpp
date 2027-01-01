@@ -1,13 +1,6 @@
 // build: ltcg /Ob1
+#include "fesymbol.h"
 #include "tuple.h"
-struct tagSYMBOL {
-    int field_0;
-    char *name;
-    char field_8[0x2c];
-    unsigned char kind, field_35, flags36;
-    char field_37[8];
-    unsigned char storageFlags;
-};
 struct tagSYM {
     int field_0;
     tagSYMBOL *symbol;

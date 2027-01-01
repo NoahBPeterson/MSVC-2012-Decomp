@@ -1,4 +1,5 @@
 // build: /Ob1
+#include "fesymbol.h"
 #include "context.h"
 struct tagSSRTREE;
 class BottomUpInformation {
@@ -11,12 +12,6 @@ struct tagCALLGRAPHNODE {
     BottomUpInformation info;
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x3b];
-    unsigned attributes;
-    char field_3f[0x19];
-    tagCALLGRAPHNODE *entry;
-};
 #pragma pack(pop)
 
 class ValidateNoWorkerWrite;

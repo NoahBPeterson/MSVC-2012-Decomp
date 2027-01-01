@@ -1,4 +1,5 @@
 // CORSIG (CLR signature) helpers in lowerw.obj.
+#include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 #include <string.h>
@@ -22,16 +23,6 @@ enum CorElementType {
 
 struct tagMOD;
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char pad_0[8];
-    tagMOD *module;                                     // +8
-    char pad_c[0x14];
-    unsigned flags;                                     // +0x20
-    char pad_24[0x10];
-    unsigned char storage;                              // +0x34
-    char pad_35[0x18];
-    unsigned token;                                     // +0x4d, unaligned in the original
-};
 #pragma pack(pop)
 
 

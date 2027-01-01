@@ -3,15 +3,12 @@
 // ltcg.obj: CilWriteFlags - writes the .cil$fg section of the IL object: the number of command line arguments that go
 // into it, then each of them. CilCheckFlag sorts them: 0 is written, 1 is written with the full path of the argument
 // after it, 2 is left out, and so are the two arguments of the rest.
+#include "fesymbol.h"
 #include <string.h>
 #pragma intrinsic(strlen)
 
 unsigned long __fastcall newkey();
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char pad_0[0x43];
-    int field_43;
-};
 #pragma pack(pop)
 
 tagSYMBOL *__fastcall newseg(const char *name, char *type, unsigned long key, int align, int flags);

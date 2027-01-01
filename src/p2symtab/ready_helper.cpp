@@ -1,5 +1,5 @@
+#include "fesymbol.h"
 #include "context.h"
-struct tagSYMBOL;
 struct tagMOD;
 struct initil {
     char field_0[0x14];
@@ -7,16 +7,6 @@ struct initil {
     unsigned char flags;
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    int field_0[2];
-    tagMOD *module;
-    char field_c[0x14];
-    unsigned flags;
-    char field_24[16];
-    unsigned char kind, field_35, flags_36;
-    initil *initializer;
-    unsigned attributes;
-};
 #pragma pack(pop)
 tagSYMBOL *get_nonimport(tagSYMBOL *);
 int initializers_available(tagSYMBOL *);

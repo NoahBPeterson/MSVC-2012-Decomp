@@ -1,5 +1,6 @@
 // build: /Ot /GS /Zc:wchar_t-
 // Encodes a function's instructions into the object file's code and data (encode.obj).
+#include "fesymbol.h"
 #include "block.h"
 #include "tuple.h"
 #include "accessors.h"
@@ -17,12 +18,6 @@ public:
 };
 
 struct tagSOURCEHASH;
-struct tagSYMBOL {
-    char field_0[0xc];
-    tagSYMBOL *segment;         // 0c
-    char field_10[8];
-    long position;              // 18: of a symbol: its offset in the segment
-};
 struct tagSYM {
     tagSYMBOL *symbol;          // 00
 };

@@ -2,22 +2,13 @@
 // WpaTDPrepareSSA from wpatd.obj (also in the 2005 compiler, wpatd.c): give every symbol of the list a
 // start value at the function's entry, mark the scalars that can go into SSA form, and hang the
 // globals a call may change or read on that call.
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;                 // 20
-    char field_24[0x10];
-    unsigned char kind;             // 34
-    unsigned char field_35;
-    unsigned char flags36;          // 36
-    char field_37[4];
-    unsigned typeInfo;              // 3b
-};
 #pragma pack(pop)
 struct tagBESYMLIST {
     tagBESYMLIST *next;             // 0

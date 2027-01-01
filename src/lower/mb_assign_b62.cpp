@@ -4,6 +4,7 @@
 //
 // Built as the original was, by the link: the calls leave out what the callees do not read, and count on the
 // registers they leave alone. The callees where that matters have stand-ins below.
+#include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -12,19 +13,11 @@ enum TyBaseType { };
 enum TyFEAlign { };
 
 
-struct tagSYMBOL;
 
 // A symbol or a register: the type word, its base (the parent register), the next symbol of
 // the same register, and for a register its number, size in bits and offset in bits.
 
 // The user symbol a register stands for: the alignment it needs is at 0x40.
-struct tagSYMBOL {
-    char field_0[0x40];
-    unsigned char field_40;                             // 0x40
-    unsigned char field_41;                             // 0x41
-    unsigned char field_42;                             // 0x42
-    char field_43[0x12];
-};
 
 
 // An option of the compiler, declared as its public name says.
@@ -191,7 +184,7 @@ static __forceinline int OperandPas(Tuple *t)
     return pas;
 }
 
-// @ 0x10045f80 forced 0,3,16,17,32,51,62,63,64,1,2,52,53,54,57,60,61,33,56,4,7,8,10,11,14,15,58,59,9,12,13,55/5,6,18,19,20,21,22,23,24,25,26,27,28,29,30,31,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50; reg s1574 edx; reg t1261 edi; reg _srcAlignArg$1 ebx; slot _user$1$11086 -8; slot _user$1$11093 -8
+// @ 0x10045f80 forced 0,3,16,17,32,51,62,63,64,1,2,52,53,54,57,60,61,33,56,4,7,8,10,11,14,15,58,59,9,12,13,55/5,6,18,19,20,21,22,23,24,25,26,27,28,29,30,31,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50; reg s1574 edx; reg t1261 edi; reg _srcAlignArg$1 ebx; slot _user$1$13450 -8; slot _user$1$13457 -8
 Tuple *__fastcall LoMBAssign(Tuple *t)
 {
     Tuple *dst = t->dst;

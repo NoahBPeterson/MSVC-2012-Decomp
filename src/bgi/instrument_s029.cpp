@@ -1,10 +1,10 @@
 // build: ltcg
 // ShouldNotInstrument (bgi.obj): which functions the buffer checks leave alone. The whole-program link knows that
 // HasEmptyBody only uses eax, so the function and its flags stay in ecx and edx over the call.
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
-struct tagSYMBOL;
 
 
 enum { };
@@ -12,12 +12,6 @@ enum { };
 
 
 
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;                                 // 0x20
-    char field_24[0x5c - 0x24];
-    unsigned field_5c;                              // 0x5c
-};
 
 // The real body (bgi/functions.cpp, 0x101c6dd0).
 __declspec(noinline) int HasEmptyBody(tagFUNC *func)

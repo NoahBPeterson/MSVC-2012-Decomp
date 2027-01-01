@@ -1,17 +1,8 @@
 // build: ltcg
 // Symbol helpers in mdmiscw.obj.
+#include "fesymbol.h"
 #include "symbol.h"
 #include "context.h"
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;
-    char field_24[4];
-    unsigned hash;
-    char field_2c[8];
-    unsigned char kind, field_35, flags36;
-    char field_37[8];
-    unsigned char flags3f;
-};
 struct MapEntry {
     MapEntry *next;
     tagSYMBOL *sym;

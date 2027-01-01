@@ -1,17 +1,9 @@
 // Stack allocation entry. A symbol page contains a packed sequence of
 // 0x64-byte back-end symbols, with a pointer just past the last one.
+#include "fesymbol.h"
 #include "func.h"
 #include "symbol.h"
 #include "context.h"
-struct tagSYMBOL {
-    char field_0[0x18];
-    long offset, size;
-    unsigned flags;
-    char field_24[0x10];
-    unsigned char kind;
-    char field_35[11];
-    unsigned char alignment, field_41, flags_42;
-};
 struct SymbolPage {
     SymbolPage *next;
     tagSYM *end;
@@ -95,7 +87,7 @@ static __forceinline void AllocateRemaining()
                 continue;
             tagSYMBOL *sym = s->symbol;
             if (sym && sym->kind == 1 && (sym->flags_42 & 0x80)) {
-                sym->offset = allotemp(sym->size, 1L << (sym->alignment >> 4));
+                sym->offset = allotemp(sym->size, 1L << (sym->alignment_40 >> 4));
                 sym->flags |= 0x800;
                 SSGetBESym(sym)->flags |= 0x20;
                 if (s->flags_b & 0x10) {

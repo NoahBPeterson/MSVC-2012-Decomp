@@ -1,4 +1,5 @@
 // Counts how often the inlined part of a function uses its parameters and records what the outlined call must pass.
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
@@ -6,7 +7,6 @@
 #include "bitvector.h"
 #include "context.h"
 enum tagMEMPOOL { POOL_9 = 9, POOL_12 = 0x12 };
-struct tagSYMBOL;
 struct tagPROBEINFO;
 struct tagARC;
 struct tagARC {
@@ -46,15 +46,6 @@ struct tagCALLGRAPHNODE {
     PARTIALINFO *partial;           // 0x9a
     char field_9e[0x51];
     unsigned char field_ef;
-};
-struct tagSYMBOL {
-    char field_0[0x3b];
-    unsigned bits;                  // 0x3b
-    unsigned char restricted : 1;   // 0x3f
-    char field_40[0x18];
-    tagCALLGRAPHNODE *node;         // 0x58
-    char field_5c[0x32];
-    int size;                       // 0x8e
 };
 #pragma pack(pop)
 

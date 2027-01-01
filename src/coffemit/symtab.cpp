@@ -1,13 +1,10 @@
 // Symbol-table access (coffemit.obj).
+#include "fesymbol.h"
 #include "coffemit.h"
 
 struct tagMOD {
     char field_0[0x2d8];
     unsigned __int64 token;
-};
-struct tagSYMBOL {
-    char field_0[8];
-    tagMOD *module;
 };
 struct tagCOFF_SYM {
     int field_0;

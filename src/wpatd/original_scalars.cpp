@@ -1,17 +1,8 @@
 // build: ltcg /Ob1
+#include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;
-    int field_24;
-    unsigned long number;
-    char field_2c[8];
-    unsigned char kind, field_35, flags36;
-    char field_37[4];
-    unsigned typeInfo;
-};
 #pragma pack(pop)
 Tuple *EhFuncletTuples(Tuple *);
 void SbvSetBit(tagBV *, unsigned long);

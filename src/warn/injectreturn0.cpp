@@ -1,4 +1,5 @@
 // build: ltcg
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
@@ -10,12 +11,6 @@ extern "C" void _ReadWriteBarrier();
 struct tagSYM;
 struct tagBV;
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x3b];
-    unsigned bits;                                      // 0x3b: the kind of symbol in bits 0..4
-    char field_3f[5];
-    unsigned long field_44;                             // 0x44
-};
 #pragma pack(pop)
 struct tagARC {
     int field_0;
@@ -86,7 +81,7 @@ void WrnInjectReturn0(tagFUNC *func, tagBLOCK *exit, int returns, tagBV *visited
     if (LineOf(end))
         tlsContext.sourceLine = LineOf(end) + func->lineBase;
     TupleType type;
-    type = p2type(KindOf(func->symbol), func->symbol->field_44, 0, 0);
+    type = p2type(KindOf(func->symbol), func->symbol->field_44_u, 0, 0);
     if (IsType(type, g_103f9838))
         type = g_103f983c;
     else if (!(1 << BASE_TYPE(type) & 0x1e))

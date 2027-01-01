@@ -1,4 +1,5 @@
 // build: /Ob1
+#include "fesymbol.h"
 #include "vlines.h"
 #include "context.h"
 
@@ -36,10 +37,6 @@ unsigned long LinVirtualToPhysicalExtended(unsigned long line, unsigned short **
 struct tagMOD {
     char field_0[0x394];
     unsigned flags;
-};
-struct tagSYMBOL {
-    char field_0[8];
-    tagMOD *module;
 };
 struct InlineInfo {
     char field_0[0x10];

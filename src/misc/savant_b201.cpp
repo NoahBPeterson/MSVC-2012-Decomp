@@ -1,15 +1,12 @@
 // LtcgCilToObj: puts the intermediate language of a module into an anonymous object file, with the options it was
 // compiled with. From ltcg.obj.
 // build: /GS
+#include "fesymbol.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "mainmod.h"
 
-struct tagSYMBOL {
-    char field_0[0x18];
-    int field_18;           // 0x18
-};
 
 struct tagILMAP {
     char *cursor;           // 0x00
@@ -126,7 +123,7 @@ void LtcgCilToObj(int count, unsigned short **names)
     PutFile(Basename.value, L"gl", "gl", 0);
     symbol = PutFile(Basename.value, L"in", "in", 0);
     PutByte(0xf);
-    symbol->field_18++;
+    symbol->offset++;
     PutFile(Basename.value, L"ex", "ex", 0);
     PutFile(Basename.value, L"sy", "sy", 0);
     g_103e7f90.value = 0;
@@ -138,7 +135,7 @@ void LtcgCilToObj(int count, unsigned short **names)
     if ((MainMod.flags394 & 0x1000) || MainMod.field_354) {
         symbol = PutFile(Basename.value, L"db", "db", 0);
         PutByte(0xf);
-        symbol->field_18++;
+        symbol->offset++;
     }
     if (MainMod.flags398 & 0x10) {
         PutFile(pchName, L"", "pch", pchSize);

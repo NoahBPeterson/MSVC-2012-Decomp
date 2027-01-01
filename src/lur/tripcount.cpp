@@ -1,11 +1,11 @@
 // build: ltcg /Ob1
 // Puts the code that computes a loop's trip count in front of the loop: (limit - first + step) / step, with the
 // variants for the four comparisons, and a second zero-trip test where one is needed.
+#include "fesymbol.h"
 #include "block.h"
 #include "context.h"
 enum TyBaseType { TY_INT = 1 };
 enum TyFEAlign { TY_ALIGN_DEFAULT = 0 };
-struct tagSYMBOL;
 
 class TupleType {
 public:
@@ -55,10 +55,6 @@ public:
                              void (*insert)(Tuple *, Tuple *), Tuple *where);
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x37];
-    Tuple *label;                   // 0x37
-};
 #pragma pack(pop)
 struct tagLUR {
     char field_0[0x38];

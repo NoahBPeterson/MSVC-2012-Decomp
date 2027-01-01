@@ -1,5 +1,6 @@
 // Batch 214: RdrShortCircuit (reader.obj), MscAllocateSegments (misc.obj) and SymMakeEquiv (sym.obj),
 // each written from its disassembly with the types it uses.
+#include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -9,7 +10,6 @@ enum TyFEAlign { TY_ALIGN_DEFAULT = 0 };
 
 // The 32-bit instruction type: bits 0..11 the size, 12..16 the base type.
 
-struct tagSYMBOL;
 struct tagFUNC;
 struct tagBLOCK;
 struct tagREGION;
@@ -58,24 +58,6 @@ struct tagSYMLIST {
     tagSYMBOL *symbol;                              // +4
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0xc];
-    tagSYMBOL *segment;                             // 0x0c
-    char field_10[8];
-    int field_18;                                  // 0x18: the segment's used size, or the symbol's offset
-    int field_1c;                                  // 0x1c: the symbol's size
-    unsigned flags;                                // 0x20
-    char field_24[0x10];
-    unsigned char field_34;                         // 0x34
-    char field_35[6];
-    unsigned long attributes;                      // 0x3b
-    char field_3f[3];
-    unsigned char field_42;                        // 0x42
-    int field_43;                                  // 0x43: the segment's alignment
-    tagSYMLIST *pending;                           // 0x47: the symbols waiting in this segment
-    unsigned char field_4b;                        // 0x4b
-    signed char kind;                              // 0x4c
-};
 #pragma pack(pop)
 class ValidateNoWorkerWrite;
 template <class T, class Policy> class AccessControlled {
@@ -110,7 +92,7 @@ int __fastcall MscCompareSymPriority(tagSYMLIST *a, tagSYMLIST *b);
 // Read through a reference the size is loaded again at each use, as in the original.
 static __forceinline int UsedSize(tagSYMBOL *segment)
 {
-    int &size = segment->field_18;
+    int &size = segment->offset;
     return size;
 }
 static __forceinline unsigned char ShouldFillGap(tagSYMBOL *segment, int align, int size, int fill)
@@ -119,7 +101,7 @@ static __forceinline unsigned char ShouldFillGap(tagSYMBOL *segment, int align, 
     int gap = (align - UsedSize(segment)) & mask;
     int left = align - size;
     int rest = (left - UsedSize(segment)) & mask;
-    if (!((fill - 1) & segment->field_18) && rest < gap)
+    if (!((fill - 1) & segment->offset) && rest < gap)
         return 1;
     return 0;
 }
@@ -163,7 +145,7 @@ tagSYMLIST *__fastcall MscAllocateSegments(tagSYMLIST *list)
         if (Ltcg.value && OptRef.value && DeletesUnreferenced(segment->pending))
             continue;
         tagSYMLIST *head;
-        switch (segment->kind) {
+        switch (segment->segmentKind_4c_c) {
         case 1: case 3: case 4: case 0xe: case 0x10: case 0x22: case 0x23: case 0x24:
             head = ReverseList(segment->pending);
             break;
@@ -176,8 +158,8 @@ tagSYMLIST *__fastcall MscAllocateSegments(tagSYMLIST *list)
         while (head) {
             tagSYMBOL *sym = head->symbol;
             unsigned align = MdmDataAlignment(sym);
-            while (segment->field_18 & (align - 1)) {
-                unsigned offset = segment->field_18;
+            while (segment->offset & (align - 1)) {
+                unsigned offset = segment->offset;
                 unsigned mask = align - 1;
                 unsigned newSize = (unsigned)-1, newAlign = (unsigned)-1;
                 unsigned gap;
@@ -194,11 +176,11 @@ tagSYMLIST *__fastcall MscAllocateSegments(tagSYMLIST *list)
                 while (p) {
                     candidate = p->symbol;
                     int candidateAlign = MdmDataAlignment(candidate);
-                    int size = candidate->field_1c;
+                    int size = candidate->size;
                     newSize = SMALLER(newSize, LARGER(size, candidateAlign));
                     newAlign = SMALLER(newAlign, candidateAlign);
                     int fill = !partial ? ShouldFillGap(segment, align, size, candidateAlign)
-                                        : MscShouldFillGapPartially(segment->field_18, align, size, candidateAlign);
+                                        : MscShouldFillGapPartially(segment->offset, align, size, candidateAlign);
                     __assume(fill < 256);    // keeps the widening of the byte result, as in the original
                     if (fill)
                         break;

@@ -2,6 +2,7 @@
 // Whether a value found by copy propagation may replace a source operand (globopt.obj). Returns the operand to
 // put there, adjusted to the operand's place in the symbol (or shifted, for a constant), or 0.
 
+#include "fesymbol.h"
 #include "bitvector.h"
 #include "accessors.h"
 #include "context.h"
@@ -22,14 +23,6 @@ public:
 };
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    int field_0;
-    void *field_4;                                  // 0x04
-    char field_8[0x2c];
-    unsigned char field_34;                         // 0x34
-    char field_35[0xa];
-    unsigned char field_3f;                         // 0x3f: bits 1..3 a class
-};
 #pragma pack(pop)
 
 struct tagSYM {
@@ -279,14 +272,14 @@ static __forceinline int IsRegisterOf(Tuple *t, unsigned char storage)
 static __forceinline int IsClass1Operand(Tuple *t)
 {
     return Read_symbol(Read_root(t->sym)) && Read_symbol(Read_root(t->sym))->field_34 == 1 &&
-           SymbolClass(Read_symbol(Read_root(t->sym))) == 1 && !Read_symbol(Read_root(t->sym))->field_4;
+           SymbolClass(Read_symbol(Read_root(t->sym))) == 1 && !Read_symbol(Read_root(t->sym))->name;
 }
 
 // The symbol's storage is of the front end's class 1 and has no field_4.
 static __forceinline int IsClass1Symbol(tagSYM *sym)
 {
     return sym->root->symbol && sym->root->symbol->field_34 == 1 &&
-           SymbolClass(sym->root->symbol) == 1 && !sym->root->symbol->field_4;
+           SymbolClass(sym->root->symbol) == 1 && !sym->root->symbol->name;
 }
 
 // Whether one of the instruction's sources already is this value.

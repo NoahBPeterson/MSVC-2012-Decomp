@@ -1,9 +1,9 @@
 // Whether any inline assembly block of the function branches to a label outside it or touches what the optimizer cannot follow.
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "accessors.h"
 CHECKED_READ(next)
-struct tagSYMBOL;
 struct tagSWITCHINFO {
     char field_0[0x47];
     unsigned char flags;
@@ -14,12 +14,6 @@ struct tagSEGINFO {
 };
 class Tuple;
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x34];
-    unsigned char storage;
-    char field_35[2];
-    Tuple *label;
-};
 #pragma pack(pop)
 class Tuple {
 public:

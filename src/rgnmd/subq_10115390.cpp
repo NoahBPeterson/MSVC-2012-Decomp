@@ -1,10 +1,10 @@
 // build: ltcg
 // RgnMdEmitCppFuncInfoStruct: makes the function-info record of a C++ function (its state
 // unwind map, try-block map and IP-to-state map) and emits it.
+#include "fesymbol.h"
 #include "func.h"
 #include "symbol.h"
 #include "context.h"
-struct tagSYMBOL;
 struct tagSYMTAB { int field_0; };
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
@@ -21,17 +21,6 @@ struct initil {
     };
     char field_16[4];           // 0x16
     int count;                  // 0x1a
-};
-struct tagSYMBOL {
-    int field_0;
-    char *name;                 // 0x04
-    char field_8[0x10];
-    unsigned long offset;       // 0x18
-    char field_1c[4];
-    char field_20[8];
-    int size;                   // 0x28
-    char field_2c[0xa];
-    unsigned char flags;        // 0x36
 };
 #pragma pack(pop)
 
@@ -104,7 +93,7 @@ tagSYMBOL *RgnMdEmitCppFuncInfoStruct(tagREGION *region)
     SymbolEmission::AssociateInitSymbol(info);
     RgnMdMakeSymName(info, "cppxdata", func->symbol->name, 0);
     initil *head = new_init(INIT_0);
-    head->symbolSize = info->size;
+    head->symbolSize = info->size_28;
     initil **tail = &head->next;
 
     SET_INT(tail, 0x19930522);              // the magic number of the record
@@ -137,7 +126,7 @@ tagSYMBOL *RgnMdEmitCppFuncInfoStruct(tagREGION *region)
             initil *made = new_init(INIT_1);
             spot = at;
             *spot = made;
-            FILL_INT(spot, region->helper->offset);
+            FILL_INT(spot, region->helper->offset_u);
         } else {
             int offset = func->region->frameOffset;
             if ((func->flags2 & 0x4000000) && func->frameReg_7c == &tlsContext.registers[6])
@@ -145,7 +134,7 @@ tagSYMBOL *RgnMdEmitCppFuncInfoStruct(tagREGION *region)
             initil *made = new_init(INIT_1);
             spot = at;
             *spot = made;
-            FILL_INT(spot, region->helper->offset + offset);
+            FILL_INT(spot, region->helper->offset_u + offset);
         }
     }
     tail = &(*spot)->next;
@@ -154,7 +143,7 @@ tagSYMBOL *RgnMdEmitCppFuncInfoStruct(tagREGION *region)
     SET_INT(tail, tlsContext.func->flags & 0x20 ? 1i64 : 0i64);
 
     put_init(head, info);
-    to_be_emitted(info, (info->flags >> 5) & 1);
+    to_be_emitted(info, (info->flags_36 >> 5) & 1);
     putsym(SymbolEmission::DeferSymbolEmission.value ? &Symtab0 : tlsContext.funcSymtab, info, PUT_2);
     return info;
 }

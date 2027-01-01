@@ -1,9 +1,5 @@
+#include "fesymbol.h"
 #include "func.h"
-struct tagSYMBOL {
-    char field_0[0x1c];
-    int size;
-    unsigned flags_20;
-};
 
 // Whether /GS treats a local as a buffer: more than 4 bytes, or any size when the function asks for it.
 // @ 0x1005f210 forced 0,2,1,3,5,6,4

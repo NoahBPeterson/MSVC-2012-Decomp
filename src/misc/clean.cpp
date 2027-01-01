@@ -3,12 +3,12 @@
 // same value, together with the memory operands and constants known to hold it too, and uses them to replace operands
 // by cheaper registers, to drop copies whose value is there already, and to shorten loads of constants. On the way it
 // drops branches to the next instruction.
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "bitvector.h"
 #include "context.h"
 struct tagSYM;
-struct tagSYMBOL;
 enum tagMEMPOOL { MEMPOOL_ZERO = 0 };
 
 class TupleType {
@@ -64,10 +64,6 @@ public:
 };
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x37];
-    Tuple *label;                       // 0x37
-};
 #pragma pack(pop)
 
 struct tagSYM {

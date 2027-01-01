@@ -1,9 +1,9 @@
 // Machine-dependent probes and helper rewrites that are not yet byte-exact.
+#include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 struct tagFUNC;
-struct tagSYMBOL;
 
 // @ 0x10252fb0 exact
 long __fastcall MdmGetRBPLocalOffset(tagFUNC *, long)
@@ -37,12 +37,6 @@ struct tagFUNC {
     tagSYM *frameReg;                       // 0x74
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x20];
-    int flags;                              // 0x20
-    char field_24[0x13];
-    Tuple *label;                           // 0x37
-};
 #pragma pack(pop)
 struct tagMOD {
     char field_0[0x394];
@@ -116,7 +110,7 @@ static __forceinline unsigned ModuleFlags(unsigned mask)
 // @ 0x10253030 forced conv ?MakeCodeAddr@Tuple@@SIPAV1@KPAUtagSYMBOL@@@Z align; frame align pad
 void MdmInsertProfileCode(tagFUNC *func)
 {
-    if (tlsContext.funcSymbol->flags & 0x400)
+    if (tlsContext.funcSymbol->flags_int & 0x400)
         return;
     if (ModuleFlags(MOD_PENTER)) {
         tagSYMBOL *hook = libentry("_penter", 0, 0);

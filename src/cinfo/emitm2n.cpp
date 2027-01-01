@@ -1,10 +1,5 @@
 // Emits managed-to-native and native-to-managed entry data for a symbol.
-struct tagSYMBOL {
-    char pad_00[0x20];
-    unsigned long flags; // 0x20
-    char pad_24[0x30];
-    tagSYMBOL **cinfo;   // 0x54
-};
+#include "fesymbol.h"
 
 int __fastcall is_entrypoint_helper(tagSYMBOL *sym, int flag);
 tagSYMBOL *__fastcall CiCreateNativeEntrySymbol(tagSYMBOL *sym, int flag);

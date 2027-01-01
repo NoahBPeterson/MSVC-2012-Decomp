@@ -1,4 +1,5 @@
 // Expands the intrinsic strcat and wcscat.
+#include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
@@ -8,10 +9,6 @@ enum tagMEMPOOL { MEMPOOL_0 = 0 };
 
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x47];
-    unsigned short flags_47;
-};
 #pragma pack(pop)
 
 typedef void (*Insertion)(Tuple *, Tuple *);

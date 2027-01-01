@@ -1,11 +1,11 @@
 // Adds the types that can come in through a value of a type, base classes included, to a set.
+#include "fesymbol.h"
 #include "func.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
 struct tagMOD;
-struct tagSYMBOL;
 struct tagCALLGRAPHNODE;
 struct tagRICHTYPE;
 enum tagMEMPOOL { POOL_FUNC = 8, POOL_WPA = 0x12 };
@@ -58,22 +58,6 @@ struct tagCALLGRAPHNODE {
     unsigned short firstSite, endSite;
     tagVirtualCalleeMapEntry *sites;
     unsigned field_fc;
-};
-struct tagSYMBOL {
-    tagSYMBOL *link;
-    const char *name;
-    tagMOD *module;
-    char field_c[0x1c];
-    unsigned long id;
-    unsigned field_2c;
-    tagRICHTYPE *type;
-    unsigned char kind;
-    char field_35[6];
-    unsigned flags;
-    char field_3f[0xd];
-    unsigned char field_4c;
-    char field_4d[0xb];
-    tagCALLGRAPHNODE *node;
 };
 #pragma pack(pop)
 tagBV *BvAllocPbv(tagMEMPOOL);

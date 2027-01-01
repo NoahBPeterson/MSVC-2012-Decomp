@@ -1,5 +1,6 @@
 // Whole-program alias analysis: mark the symbols an instruction uses as not restrict.
 // build: ltcg
+#include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -8,12 +9,6 @@ enum WPA_PHASE { WPAP_BEGIN, WPAP_BOTTOMUP = 2 };
 
 struct tagFUNC;
 
-struct tagSYMBOL {
-    char field_0[0x34];
-    unsigned char kind;         // 0x34
-    unsigned char field_35;
-    unsigned char flags;        // 0x36
-};
 
 
 class ValidateNoWorkerWrite;
@@ -37,7 +32,7 @@ extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 __declspec(noinline) int WpaSymIsGlobal(tagSYM *sym)
 {
     tagSYMBOL *symbol = sym->root->symbol;
-    return symbol && (symbol->flags & 0x20);
+    return symbol && (symbol->flags_36 & 0x20);
 }
 
 static __forceinline void setSymNoRestrict(tagSYM *sym)

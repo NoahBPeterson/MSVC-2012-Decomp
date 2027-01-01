@@ -1,6 +1,7 @@
 // build: /Zc:wchar_t-
 // @ 0x100649a0 forced 0,1,2,3,4,5,23,24,25,26,15,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,50,51,53,54,55,56,57,58,62,64,65,68,69,70,72,73,75,74,16,19,21,22,17,49,20,59,60,61,6,7,10,11,12,52,66,67,28,30/8,9,27,13,14~,18,29,63,71; speed off; shrinkwrap off; counts fill entry=1000 L2#1=1/0 @0=0; prio _state$1 29; prio t840 24; prio t830 34; prio _func$1 36
 // datalloc: give a data symbol its home (frame, parameter area or segment); returns its size.
+#include "fesymbol.h"
 #include "func.h"
 #include <stddef.h>
 #include <intrin.h>
@@ -9,28 +10,11 @@
 class ValidateNoWorkerWrite {};
 template <class T, class V> class AccessControlled { public: T value; };
 
-struct tagSYMBOL;
 struct tagMOD;
 struct tagCALLGRAPHNODE;
 class MTDependencyGraph { public: char field_0[8]; bool field_8; };
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x18];
-    int offset;              // 0x18
-    int size;                // 0x1c
-    unsigned flags;          // 0x20
-    char field_24[4];
-    unsigned hash;           // 0x28
-    char field_2c[8];
-    unsigned char kind;      // 0x34
-    char field_35[6];
-    unsigned attributes;     // 0x3b
-    unsigned char storage;   // 0x3f
-    unsigned char field_40;  // 0x40: alignment in bits 4-7
-    char field_41[0x17];
-    void *info;              // 0x58
-};
 #pragma pack(pop)
 
 
@@ -240,7 +224,7 @@ long __fastcall datalloc(tagSYMBOL *sym)
         return 0;
     unsigned kind = KindOf(sym);
     _ReadWriteBarrier();
-    unsigned char storage = sym->storage;
+    unsigned char storage = sym->storage_3f;
     int size = sym->size;
     switch ((storage >> 1) & 7) {
     case 1:
@@ -262,7 +246,7 @@ long __fastcall datalloc(tagSYMBOL *sym)
                 sym->attributes = (attributes & 0xfffffe3f) | 0x20;
                 MscAddToSegment(sym);
             } else {
-                sym->storage = (storage & 0xf5) | 4;
+                sym->storage_3f = (storage & 0xf5) | 4;
             }
             break;
         default:

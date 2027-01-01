@@ -1,4 +1,5 @@
 // Chooses the registers through which a function reaches its parameters, its locals and its saved registers.
+#include "fesymbol.h"
 #include "context.h"
 static __forceinline int Bit(unsigned flags, int at)
 {
@@ -7,10 +8,6 @@ static __forceinline int Bit(unsigned flags, int at)
         found = 1;
     return found;
 }
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;
-};
 struct tagSYM { char field_0[0x64]; };
 struct tagFUNC {
     tagSYMBOL *sym;

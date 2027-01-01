@@ -1,24 +1,12 @@
 // Sets up a new segment and, for code, makes the unwind data sections that belong to it.
+#include "fesymbol.h"
 #include "context.h"
 struct tagMOD;
-struct tagSYMBOL;
 struct tagMOD {
     char field_0[0x2e4];
     tagSYMBOL *text;
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x43];
-    int alignment;
-    char field_47[4];
-    unsigned char segmentKind;
-    unsigned char sectionType;
-    char field_4d[9];
-    tagSYMBOL *xdata;
-    tagSYMBOL *pdata;
-    tagSYMBOL *base;
-    unsigned char association;
-};
 #pragma pack(pop)
 tagSYMBOL *new_assocseg(tagSYMBOL *, tagSYMBOL *, int);
 tagSYMBOL *build_PData_seg(tagSYMBOL *, unsigned long, int);

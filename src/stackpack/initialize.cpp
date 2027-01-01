@@ -1,16 +1,8 @@
+#include "fesymbol.h"
 #include "symbol.h"
 #include "bitvector.h"
 #include "context.h"
 struct tagFUNC { char field_0[0xe8]; unsigned flags; };
-struct tagSYMBOL {
-    char field_0[0x18];
-    long offset, size;
-    unsigned flags, field_24, number;
-    char field_2c[8];
-    unsigned char kind;
-    char field_35[10];
-    unsigned char storage, alignment;
-};
 struct SymbolBlock { SymbolBlock *next; tagSYM *end; int field_8; tagSYM symbols[1]; };
 struct tagBESYMTAB { char field_0[0x10]; SymbolBlock *blocks; };
 struct Local { Local *next; tagSYMBOL *symbol; };
@@ -63,7 +55,7 @@ void StackPack::StkInitAllocation(tagFUNC *func)
     if (func->flags & 0x8000000)
         ((long &)tlsContext.temp_base) = 16;
     if (tlsContext.tls_dd1c) {
-        long offset = allotemp(tlsContext.tls_dd1c->size, 1 << (tlsContext.tls_dd1c->alignment >> 4));
+        long offset = allotemp(tlsContext.tls_dd1c->size, 1 << (tlsContext.tls_dd1c->alignment_40 >> 4));
         tlsContext.tls_dd1c->offset = offset;
         tlsContext.tls_dd1c->flags |= 0x800;
         SSGetBESym(tlsContext.tls_dd1c)->flags |= 0x20;

@@ -1,5 +1,6 @@
 // build: ltcg
 // Whole-program analysis of tuple lists (wpatd.obj).
+#include "fesymbol.h"
 #include "func.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -10,16 +11,6 @@ extern "C" void _ReadWriteBarrier();
 enum WPA_PHASE { WPA_PHASE_0 };
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;                                 // 0x20
-    char field_24[0x10];
-    unsigned char kind;                             // 0x34
-    unsigned char field_35;
-    unsigned char flags36;                          // 0x36
-    char field_37[4];
-    unsigned attributes;                            // 0x3b
-};
 #pragma pack(pop)
 
 

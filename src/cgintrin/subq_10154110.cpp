@@ -1,4 +1,5 @@
 // Expands a memcpy of a constant size into a loop that moves 128 bytes at a time through an XMM register.
+#include "fesymbol.h"
 #include "accessors.h"
 #include "context.h"
 
@@ -17,10 +18,6 @@ public:
     TupleType(const TupleType &other) : bits(other.bits) {}
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x47];
-    unsigned short labelFlags;                     // 0x47
-};
 #pragma pack(pop)
 struct tagSYM {
     char field_0[0x18];

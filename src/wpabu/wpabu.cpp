@@ -1,4 +1,5 @@
 // Whole-program alias analysis: intrinsic recognition, cookie inits and restrict dependencies.
+#include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
@@ -17,7 +18,6 @@ public:
 };
 
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
-struct tagSYMBOL;
 void __fastcall PogoInlineUndoPartialInlinee(tagSYMBOL *);
 
 #pragma pack(push, 1)
@@ -45,10 +45,6 @@ int __fastcall WpaBUTupUsedInRestrictSafeContextOnly(Tuple *, int, int, int);
 
 enum WPA_PHASE { WPAP_BEGIN, WPAP_TWO = 2 };
 
-struct tagSYMBOL {
-    unsigned char pad_20[0x20];
-    unsigned long flags_20;         // 0x20
-};
 
 
 void __fastcall WpaSetSymNoRestrict(tagSYM *sym, WPA_PHASE phase);

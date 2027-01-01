@@ -1,6 +1,7 @@
 // interf.obj: the PAS map table and the symbol alias info built from it.
 // The thread state, the map table entry and the bit vectors are declared here
 // the way the surrounding interf sources do (src/interf/pasinterf.cpp, buildpaslists.cpp).
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "bitvector.h"
@@ -32,21 +33,6 @@ struct tagPAS {
     tagSYM *sym;
 };
 
-struct tagSYMBOL {
-    tagSYMBOL *next;        // 0x0
-    int field_4;            // 0x4 (tagSYMBOL's layout is in src/include/symtab.h)
-    char pad_8[8];          // 0x8
-    char field_10[0x10];    // 0x10
-    unsigned flags;         // 0x20
-    char pad_24[4];         // 0x24
-    unsigned hash;          // 0x28
-    char field_2c[8];       // 0x2c
-    unsigned char field_34; // 0x34
-    char field_35[6];       // 0x35
-    unsigned flags_3b;      // 0x3b
-    unsigned char field_3f; // 0x3f
-    unsigned char flags_40; // 0x40
-};
 
 // A back-end symbol, 0x64 bytes (its layout is in src/interf/sympoints.cpp).
 struct tagSYM {
@@ -359,7 +345,7 @@ unsigned __fastcall AllocateSymAliasInfoStructs(int mergeAliases)
                 if (kind == 0xa)
                     continue;
                 SbvSetBit(st->liveOutside, sym->field_20);
-                if (sym->fe->field_4 != 0 || sym->kind == 4 || sym->kind == 5) {
+                if (sym->fe->name != 0 || sym->kind == 4 || sym->kind == 5) {
                     unsigned pas = st->tls_ec48++;
                     SSSetPASIndex(sym->fe, pas);
                     unsigned num = st->symCount++;
@@ -425,7 +411,7 @@ unsigned __fastcall AllocateSymAliasInfoStructs(int mergeAliases)
                         st->aliasSym->list = AddToPas(st->aliasSym->list, sym, 0);
                     }
                 }
-                if (sym->fe->field_4 != 0) {
+                if (sym->fe->name != 0) {
                     unsigned pas = st->tls_ec48++;
                     SSSetPASIndex(sym->fe, pas);
                     unsigned num = st->symCount++;

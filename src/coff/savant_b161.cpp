@@ -1,5 +1,6 @@
 // Functions of batch 161: coff_sectid (coff.obj) and SehGetScopeGotoLabel (except.obj).
 
+#include "fesymbol.h"
 #include "accessors.h"
 #include "context.h"
 #include "access.h"
@@ -12,23 +13,6 @@ CHECKED_READ(storageClass)
 // The COFF symbol the section functions read. Many of its fields are not
 // naturally aligned, so the record is packed as a whole.
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[4];              // 0x00
-    const char *name;            // 0x04
-    char field_8[0x1c];          // 0x08
-    unsigned long field_24;     // 0x24
-    unsigned long key;          // 0x28
-    char field_2c[0x17];        // 0x2c
-    unsigned long alignment;    // 0x43
-    char field_47[4];           // 0x47
-    unsigned char storageClass; // 0x4b
-    unsigned char sectionType;  // 0x4c
-    unsigned char field_4d;     // 0x4d
-    long section;               // 0x4e
-    char field_52[0xc];         // 0x52
-    tagSYMBOL *field_5e;        // 0x5e
-    unsigned char field_62;     // 0x62
-};
 #pragma pack(pop)
 
 struct tagMOD {
@@ -100,7 +84,7 @@ long coff_sectid(tagSYMBOL *sym)
     if (sectid == 0) {
         int type = GetSegmentType(sym);
         unsigned char kind = 2;
-        if (!(sym->field_4d & 4)) {
+        if (!(sym->field_4d_u8 & 4)) {
             unsigned long alignment;
             switch (type) {
             case 0:
@@ -110,7 +94,7 @@ long coff_sectid(tagSYMBOL *sym)
                     alignment = 4;
                 break;
             case 0xa:
-                alignment = Drectve.value->alignment;
+                alignment = Drectve.value->alignment_u;
                 break;
             case 0x12:
                 alignment = 1;
@@ -122,10 +106,10 @@ long coff_sectid(tagSYMBOL *sym)
                 alignment = 2;
                 break;
             default:
-                alignment = sym->alignment;
+                alignment = sym->alignment_u;
                 break;
             }
-            sym->alignment = alignment;
+            sym->alignment_u = alignment;
         }
         char *name;
         unsigned long attributes;
@@ -134,9 +118,9 @@ long coff_sectid(tagSYMBOL *sym)
         if (Read_storageClass(sym) == 7) {
             long field_18;
             if (Read_field_62(sym) == 5)
-                field_18 = coff_sectid(sym->field_5e);
+                field_18 = coff_sectid(sym->field_5e_symbol);
             else if (Read_field_62(sym) == 8)
-                field_18 = sym->field_5e->field_24;
+                field_18 = sym->field_5e_symbol->index_u;
             else
                 field_18 = 0;
             switch (sym->field_62) {

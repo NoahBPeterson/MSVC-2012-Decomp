@@ -1,4 +1,5 @@
 // Small helpers of interface sets: freeing bit-vector pairs, merging sets, nested scope lists.
+#include "fesymbol.h"
 #include "internal.h"
 
 struct tagPASBVPAIR {
@@ -24,10 +25,6 @@ struct tagUSERSCOPELIST {
 };
 
 // What a symbol starts with, kept in a hashed table.
-struct tagSYMBOL {
-    char pad_0[0x28];
-    unsigned char hash;
-};
 struct tagITFINITVALREC {
     tagSYMBOL *sym;
     tagBV *bv;
@@ -87,7 +84,7 @@ int ItfSymIsInScopes(tagUSERSCOPELIST *list, tagSYM *sym)
 tagBV *ItfFindInitValueRec(tagSYMBOL *sym)
 {
     tagITFINITVALREC *r;
-    for (r = g_103e7aa0[sym->hash].value; r; r = r->next)
+    for (r = g_103e7aa0[sym->hash_u8].value; r; r = r->next)
         if (r->sym == sym)
             break;
     if (!r)

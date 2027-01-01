@@ -1,5 +1,6 @@
 // build: ltcg
 // The type signature of an operand, for code that is compiled to IL (/clr).
+#include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 #include <string.h>
@@ -14,12 +15,6 @@ struct tagCORSIG {
     unsigned char data[1];     // 0x04
 };
 
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags_20;         // 0x20
-    char field_24[0x1b];
-    unsigned char flags_3f;    // 0x3f
-};
 
 
 struct tagMETHOD {

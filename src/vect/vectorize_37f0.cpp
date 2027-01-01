@@ -1,4 +1,5 @@
 // Runs the vectorizer over a function: rebuilds the loop graph, builds the dependence graph and walks the loops with each transformation.
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
@@ -6,12 +7,6 @@
 #include "context.h"
 struct tagSYM;
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    int field_0;
-    const char *name;
-    char field_8[0xaa];
-    struct tagINLINE *inlined;      // 0xb2
-};
 struct tagINLINE {
     int field_0;
     int field_4;

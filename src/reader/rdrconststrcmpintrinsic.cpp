@@ -1,5 +1,6 @@
 // build: ltcg
 // Folds strcmp calls with two string literals, and memcmp calls whose count is a constant. RdrArgIsStringLiteral has its real body so that the compiler sees that it keeps edx.
+#include "fesymbol.h"
 struct tagFUNC;
 class Tuple;
 class TupleType {
@@ -15,16 +16,6 @@ struct tagSTRDATA {
 struct initil {
     int field_0;
     tagSTRDATA *next;
-};
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;
-    char field_24[0x10];
-    unsigned char kind, storage;
-    char field_36[1];
-    initil *init;
-    char field_3b[0x2d];
-    int elementSize;
 };
 #pragma pack(pop)
 struct tagSYM {
@@ -66,7 +57,7 @@ __declspec(noinline) int RdrArgIsStringLiteral(Tuple *arg, unsigned width)
     tagSYMBOL *sym = arg->sym->symbol;
     if (!sym || sym->kind != 1)
         return 0;
-    if (sym->storage != 0x25 && (sym->storage || (sym->flags & 0x480) != 0x480))
+    if (sym->storage_35 != 0x25 && (sym->storage_35 || (sym->flags & 0x480) != 0x480))
         return 0;
     if (!width)
         return 1;

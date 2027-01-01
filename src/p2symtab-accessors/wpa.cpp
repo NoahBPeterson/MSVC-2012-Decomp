@@ -1,7 +1,7 @@
 // The whole-program link lets the compiler see that SsrGetKind leaves ecx and edx alone.
 // build: ltcg
+#include "fesymbol.h"
 
-struct tagSYMBOL;
 struct _WPAANALYSIS;
 
 enum tagSSR_TYPE {
@@ -15,10 +15,6 @@ __declspec(noinline) tagSSR_TYPE __fastcall SsrGetKind(tagSYMBOL *sym)
 }
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char pad_00[0x58];              // 0x00
-    void *field_58;                 // 0x58
-};
 
 struct WpaHolder {
     char pad_00[0xaa];              // 0x00

@@ -1,6 +1,7 @@
 // build: ltcg /O1 /Zc:wchar_t-
 // RdrQuestionOp (reader.obj): reads the conditional operator a ? b : c, whose three operands are the top entries of the
 // stack: as one QUESTION instruction where that is safe and cheap, else as two branches that assign a result.
+#include "fesymbol.h"
 #include "func.h"
 #include "context.h"
 #pragma pack(push, 1)
@@ -8,16 +9,6 @@ struct tagCORSIG;
 struct tagMOD;
 struct tagOOHASH;
 struct tagSYMTAB;
-struct tagSYMBOL {
-    int field_0[2];
-    tagMOD *module;                                     // 0x08
-    char field_c[0x20 - 0xc];
-    int attributes;                                     // 0x20
-    char field_24[0x4d - 0x24];
-    unsigned typeToken;                                 // 0x4d
-    int field_51;
-    tagCORSIG *signature;                               // 0x55
-};
 #pragma pack(pop)
 struct tagMOD {
     char field_0[0x328];
@@ -383,7 +374,7 @@ void RdrQuestionOp(tagTUPSTACK **stack, Tuple *t, tagNODE *node, int always)
             result = Tuple::MakeUserVar(newnametab(tlsContext.tls_dcd0->symtab, iltype(type), SizeOf(type), 1, MP_HEAP, 4, 0, 0));
             tagSYMBOL *symbol = result->sym->symbol;
             tagCORSIG *signature = IMetaGetTypeSigFromToken(symbol->module, node->symbol->typeToken, 0, ELEMENT_TYPE_END);
-            symbol->attributes |= 0x2000000;
+            symbol->attributes_20_int |= 0x2000000;
             symbol->signature = signature;
         } else if (special) {
             result = Tuple::MakeTmpVar(g_103ea4b0);

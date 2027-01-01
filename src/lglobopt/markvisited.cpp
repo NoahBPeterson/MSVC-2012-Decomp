@@ -1,12 +1,9 @@
 // Marking the tree of tuples that feed a tuple as visited.
+#include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYMBOL {
-    char field_0[0x10];
-    int field_10;
-};
 
 
 struct tagVALTABLEENTRY {

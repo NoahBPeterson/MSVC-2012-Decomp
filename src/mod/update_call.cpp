@@ -1,16 +1,5 @@
+#include "fesymbol.h"
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;
-    char field_24[0x10];
-    unsigned char kind;
-    char field_35[6];
-    unsigned attributes;
-    char field_3f[0x15];
-    tagSYMBOL **descriptor;
-    int field_58;
-    unsigned flags_5c;
-};
 #pragma pack(pop)
 tagSYMBOL *WvmLoGetFuncDescrSym(tagSYMBOL *, unsigned char);
 

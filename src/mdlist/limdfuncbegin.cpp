@@ -1,42 +1,14 @@
 // Starts a function in the listing: its segment, local variables, symbol and decorated name.
+#include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYMBOL;
 struct tagBLOCK;
 struct tagPROBEINFO;
 struct tagMOD;
-struct tagSYMBOL;
 struct initil;
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    tagSYMBOL *link;                // 0x00
-    int field_4;
-    tagMOD *mod;                    // 0x08
-    tagSYMBOL *segment;             // 0x0c
-    int field_10;
-    int field_14;
-    int offset;                     // 0x18
-    int size;                       // 0x1c
-    unsigned flags;                 // 0x20
-    int field_24[4];
-    unsigned char storage;          // 0x34
-    unsigned char field_35;
-    unsigned char field_36;
-    initil *init;                   // 0x37
-    unsigned bits;                  // 0x3b
-    unsigned char field_3f;
-    unsigned char field_40;
-    unsigned char field_41;
-    unsigned char field_42;
-    int alignment;                  // 0x43
-    char field_47[13];
-    tagSYMBOL **field_54;           // 0x54
-    struct tagFUNCINFO *info;       // 0x58
-    unsigned field_5c;
-};
 #pragma pack(pop)
-struct tagSYMBOL;
 extern const char szNewline[];
 int __cdecl LiPrint(const char *, ...);
 void LiSetColumn(int);
@@ -68,7 +40,7 @@ void LiMdFuncBegin(tagFUNC *func)
     LiPrintFeSym(sym);
     LiSetColumn(8);
     tlsContext.column += LiPrint("PROC");
-    int column = *(char *)sym->field_4 == '?' ? LiUndnameComment(sym, 1) : 1;
+    int column = *(char *)sym->name == '?' ? LiUndnameComment(sym, 1) : 1;
     if (sym->flags & 0x20) {
         LiNextComment(column);
         tlsContext.column += LiPrint("COMDAT");

@@ -1,4 +1,5 @@
 // cg.obj and cinfo.obj: entry-list ordering and native entry symbols.
+#include "fesymbol.h"
 #include "func.h"
 #include "context.h"
 
@@ -11,42 +12,6 @@ struct tagCINFO;
 struct tagGLOBALSTATE;
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[4];
-    char *name;                  // 0x04
-    tagGLOBALSTATE *field_8;     // 0x08
-    tagSEGINFO *field_c;         // 0x0c
-    char field_10[8];            // 0x10
-    tagSYMBOL *field_18;         // 0x18
-    int field_1c;                // 0x1c
-    unsigned flags;              // 0x20
-    unsigned field_24;           // 0x24
-    unsigned field_28;           // 0x28
-    char field_2c[8];            // 0x2c
-    unsigned char field_34;      // 0x34
-    char field_35;               // 0x35
-    unsigned char field_36;      // 0x36
-    char field_37[4];            // 0x37
-    unsigned attributes;         // 0x3b
-    char field_3f[0x15];         // 0x3f
-    tagCINFO *cinfo;             // 0x54
-    struct tagCALLGRAPHNODE *node; // 0x58
-    unsigned field_5c;           // 0x5c
-    char field_60[0x20];         // 0x60
-    tagSYMBOL *next;             // 0x80
-    tagSYMBOL **prevLink;        // 0x84
-    unsigned field_88;           // 0x88
-    char field_8c;               // 0x8c
-    unsigned char field_8d;      // 0x8d
-    char field_8e[4];            // 0x8e
-    tagSYMBOL *entryData;        // 0x92
-    char field_96[8];            // 0x96
-    unsigned field_9e;           // 0x9e
-    char field_a2[4];            // 0xa2
-    unsigned field_a6;           // 0xa6
-    char field_aa[8];            // 0xaa
-    unsigned field_b2;           // 0xb2
-};
 #pragma pack(pop)
 
 #pragma pack(push, 1)
@@ -106,7 +71,7 @@ static __forceinline void AppendEntry(tagSYMBOL *sym, tagSYMBOL *&first, tagSYMB
 {
     tagSYMBOL **link;
     if (tail) {
-        link = &tail->next;
+        link = &tail->next_80;
         *link = sym;
     } else {
         first = sym;
@@ -150,15 +115,15 @@ void __fastcall CgBottomUpOrder(int sort)
     tagSYMBOL *sym;
     while ((sym = *p) != 0) {
         tagCALLGRAPHNODE *node = sym->node;
-        p = &sym->next;
+        p = &sym->next_80;
         if (node) {
             node->flags_fc &= ~0xc;
             link = p;
         } else {
             *link = *p;
             if (tail) {
-                tail->next = sym;
-                sym->prevLink = &tail->next;
+                tail->next_80 = sym;
+                sym->prevLink = &tail->next_80;
             } else {
                 first = sym;
                 sym->prevLink = &first;
@@ -171,7 +136,7 @@ void __fastcall CgBottomUpOrder(int sort)
         tagSYMBOL **link = &Eentry_list.value;
         sym = *link;
         while (sym) {
-            tagSYMBOL **p = &sym->next;
+            tagSYMBOL **p = &sym->next_80;
             tagSYMBOL *next = *p;
             tagCALLGRAPHNODE *node = sym->node;
             if (CallsUnplaced(node)) {
@@ -185,8 +150,8 @@ void __fastcall CgBottomUpOrder(int sort)
                     sym->field_8d &= ~4;
                 } else if (tail && !PogoMasterFlag.value && node->field_cf > 0x6978) {
                     // A large function goes to the front.
-                    sym->next = first;
-                    first->prevLink = &sym->next;
+                    sym->next_80 = first;
+                    first->prevLink = &sym->next_80;
                     first = sym;
                 } else {
                     AppendEntry(sym, first, tail);
@@ -197,20 +162,20 @@ void __fastcall CgBottomUpOrder(int sort)
     } while (Eentry_list.value);
 
     if (tail)
-        tail->next = 0;
+        tail->next_80 = 0;
     Eentry_list.value = first;
     if (first)
         first->prevLink = &Eentry_list.value;
     if (tail2)
-        tail2->next = 0;
+        tail2->next_80 = 0;
     tagSYMBOL *list = first2;
     _ReadWriteBarrier();                         // keeps `list` a copy: the original has it in a register to the end
     if (list) {
         if (sort) {
             SsrSortInitializerEvalOrder(list, tail);
         } else if (Eentry_list.value) {
-            tail->next = list;
-            first2->prevLink = &tail->next;
+            tail->next_80 = list;
+            first2->prevLink = &tail->next_80;
         } else {
             Eentry_list.value = list;
             list->prevLink = &Eentry_list.value;

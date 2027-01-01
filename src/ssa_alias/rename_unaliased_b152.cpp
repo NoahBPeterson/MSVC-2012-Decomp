@@ -1,15 +1,12 @@
 // build: /O2
 // The renaming of one instruction's operands while a loop is walked: only those nothing else can reach.
+#include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 CHECKED_READ(kind)
 
 struct tagBLOCK;
-struct tagSYMBOL {
-    char field_0[0x10];
-    int field_10;
-};
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;

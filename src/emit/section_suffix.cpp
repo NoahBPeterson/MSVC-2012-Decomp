@@ -1,10 +1,7 @@
 // build: ltcg /Ob1 /Oi
+#include "fesymbol.h"
 #include <string.h>
 
-struct tagSYMBOL {
-    int field_0;
-    const char *name;
-};
 char *getmem(unsigned, unsigned);
 // As in memallo/pool_cleanup.cpp, the last argument is unused in the linked image.
 char *pstrconcatdup(const char *left, const char *right, int)

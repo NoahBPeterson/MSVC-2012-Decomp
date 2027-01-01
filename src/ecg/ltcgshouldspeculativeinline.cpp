@@ -1,4 +1,5 @@
 // Whole-program inlining decisions.
+#include "fesymbol.h"
 #include "fleet/tuple_s084.h"
 #include "context.h"
 
@@ -17,12 +18,6 @@ class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<unsigned, ValidateNoWorkerWrite> LTCGSpeculativeInliningMaxCalleeInstructions;
 
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned char field_20;
-    char field_21[0x3b];
-    unsigned field_5c;
-};
 
 #pragma pack(push, 1)
 struct tagCALLGRAPHNODE {
@@ -51,7 +46,7 @@ static __forceinline int IsCheapToInline(tagCALLGRAPHNODE *node)
         return 0;
     if (!(node->field_fc & 0x400))
         return 0;
-    if (node->field_4->field_20 & 0x80)
+    if (node->field_4->flags_u8 & 0x80)
         return 0;
     if (!InlMightInlineEntry(node->field_4, 0))
         return 0;

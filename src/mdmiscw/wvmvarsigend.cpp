@@ -1,27 +1,8 @@
 // Finishes the signature of the function's local variables and writes it to the metadata.
+#include "fesymbol.h"
 #include "context.h"
 struct tagCILMETASCOPE;
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[8];
-    struct tagMOD *mod;
-    char field_c[0xc];
-    int offset;
-    int field_1c;
-    unsigned flags;
-    int field_24;
-    unsigned key;
-    char field_2c[9];
-    unsigned char field_35;
-    char field_36[0xa];
-    unsigned char field_40;
-    char field_41[0xc];
-    unsigned field_4d;
-    char field_51[4];
-    struct tagCORSIG *signature;
-    char field_59[0x49];
-    unsigned long localSignature;
-};
 #pragma pack(pop)
 struct tagCORSIG {
     unsigned length;

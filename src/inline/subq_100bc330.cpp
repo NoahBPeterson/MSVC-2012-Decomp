@@ -1,10 +1,10 @@
 // build: ltcg
 // Whether one call tuple is a candidate for inlining: the per-call test of the inline pass.
+#include "fesymbol.h"
 #include "func.h"
 #include <intrin.h>
 #include "accessors.h"
 
-struct tagSYMBOL;
 struct tagCALLGRAPHNODE;
 class Tuple;
 
@@ -41,17 +41,6 @@ struct tagCALLGRAPHNODE {
 };
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char pad_0[0x28];
-    unsigned field_28;                              // 0x28: the function's number
-    char pad_2c[0x58 - 0x2c];
-    tagCALLGRAPHNODE *cg;                           // 0x58
-    unsigned field_5c;                              // 0x5c: flags
-    unsigned short field_60;                        // 0x60: instruction size
-    char pad_62[0xaa - 0x62];
-    tagSYMBOL *field_aa;                            // 0xaa
-    unsigned flags_ae;                              // 0xae
-};
 #pragma pack(pop)
 
 

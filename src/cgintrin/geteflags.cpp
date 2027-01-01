@@ -1,16 +1,11 @@
 // Lowering of __readeflags / eflags helper (cgintrin.obj).
+#include "fesymbol.h"
 #include "func.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
 
-struct tagSYMBOL {
-    int field_0;
-    void *name;                // 0x04
-    char pad_08[0x10];
-    int field_18;              // 0x18
-};
 
 
 enum tagMEMPOOL {
@@ -30,7 +25,7 @@ Tuple *__fastcall CgiGetEflags(Tuple *instr)
         unsigned short size = (unsigned short)(instr->type.bits & 0xfff);
         tlsContext.tls_115b8 = newname(iltype(instr->type), size, 3, MEMPOOL_0, 1, 0);
         tlsContext.tls_115b8->name = "__$Eflags";
-        tlsContext.tls_115b8->field_18 = 0;
+        tlsContext.tls_115b8->offset = 0;
         tagSYM *be = SymMakeUserVar(tlsContext.tls_115b8);
         be->flags_a |= 4;
         be->flags |= 0x20;

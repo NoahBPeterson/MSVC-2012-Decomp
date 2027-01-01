@@ -1,16 +1,13 @@
 // build: /O2
 // Tuple::Copy (tuple.obj): a new tuple of the same kind with the same contents, and copies of everything that belongs
 // to the tuple: the operands of a memory reference, the operands of an instruction, the cases of a switch.
+#include "fesymbol.h"
 #include "context.h"
 
 enum tagMEMPOOL { MP_HEAP = 0 };
 class Tuple;
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x37];
-    Tuple *label;                               // 37
-};
 #pragma pack(pop)
 
 // What the vectoriser keeps for a loop.

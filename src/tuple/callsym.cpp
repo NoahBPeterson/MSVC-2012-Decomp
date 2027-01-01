@@ -1,15 +1,10 @@
 // Tuples that stand for a call: the front-end symbol behind the call, and moving a range of tuples.
+#include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 
 // The front end's symbol, as far as it is read here.
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    void *field_0;
-    char *name;                                // +4
-    char pad_8[0x3b - 0x8];
-    unsigned flags;                            // +0x3b
-};
 #pragma pack(pop)
 
 // An entry of a symbol list.
@@ -33,7 +28,7 @@ tagSYMBOL *Tuple::GetCallFeSym(Tuple *call)
     __assume(mask <= 0x1e); // Keep the full-width and before branching.
     if (mask) {
         tagSYMBOL *sym = src->sym->symbols->sym;
-        if (sym && (sym->flags & 0x400))
+        if (sym && (sym->flags_3b & 0x400))
             return sym;
     }
     return 0;

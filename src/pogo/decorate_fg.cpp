@@ -1,5 +1,6 @@
 // The first pass of Pogo over a function: puts the probes in, or reads its profile and leaves the function alone if
 // there is none that fits.
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
@@ -17,14 +18,6 @@ struct tagCALLGRAPHNODE {
     int pogoFunctionId;                                 // 0xc7
     char field_cb[0xfc - 0xcb];
     unsigned flags_fc;                                  // 0xfc
-};
-struct tagSYMBOL {
-    int field_0;
-    char *name;                                         // 0x4
-    char field_8[0x58 - 8];
-    tagCALLGRAPHNODE *node;                             // 0x58
-    char field_5c[0xae - 0x5c];
-    unsigned flags_ae;                                  // 0xae
 };
 #pragma pack(pop)
 enum { CGN_HAS_PROFILE = 0x2000 };

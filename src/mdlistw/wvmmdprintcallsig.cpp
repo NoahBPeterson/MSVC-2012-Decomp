@@ -1,17 +1,11 @@
 // Prints a call signature's return and argument types to the listing.
+#include "fesymbol.h"
 #include "tuple.h"
 #include "context.h"
 struct tagSYM;
-struct tagSYMBOL;
 struct tagBLOCK;
 struct tagPROBEINFO;
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x3b];
-    unsigned flags3b;
-    char field_3f[5];
-    long field_44;
-};
 #pragma pack(pop)
 int LiPrint(const char *format, ...);
 char *__fastcall WvmMdGetType2(TupleType type, long value);

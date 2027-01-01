@@ -1,4 +1,5 @@
 // build: ltcg
+#include "fesymbol.h"
 #include "func.h"
 #include "bitvector.h"
 #include <intrin.h>
@@ -6,15 +7,6 @@
 #pragma intrinsic(_ReadWriteBarrier)
 // Stack slot colors hold two sparse sets: the symbols that use the slot
 // and all the symbols that interfere with any of those members.
-struct tagSYMBOL {
-    char field_0[0x18];
-    int offset, size;
-    unsigned flags;
-    char field_24[0x1b];
-    unsigned char storage;
-    char field_40[0x28];
-    int field_68;
-};
 
 struct tagSYM {
     unsigned type;
@@ -124,7 +116,7 @@ __declspec(noinline) int GSBufferCandidate(tagFUNC *func, tagSYMBOL *local)
 // read this, so its callers do not load ecx.
 __declspec(noinline) unsigned char StackPack::StkGSBufferLevel(tagSYMBOL *sym)
 {
-    if ((sym->storage & 0x20) && (sym->flags & 0x4000000) && sym->size > 4)
+    if ((sym->storage_3f & 0x20) && (sym->flags & 0x4000000) && sym->size > 4)
         return sym->field_68 <= 2 ? (unsigned char)5 : (unsigned char)4;
     if (!(sym->flags & 0x4000000))
         return 1;

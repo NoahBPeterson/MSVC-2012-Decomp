@@ -1,21 +1,9 @@
 // Symbol kind and group queries used by the whole-program link's symbol table.
 // build: ltcg
+#include "fesymbol.h"
 
 struct tagSCOPE;
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char pad_0[0xc];
-    tagSCOPE *field_c;        // 0x0c
-    char pad_10[0x10];        // 0x10..0x1f
-    union {
-        unsigned char field_20;   // 0x20, byte flags
-        unsigned field_20dword;   // the same dword, bit 0x20000000
-    };
-    char pad_24[0x10];        // 0x24..0x33
-    unsigned char field_34;   // 0x34, the SSR kind byte
-    char pad_35[6];           // 0x35..0x3a
-    unsigned field_3b;        // 0x3b, group bits 5..8
-};
 #pragma pack(pop)
 
 enum tagSSR_TYPE { SSR_OTHER = 0 };

@@ -1,8 +1,4 @@
-struct tagSYMBOL {
-    char field_0[0x70];
-    unsigned long start;
-    unsigned long end;
-};
+#include "fesymbol.h"
 struct Location {
     tagSYMBOL *function;
     unsigned long start;

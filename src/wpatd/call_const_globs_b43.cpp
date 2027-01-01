@@ -1,5 +1,6 @@
 // build: ltcg
 // The collection of a call's constant globals (wpatd.obj).
+#include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "real_constant.h"
@@ -28,16 +29,6 @@ struct tagCALLGRAPHNODE {
 };
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;                 // +0x20
-    char field_24[0x10];
-    unsigned char kind;             // +0x34
-    char field_35[6];
-    unsigned attributes;            // +0x3b
-    char field_3f[0x19];
-    tagCALLGRAPHNODE *node;         // +0x58
-};
 #pragma pack(pop)
 
 

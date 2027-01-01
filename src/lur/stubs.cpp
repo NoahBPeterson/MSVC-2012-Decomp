@@ -1,4 +1,5 @@
 // Remaining lur.obj functions. Each is a placeholder awaiting a byte-exact implementation.
+#include "fesymbol.h"
 #include "symbol.h"
 #include "context.h"
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
@@ -638,10 +639,6 @@ int __fastcall LurSsaInvariantSrc(tagLOOP *loop, Tuple *t, Tuple *instr, tagBLOC
     return 0;
 }
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x37];
-    Tuple *label;                                  // 0x37: a code label's tuple
-};
 #pragma pack(pop)
 
 int __fastcall LurCanRenameSecondaryIV(tagSEC *sec);

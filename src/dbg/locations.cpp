@@ -1,12 +1,9 @@
 // build: /Oi /EHs-c-
+#include "fesymbol.h"
 #include <string.h>
 #include <new>
 #include "context.h"
 
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;
-};
 struct BinaryLocation {
     tagSYMBOL *symbol;
     unsigned field_4;

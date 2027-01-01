@@ -1,20 +1,11 @@
 // Writes the debug record of an attribute slot symbol: its offset, relocation, flags and name.
+#include "fesymbol.h"
 #include "accessors.h"
 CHECKED_READ(flags)
 // Emits the attributed slot symbol record of a variable, with a relocation to its slot.
 #include <string.h>
 #pragma intrinsic(strlen)
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x18];
-    long offset;
-    char field_1c[4];
-    unsigned flags;
-    char field_24[0x1b];
-    unsigned char field_3f;
-    char field_40[0x19];
-    tagSYMBOL *slot;
-};
 #pragma pack(pop)
 char *und_name_aux(tagSYMBOL *, int, int);
 namespace CPPCollectionClasses {
@@ -74,7 +65,7 @@ void DebugSSymbols::db_attrSlotSym(tagSYMBOL *sym)
     buffer.AppendWord(length + 0x12);
     buffer.AppendWord(0x1120);
     buffer.AppendDWord(sym->offset);
-    GenerateReloc(2, sym->slot, 0);
+    GenerateReloc(2, sym->slot_59, 0);
     buffer.AppendDWord(0);
     buffer.AppendDWord(0);
     buffer.AppendWord(0);

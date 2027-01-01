@@ -1,17 +1,10 @@
 // build: /Oi
+#include "fesymbol.h"
 #include "catch_records.h"
 #include <string.h>
 #include "context.h"
 extern "C" __declspec(dllimport) int __cdecl sprintf_s(char *, unsigned, const char *, ...);
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    int field_0;
-    char *name;
-    char field_8[0x2d];
-    unsigned char kind;
-    char field_36[0x11];
-    unsigned short flags;
-};
 #pragma pack(pop)
 struct tagFUNC { tagSYMBOL *symbol; };
 tagSYMBOL *newlabel();
@@ -22,8 +15,8 @@ void WvmEHTransformUnmanagedHandler(Tuple *, _eh_try_info *, _catch_info *);
 tagSYMBOL *EhNewCatchLabel()
 {
     tagSYMBOL *label = newlabel();
-    label->flags |= 1;
-    label->kind = 0x56;
+    label->flags_47 |= 1;
+    label->kind_35 = 0x56;
     unsigned size = strlen(tlsContext.func->symbol->name) + 21;
     char *name = getmem(4, size);
     sprintf_s(name, size, "__catch$%s$%d", tlsContext.func->symbol->name, tlsContext.funcletCount++);

@@ -1,3 +1,4 @@
+#include "fesymbol.h"
 #include "block.h"
 class Tuple;
 #pragma pack(push, 1)
@@ -8,12 +9,6 @@ struct tagCALLGRAPHNODE {
     unsigned char field_b2_4 : 4;
     char field_b3[0x49];
     unsigned flags_fc;
-};
-struct tagSYMBOL {
-    char field_0[0x3b];
-    unsigned flags_3b;
-    char field_3f[0x19];
-    tagCALLGRAPHNODE *node;
 };
 #pragma pack(pop)
 int InlInvariantArgs(Tuple *call);

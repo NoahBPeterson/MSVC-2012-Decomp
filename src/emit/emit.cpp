@@ -1,4 +1,5 @@
 // Emission support: null operations, symbol flags and segment association.
+#include "fesymbol.h"
 #include "fleet/tuple_s082.h"
 #include "context.h"
 #include "access.h"
@@ -6,16 +7,6 @@
 struct DATABUF;
 
 // The fields of tagSYMBOL that the emitter touches.
-struct tagSYMBOL {
-    unsigned char pad_c[0xc];
-    tagSYMBOL *field_c;
-    unsigned char pad_20[0x20 - 0x10];
-    unsigned char flags_20;
-    unsigned char pad_34[0x34 - 0x21];
-    unsigned char kind_34;
-    unsigned char pad35;
-    unsigned char flags_36;
-};
 
 struct tagFUNC;
 struct initil;
@@ -55,9 +46,9 @@ tagSYMBOL *__fastcall new_assocseg(tagSYMBOL *, tagSYMBOL *, int);
 // @ 0x101c1b50 exact
 tagSYMBOL *__fastcall build_septext_segm_comdat(tagSYMBOL *sym)
 {
-    tagSYMBOL *seg = build_septext_segm(extract_base_text_segm(sym->field_c));
-    if (sym->flags_20 & 0x20)
-        seg = new_assocseg(sym->field_c, seg, 5);
+    tagSYMBOL *seg = build_septext_segm(extract_base_text_segm(sym->segment));
+    if (sym->flags_20_u8 & 0x20)
+        seg = new_assocseg(sym->segment, seg, 5);
     return seg;
 }
 

@@ -1,4 +1,5 @@
 // What is left to do when the SSA form of a function is done with (ssa_alias.obj).
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 struct RegisterInfo {
@@ -8,10 +9,6 @@ struct RegisterInfo {
     unsigned long number;           // 0x20
 };
 
-struct tagSYMBOL {
-    unsigned char field_0[0x10];
-    int field_10;                   // 0x10
-};
 
 struct tagSYM {
     unsigned char field_0[8];

@@ -1,16 +1,10 @@
 // build: /GS /Zc:wchar_t-
 // Writes the procedure record of the shader: its name is the module's GUID.
+#include "fesymbol.h"
 #include "func.h"
 #include <stddef.h>
 extern "C" __declspec(dllimport) int __stdcall WideCharToMultiByte(unsigned, unsigned long, const wchar_t *, int, char *, int, const char *, int *);
 #include <malloc.h>
-struct tagSYMBOL {
-    char field_0[0x2c];
-    unsigned long type;                             // +0x2c
-    char field_30[0x40];
-    unsigned long debugStart;                       // +0x70
-    unsigned long debugEnd;                         // +0x74
-};
 namespace CPPCollectionClasses {
 template <int N> class PooledMemoryAllocator;
 template <class T, int N, class Alloc> struct Array {
@@ -91,7 +85,7 @@ void CDPCDbgInfoGenerator::GenerateProcSym()
     record.len = func->length;
     record.DbgStart = sym->debugStart;
     record.DbgEnd = sym->debugEnd;
-    record.typind = sym->type;
+    record.typind = sym->type_2c;
     record.off = 0;
     record.seg = 0;
     record.flags = 0x88;

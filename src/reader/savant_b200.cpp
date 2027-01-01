@@ -1,6 +1,7 @@
 // build: /GS
 // Three functions of reader.obj, wpabu.obj and wpautl.obj together. Each part
 // declares the shared records as its own object file sees them.
+#include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "real_constant.h"
@@ -149,10 +150,6 @@ enum WPA_PHASE { WPAP_BEGIN, WPAP_BOTTOMUP = 2 };
 struct tagFUNC;
 
 // The WPA symbol: type at 0, the full symbol at +4 through the root link.
-struct tagSYMBOL {
-    char pad_0[0x34];
-    unsigned char kind;                             // +0x34
-};
 
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };

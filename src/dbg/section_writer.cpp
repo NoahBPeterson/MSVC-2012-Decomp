@@ -1,9 +1,6 @@
+#include "fesymbol.h"
 #include "buffer.h"
 
-struct tagSYMBOL {
-    char field_0[0x18];
-    unsigned long offset;
-};
 struct DATABUF {
     char field_0[8];
     unsigned size;
@@ -64,12 +61,12 @@ void V7DebugSSectionWriter::WriteSubsection(int kind, const void *data, unsigned
     bytes.AppendDWord(kind);
     bytes.AppendDWord(size);
     obj_mbyte.value((const char *)bytes.data, bytes.Count());
-    section->offset += bytes.Count();
+    section->offset_u += bytes.Count();
     obj_mbyte.value((const char *)data, size);
-    section->offset += size;
+    section->offset_u += size;
     unsigned padding = -size & 3;
     obj_mbyte.value((const char *)g_100165a0, padding);
-    section->offset += padding;
+    section->offset_u += padding;
 }
 
 // @ 0x10119850 forced 0,2,4,5,6,3,1; frame align pad

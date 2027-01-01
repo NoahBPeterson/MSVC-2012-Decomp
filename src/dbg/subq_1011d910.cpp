@@ -3,18 +3,12 @@
 // resets the pool-zero freelist, allocates the section writer for the function's
 // symbol, emits either the plain or the optimized-code symbols, then the lines,
 // and patches the function's frame position with the emitted sizes.
+#include "fesymbol.h"
 #include "func.h"
 #include "context.h"
-struct tagSYMBOL;
 struct tagMOD;
 enum tagMEMPOOL;
 
-struct tagSYMBOL {
-    char field_0[8];
-    tagMOD *mod;                    // 0x08
-    char field_c[0x70];
-    unsigned long framepos;         // 0x7c
-};
 struct tagMOD {
     char field_0[0x394];
     unsigned flags;                 // 0x394

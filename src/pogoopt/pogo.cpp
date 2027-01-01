@@ -1,5 +1,6 @@
 // build: ltcg
 // Profile-guided optimisation of the flow graph: traces, regions and separate code segments.
+#include "fesymbol.h"
 #include "block.h"
 #include "tuple.h"
 #include <stddef.h>
@@ -8,7 +9,6 @@
 struct REGIONNODE;
 struct tagFUNC;
 struct tagREGION;
-struct tagSYMBOL;
 struct tagFLOWGRAPH;
 struct tagGRAPH;
 struct tagGRAPHEDGE;
@@ -95,20 +95,6 @@ struct SEGNAMEINFO {
 #pragma pack(pop)
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    int field_0;
-    int field_4;
-    int field_8;
-    int field_c;
-    int field_10;
-    int field_14;
-    int field_18;
-    int field_1c;
-    int field_20;
-    tagSYMBOL *nextSeg;             // 24
-    char pad_28[0x37 - 0x28];
-    char *name;                     // 37
-};
 #pragma pack(pop)
 
 struct POGOSEGNODE {
@@ -478,9 +464,9 @@ void __fastcall PogoOptSplitTraces(tagTRACE *t, tagTRACE **live, tagTRACE **dead
 // @ 0x10214280 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,19,18,20,21; shrinkwrap off
 char *__fastcall PogoOptExtractSegName(tagSYMBOL *sym, int copy)
 {
-    if (!(sym->field_20 & 0x480) || !sym->name)
+    if (!(sym->attributes_20_int & 0x480) || !sym->name_37)
         return 0;
-    SEGNAMEINFO *info = *(SEGNAMEINFO **)((char *)sym->name + 4);
+    SEGNAMEINFO *info = *(SEGNAMEINFO **)((char *)sym->name_37 + 4);
     if (info->field0 != 1 || info->field1a != 1 || info->field8 != 6)
         return 0;
     char *s = info->name;

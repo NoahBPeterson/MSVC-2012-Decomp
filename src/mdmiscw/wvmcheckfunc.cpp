@@ -1,5 +1,6 @@
 // build: /GS
 // Checks whether a function can be compiled to managed code, and arranges a native version when it cannot.
+#include "fesymbol.h"
 #include "context.h"
 static __forceinline int Bit(unsigned flags, int at)
 {
@@ -16,19 +17,6 @@ struct tagMOD {
     unsigned char field_398;
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    int field_0;
-    char *name;
-    tagMOD *mod;
-    char field_c[0x2f];
-    unsigned bits;
-    char field_3f[0x1d];
-    unsigned field_5c;
-    char field_60[0x32];
-    tagSYMBOL *entry;
-    char field_96[8];
-    int token;
-};
 #pragma pack(pop)
 struct tagFUNC { tagSYMBOL *sym; };
 template <class T, class Validation> class AccessControlled { public: T value; };
@@ -53,8 +41,8 @@ static __forceinline void MakeNative(tagSYMBOL *sym)
 {
     tagSYMBOL *native = CiCreateNativeEntrySymbol(sym, 0);
     CiChangeManagedEntryToUnmanaged(sym, native, 1);
-    if (sym->token)
-        IMetaDeleteMethodDef((tagCILMETASCOPE *)tlsContext.module->scope, sym->token, 0);
+    if (sym->token_9e_int)
+        IMetaDeleteMethodDef((tagCILMETASCOPE *)tlsContext.module->scope, sym->token_9e_int, 0);
 }
 static __forceinline unsigned Reasons() { unsigned *p = &((unsigned &)tlsContext.tls_12418); __assume(p != 0); return *p; }
 // @ 0x101ae9f0 forced 0,4,5,15,16,17,41,1,3/2,6,7,8,9,10,28,29,11,12,13,14,18,19,20,21,22,23,24,25,26,27,30,31,32,33,34,35,36,37,38,39,40; conv ?CiCreateNativeEntrySymbol@@YIPAUtagSYMBOL@@PAU1@H@Z dead=1; conv ?IMetaDeleteMethodDef@@YIXPAUtagCILMETASCOPE@@HH@Z dead=2; frame align pad; recalc k0x2c7e9 on
@@ -134,7 +122,7 @@ int WvmCheckFunc(tagFUNC *func)
         CiChangeManagedEntryToUnmanaged(tlsContext.funcSymbol, native, 0);
     }
     sym->field_5c &= ~0x20;
-    if (!(tlsContext.module->field_398 & 1) && !(reasons & 0x50810) && sym->entry)
-        RemoveOrPatchReloc(sym->entry, 0, 0, 0);
+    if (!(tlsContext.module->field_398 & 1) && !(reasons & 0x50810) && sym->entry_92)
+        RemoveOrPatchReloc(sym->entry_92, 0, 0, 0);
     return 0;
 }

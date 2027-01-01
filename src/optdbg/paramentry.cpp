@@ -2,18 +2,9 @@
 // CDbgInfoGenerator::AddDefRangeForParamAtEntry (optdbg.obj): the def range that covers a parameter at the
 // function's entry, in its register or in its frame slot. GetDbgSymbol's matched body is here so that the
 // whole-program link sees that it does not read `this`.
+#include "fesymbol.h"
 #include "func.h"
 #include "tuple.h"
-struct tagSYMBOL {
-    char field_0[0x18];
-    int offset;
-    char field_1c[0x10];
-    unsigned long typeIndex;
-    char field_30[4];
-    unsigned char storage;
-    char field_35[10];
-    unsigned char field_3f;
-};
 namespace OptDbg { struct SymDefRangeInfo; }
 struct tagSYM {
     int field_0;

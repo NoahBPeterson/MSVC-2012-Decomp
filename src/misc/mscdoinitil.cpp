@@ -1,9 +1,9 @@
 // build: ltcg /Ob1
 // Appends the initializer records for a constant operand and gives the link where the next one goes.
+#include "fesymbol.h"
 #include "context.h"
 struct tagMOD;
 struct tagSYM;
-struct tagSYMBOL;
 struct tagBLOCK;
 struct tagPROBEINFO;
 class TupleType {
@@ -87,16 +87,6 @@ struct initil {
     union { unsigned __int64 value; double real; char *bytes; };
     int field_16;
     int count;
-};
-struct tagSYMBOL {
-    char field_0[8];
-    tagMOD *mod;
-    char field_c[0x14];
-    unsigned flags;
-    int field_24;
-    unsigned long key;
-    char field_2c[0xb];
-    initil *init;
 };
 #pragma pack(pop)
 extern "C" void *__cdecl memset(void *, int, unsigned);

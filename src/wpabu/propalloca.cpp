@@ -1,11 +1,6 @@
 // Propagates the alloca flag from callees to a call-graph node.
+#include "fesymbol.h"
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char pad_00[0x3b];
-    unsigned long flags;  // 0x3b
-    char pad_3f[0x1d];
-    unsigned long flags2; // 0x5c
-};
 #pragma pack(pop)
 
 struct tagCALLGRAPHNODE;
@@ -34,7 +29,7 @@ void __fastcall WpaBUPropagateAlloca(tagCALLGRAPHNODE *node)
         tagCALLGRAPHNODE *callee = e->callee;
         if (callee && (callee->flags & 1)) {
             tagSYMBOL *sym = callee->sym;
-            if ((sym->flags & 0x8000u) && (sym->flags2 & 0x2000u)) {
+            if ((sym->flags_3b & 0x8000u) && (sym->flags2 & 0x2000u)) {
                 node->flags |= 1u;
                 return;
             }

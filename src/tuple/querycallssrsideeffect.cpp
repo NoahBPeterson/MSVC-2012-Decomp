@@ -1,4 +1,5 @@
 // Whether a call to the symbol may have side effects that the SSA pass must respect.
+#include "fesymbol.h"
 #include "accessors.h"
 #include "context.h"
 static __forceinline int Bit(unsigned flags, int at)
@@ -31,17 +32,7 @@ struct tagFUNCINFO {
     char field_8[0x48];
     BottomUpInformation bu;
 };
-struct tagSYMBOL;
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x34];
-    unsigned char storage;
-    char field_35[6];
-    unsigned bits;
-    char field_3f[0x19];
-    tagFUNCINFO *info;
-    unsigned field_5c;
-};
 #pragma pack(pop)
 struct NodeEntry {
     NodeEntry *next;

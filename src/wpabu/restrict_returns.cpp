@@ -1,3 +1,4 @@
+#include "fesymbol.h"
 #include "symbol.h"
 #include "flowblocks.h"
 class BottomUpInformation {
@@ -10,16 +11,6 @@ struct tagCALLGRAPHNODE {
     BottomUpInformation info;
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;
-    char field_24[0x10];
-    unsigned char kind;
-    char field_35[6];
-    unsigned field_3b; // bits 0 to 4: the type; bit 15: the symbol has a call graph entry
-    char field_3f[0x19];
-    tagCALLGRAPHNODE *entry;
-};
 #pragma pack(pop)
 bool WpaReturnIsRestrict(Tuple *);
 

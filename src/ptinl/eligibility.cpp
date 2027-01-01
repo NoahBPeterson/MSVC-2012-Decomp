@@ -1,12 +1,7 @@
+#include "fesymbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYMBOL {
-    char field_0[0x20];
-    int flags;
-    char field_24[0x20];
-    unsigned long field_44;
-};
 #pragma pack(push, 1)
 struct tagCALLGRAPHNODE {
     char field_0[0xb2];
@@ -25,7 +20,7 @@ struct tagFUNC;
 // @ 0x1017f950 exact
 bool PtInlHasStructParam(tagSYMBOL *sym, TupleType type)
 {
-    return static_cast<bool>(MscHasStructParam(sym->flags, type, sym->field_44));
+    return static_cast<bool>(MscHasStructParam(sym->flags_int, type, sym->field_44_u));
 }
 
 // @ 0x1017f910 exact

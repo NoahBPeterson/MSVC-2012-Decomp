@@ -1,5 +1,6 @@
 // build: ltcg /O2 /GS /Zc:wchar_t-
 // getattrib (getattr.obj): reads what the IL stream holds behind an opcode into a node: type, symbol, number, ...
+#include "fesymbol.h"
 #include "func.h"
 #include "context.h"
 
@@ -12,10 +13,6 @@ struct tagMOD {
     unsigned flags398;              // 2: managed types are kept
 };
 struct tagSYMTAB;
-struct tagSYMBOL {
-    int field_0;
-    const char *name;               // 0x04
-};
 struct tagILMAP {
     char *cursor;
 };

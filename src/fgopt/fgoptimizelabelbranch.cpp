@@ -1,21 +1,11 @@
 // Merges the label right before a jump into the jump's own target.
+#include "fesymbol.h"
 #include "block.h"
 #include "tuple.h"
 struct tagREGION;
 struct tagPROBEINFO { int field_0; int type; };
 struct tagARC;
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x37];
-    Tuple *label;                   // 0x37
-    char field_3b[4];
-    int refs;                       // 0x3f
-    int field_43;
-    unsigned short nonBranch : 1;   // 0x47
-    unsigned short field_47_1 : 1;
-    unsigned short aligned : 1;
-    unsigned short field_47_3 : 13;
-};
 #pragma pack(pop)
 struct FlowGraph { tagBLOCK *head; tagBLOCK *tail; };
 struct tagFUNC { int field_0[2]; FlowGraph *graph; };

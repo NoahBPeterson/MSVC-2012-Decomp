@@ -1,7 +1,7 @@
 // build: /GS /EHs-c- /Zc:wchar_t-
 // Writing the debug symbols that belong to no function: globals, typedefs, file hashes, strings (emit.obj).
+#include "fesymbol.h"
 #include "context.h"
-struct tagSYMBOL;
 struct tagMOD;
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
@@ -127,15 +127,6 @@ struct tagMOD {
     unsigned flags;                 // 0x394
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    tagSYMBOL *next;
-    char field_4[4];
-    tagMOD *mod;                    // 0x08
-    char field_c[0x28];
-    unsigned char kind;             // 0x34
-    char field_35[0xc];
-    unsigned char field_41;
-};
 #pragma pack(pop)
 
 inline CContext *State()

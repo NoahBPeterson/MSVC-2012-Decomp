@@ -1,11 +1,6 @@
+#include "fesymbol.h"
 struct tagRICHTYPE {
     unsigned field_0;
-    unsigned char kind;
-};
-struct tagSYMBOL {
-    tagSYMBOL *next;
-    char field_4[0x2c];
-    tagRICHTYPE *type;
     unsigned char kind;
 };
 struct tagL2SYMTAB { tagSYMBOL *buckets[0x4000]; };

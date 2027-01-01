@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t-
 // Functions of misc.obj, optimize.obj and p2symtab.obj.
+#include "fesymbol.h"
 #include "symbol.h"
 #include <string.h>
 #include "tuple.h"
@@ -13,18 +14,6 @@ Tuple *__fastcall OptTreeToTuples(Tuple *t);
 
 // A symbol, only as far as these functions read it.
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    tagSYMBOL *next;        // 0x00
-    char *name;             // 0x04
-    char field_8[0x18];     // 0x08
-    unsigned flags;         // 0x20
-    char field_24[0x10];    // 0x24
-    unsigned char field_34; // 0x34
-    unsigned char field_35; // 0x35
-    char field_36[5];       // 0x36
-    unsigned long flags_3b; // 0x3b
-    char field_3f[5];       // 0x3f
-};
 #pragma pack(pop)
 
 // The compiler state at thread offset 0x850, as far as this reads it.

@@ -1,6 +1,7 @@
 // build: ltcg
 // wpatd: whole-program analysis of assembly conservativeness.
 // @ 0x1007a090 forced 0,1,5,8,9,19,10,11,18,12,13,14,15,20,21,22,23,24,25,26,27,28,29,16,17,2,3,4,6,7; conv ?SsaOptimize@@YIXPAUtagFUNC@@HHHHHH@Z dead=5; conv ?WpaTDCollectSSABasedInfo@@YIXPAUtagFUNC@@HHHH@Z dead=1,3
+#include "fesymbol.h"
 #include "block.h"
 #include "symbol.h"
 #include "bitvector.h"
@@ -8,7 +9,6 @@
 
 class Tuple;
 struct tagFLOWGRAPH;
-struct tagSYMBOL;
 struct tagSYMLIST;
 enum tagMEMPOOL { MEMPOOL_9 = 9 };
 struct SSR_FUNC;
@@ -66,10 +66,6 @@ extern AccessControlled<tagBV *, ValidateNoWorkerAccess> WpaInitializedTrackable
 
 tagBV *BvAllocPbv(tagMEMPOOL pool);
 void WpaTDCollectOriginallyRefdScalars(tagFUNC *func, Tuple *t, tagBV *refs);
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;
-};
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 
 // A stand-in for the function in wpautl.obj: like the original it leaves `entry` in ecx, which the call after it relies on.

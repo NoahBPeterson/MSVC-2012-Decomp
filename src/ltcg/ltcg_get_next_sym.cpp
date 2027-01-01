@@ -1,28 +1,10 @@
 // LtcgGetNextSym (ltcg.obj): walks the module's symbol table and hands out the symbols worth keeping.
+#include "fesymbol.h"
 #include "staticvalue.h"
 
-struct tagSYMBOL;
 struct tagMOD;
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x14];
-    int field_14;                    // 0x14
-    char field_18[8];
-    unsigned field_20;               // 0x20
-    char field_24[0x10];
-    unsigned char field_34;          // 0x34: the symbol's kind
-    char field_35;
-    unsigned char field_36;          // 0x36
-    char field_37[4];
-    unsigned long field_3b;          // 0x3b: flags
-    char field_3f[0xd];
-    unsigned char field_4c;          // 0x4c
-    char field_4d[7];
-    void *field_54;                  // 0x54
-    char field_58[4];
-    unsigned field_5c;               // 0x5c
-};
 
 struct tagMOD {
     char field_0[0x388];
@@ -99,8 +81,8 @@ tagSYMBOL *LtcgGetNextSym(tagMOD *mod)
             switch (kind) {
             case 1:
             case 3:
-                if ((sym->field_20 & 0x60) != 0x20) {
-                    if ((sym->field_20 & 0x200000) && (sym->field_20 & 0x1000000))
+                if ((sym->flags & 0x60) != 0x20) {
+                    if ((sym->flags & 0x200000) && (sym->flags & 0x1000000))
                         continue;
                     sym->field_14 = 0;
                     return sym;
@@ -115,7 +97,7 @@ tagSYMBOL *LtcgGetNextSym(tagMOD *mod)
                         return sym;
                     continue;
                 }
-                if ((sym->field_20 & 0x1000000) && (sym->field_20 & 0x200000))
+                if ((sym->flags & 0x1000000) && (sym->flags & 0x200000))
                     continue;
                 SsrFree(sym);
             }
@@ -132,7 +114,7 @@ tagSYMBOL *LtcgGetNextSym(tagMOD *mod)
                 if (g_103fa9c0.value->field_388 & 4)
                     continue;
                 if (isReferenced(sym)) {
-                    if (sym->field_20 & 0x200000) {
+                    if (sym->flags & 0x200000) {
                         CorMethodInfo *method = (CorMethodInfo *)sym->field_54;
                         if (!method || method->field_14 != 6 ||
                             (method->field_10 & 0xff000000) == 0x2b000000)

@@ -1,9 +1,6 @@
+#include "fesymbol.h"
 struct initil;
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x37];
-    initil *init;
-};
 #pragma pack(pop)
 struct tagSYMLIST {
     tagSYMLIST *next;

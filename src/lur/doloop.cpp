@@ -1,4 +1,5 @@
 // build: ltcg /Ob1
+#include "fesymbol.h"
 #include "context.h"
 enum TyBaseType { TyInteger = 2 };
 enum TyFEAlign { TyDefaultAlign = 0 };
@@ -36,10 +37,6 @@ struct CondSetter {
 };
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x37];
-    Tuple *label;
-};
 #pragma pack(pop)
 
 class Tuple {

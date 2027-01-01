@@ -4,6 +4,7 @@
 //
 // Some callees stand in this file under their own names because the link used what it knew of them, as in
 // unrollfixed.cpp: which arguments they do not read, and which registers they leave alone.
+#include "fesymbol.h"
 #include "accessors.h"
 #include "context.h"
 
@@ -23,12 +24,6 @@ public:
 };
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char pad_0[0x37];
-    Tuple *target;                                   // 0x37: of a label, its tuple
-    char pad_3b[0xc];
-    unsigned short flags;                            // 0x47
-};
 #pragma pack(pop)
 
 // One of the branches to a label.
@@ -247,7 +242,7 @@ Tuple *__fastcall LurGuardAndPeel(tagFUNC *func, tagLOOP *loop, int count, Tuple
 
     Tuple *label = Tuple::MakeLabel(newlabel());
     label->branches = 0;
-    label->symbol->flags |= 0x10;
+    label->symbol->flags_47 |= 0x10;
     Tuple::InsertAfter(guard, label);
 
     // The loop's own test now compares the trip count with `count`, and jumps to the label.
@@ -262,7 +257,7 @@ Tuple *__fastcall LurGuardAndPeel(tagFUNC *func, tagLOOP *loop, int count, Tuple
     unsigned bits = tripCount->type.bits;
     Tuple *branch = *guardBranch;                          // read before the store
     compare->type.bits = bits;
-    Tuple::RemoveFromBranchList(branch->src->sym->target, branch);
+    Tuple::RemoveFromBranchList(branch->src->sym->target_37, branch);
     Tuple *target = (*guardBranch)->src;
     tagSYMBOL *symbol = label->symbol;
     Tuple *moved = *(Tuple *volatile *)guardBranch;        // loaded a second time in the original
@@ -305,7 +300,7 @@ Tuple *__fastcall LurGuardAndPeel(tagFUNC *func, tagLOOP *loop, int count, Tuple
 
     if (reductions) {
         // The reductions are added up where the guard leaves the copies: that place must not have another way in.
-        Tuple *target = guardEnd->src->sym->target;
+        Tuple *target = guardEnd->src->sym->target_37;
         if (guardEnd != target->refs->branch || target->refs->next) {
             tagBLOCK *exitBlock = Tuple::FindBlock(exitLabel);
             tagBLOCK *block = LurNewBlock(func, exitBlock, exitBlock);

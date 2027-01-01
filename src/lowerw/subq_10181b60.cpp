@@ -1,6 +1,7 @@
 // build: ltcg /GS
 // WvmFinLowerExcept: the last step of lowering managed exception handling. The markers around the handlers become entries
 // of the table of clauses, returns inside a clause become jumps to a common return, and what cannot be reached goes.
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include <malloc.h>
@@ -22,16 +23,6 @@ public:
 };
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x35];
-    unsigned char field_35;             // 0x35
-    char field_36;
-    Tuple *label;                       // 0x37: of a label, its tuple
-    char field_3b[4];
-    int refs;                           // 0x3f: of a label, how many use it
-    char field_43[4];
-    unsigned short flags;               // 0x47
-};
 #pragma pack(pop)
 
 class Tuple {
@@ -285,7 +276,7 @@ static __forceinline void SetLine(tagFUNC *func, Tuple *t)
 
 static __forceinline Tuple *TargetOf(Tuple *branch) { return branch->src->sym->label; }
 
-static __forceinline void SetUsed(Tuple *label) { label->symbol->flags |= 1; }
+static __forceinline void SetUsed(Tuple *label) { label->symbol->flags_47 |= 1; }
 
 CHECKED_READ(clauses)
 
@@ -492,7 +483,7 @@ void __fastcall WvmFinLowerExcept(tagFUNC *func)
             }
             tagSYMBOL *start = Tuple::FindOrMakeAnAdjacentLabel(Tuple::FindPrevLabelOrInstr(t))->symbol;
             info->start = start;
-            start->flags |= 1;
+            start->flags_47 |= 1;
             start->field_35 = 0x56;
             TCFpushCatch((tagEXCEPTINFO *)t->info);
             break;
@@ -506,7 +497,7 @@ void __fastcall WvmFinLowerExcept(tagFUNC *func)
             _finally_info *info = t->info->finallyInfo;
             tagSYMBOL *start = Tuple::FindOrMakeAnAdjacentLabel(Tuple::FindPrevLabelOrInstr(t))->symbol;
             info->start = start;
-            start->flags |= 1;
+            start->flags_47 |= 1;
             start->field_35 = 0x56;
             TCFpushFinally(info);
             break;
@@ -685,7 +676,7 @@ void __fastcall WvmFinLowerExcept(tagFUNC *func)
                 Tuple::Remove(target, 0);
                 continue;
             }
-            if (target->kind != KIND_LABEL || target->symbol->refs || (target->symbol->flags & 1))
+            if (target->kind != KIND_LABEL || target->symbol->refs || (target->symbol->flags_47 & 1))
                 break;
             Tuple::RemoveLabel(target);
         }

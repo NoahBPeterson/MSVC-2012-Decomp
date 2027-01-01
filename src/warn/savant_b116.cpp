@@ -1,15 +1,12 @@
 // warn.obj, except.obj and wpabu.obj pieces (batch 116).
 // build: ltcg
+#include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 
 CHECKED_READ(opcode)
 
-struct tagSYMBOL {
-    char field_0[0x34];
-    unsigned char kind;                             // 0x34
-};
 
 // A symbol of the compiler: its type, the full symbol it comes from, and the
 // symbol it is a part of (the root of its equivalence class; FindSrcSym calls

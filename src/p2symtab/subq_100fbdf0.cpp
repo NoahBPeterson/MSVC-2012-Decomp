@@ -1,11 +1,11 @@
 // p2symtab.obj: ProcessSegmentInits - write the segment initializers of the current module
 // and retire their records. The 2005 compiler has the same function (p2symtab.c); the 2012
 // code is rewritten, so the structure here follows the disassembly. Module is TLS+0x850.
+#include "fesymbol.h"
 #include "pool.h"
 #include "context.h"
 #include <stddef.h>
 
-struct tagSYMBOL;
 
 struct initil {
     int kind;                     // 0x00
@@ -24,10 +24,6 @@ struct initil {
 };
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x37];
-    initil *field_37;             // 0x37
-};
 #pragma pack(pop)
 
 #pragma pack(push, 1)
@@ -76,7 +72,7 @@ void __fastcall ProcessSegmentInits()
         for (initil *c = Segs(Mod())->child; c != 0; c = c->child) {
             tagSYMBOL *sym = symlook(c->key, Mod());
             if (sym)
-                it = sym->field_37;
+                it = sym->field_37_initil;
             else
                 it = find_initil(c->key, Mod());
             SegmentData *data = it->data;

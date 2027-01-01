@@ -1,5 +1,6 @@
 // build: ltcg /Ob1 /GS
 // MSIL calls: from the metadata's call-site signature to a call tuple with its arguments.
+#include "fesymbol.h"
 #include <string.h>
 #include "context.h"
 #pragma function(memset)
@@ -23,10 +24,6 @@ public:
     __forceinline bool IsBlock() const { return Base() == TYBT_STRUCT || Base() == TYBT_BLOCK; }
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x4d];
-    unsigned long token;                              // of a call-site signature
-};
 #pragma pack(pop)
 struct tagSYM {
     TupleType type;

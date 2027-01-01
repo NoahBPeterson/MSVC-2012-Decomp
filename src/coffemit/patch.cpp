@@ -1,4 +1,5 @@
 // Copies bytes over part of a data buffer, in the temporary file when the buffer was moved there.
+#include "fesymbol.h"
 typedef struct _iobuf FILE;
 
 template <class T, class Validation> class AccessControlled { public: T value; };
@@ -30,10 +31,6 @@ struct tagIFILE {
     IfileSpill *spill;
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x67];
-    tagIFILE *file;
-};
 #pragma pack(pop)
 class DATABUF {
     DATABUF *next;

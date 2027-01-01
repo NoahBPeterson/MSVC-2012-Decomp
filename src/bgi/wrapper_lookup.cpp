@@ -1,4 +1,5 @@
 // build: /EHs-c-
+#include "fesymbol.h"
 class rwlock {
 public:
     void Release();
@@ -16,14 +17,6 @@ extern _tag_StringHashTable g_103e7994;
 void *StringHashGet(_tag_StringHashTable *, const char *);
 void StringHashPut(_tag_StringHashTable *, const char *, void *);
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    tagSYMBOL *next;
-    char *name;
-    char field_8[0x2e];
-    unsigned char flags36;
-    char field_37[4];
-    unsigned flags3b;
-};
 #pragma pack(pop)
 enum tagMEMPOOL { SymbolPool = 4 };
 enum tagSSR_TYPE { WrapperType = 4 };

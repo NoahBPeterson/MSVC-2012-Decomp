@@ -1,13 +1,10 @@
 // build: ltcg /O2
 // Dead code elimination: collects the instructions that can be deleted and marks the trees they are part of.
+#include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYMBOL {
-    char field_0[0x10];
-    int field_10;
-};
 
 struct SymFlags { unsigned char low : 7, tracked : 1; };
 

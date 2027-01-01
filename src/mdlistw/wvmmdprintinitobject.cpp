@@ -1,7 +1,7 @@
 // build: /Zc:wchar_t-
 // Prints the data directives of a run of equal values.
+#include "fesymbol.h"
 #include "context.h"
-struct tagSYMBOL;
 int __cdecl LiPrint(const char *format, ...);
 void LiSetColumn(int column);
 __declspec(noreturn) void assert(const unsigned short *file, int line);
@@ -20,19 +20,6 @@ struct initdata {
     unsigned short size;            // 0x0c
     union { unsigned char byte; unsigned short word; unsigned dword; unsigned dwords[2]; char data[12]; }; // 0x0e
     int count;                      // 0x1a
-};
-struct tagSYMBOL {
-    int field_0;
-    const char *name;               // 0x04
-    int field_8;
-    tagSYMBOL *segment;             // 0x0c
-    int field_10[2];
-    int offset;                     // 0x18
-    char field_1c[0x18];
-    unsigned char storage;          // 0x34
-    char field_35[6];
-    unsigned bits;                  // 0x3b
-    int size;                       // 0x3f
 };
 #pragma pack(pop)
 

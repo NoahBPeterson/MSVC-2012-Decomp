@@ -1,4 +1,5 @@
 // build: /GS
+#include "fesymbol.h"
 #include <excpt.h>
 #include <stddef.h>
 #include "coffobject.h"
@@ -12,10 +13,6 @@ extern "C" void __fastcall ExitPass(unsigned long);
 struct tagMOD {
     char field_0[0x2d8];
     unsigned __int64 fileToken;
-};
-struct tagSYMBOL {
-    char field_0[8];
-    tagMOD *module;
 };
 
 // @ 0x10187cf0 forced 0,1,2,5,7,11,3,4,6/8,9,10

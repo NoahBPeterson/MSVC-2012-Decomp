@@ -1,12 +1,9 @@
 // build: ltcg /Zc:wchar_t-
+#include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 #include <string.h>
 #pragma intrinsic(strlen)
-struct tagSYMBOL {
-    char field_0[0x30];
-    unsigned flags;
-};
 class DebugInfoClasses {
 public:
     struct DebugSSymbols { static char *GetLocalStaticSymName(tagSYMBOL *); };
@@ -22,7 +19,7 @@ __declspec(noinline) int sub_102348a0(tagSYM *s)
 {
     tagSYMBOL *symbol = s->base->symbol;
     if (symbol)
-        return symbol->flags & 0x10000000;
+        return symbol->flags_30 & 0x10000000;
     return 0;
 }
 

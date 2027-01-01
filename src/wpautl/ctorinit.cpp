@@ -2,9 +2,9 @@
 // Whole-program analysis helper: the tuple whose constructor-initialiser names a symbol (wpautl.obj). The whole-program
 // link knows that WpaSsrIsCtor leaves edx (the tuple) alone, so t is tested after the call; the body below stands in
 // for it and does the same.
+#include "fesymbol.h"
 #include "tuple.h"
 
-struct tagSYMBOL;
 
 struct tagSYM {
     char pad[0xc];
@@ -32,16 +32,10 @@ struct Mid {
     Inner *inner;                                       // +0x24
 };
 
-struct tagSYMBOL {
-    char pad[0x34];
-    unsigned char kind;                                 // +0x34
-    char pad2[0xa];
-    unsigned char flags;                                // +0x3f
-};
 
 int __fastcall WpaSsrIsCtor(tagSYMBOL *s)
 {
-    if (!s || s->kind != 4 || !(s->flags & 1))
+    if (!s || s->kind != 4 || !(s->flags_3f & 1))
         return 0;
     return 1;
 }

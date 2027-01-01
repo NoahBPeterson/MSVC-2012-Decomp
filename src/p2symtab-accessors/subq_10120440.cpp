@@ -1,8 +1,8 @@
 // Sets a symbol's hash key, moving its entry to the right bucket of the
 // front-end symbol map.
+#include "fesymbol.h"
 #include "context.h"
 #pragma pack(push, 1)
-struct tagSYMBOL;
 struct initil {
     int kind;
     initil *next;
@@ -11,17 +11,6 @@ struct initil {
         struct { unsigned short size; union { char bytes[1]; char *data; short word; int number; int pair[2]; }; };
         struct { int field_c; unsigned long owner; tagSYMBOL *symbol; unsigned flags; };
     };
-};
-struct tagSYMBOL {
-    tagSYMBOL *link;                // 0x00
-    char *name;                     // 0x04
-    char field_8[0x18];
-    unsigned flags;                 // 0x20
-    char field_24[4];
-    unsigned long key;              // 0x28
-    char field_2c[0xa];
-    unsigned char field_36;         // 0x36
-    initil *init;                   // 0x37
 };
 #pragma pack(pop)
 

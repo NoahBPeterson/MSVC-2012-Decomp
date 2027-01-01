@@ -1,3 +1,4 @@
+#include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 class ValidateNoWorkerWrite;
@@ -5,14 +6,6 @@ template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg, NoCodeGenPass;
 struct tagCALLGRAPHNODE;
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x34];
-    unsigned char kind;
-    char field_35[6];
-    unsigned typeInfo;
-    char field_3f[0x19];
-    tagCALLGRAPHNODE *entry;
-};
 #pragma pack(pop)
 int MscNumFormalParameters(tagSYMBOL *);
 int MscNumActualParameters(Tuple *);

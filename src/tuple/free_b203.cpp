@@ -1,5 +1,6 @@
 // build: /O2
 // Tuple::Free: gives a tuple back, and what belongs to it: operands, branch list entries, the lists of a switch or label.
+#include "fesymbol.h"
 #include "context.h"
 
 class Tuple;
@@ -8,14 +9,6 @@ struct tagBV;
 enum tagMEMPOOL { MP_HEAP = 0 };
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x34];
-    unsigned char kind;             // 0x34, 3: a label
-    char field_35[2];
-    Tuple *label;                   // 0x37
-    unsigned field_3b;
-    int branchCount;                // 0x3f
-};
 #pragma pack(pop)
 
 // What the vectoriser keeps for a loop.
@@ -126,7 +119,7 @@ static __forceinline void FreeListInline(Tuple *list)
 }
 
 // The counts are measured in the original, but not the weights of the big switch: those are set by hand.
-// @ 0x100aa660 forced 0,1,2,3,4,54,55,56,61,62,63,64,65,67,72,73,77,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,47,48,49,50,51,98,102,114,115,34,35,32,33,46,97,68,69,70,71,74,78,79,83,87,88,52,39,40,66,5,6,7,41,42,43,116,44,45,117,119,59,36,37,38,118,103,104,108,112,113,99,53/60,89,90,91,100,101,105,106,107,109,110,111,57,58,75,76,80,81,82,84,85,86,92,93,94,95,96,30,31; frame align on; counts entry=6575936 bi@69.0=0:0:0 fill L3#1=6575937/0 L13#1=181000/590 L50#1=27053/54 L56#1=1/131 L68#1=132/0 switch@L6=5:181590,12:630948,17:71222,18:27107,19:132,20:61106,21:132,23:45035,26:120852,27:0,29:132,31:162,default:0,1:5437519 v@2=2:0,4:0,5:71222 v@3=1:55653,2:1587,4:8,6:341,7:3517; reg t1317 ecx; reg t1289 ecx; prio _linked$1#3 76; slot _prev$1$4964 -12; slot _linked$1$4965 -8; slot _prev$1$4972 -12; slot _linked$1$4973 -8; lines docs/forced/100aa660.txt
+// @ 0x100aa660 forced 0,1,2,3,4,54,55,56,61,62,63,64,65,67,72,73,77,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,47,48,49,50,51,98,102,114,115,34,35,32,33,46,97,68,69,70,71,74,78,79,83,87,88,52,39,40,66,5,6,7,41,42,43,116,44,45,117,119,59,36,37,38,118,103,104,108,112,113,99,53/60,89,90,91,100,101,105,106,107,109,110,111,57,58,75,76,80,81,82,84,85,86,92,93,94,95,96,30,31; frame align on; counts entry=6575936 bi@69.0=0:0:0 fill L3#1=6575937/0 L13#1=181000/590 L50#1=27053/54 L56#1=1/131 L68#1=132/0 switch@L6=5:181590,12:630948,17:71222,18:27107,19:132,20:61106,21:132,23:45035,26:120852,27:0,29:132,31:162,default:0,1:5437519 v@2=2:0,4:0,5:71222 v@3=1:55653,2:1587,4:8,6:341,7:3517; reg t1317 ecx; reg t1289 ecx; prio _linked$1#3 76; slot _prev$1$7317 -12; slot _linked$1$7318 -8; slot _prev$1$7325 -12; slot _linked$1$7326 -8; lines docs/forced/100aa660.txt
 void Tuple::Free(Tuple *t)
 {
     unsigned char kind = t->kind;

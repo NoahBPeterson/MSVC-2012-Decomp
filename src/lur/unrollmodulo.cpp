@@ -5,6 +5,7 @@
 // The whole-program link knows that LurGuardAndPeel and LurGenUpperCheck do not keep the addresses they get, so `guard` and
 // `last` are read once and share their stack slots with later values, and that LurRenameResetReductionRenaming leaves edx
 // alone. Bodies for the three stand here for that.
+#include "fesymbol.h"
 #include "block.h"
 #include "context.h"
 
@@ -12,12 +13,6 @@ struct tagFUNC;
 class Tuple;
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x37];
-    Tuple *label;                   // 0x37  (a label: its tuple)
-    char field_3b[0xc];
-    unsigned short flags;           // 0x47
-};
 #pragma pack(pop)
 
 struct tagSYM;
@@ -168,7 +163,7 @@ void LurUnrollModuloDoLoop(tagFUNC *func, tagLOOP *loop, int amount, int reducti
     top->branches = 0;
     Tuple::InsertAfter(guard->next, top);
     SetLine(top, guard->line);
-    top->symbol->flags |= 4;
+    top->symbol->flags_47 |= 4;
 
     // Back to the top of the new loop while at least `amount` iterations are left.
     Tuple *branch = loop->latch->last->prev;
@@ -224,6 +219,6 @@ void LurUnrollModuloDoLoop(tagFUNC *func, tagLOOP *loop, int amount, int reducti
         if (!restTop->src)
             restTop->field_38 = 0;
     } else {
-        restTop->symbol->flags |= 0x10;
+        restTop->symbol->flags_47 |= 0x10;
     }
 }

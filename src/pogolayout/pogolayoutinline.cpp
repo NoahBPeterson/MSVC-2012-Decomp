@@ -1,4 +1,5 @@
 // Moves the weight of the calls in an inlined function over to the function it went into.
+#include "fesymbol.h"
 struct tagPOGOCOMP;
 struct tagPGOINFO;
 #pragma pack(push, 1)
@@ -11,10 +12,6 @@ struct tagCALLGRAPHNODE {
     unsigned char flags;            // 0xfe
 };
 #pragma pack(pop)
-struct tagSYMBOL {
-    char field_0[0x58];
-    tagCALLGRAPHNODE *node;         // 0x58
-};
 // What the profile says about one function.
 struct tagPGOINFO {
     __int64 weight;                 // 0x00

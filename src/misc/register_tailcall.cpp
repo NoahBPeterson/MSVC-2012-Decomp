@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // The registers a tail call kills.
+#include "fesymbol.h"
 #include "bitvector.h"
 #include "flowblocks.h"
 #include "bottomup.h"
@@ -23,10 +24,6 @@ void SbvSetBit(tagBV *, unsigned long);
 struct tagCALLGRAPHNODE {
     char field_0[0x50];
     BottomUpInformation info;
-};
-struct tagSYMBOL {
-    char field_0[0x58];
-    tagCALLGRAPHNODE *node;
 };
 struct RegisterInfo {
     char field_0[0x20];

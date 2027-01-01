@@ -1,28 +1,11 @@
 // @ 0x100ee690 forced 0,1,2,5,6,7,8,9,10,11,3,4; frame align pad+callee
 // CiCreateUnmanagedEntryDataSymbol from cinfo.obj: the "__unep@"/"__m2mep@"/"__mep@<name>"
-// data symbol and its initializer record. 
+// data symbol and its initializer record.
+#include "fesymbol.h"
 #include "pool.h"
 #include <string.h>
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    void *vtable;                  // 0x00
-    char *name;                    // 0x04
-    void *field_8;                 // 0x08
-    tagSYMBOL *seg;                // 0x0c
-    char field_10[0xc];            // 0x10
-    int field_1c;                  // 0x1c
-    unsigned flags_20;             // 0x20
-    int field_24;                  // 0x24
-    unsigned long key;             // 0x28
-    char field_2c[9];              // 0x2c
-    unsigned char b35;             // 0x35
-    char field_36[5];              // 0x36
-    unsigned flags_3b;             // 0x3b
-    unsigned char b3f;             // 0x3f
-    char field_40[0x1d];           // 0x40..0x5c
-    unsigned short word5d;         // 0x5d
-};
 #pragma pack(pop)
 
 struct initil {
@@ -89,7 +72,7 @@ tagSYMBOL *CiCreateUnmanagedEntryDataSymbol(tagSYMBOL *s, INIT_TYPE init)
     p->name = name;
     p->flags_20 = 0x1a0;
     p->word5d = 1;
-    p->field_1c = 8;
+    p->size = 8;
     p->b35 = 0x26;
     {
         unsigned base = (s->flags_3b & 0x1e0) == 0xa0 ? 1 : 4;

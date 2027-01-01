@@ -1,13 +1,8 @@
 // build: /Oi
+#include "fesymbol.h"
 #include <string.h>
 #include "context.h"
 struct tagFUNC;
-struct tagSYMBOL {
-    char field_0[0x28];
-    unsigned long key;
-    char field_2c[8];
-    unsigned char kind;
-};
 enum INIT_TYPE { INIT_NONE = 0 };
 #pragma pack(push, 1)
 struct initil {

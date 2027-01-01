@@ -1,11 +1,8 @@
 // Visit the source and destination operands of an instruction, including
 // symbols reached through an indirect reference.
+#include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
-struct tagSYMBOL {
-    char pad_0[0x20];
-    unsigned flags;
-};
 class StackPack {
     void StkAllocateInstrLocals(Tuple *, int);
     void StkAllocateTemp(tagSYM *);

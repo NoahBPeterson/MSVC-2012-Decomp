@@ -1,4 +1,5 @@
 // build: ltcg /Ob1 /EHs-c- /Oi
+#include "fesymbol.h"
 #include <string.h>
 class rwlock {
 public:
@@ -18,10 +19,6 @@ AutoReadLock::AutoReadLock(rwlock *l, char *, int) : lock(l), locked(true)
 {
     lock->AcquireShared();
 }
-struct tagSYMBOL {
-    unsigned field_0;
-    char *name;
-};
 struct SegmentEntry {
     SegmentEntry *next;
     tagSYMBOL *segment;

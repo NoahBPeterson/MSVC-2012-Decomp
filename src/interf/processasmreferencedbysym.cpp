@@ -1,11 +1,8 @@
 // Walk source and destination references into the same assembly PAS set.
+#include "fesymbol.h"
 #include "fleet/tuple_s045.h"
 #include "context.h"
 
-struct tagSYMBOL {
-    char pad_0[0x34];
-    unsigned char kind;
-};
 struct RefNode {
     char pad_0[4];
     tagSYMBOL *sym;

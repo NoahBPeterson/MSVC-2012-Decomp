@@ -1,4 +1,5 @@
 // OpenMP library-helper lookup and call construction.
+#include "fesymbol.h"
 #include "fleet/omp_s060.h"
 #include <intrin.h>
 #include "context.h"
@@ -14,10 +15,6 @@ struct tagOMPHELPER {
 #pragma pack(pop)
 extern const tagOMPHELPER OmpHelperArray[];
 
-struct tagSYMBOL {
-    unsigned char pad[0x20];
-    unsigned long flags;                     // at +0x20
-};
 
 tagSYMBOL *__fastcall libentry(const char *name, int len, unsigned long pool);
 void __fastcall OmpGetLibHelperMetadata(tagSYMBOL *sym, OMPHELPER_ENUM helper, unsigned long flags, tagCORSIG *sig);

@@ -1,19 +1,8 @@
 // Takes a symbol back out of the table of replaced symbols and restores it.
+#include "fesymbol.h"
 #include "context.h"
 struct tagMOD;
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    tagSYMBOL *link;
-    char *name;
-    tagMOD *module;
-    tagSYMBOL *segment;
-    char field_10[0x18];
-    unsigned key;
-    char field_2c[8];
-    unsigned char kind;
-    char field_35[6];
-    unsigned typeInfo;
-};
 #pragma pack(pop)
 struct tagL2REPLACEDSYMTAB { tagSYMBOL *buckets[0x200]; };
 extern tagL2REPLACEDSYMTAB L2ReplacedSymtab;

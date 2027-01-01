@@ -1,10 +1,5 @@
+#include "fesymbol.h"
 struct tagMOD;
-struct tagSYMBOL {
-    char field_0[8];
-    tagMOD *module;
-    char field_c[0x28];
-    unsigned char kind;
-};
 struct tagSYMLIST {
     tagSYMLIST *next;
     tagSYMBOL *sym;

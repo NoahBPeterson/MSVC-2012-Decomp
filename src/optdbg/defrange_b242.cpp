@@ -2,25 +2,12 @@
 // The def ranges of the optimised-code debug info: CollectDefRange adds the range in which one reaching definition
 // holds, DiscoverTrackingLocalSyms the symbols that have one home for the whole function.
 // GetDbgSymbol's matched body is here so that the whole-program link sees that it does not read `this`.
+#include "fesymbol.h"
 #include "func.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x18];
-    int offset;                                     // 0x18
-    char field_1c[4];
-    unsigned flags20;                               // 0x20
-    char field_24[8];
-    unsigned long typeIndex;                        // 0x2c
-    char field_30[4];
-    unsigned char storage;                          // 0x34
-    char field_35[10];
-    unsigned char field_3f;                         // 0x3f: bits 1..3 are the storage class
-    char field_40[0x34];
-    unsigned length;                                // 0x74, of a function
-};
 #pragma pack(pop)
 namespace OptDbg { struct SymDefRangeInfo; }
 struct tagSYM {

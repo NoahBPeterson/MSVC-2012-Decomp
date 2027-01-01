@@ -1,3 +1,4 @@
+#include "fesymbol.h"
 class ValidateNoWorkerWrite {};
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
@@ -9,20 +10,6 @@ struct Record {
 };
 struct initil { int kind; Record *first; };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    int field_0[2];
-    tagMOD *module;
-    tagSYMBOL *segment;
-    char field_10[0x10];
-    unsigned flags;
-    char field_24[0x10];
-    unsigned char kind;
-    char field_35[2];
-    initil *initializer;
-    unsigned attributes;
-    char field_3f[13];
-    unsigned char segmentKind;
-};
 #pragma pack(pop)
 tagSYMBOL *symlook(unsigned long, tagMOD *);
 void CgMarkInstantiateAndPropagate(tagSYMBOL *, int);
@@ -33,7 +20,7 @@ int initializers_available(tagSYMBOL *s)
 {
     if (s->flags & 0x400000) {
         CgMarkInstantiateAndPropagate(symlook(s->initializer->first->key, s->module), 0);
-        return s->segment->segmentKind != 0x1d;
+        return s->segment->segmentKind_4c != 0x1d;
     }
     if (s->kind == 1 && (s->flags & 0x4000))
         consider_initializer(s, s->module);

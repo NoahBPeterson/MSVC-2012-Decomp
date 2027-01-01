@@ -3,6 +3,7 @@
 // Each object sees its own layout of the shared records, so the dbg and p2symtab
 // parts below declare what they need themselves.
 
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
@@ -22,17 +23,6 @@ extern const unsigned char TupCCInverse[];
 struct tagMOD;
 
 // The compiler's symbol record, as the functions here read it.
-struct tagSYMBOL {
-    void *field_0;              // 0x00
-    unsigned field_4;           // 0x04
-    tagMOD *module;            // 0x08
-    char field_c[0xc];
-    unsigned long offset;      // 0x18
-    unsigned field_1c;         // 0x1c
-    unsigned flags;            // 0x20
-    char field_24[0x30];
-    void *field_54;            // 0x54
-};
 
 // ---------------------------------------------------------------------------
 // wpautl.obj: the range parameter summaries of a function.
@@ -197,9 +187,9 @@ unsigned long DebugSSectionWriter::EmitSection()
         buf->Write(data, bytes.Count(), 0, ((unsigned char &)state->makesChecksums));
     } else {
         obj_setcurrent.value(section);
-        result = section->offset;
+        result = section->offset_u;
         obj_mbyte.value(data, bytes.Count());
-        section->offset += bytes.Count();
+        section->offset_u += bytes.Count();
     }
     for (unsigned i = 0; i < relocations.Count(); i++) {
         Relocation *r = &((Relocation *)relocations.data)[i];

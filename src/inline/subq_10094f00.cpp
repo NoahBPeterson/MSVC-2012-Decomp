@@ -1,4 +1,5 @@
 // Reads the body of a candidate for inlining and prepares it for its place in the caller.
+#include "fesymbol.h"
 #include "func.h"
 #include "tuple.h"
 #include "context.h"
@@ -16,14 +17,6 @@ struct tagMOD {
     unsigned char flags_396;
 };
 
-struct tagSYMBOL {
-    char pad_00[0x08];
-    tagMOD *module;          // 0x08
-    char pad_0c[0x4c];
-    tagTYPE *type;              // 0x58
-    unsigned flags_5c;
-    unsigned short size;        // 0x60
-};
 
 
 
@@ -70,7 +63,7 @@ tagFUNC *__fastcall GetInlinee(tagCANDIDATES *cand, tagFUNC *f, long *budget, in
     tlsContext.moduleName = tlsContext.module->field_4;
     if (tlsContext.profileMode == 0 && ((cand->flags & 0x10) || SSGetEEAlwaysPartialInline(symbol))) {
         savedSpeed = ((unsigned &)tlsContext.favorSpeed);
-        ((unsigned &)tlsContext.favorSpeed) = symbol->type->flags_b7 & 0x800000;
+        ((unsigned &)tlsContext.favorSpeed) = symbol->type_58->flags_b7 & 0x800000;
     }
     int saved0 = tlsContext.managed;
     state.field_0[0] = saved0;
@@ -106,9 +99,9 @@ tagFUNC *__fastcall GetInlinee(tagCANDIDATES *cand, tagFUNC *f, long *budget, in
     if (first)
         tlsContext.tls_ebbc = 0;
     if (!(symbol->flags_5c & 0x2000)) {
-        if (symbol->size > 40)
-            *budget -= symbol->size;
-        ((unsigned &)tlsContext.inlineSize) += symbol->size;
+        if (symbol->size_60 > 40)
+            *budget -= symbol->size_60;
+        ((unsigned &)tlsContext.inlineSize) += symbol->size_60;
     }
     if (PrepareInlinee(inlinee, f, cand, budget, depth, p8, flags, placeFlag)) {
         WvmAddFuncFlagState(&state);

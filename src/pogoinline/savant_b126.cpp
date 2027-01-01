@@ -1,9 +1,6 @@
 // The four relocations of a pair of 48-bit far addresses (coff.obj).
+#include "fesymbol.h"
 #include "context.h"
-struct tagSYMBOL {
-    char field_0[0xc];
-    tagSYMBOL *segment;         // 0x0c
-};
 struct DATABUF {
     void Fixup(unsigned long offset, tagSYMBOL *sym, unsigned short type);
 };

@@ -1,11 +1,11 @@
 // Static live-instruction counting of one data set: reads the function's flow graph and counts, then sums the
 // instruction counts of the blocks that ran.
+#include "fesymbol.h"
 #include "func.h"
 #include "context.h"
 #include "access.h"
 #include "pgdstreams.h"
 struct tagFUNC;
-struct tagSYMBOL;
 
 #pragma pack(push, 1)
 struct tagPGDFUNCRECORD {
@@ -42,10 +42,6 @@ struct tagCgPgoInfo {
     int liveInstrs;
 };
 
-struct tagSYMBOL {
-    char field_0[0xae];
-    unsigned flags;
-};
 
 struct tagCALLGRAPHNODE {
     char field_0[4];
@@ -99,7 +95,7 @@ void PogoPrepComputeStaticLiveInstDS(tagCALLGRAPHNODE *cg, tagPOGODATASET *ds)
         ds->liveInstrs = 0;
         return;
     }
-    if ((cg->sym->flags & 0x60) == 0x20) {
+    if ((cg->sym->flags_ae & 0x60) == 0x20) {
         ds->liveInstrs = cg->pgo->liveInstrs;
         return;
     }

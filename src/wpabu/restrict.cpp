@@ -2,23 +2,13 @@
 // bottom-up mark that a symbol may not be restrict, and whether a call tuple
 // has a side effect the analysis knows.
 // build: ltcg
+#include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 
 struct tagBV;
 struct tagCALLGRAPHNODE;
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x34];
-    unsigned char kind;                             // 0x34
-    unsigned char field_35;
-    unsigned char flags;                            // 0x36
-    char field_37[4];
-    unsigned attributes;                            // 0x3b
-    unsigned char functionFlags;                    // 0x3f
-    char field_40[0x18];
-    tagCALLGRAPHNODE *entry;                        // 0x58
-};
 #pragma pack(pop)
 
 // The WPA symbol: type at 0, the full symbol at +4 through the root link.
@@ -44,7 +34,7 @@ void WpaSetSymNoRestrict(tagSYM *sym, WPA_PHASE)
 int WpaSymIsGlobal(tagSYM *sym)
 {
     tagSYMBOL *symbol = sym->root->symbol;
-    return symbol && (symbol->flags & 0x20);
+    return symbol && (symbol->flags_36 & 0x20);
 }
 
 struct tagSSRTREE {

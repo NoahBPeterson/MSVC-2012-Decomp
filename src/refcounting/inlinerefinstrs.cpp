@@ -1,10 +1,10 @@
 // Inlines the tuples of every reference instruction and drops the instructions' source trees, then rebuilds the flow graph when asked.
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYMBOL;
 struct tagPROBEINFO;
 struct tagSYMLINK {
     int field_0;
@@ -17,19 +17,6 @@ struct tagFUNCINFO {
     BottomUpInformation bottomUp;
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned char flags;
-    char field_21[0x13];
-    unsigned char storage;
-    char field_35[6];
-    unsigned bits;
-    char field_3f[0x11];
-    unsigned callconv : 7;
-    unsigned field_50 : 25;
-    char field_54[4];
-    tagFUNCINFO *info;
-};
 #pragma pack(pop)
 class RefCounting {
     static void RemoveEHFromRefInstr(tagFUNC *, Tuple *);

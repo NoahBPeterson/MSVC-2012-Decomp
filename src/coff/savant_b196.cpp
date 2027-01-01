@@ -1,4 +1,5 @@
 // Functions of batch 196: coff.obj, ehexcept.obj and coffemit.obj.
+#include "fesymbol.h"
 #include "context.h"
 extern "C" __declspec(dllimport) void *__cdecl memcpy(void *, const void *, unsigned);
 extern "C" unsigned __cdecl strlen(const char *);
@@ -12,18 +13,6 @@ extern "C" __declspec(dllimport) void __stdcall AcquireSRWLockShared(void **);
 // ---- coff.obj ----
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0xc];
-    tagSYMBOL *field_c;     // 0x0c
-    char field_10[0x10];
-    unsigned flags;         // 0x20
-    char field_24[0x10];
-    unsigned char field_34; // 0x34
-    char field_35[0xa];
-    unsigned char field_3f; // 0x3f
-    char field_40[0xc];
-    char field_4c;          // 0x4c
-};
 #pragma pack(pop)
 
 // One entry of the associated-segment list kept on a function.
@@ -68,14 +57,14 @@ static __forceinline bool IsListedClass(int cls, tagSYMBOL *sym, unsigned char k
 tagSYMBOL *__fastcall get_assocseg(tagSYMBOL *owner, tagSYMBOL *sym, tagFUNC *func)
 {
     unsigned char kind = sym->field_34;
-    tagSYMBOL *target = kind == 9 ? sym : sym->field_c;
-    tagSYMBOL *seg = owner->field_c;
+    tagSYMBOL *target = kind == 9 ? sym : sym->segment;
+    tagSYMBOL *seg = owner->segment;
     if (owner->field_34 != 4) {
         if (!(owner->flags & 0x20000000))
             return new_assocseg(seg, target, 5);
         return new_assocseg(owner, target, 8);
     }
-    int cls = target->field_4c;
+    int cls = target->field_4c_c;
     if (kind != 9 && (sym->field_3f & 0xe) == 0xe)
         cls = 0x11;
     if (!IsListedClass(cls, sym, kind))

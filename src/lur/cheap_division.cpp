@@ -1,11 +1,8 @@
 // Check the divisor and, for nonconstants, the loop holding its definition.
+#include "fesymbol.h"
 #include "symbol.h"
 #include "lur.h"
 
-struct tagSYMBOL {
-    char field_0[0x10];
-    unsigned field_10;
-};
 
 
 struct DivisionBlock {
@@ -34,7 +31,7 @@ int LurCheapDivision(tagLOOP *loop, Tuple *t)
         if (kind != 2)
             return 0;
         tagSYM *sym = divisor->sym;
-        if (sym->symbol_c_symbol->field_10)
+        if (sym->symbol_c_symbol->field_10_u)
             return 0;
         if (sym->kind != 4 && sym->kind != 3 && sym->kind != 5 && sym->kind != 6)
             return 0;

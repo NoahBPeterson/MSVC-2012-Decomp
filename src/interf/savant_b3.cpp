@@ -1,9 +1,9 @@
 // build: /GS
 // interf.obj: the per-PAS points-at sets. Reconstructed from the code of 17.00.61030.
+#include "fesymbol.h"
 #include "context.h"
 
 struct tagBV;
-struct tagSYMBOL;
 struct tagSYM;
 struct tagSYMTAB;
 
@@ -79,16 +79,6 @@ struct tagSYM {
     char field_40[0x24];                // 0x40
 };
 
-struct tagSYMBOL {
-    char pad_0[4];
-    struct tagSYM *field_4;              // 0x04
-    char pad_8[8];
-    unsigned field_10;                  // 0x10
-    char pad_14[0xc];
-    unsigned char field_20;             // 0x20
-    char pad_21[7];
-    unsigned field_28;                  // 0x28
-};
 
 // A node of the sets being built: the tagSYM view of the first 0x40 bytes.
 struct tagASMINFO {

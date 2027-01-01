@@ -1,18 +1,9 @@
 // build: /Ob1 /EHs-c- /Oi /Zc:wchar_t-
+#include "fesymbol.h"
 #include "record_layout.h"
 #include <string.h>
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x2c];
-    unsigned long typeIndex;
-    char field_30[11];
-    unsigned attributes;
-    char field_3f[0x39];
-    unsigned frameFlags, frameOffset;
-    char field_80[13];
-    unsigned char flags8d;
-};
 #pragma pack(pop)
 enum CV_cookietype_e : int;
 CV_cookietype_e MdmDebugCookieInfo(tagSYMBOL *, long *, unsigned short *);

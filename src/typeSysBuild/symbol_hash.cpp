@@ -1,10 +1,5 @@
+#include "fesymbol.h"
 #include "type_builder.h"
-struct tagSYMBOL {
-    tagSYMBOL *next;
-    char *name;
-    char field_8[0x20];
-    unsigned long key;
-};
 struct tagSYMTAB { tagSYMBOL *buckets[1024]; };
 struct NameEntry {
     tagSYMBOL *symbol;

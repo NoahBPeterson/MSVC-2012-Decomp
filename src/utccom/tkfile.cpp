@@ -1,4 +1,5 @@
 // build: ltcg /Ob1 /EHs-c- /GS
+#include "fesymbol.h"
 #include <excpt.h>
 #include <stddef.h>
 #include <stdlib.h>
@@ -9,10 +10,6 @@ struct _EXCEPTION_POINTERS;
 int ComExceptFilter(unsigned long, _EXCEPTION_POINTERS *);
 extern volatile long AbortInProgress;
 extern "C" void __fastcall ExitPass(unsigned long);
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;
-};
 
 // As in link_factories.cpp, the linked allocator ignores the size argument.
 void *CLinkData::operator new(unsigned)

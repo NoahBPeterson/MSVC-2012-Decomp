@@ -1,10 +1,10 @@
 // @ 0x10116b40 forced 0,1,4,10,11,28,15,16,17,18,19,20,21,22,23,7,8,9,2,3/5,6,26,27,12,29,13,14,24,25; counts entry=1000 fill; speed off; frame align on; reg t324 eax
 // build: ltcg /Ob1
+#include "fesymbol.h"
 #include "func.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYMBOL;
 struct tagSEGDSCR;
 struct tagFUNCLOC;
 struct tagSYMTAB { int field_0; };
@@ -36,18 +36,6 @@ struct tagSEGDSCR {
 };
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    int field_0;                // 0x00
-    const char *name;           // 0x04
-    tagSYMBOL *mod;             // 0x08
-    tagSYMBOL *segment;         // 0x0c
-    char field_10[0x27];
-    Tuple *field_37;            // 0x37
-    char field_3b[0xc];
-    unsigned char flags;        // 0x47
-    char field_48[0x12];
-    tagSYMBOL *field_5a;        // 0x5a
-};
 #pragma pack(pop)
 
 
@@ -69,7 +57,7 @@ __declspec(noinline) int __fastcall UWIsSepSeg(tagSEGDSCR *segment)
 {
     if (segment->symbol == *segment->primary)
         return 0;
-    return (unsigned char)~segment->symbol->flags >> 7;
+    return (unsigned char)~segment->symbol->flags_47_u8 >> 7;
 }
 int __fastcall UWGetSegNum(tagSEGDSCR *s);
 tagFUNCLOC *__fastcall UWGetFuncLoc(Tuple *t);
@@ -111,7 +99,7 @@ void __fastcall UWBuildPDataRecord(tagFUNC *func, tagWRAPRGN *rgn)
         if (outer == rgn) {
             segnum = UWGetSegNum(seg);
             if (!rgn->start)
-                rgn->start = UWGetFuncLoc(Tuple::FindNextInstr(sym->field_37));
+                rgn->start = UWGetFuncLoc(Tuple::FindNextInstr(sym->field_37_tuple));
         }
     } else {
         rgn->field_18 = sym;

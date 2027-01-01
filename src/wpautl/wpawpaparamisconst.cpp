@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // Whether the whole-program analysis found a parameter constant, and its place in the function's table of constants.
+#include "fesymbol.h"
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag, Ltcg;
@@ -18,16 +19,6 @@ struct tagCALLGRAPHNODE {
     tagMEMREFALIGNPARAMINFO *alignments;
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;
-    char field_24[0x10];
-    unsigned char kind;
-    char field_35[6];
-    unsigned attributes;
-    char field_3f[0x19];
-    tagCALLGRAPHNODE *entry;
-};
 #pragma pack(pop)
 
 // As in param_queries.cpp, expose the registers preserved by the entry checks.

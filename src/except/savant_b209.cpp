@@ -1,5 +1,6 @@
 // except.obj, p2symtab.obj and wpatd.obj pieces (batch 209).
 // build: /EHs-c- /GS /Zc:wchar_t-
+#include "fesymbol.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -199,26 +200,6 @@ struct tagMOD {
 };
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    tagSYMBOL *next;          // 0x00
-    char *name;               // 0x04
-    tagMOD *module;           // 0x08
-    char field_c[0x14];       // 0x0c
-    unsigned flags;           // 0x20
-    char field_24[0x10];      // 0x24
-    unsigned char field_34;   // 0x34
-    char field_35[0xa];       // 0x35
-    unsigned char storageFlags; // 0x3f
-    char field_40;            // 0x40
-    unsigned char flags_41;   // 0x41
-    char field_42[0x16];      // 0x42
-    tagCALLGRAPHNODE *node;   // 0x58
-    unsigned char flags_5c;   // 0x5c
-    char field_5d[0x23];      // 0x5d
-    tagSYMBOL *nextEentry;    // 0x80
-    char field_84[0x2a];      // 0x84
-    unsigned flags_ae;        // 0xae
-};
 #pragma pack(pop)
 
 struct tagSYMTAB {
@@ -434,7 +415,7 @@ void __fastcall WpaTopDown(tagSYMLIST *list)
         ((int &)tlsContext.moduleName) = tlsContext.module->field_4;
         saved18 = CurrentModule()->field_18;
         saved1c = CurrentModule()->field_1c;
-        if ((sym->flags_5c & 0x20) && !(CurrentModule()->field_388 & 4)) {
+        if ((sym->flags_5c_u8 & 0x20) && !(CurrentModule()->field_388 & 4)) {
             if (PogoMasterFlag.value != 1 || !(sym->flags_ae & 0x400)) {
                 startproc(sym);
                 if (PogoMasterFlag.value) {

@@ -1,5 +1,6 @@
 // build: ltcg
 // Look for a value that a copy can propagate into an operand (globopt.obj).
+#include "fesymbol.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
@@ -8,7 +9,6 @@ extern "C" void _ReadWriteBarrier();
 
 struct tagSYM;
 struct tagFUNC;
-struct tagSYMBOL;
 struct tagGOPTLIST;
 
 
@@ -19,10 +19,6 @@ struct tagHSHENTRY {
     Tuple *target;                                  // 0x0c
 };
 
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;                                 // 0x20
-};
 
 struct tagSYM {
     TupleType type;                                 // 0x00

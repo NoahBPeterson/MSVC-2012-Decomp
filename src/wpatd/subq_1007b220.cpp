@@ -1,6 +1,7 @@
 // @ 0x1007b220 forced 0,1,15,2,3,4,5,14,6,7,11,12,13/8,9,10; shrinkwrap off; prio _tab$1 first; reg _formal$1 edi; reg _ssa$1 ebx; reg _info$1 eax; reg _f$1 edi
 // build: ltcg
 // wpatd.obj: the value ranges the call graph recorded for the formals, indexed by SSA name.
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
@@ -22,10 +23,6 @@ struct tagCALLGRAPHNODE {
     unsigned char flags;            // 0xb2
 };
 
-struct tagSYMBOL {
-    char field_0[0x58];
-    tagCALLGRAPHNODE *cg;           // 0x58
-};
 
 
 

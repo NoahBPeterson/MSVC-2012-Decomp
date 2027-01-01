@@ -1,6 +1,6 @@
 // Finds or creates the debug section that holds the symbols of a symbol's section.
+#include "fesymbol.h"
 #include "context.h"
-struct tagSYMBOL;
 namespace CPPCollectionClasses {
 template<int N> class PooledMemoryAllocator {};
 template<class A> struct GrowableBuffer {
@@ -75,21 +75,6 @@ public:
 struct tagMOD;
 struct tagFUNC;
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[8];
-    tagMOD *mod;                    // 0x08
-    tagSYMBOL *segment;             // 0x0c
-    char field_10[0x10];
-    unsigned flags;                 // 0x20
-    char field_24[0x10];
-    unsigned char storage;          // 0x34
-    char field_35[0x16];
-    unsigned char selection;        // 0x4b
-    char field_4c[0x12];
-    tagSYMBOL *associated;          // 0x5e
-    unsigned char kind;             // 0x62
-    tagSYMBOL *debugSection;        // 0x63
-};
 #pragma pack(pop)
 struct tagMOD { char field_0[0x2e8]; tagSYMBOL *debugSection; };
 tagSYMBOL *new_assocseg(tagSYMBOL *, tagSYMBOL *, int);
@@ -99,7 +84,7 @@ extern "C" tagSYMBOL *__fastcall DbgGetDebugSSectionForSymbol(tagSYMBOL *sym, in
 {
     tagSYMBOL *seg = sym->storage == 9 ? sym : sym->segment;
     if (((sym->flags & 0x20) || (seg && seg->selection == 7)) && !(sym->flags & 0x20000000)) {
-        if (seg->kind == 5)
+        if (seg->kind_62 == 5)
             seg = seg->associated;
         tagSYMBOL *existing = seg->debugSection;
         if (existing)

@@ -1,4 +1,5 @@
 // build: ltcg /Ob1
+#include "fesymbol.h"
 #include "tuple.h"
 
 struct tagBV;
@@ -20,18 +21,6 @@ struct tagCALLGRAPHNODE {
     unsigned short scratchLow, scratchHigh; // cleared together with a single store at +0xe9
 };
 
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;
-    int field_24;
-    unsigned long key;
-    char field_2c[8];
-    unsigned char kind;
-    char field_35[6];
-    unsigned attributes;
-    char field_3f[0x19];
-    tagCALLGRAPHNODE *entry;
-};
 #pragma pack(pop)
 
 struct SymbolInfo {

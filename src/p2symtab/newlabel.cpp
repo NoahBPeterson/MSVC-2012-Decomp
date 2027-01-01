@@ -1,7 +1,7 @@
 // Makes a new label symbol in the current module and adds it to the symbol table.
+#include "fesymbol.h"
 #include "context.h"
 #pragma pack(push, 1)
-struct tagSYMBOL;
 // One initializer: the head of a symbol's data, or one record of it.
 struct initil {
     int kind;
@@ -38,36 +38,6 @@ struct SymbolReference {
     unsigned long key;
     int field_4;
     SymbolReference *next;
-};
-struct tagSYMBOL {
-    tagSYMBOL *link;                // 0x00
-    char *name;                     // 0x04
-    tagMOD *mod;                    // 0x08
-    tagSYMBOL *segment;             // 0x0c
-    int field_10;
-    int field_14;
-    int offset;                     // 0x18
-    int size;                       // 0x1c
-    unsigned flags;                 // 0x20
-    int field_24;
-    unsigned long key;              // 0x28
-    int field_2c[2];
-    unsigned char storage;          // 0x34
-    unsigned char field_35;
-    unsigned char field_36;
-    initil *init;                   // 0x37
-    unsigned bits;                  // 0x3b
-    unsigned char field_3f;
-    unsigned char field_40;
-    unsigned char field_41;
-    unsigned char field_42;
-    int number;                     // 0x43
-    char field_47[3];
-    union { tagSYMBOL *promoted; struct tagFUNCINFO *owner; };  // 0x4a
-    union {
-        SymbolReference *references;  // 0x4e
-        struct { char field_4e[14]; union { unsigned long target; unsigned char low; }; };
-    };
 };
 #pragma pack(pop)
 class ValidateNoWorkerWrite;
@@ -118,6 +88,6 @@ tagSYMBOL *newlabel()
     sym->field_36 &= ~0x20;
     sym->field_35 = 0x20;
     SetKey(sym, NewKey());
-    sym->number = NextNumber();
+    sym->number_43 = NextNumber();
     return symadd(sym, 1);
 }

@@ -1,13 +1,10 @@
 // Debug-cookie classification for a managed symbol.
+#include "fesymbol.h"
 #include "func.h"
 #include "symbol.h"
 #include "context.h"
 enum CV_cookietype_e { CookNormal = 1, CookCheck = 2, CookSecurity = 3 };
 
-struct tagSYMBOL {
-    char gap[0x18];
-    long value;                                     // +0x18
-};
 
 struct CookieHolder {
     char gap[0x20];

@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t-
 // coff_start opens the object file and fills the block that CoffInit reads (coff.obj).
+#include "fesymbol.h"
 #include "context.h"
 typedef unsigned short wchar;
 struct _iobuf;
@@ -12,14 +13,6 @@ public:
 };
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x18];
-    int field_18;                 // 0x18
-    char field_1c[0x43 - 0x1c];
-    int field_43;                 // 0x43
-    char field_47[4];
-    unsigned char field_4b;       // 0x4b
-};
 #pragma pack(pop)
 
 struct tagMOD {
@@ -145,7 +138,7 @@ void coff_start()
         if (!Fcvtcil.value) {
             obj_setcurrent.value(Drectve.value);
             obj_mbyte.value("   ", 3);
-            Drectve.value->field_18 += 3;
+            Drectve.value->offset += 3;
             obj_comments(0);
         }
     }

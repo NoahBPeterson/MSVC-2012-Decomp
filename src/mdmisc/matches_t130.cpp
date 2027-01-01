@@ -1,4 +1,5 @@
 // Byte-exact and block-layout matches in mdmisc.obj.
+#include "fesymbol.h"
 #include "func.h"
 #include "sym.h"
 #include "context.h"
@@ -8,14 +9,6 @@ template<class T, class V> class AccessControlled { public: T value; };
 
 extern AccessControlled<long, ValidateNoWorkerWrite> StackThreshold;
 
-struct tagSYMBOL {
-    char pad_0[0xc];
-    void *field_c;
-    char pad_10[0x10];
-    unsigned long field_20;
-    char pad_24[0x10];
-    unsigned char field_34;
-};
 
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> STls;
 

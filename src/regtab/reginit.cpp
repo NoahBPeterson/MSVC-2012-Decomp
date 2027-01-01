@@ -1,12 +1,9 @@
 // Initializes the thread-local register table for a symbol, creating one if absent.
+#include "fesymbol.h"
 #include "symbol.h"
 #include "context.h"
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char pad_00[0xb2];
-    tagSYM *regInfo; // 0xb2
-};
 #pragma pack(pop)
 
 tagSYM *__fastcall RegCreateRegTable();

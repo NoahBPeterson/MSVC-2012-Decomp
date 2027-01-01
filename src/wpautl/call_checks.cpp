@@ -1,3 +1,4 @@
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
@@ -17,18 +18,6 @@ struct tagCALLGRAPHNODE {
     BottomUpInformation bottomUp;
     char field_51[0x45];
     GlobalAccess *globals;
-};
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;
-    int field_24;
-    unsigned long key;
-    char field_2c[8];
-    unsigned char kind, field_35, flags_36;
-    char field_37[4];
-    unsigned attributes;
-    char field_3f[0x19];
-    tagCALLGRAPHNODE *entry;
 };
 #pragma pack(pop)
 int WpaIsWvmRestrictCall(Tuple *);

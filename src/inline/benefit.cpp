@@ -2,6 +2,7 @@
 // What inlining one call would save, for the inliner's cost model (InlCallGraphDecision) and for the
 // profile's call graph: the call and its argument set-up, constant arguments that decide compares in the
 // callee, code and data addresses passed, a result compared with a constant, and pure callees already inlined.
+#include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
@@ -14,7 +15,6 @@ class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag, Ltcg;
 
-struct tagSYMBOL;
 struct tagPARAMCMP;
 typedef tagPARAMCMP CMPARR[];
 
@@ -48,18 +48,6 @@ struct tagCALLGRAPHNODE {
     unsigned char flags;            // +0xfc  0x80: the result is worth comparing
 };
 
-struct tagSYMBOL {
-    char pad_0[0x20];
-    unsigned flags;                 // +0x20
-    char pad_24[0x10];
-    unsigned char kind;             // +0x34
-    char pad_35[6];
-    unsigned attributes;            // +0x3b
-    char pad_3f[0x19];
-    tagCALLGRAPHNODE *entry;        // +0x58
-    char pad_5c[0x31];
-    unsigned char flags_8d;         // +0x8d  1: pure; 8 (a function): a dynamic initializer
-};
 #pragma pack(pop)
 
 struct tagFUNC { tagSYMBOL *symbol; };

@@ -1,3 +1,4 @@
+#include "fesymbol.h"
 #include "tuple.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
@@ -20,10 +21,6 @@ void AddEITToEmitList(tagEIT *item)
     ++((unsigned &)tlsContext.tls_12424);
 }
 
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;
-};
 struct tagMOD {
     char field_0[0x388];
     unsigned char flags;

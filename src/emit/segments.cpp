@@ -1,21 +1,8 @@
+#include "fesymbol.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x34];
-    unsigned char kind;
-    char field_35[6];
-    unsigned flags;
-    char field_3f[4];
-    unsigned alignment;
-    char field_47[4];
-    unsigned char segmentKind;
-    unsigned char sectionType;
-    char field_4d[0x11];
-    tagSYMBOL *base;
-    unsigned char association;
-};
 #pragma pack(pop)
 struct tagMOD {
     char field_0[0x2e8];
@@ -32,7 +19,7 @@ tagSYMBOL *get_nonimport(tagSYMBOL *);
 void build_Symbols_seg()
 {
     tagSYMBOL *seg = newseg("$$SYMBOLS", "DEBSYM", 7, 0x13, 1);
-    seg->alignment = 1;
+    seg->alignment_u = 1;
     seg->segmentKind = 0;
     tlsContext.module->symbols = seg;
 }
@@ -41,7 +28,7 @@ void build_Symbols_seg()
 void build_Types_seg()
 {
     tagSYMBOL *seg = newseg("$$TYPES", "DEBTYP", 8, 0x14, 1);
-    seg->alignment = 1;
+    seg->alignment_u = 1;
     seg->segmentKind = 0;
     tlsContext.module->types = seg;
 }
@@ -51,7 +38,7 @@ tagSYMBOL *build_XData_seg(tagSYMBOL *base, unsigned long key)
 {
     tagSYMBOL *seg = newseg(".xdata", "XDATA", key, 0x10, 0);
     seginit(seg);
-    seg->alignment = 4;
+    seg->alignment_u = 4;
     seg->base = base;
     return symadd(seg, 0);
 }
@@ -61,7 +48,7 @@ tagSYMBOL *build_PData_seg(tagSYMBOL *base, unsigned long key, int add)
 {
     tagSYMBOL *seg = newseg(".pdata", "PDATA", key, 0xe, 0);
     seginit(seg);
-    seg->alignment = 4;
+    seg->alignment_u = 4;
     seg->base = base;
     if (add)
         seg = symadd(seg, 0);
@@ -98,7 +85,7 @@ tagSYMBOL *GetSymbolSegment(tagSYMBOL *seg)
 tagSYMBOL *EmitGetSsrFromKey(unsigned long key)
 {
     tagSYMBOL *sym = symlook(key, tlsContext.module);
-    if ((sym->kind == 4 || sym->kind == 1) && (sym->flags & 0x400))
+    if ((sym->kind == 4 || sym->kind == 1) && (sym->flags_3b & 0x400))
         sym = get_nonimport(sym);
     return sym;
 }

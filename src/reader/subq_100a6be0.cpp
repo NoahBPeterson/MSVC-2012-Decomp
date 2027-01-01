@@ -1,5 +1,6 @@
 // build: ltcg
 // RdrAssign (reader.obj): assigns the value below the top of the reader's stack to the lvalue on its top.
+#include "fesymbol.h"
 #include "accessors.h"
 #include "context.h"
 CHECKED_READ(kind)
@@ -19,10 +20,6 @@ __forceinline bool TupleType::IsBlock() const
     return BaseType() == 6 || BaseType() == 7;
 }
 class Tuple;
-struct tagSYMBOL {
-    char field_0[0x1c];
-    int size;                                           // 0x1c
-};
 struct tagSYM {
     int field_0;
     tagSYMBOL *symbol;                                  // 0x04

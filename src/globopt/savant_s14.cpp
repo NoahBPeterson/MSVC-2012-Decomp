@@ -1,11 +1,11 @@
 // build: ltcg
 // Global optimiser: a jump to a compare whose result is known on that path goes straight to
 // where the compare would go.
+#include "fesymbol.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYMBOL;
 struct tagFUNC;
 struct tagARC;
 struct tagGOPTLIST;
@@ -19,10 +19,6 @@ enum TupleKind { TK_BRANCH = 0x11, TK_SWITCH = 0x13, TK_LABEL = 0x1a };
 
 #pragma pack(push, 1)
 
-struct tagSYMBOL {
-    char field_0[0x37];                             // 0x00
-    Tuple *label;                                   // 0x37
-};
 
 
 struct tagARC {

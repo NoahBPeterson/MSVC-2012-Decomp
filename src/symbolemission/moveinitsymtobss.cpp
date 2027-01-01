@@ -1,4 +1,5 @@
 // Moves an initialized data symbol whose initializer is all zero into the uninitialized data segment.
+#include "fesymbol.h"
 struct tagMOD;
 struct initil {
     int kind;
@@ -7,30 +8,6 @@ struct initil {
     unsigned field_18;
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    tagSYMBOL *link;                // 0x00
-    int field_4;
-    tagMOD *mod;                    // 0x08
-    tagSYMBOL *segment;             // 0x0c
-    int field_10[4];
-    unsigned flags;                 // 0x20
-    int field_24[4];
-    unsigned char storage;          // 0x34
-    unsigned char field_35;
-    unsigned char field_36;
-    initil *init;                   // 0x37
-    unsigned bits;                  // 0x3b
-    unsigned char field_3f;
-    char field_40[10];
-    union {
-        tagSYMBOL *alias;           // 0x4a
-        struct {
-            unsigned short field_4a;
-            unsigned char field_4c;
-            unsigned char segFlags; // 0x4d
-        };
-    };
-};
 #pragma pack(pop)
 int init_object_is_zero(initil *, tagMOD *);
 tagSYMBOL *get_nonimport(tagSYMBOL *);

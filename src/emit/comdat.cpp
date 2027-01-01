@@ -1,23 +1,8 @@
+#include "fesymbol.h"
 #include <string.h>
 #include "context.h"
 struct tagMOD;
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    tagSYMBOL *next;
-    char *name;
-    tagMOD *module;
-    char field_c[0x28];
-    unsigned char kind, field_35, flags;
-    char field_37[4];
-    char *className;
-    char field_3f[12];
-    unsigned char segmentKind, sectionType, flags_4d;
-    char field_4e[4];
-    unsigned long attributes;
-    char field_56[8];
-    tagSYMBOL *base;
-    unsigned char association;
-};
 #pragma pack(pop)
 enum tagSSR_TYPE { SSR_SEGMENT = 9 };
 int ssr_sizeof(tagSSR_TYPE);
@@ -40,7 +25,7 @@ tagSYMBOL *newcomdat(char *name, char *className, unsigned long key, int type,
     }
     seg->kind = SSR_SEGMENT;
     seg->module = tlsContext.module;
-    seg->flags |= 0x20;
+    seg->flags_36 |= 0x20;
     SSSetKey(seg, key);
     seg->name = name;
     seg->sectionType = (unsigned char)type;
@@ -57,11 +42,11 @@ tagSYMBOL *newcomdat(char *name, char *className, unsigned long key, int type,
     } else {
         tagSYMBOL *parent = base;
         seg->base = parent;
-        seg->attributes = parent->attributes;
+        seg->attributes_52 = parent->attributes_52;
     }
     // The attribute output reuses the incoming base pointer's stack slot.
     unsigned long *attributes = reinterpret_cast<unsigned long *>(&base);
     SsrMapSectionAttributes(seg, 0, attributes);
-    seg->attributes = *attributes;
+    seg->attributes_52 = *attributes;
     return seg;
 }

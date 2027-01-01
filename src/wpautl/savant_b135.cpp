@@ -1,5 +1,6 @@
 ﻿// Functions of wpautl.obj, misc.obj and sizemd.obj brought together in one file.
 // build: ltcg /GS
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
@@ -40,16 +41,6 @@ struct tagCALLGRAPHNODE {
 };
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;
-    char field_24[0x10];
-    unsigned char kind;
-    char field_35[6];
-    unsigned attributes;
-    char field_3f[0x19];
-    tagCALLGRAPHNODE *entry;
-};
 #pragma pack(pop)
 
 

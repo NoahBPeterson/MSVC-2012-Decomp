@@ -1,10 +1,7 @@
 // Finding the nontrivial return type in a method signature.
+#include "fesymbol.h"
 struct tagCORSIG;
 #pragma pack(1)
-struct tagSYMBOL {
-    char pad_0[0x3b];
-    unsigned int flags;
-};
 #pragma pack()
 
 tagCORSIG * __fastcall ModGetCorSig(tagSYMBOL *, int);
@@ -14,7 +11,7 @@ unsigned char * __fastcall WvmCorsigSkipCMod(tagCORSIG *);
 tagCORSIG * __fastcall WvmGetNontrivialRetTypeFromSig(tagSYMBOL *sym)
 {
     tagCORSIG *sig = ModGetCorSig(sym, 0);
-    if ((sym->flags & 0x1f) == 6)
+    if ((sym->flags_3b & 0x1f) == 6)
         return sig;
     if (sig) {
         unsigned char c = *WvmCorsigSkipCMod(sig);

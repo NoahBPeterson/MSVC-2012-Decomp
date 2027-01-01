@@ -1,5 +1,6 @@
 // build: /GS
 // Which of the four ways to join two components puts related functions closest together.
+#include "fesymbol.h"
 #include <string.h>
 #pragma intrinsic(memset)
 struct tagPOGOCOMP;
@@ -14,10 +15,6 @@ struct tagCALLGRAPHNODE {
     unsigned char flags;            // 0xfe
 };
 #pragma pack(pop)
-struct tagSYMBOL {
-    char field_0[0x58];
-    tagCALLGRAPHNODE *node;         // 0x58
-};
 // What the profile says about one function.
 struct tagPGOINFO {
     __int64 weight;                 // 0x00

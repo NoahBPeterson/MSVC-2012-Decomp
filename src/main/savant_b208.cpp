@@ -5,6 +5,7 @@
 // namestring2 (p2symtab.obj): the decorated name a symbol is written under.
 // LtcgProcessSection (ltcg.obj): the ".cil$" sections of a CLR object, handed to the module state.
 
+#include "fesymbol.h"
 #include "func.h"
 #include <string.h>
 #include <malloc.h>
@@ -19,27 +20,6 @@ struct tagFILEMAPLIST;
 struct tagOBJMAPLIST;
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[4];
-    char *name;             // 0x04
-    char field_8[0x18];
-    unsigned field_20;      // 0x20
-    char field_24[4];
-    unsigned hash;          // 0x28
-    char field_2c[8];
-    unsigned char field_34; // 0x34: what kind of symbol this is
-    unsigned char field_35; // 0x35
-    unsigned char field_36; // 0x36
-    char field_37[8];
-    unsigned char field_3f; // 0x3f
-    char field_40[3];
-    unsigned long field_43; // 0x43: the name id
-    unsigned short field_47; // 0x47
-    char field_49;
-    unsigned long field_4a; // 0x4a
-    char field_4e[0x15];
-    char field_63;          // 0x63
-};
 #pragma pack(pop)
 
 
@@ -168,7 +148,7 @@ void __fastcall dop2_EncodeAndRelated(tagFUNC *func)
     if (AbortInProgress)
         ExitPass(0x80);
     tlsContext.line = 0;
-    if ((tlsContext.optimizing && !FWvmSafe.value) || (func->symbol->field_20 & 0x400) || ((volatile int &)tlsContext.profileMode) == 2)
+    if ((tlsContext.optimizing && !FWvmSafe.value) || (func->symbol->flags & 0x400) || ((volatile int &)tlsContext.profileMode) == 2)
         MdmEnsureNotIllegalEnd(func);
     tlsContext.line = 0;
     if (AbortInProgress)
@@ -243,7 +223,7 @@ char *namestring2(tagSYMBOL *sym, unsigned char longName)
                 if (len + 1 >= size)
                     assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\p2symtab.c", 0xc09);
                 strcpy_s(State().managedName + len, size - len, "$");
-                if (sym->field_63 <= 2)
+                if (sym->field_63_c <= 2)
                     continue;
                 break;
             } else {
@@ -291,26 +271,26 @@ char *namestring2(tagSYMBOL *sym, unsigned char longName)
                 tagSYMBOL *shortSym = 0;
                 tagFUNC *func = 0;
                 if (sym->field_36 & 0x20) {
-                    shortSym = (tagSYMBOL *)sym->field_4a;
+                    shortSym = (tagSYMBOL *)sym->field_4a_u;
                 } else {
                     func = State().func;
                     if (func)
                         shortSym = func->symbol;
                 }
-                id = sym->field_43;
+                id = sym->field_43_u;
                 sprintf_s(State().managedName, "$L%s%u@%s", prefix, id, GetShortFunctionName(shortSym, func));
             } else {
-                sprintf_s(State().managedName, "$L%s%u", prefix, sym->field_43);
+                sprintf_s(State().managedName, "$L%s%u", prefix, sym->field_43_u);
             }
             continue;
         }
         if (sym->field_34 == 3) {
-            if (sym->field_43 == 0) {
+            if (sym->field_43_u == 0) {
                 unsigned next = ((unsigned &)State().labelNumber);
                 ((unsigned &)State().labelNumber) = next + 1;
-                sym->field_43 = next;
+                sym->field_43_u = next;
             }
-            id = sym->field_43;
+            id = sym->field_43_u;
         } else {
             id = SSGetFunctionAssignedID(sym);
         }

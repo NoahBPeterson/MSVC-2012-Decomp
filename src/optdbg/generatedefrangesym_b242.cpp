@@ -2,17 +2,13 @@
 // Writes one def-range record (S_DEFRANGE_*) of a local: where the variable lives, over one stretch of code with gaps.
 // The original has no exception frame although `gaps` has a destructor: its calls are known not to throw.
 // A file of its own: the original calls Append, GenerateReloc and the generator's other methods.
+#include "fesymbol.h"
 #include "func.h"
 #include <string.h>
 #include <stddef.h>
 #include "context.h"
 #pragma intrinsic(memset)
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x70];
-    unsigned long debugStart;                       // 0x70
-    unsigned long debugEnd;                         // 0x74
-};
 #pragma pack(pop)
 struct CV_LVAR_ADDR_RANGE {
     unsigned long offStart;

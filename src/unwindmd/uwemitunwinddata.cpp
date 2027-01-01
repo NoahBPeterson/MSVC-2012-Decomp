@@ -1,8 +1,8 @@
 // Makes the initialiser of a region's unwind data: a reference to its symbol, the header and the codes.
+#include "fesymbol.h"
 #include "func.h"
 #include "context.h"
 class Tuple;
-struct tagSYMBOL;
 struct tagFUNCLOC {
     Tuple *tuple;
     int field_4;
@@ -66,16 +66,6 @@ public:
 };
 extern AccessControlled<int, ValidateNoWorkerWrite> UseOldHandlers;
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    int field_0;
-    char *name;
-    int field_8;
-    tagSYMBOL *segment;             // 0x0c
-    char field_10[0x18];
-    int field_28;
-    char field_2c[0x2a];
-    tagSYMBOL *field_56;
-};
 #pragma pack(pop)
 struct tagMOD {
     char field_0[0x396];
@@ -114,7 +104,7 @@ void UWEmitUnwindData(tagWRAPRGN *region, tagWRAPRGN *parent, initil **data, ini
 {
     unsigned char handlerFlags = 0;
     initil *init = new_init(INIT_0);
-    *(int *)((char *)init + 0x10) = region->unwindSym->field_28;
+    *(int *)((char *)init + 0x10) = region->unwindSym->field_28_int;
     if (HasCookieCheck(region, parent)) {
         handlerFlags = region->handlerFlags;
         region->handlerFlags |= 3;

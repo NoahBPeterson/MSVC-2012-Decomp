@@ -1,10 +1,10 @@
 // build: ltcg /Ob1
 // Records the range of each constant argument of a call to a trackable function, or clears what cannot be tracked.
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
-struct tagSYMBOL;
 struct tagPROBEINFO;
 struct tagSYMLINK {
     int field_0;
@@ -24,19 +24,6 @@ struct tagFUNCINFO {
     unsigned field_fc;
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;                 // 0x20
-    char field_24[0x10];
-    unsigned char kind;             // 0x34
-    char field_35[6];
-    unsigned attributes;            // 0x3b
-    char field_3f[0x19];
-    tagFUNCINFO *info;              // 0x58
-    char field_5c[0x4e];
-    tagSYMBOL *original;            // 0xaa
-    unsigned flags_ae;              // 0xae
-};
 #pragma pack(pop)
 extern const unsigned long g_10001a40[];
 static __forceinline int IsFixedReg(Tuple *leaf)

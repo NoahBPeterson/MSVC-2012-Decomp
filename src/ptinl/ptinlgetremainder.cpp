@@ -1,4 +1,5 @@
 // Builds the flow graph of a function and keeps only the remainder that partial inlining leaves behind.
+#include "fesymbol.h"
 #include "block.h"
 #include "bitvector.h"
 #include "tuple.h"
@@ -15,16 +16,6 @@ struct tagBLOCKLIST;
 struct tagGRAPH;
 #pragma pack(push, 1)
 struct tagFUNCINFO { char field_0[0x40]; tagBV *shape; char field_44[0xc]; BottomUpInformation bottomUp; };
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;
-    char field_24[0x10];
-    unsigned char storage;
-    char field_35[6];
-    unsigned bits;
-    char field_3f[0x19];
-    tagFUNCINFO *info;
-};
 #pragma pack(pop)
 struct tagFUNCX : tagFUNC { char field_4c[0x98]; unsigned flags_e4; };
 void FgBuildFlowGraphMinimal(tagFUNC *, bool);

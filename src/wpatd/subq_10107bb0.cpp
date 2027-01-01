@@ -2,6 +2,7 @@
 // build: ltcg
 // wpatd: what a call to a trackable function says about the memory-reference alignment of its parameters. The callee's
 // list, when it has one, is lowered to what this call guarantees; else a new list is made from this call.
+#include "fesymbol.h"
 #include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
@@ -19,19 +20,6 @@ struct tagCALLGRAPHNODE {
     tagMEMREFALIGNPARAMINFO *alignments;            // 0x30
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;                                 // 0x20
-    char field_24[0x10];
-    unsigned char kind;                             // 0x34
-    char field_35[6];
-    unsigned attributes;                            // 0x3b
-    char field_3f[0x19];
-    tagCALLGRAPHNODE *entry;                        // 0x58
-    char field_5c[0x4e];
-    tagSYMBOL *original;                            // 0xaa
-    unsigned flags_ae;                              // 0xae
-};
 #pragma pack(pop)
 struct tagMOD {
     char field_0[0x398];

@@ -1,12 +1,7 @@
+#include "fesymbol.h"
 #include "type_builder.h"
 #include "pool.h"
 #include <unordered_map>
-struct tagSYMBOL {
-    char field_0[0x14];
-    unsigned long l1Key;
-    char field_18[0x10];
-    unsigned long key;
-};
 struct tagSSRMAP {
     tagSSRMAP *next;
     unsigned long l1Key;

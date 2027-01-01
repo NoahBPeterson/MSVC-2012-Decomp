@@ -1,3 +1,4 @@
+#include "fesymbol.h"
 #include "tuple.h"
 class ValidateNoWorkerAccess;
 template<class T, class V> class AccessControlled {
@@ -6,12 +7,6 @@ public:
     __forceinline AccessControlled() { value = 0; }
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x34];
-    unsigned char kind;
-    char field_35[6];
-    unsigned attributes;
-};
 #pragma pack(pop)
 int InlMightInlineEntry(tagSYMBOL *, tagSYMBOL *);
 

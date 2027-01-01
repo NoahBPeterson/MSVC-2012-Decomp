@@ -1,12 +1,9 @@
 // Machine operands in an assembly listing.
+#include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYMBOL {
-    char field_0[0x34];
-    unsigned char kind;
-};
 struct RegisterInfo {
     TupleType type;
     char field_4[0x60];
@@ -61,7 +58,7 @@ static __forceinline void printScale(Tuple *o, int &column)
         column += LiPrint("*%d", 1 << shift);
 }
 
-// @ 0x10252030 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,43,44,45,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96; frame align pad+callee; reg _value$1 ecx; conv ?MdPrintOffset@@YIXJH@Z dead=1; slot _type$1$10415 -4; slot _type$1$10407 -4; slot _type$1$10404 -4; slot _reg$1$10417 8; slot _reg$1$10408 8; slot _reg$1$10402 8
+// @ 0x10252030 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,43,44,45,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96; frame align pad+callee; reg _value$1 ecx; conv ?MdPrintOffset@@YIXJH@Z dead=1; slot _type$1$12771 -4; slot _type$1$12763 -4; slot _type$1$12760 -4; slot _reg$1$12773 8; slot _reg$1$12764 8; slot _reg$1$12758 8
 void __fastcall MdPrintOperand(Tuple *t, Tuple *o, int n)
 {
     int *column;

@@ -1,11 +1,11 @@
 // Marks the parameters that a block uses and the ones it changes.
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
-struct tagSYMBOL;
 struct tagPROBEINFO;
 struct BlockNumbers;
 typedef unsigned long BVWORD;
@@ -20,14 +20,6 @@ struct BlockNumbers {
 struct tagEDGE;
 struct tagCALLGRAPHNODE;
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x3b];
-    unsigned bits;
-    char field_3f[0x19];
-    tagCALLGRAPHNODE *node;
-    char field_5c[0x52];
-    unsigned field_ae;
-};
 #pragma pack(pop)
 struct BlockEnd {
     char field_0[8];

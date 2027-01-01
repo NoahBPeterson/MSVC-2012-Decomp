@@ -1,16 +1,11 @@
 // Lowering of _ReturnAddress intrinsic (cgintrin.obj).
+#include "fesymbol.h"
 #include "func.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
 
-struct tagSYMBOL {
-    int field_0;
-    void *name;                // 0x04
-    char pad_08[0x10];
-    int field_18;              // 0x18
-};
 
 
 enum tagMEMPOOL {
@@ -31,7 +26,7 @@ Tuple *__fastcall CgiReturnA(Tuple *instr)
         unsigned short size = (unsigned short)(instr->type.bits & 0xfff);
         tlsContext.argSave = newname(iltype(instr->type), size, 3, MEMPOOL_0, 1, 0);
         tlsContext.argSave->name = "__$ReturnAddr";
-        tlsContext.argSave->field_18 = 0;
+        tlsContext.argSave->offset = 0;
         tagSYM *be = SymMakeUserVar(tlsContext.argSave);
         be->flags_a |= 4;
         be->flags |= 0x20;

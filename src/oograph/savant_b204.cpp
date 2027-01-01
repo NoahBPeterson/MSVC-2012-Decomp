@@ -1,5 +1,6 @@
 // Two functions, from oograph.obj and sym.obj.
 // build: ltcg /GS /Zc:wchar_t-
+#include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "flowblocks.h"
@@ -166,13 +167,6 @@ void __fastcall ooBuildInheritanceGraph(tagMOD *mod)
 
 // The symbol of the table, as the comparison in sym.obj reads it: the offset counts from `root`, and the
 // symbol's segment descriptor is root->symbol.
-struct tagSYMBOL {
-    char field_0[0x18];
-    long offset;                    // +0x18
-    char field_1c[0xc];
-    long field_28;                  // +0x28
-    long field_2c;                  // +0x2c
-};
 
 
 // tagFUNC's bytes 0x54 and 0x55: a base offset of the code and of the data.

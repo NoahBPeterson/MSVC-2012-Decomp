@@ -1,11 +1,11 @@
 // Gives each temporary of a function the type signature of the value that is first assigned to it.
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 struct tagSYM;
-struct tagSYMBOL;
 struct tagPROBEINFO;
 // Whether the leaf's kind is one of the kinds in the mask.
 static __forceinline int InSigned(int kind, int kinds)
@@ -29,14 +29,6 @@ struct tagCORSIG {
 #pragma pack(pop)
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;
-    char field_24[0x11];
-    unsigned char field_35;
-    char field_36[0x1f];
-    tagCORSIG *signature;
-};
 #pragma pack(pop)
 struct tagVAR {
     int field_0;

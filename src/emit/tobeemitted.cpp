@@ -1,7 +1,4 @@
-struct tagSYMBOL {
-    char field_0[0x36];
-    unsigned char flags_36;
-};
+#include "fesymbol.h"
 struct tagSYMLIST {
     tagSYMLIST *next;
     tagSYMBOL *sym;

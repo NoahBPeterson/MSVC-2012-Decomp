@@ -1,17 +1,8 @@
 // build: /O2
 // SsrTryAddEntryPredefinedInfo from p2symtab.obj: ORs the predefined attribute bits of the
 // matching entry into a symbol.
+#include "fesymbol.h"
 
-struct tagSYMBOL {
-    char field_0[4];
-    char *name;                 // 0x04
-    char field_8[0x18];
-    unsigned long field_20;     // 0x20
-    char field_24[0x10];
-    unsigned char kind;         // 0x34
-    char field_35[0xa];
-    unsigned char field_3f;     // 0x3f
-};
 
 #pragma pack(push, 1)
 struct PredefInfo {
@@ -62,12 +53,12 @@ void __fastcall SsrTryAddEntryPredefinedInfo(tagSYMBOL *s)
         default:
             __assume(0);
         }
-        unsigned long bits = s->field_20;
+        unsigned long bits = s->flags;
         __assume(s != 0);
         bits |= entry->field_8;
         unsigned char mask = entry->field_c;
-        if (bits != s->field_20)
-            s->field_20 = bits;
+        if (bits != s->flags)
+            s->flags = bits;
         unsigned char more = s->field_3f | mask;
         if (more != s->field_3f)
             s->field_3f = more;

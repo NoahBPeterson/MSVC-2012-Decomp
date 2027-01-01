@@ -1,4 +1,5 @@
 // Turns the virtual calls of a function into the direct calls that were decided on.
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
@@ -6,7 +7,6 @@
 #include "bitvector.h"
 #include "context.h"
 struct tagMOD;
-struct tagSYMBOL;
 struct tagCALLGRAPHNODE;
 struct tagRICHTYPE;
 struct tagSBVNEXTPOS { unsigned state[3]; };
@@ -58,22 +58,6 @@ struct tagCALLGRAPHNODE {
     unsigned short firstSite, endSite;
     tagVirtualCalleeMapEntry *sites;
     unsigned field_fc;
-};
-struct tagSYMBOL {
-    tagSYMBOL *link;
-    const char *name;
-    tagMOD *module;
-    char field_c[0x1c];
-    unsigned long id;
-    unsigned field_2c;
-    tagRICHTYPE *type;
-    unsigned char kind;
-    char field_35[6];
-    unsigned flags;
-    char field_3f[0xd];
-    unsigned char field_4c;
-    char field_4d[0xb];
-    tagCALLGRAPHNODE *node;
 };
 #pragma pack(pop)
 template <class T, class Validation> class AccessControlled { public: T value; };

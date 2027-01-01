@@ -1,17 +1,7 @@
 // build: ltcg /Ob1
+#include "fesymbol.h"
 #include "type_builder.h"
 
-struct tagSYMBOL {
-    tagSYMBOL *next;
-    char *name;
-    tagMOD *module;
-    char field_c[0x20];
-    unsigned typeIndex;
-    union { unsigned functionTypeIndex; tagRICHTYPE *type; };
-    unsigned char kind;
-    char field_35[0x23];
-    struct tagCALLGRAPHNODE *node;
-};
 struct tagSYMTAB { tagSYMBOL *buckets[0x400]; };
 struct tagMOD {
     char field_0[0x3a0];

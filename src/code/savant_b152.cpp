@@ -1,4 +1,5 @@
 // code.obj, misc.obj and mod.obj helpers (batch 152).
+#include "fesymbol.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -27,20 +28,6 @@ struct tagMOD;
 // A symbol record. The gaps are fields these functions do not read; several
 // fields are not naturally aligned, so the whole record is packed.
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    tagSYMBOL *nextL2;                  // 0x0
-    char *name;                         // 0x4
-    tagMOD *module;                     // 0x8
-    tagSYMBOL *segment;                 // 0xc
-    char field_10[0x10];                // 0x10
-    unsigned long field_20;             // 0x20
-    char field_24[4];                   // 0x24
-    unsigned long key;                  // 0x28
-    char field_2c[8];                   // 0x2c
-    unsigned char kind;                 // 0x34
-    char field_35[6];                   // 0x35
-    unsigned int typeInfo;              // 0x3b
-};
 #pragma pack(pop)
 
 class ValidateNoWorkerWrite {};

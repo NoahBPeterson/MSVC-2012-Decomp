@@ -1,9 +1,6 @@
 // Runs register allocation, frame layout and stack allocation for a function, stopping when the compile is aborted.
+#include "fesymbol.h"
 #include "context.h"
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;
-};
 struct tagSYM;
 struct tagBV;
 struct tagFUNC {

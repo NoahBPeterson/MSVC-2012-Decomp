@@ -1,33 +1,13 @@
 // Sets the managed function's locals that hold pointers to zero at its start.
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 struct s_realt;
-struct tagSYMBOL;
 struct tagPROBEINFO;
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[8];
-    struct tagMOD *mod;
-    char field_c[0xc];
-    int offset;
-    int field_1c;
-    unsigned flags;
-    int field_24;
-    unsigned key;
-    char field_2c[9];
-    unsigned char field_35;
-    char field_36[0xa];
-    unsigned char field_40;
-    char field_41[0xc];
-    unsigned field_4d;
-    char field_51[4];
-    struct tagCORSIG *signature;
-    char field_59[0x49];
-    unsigned long localSignature;
-};
 #pragma pack(pop)
 struct tagCORSIG {
     unsigned length;

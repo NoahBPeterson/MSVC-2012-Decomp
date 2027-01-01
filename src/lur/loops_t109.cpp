@@ -1,6 +1,7 @@
 // build: ltcg /Ob1
 // Turning a loop's back edge around. The callers rely on the registers that LurBlockOutside leaves alone, so the
 // functions are compiled together.
+#include "fesymbol.h"
 #include "tuple.h"
 #include "lur.h"
 #include "context.h"
@@ -14,10 +15,6 @@ struct tagARC;
 struct tagGRAPHEDGE;
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x37];
-    Tuple *label;                                  // 0x37: a code label's tuple
-};
 #pragma pack(pop)
 
 // The thread's data, reached through a pointer to its offset 8.

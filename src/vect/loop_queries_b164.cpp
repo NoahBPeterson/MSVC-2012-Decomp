@@ -1,4 +1,5 @@
 // Vectoriser: small questions about a loop, asked before it is given to several threads.
+#include "fesymbol.h"
 #include "block.h"
 #include <string.h>
 
@@ -13,10 +14,6 @@ public:
     static bool EquivType(const TupleType &a, const TupleType &b);
 };
 
-struct tagSYMBOL {
-    int field_0;
-    const char *name;
-};
 
 // One storage record of a symbol; the records of a symbol form a list.
 struct SymStorage {

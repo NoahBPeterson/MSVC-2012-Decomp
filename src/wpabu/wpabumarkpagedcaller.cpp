@@ -1,4 +1,5 @@
 // Records the paged code segment a function runs in and passes it on to the functions that call it.
+#include "fesymbol.h"
 struct tagCALLGRAPHNODE;
 struct tagMOD {
     int field_0;
@@ -10,25 +11,6 @@ struct tagMOD {
     unsigned char field_388;
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    int field_0;
-    const char *name;               // 0x04
-    tagMOD *mod;                    // 0x08
-    tagSYMBOL *segment;             // 0x0c
-    char field_10[0x10];
-    unsigned flags;                 // 0x20
-    char field_24[0x10];
-    unsigned char storage;          // 0x34
-    char field_35[6];
-    unsigned bits;                  // 0x3b
-    char field_3f[0x19];
-    tagCALLGRAPHNODE *entry;        // 0x58
-    unsigned field_5c;              // 0x5c
-    char field_60[0x20];
-    tagSYMBOL *nextEntry;           // 0x80
-    char field_84[0x2a];
-    unsigned field_ae;              // 0xae
-};
 #pragma pack(pop)
 #pragma pack(push, 1)
 struct tagCALLEDGE {

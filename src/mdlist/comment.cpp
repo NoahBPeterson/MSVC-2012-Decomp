@@ -1,4 +1,5 @@
 // The comment at the end of an instruction's line in the listing.
+#include "fesymbol.h"
 #include "context.h"
 struct tagBLOCK;
 
@@ -8,13 +9,6 @@ public:
     __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
 };
 
-struct tagSYMBOL {
-    char field_0[4];
-    char *name;                 // 0x04
-    char field_8[0x2c];
-    unsigned char field_34;
-    unsigned char field_35;
-};
 
 struct SymRef {
     char field_0[4];

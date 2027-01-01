@@ -3,13 +3,13 @@
 // The original objects were built with buffer security checks (IMetaIsConstructor
 // has the cookie), so the whole file does.
 // Types are declared as these functions see them; src/include has the full layouts.
+#include "fesymbol.h"
 #include "func.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
 struct tagSYMTAB;
-struct tagSYMBOL;
 struct tagNODE;
 
 enum tagMEMPOOL { MEMPOOL_0 = 0 };
@@ -22,10 +22,6 @@ typedef void (__fastcall *InsertFn)(Tuple *, Tuple *);
 
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x3f];
-    unsigned char storageFlags;                     // +0x3f
-};
 #pragma pack(pop)
 
 

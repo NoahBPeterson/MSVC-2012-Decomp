@@ -1,3 +1,4 @@
+#include "fesymbol.h"
 #include "tuple.h"
 #include "context.h"
 class ValidateNoWorkerWrite {};
@@ -6,10 +7,6 @@ public:
     T value;
 };
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
-struct tagSYMBOL {
-    char field_0[0x5c];
-    unsigned flags;
-};
 struct InlineInfo {
     char field_0[0x4a];
     unsigned char flags;
@@ -25,13 +22,13 @@ void WarnForFailedInline(tagSYMBOL *sym, Tuple *t)
         t->field_28 = 0;
         return;
     }
-    int required = (sym->flags & 0x2040) == 0x2040;
+    int required = (sym->flags_5c & 0x2040) == 0x2040;
     if (PogoMasterFlag.value == 1)
         required = 0;
     int warning;
     if (required)
         warning = 0x2ca;
-    else if (sym->flags & 0x80)
+    else if (sym->flags_5c & 0x80)
         warning = 0x2c6;
     else
         return;

@@ -1,8 +1,5 @@
+#include "fesymbol.h"
 struct tagBV;
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags_20;
-};
 struct tagCALLGRAPHNODE {
     tagCALLGRAPHNODE *next;
     tagSYMBOL *symbol;

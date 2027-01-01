@@ -1,5 +1,6 @@
 // build: ltcg /EHs-c-
 // Makes the symbol of an XMM or YMM constant (misc.obj), or finds the one that already holds the same bytes.
+#include "fesymbol.h"
 #include "context.h"
 struct tagSYMTAB { void *field_0; };
 char *getmem(unsigned pool, unsigned size);
@@ -24,12 +25,6 @@ public:
 };
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned long field_20;
-    char field_24[4];
-    unsigned long field_28;
-};
 struct initil {
     int kind;                        // 0x00
     initil *subrecord;               // 0x04
@@ -119,7 +114,7 @@ tagSYMBOL *MscMakeVectorFeSym(unsigned char *data, TupleType type)
         sprintf_s(name, nameSize, "__ymm@%.*s", length, digits);
 
     tagSYMBOL *symbol = newnametabwithname(name, &Symtab0, 6, size, 4, MEMPOOL_4, 1, 0x1a0, alignmentOf(size), 0, 1);
-    symbol->field_20 &= ~0x2000;
+    symbol->flags &= ~0x2000;
     initil *init = new_init(INIT_0);
     unsigned long id = symbol->field_28;        // read before the stores
     init->field_c = 0;

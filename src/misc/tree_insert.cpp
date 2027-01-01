@@ -1,9 +1,6 @@
+#include "fesymbol.h"
 #include "bitvector.h"
 
-struct tagSYMBOL {
-    char field_0[0x28];
-    unsigned long number;
-};
 struct tagSSRTREE {
     tagSSRTREE *next;
     union { tagBV *symbols; tagSSRTREE *child; };

@@ -1,4 +1,5 @@
 // build: /Zc:wchar_t-
+#include "fesymbol.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
@@ -9,18 +10,6 @@ class BottomUpInformation {
 };
 struct CallSummary { char field_0[0x50]; BottomUpInformation bottomUp; };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;
-    char field_24[0x10];
-    unsigned char storage;
-    char field_35[2];
-    Tuple *label;
-    unsigned bits;
-    char field_3f[0x19];
-    CallSummary *info;
-    unsigned field_5c;
-};
 #pragma pack(pop)
 __declspec(noreturn) void assert(const unsigned short *, int);
 // @ 0x1004b520 forced 0,1,2,5,6,7,12,18,19,21,3,4,8,9,10,11/13,14,15,16,17,20

@@ -1,6 +1,6 @@
 // Clears the visited mark of the function and its funclets, then flags each one whose symbol is not yet visited as first in its segment.
+#include "fesymbol.h"
 #include "context.h"
-struct tagSYMBOL;
 struct tagFUNC;
 struct tagEHSTATE {
     int field_0;
@@ -42,10 +42,6 @@ struct FESYMMAP {
 private:
     MapEntry *GetEntry(tagSYMBOL *sym, bool insert, bool expanding);
     friend void EncMarkFuncsFirstInSegment(tagFUNC *);
-};
-struct tagSYMBOL {
-    char field_0[0x28];
-    unsigned hash;
 };
 struct tagFUNCINFO {
     char field_0[0xc];

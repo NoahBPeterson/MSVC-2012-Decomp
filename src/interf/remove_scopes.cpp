@@ -1,6 +1,7 @@
 // build: ltcg
 // Takes the scope markers out of a function. A local whose storage other locals share is marked as changed where its
 // scope begins (interf.obj).
+#include "fesymbol.h"
 #include "block.h"
 #include "accessors.h"
 #include "context.h"
@@ -14,10 +15,6 @@ public:
     __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
 };
 
-struct tagSYMBOL {
-    unsigned char field_0[0x28];
-    unsigned long key;              // 0x28
-};
 
 struct tagSYM {
     TupleType type;                 // 0x00

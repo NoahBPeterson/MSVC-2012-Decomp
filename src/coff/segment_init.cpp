@@ -1,7 +1,4 @@
-struct tagSYMBOL {
-    char field_0[0x18];
-    unsigned long size;
-};
+#include "fesymbol.h"
 void coff_setsection(tagSYMBOL *);
 void IfilePutNbytes(const char *, unsigned, int);
 
@@ -10,5 +7,5 @@ void CoffWriteSegmentInit(tagSYMBOL *segment, long length, char *buffer)
 {
     coff_setsection(segment);
     IfilePutNbytes(buffer, length, 0);
-    segment->size += length;
+    segment->size_18 += length;
 }

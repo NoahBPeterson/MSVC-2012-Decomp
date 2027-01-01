@@ -3,14 +3,9 @@
 // Follows the 2005 source of the same function (MSVC-2005-Decomp/c2/globopt.c) with the 2012 names and the
 // 2012 additions: the type is rebuilt with Init, the operands are swapped with SwapSrcs, and the profile
 // counts of the second branch are read through the pointer at +0x28.
+#include "fesymbol.h"
 #include "context.h"
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x34];
-    unsigned char kind;                             // 0x34
-    char field_35[2];
-    class Tuple *label;                             // 0x37
-};
 #pragma pack(pop)
 
 struct tagSYM {

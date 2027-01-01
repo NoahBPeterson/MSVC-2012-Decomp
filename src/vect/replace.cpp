@@ -3,6 +3,7 @@
 // Each symbol of the set gets a user variable named after it with "$p" added; the walk over the function then
 // swaps every use of the symbol for that variable (PAR_ReplaceSymsCallback).
 // The string is the compiler's pool string; its members are out of line in the original, so only declared here.
+#include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
@@ -40,10 +41,6 @@ struct tagSBVNEXTPOS {
     void *node;
     unsigned bits0;
     unsigned bits1;
-};
-struct tagSYMBOL {
-    char field_0[4];
-    char *name;                                         // 0x04
 };
 
 tagBV *BvAllocPbv(tagMEMPOOL);

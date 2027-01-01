@@ -1,9 +1,9 @@
 // Drops the arguments of every call that the called function is known not to read.
+#include "fesymbol.h"
 #include "func.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYMBOL;
 struct tagBLOCK;
 struct tagPROBEINFO;
 struct tagSYMLINK {
@@ -21,7 +21,6 @@ static __forceinline int In(unsigned kind, int kinds)
         found = 1;
     return found;
 }
-struct tagSYMBOL;
 struct tagCALLGRAPHNODE;
 class BottomUpInformation {
 public:
@@ -37,14 +36,6 @@ struct tagCALLGRAPHNODE {
     unsigned flags;
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x34];
-    unsigned char storage;
-    char field_35[6];
-    unsigned bits;
-    char field_3f[0x19];
-    tagCALLGRAPHNODE *node;
-};
 #pragma pack(pop)
 struct tagBLOCK { char field_0[0x1c]; Tuple *first; };
 template <class T, class Validation> class AccessControlled { public: T value; };

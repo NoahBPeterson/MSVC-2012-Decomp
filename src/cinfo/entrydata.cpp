@@ -1,11 +1,6 @@
+#include "fesymbol.h"
 enum INIT_TYPE { INIT_1A = 0x1a };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x3b];
-    unsigned flags_3b;
-    char field_3f[0x53];
-    tagSYMBOL *entryData;
-};
 #pragma pack(pop)
 tagSYMBOL *CiCreateUnmanagedEntryDataSymbol(tagSYMBOL *sym, INIT_TYPE type);
 

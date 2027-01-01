@@ -1,5 +1,6 @@
 // @ 0x10155280 forced 0,3,4,7,8,9,10,12,13,14,15,23,24,5,6,16,17,21,18,19,20,11/1,2,22; frame align pad; conv ?CgiBlkInitOrMovToCall@@YIPAVTuple@@PAV1@EQAPAV1@@Z dead=2
 // CgiBlockIntrin: expands a block memory intrinsic (copy or fill) the way CgiBestBlockIntrinExpansionMethod picks.
+#include "fesymbol.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -7,10 +8,6 @@ struct tagMOD {
     char field_0[0x394];
     unsigned long flags_394;
     unsigned char flags_398;
-};
-struct tagSYMBOL {
-    char field_0[4];
-    const char *name;
 };
 
 extern "C" int __cdecl memcmp(const void *, const void *, unsigned);

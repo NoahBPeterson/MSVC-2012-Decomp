@@ -1,11 +1,11 @@
 // build: ltcg /Ob1
 // Whole-program alias analysis: the value ranges of the parameters a tuple compares or passes (wpabu.obj).
+#include "fesymbol.h"
 #include "accessors.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
 struct tagSYM;
-struct tagSYMBOL;
 struct tagFUNC;
 class TupleType {
 public:
@@ -47,19 +47,6 @@ struct tagCALLGRAPHNODE {
     tagWPARANGEPARAMINFO *ranges;   // 0x34
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;                 // 0x20
-    char field_24[0x10];
-    unsigned char kind;             // 0x34
-    char field_35[6];
-    unsigned attributes;            // 0x3b
-    char field_3f[0x19];
-    tagCALLGRAPHNODE *entry;        // 0x58
-    char field_5c[0x4e];
-    tagSYMBOL *original;            // 0xaa
-    unsigned flags_ae;              // 0xae
-};
 #pragma pack(pop)
 struct tagSYM {
     unsigned type;                  // 0x00

@@ -1,7 +1,7 @@
 // The end of the bottom-up pass over the call graph: with a profile, reads it, decides what to inline and lays out the
 // functions.
+#include "fesymbol.h"
 #include "context.h"
-struct tagSYMBOL;
 struct tagCALLGRAPHNODE;
 
 struct tagCALLGRAPHEDGE {
@@ -25,10 +25,6 @@ struct tagCALLGRAPHNODE {
             unsigned noDecisions : 1;
         };
     };
-};
-struct tagSYMBOL {
-    char field_0[0x58];
-    tagCALLGRAPHNODE *node;                             // 0x58
 };
 #pragma pack(pop)
 struct tagSYMLIST {

@@ -1,14 +1,7 @@
 // build: ltcg /Ob1
+#include "fesymbol.h"
 #include "symbol.h"
 #include "context.h"
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags, field_24, number;
-    char field_2c[8];
-    unsigned char kind;
-    char field_35[10];
-    unsigned char storage;
-};
 struct MapEntry { MapEntry *next; tagSYMBOL *symbol; tagSYM *backEnd; };
 
 // Both lookups use the same symbol in ecx in the linked build.
@@ -33,7 +26,7 @@ public:
 // @ 0x10192000 forced 0,1,2,3,4,5,6,7,10/8,9
 void StackPack::initSymbolForCleanStackAlloc(tagSYMBOL *sym)
 {
-    if (sym->kind != 1 || (sym->storage & 14) != 2)
+    if (sym->kind != 1 || (sym->storage_3f & 14) != 2)
         return;
     if (NeedFreshStack()) {
         sym->flags &= ~0x800;

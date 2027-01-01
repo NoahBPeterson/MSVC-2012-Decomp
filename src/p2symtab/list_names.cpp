@@ -1,10 +1,7 @@
 // build: ltcg
 // The names of symbols for the listing file, in the console's code page when the source had them in UTF-8.
+#include "fesymbol.h"
 #include "context.h"
-struct tagSYMBOL {
-    int field_0;
-    char *name;
-};
 struct tagMOD {
     char field_0[0x394];
     unsigned char utf16 : 6;

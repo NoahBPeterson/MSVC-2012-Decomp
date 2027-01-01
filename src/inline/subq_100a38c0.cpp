@@ -1,13 +1,13 @@
 // build: ltcg
 // CleanupInlinee (inline.obj): goes over the instructions of a function that is about to replace a call to it. They get
 // the call's line, a return becomes an assignment to the call's result, and the markers of the function go away.
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "context.h"
 
 struct tagPROBEINFO;
 struct tagTUPLELIST;
-struct tagSYMBOL;
 struct tagSYM;
 class Tuple;
 
@@ -111,10 +111,6 @@ struct tagMOD {
     unsigned flags;                                 // 0x394: 0x1000 when it has line numbers
 };
 
-struct tagSYMBOL {
-    char field_0[8];
-    tagMOD *module;                                 // 0x08
-};
 
 struct tagSYM {
     TupleType type;                                 // 0x00

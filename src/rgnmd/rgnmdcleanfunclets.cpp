@@ -1,4 +1,5 @@
 // Cleans a funclet after lowering: moves its first line number, drops unused labels and puts return values in their registers.
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
@@ -22,16 +23,6 @@ struct tagREGION {
     Tuple *start;
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    int field_0;
-    char *name;
-    int field_8;
-    tagSYMBOL *segment;
-    char field_10[0x2f];
-    int field_3f;
-    char field_43[4];
-    unsigned short labelFlags;
-};
 #pragma pack(pop)
 static __forceinline int In(unsigned kind, int kinds)
 {
@@ -93,7 +84,7 @@ void RgnMdCleanFunclets(tagFUNC *func)
         }
         if (t->kind == 0x1a) {
             tagSYMBOL *label = (tagSYMBOL *)t->field_2c;
-            if (Bit(label->labelFlags, 0) && func->region->kind == 7 && !label->field_3f)
+            if (Bit(label->labelFlags, 0) && func->region->kind == 7 && !label->field_3f_int)
                 Tuple::RemoveLabel(t);
         }
     }

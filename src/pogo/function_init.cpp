@@ -1,6 +1,6 @@
 // The start of a function: clears what Pogo keeps for it, and finds its profile.
+#include "fesymbol.h"
 #include "context.h"
-struct tagSYMBOL;
 #pragma pack(push, 1)
 struct tagMOD {
     int field_0;
@@ -11,15 +11,6 @@ struct tagMOD {
 struct tagCALLGRAPHNODE {
     char field_0[0xfc];
     unsigned flags_fc;                                  // 0xfc
-};
-struct tagSYMBOL {
-    int field_0;
-    char *name;                                         // 0x4
-    tagMOD *module;                                     // 0x8
-    char field_c[0x58 - 0xc];
-    tagCALLGRAPHNODE *node;                             // 0x58
-    char field_5c[0xae - 0x5c];
-    unsigned flags_ae;                                  // 0xae
 };
 #pragma pack(pop)
 enum { CGN_800 = 0x800, CGN_NO_DECISIONS = 0x10000 };

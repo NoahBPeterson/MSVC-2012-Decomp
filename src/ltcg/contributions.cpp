@@ -1,16 +1,10 @@
 // build: /Ob1 /Oi
+#include "fesymbol.h"
 #include "coffemit.h"
 #include <string.h>
 #include "context.h"
 
 struct tagMOD;
-struct tagSYMBOL {
-    int field_0;
-    char *name;
-    tagMOD *module;
-    char field_c[0x50];
-    unsigned long defaultKey;
-};
 tagSYMBOL *symlook(unsigned long, tagMOD *);
 unsigned long IfileSize(tagIFILE *);
 void IfileCopyToBufferOrFile(int, tagIFILE *, char *, unsigned);

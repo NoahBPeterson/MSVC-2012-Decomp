@@ -1,12 +1,9 @@
+#include "fesymbol.h"
 #include "func.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYMBOL {
-    char pad_0[0x18];
-    int offset;      // +0x18
-};
 
 
 struct tagSOURCEHASH;

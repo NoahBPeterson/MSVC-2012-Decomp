@@ -1,11 +1,8 @@
 // build: ltcg
+#include "fesymbol.h"
 #include "pool.h"
 #include <list>
 
-struct tagSYMBOL {
-    char field_0[0x50];
-    unsigned char functionKind; // 0x50
-};
 
 // Defined here as well so c2 knows this callee keeps edx (the original TU had it in ecg.obj).
 __declspec(noinline) int IsConstructor(tagSYMBOL *function)

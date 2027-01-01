@@ -1,15 +1,8 @@
 // build: /Ob1
+#include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 
-struct tagSYMBOL {
-    char field_0[0x34];
-    unsigned char kind;
-    unsigned char field_35;
-    unsigned char flags;
-    char field_37[8];
-    unsigned char functionFlags;
-};
 
 struct SymbolInfo {
     int field_0;
@@ -57,7 +50,7 @@ void WpaSetSymIsNotGlobConst(tagSYM *sym)
 int WpaSymIsGlobal(tagSYM *sym)
 {
     tagSYMBOL *symbol = sym->info_c->symbol;
-    return symbol && (symbol->flags & 0x20);
+    return symbol && (symbol->flags_36 & 0x20);
 }
 
 // @ 0x101acc70 exact

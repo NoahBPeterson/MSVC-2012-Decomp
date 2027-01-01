@@ -1,14 +1,11 @@
 // build: ltcg /GS /Oi /Zc:wchar_t-
 // interf.obj: the shape of an address expression (register allocation).
+#include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 #include <string.h>
 
-struct tagSYMBOL {
-    char pad_0[0x34];
-    unsigned char field_34;                          // 0x34
-};
 
 
 struct SymInfo {

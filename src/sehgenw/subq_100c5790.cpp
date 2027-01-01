@@ -1,6 +1,7 @@
 // build: ltcg /Zc:wchar_t-
 // WvmEHTransformUnmanagedHandler: turns a C++ catch handler of code compiled to MSIL into a filter funclet, which asks
 // the C runtime whether the exception fits, and the handler itself.
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include <intrin.h>
@@ -23,12 +24,6 @@ public:
 };
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x35];
-    unsigned char field_35;             // 0x35
-    char field_36[0x11];
-    unsigned short labelFlags;          // 0x47
-};
 #pragma pack(pop)
 
 // What a tuple of the exception handling refers to.

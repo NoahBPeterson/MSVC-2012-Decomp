@@ -1,8 +1,8 @@
 // build: ltcg /EHs-c- /GS /Zc:wchar_t-
 // dpcdbg.obj: the debug information of a function that is compiled to HLSL.
+#include "fesymbol.h"
 #include "func.h"
 typedef unsigned short wchar;
-struct tagSYMBOL;
 class rwlock;
 extern rwlock *global_symtab_lock;
 
@@ -16,10 +16,6 @@ extern "C" unsigned __cdecl wcslen(const wchar *);
 struct tagMOD {
     char field_0[0x394];
     unsigned long flags;                            // +0x394: 0x1000 with debug information
-};
-struct tagSYMBOL {
-    char field_0[8];
-    tagMOD *mod;                                    // +8
 };
 
 struct IBlob {

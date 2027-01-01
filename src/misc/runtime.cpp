@@ -1,14 +1,9 @@
 // build: ltcg /Ob1 /Zc:wchar_t-
+#include "fesymbol.h"
 #include "tuple.h"
 #include "context.h"
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x3b];
-    unsigned typeFlags;
-    char field_3f[5];
-    unsigned long typeIndex;
-};
 #pragma pack(pop)
 
 extern const TupleType g_103e7378, g_103e737c, g_103e7380, g_103e7384, g_103e7388;
@@ -52,7 +47,7 @@ TupleType p2type(unsigned kind, unsigned long size, unsigned short, unsigned sho
 // @ 0x1017f8f0 exact
 TupleType MscFunctionReturnType(tagSYMBOL *symbol)
 {
-    return p2type(symbol->typeFlags & 31, symbol->typeIndex, 0, 0);
+    return p2type(symbol->typeFlags & 31, symbol->typeIndex_44, 0, 0);
 }
 
 class ValidateNoWorkerWrite;

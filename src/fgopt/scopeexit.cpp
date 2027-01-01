@@ -1,4 +1,5 @@
 // Finds the next place where a jump leaves an exception scope, and the scope it goes to.
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 class TupleType {
@@ -8,7 +9,6 @@ public:
 };
 class Tuple;
 struct tagGRAPHNODE;
-struct tagSYMBOL;
 struct tagSYM {
     char field_0[8];
     unsigned char storage;
@@ -58,22 +58,6 @@ struct tagMOD {
     char field_0[0x2f4];
     struct tagCILMETASCOPE *scope;
 };
-struct tagSYMBOL {
-    char field_0[8];
-    tagMOD *module;
-    char field_c[0x14];
-    unsigned flags;
-    char field_24[0x10];
-    unsigned char kind;
-    char field_35;
-    unsigned char marks;
-    Tuple *def;
-    unsigned bits;
-    char field_3f[0x19];
-    struct Node *node;
-    char field_5c[0x42];
-    unsigned token;
-};
 #pragma pack(pop)
 struct tagARC {
     char field_0[8];
@@ -108,7 +92,7 @@ Tuple *FgGetNextScopeExit(Tuple **at, long *scope, tagARC **arc, Tuple **exit)
             if (t->opcode == 0x551)
                 break;
             if (t->opcode != 0x54d)
-                t = Tuple::FindPrev(((tagSYMBOL *)t->src->sym)->def, 0x19);
+                t = Tuple::FindPrev(((tagSYMBOL *)t->src->sym)->def_37, 0x19);
         }
         if (t->kind == 0x19)
             block = (tagGRAPHNODE *)t->reg;

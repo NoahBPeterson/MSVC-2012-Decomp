@@ -1,4 +1,5 @@
 // Per-function exception states and the try and state stacks.
+#include "fesymbol.h"
 #include "flowblocks.h"
 #include "context.h"
 
@@ -71,10 +72,6 @@ Tuple *EhgUpdateEhState(int, int, _eh_info *, Tuple *);
 int FgNumberBlocksHelper(tagFLOWGRAPH *, tagSYMBOL *, int);
 void EhTopologicalEhState(tagFUNC *);
 
-struct tagSYMBOL {
-    char field_0[0xc];
-    tagSYMBOL *segment;
-};
 tagSYMBOL *newlabel();
 tagSYMBOL *extract_base_text_segm(tagSYMBOL *);
 tagSYMBOL *build_ehtext_segm(tagSYMBOL *);

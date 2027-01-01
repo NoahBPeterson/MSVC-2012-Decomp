@@ -1,12 +1,9 @@
 // Works out which scope each local of a function belongs to, after scopes were moved or copied (interf.obj).
+#include "fesymbol.h"
 #include "context.h"
 
 class Tuple;
 
-struct tagSYMBOL {
-    unsigned char field_0[0x28];
-    unsigned long key;              // 0x28
-};
 
 struct SymBase {
     unsigned char field_0[4];

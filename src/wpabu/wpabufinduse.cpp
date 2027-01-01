@@ -1,4 +1,5 @@
 // Finds the instruction that uses the value of an operand, and follows it through plain moves.
+#include "fesymbol.h"
 #include "accessors.h"
 // Finds the use of a tuple's value, looking through copies, and hands out the operand that uses it.
 #include "flowblocks.h"
@@ -9,16 +10,6 @@ struct tagCALLGRAPHNODE {
     BottomUpInformation info;
 };
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;
-    char field_24[0x10];
-    unsigned char kind;
-    char field_35[6];
-    unsigned field_3b; // bits 0 to 4: the type; bit 15: the symbol has a call graph entry
-    char field_3f[0x19];
-    tagCALLGRAPHNODE *entry;
-};
 #pragma pack(pop)
 struct tagSYM {
     char field_0[8];

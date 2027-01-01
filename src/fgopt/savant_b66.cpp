@@ -1,6 +1,7 @@
 // fgopt.obj: the minimal flow graph build; inline.obj: the inliner's size test.
 // The compiler-internal records are known only from the code that reads them, so their member names are inferred;
 // the public function names and their mangled types are exactly those of c2.dll 17.00.61030.
+#include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
@@ -8,7 +9,6 @@
 
 struct tagFGDAGGRAPH;
 struct tagDAGNODE;
-struct tagSYMBOL;
 
 // A node of the fg DAG (offsets read off the code here and of FgDagUseTailNode/FgDagRemoveFromReadyList).
 struct tagDAGNODE {
@@ -73,10 +73,6 @@ struct LabelTuple {
 
 // A symbol: only what this file reads. The pointer at 0xb2 sits unaligned.
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char pad_0[0xb2];
-    struct SymbolAux *field_b2; // 0xb2
-};
 #pragma pack(pop)
 
 struct SymbolAux {

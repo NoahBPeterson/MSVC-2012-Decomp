@@ -1,11 +1,7 @@
 // build: ltcg /Ob1
+#include "fesymbol.h"
 #include "type_builder.h"
 
-struct tagSYMBOL {
-    tagSYMBOL *nextL2;
-    char field_4[0x24];
-    unsigned long key;
-};
 struct tagSYMTAB { tagSYMBOL *buckets[0x400]; };
 
 struct tagL2SYMTAB { tagSYMBOL *buckets[0x4000]; };

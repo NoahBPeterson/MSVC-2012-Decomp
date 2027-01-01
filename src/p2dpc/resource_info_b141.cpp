@@ -1,5 +1,6 @@
 // build: /GS
 // The descriptors the front end passes as five constants, and the code buffer of a shader.
+#include "fesymbol.h"
 #include "bitvector.h"
 #include "tuple.h"
 #include "pool.h"
@@ -111,12 +112,6 @@ tagSYM *sub_10236440(Tuple *t, int define, TagMap *map)
     return sub_10234300(args[4], map);
 }
 
-struct tagSYMBOL {
-    char field_0[0xc];
-    tagSYMBOL *section;                  // 0xc
-    char field_10[8];
-    long offset;                         // 0x18
-};
 struct DATABUF {
     int field_0;
     long used;                           // 0x4
@@ -152,7 +147,7 @@ static __forceinline long FromSection(tagSYMBOL *section, long offset)
 DATABUF *sub_10236f60(tagSYMBOL *sym, int size)
 {
     to_be_emitted(sym);
-    tagSYMBOL *section = sym->section;
+    tagSYMBOL *section = sym->section_c;
     DATABUF *total = CoffGetDataBuffer(section, 0);
     long offset = SectionStart(section);
     if (!SymbolEmission::DeferSymbolEmission.value) {
