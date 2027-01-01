@@ -1,4 +1,5 @@
 // Counting what a loop is made of, for the choice of how often to unroll it (lur.obj).
+#include "loop.h"
 #include "block.h"
 #include "tuple.h"
 
@@ -11,11 +12,6 @@ enum { OP_MUL = 0x52e, OP_DIV = 0x534, OP_REM = 0x535, OP_53D = 0x53d };
 enum { TYPE_BASE_MASK = 0x1f000, TYPE_FLOAT = 0x5000 };
 
 
-struct tagLOOP {
-    char field_0[0x14];
-    tagBLOCK *header;                                // 0x14
-    tagBLOCK *latch;                                 // 0x18
-};
 
 int LurAdmissibleTuple(tagLOOP *loop, Tuple *t);
 int LurCheapDivision(tagLOOP *loop, Tuple *t);

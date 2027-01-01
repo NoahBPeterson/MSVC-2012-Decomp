@@ -1,5 +1,6 @@
 // The induction variables of a loop: every plain integer variable that the loop assigns starts as a candidate, and
 // those with an assignment that is not `iv = iv` or `iv = iv +- constant` are taken out until nothing changes.
+#include "loop.h"
 #include "block.h"
 #include "symbol.h"
 #include "bitvector.h"
@@ -10,14 +11,8 @@
 extern const BitWord BIT_masks[];
 
 
-struct tagLOOP;
 
 
-struct tagLOOP {
-    char field_0[0x14];
-    tagBLOCK *firstBlock;           // 0x14
-    tagBLOCK *lastBlock;            // 0x18
-};
 
 // The last test of the function reads `kind` and `dst` again for every condition (accessors.h).
 CHECKED_READ(kind)

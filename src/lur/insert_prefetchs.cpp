@@ -1,11 +1,6 @@
 // Decide whether prefetches are worth inserting for the pointers of a loop (lur.obj).
+#include "loop.h"
 #include "context.h"
-struct tagLOOP {
-    char field_0[8];
-    tagLOOP *outer;                                // 0x8
-    char field_c[0x40];
-    unsigned char flags_4c;                        // 0x4c
-};
 
 template <class T, class V> class AccessControlled {
     T value;

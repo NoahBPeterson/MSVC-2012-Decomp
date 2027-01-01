@@ -1,5 +1,6 @@
 // build: ltcg
 // Completely unrolls a loop whose trip count is known: the body is copied once for each iteration after the first.
+#include "loop.h"
 #include "fesymbol.h"
 #include "block.h"
 #include "tuple.h"
@@ -8,18 +9,6 @@
 #pragma pack(push, 1)
 struct LabelInfo { char field_0[0x38]; int field_38; };
 #pragma pack(pop)
-struct tagLOOP;
-struct LurExit { tagBLOCK *block; LurExit *next; };
-struct tagLOOP {
-    tagLOOP *next;                                  // 0x00
-    tagLOOP *nested;                                // 0x04
-    tagLOOP *parent;                                // 0x08
-    int field_c[2];
-    tagBLOCK *header;                               // 0x14
-    tagBLOCK *latch;                                // 0x18
-    int field_1c[2];
-    LurExit *exits;                                 // 0x24
-};
 struct DupTuple { char field_0[0x26]; unsigned char flags_26; char field_27[5]; Tuple *original; };
 
 Tuple *LurDeriveExitLabel(tagLOOP *loop);
@@ -35,7 +24,7 @@ void PogoLurUnrollFixed(tagLOOP *loop, int count, Tuple *branch);
 __declspec(noinline) int LurMultipleExits(tagLOOP *loop)
 {
     int count = 0;
-    for (LurExit *e = loop->exits; e; e = e->next) {
+    for (tagBLOCKLIST *e = loop->exits; e; e = e->next) {
         count++;
         if (count > 1)
             return 1;

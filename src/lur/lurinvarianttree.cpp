@@ -1,38 +1,11 @@
 // Whether the tree that defines a leaf gives the same value on every trip of the loop.
+#include "loop.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 struct tagPROBEINFO;
-struct tagLOOP;
 struct tagSYMLINK { char field_0[0x10]; int field_10; };
 struct tagTUPLIST { Tuple *instr; char field_4[0x10]; tagTUPLIST *next; };
-struct LURINFO {
-    char field_0[0x10];
-    int peeled;
-    int unrolled;
-    char field_18[0x20];
-    Tuple *first;
-    int field_3c;
-    Tuple *limit;
-    Tuple *step;
-    Tuple *induction;
-    Tuple *increment;
-    char field_50[0xc];
-    tagTUPLIST *modified;
-};
-struct tagLOOP {
-    tagLOOP *next;
-    tagLOOP *inner;
-    tagLOOP *outer;
-    char field_c[8];
-    tagBLOCK *head;
-    tagBLOCK *tail;
-    char field_1c[0x24];
-    LURINFO *lur;
-    tagTUPLIST *ivs;
-    char field_48[4];
-    int flags;
-};
 
 int LurInvariantLeaf(tagLOOP *, Tuple *, Tuple *, int);
 // @ 0x100871f0 forced 0,1,2,15,3,4,5,6,7,8,9,10,12,13,17,18,14,16,11; conv ?LurInvariantLeaf@@YIHPAUtagLOOP@@PAVTuple@@1H@Z dead=3

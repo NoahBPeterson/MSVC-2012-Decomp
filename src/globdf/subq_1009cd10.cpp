@@ -6,6 +6,7 @@
 // block's live-out and joins its dead-out.
 // Ported from the 2005 compiler's globdf.c (globdf.obj), with the helpers the
 // 2012 build inlines written out as statics.
+#include "loop.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -14,7 +15,6 @@
 #include "context.h"
 #pragma intrinsic(_BitScanForward)
 
-struct tagLOOP;
 struct tagSYMTAB;
 
 #pragma pack(push, 4)
@@ -34,14 +34,6 @@ struct GdfEdge {
 };
 
 
-struct tagLOOP {
-    char field_0[0x18];
-    tagBLOCK *tail;                 // +0x18
-    char field_1c[8];
-    void *blocks;                   // +0x24
-    char field_28[0x24];
-    int flags;                      // +0x4c
-};
 
 // A SYM is embedded in the key map: 32 slots per chunk, 0x64 bytes each.
 struct SYMKEYCHUNK {
@@ -200,7 +192,7 @@ void __fastcall GdfModifyLoopBottomLiveOut(tagBLOCK *b)
     unsigned k;
     tagSYM *s, *m;
 
-    if (!(hdr->loop == lp && lp && lp->tail == b && !(lp->flags & 1)))
+    if (!(hdr->loop == lp && lp && lp->tail == b && !(lp->flags_int & 1)))
         return;
     cand = GdfAllocBitVector();
     SbvCopy(cand, b->liveOut_30);

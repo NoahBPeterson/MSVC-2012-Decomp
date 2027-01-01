@@ -1,19 +1,11 @@
+#include "loop.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 
-struct tagLOOP;
 struct tagARC {
     tagARC *nextOutgoing, *nextIncoming;
     tagBLOCK *source, *sink;
-};
-struct tagLOOP {
-    char field_0[0xc];
-    tagBLOCK *header;
-    int field_10;
-    tagBLOCK *first, *last;
-    char field_1c[0x30];
-    unsigned flags;
 };
 
 // @ 0x10198360 exact
@@ -36,7 +28,7 @@ int LgB1ReachesB2Search(tagBLOCK *first, tagBLOCK *last, tagBLOCK *block)
     block->flags |= 1;
     for (tagARC *arc = block->incoming; arc; arc = arc->nextIncoming) {
         tagBLOCK *pred = arc->source;
-        if (pred->loop && pred == pred->loop->header)
+        if (pred->loop && pred == pred->loop->landingPad)
             continue;
         if (LgB1ReachesB2Search(first, last, pred))
             return 1;

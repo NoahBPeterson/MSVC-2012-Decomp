@@ -2,13 +2,10 @@
 // WGWeightFG: gives the arcs of a flow graph counts, from the entry down. A block passes on what comes in, the entry of
 // a loop ten times that; what the loop's exits still lack is shared out between them first. Up to three passes, as an
 // arc may be reached before the blocks in front of it are known; the arcs still without a count then get the entry's.
+#include "loop.h"
 #include "func.h"
 #include "block.h"
 #include "context.h"
-struct tagLOOP {
-    char field_0[0x4c];
-    unsigned char flags;        // 0x4c: 1: not weighted as a loop
-};
 struct tagARC {
     tagARC *next;               // 0x00
     tagARC *nextIncoming;       // 0x04
@@ -104,7 +101,7 @@ void __fastcall WGWeightFG(tagFUNC *func, int zeroTrip)
             }
             if (GetState()->loopEntries[b->id]) {
                 LoopExitStruct *exits = WGFindLoop(b->loop);
-                if (exits && !(b->loop->flags & 1)) {
+                if (exits && !(b->loop->flags_4c & 1)) {
                     ExitArc *list = exits->arcs;
                     ExitArc *e = list;
                     open = 0;
@@ -134,7 +131,7 @@ void __fastcall WGWeightFG(tagFUNC *func, int zeroTrip)
                 }
                 if (total > 0 && total < 0x80000000000000)
                     total *= 10;
-                if (exits && !(b->loop->flags & 1)) {
+                if (exits && !(b->loop->flags_4c & 1)) {
                     for (ExitArc *e = exits->arcs; e; e = e->next) {
                         if (!IsLast(e) && e->arc->hasCount)
                             total += e->arc->count;

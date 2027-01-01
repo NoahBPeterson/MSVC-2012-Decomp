@@ -2,11 +2,11 @@
 // Turning the uses of a loop's induction variables into address modes and folded comparisons.
 // First pass: each candidate's uses are rewritten; second pass: the instructions put on the scratch
 // list have their memory operands rebuilt.
+#include "loop.h"
 #include "block.h"
 #include "context.h"
 struct tagSYM;
 struct tagBV;
-struct tagLOOP;
 struct tagGOPTLIST;
 
 enum tagMEMPOOL { MEMPOOL_0 = 0 };
@@ -118,10 +118,6 @@ struct tagSYM {
 };
 
 
-struct tagLOOP {
-    char field_0[0x10];
-    tagBLOCK *preheader;        // 0x10
-};
 
 void __fastcall LoptCalcClear();
 tagGOPTLIST *__fastcall LoptFindCandidates(tagLOOP *loop, int kind);

@@ -1,4 +1,5 @@
 // The vectoriser's passes over the tree of counted loops.
+#include "loop.h"
 #include "loopinfo.h"
 
 struct tagFUNC;
@@ -6,10 +7,6 @@ struct tagFUNC;
 READ_THEN_CHECK(SizeOf, size)     // an instruction has a flag there
 
 // A loop of the flow graph.
-struct tagLOOP {
-    tagLOOP *next;
-    tagLOOP *inner;
-};
 typedef tagLOOP *(__fastcall *LoopCallback)(tagFUNC *, tagLOOP *);
 
 // Calls `callback` for every loop, the inner ones first. It returns the loop to go on with.

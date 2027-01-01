@@ -2,6 +2,7 @@
 // iteration (GoptInvariantCodeMotion).
 
 // build: ltcg
+#include "loop.h"
 #include "block.h"
 #include "tuple.h"
 #include "bitvector.h"
@@ -33,11 +34,6 @@ struct tagSYM {
 
 
 
-struct tagLOOP {
-    char field_0[0x14];
-    tagBLOCK *first;                                // 0x14
-    tagBLOCK *last;                                 // 0x18
-};
 
 struct tagINTR_INFO {
     unsigned __int64 flags;                         // 0x40: may be shared

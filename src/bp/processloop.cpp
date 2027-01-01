@@ -1,11 +1,6 @@
+#include "loop.h"
 struct tagBLOCK;
 struct tagFUNC;
-struct tagLOOP {
-    tagLOOP *next;
-    tagLOOP *children;
-    char field_8[0xc];
-    tagBLOCK *head;
-};
 void BpMarkReachedFrom(tagFUNC *func, tagBLOCK *block);
 void propagate_freq(tagBLOCK *block, tagBLOCK *head);
 

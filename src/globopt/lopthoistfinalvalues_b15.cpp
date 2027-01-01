@@ -1,11 +1,11 @@
 // build: ltcg
 // Moves the final values of induction variables behind the loop: x = init + count * step.
+#include "loop.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
-struct tagLOOP;
 struct tagFUNC;
 struct tagBV;
 
@@ -24,13 +24,6 @@ struct tagGOPTLIST {
 CHECKED_READ(def)
 
 
-struct tagLOOP {
-    char field_0[0x10];
-    tagBLOCK *landingPad;         // 0x10
-    char field_14[0x14];
-    Tuple *count;                 // 0x28
-    Tuple *branch;                // 0x2c
-};
 
 // By pointer: a load through another pointer then stays behind the stores to the state, as in the original.
 static __forceinline CContext *State()
@@ -83,7 +76,7 @@ void LoptHoistFinalValues(tagLOOP *loop, tagFUNC *func)
     State()->tls_ddcc = 0;
     ((Tuple *&)State()->tls_ddd0) = (Tuple *)-1;
     State()->tls_ddd4 = (Tuple *)-1;
-    State()->initializerPlace = loop->landingPad->last;
+    State()->initializerPlace = loop->preheader->last;
     for (unsigned long key = SbvNextEx(State()->tls_dd8c, &pos); key != -1; key = SbvNextEx(0, &pos)) {
         tagSYM *sym = SymKeyToSym(key);
         if (!sym->uses_5c || sym->uses_5c->next)

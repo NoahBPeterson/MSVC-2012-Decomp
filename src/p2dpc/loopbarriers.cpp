@@ -1,4 +1,5 @@
 // build: ltcg
+#include "loop.h"
 #include "block.h"
 #include "tuple.h"
 struct callStubInfo {
@@ -7,10 +8,6 @@ struct callStubInfo {
 };
 callStubInfo *sub_102342d0();
 
-struct tagLOOP {
-    char pad[0x14];
-    tagBLOCK *first, *last;
-};
 
 __declspec(noinline) int sub_10234800(Tuple *t)
 {

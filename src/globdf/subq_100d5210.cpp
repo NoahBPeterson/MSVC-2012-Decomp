@@ -3,6 +3,7 @@
 // the target of a back arc inside a reducible loop start from "everything" on the source side first;
 // then the sets are iterated until nothing changes. The 2012 build inlines the updater and the
 // data-flow equation, and parts of the sparse bit-vector library with them.
+#include "loop.h"
 #include "bitvector.h"
 #include "context.h"
 
@@ -57,10 +58,6 @@ struct tagGDFBLK {
     tagBV *field_68;                       // 0x44
 };
 
-struct tagLOOP {
-    char pad_0[0x4c];
-    unsigned flags;                        // 0x4c
-};
 
 struct tagBLOCK {
     tagBLOCK *next;                        // 0x00

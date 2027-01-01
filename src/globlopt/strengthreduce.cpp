@@ -1,6 +1,7 @@
 // Strength reduction: every expression of the loop that is linear in an induction variable becomes a variable of its
 // own, stepped next to it, and the expression a copy of that variable. New variables can give new candidates, so the
 // whole thing is repeated, at most 32 times.
+#include "loop.h"
 #include "func.h"
 #include "block.h"
 #include "bitvector.h"
@@ -43,7 +44,6 @@ public:
 };
 
 struct tagGOPTLIST;
-struct tagLOOP;
 
 #pragma pack(push, 4)
 struct tagSBVNEXTPOS {
@@ -61,12 +61,6 @@ struct tagSYM {
 };
 
 
-struct tagLOOP {
-    char field_0[0xc];
-    tagBLOCK *header;               // 0x0c
-    tagBLOCK *preheader;            // 0x10
-    tagBLOCK *firstBlock;           // 0x14
-};
 
 
 tagBV *BvAllocPbv(tagMEMPOOL pool);
@@ -136,7 +130,7 @@ void LoptStrengthReduce(tagLOOP *loop, tagFUNC *func, unsigned char optimizeFirs
     tagBV *fresh = SbvCreate(POOL_LOPT);
     tagBV *made = SbvCreate(POOL_LOPT);
     tlsContext.initializerPlace = loop->preheader->last;
-    int line = Tuple::FindNextInstr(loop->header->first)->line;
+    int line = Tuple::FindNextInstr(loop->landingPad->first)->line;
 
     if (optimizeFirst) {
         LoptOptimizeBlocks(loop, func, 0);

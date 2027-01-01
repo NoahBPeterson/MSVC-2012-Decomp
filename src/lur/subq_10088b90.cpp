@@ -1,6 +1,7 @@
 // @ 0x10088b90 forced 0,1,5,7,8,9,10,15,16,17,2,3,4,32,6~,11,12,13,14,18,19,20,21,22,23,24,25,26,28,30,31,33,29,27; frame align on; reg p ebx; prio p first; reg add edi; prio add first; reg phi edx; spill increment; spill initial; reg loop#1 edi; reg loop#2 ecx; reg iv esi; reg stepTuple ebx; reg k0#1 esi; slot loop -0x1c; slot tv375 -0x20; slot increment -0x24; slot increments -0x28; order 0 11 < 5; order 0 12 < 4
 // LurClassifySecondaryLinearCycle (lur.obj): is the cycle that instr closes a secondary linear induction variable of the
 // loop? If so, it is recorded on the loop.
+#include "loop.h"
 #include "tuple.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
@@ -16,19 +17,7 @@ struct tagCONS_CELL {
     tagCONS_CELL *next;             // 0x08
 };
 
-struct SecondaryIv {
-    Tuple *iv;                      // 0x00
-    Tuple *step;                    // 0x04
-    Tuple *instr;                   // 0x08
-    int field_c;
-    int field_10;
-    SecondaryIv *next;              // 0x14
-};
 
-struct tagLOOP {
-    char field_0[0x44];
-    SecondaryIv *secondaryIvs;      // 0x44
-};
 
 void LurGatherCycle(tagLOOP *, Tuple *);
 Tuple *LurDeriveInitial(tagLOOP *, Tuple *, __int64 *, Tuple **, int *, int);
@@ -110,7 +99,7 @@ int LurClassifySecondaryLinearCycle(tagLOOP *loop, Tuple *instr)
     Tuple *stepTuple = LurDeriveStep(tlsContext.tls_efcc, &out.step);
     if (out.step == 0 || !DstOf(instr)->type.IsCompatibleWith(increment->type))
         return 0;
-    SecondaryIv *iv = (SecondaryIv *)getmem(0x16, sizeof(SecondaryIv));
+    tagSEC *iv = (tagSEC *)getmem(0x16, sizeof(tagSEC));
     iv->iv = Tuple::Copy(instr->dst, POOL_0);
     iv->step = Tuple::Copy(stepTuple, POOL_0);
     iv->instr = increment;

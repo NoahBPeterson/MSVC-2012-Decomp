@@ -1,6 +1,7 @@
 // build: ltcg
 // LgFindLoops (lg.obj): builds the loop tree of a function from its blocks and arcs. The whole-program link is needed
 // for the call of FgIsTransferTarget: the original counts on it leaving edx, the label, alone.
+#include "loop.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
@@ -10,23 +11,12 @@
 
 #pragma pack(push, 1)
 #pragma pack(pop)
-struct tagLOOP;
 struct tagARC {
     tagARC *nextOutgoing, *nextIncoming; // 0x00, 0x04
     tagBLOCK *source, *sink;             // 0x08, 0x0c
     char field_10[8];
     __int64 count;                       // 0x18: from the profile
     unsigned char hasCount;              // 0x20
-};
-struct tagLOOP {
-    tagLOOP *next;                       // 0x00
-    tagLOOP *child;                      // 0x04
-    tagLOOP *parent;                     // 0x08
-    tagBLOCK *header;                    // 0x0c: of a loop with several entries
-    int field_10;
-    tagBLOCK *first, *last;              // 0x14, 0x18
-    char field_1c[0x30];
-    unsigned flags;                      // 0x4c
 };
 
 enum { LOOP_IRREDUCIBLE = 1, LOOP_HAS_TRY = 4 };
@@ -163,7 +153,7 @@ static __forceinline tagBLOCK *MakePreheader(tagFUNC *func, tagBLOCK *header)
     return block;
 }
 
-// @ 0x10072360 forced 0,1,2,3,6,7,10,11,81,19,36,37,38,39,32,20,4,5~,44,45,46,62,63,64,76,77,78,79,80,65,74,75,57,59,60,58,12,13,21,22,24,35,26,28,29,17,42,9,8,14,16,15,33,34,47,48,49,50,51,52,53,54,55,56~,69,70,30,31~,18,43,40,41,25,23,61,27/67,68,72,73,71,66; frame align pad; counts entry=1000 bi@97.0=0:0:0 fill; speed off; cse L30#7 off; reg t829#2 eax; reg t801 eax; slot _split$1$14657 -8; slot _last$1$14662 -12; slot _counts$1$14678 -12; slot _label$1$14675 -12; slot _source$1$14672 -12
+// @ 0x10072360 forced 0,1,2,3,6,7,10,11,81,19,36,37,38,39,32,20,4,5~,44,45,46,62,63,64,76,77,78,79,80,65,74,75,57,59,60,58,12,13,21,22,24,35,26,28,29,17,42,9,8,14,16,15,33,34,47,48,49,50,51,52,53,54,55,56~,69,70,30,31~,18,43,40,41,25,23,61,27/67,68,72,73,71,66; frame align pad; counts entry=1000 bi@97.0=0:0:0 fill; speed off; cse L30#7 off; reg t829#2 eax; reg t801 eax; slot _split$1$15049 -8; slot _last$1$15054 -12; slot _counts$1$15070 -12; slot _label$1$15067 -12; slot _source$1$15064 -12
 int LgFindLoops(tagFUNC *func, int split)
 {
     tagLOOP *tail = NewLoop();
@@ -185,7 +175,7 @@ int LgFindLoops(tagFUNC *func, int split)
         if (last != block) {
             loop = NewLoop();
             loop->flags |= LOOP_IRREDUCIBLE;
-            loop->header = block;
+            loop->landingPad = block;
             before = block;
             loop->first = block;
             loop->last = last;

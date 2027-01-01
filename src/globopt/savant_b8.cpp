@@ -2,6 +2,7 @@
 // The layouts are the field offsets read off the disassembly of c2.dll 17.00.61030;
 // see src/globdf/gdf.h, src/globdf/_internal.h and src/globlopt/loptint.h.
 
+#include "loop.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
@@ -28,7 +29,6 @@ struct tagBV {
 
 enum tagMEMPOOL { MEMPOOL_ZERO = 0, MEMPOOL_9 = 9 };
 
-struct tagLOOP;
 struct tagGOPTLIST;
 struct tagSYMList;
 struct tagHASHENTRY;
@@ -188,13 +188,6 @@ struct tagOuter {
     tagInner *field_8;            // 0x08
 };
 
-struct tagLOOP {
-    char pad_0[0x10];
-    tagBLOCK *field_10;           // 0x10
-    tagBLOCK *field_14;           // 0x14
-    tagBLOCK *field_18;           // 0x18
-    tagBLOCK *field_1c;           // 0x1c
-};
 
 struct tagSBVNEXTPOS { int field_0[3]; };
 

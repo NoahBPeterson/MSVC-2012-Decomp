@@ -1,4 +1,5 @@
 // Lists the operands a loop writes, apart from its single-definition temporaries and invariant ones.
+#include "loop.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -11,7 +12,6 @@ struct tagSYMLINK {
     void *field_c;
     int field_10;
 };
-struct tagLOOP;
 struct tagEDGE;
 struct tagEDGE {
     int field_0;
@@ -19,29 +19,7 @@ struct tagEDGE {
     tagBLOCK *block;
 };
 struct tagTUPLIST;
-struct tagLOOPINFO {
-    int field_0;
-    char field_4[0x40];
-    Tuple *primary;         // 0x44
-    Tuple *variable;        // 0x48
-    char field_4c[0x10];
-    tagTUPLIST *modified;   // 0x5c
-};
 struct tagSEC;
-struct tagLOOP {
-    tagLOOP *next;
-    tagLOOP *child;
-    int field_8;
-    int field_c;
-    tagBLOCK *entry;        // 0x10
-    tagBLOCK *head;         // 0x14
-    tagBLOCK *tail;         // 0x18
-    char field_1c[0x24];
-    tagLOOPINFO *info;      // 0x40
-    tagSEC *secondary;      // 0x44
-    int field_48;
-    unsigned char flags;    // 0x4c
-};
 struct tagTUPLIST {
     tagTUPLIST *next;
     Tuple *tuple;

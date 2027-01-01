@@ -1,18 +1,10 @@
 // Replaces an outer loop's counter that an inner loop's counter already runs through.
+#include "loop.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 struct tagFUNC;
-struct tagLOOP;
 struct tagGOPTLIST;
-struct tagLOOP {
-    tagLOOP *next;
-    tagLOOP *nested;            // 0x4
-    char field_8[0x20];
-    Tuple *count;               // 0x28
-    char field_2c[4];
-    Tuple *subsumeInfo;         // 0x30
-};
 enum { KIND_INTCONST = 7 };
 
 tagGOPTLIST *LoptFindCandidates(tagLOOP *loop, int which);

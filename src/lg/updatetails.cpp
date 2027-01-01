@@ -1,10 +1,5 @@
+#include "loop.h"
 struct tagBLOCK;
-struct tagLOOP {
-    char field_0[8];
-    tagLOOP *parent;
-    char field_c[0xc];
-    tagBLOCK *tail;
-};
 
 // Gives a loop a new tail block, and the loops around it that ended in the same block.
 // @ 0x10048480 forced 0,1,3,2~

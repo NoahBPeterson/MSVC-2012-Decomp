@@ -1,7 +1,4 @@
-struct tagLOOP {
-    char field_0[8];
-    tagLOOP *parent;
-};
+#include "loop.h"
 
 // 1 when `parent` is the loop itself or one around it.
 // @ 0x1004ab50 forced 0,3,4,1,2,6,7,5

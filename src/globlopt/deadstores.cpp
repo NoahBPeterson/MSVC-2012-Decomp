@@ -1,16 +1,9 @@
 // Dead-store removal entry point.
+#include "loop.h"
 #include "tuple.h"
 #include "context.h"
 
 struct tagBLOCK;
-struct tagLOOP {
-    int field_0;
-    int field_4;
-    int field_8;
-    int field_c;
-    tagBLOCK *field_10;
-    tagBLOCK *field_14;
-};
 
 tagBLOCK *LoptGetLastBlock(tagLOOP *loop);
 void GdfRemoveDeadStores(tagBLOCK *block, tagBLOCK *last);

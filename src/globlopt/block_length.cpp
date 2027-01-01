@@ -3,6 +3,7 @@
 // converted count (LoptConvertLoopCount) times the count itself, or times its logarithm when the count is a power
 // of two (a product, 0x52e, or a shift, 0x530). The type is unsigned, 8 bytes without the code generation pass and
 // 4 with it.
+#include "loop.h"
 #include "context.h"
 enum TyBaseType { TyUnsigned = 2 };
 enum TyFEAlign { TyAlignDefault = 0 };
@@ -33,10 +34,6 @@ public:
     static void __fastcall InsertBefore(Tuple *where, Tuple *t);
 };
 
-struct tagLOOP {
-    char pad_0[0x28];
-    Tuple *field_28;                                // 0x28: the loop's count
-};
 
 enum { KIND_INT_CONST = 7 };
 
@@ -52,7 +49,7 @@ Tuple *__fastcall LoptCalcBlockLength(tagLOOP *loop, __int64 n, tagFUNC *func)
     {
         // A second object for the type: the original reads it once more into a register, and its stack slot is free after that.
         TupleType made(TyUnsigned, tlsContext.managed == 0 ? 8 : 4);   // 1 while the code generation pass runs
-        Tuple *count = loop->field_28;
+        Tuple *count = loop->count;
         if (count->kind == KIND_INT_CONST)
             return Tuple::MakeIntConst(made, n * count->value);
         type.bits = made.bits;

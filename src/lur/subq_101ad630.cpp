@@ -1,5 +1,6 @@
 // build: ltcg
 // The final-value code on the exit path of a multi-exit loop (lur.obj).
+#include "loop.h"
 struct tagSYMBOL;
 
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
@@ -47,27 +48,9 @@ public:
     static void InsertAfter(Tuple *where, Tuple *t);
 };
 
-struct tagLUR {
-    unsigned char field_0[0x44];
-    Tuple *step;                    // 0x44: the constant the induction variable grows by
-    Tuple *iv;                      // 0x48
-};
 
 // A secondary induction variable of the loop.
-struct tagSEC {
-    Tuple *iv;                      // 0x00
-    Tuple *step;                    // 0x04
-    unsigned field_8;
-    unsigned field_c;               // 0x0c
-    unsigned field_10;              // 0x10
-    tagSEC *next;                   // 0x14
-};
 
-struct tagLOOP {
-    unsigned char field_0[0x40];
-    tagLUR *lur;                    // 0x40
-    tagSEC *secondary;              // 0x44
-};
 
 #pragma pack(push, 1)
 struct LabSsr { char pad[0x37]; Tuple *tuple; };
@@ -93,7 +76,7 @@ tagSYMBOL *newlabel();
 // The body src/lur/small.cpp matches: it leaves ecx alone, which the caller below relies on.
 __declspec(noinline) int LurCanRenameSecondaryIV(tagSEC *sec)
 {
-    if (sec->field_c || sec->field_10)
+    if (sec->field_c_u || sec->field_10_u)
         return 1;
     return 0;
 }
@@ -135,7 +118,7 @@ void __fastcall LurGenFinalValueCode(tagLOOP *loop, Tuple *br, Tuple *where, Tup
             val = cc->iv;
             __int64 stride = cc->step->ival;
             // Each arm multiplies: c2 then pushes stride before the test, as the original does.
-            __int64 k = cc->field_10 != 0 ? (__int64)n * stride : (__int64)(n + 1) * stride;
+            __int64 k = cc->field_10_u != 0 ? (__int64)n * stride : (__int64)(n + 1) * stride;
             Tuple *c = Tuple::MakeIntConst(val->type, k);
             Tuple *t = Tuple::MakeTmpBinary(0x52c, val->type, Tuple::Copy(val, MEMPOOL_DEFAULT), c,
                                             Tuple::InsertAfter, last);

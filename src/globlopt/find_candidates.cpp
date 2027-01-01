@@ -1,6 +1,7 @@
 // build: ltcg
 // Collecting the tuples (or induction variables) of a loop that one of the loop optimisations may work on.
 // The kind selects the optimisation; the result is the candidate list.
+#include "loop.h"
 #include "block.h"
 #include "accessors.h"
 #include "context.h"
@@ -19,7 +20,6 @@ CHECKED_READ(cseState)
 
 struct tagSYM;
 struct tagBV;
-struct tagLOOP;
 struct tagSBVNEXTPOS { int field_0[4]; };
 
 class Tuple;
@@ -166,14 +166,6 @@ struct tagARC {
 };
 
 
-struct tagLOOP {
-    char field_0[0x10];
-    tagBLOCK *preheader;        // 0x10
-    tagBLOCK *head;             // 0x14
-    tagBLOCK *tail;             // 0x18
-    char field_1c[0x10];
-    Tuple *field_2c;            // 0x2c
-};
 
 extern TupleType g_103e78fc;
 
@@ -553,7 +545,7 @@ tagGOPTLIST *__fastcall LoptFindCandidates(tagLOOP *loop, int kind)
                 continue;
             LoptAddCandidate(copy);
             // used again before the loop: take it back
-            Tuple *end = loop->field_2c->next;
+            Tuple *end = loop->compare->next;
             for (Tuple *use = copy->next; use != end; use = use->next) {
                 if ((use->flags & 1) && Tuple::FindSrcSym(use, ivSym)) {
                     LoptGetCandidate();

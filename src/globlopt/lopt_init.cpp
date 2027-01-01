@@ -1,5 +1,6 @@
 // Prepares a loop for the loop optimiser: clears its marks, and writes negations and subtractions from a constant as
 // multiplications by -1, which the induction variables' arithmetic understands (globlopt.obj).
+#include "loop.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
@@ -13,15 +14,6 @@ struct tagSYM;
 
 
 
-struct tagLOOP {
-    unsigned char field_0[0x14];
-    tagBLOCK *first;                // 0x14
-    tagBLOCK *last;                 // 0x18
-    unsigned char field_1c[0x28 - 0x1c];
-    Tuple *count;                   // 0x28
-    Tuple *compare;                 // 0x2c
-    void *field_30;                 // 0x30
-};
 
 void GoptListInit();
 void LoptCalcInit();
@@ -66,7 +58,7 @@ void LoptInit(tagLOOP *loop)
     }
     loop->count = 0;
     loop->compare = 0;
-    loop->field_30 = 0;
+    loop->subsume = 0;
     tlsContext.finalCtl = 0;
     tlsContext.tls_de00 = TupleType(TY_BASE_UNSIGNED, 8, TY_FE_ALIGN_DEFAULT).bits;
     LoptCalcInit();

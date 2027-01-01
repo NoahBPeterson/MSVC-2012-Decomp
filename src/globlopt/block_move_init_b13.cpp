@@ -1,5 +1,6 @@
 // Replaces a loop that sets or copies a block of memory by one block instruction (globlopt.obj).
 // build: ltcg
+#include "loop.h"
 #include "func.h"
 #include "context.h"
 
@@ -62,10 +63,6 @@ struct tagGOPTLIST {
 };
 
 
-struct tagLOOP {
-    unsigned char field_0[0x28];
-    Tuple *count;                   // 0x28: how often the loop runs, or none
-};
 
 class ValidateNoWorkerWrite;
 template <class T, class V> class AccessControlled { public: T value; };

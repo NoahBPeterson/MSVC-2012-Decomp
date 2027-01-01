@@ -1,6 +1,7 @@
 // build: ltcg
 // What the emitter knows of the flow graph before it writes the blocks of a function: which blocks a block's
 // text encloses, how each one is left, and which ones need a flag because they are reached from several places.
+#include "loop.h"
 #include "func.h"
 #include "block.h"
 struct tagBV;
@@ -9,12 +10,6 @@ enum tagMEMPOOL { FunctionPool = 8 };
 struct tagARC {
     tagARC *nextOut, *nextIn;
     tagBLOCK *from, *to;                 // 0x8, 0xc
-};
-struct tagLOOP {
-    char field_0[8];
-    tagLOOP *parent;                     // 0x8
-    char field_c[8];
-    tagBLOCK *first, *last;              // 0x14, 0x18
 };
 void FgFindDominatedGraph(tagFLOWGRAPH *);
 void LgFindReachableGraph(tagFLOWGRAPH *);

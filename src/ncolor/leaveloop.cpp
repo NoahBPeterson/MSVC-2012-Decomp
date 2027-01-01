@@ -1,11 +1,6 @@
 // Find the enclosing loop zone, then leave nested zones through this loop.
+#include "loop.h"
 #include "block.h"
-struct tagLOOP;
-struct tagLOOP {
-    char pad_0[0x14];
-    tagBLOCK *last;
-    tagBLOCK *first;
-};
 struct tagHOTZONE {
     tagHOTZONE *parent;
     char pad_4[0xc];
@@ -16,7 +11,7 @@ tagHOTZONE *NColLeaveHotZone(tagHOTZONE *, tagBLOCK *, unsigned);
 
 static __forceinline bool StartsLoop(tagBLOCK *b)
 {
-    return b->loop && b->loop->first == b;
+    return b->loop && b->loop->tail == b;
 }
 static __forceinline bool InLoop(tagHOTZONE *zone, tagBLOCK *b)
 {
@@ -29,7 +24,7 @@ tagHOTZONE *NColLeaveLoopZone(tagHOTZONE *zone, tagBLOCK *block)
     tagHOTZONE *outer = zone;
     while (!StartsLoop(outer->first))
         outer = outer->parent;
-    if (block->number > outer->first->loop->last->number)
+    if (block->number > outer->first->loop->head->number)
         return outer;
 
     while (!InLoop(zone, block))

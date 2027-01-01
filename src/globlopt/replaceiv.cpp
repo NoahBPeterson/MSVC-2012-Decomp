@@ -1,5 +1,6 @@
 // build: ltcg
 // Replacing an induction variable with an expression in another induction variable of the loop.
+#include "loop.h"
 #include "block.h"
 #include "context.h"
 struct tagSYM;
@@ -96,10 +97,6 @@ struct tagSYM {
 };
 
 
-struct tagLOOP {
-    char pad_0[0x10];
-    tagBLOCK *header;           // 0x10
-};
 
 Tuple *__fastcall GoptGetUse(tagSYM *sym);
 Tuple *__fastcall GoptGetDef(tagSYM *sym);
@@ -183,7 +180,7 @@ void __fastcall LoptReplaceInductionVariable(tagLOOP *loop, Tuple *t, Tuple *oth
         Tuple::Remove(def, 0);
 
     if (sym->field_1c && (sym->field_3a & 1)) {
-        tagBLOCK *blk = loop->header;
+        tagBLOCK *blk = loop->preheader;
         if (!ItfUseInRange(blk->first, blk->last, t->dst))
             Tuple::Remove(t, 0);
     }

@@ -1,4 +1,5 @@
 // The loop optimiser: eliminating induction variables, the variable for a loop's count, and the pass over its blocks.
+#include "loop.h"
 #include "func.h"
 #include "block.h"
 #include "bitvector.h"
@@ -80,17 +81,6 @@ struct tagARC {
     tagBLOCK *block;                // 0x08
 };
 
-struct tagLOOP {
-    tagLOOP *next;
-    tagLOOP *inner;                 // 0x04
-    tagLOOP *parent;                // 0x08
-    tagBLOCK *header;               // 0x0c
-    tagBLOCK *preheader;            // 0x10
-    tagBLOCK *firstBlock;           // 0x14
-    tagBLOCK *lastBlock;            // 0x18
-    char field_1c[0xc];
-    Tuple *count;                   // 0x28
-};
 
 
 
@@ -249,7 +239,7 @@ Tuple *LoptMakeLoopCountTemp(tagLOOP *loop, tagFUNC *func)
     SbvSetBit(tlsContext.tls_dd8c, sym->key);
     SbvSetBit(tlsContext.tls_de14, sym->key);
     tlsContext.initializerPlace = loop->preheader->last;
-    SetCurrentLine(func, Tuple::FindNextInstr(loop->header->first));
+    SetCurrentLine(func, Tuple::FindNextInstr(loop->landingPad->first));
     Tuple *value = LoptGenExpression(CountType(), loop->count, tlsContext.initializerPlace, 0);
     Tuple::MakeUnary(OP_ASSIGN, CountType(), count, value, Tuple::InsertBefore, tlsContext.initializerPlace);
     tlsContext.tls_ddf8 = Tuple::UseLeaf(count);

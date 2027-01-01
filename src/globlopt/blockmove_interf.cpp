@@ -1,5 +1,6 @@
 // Whether anything in a loop interferes with a block move that is to replace an initialising assignment (globlopt.obj).
 
+#include "loop.h"
 #include "block.h"
 #include "tuple.h"
 #include "accessors.h"
@@ -19,11 +20,6 @@ struct tagSYM {
 
 
 
-struct tagLOOP {
-    unsigned char field_0[0x14];
-    tagBLOCK *first;                // 0x14
-    tagBLOCK *last;                 // 0x18
-};
 
 int ItfPartialInterf(Tuple *a, Tuple *b);
 

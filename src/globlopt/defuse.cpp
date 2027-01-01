@@ -1,5 +1,6 @@
 // build: /O2
 // Definition and use chains for the loop optimiser's tracked symbols.
+#include "loop.h"
 #include "block.h"
 #include "symbol.h"
 #include "bitvector.h"
@@ -13,10 +14,6 @@ struct tagGOPTLIST {
 };
 
 
-struct tagLOOP {
-    char field_0[0x14];
-    tagBLOCK *first, *last;
-};
 
 struct tagSBVNEXTPOS {
     tagSBV *segment;

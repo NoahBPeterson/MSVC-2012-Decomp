@@ -1,22 +1,10 @@
 // Tests on the shape of a loop, and finding the block a loop ends at.
+#include "loop.h"
 #include "block.h"
 struct tagBV;
 
 
-struct tagLoopEdge {
-    tagBLOCK *block;
-    tagLoopEdge *next;
-};
 
-struct tagLOOP {
-    int field_0, field_4, field_8, field_c;
-    void *field_10;
-    tagBLOCK *header;
-    void *field_18;
-    tagBLOCK *field_1c;
-    int field_20;
-    tagLoopEdge *edges;
-};
 
 // A tuple-like node in the chain hanging off a block's field_8.
 struct ChainNode {
@@ -38,7 +26,7 @@ unsigned char LoptHasContinue(tagLOOP *loop)
     ChainNode *n = (ChainNode *)loop->header->incoming;
     int count = 0;
     for (; n; n = n->next) {
-        if (n->field_8 != loop->field_10 && n->field_8 != loop->field_18)
+        if (n->field_8 != loop->field_10_void && n->field_8 != loop->field_18_void)
             return 1;
         ++count;
     }

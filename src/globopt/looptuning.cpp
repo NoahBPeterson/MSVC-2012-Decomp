@@ -1,19 +1,9 @@
 // The optimisations of one loop.
+#include "loop.h"
 #include "block.h"
 #include "context.h"
 
 struct tagFUNC;
-struct tagLOOP {
-    tagLOOP *next;
-    tagLOOP *inner;              // 0x4
-    char pad_8[8];
-    tagBLOCK *header;            // 0x10
-    tagBLOCK *first;             // 0x14
-    tagBLOCK *last;              // 0x18
-    tagBLOCK *exit;              // 0x1c
-    char pad_20[0x2c];
-    unsigned char flags;         // 0x4c
-};
 class ValidateNoWorkerWrite;
 template <class T, class Check> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> GoptLoopOptimizeThreshold;
@@ -45,9 +35,9 @@ static __forceinline int CountBlocks(tagLOOP *loop)
 static __forceinline void CalcDataFlow(tagLOOP *loop, int again)
 {
     GoptCalcLoopDataFlow(loop, again);
-    ((void *&)State()->headerSet) = loop->header->available;
-    ((void *&)State()->exitSet) = loop->exit ? loop->exit->available : 0;
-    ((void *&)State()->initializerPlace) = loop->header->last;
+    ((void *&)State()->headerSet) = loop->preheader->available;
+    ((void *&)State()->exitSet) = loop->sinkPad ? loop->sinkPad->available : 0;
+    ((void *&)State()->initializerPlace) = loop->preheader->last;
 }
 
 // Optimise a loop after the loops inside it: first within its blocks, then by moving code out of it, then as a whole.
@@ -58,7 +48,7 @@ void __fastcall GoptOptimizeLoopHelper(tagLOOP *loop, tagFUNC *func)
     for (tagLOOP *inner = loop->inner; inner; inner = inner->next)
         GoptOptimizeLoop(inner, func);
     GoptCheckLoop(loop, func);
-    if (loop->flags & 5)
+    if (loop->flags_4c & 5)
         return;
     State()->storeDied = 0;
     if (CountBlocks(loop) <= GoptLoopOptimizeThreshold.value) {
@@ -70,7 +60,7 @@ void __fastcall GoptOptimizeLoopHelper(tagLOOP *loop, tagFUNC *func)
         GoptListTerm();
     }
     GoptCheckLoop(loop, func);
-    if (loop->flags & 1)
+    if (loop->flags_4c & 1)
         return;
     CalcDataFlow(loop, State()->storeDied);
     State()->inCodeMotion = 1;

@@ -1,8 +1,8 @@
 // Whether a loop has the canonical form with its test at the bottom (lur.obj), and why not.
+#include "loop.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
-struct tagLOOP;
 enum LUR_ANALYSIS_RESULT { LUR_OK = 0, LUR_CONDITION = 7, LUR_EXITS = 9, LUR_NO_COMPARE = 0xb, LUR_NOT_COUNTED = 0x1a };
 
 
@@ -15,17 +15,7 @@ struct tagARC {
 };
 
 
-struct LurExit {
-    tagBLOCK *block;                // 0x00
-    LurExit *next;                  // 0x04
-};
 
-struct tagLOOP {
-    unsigned char field_0[0x24];
-    LurExit *exits;                 // 0x24
-    unsigned char field_28[0x4c - 0x28];
-    unsigned char flags;            // 0x4c
-};
 
 // Whether a branch with this opcode makes its comparison itself.
 // The bounds are tested in separate statements: one condition would become a single unsigned range test.
@@ -69,17 +59,17 @@ int LurCanonicalBottomTestedWithAnalysis(tagLOOP *loop, Tuple *branch, unsigned 
         *result = LUR_CONDITION;
         return 0;
     }
-    if (counted && !(loop->flags & 2)) {
+    if (counted && !(loop->flags_4c & 2)) {
         *result = LUR_NOT_COUNTED;
         return 0;
     }
     int count = 0;
-    for (LurExit *exit = loop->exits; exit; exit = exit->next)
+    for (tagBLOCKLIST *exit = loop->exits; exit; exit = exit->next)
         count++;
     if (count != 1) {
         // Every exit has to leave the loop for the same block.
         tagBLOCK *target = 0;
-        for (LurExit *e = loop->exits; e; e = e->next) {
+        for (tagBLOCKLIST *e = loop->exits; e; e = e->next) {
             for (tagARC *s = e->block->successors; s; s = s->next) {
                 if (s->target->loop == loop)
                     continue;

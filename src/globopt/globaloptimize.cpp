@@ -3,6 +3,7 @@
 // huge functions), then three passes over the blocks (local, loop, local again), then copy folding and tear-down.
 // InDPStubProcessing and LurWorthIt have their bodies here because GlobalOptimize keeps values in the registers that
 // they leave alone.
+#include "loop.h"
 #include "module.h"
 #include "fesymbol.h"
 #include "block.h"
@@ -67,12 +68,6 @@ struct tagBESYMTAB {
     SymChunk *chunks;
 };
 
-struct tagLOOP {
-    tagLOOP *next;
-    char field_4[0x10];
-    tagBLOCK *head;
-    tagBLOCK *tail;
-};
 struct tagGRAPH {
     tagBLOCK *first;
     tagBLOCK *last;

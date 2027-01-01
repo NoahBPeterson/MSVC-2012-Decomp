@@ -1,5 +1,6 @@
 // Changing an endpoint relinks both adjacency lists. Save the old arc
 // information before GrDeleteEdge can put the node on the free list.
+#include "loop.h"
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
@@ -22,13 +23,6 @@ struct tagARC {
     int field_24;
 };
 
-struct tagLOOP {
-    char pad_0[0xc];
-    tagBLOCK *header;
-    int field_10;
-    tagBLOCK *first;
-    tagBLOCK *tail;
-};
 
 
 
@@ -106,8 +100,8 @@ void __fastcall FgMergeBlock(tagFUNC *func, tagBLOCK *first, tagBLOCK *second)
     }
     tagLOOP *loop = first->loop;
     if (loop && second->loop == loop) {
-        if (loop->header == first)
-            loop->header = second;
+        if (loop->landingPad == first)
+            loop->landingPad = second;
         if (loop->first == first)
             loop->first = second;
         if (loop->tail == first)

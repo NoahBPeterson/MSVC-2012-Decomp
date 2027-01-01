@@ -1,9 +1,8 @@
 // lur.obj: LurSimplePreprocessDo - a do-loop dividing or remaining by a loop-invariant
 // positive constant IV has its type retyped to unsigned.
+#include "loop.h"
 #include "block.h"
 
-struct tagLOOP;
-struct tagLUR;
 class Tuple;
 
 enum TyBaseType { TyInteger = 2 };
@@ -40,23 +39,6 @@ public:
     Tuple *dst;             // 0x34
 
     static int __fastcall CmpLeafs(Tuple *a, Tuple *b);
-};
-struct tagLUR {
-    char field_0[0x38];     // 0x00
-    Tuple *init;            // 0x38
-    char field_3c[4];       // 0x3c
-    Tuple *limit;           // 0x40
-    Tuple *step;            // 0x44
-    Tuple *iv;              // 0x48
-};
-struct tagLOOP {
-    char field_0[0x14];     // 0x00
-    tagBLOCK *header;       // 0x14
-    tagBLOCK *latch;        // 0x18
-    char field_1c[0x24];    // 0x1c
-    tagLUR *lur;            // 0x40
-    char field_44[8];       // 0x44
-    unsigned char flags_4c; // 0x4c
 };
 #pragma pack(pop)
 

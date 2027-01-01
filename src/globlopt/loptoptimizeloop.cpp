@@ -1,11 +1,8 @@
 // Runs the loop optimizer's passes over one loop.
+#include "loop.h"
 #include "block.h"
 #include "context.h"
 struct tagFUNC;
-struct tagLOOP {
-    int field_0[3];
-    tagBLOCK *preheader;            // 0x0c
-};
 struct tagBV;
 int InDPStubProcessing();
 int DPLoopHasBarriers(tagLOOP *loop);
@@ -40,7 +37,7 @@ void LoptOptimizeLoop(tagLOOP *loop, tagFUNC *func)
 {
     if (InDPStubProcessing() && DPLoopHasBarriers(loop))
         return;
-    if (loop->preheader->flags & 0x2000000)
+    if (loop->landingPad->flags & 0x2000000)
         return;
     LoptInit(loop);
     LoptFindNonInductionVariables(loop);

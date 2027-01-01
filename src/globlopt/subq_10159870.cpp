@@ -3,10 +3,10 @@
 // build: ltcg /Zc:wchar_t-
 // Tuple::Copy's second parameter is a memory pool.
 enum tagMEMPOOL { MEMPOOL_DEFAULT };
+#include "loop.h"
 #include "block.h"
 #include "tuple.h"
 struct tagBV;
-struct tagLOOP;
 struct GoptList {
     GoptList *next;
     void *data;
@@ -16,10 +16,6 @@ struct tagSYM {
     GoptList *defs;                                 // 0x5c
 };
 
-struct tagLOOP {
-    char field_0[0x18];
-    tagBLOCK *tail;                                 // 0x18
-};
 
 
 struct IntConst {

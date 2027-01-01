@@ -1,4 +1,5 @@
 // The code before an unrolled reduction loop (lur.obj): every partial result starts as zero, in front of the loop.
+#include "loop.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
@@ -17,17 +18,7 @@ struct Reduction {
     Reduction *next;                // 0x0c
 };
 
-struct tagLUR {
-    unsigned char field_0[0x58];
-    Reduction *reductions;          // 0x58
-};
 
-struct tagLOOP {
-    unsigned char field_0[0x10];
-    tagBLOCK *landingPad;           // 0x10
-    unsigned char field_14[0x40 - 0x14];
-    tagLUR *lur;                    // 0x40
-};
 
 
 // A partial result of a reduction, one for each copy of the loop's body.
@@ -57,7 +48,7 @@ void __fastcall LurInitialReductionCode(tagLOOP *loop)
                                                                      : Tuple::MakeIntConst(dst->type, 0);
             dst = instr->dst;
             Tuple::MakeUnary(0x510, dst->type, Tuple::Copy(p->tuple, MEMPOOL_DEFAULT), zero,
-                             Tuple::InsertBefore, loop->landingPad->last);
+                             Tuple::InsertBefore, loop->preheader->last);
         }
     }
 }

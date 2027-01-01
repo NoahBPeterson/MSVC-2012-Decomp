@@ -1,5 +1,6 @@
 // build: ltcg
 // Searching the other lifetimes' regions for one whose register is free over a window (a "gap").
+#include "loop.h"
 #include "block.h"
 #include "tuple.h"
 #include "bitvector.h"
@@ -26,18 +27,9 @@ struct tagSYM {
     char pad_2c[0x38];
 };
 
-struct tagLOOP;
 struct tagHOTZONE;
 
 
-struct tagLOOP {
-    char pad_0[8];
-    tagLOOP *parent;                                // 0x8
-    char pad_c[0xc];
-    tagBLOCK *lastBlock;                            // 0x18
-    char pad_1c[0x30];
-    unsigned flags;                                 // 0x4c
-};
 
 struct tagHOTZONE {
     char pad_0[0xc];

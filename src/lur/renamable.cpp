@@ -1,20 +1,11 @@
 // Recognise a primary or renamable secondary induction variable.
+#include "loop.h"
 #include "tuple.h"
 
-struct tagLOOP {
-    char pad_0[0x40];
-    void *ivs;                                      // 0x40
-    void *secondary;                                // 0x44
-};
 
 struct tagSYM;
 int __fastcall SymCmpSym(tagSYM *a, tagSYM *b);
 // A secondary induction variable of the loop.
-struct tagSEC {
-    Tuple *t;                                       // 0x0
-    char pad_4[0x10];
-    tagSEC *next;                                   // 0x14
-};
 int __fastcall LurCanRenameSecondaryIV(tagSEC *sec);
 
 struct IvInfo {
@@ -27,12 +18,12 @@ int __fastcall LurTupIsPrimaryOrRenamableSecondary(Tuple *t, tagLOOP *loop)
 {
     if (t->kind == 2) {
         tagSYM *sym = *(tagSYM **)((char *)t + 0x24);
-        IvInfo *iv = (IvInfo *)loop->ivs;
+        IvInfo *iv = (IvInfo *)loop->ivs_void;
         // SymCmpSym returns 0 when the two symbols are the same.
         if (iv && iv->t && !SymCmpSym(sym, *(tagSYM **)((char *)iv->t + 0x24)))
             return 1;
         for (tagSEC *p = (tagSEC *)loop->secondary; p; p = p->next) {
-            if (LurCanRenameSecondaryIV(p) && !SymCmpSym(sym, *(tagSYM **)((char *)p->t + 0x24)))
+            if (LurCanRenameSecondaryIV(p) && !SymCmpSym(sym, *(tagSYM **)((char *)p->iv + 0x24)))
                 return 1;
         }
     }
