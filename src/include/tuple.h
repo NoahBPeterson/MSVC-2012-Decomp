@@ -98,6 +98,7 @@ struct tagEXCEPTINFO;
 struct tagGLOBLIST;
 struct tagGRAPHNODE;
 struct tagLOCBLK;
+struct tagPROBELABELINFO;
 struct tagREF;
 struct tagRICHTYPE;
 struct tagSEGINFO;
@@ -218,19 +219,19 @@ public:
     };
     union {
         struct {
-            union { Tuple *prev; Tuple *ud_link; };
+            union { Tuple *prev; Tuple *ud_link, *prev_18; };
             union { tagBLOCK *block; unsigned operandFlags; tagREGION *region; };
             unsigned short line;
             union { unsigned short field_22; unsigned short symbolTag; };
-            union { int field_24; tagSYM *sym; unsigned short rangeNumber; struct { unsigned char field_24b; union { unsigned char field_25; unsigned char cseState; }; }; };
+            union { int field_24; tagSYM *sym; unsigned short rangeNumber; struct { union { unsigned char field_24b, reached; }; union { unsigned char field_25; unsigned char cseState; }; }; };
             union { int field_28; tagSYM *reg; };
-            union { int field_2c; tagSYM *indirectSym; Tuple *parameters; };
-            Tuple *src;
+            union { int field_2c, ehState; tagSYM *indirectSym, *conditionSym; Tuple *parameters, *formals; };
+            union { Tuple *src, *label_30; };
             Tuple *dst;
             // 0x38..0x57: what the code of several objects reads there (globopt, vect, pogoopt). Where two pull requests
             // disagreed, the type here is the one every user compiles with.
             int field_38;
-            union { int field_3c; Tuple *condSetterList; Tuple *inlineList; };  // also a vectoriser record or label number
+            union { int field_3c; Tuple *condSetterList, *condition_3c; Tuple *inlineList; };  // also a vectoriser record or label number
             int field_40;
             int field_44;
             union { unsigned short field_48; unsigned short intrinNum; };
@@ -328,6 +329,7 @@ public:
         struct { char _at24_done[12]; unsigned char done; };
         struct { char _at24_epilogueKind[12]; unsigned char epilogueKind; };
         struct { char _at24_feSym[12]; tagSYMBOL *feSym; };
+        struct { char _at24_symbol_24[12]; tagSYMBOL *symbol_24; };
         struct { char _at24_field_24_24[12]; char field_24_24[4]; };
         struct { char _at24_field_24_bool[12]; bool field_24_bool; };
         struct { char _at24_field_24_byte[12]; unsigned char field_24_byte; };
@@ -517,6 +519,7 @@ public:
         struct { char _at38_field_38_38[32]; char field_38_38[0x10]; };
         struct { char _at38_field_38_38_38[32]; char field_38_38_38[4]; };
         struct { char _at38_flags_38[32]; unsigned char flags_38; };
+        struct { char _at38_labelInfo[32]; tagPROBELABELINFO *labelInfo; };
         struct { char _at38_offset[32]; int offset; };
         struct { char _at38_pad_38[32]; char pad_38[4]; };
         struct { char _at38_pad_38b[32]; char pad_38b[4]; };
@@ -873,6 +876,7 @@ public:
 private:
     static void *operator new(unsigned size, tagMEMPOOL pool);
 public:
+    static Tuple *Allocate(unsigned size, tagMEMPOOL pool) { return (Tuple *)operator new(size, pool); }
     static void __fastcall ChangeMbOpToOp(Tuple *t, unsigned long op);
     static Tuple *CopyList(Tuple *);
     static int __fastcall ReadsVolatile(Tuple *t);

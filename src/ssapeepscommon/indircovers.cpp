@@ -19,7 +19,7 @@ int __fastcall PpSsaIndir1Covers2(Tuple *a, Tuple *b)
     int bstart = b->field_38 + boff;
     if (astart > bstart)
         return 0;
-    int asize = a->type & 0xfff;
-    int bsize = b->type & 0xfff;
+    int asize = a->type.Size();
+    int bsize = b->type.Size();
     return astart + asize >= bstart + bsize;
 }

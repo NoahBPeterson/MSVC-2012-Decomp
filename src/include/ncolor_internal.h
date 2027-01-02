@@ -1,7 +1,7 @@
 // Types and routines shared by the new register allocator's source files. The offsets are read off the code of
 // 17.00.61030; a function that shows a new one should say so.
 #pragma once
-#include "fleet/tuple_s003.h"
+#include "tuple.h"
 
 // A sparse bit vector: a chain of 64-bit nodes.
 struct tagBV {

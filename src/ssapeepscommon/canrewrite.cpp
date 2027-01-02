@@ -133,7 +133,7 @@ int PpSsaCanRewrite(Tuple *copy, Tuple *use, Tuple *dst)
     unsigned short size = type.Size();
     if (size < use->type.Size())
         return 0;
-    if (instr->symbol != copy->symbol)
+    if (instr->indirectSym != copy->indirectSym)
         return 0;
 
     unsigned number = dst->reg->base->number;
@@ -141,7 +141,7 @@ int PpSsaCanRewrite(Tuple *copy, Tuple *use, Tuple *dst)
     if (IsSameReg(def->reg, reg))
         return 1;
 
-    unsigned op = instr->opcode;
+    unsigned op = instr->opcode_u32;
     if (!op || op >= 0x4f5)
         return 0;
     if (tlsContext.uses[def->ssa].count != 1)

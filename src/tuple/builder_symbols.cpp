@@ -11,8 +11,8 @@ tagSYM *Tuple::SetRenameTmpSym(tagSYM *sym)
     tagSYM *base = sym->base;
     if (!base->rename)
         base->rename = SymMakeTmpReg(base->type);
-    if (sym->field_24)
-        return SymMakeEquiv(base->rename, sym->type, sym->field_24, sym->offset - sym->base->offset);
+    if (sym->size_u)
+        return SymMakeEquiv(base->rename, sym->type, sym->size_u, sym->offset - sym->base->offset);
     return base->rename;
 }
 
@@ -33,7 +33,7 @@ void Tuple::MarkAsManagedPtrType(Tuple *t)
     if (tlsContext.module->flags & 2) {
         t->set_isGcPtrRef(1);
         if ((1u << t->kind) & 0xe)
-            t->sym->flags |= 0x40;
+            t->sym->flags_a |= 0x40;
     } else {
         t->set_isRefPtr(1);
     }

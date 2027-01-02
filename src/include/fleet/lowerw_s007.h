@@ -1,7 +1,7 @@
 // src/include/lowerw.h as fleet session s007 wrote it; its files build with this one
 // Types and external declarations used by lowerw.obj (lowering).
 #pragma once
-#include "fleet/tuple_s007.h"
+#include "tuple.h"
 
 struct tagCORSIG;
 struct tagFUNC;

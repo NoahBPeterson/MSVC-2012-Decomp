@@ -9,7 +9,7 @@ void __fastcall PogoLurUnrollFixed(tagLOOP *loop, int count, Tuple *unused)
     PogoInner1c *inner = loop->inner14->inner1c;
     if (count) {
         // Keep the tuple value in a register until the store, then reread the pointer from TLS.
-        __int64 *value = inner->tuple->value;
+        __int64 *value = (__int64 *)inner->tuple->field_38;
         __assume(value != 0);
         tlsContext.scaleCount = value;
         __int64 *volatile &slot = tlsContext.scaleCount;

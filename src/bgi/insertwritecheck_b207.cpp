@@ -28,7 +28,7 @@ void InsertWriteCheck(tagFUNC *fn, Tuple *t, Tuple *address, Tuple *size)
             Tuple *index = Tuple::MakeTmpBinary(0x537, g_103e79a4, address, Tuple::MakeIntConst(g_103e79ac, 9), Tuple::InsertBefore, fail);
             BreakVolatile(index);
             Tuple *cell = Tuple::MakeIndir(0x4ff, g_103e79ac, 0, 0, Tuple::MakeUserVar(g_103e797c.value), index->dst, 1, 0xff);
-            cell->alignment = 3;
+            cell->exponent = 3;
             Tuple *load = Tuple::MakeTmpReg(g_103e79a4);
             load = Tuple::MakeUnary(0x510, g_103e79a4, load, cell, Tuple::InsertAfter, index);
             Tuple *bit = Tuple::MakeTmpBinary(0x537, address->type, address, Tuple::MakeIntConst(g_103e79ac, 3), Tuple::InsertAfter, load);

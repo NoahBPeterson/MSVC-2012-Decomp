@@ -1,7 +1,7 @@
 // src/pogofg/pogofg.h as fleet session s048 wrote it; its files build with this one
 // Types shared by the profile-guided flow-graph passes in pogofg.obj.
 #pragma once
-#include "fleet/tuple_s048.h"
+#include "tuple.h"
 #include "context.h"
 
 struct tagFUNC;

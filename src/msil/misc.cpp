@@ -1,10 +1,12 @@
 // build: /Zc:wchar_t-
 // Other MSIL helpers: metadata, stack fixups and label tables.
-#include "fleet/tuple_s026.h"
+#include "tuple.h"
 #include "wvm_opcodes.h"
 #include "context.h"
 
 struct tagCORSIG;
+struct tagLABELOFFSETLIST;
+struct tagCILMETASCOPE;
 
 // IMAGE_SECTION_HEADER.
 struct SectionHeader {

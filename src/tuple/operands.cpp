@@ -18,7 +18,7 @@ void Tuple::ChangeToAddress(Tuple *t)
 // @ 0x101899d0 forced 0,2,1
 void Tuple::SetSymbolTag(Tuple *t, tagSYM *sym)
 {
-    long key = sym->field_20;
+    long key = sym->flags_20;
     if (key > 0xffff)
         key = 0xffff;
     t->symbolTag = (unsigned short)key;
@@ -52,7 +52,7 @@ tagSYM *Tuple::GetSymRef(Tuple *t)
 void Tuple::AppendSdsuDst(Tuple *instr, Tuple *leaf)
 {
     AppendDst(instr, leaf);
-    leaf->sym->sdsu.definition = instr;
+    leaf->sym->definition = instr;
 }
 
 // @ 0x101b3df0 forced 0,3,4,1,5,2,6,7

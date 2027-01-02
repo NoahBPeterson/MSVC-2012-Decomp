@@ -1,5 +1,5 @@
 // Whether an instruction in a range kills a value.
-#include "fleet/tuple_s012.h"
+#include "tuple.h"
 
 int __fastcall InstrKills(Tuple *a, Tuple *b);
 

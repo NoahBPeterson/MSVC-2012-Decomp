@@ -20,18 +20,18 @@ int __fastcall PpSsaCanSwapFMA3Srcs(Tuple *t, Tuple **out)
     if (*out != second)
         return 0;
     Tuple *reg = second->next;
-    if (reg->kind != 1)
+    if (*(volatile unsigned char *)&reg->kind != 1)
         return 0;
-    Tuple *op = (Tuple *)reg->field_28;
+    Tuple *op = (Tuple *)*(volatile int *)&reg->field_28;
     if (!op || ((RegOp *)op)->opcode != 1)
         return 0;
-    unsigned char k = reg->kind;
+    unsigned char k = *(volatile unsigned char *)&reg->kind;
     if (((1 << k) & 0x66) == 0)
         return 0;
     if (k == 1) {
-        Tuple *inner = (Tuple *)reg->field_28;
+        Tuple *inner = (Tuple *)*(volatile int *)&reg->field_28;
         if (inner && ((RegOp *)inner)->opcode == k) {
-            if (RegAttrib[inner->field_20] & 4)
+            if (RegAttrib[inner->field_20_u32] & 4)
                 return 0;
         }
     }

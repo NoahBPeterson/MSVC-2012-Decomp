@@ -43,22 +43,22 @@ int __fastcall SchAtomAgiStall(tagDAGEDGE *edge, tagSYM *sym)
     case 0x13e:
     case 0x151:
     case 0x1c8:
-        if (sym->field_4[4] == 1 && ((1 << sym->field_0.BaseType()) & 0x1e)) {
+        if (sym->kind_8_c == 1 &&((1 << sym->type.BaseType()) & 0x1e)) {
             if (producer->opcode == 0x114)
                 return 0;
-            if (sym->field_c == ((RegisterSymbols *)tlsContext.registers)->stackPointer && SchAtomHasImplicitSPUpdate(producer))
+            if (sym->root == ((RegisterSymbols *)tlsContext.registers)->stackPointer && SchAtomHasImplicitSPUpdate(producer))
                 return 0;
             return 3;
         }
         break;
     case 0x153:
-        if (sym->field_c == ((RegisterSymbols *)tlsContext.registers)->field_908 && producer->opcode != 0x114)
+        if (sym->root == ((RegisterSymbols *)tlsContext.registers)->field_908 && producer->opcode != 0x114)
             return 3;
         // Fall through.
     case 0x12f:
     case 0x130:
     case 0x29c:
-        if (sym->field_c == ((RegisterSymbols *)tlsContext.registers)->field_96c && producer->opcode != 0x114)
+        if (sym->root == ((RegisterSymbols *)tlsContext.registers)->field_96c && producer->opcode != 0x114)
             return 3;
         break;
     }

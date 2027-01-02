@@ -19,7 +19,7 @@ struct tagSCOPEREF {
 
 tagSYM *SymMakeEquiv(tagSYM *sym, TupleType type, unsigned long size, long offset);
 
-CHECKED_READ(depth)
+CHECKED_READ(field_44)
 
 static __forceinline bool IsPogoOptimize()
 {
@@ -44,11 +44,11 @@ void SubstituteActualAddresses(Tuple *t, int depth)
     for (t = t->next; t; t = t->next) {
         if (!(t->flags & TUPLE_IS_INSTR))
             continue;
-        if (t->opcode == 0x579) {
-            SubstituteActualAddresses((*t->scope->symbol->func->blocks_block)->first, depth);
+        if (t->opcode_u32 == 0x579) {
+            SubstituteActualAddresses((*((tagSCOPEREF *)t->scope)->symbol->func->blocks_block)->first, depth);
             continue;
         }
-        if (t->opcode == 0x58d) {
+        if (t->opcode_u32 == 0x58d) {
             SubstituteActualAddresses((Tuple *)t->scope, depth); // here the field is the head of a list
             continue;
         }
@@ -57,22 +57,22 @@ void SubstituteActualAddresses(Tuple *t, int depth)
             next = leaf->next;
             if (leaf->kind != KIND_SYM || leaf->sym->kind != 5)
                 continue;
-            Tuple *actual = leaf->sym->base->actual;
+            Tuple *actual = (Tuple *)leaf->sym->base->field_34_p;
             if (!actual)
                 continue;
             if (actual->kind == KIND_ADDR) {
                 tagSYM *base = actual->sym->base;
-                if (Read_depth(base) == 0 || Read_depth(base) > depth)
-                    base->depth = depth;
+                if (Read_field_44(base) == 0 || Read_field_44(base) > depth)
+                    base->field_44 = depth;
             }
-            if (leaf->isBase) {
+            if (leaf->isMemRefReg) {
                 if (KindIn(actual, 0x18)) {
                     Tuple *list;
                     Tuple *ref = Tuple::FindMemRef(t, leaf, &list);
-                    int saved = actual->sym->base->depth;
+                    int saved = actual->sym->base->field_44;
                     tagSYM *sym = SymMakeEquiv(actual->sym, ref->type, SizeOf(ref), 0);
-                    sym->depth = saved;
-                    actual->sym->base->depth = saved;
+                    sym->field_44 = saved;
+                    actual->sym->base->field_44 = saved;
                     unsigned op = OpcodeFor(actual->sym);
                     Tuple *direct = Tuple::MakeSym(op, ref->type, sym);
                     direct->isVolatile = Tuple::HasVolatile(ref);
@@ -85,20 +85,20 @@ void SubstituteActualAddresses(Tuple *t, int depth)
                 }
             } else {
                 if (IsPogoOptimize() && t->kind == KIND_CALL && actual->kind == KIND_DATA_ADDR)
-                    t->call->field_4a |= 4;
+                    ((tagCALLINFO *)t->call)->field_4a |= 4;
                 Tuple::ReplaceAndUnlinkSrc(t, leaf, actual);
                 Tuple::Free(leaf);
             }
-            if (IsPogoOptimize() && actual->kind == KIND_CONST && t->opcode == 0x53d) {
+            if (IsPogoOptimize() && actual->kind == KIND_CONST && t->opcode_u32 == 0x53d) {
                 Tuple *use = Tuple::FindUse(t, 0);
                 unsigned char useKind = use->kind;
                 __assume(use != 0);
                 if (useKind == KIND_BRANCH &&
-                    (use->field_3c || use->opcode == 0x54d ||
-                     (use->opcode > 0x5bb && use->opcode < 0x71d && use->opcode != 0x627 && use->opcode != 0x63f &&
-                      use->opcode != 0x6ae && use->opcode != 0x6af))) {
-                    if (use->call->site->flags & 1)
-                        use->call->flags |= 0x1000;
+                    (use->field_3c || use->opcode_u32 == 0x54d ||
+                     (use->opcode_u32 > 0x5bb && use->opcode_u32 < 0x71d && use->opcode_u32 != 0x627 && use->opcode_u32 != 0x63f &&
+                      use->opcode_u32 != 0x6ae && use->opcode_u32 != 0x6af))) {
+                    if (((tagCALLINFO *)use->call)->site->flags & 1)
+                        ((tagCALLINFO *)use->call)->flags |= 0x1000;
                 }
             }
         }

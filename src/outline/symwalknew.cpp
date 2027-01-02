@@ -1,5 +1,5 @@
 // Walk callback that marks symbols when rebuilding the split symbol table.
-#include "fleet/tuple_s062.h"
+#include "tuple.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 

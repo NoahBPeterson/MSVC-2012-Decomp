@@ -163,7 +163,7 @@ static __forceinline bool IsStackPointer(Tuple *leaf)
     return IsPhysReg(leaf) && leaf->reg->number == 5;
 }
 
-// @ 0x1007f040 forced 0,1,2,6,33,60,61,62,63,64,65,66,67,68,69,70,71,73,75,76,77,78,79,80,197,198,7,8,9,16,17,18,20,21,22,25,28,29,30,34,35,36,43,44,45,47,48,49,52,55,56,57,58,72~,81,83,84,82,88,89,91,92,93,94,95,96,107,108,109,110,111,112,122,123,124,125,126,127,128,129,130,131,85,86,113,114,115,116,117,119,120,121,132,133,134,135,138,142,97,98,100,101,143,144,145,146,147,87,99,90~,23,24,31,32,148,149,150,153,160,162,163,164,165,166,167,192,151,193,195,196,168,189,191,152~,154,155,156,157,158,159,194,102,103,104,105,106,3,4,5,161,169,170,171,172,174,175,10,11,12,13,14,15,118~,139,53,54~,19,37,38,39,40,41,141,179,180,181,182,188,140,137,26,27~,176,178,183,184,185,186,136,173,177,46,59,190/42,50,51,74,187; conv ?PpSsaNotUseCarryOverflow@@YIHPAVTuple@@0H@Z dead=0; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; cse L11#11 off; cse L29#11 off; reg _delta$1 edx; slot _found$1 -60; prio _use$1#1 151; prio _leaf$1#2 152; prio _op$1 153; prio _part$1 154; prio _dst$1 155; prio _src$1 156; prio _delta$2 162; prio _i$1#1 163; prio _use$1#2 164; prio t2794 165; reg _i$1#1 esi
+// @ 0x1007f040 forced 0,1,2,6,33,60,61,62,63,64,65,66,67,68,69,70,71,73,75,76,77,78,79,80,197,198,7,8,9,16,17,18,20,21,22,25,28,29,30,34,35,36,43,44,45,47,48,49,52,55,56,57,58,72~,81,83,84,82,88,89,91,92,93,94,95,96,107,108,109,110,111,112,122,123,124,125,126,127,128,129,130,131,85,86,113,114,115,116,117,119,120,121,132,133,134,135,138,142,97,98,100,101,143,144,145,146,147,87,99,90~,23,24,31,32,148,149,150,153,160,162,163,164,165,166,167,192,151,193,195,196,168,189,191,152~,154,155,156,157,158,159,194,102,103,104,105,106,3,4,5,161,169,170,171,172,174,175,10,11,12,13,14,15,118~,139,53,54~,19,37,38,39,40,41,141,179,180,181,182,188,140,137,26,27~,176,178,183,184,185,186,136,173,177,46,59,190/42,50,51,74,187; conv ?PpSsaNotUseCarryOverflow@@YIHPAVTuple@@0H@Z dead=0; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; cse L11#11 off; cse L29#11 off; reg _delta$1 edx; slot _found$1 -60; prio _use$1#1 151; prio _leaf$1#2 152; prio _op$1 153; prio _part$1 154; prio _dst$1 155; prio _src$1 156; prio _delta$2 162; prio _i$1#1 163; prio _use$1#2 164; prio t2767 165; reg _i$1#1 esi
 int PpSsaAddImmed(Tuple *t, Tuple **out)
 {
     Tuple *flags = Flags(t);
@@ -264,7 +264,7 @@ int PpSsaAddImmed(Tuple *t, Tuple **out)
                 total = (delta << ref->scale) + refOffset;
             }
             if (State()->tls_115ac && use->opcode == 0x114 && ref->opcode == 0x4ff && total != 0 && !refOffset &&
-                !ref->symbol)
+                !ref->indirectSym)
                 return 0;
         } else {
             unsigned useOp = use->opcode;
@@ -351,7 +351,7 @@ int PpSsaAddImmed(Tuple *t, Tuple **out)
                         Tuple::ReplaceSrc(use, use->src, ea);
                         if (base->type.Size() != 8) {
                             TupleType wide;
-                            wide = TupleType(base->type.Base(), 8);
+                            wide = TupleType((TyBaseType)base->type.Base(), 8);
                             SzoRetypeLeaf(base, wide, 0);
                             NarrowReg(base, wide);
                         }

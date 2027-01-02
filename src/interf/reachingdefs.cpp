@@ -121,9 +121,9 @@ static __forceinline tagBV *SymbolDefinitions(tagSYM *sym)
 tagBV *__fastcall SymReachingDefs(tagSYM *sym, tagBV *reaching)
 {
     tagBV *result = NewSet(9);
-    for (tagSYM *p = sym->field_c; p; p = (tagSYM *)p->field_10) {
-        if (sym == p || (sym->field_28 < p->field_28 + p->field_24 &&
-                         p->field_28 < sym->field_28 + sym->field_24)) {
+    for (tagSYM *p = sym->root; p; p = (tagSYM *)p->field_10) {
+        if (sym == p || (sym->offset < p->offset + p->offset_24 &&
+                         p->offset < sym->offset + sym->offset_24)) {
             tagBV *defs = CloneSet(SymbolDefinitions(p));
             SbvAnd(defs, reaching);
             SbvOr(result, defs);

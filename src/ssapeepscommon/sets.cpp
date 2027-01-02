@@ -6,7 +6,7 @@ Tuple *CleanSsaSearchSetForIntConst(unsigned set)
 {
     while (set) {
         for (Tuple *t = tlsContext.members[set]; t; t = t->next)
-            if (t->kind == 7)
+            if ((volatile unsigned char &)t->kind == 7)
                 return t;
         set = tlsContext.parentSet[set];
     }

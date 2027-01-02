@@ -15,7 +15,7 @@ struct SymScopeForPas {
 unsigned __fastcall ItfSrcPtrInterf(Tuple *t, tagBV *bv, unsigned arg, tagBLOCK *block)
 {
     if (t->kind == 3)
-        return SSGetPASIndex(((SymScopeForPas *)t->sym->field_c)->field_4);
+        return SSGetPASIndex(((SymScopeForPas *)t->sym->root)->field_4);
     if (t->kind == 2)
         return IndirPasAux(t->sym, bv, arg, block, 0);
     if (t->kind == 1)

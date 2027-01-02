@@ -304,7 +304,7 @@ int SchmdLatencyCallbacks(Tuple *atom)
         return SchmdHasMemoryAccesses(atom, 0, 1) + 2;
 
     case 0x158:
-        if (atom->dst->kind == KIND_REG && (RegAttrib[atom->dst->reg->field_20] & 2))
+        if (atom->dst->kind == KIND_REG && (RegAttrib[atom->dst->reg->flags_20] & 2))
             return atom->src->kind != KIND_REG ? 10 : 8;
         return 4;
 

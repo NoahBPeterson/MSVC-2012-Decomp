@@ -32,7 +32,7 @@ int LurMultipleExits(tagLOOP *);
 int LurLoopWithOneBackEdge(tagLOOP *loop)
 {
     int n = 0;
-    Tuple *target = loop->latch->field_20->prev->src->sym->label.target;
+    Tuple *target = loop->latch->field_20->prev->src->sym->target;
     for (Tuple *p = target->src; p; p = p->next)
         ++n;
     return n <= 1;
@@ -99,7 +99,7 @@ void LurRemoveExtraPrefetches(tagLOOP *, Tuple *t, int i, int)
             } else {
                 Tuple *leaf = t->src->next->next->next;
                 if (leaf) {
-                    __int64 offset = ((IntConstant *)leaf->sym->sdsu.definition->src)->value;
+                    __int64 offset = ((IntConstant *)leaf->sym->definition->src)->value;
                     int stride = (int)(offset < 0 ? -offset : offset);
                     if ((i - 1) * stride / 64 == i * stride / 64)
                         SduRemoveTree(t);
@@ -114,7 +114,7 @@ int LurCanRenameSecondaryIV(tagSEC *);
 
 static __forceinline bool branchesTo(Tuple *t, Tuple *target)
 {
-    return t->kind == 0x11 && t->src->sym->label.target == target;
+    return t->kind == 0x11 && t->src->sym->target == target;
 }
 
 static __forceinline Tuple *makeStep(unsigned long opcode, Tuple *iv, __int64 amount, Tuple *after)

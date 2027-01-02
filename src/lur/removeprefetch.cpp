@@ -40,7 +40,7 @@ void __fastcall LurRemoveExtraPrefetches(tagLOOP *loop, Tuple *t, int a, int b)
             } else {
                 Tuple *leaf = Read_src(p)->next->next->next;
                 if (leaf) {
-                    __int64 offset = ((IntConstant *)leaf->sym->sdsu.definition->src)->value;
+                    __int64 offset = ((IntConstant *)leaf->sym->definition->src)->value;
                     __int64 distance;
                     if (offset >= 0)
                         distance = offset;

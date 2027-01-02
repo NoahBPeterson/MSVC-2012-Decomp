@@ -8,7 +8,7 @@ int NColMdSpecialRegBenefit(Tuple *instr, tagSYM *sym)
     if (!s || s->kind != KIND_REG)
         return 0;
     tagSYM *owner = (tagSYM *)s->field_24;
-    if (owner->field_c != sym)
+    if (owner->root != sym)
         return 0;
     switch (instr->opcode) {
     case 3: case 0xa: case 0x32: case 0x16d: case 0x29e: case 0x2a4: case 0x2b5:

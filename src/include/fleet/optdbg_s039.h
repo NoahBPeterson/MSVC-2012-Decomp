@@ -1,6 +1,7 @@
 // src/optdbg/optdbg.h as fleet session s039 wrote it; its files build with this one
 #pragma once
-#include "fleet/tuple_s039.h"
+#include "symbol.h"
+#include "tuple.h"
 
 // Forward declarations of the compiler's debug-info structures.
 struct tagFUNC;
@@ -42,23 +43,6 @@ struct tagSYMBOL {
 
 // A symbol-table entry. Offsets are read from the code of 17.00.61030.
 #pragma pack(push, 1)
-struct tagSYM {
-    int field_0;                // +0
-    tagSYMBOL *field_4;         // +4
-    unsigned char kind;         // +8: SYM_ENUM_e-ish kind
-    unsigned char field_9;      // +9
-    unsigned short field_a;     // +0xa
-    tagSYM *field_c;            // +0xc: the "beyond" symbol
-    char field_10[0x34 - 0x10]; // +0x10
-    unsigned char field_34;     // +0x34
-    unsigned char field_35;     // +0x35
-    unsigned char field_36;     // +0x36
-    tagSYM *field_37;           // +0x37 (unaligned on purpose)
-    int field_3b;               // +0x3b
-    unsigned char field_3f;     // +0x3f
-    char field_40[2];
-    unsigned char field_42;     // +0x42
-};
 #pragma pack(pop)
 
 enum tagMEMPOOL { MEMPOOL_7 = 7 };

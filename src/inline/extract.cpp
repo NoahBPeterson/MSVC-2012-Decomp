@@ -2,7 +2,7 @@
 #include "callgraph.h"
 #include "func.h"
 #include "fesymbol.h"
-#include "fleet/tuple_s012.h"
+#include "tuple.h"
 #include "context.h"
 
 class ValidateNoWorkerWrite {};

@@ -50,7 +50,7 @@ __declspec(noinline) __int64 PogoFgBackArcCount(tagARC *arc)
     Tuple *last = block->last->prev;
     if (IsConditional(last)) {
         tagPROBEINFO *probe = last->probe;
-        if (last->label->symbol->label->block == arc->to)
+        if (last->label_30->symbol->label->labelBlock == arc->to)
             return probe->taken;
         return probe->notTaken;
     }
@@ -176,7 +176,7 @@ void PogoFgGenCountsRegion(tagBLOCK *first, tagBLOCK *last, __int64 entered)
                 }
             }
             Tuple *branch = block->last->prev;
-            if (Read_opcode(branch) == OP_JUMP_IF) {
+            if (Read_opcode_u32(branch) == OP_JUMP_IF) {
                 if (block->succs && !block->succs->nextSucc) {
                     notTaken = block->succs;
                 } else {
@@ -223,16 +223,16 @@ void PogoFgGenCountsRegion(tagBLOCK *first, tagBLOCK *last, __int64 entered)
                     entered -= count;
             } else if (branch->kind == KIND_SWITCH) {
                 tagPROBEINFO *probe = branch->probe;
-                Tuple *def = branch->condition;
+                Tuple *def = branch->condition_3c;
                 int live = 0;
                 if (def && probe->defaultProbability)
                     live = 1;
-                for (SwitchCase *c = branch->cases; c; c = c->next)
+                for (SwitchCase *c = (SwitchCase *)branch->cases; c; c = c->next)
                     if (Read_probability(c->counts))
                         live++;
                 __int64 left = count;
                 if (def) {
-                    tagARC *arc = FindArc(block, def->block);
+                    tagARC *arc = FindArc(block, def->labelBlock);
                     __int64 part = Share(probe->defaultProbability, count);
                     left -= part;
                     if (probe->defaultProbability)
@@ -240,9 +240,9 @@ void PogoFgGenCountsRegion(tagBLOCK *first, tagBLOCK *last, __int64 entered)
                     arc->count = part;
                     arc->counted = 1;
                 }
-                for (SwitchCase *c = branch->cases; c; c = c->next) {
+                for (SwitchCase *c = (SwitchCase *)branch->cases; c; c = c->next) {
                     CaseCounts *counts = c->counts;
-                    tagBLOCK *to = c->label->block;
+                    tagBLOCK *to = c->label->labelBlock;
                     tagARC *arc = FindArc(block, to);
                     while (arc->counted || arc->to != to)
                         arc = arc->nextSucc;

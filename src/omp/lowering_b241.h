@@ -1,12 +1,7 @@
 // What the OpenMP lowering functions (omp.obj) share: the tuples, symbols and helpers they work with.
+#include "symbol.h"
 #include "context.h"
 #include "access.h"
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() : bits(0) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
 class Tuple;
 struct tagCORSIG;
@@ -27,86 +22,9 @@ struct FuncInfo {
 };
 #pragma pack(pop)
 
-struct tagSYM {
-    union {
-        tagSYM *next;           // in a list of a block's locals
-        unsigned typeBits;
-    };
-    char field_4[0x14];
-    Tuple *def;                 // +0x18, the tuple that computes it
-
-    TupleType &type() { return *(TupleType *)this; }
-};
 
 typedef void(__fastcall *InsertFn)(Tuple *, Tuple *);
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    unsigned opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;                // +0x18
-    union {
-        void *block;
-        unsigned char leafFlags;
-    };
-    unsigned short line;        // +0x20
-    unsigned short field_22;
-    tagSYM *sym;                // +0x24
-    union {
-        tagSYM *locals;         // +0x28, of a block's first and last tuple
-        int field_28;
-        __int64 value;
-    };
-    Tuple *src;                 // +0x30
-    Tuple *dst;
-    int field_38;
-    tagSYMBOL *helper;          // +0x3c
-    int field_40;
-    int field_44;
-    unsigned short intrinNum;   // +0x48
-
-    static void InsertAfter(Tuple *where, Tuple *t);
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static void InsertListAfter(Tuple *where, Tuple *t);
-    static void MoveAfter(Tuple *where, Tuple *t);
-    static void MoveBefore(Tuple *where, Tuple *t);
-    static void Remove(Tuple *t, int flags);
-    static void Replace(Tuple *t, Tuple *with);
-    static void RemoveSrc(Tuple *t, Tuple *leaf);
-    static Tuple *UnlinkSrc(Tuple *t, Tuple *leaf);
-    static Tuple *AppendSrc(Tuple *t, Tuple *leaf);
-    static Tuple *InsertSrc2(Tuple *t, Tuple *leaf);
-    static Tuple *ReplaceSrc(Tuple *t, Tuple *leaf, Tuple *with);
-    static Tuple *ReplaceDst(Tuple *t, Tuple *leaf, Tuple *with);
-    static Tuple *FindUse(Tuple *t, Tuple **use);
-    static Tuple *UseLeaf(Tuple *t);
-    static Tuple *MakeUserAddr(tagSYMBOL *sym);
-    static Tuple *MakeUserVar(tagSYMBOL *sym);
-    static Tuple *MakeTmpVar(TupleType type);
-    static Tuple *MakeTmpReg(TupleType type);
-    static Tuple *MakeSymSimple(tagSYM *sym);
-    static Tuple *MakeIntConst(TupleType type, __int64 value);
-    static Tuple *MakeLabel(tagSYMBOL *);
-    static Tuple *MakePragma(unsigned long opcode);
-    static Tuple *MakeUnary(unsigned long opcode, TupleType type, Tuple *dst, Tuple *src, InsertFn insert, Tuple *where);
-    static Tuple *MakeTmpUnary(unsigned long opcode, TupleType type, Tuple *src, InsertFn insert, Tuple *where);
-    static Tuple *MakeTmpBinary(unsigned long opcode, TupleType type, Tuple *a, Tuple *b, InsertFn insert, Tuple *where);
-    static Tuple *MakeTmpCompare(unsigned long opcode, TupleType type, Tuple *a, Tuple *b, InsertFn insert, Tuple *where);
-    static Tuple *MakeTmpCall(unsigned long opcode, TupleType type, Tuple *callee, unsigned char, InsertFn insert,
-                              Tuple *where);
-    static Tuple *MakeBranch(unsigned long opcode, unsigned char condition, Tuple *target, Tuple *a, Tuple *b,
-                             InsertFn insert, Tuple *where);
-    static Tuple *MakeIntrinsic(unsigned long opcode, TupleType type, Tuple *dst, Tuple *, Tuple *, Tuple *, Tuple *,
-                                unsigned short number, InsertFn insert, Tuple *where);
-    static Tuple *ChangeToCall(Tuple *t, unsigned long opcode, Tuple *callee, unsigned char);
-};
 
 struct tagBLKNEST {
     char field_0[0xc];

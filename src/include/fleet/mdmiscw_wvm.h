@@ -1,5 +1,6 @@
 // The types that the managed-code (MSIL) lowering functions of mdmiscw.obj share: Wvm*.cpp in src/mdmiscw/.
 #pragma once
+#include "symbol.h"
 
 struct tagSYM;
 struct tagSYMBOL;
@@ -98,93 +99,19 @@ struct tagSYMBOL {
 #pragma pack(pop)
 enum { SYMBOL_HAS_TOKEN = 0x200000, SYMBOL_HAS_CORSIG = 0x2000000 };
 
-class TupleType {
-public:
-    unsigned bits;                                   // bits 12..16: the base type
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
-enum { TUPLE_IS_INSTR = 1 };
-class Tuple {
-public:
-    typedef void (__fastcall *Insert)(Tuple *, Tuple *);
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e, condition;
-    TupleType type;
-    int field_14;
-    union { Tuple *prev; Tuple *ud_link; };
-    unsigned operandFlags;                           // +0x1c, the low four bits: the scale of an address
-    unsigned short line;
-    unsigned short field_22;
-    union {
-        tagSYM *sym;                                 // +0x24
-        tagSYMBOL *symbol;                           // of kind 4
-        unsigned char phiLive;                       // of an SSA phi: something uses its value
-    };
-    union { tagBLOCK *block; tagSYMBOL **entrySymbol; }; // +0x28, of a block or a function's entry
-    union { Tuple *parameters; tagSYM *dataSym; tagSYMBOL *label; };   // +0x2c
-    union { Tuple *src; Tuple *base; };              // +0x30, of an address: base and index
-    union { Tuple *dst; Tuple *index; };             // +0x34
-    int displacement;                                // +0x38
-    Tuple **region;                                  // +0x3c
-    int field_40, field_44;
-    unsigned short intrinsic;                        // +0x48
-
-    static Tuple *FindNext(Tuple *t, unsigned char kind);
-    static Tuple *FindSrcSym(Tuple *t, tagSYM *sym);
-    static tagSYMBOL *GetFeSym(Tuple *t);
-    static Tuple *Copy(Tuple *t, tagMEMPOOL pool);
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static void InsertAfter(Tuple *where, Tuple *t);
-    static void Unlink(Tuple *t);
-    static void Remove(Tuple *t, int = 0);
-    static Tuple *MakeIntConst(TupleType type, __int64 value);
-    static Tuple *MakeDataAddr(unsigned long opcode, tagSYM *sym);
-    static Tuple *MakeTmpReg(TupleType type);
-    static Tuple *MakeTmpUnary(unsigned long opcode, TupleType type, Tuple *src, Insert insert, Tuple *where);
-    static Tuple *MakeTmpBinary(unsigned long opcode, TupleType type, Tuple *a, Tuple *b, Insert insert, Tuple *where);
-    static Tuple *MakeUnary(unsigned long opcode, TupleType type, Tuple *dst, Tuple *src, Insert insert, Tuple *where);
-    static Tuple *ReplaceSrc(Tuple *t, Tuple *old, Tuple *replacement);
-    static Tuple *ReplaceDst(Tuple *t, Tuple *old, Tuple *replacement);
-    static Tuple *ReplaceDstMemOpt(Tuple *t, Tuple *old, Tuple *replacement);
-};
 
 // The operators of the MSIL back end.
 enum {
     OP_LEA = 0x114, OP_CAST = 0x510, OP_CONVERT = 0x514, OP_PHI = 0x529, OP_ADD = 0x52c, OP_SUB = 0x52d,
     OP_SHL = 0x52e, OP_MUL = 0x530, OP_OMP_REGION = 0x579,
 };
-enum { KIND_SYM = 2, KIND_ADDRESS = 5, KIND_INTCONST = 7, KIND_CALL = 0xe, KIND_ENTRY = 0x17, KIND_BLOCK = 0x19 };
+enum { KIND_SYM = 2, KIND_ADDRESS = 5, KIND_INTCONST = 7, KIND_CALL = 0xe, KIND_ENTRY = 0x17, };
 
 struct tagWVMUNDOINFO;
 struct SymLifetimes {
     SymLifetimes *next;
     tagBV *defs;
-};
-struct tagSYM {
-    TupleType type;
-    union { int field_4; tagSYMBOL *local; };
-    unsigned char kind;                              // +8
-    unsigned char field_9;
-    unsigned char field_a;
-    char field_b;
-    tagSYM *owner;                                   // +0xc
-    tagSYM *field_10;
-    int field_14;
-    Tuple *field_18;
-    char field_1c[0x24 - 0x1c];
-    int size;                                        // +0x24
-    int offset;                                      // +0x28, in the storage it shares
-    char field_2c[0x34 - 0x2c];
-    tagSYM *nextUndo;                                // +0x34
-    union { tagWVMUNDOINFO *undoInfo; SymLifetimes *lifetimes; };    // +0x38
-    char field_3c[0x64 - 0x3c];
 };
 
 // How many pointer temporaries are live at a definition or a last use, from the function's end backwards.
@@ -251,7 +178,7 @@ static __forceinline int IsInteger(TupleType type)
 }
 
 // The symbol's one definition, which the original reads again where a plain read would keep it (docs/codegen.md).
-static __forceinline Tuple *DefOf(tagSYM *sym) { Tuple *def = sym->field_18; __assume(sym != 0); return def; }
+static __forceinline Tuple *DefOf(tagSYM *sym) { Tuple *def = sym->definition; __assume(sym != 0); return def; }
 
 // These two read the field before the assertion, which keeps the byte in a register for the test.
 static __forceinline unsigned char KindOf(Tuple *t) { unsigned char kind = t->kind; __assume(t != 0); return kind; }

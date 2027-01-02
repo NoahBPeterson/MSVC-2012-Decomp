@@ -145,14 +145,14 @@ static __forceinline int WriteSwitch(Tuple *branch)
     }
     if (count) {
         tagPROBEINFO *start = branch->probe;
-        int defaultBlock = otherwise ? otherwise->block->number : -1;
-        int isValue = (branch->field_10 & 0x1f000) == 0x1000;
+        int defaultBlock = otherwise ? otherwise->bb->number : -1;
+        int isValue = (branch->type.bits & 0x1f000) == 0x1000;
         PogoDbWriteFlowGraphSwitch(start->id, isValue, defaultBlock, count, start->switchFlags & 1);
         for (ProfiledCase *written = cases; written; written = written->next) {
             if (!written->target)
                 PogoDbWriteFlowGraphSwitchData(written->value, -1);
             else if (written->target->kind == KIND_BLOCK)
-                PogoDbWriteFlowGraphSwitchData(written->value, written->target->block->number);
+                PogoDbWriteFlowGraphSwitchData(written->value, written->target->bb->number);
         }
     }
     return count;
@@ -212,7 +212,7 @@ void PogoFgWriteFinalFG(tagFUNC *func)
                 }
             } else if (IsProbePragma(t)) {
                 if (Read_kind(t->probe) == PROBE_SWITCH_START) {
-                    if (!IsKnown(t->label))
+                    if (!IsKnown(t->label_30))
                         branch = t;
                 } else if (t->probe->kind == PROBE_CALL) {
                     calls++;
@@ -266,7 +266,7 @@ void PogoFgWriteFinalFG(tagFUNC *func)
                     else
                         PogoDbWriteFlowGraphDummy();
                 } else {
-                    tagBLOCK *to = last->label->symbol->label->block;
+                    tagBLOCK *to = last->label_30->symbol->label->bb;
                     PogoDbWriteFlowGraphCond(probe->id, probe->copy, merged, PogoGetBranchStatus(probe), to->number,
                                              (probe->flags >> 11) & 1);
                 }
@@ -281,8 +281,8 @@ void PogoFgWriteFinalFG(tagFUNC *func)
                 }
                 PogoDbWriteFlowGraphUncond(to->number);
             } else if (last->opcode == OP_EH_RETURN) {
-                if (last->condition)
-                    PogoDbWriteFlowGraphUncond(last->condition->block->number);
+                if (last->condition_3c)
+                    PogoDbWriteFlowGraphUncond(last->condition_3c->bb->number);
                 else
                     PogoDbWriteFlowGraphReturn();
             } else {

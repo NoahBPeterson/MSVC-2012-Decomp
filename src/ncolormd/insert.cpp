@@ -16,7 +16,7 @@ void __fastcall NColMdInsertPhysregStore(Tuple *instr, tagSYM *sym, tagSYM *phys
     // and the tail first and keeps instr, sym and the type in callee-saved registers, as the original does.
     // TupleType has a copy constructor, so each type argument is copied into its stack slot through its address
     // (a class is never passed in a register here); a plain word would be pushed in one instruction.
-    TupleType ty = sym->field_0;
+    TupleType ty = sym->type;
     Tuple *mov = Tuple::MakeUnary(0x510, ty,
                                   Tuple::MakeSym(0x4fc, ty, sym),
                                   Tuple::MakeReg(0x4fb, ty, physreg, physreg),
@@ -32,7 +32,7 @@ void __fastcall NColMdInsertPhysregStore(Tuple *instr, tagSYM *sym, tagSYM *phys
 // @ 0x10222a80 forced frame align pad
 void __fastcall NColMdInsertPhysregLoad(Tuple *instr, tagSYM *sym, tagSYM *physreg)
 {
-    TupleType type = sym->field_0;
+    TupleType type = sym->type;
     Tuple *mov = Tuple::MakeUnary(0x510, type,
                                   Tuple::MakeReg(0x4fb, type, physreg, physreg),
                                   Tuple::MakeSym(0x4fc, type, sym),

@@ -53,7 +53,7 @@ __declspec(noinline) tagBLOCK *Tuple::FindBlock(Tuple *t)
 {
     do {
         if (t->kind == KIND_BLOCK)
-            return t->block;
+            return t->bb;
         t = t->prev;
     } while (t);
     return 0;
@@ -74,7 +74,7 @@ __declspec(noinline) void Tuple::UnlinkList(Tuple *first, Tuple *last)
 __declspec(noinline) Tuple *VNF_UnrollLoop(tagFUNC *, Tuple *loop)
 {
     loop->operandFlags = 0;
-    return loop->loop->sibling;
+    return ((LoopInfo *)loop->loop)->sibling;
 }
 
 struct tagBLKNEST { int field_0[4]; Tuple *first; Tuple *last; int field_18; char field_1c[0xc]; };
@@ -104,8 +104,8 @@ __declspec(noinline) int sub_101e7ce0(tagFUNC *func, Tuple *loop, tagBV *written
     int reason = LoopIsLegal(func, loop);
     if (reason)
         return reason;
-    *unroll = loop->loop->level;
-    for (Tuple *t = loop->loop->body->next; t; t = t->next) {
+    *unroll = ((LoopInfo *)loop->loop)->level;
+    for (Tuple *t = ((LoopInfo *)loop->loop)->body->next; t; t = t->next) {
         if (t->dst) {
             *badInstr = t;
             *badLeaf = t->dst;
@@ -207,7 +207,7 @@ Tuple *sub_101e81c0(tagFUNC *func, Tuple *loop)
     VNF_UnrollLoop(func, loop);
 
     // What stands in front of the loop moves out of its record.
-    LoopInfo *info = loop->loop;
+    LoopInfo *info = (LoopInfo *)loop->loop;
     if (NextOf(EntryOf(info)) != EntryEndOf(info)) {
         tagBLOCK *block = Tuple::FindBlock(loop);
         Tuple *first = NextOf(EntryOf(info));
@@ -215,12 +215,12 @@ Tuple *sub_101e81c0(tagFUNC *func, Tuple *loop)
         Tuple::UnlinkList(first, last);
         Tuple::InsertListAfter(loop->prev, first, last);
         VNF_InsertStmtBlock(func, block, loop);
-        info = loop->loop;
+        info = (LoopInfo *)loop->loop;
         if (info->field_38) {
             Tuple *test = Tuple::FindNextOpcode(loop, 0x591);
             Tuple *lower = info->field_80;
             Tuple *upper = GuardOf(info) ? Tuple::Copy(GuardOf(info), MEMPOOL_0) : 0;
-            Tuple *stride = Tuple::Copy(loop->loop->field_90, MEMPOOL_0);
+            Tuple *stride = Tuple::Copy(((LoopInfo *)loop->loop)->field_90, MEMPOOL_0);
             VNF_InsertZeroTripTest(loop, test, lower, upper, stride, first);
             VNF_InsertStmtBlock(func, block, first);
         }
@@ -228,10 +228,10 @@ Tuple *sub_101e81c0(tagFUNC *func, Tuple *loop)
 
     // The loop variable's value after the loop.
     tagBLOCK *before = Tuple::FindBlock(loop);
-    tagBLOCK *after = loop->next->block;
-    Tuple *lower = Tuple::Copy(loop->loop->lower, MEMPOOL_0);
-    Tuple *stride = Tuple::Copy(loop->loop->stride, MEMPOOL_0);
-    Tuple *iv = Tuple::Copy(loop->loop->iv, MEMPOOL_0);
+    tagBLOCK *after = loop->next->bb;
+    Tuple *lower = Tuple::Copy(((LoopInfo *)loop->loop)->lower, MEMPOOL_0);
+    Tuple *stride = Tuple::Copy(((LoopInfo *)loop->loop)->stride, MEMPOOL_0);
+    Tuple *iv = Tuple::Copy(((LoopInfo *)loop->loop)->iv, MEMPOOL_0);
     TupleType type = lower->type;
     Tuple *where = loop->next;
     Tuple *length = VNF_GenerateTripCount(loop, type, true, where);
@@ -239,15 +239,15 @@ Tuple *sub_101e81c0(tagFUNC *func, Tuple *loop)
     Tuple::MakeBinary(OP_ADD, type, iv, lower, length->dst, Tuple::InsertBefore, where);
 
     Tuple *prev = loop->prev;
-    Tuple *sibling = loop->loop->sibling;
-    lower = Tuple::Copy(loop->loop->lower, MEMPOOL_0);
-    Tuple *upper = Tuple::Copy(loop->loop->upper, MEMPOOL_0);
-    badInstr = Tuple::Copy(loop->loop->stride, MEMPOOL_0);
-    info = loop->loop;
+    Tuple *sibling = ((LoopInfo *)loop->loop)->sibling;
+    lower = Tuple::Copy(((LoopInfo *)loop->loop)->lower, MEMPOOL_0);
+    Tuple *upper = Tuple::Copy(((LoopInfo *)loop->loop)->upper, MEMPOOL_0);
+    badInstr = Tuple::Copy(((LoopInfo *)loop->loop)->stride, MEMPOOL_0);
+    info = (LoopInfo *)loop->loop;
     int inclusive = ConditionOf(info) == 5 || ConditionOf(info) == 6 ? 1 : 0;
     tagSYMBOL *parallel = libentry("C2VectParallel", 0, 0);
     Tuple *call = Tuple::MakeCall(OP_CALL, g_103f38a4, 0, Tuple::MakeUserAddr(parallel), 0, Tuple::InsertAfter, prev);
-    loop->loop->field_44 = true;
+    ((LoopInfo *)loop->loop)->field_44 = true;
     tlsContext.parSyms = written;
     tagSYMBOL *symbol = OtlRecordOutlineEntry(func->symbol, "par", 0);
     unsigned flags = symbol->flags;
@@ -283,12 +283,12 @@ Tuple *sub_101e81c0(tagFUNC *func, Tuple *loop)
         if (!isCallee) {
             count++;
             tagSYM *sym = leaf->sym->def->src->sym;
-            if (sym->base->symbol != tlsContext.forwardedSym) {
-                if (!sym->base->next)
+            if (((SymBase *)sym->base)->symbol != tlsContext.forwardedSym) {
+                if (!((SymBase *)sym->base)->next)
                     sym->flags |= 2;
                 else
                     SymSetAddrTaken(sym);
-                unsigned set = SSGetPASIndex(sym->base->symbol);
+                unsigned set = SSGetPASIndex(((SymBase *)sym->base)->symbol);
                 if (set) {
                     BuildPASListForIndex(set, 6);
                     SbvSetBit(tlsContext.tls_ebfc, set);

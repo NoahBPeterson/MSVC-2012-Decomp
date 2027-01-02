@@ -45,7 +45,7 @@ tagSYM **WvmCreateLifetimeSyms(tagFUNC *func)
     tagBV *parameters = BvAllocPbv((tagMEMPOOL)8);
     parameters->pool = 8;
     for (Tuple *p = entry->parameters; p; p = p->next)
-        if (p->sym->lifetimes)
+        if ((SymLifetimes *)p->sym->field_38_p)
             SbvSetBit(parameters, (unsigned)p->field_14 >> 2);
 
     tagSYM **syms = (tagSYM **)getmem(8, (((int &)tlsContext.lastDefinition) + 1) * sizeof(tagSYM *));
@@ -53,7 +53,7 @@ tagSYM **WvmCreateLifetimeSyms(tagFUNC *func)
         for (tagSYM *sym = chunk->syms; sym < chunk->end; sym++) {
             if (sym->kind == 0x10)
                 continue;
-            SymLifetimes *first = sym->lifetimes;
+            SymLifetimes *first = (SymLifetimes *)sym->field_38_p;
             if (!first || !first->next)
                 continue;
             // The first lifetime keeps the symbol; of a parameter, the one that begins at the function's entry.

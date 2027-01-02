@@ -30,7 +30,7 @@ int CgiGcpuBlkInitOrMovToLoopWorthIt(Tuple *t, Tuple *args[], int count,
 {
     if (!tlsContext.favorSpeed || (unsigned)count - 2 > 1)
         return 0;
-    if (args[1]->kind == 7 || args[1]->size == 8) {
+    if (args[1]->kind == 7 || args[1]->type.Size() == 8) {
         if (alignment == 8)
             return 1;
         return !CgiGcpuBlkInitOrMovToCallWorthIt(t, args, alignment, allowCall);

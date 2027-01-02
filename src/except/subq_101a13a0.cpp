@@ -56,14 +56,14 @@ static __forceinline Tuple *AddExcept(unsigned long opcode, Tuple *where, tagSEH
 {
     Tuple *mark = Tuple::MakeExcept(opcode, g_103fa554);
     Tuple::InsertBefore(where, mark);
-    mark->info = info;
+    mark->sehInfo = info;
     return mark;
 }
 
 // The branches out of a __try that count: the others are made by the compiler.
 static __forceinline int IsUserBranch(Tuple *t)
 {
-    if (t->kind != KIND_BRANCH || t->info)
+    if (t->kind != KIND_BRANCH || t->sehInfo)
         return 0;
     unsigned long opcode = t->opcode;
     if (opcode == OP_HANDLER_EDGE)
@@ -135,7 +135,7 @@ void process_SEH(tagFUNC *func)
                 break;
             }
             case OP_FILTER: {
-                info = t->info;
+                info = t->sehInfo;
                 info->flags |= 4;
                 info->state = OP_EXCEPT;
                 ((unsigned long &)tlsContext.line) = Tuple::FindPrevLineOffset(t);
@@ -150,7 +150,7 @@ void process_SEH(tagFUNC *func)
                 break;
             }
             case OP_FINALLY: {
-                info = t->info;
+                info = t->sehInfo;
                 info->flags |= 8;
                 info->state = OP_FINALLY;
                 if (tlsContext.managed) {
@@ -166,7 +166,7 @@ void process_SEH(tagFUNC *func)
                 break;
             }
             case OP_TRY_END:
-                info = t->info;
+                info = t->sehInfo;
                 if (info->handler == 2) {
                     if (tlsContext.managed)
                         Tuple::InsertBefore(t, info->managedEnd);
@@ -196,7 +196,7 @@ void process_SEH(tagFUNC *func)
                 info->flags &= ~8;
                 break;
             case OP_TRY:
-                info = t->info;
+                info = t->sehInfo;
                 except_push(info);
                 info->state = OP_TRY;
                 info->start = t;
@@ -210,9 +210,9 @@ void process_SEH(tagFUNC *func)
                 MarkHandlerLabel(info->handlerLabel, info);
                 if (tlsContext.managed) {
                     info->managedHandler = Tuple::MakeLabel(newlabel());
-                    info->managedHandler->symbol->level = info->level;
+                    info->managedHandler->labelSym->level = info->level;
                     info->managedEnd = Tuple::MakeLabel(newlabel());
-                    info->managedEnd->symbol->level = info->level;
+                    info->managedEnd->labelSym->level = info->level;
                 }
                 info->exitLabel = newlabel();
                 MarkHandlerLabel(info->exitLabel, info);

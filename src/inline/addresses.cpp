@@ -25,7 +25,7 @@ int NumActualAddresses(tagFUNC *func, Tuple *entry, Tuple *call)
         }
         Tuple *actual = arg->sym->def->src;
         if (actual->kind == KIND_ADDR)
-            SSGetBESym(result)->actual = actual;
+            ((Tuple *&)SSGetBESym(result)->field_34_p) = actual;
         arg = arg->next;
     } else {
         arg = arg->next;
@@ -38,9 +38,9 @@ int NumActualAddresses(tagFUNC *func, Tuple *entry, Tuple *call)
                 if ((((1 << actual->kind) & 0x18) || actual->kind == KIND_CONST) &&
                     !(tlsContext.managed && actual->kind == KIND_DATA_ADDR && (actual->symbol->flags & 0x40))) {
                     count++;
-                    formal->sym->actual = actual;
+                    ((Tuple *&)formal->sym->field_34_p) = actual;
                 } else {
-                    formal->sym->actual = 0;
+                    ((Tuple *&)formal->sym->field_34_p) = 0;
                 }
                 formal = formal->next;
             }

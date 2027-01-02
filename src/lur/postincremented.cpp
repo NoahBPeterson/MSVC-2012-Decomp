@@ -20,7 +20,7 @@ int __fastcall LurPostIncremented(Tuple *a, Tuple *b, Tuple *c, Tuple *d, tagLOO
     while ((q = q->next) != c && q != d && q->kind != 0x19) {
         if (q->flags & 1) {
             for (Tuple *s = q->src; s; s = s->next)
-                if (s->kind == 2 && s->sym->field_c == wanted->sym->field_c)
+                if (s->kind == 2 && s->sym->field_c_int == wanted->sym->field_c_int)
                     return 0;
         }
     }

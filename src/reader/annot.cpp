@@ -17,12 +17,12 @@ void RdrUnlinkAndFreeArgsOf_IV_ANNOTATION(Tuple *t)
     for (Tuple *a = t->src; a; a = a->next) {
         if (a->kind == KIND_PAS)
             continue;
-        Tuple *prev = a->field_24->prev;
+        Tuple *prev = a->field_24_tuple->prev;
         int x = (int)prev->src;
         // The bit test and the null test guard only the first Remove; the
         // second (prev) runs on every non-PAS element.
         if (((1 << ((Tuple *)x)->kind) & 6) != 0) {
-            Tuple *y = ((Tuple *)x)->field_24->prev;
+            Tuple *y = ((Tuple *)x)->field_24_tuple->prev;
             if (y)
                 Tuple::Remove(y, x);
         }

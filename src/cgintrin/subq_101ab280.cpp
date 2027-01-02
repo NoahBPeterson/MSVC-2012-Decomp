@@ -1,6 +1,9 @@
 // The fill operand of a memset: the pattern of a smaller type repeated over a larger one.
 #include "block_b211.h"
 
+// TupleType::Size without the cast to unsigned short, called where the code is rarely run.
+static unsigned short SizeOf(const TupleType &type) { return type.bits & 0xfff; }
+
 // Doubles the part of the register that is filled.
 static __forceinline void Double(Tuple *result, const TupleType &type, Tuple *part, int bits, Tuple *instr)
 {
@@ -13,7 +16,7 @@ static __forceinline void Double(Tuple *result, const TupleType &type, Tuple *pa
 Tuple *CgiSetupRepeatedPatternForBlockInit(Tuple *fill, TupleType type, Tuple *instr)
 {
     const TupleType fillType = fill->type;
-    if (fillType.Size() == type.Size())
+    if (SizeOf(fillType) == SizeOf(type))
         return Tuple::Copy(fill, MEMPOOL_0);
     Tuple *result;
     if (fill->kind == KIND_CONST) {
@@ -21,39 +24,39 @@ Tuple *CgiSetupRepeatedPatternForBlockInit(Tuple *fill, TupleType type, Tuple *i
         if (pattern == 0)
             result = Tuple::MakeIntConst(type, 0);
         else {
-            unsigned __int64 bits = fillType.Size() * 8;
+            unsigned __int64 bits = SizeOf(fillType) * 8;
             for (unsigned __int64 bit = bits; bit < 64; bit++)
                 pattern &= ~(1ui64 << bit);
             unsigned __int64 repeated = 0;
-            for (unsigned __int64 shift = 0; shift < type.Size() * 8; shift += bits)
+            for (unsigned __int64 shift = 0; shift < SizeOf(type) * 8; shift += bits)
                 repeated += pattern << shift;
             result = Tuple::MakeIntConst(type, repeated);
         }
     } else {
         result = LoMakeTmpVarReg(type);
-        if (type.Size() * 8 == 64 && fillType.Size() * 8 == 8) {
+        if (SizeOf(type) * 8 == 64 && SizeOf(fillType) * 8 == 8) {
             result->reg = RegGetSubReg(State()->registers + 1, 64, 0);
             Tuple::MakeUnary(0x160, type, result, LoForceOprToType(Tuple::Copy(fill, MEMPOOL_0), g_103fa5dc, instr),
                              Tuple::InsertBefore, instr);
             Tuple::MakeBinary(0x163, g_103fa5e8, result, Tuple::MakeIntConst(g_103fa5e8, 0x0101010101010101), result,
                               Tuple::InsertBefore, instr);
         } else {
-            Tuple::MakeUnary(PpZeroExtendPeepGetOpCode(fill->type.Size()), type, result, fill, Tuple::InsertBefore,
+            Tuple::MakeUnary(PpZeroExtendPeepGetOpCode(SizeOf(fill->type)), type, result, fill, Tuple::InsertBefore,
                              instr);
             Tuple *part = LoMakeTmpVarReg(type);
-            switch (fillType.Size()) {
+            switch (SizeOf(fillType)) {
             case 1:
-                if (type.Size() == 1)
+                if (SizeOf(type) == 1)
                     return result;
                 Double(result, type, part, 8, instr);
                 // fall through
             case 2:
-                if (type.Size() == 2)
+                if (SizeOf(type) == 2)
                     return result;
                 Double(result, type, part, 16, instr);
                 // fall through
             default:
-                if (type.Size() == 4)
+                if (SizeOf(type) == 4)
                     return result;
                 Double(result, type, part, 32, instr);
             }

@@ -12,7 +12,7 @@ int PogoInlineGetSymParamNumber(Tuple *a, tagSYM *b, tagSYM *s)
 {
     tagSYM *arg = s;
     if (arg != 0) {
-        if (b->field_c() == (void *)arg)
+        if (b->ptr_c == (void *)arg)
             return 0;
         return Tuple::GetParameterNumberFromSym(a, b);
     }

@@ -35,6 +35,6 @@ void __fastcall ItfChangePasSymEquivBase(tagSYM *oldSym, tagSYM *newSym)
     ReplaceSym(((PasRecord *)tlsContext.tls_ec34)->symbols, oldSym, newSym);
     for (PasRecord *record = ((PasRecord *&)tlsContext.scopeSyms); record; record = record->next)
         ReplaceSym(record->symbols, oldSym, newSym);
-    if (SbvTestAndClrBit(tlsContext.liveOutside, oldSym->field_20))
-        SbvSetBit(tlsContext.liveOutside, (unsigned long)newSym->field_20);
+    if (SbvTestAndClrBit(tlsContext.liveOutside, oldSym->number_int))
+        SbvSetBit(tlsContext.liveOutside, (unsigned long)newSym->number_int);
 }

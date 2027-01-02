@@ -5,7 +5,7 @@
 void __fastcall FlagAsNotReallyLastUseEasy(tagSYM *sym, Tuple *t)
 {
     Tuple *dst = t->dst;
-    unsigned regno = dst->sym->regno;
+    unsigned regno = (unsigned)dst->sym28->field_c_int;
     Tuple *p = t;
     for (;;) {
         do {
@@ -14,9 +14,9 @@ void __fastcall FlagAsNotReallyLastUseEasy(tagSYM *sym, Tuple *t)
                 return;
         } while (!(p->flags & 1));
         for (Tuple *q = p->src; q; q = q->next) {
-            if (q->kind == 1 && (q->flags2 & 0x4000) &&
-                (q->sym->regno == regno || q->sym == sym)) {
-                q->flags2 |= 0x200;
+            if (q->kind == 1 && (q->field_1c & 0x4000) &&
+                ((unsigned)q->sym28->field_c_int == regno || q->sym28 == sym)) {
+                q->field_1c |= 0x200;
                 return;
             }
         }

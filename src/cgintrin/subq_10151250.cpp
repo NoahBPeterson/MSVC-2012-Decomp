@@ -1,5 +1,8 @@
 // build: ltcg /Ob1 /Zc:wchar_t-
 // Expands one MMX, SSE or AVX intrinsic into its instruction and whatever the instruction needs around it.
+// The original's TupleType constructor is out of line, and its Init is noalias.
+#define TUPLETYPE_MAKE
+#define TUPLETYPE_INIT __declspec(noalias)
 #include "expand_b210.h"
 #include "context.h"
 
@@ -88,7 +91,7 @@ __declspec(noinline) Tuple *Tuple::InsertSrc2(Tuple *instr, Tuple *leaf)
 
 static __forceinline TupleType Vector(TupleType type)
 {
-    return TupleType(type.BaseType(), 0x10);
+    return TupleType((TyBaseType)type.Base(), 0x10);
 }
 
 static __forceinline unsigned char Log2(unsigned size)
@@ -283,7 +286,7 @@ Tuple *CgiExpandMMIntrin(Tuple *instr, int count, Tuple **const args)
     if (flags & 0x10) {
         // An immediate that does not fit in a byte goes into a register.
         Tuple *immediate = t->src->next;
-        if (immediate->kind != 7 || immediate->value != (signed char)immediate->value) {
+        if (immediate->kind != 7 || immediate->value_u64 != (signed char)immediate->value_u64) {
             TupleType immediateType;
             immediateType.bits = IntrinOpcodeMap[intrinsic].immediateType;
             Tuple *value = LoMakeTmpVarReg(immediateType);

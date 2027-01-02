@@ -124,7 +124,7 @@ static __forceinline void PushRename(Tuple *t, Tuple *leaf, tagBLOCK *block)
     ren->prev = below;
     *stack = ren;
     SetBit(inUse, hash);
-    if (t->opcode == 0x529)
+    if (t->opcode_u32 == 0x529)
         ren->killActions = below->killActions;
     tlsContext.renames[leaf->defNo] = ren;
 }
@@ -160,7 +160,7 @@ static __forceinline bool IsUnaliased(Tuple *leaf, unsigned char kind)
     if (sym->base->field_10)
         return false;
     return (Read_kind(sym) == 3 || Read_kind(sym) == 4 || Read_kind(sym) == 5 || Read_kind(sym) == 6)
-        && (!(sym->field_9 & 2) || !(sym->field_a & 0x80));
+        && (!(sym->flags & 2) || !(sym->field_a & 0x80));
 }
 
 // Whether the leaf's variable has one definition of its own already, so that it needs no rename stack.
@@ -189,13 +189,13 @@ void SsaGoptRenameLvals(tagBLOCK *block, Tuple *t, SSACLASS cls)
             if (SsaOptIsAliasedRenameCandidate(leaf)) {
                 SsaOptPushDefRename(t, SSA_CONTEXT_TWO, leaf, tlsContext.definitionHash[leaf->defNo], block);
             } else if (leaf->kind == 7) {
-                SsaOptPushDefRename(t, SSA_CONTEXT_TWO, leaf, leaf->hash, block);
+                SsaOptPushDefRename(t, SSA_CONTEXT_TWO, leaf, leaf->field_28, block);
                 return;
             }
         }
     } else if (cls == SSACLASS_THREE) {
         for (; leaf; leaf = leaf->next) {
-            if (leaf->opcode == 0x4fc && tlsContext.activeSymbols && SbvTestBit(Read_activeSymbols(&tlsContext), leaf->sym->number)) {
+            if (leaf->opcode_u32 == 0x4fc && tlsContext.activeSymbols && SbvTestBit(Read_activeSymbols(&tlsContext), leaf->sym->number)) {
                 leaf->ud_link = 0;
                 leaf->set_ssa_DefNo(0);
                 leaf->ssaKind = 0;
@@ -213,7 +213,7 @@ void SsaGoptRenameLvals(tagBLOCK *block, Tuple *t, SSACLASS cls)
             if (IsTracked(leaf)) {
                 SsaOptPushDefRename(t, SSA_CONTEXT_TWO, leaf, tlsContext.definitionHash[leaf->defNo], block);
             } else if (leaf->kind == 7) {
-                SsaOptPushDefRename(t, SSA_CONTEXT_TWO, leaf, leaf->hash, block);
+                SsaOptPushDefRename(t, SSA_CONTEXT_TWO, leaf, leaf->field_28, block);
                 return;
             }
         }

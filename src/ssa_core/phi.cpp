@@ -9,8 +9,8 @@ void SsaClearPhiVisited(tagFUNC *func)
 {
     for (tagBLOCK *block = *func->blocks_block; block; block = block->next)
         for (Tuple *t = block->first->next; t != block->last; t = t->next)
-            if (t->opcode == 0x529 || t->opcode == 0x52a)
-                t->field_24 = 0;
+            if (t->opcode_u32 == 0x529 || t->opcode_u32 == 0x52a)
+                t->field_24b = 0;
             else if (t->kind != 0x1a)
                 break;
 }
@@ -18,13 +18,13 @@ void SsaClearPhiVisited(tagFUNC *func)
 // @ 0x1018a870 forced 0,3,5,6,1,2,4,8,7,9,10
 bool SsaIsUselessAliasedPhi(Tuple *t)
 {
-    unsigned target = t->field_34->field_14 >> 2;
+    unsigned target = t->dst->ssaBits >> 2;
     Tuple *src = t->src;
     unsigned other = 0;
     for (;;) {
         if (!src)
             return true;
-        unsigned d = src->prev->field_14 >> 2;
+        unsigned d = src->prev->ssaBits >> 2;
         if (d == target) {
             src = src->next;
             continue;

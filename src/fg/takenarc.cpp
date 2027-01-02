@@ -1,5 +1,5 @@
 // Whether an arc is the taken one in a block.
-#include "fleet/tuple_s012.h"
+#include "tuple.h"
 #include "block.h"
 
 struct tagARC {

@@ -51,7 +51,7 @@ static __forceinline int IsRegisterRef(Tuple *t)
 {
     if (!IsSymRef(t))
         return 0;
-    return *(unsigned char *)(*(char **)&t->field_24 + 8) == 3;
+    return *(unsigned char *)(*(char **)&t->field_24_ptr + 8) == 3;
 }
 
 unsigned char __fastcall FgEliminateTailRecursionInBlock(tagFUNC *f, tagBLOCK *b)
@@ -81,13 +81,13 @@ unsigned char __fastcall FgEliminateTailRecursionInBlock(tagFUNC *f, tagBLOCK *b
             return 0;
         if (!IsSymRef(d) || !IsSymRef(s))
             return 0;
-        if (d->field_24 != s->field_24)
+        if (d->field_24_ptr != s->field_24_ptr)
             return 0;
         if (!IsRegisterRef(d))
             return 0;
         call = t;
     }
-    if (KindOf(call->src) != 4 || call->src->field_24 != f->sym)
+    if (KindOf(call->src) != 4 || call->src->field_24_ptr != f->sym)
         return 0;
     if (FgConvertTailRecursionToLoop(f, b, call) != 1)
         return 0;

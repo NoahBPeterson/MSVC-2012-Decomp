@@ -12,6 +12,11 @@ static __forceinline unsigned MemRefMask(const Tuple *t)
     return mask;
 }
 
+static unsigned IsMemRef(const Tuple *t)
+{
+    return (1u << t->kind) & 0x60;
+}
+
 // FindLeafPrev leaves its second argument in edx, so the original passes dst on to
 // RemoveMemRefRegs without reloading it after the call. The walk is tuple/list.cpp (0x1004cd00).
 __declspec(noinline) Tuple *Tuple::FindLeafPrev(Tuple *list, Tuple *leaf)
@@ -26,7 +31,7 @@ __declspec(noinline) Tuple *Tuple::FindLeafPrev(Tuple *list, Tuple *leaf)
 
 // The only caller, MscQuestionRemoveBranch, uses the InsertBefore specialization.
 // @ 0x101817d0 forced 0,1,2,4,5,6/3
-int Tuple::TransferAnnotationsInRange(Tuple *first, Tuple *last, InsertFn, Tuple *where)
+int Tuple::TransferAnnotationsInRange(Tuple *first, Tuple *last, Insert, Tuple *where)
 {
     Tuple *end = last->next;
     int moved = 0;
@@ -99,7 +104,7 @@ void Tuple::RemoveSrc(Tuple *t, Tuple *src)
         prev->next = src->next;
     else
         t->src = src->next;
-    if (src->IsMemRef())
+    if (IsMemRef(src))
         RemoveMemRefRegs(t, src);
     Free(src);
 }
@@ -112,7 +117,7 @@ void Tuple::RemoveDst(Tuple *t, Tuple *dst)
         prev->next = dst->next;
     else
         t->dst = dst->next;
-    if (dst->IsMemRef())
+    if (IsMemRef(dst))
         RemoveMemRefRegs(t, dst);
     Free(dst);
 }

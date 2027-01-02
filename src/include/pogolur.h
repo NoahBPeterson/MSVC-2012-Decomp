@@ -1,6 +1,7 @@
 // Profile-guided optimization of loops.
 #include "context.h"
 #pragma once
+#include "tuple.h"
 
 struct PogoBranchProb {
     char pad_0[0x20];
@@ -18,13 +19,6 @@ struct PogoLoopOuter {
     PogoLoopInner *inner;                       // +0x10
 };
 
-class Tuple {
-public:
-    char pad_0[0x30];
-    PogoLoopOuter *outer;                       // +0x30
-    char pad_34[4];
-    __int64 *value;                             // +0x38
-};
 
 struct PogoInner1c {
     char pad_0[4];

@@ -1,6 +1,21 @@
 // cgintrin.obj intrinsics: each is lowered to a short sequence of tuples. The ones that only return dst are stubs.
+// The original's TupleType has Init as noalias and its constructors as plain functions.
+#define TUPLETYPE_INIT __declspec(noalias)
+#define TUPLETYPE_MAKE
 #include "expand_other.h"
 #include "context.h"
+
+// The alias set of a set tuple, or 1. Same as the header's PasOfSymSet, which reads the pas member at 0x24 under the name
+// the shared Tuple gives that place.
+static __forceinline unsigned PasOfSymSetHere(Tuple *set)
+{
+    return set ? set->pas_u32 : 1;
+}
+
+static __forceinline unsigned DestinationPasHere(Tuple *instr)
+{
+    return PasOfSymSetHere(FindSymSet(instr->dst));
+}
 
 // @ 0x1024dad0 forced conv ?MakeMultiSrc@Tuple@@SIPAV1@KVTupleType@@PAV1@1111P6IX11@Z1@Z dead=5,6,7
 Tuple *CgiOutP(Tuple *instr, Tuple **args)
@@ -13,7 +28,7 @@ Tuple *CgiOutP(Tuple *instr, Tuple **args)
             type = g_103fa5e0;
         Tuple *result = LoMakeTmpVarReg(type);
         CContext *state = &tlsContext;
-        result->reg = RegGetSubReg(state->registers + 1, type.Size() * 8, 0);
+        result->reg = RegGetSubReg(state->registers + 1, type.Bytes() * 8, 0);
         t = Tuple::MakeBinary(0x170, type, result, LoForceOprToType(args[0], g_103fa5e0, instr), args[1],
                               Tuple::InsertBefore, instr);
         if (!HasSymbol(dst))
@@ -224,12 +239,12 @@ Tuple *CgiMULX(Tuple *instr, Tuple **args)
         Tuple::InsertBefore(instr, use);
     } else {
         if (highResult->kind != 5 && highResult->kind != 3) {
-            highResult = Tuple::MakeIndir(0x4fe, type, 0, 0, highResult, 0, DestinationPas(instr), 0xff);
+            highResult = Tuple::MakeIndir(0x4fe, type, 0, 0, highResult, 0, DestinationPasHere(instr), 0xff);
         } else {
             Tuple::ChangeToExtract(highResult);
             highResult->type = type;
             if (highResult->kind == 2 && !((TupleType *)highResult->sym)->IsCompatibleWith(type))
-                highResult->sym = SymMakeEquiv(highResult->sym, type, type.Size(), 0);
+                highResult->sym = SymMakeEquiv(highResult->sym, type, type.Bytes(), 0);
         }
         Tuple::MakeUnary(0x13b, type, highResult, high, Tuple::InsertBefore, instr);
     }
@@ -261,7 +276,7 @@ void CgiMMCombineArgsUsingScalarStore(Tuple *t, Tuple *instr, int count, Tuple *
     int intrinsic = instr->intrinNum;
     int reversed = IntrinOpcodeMap[intrinsic].flags & 0x400;
     Tuple *slot = Tuple::MakeTmpVar(type);
-    int elementSize = ((const TupleType &)IntrinOpcodeMap[intrinsic].info).Size();
+    int elementSize = ((const TupleType &)IntrinOpcodeMap[intrinsic].info).Bytes();
     slot->sym->field_b |= 0x10;
     CContext *state = &tlsContext;
     state->func->flags_e8 |= 8;
@@ -298,7 +313,7 @@ void CgiMMCombineArgsUsingScalarStore(Tuple *t, Tuple *instr, int count, Tuple *
             continue;
         int offset = element * elementSize;
         if (!reversed)
-            offset = type.Size() - offset - elementSize;
+            offset = type.Bytes() - offset - elementSize;
         Tuple *arg = args[element];
         TupleType argType = arg->type;
         __assume(TupleType::EquivType(argType, arg->type));     // its address is taken, so it stays in the frame
@@ -339,7 +354,7 @@ Tuple *CgiExtractQuadImmediate(Tuple *instr, Tuple **args)
 // with `return type.Size();` they share one.
 static __forceinline unsigned short ShortSizeOf(const TupleType &type)
 {
-    unsigned short size = type.Size();
+    unsigned short size = type.Bytes();
     return size;
 }
 
@@ -548,7 +563,7 @@ void CgiMMCombineArgsUsingInsert(Tuple *t, Tuple *instr, int count, Tuple **cons
     int intrinsic = instr->intrinNum;
     int size = t->type.ShortSize();
     int isYmm = size == 0x20;
-    TupleType xmmType(t->type.BaseType(), 0x10);
+    TupleType xmmType((TyBaseType)t->type.Base(), 0x10);
     unsigned long insert = 0x316;
     int elementSize;
     switch (intrinsic) {
@@ -782,7 +797,7 @@ Tuple *CgiMemcmpLoopUnroll2(Tuple *instr, Tuple **args, int size, int count, int
     Tuple *top = Tuple::MakeLabel(newlabel());
     top->label->flags_47 |= 4;
     Tuple::InsertBefore(instr, top);
-    Tuple *differ = mode == 4 ? branch->src->target->label : Tuple::MakeLabel(newlabel());
+    Tuple *differ = mode == 4 ? branch->src->symbol_24->label : Tuple::MakeLabel(newlabel());
     unsigned leftPas = 0, rightPas = 0;
     CContext *state = &tlsContext;
     __assume(state != 0);
@@ -846,7 +861,7 @@ Tuple *CgiMemcmpLoopUnroll2(Tuple *instr, Tuple **args, int size, int count, int
         return Tuple::MakeUnary(0x13b, type, instr->dst, result, Tuple::InsertBefore, instr);
     }
     case 3:
-        Tuple::MakeBranch(0x103, 0, branch->src->target->label, 0, 0, Tuple::InsertBefore, instr);
+        Tuple::MakeBranch(0x103, 0, branch->src->symbol_24->label, 0, 0, Tuple::InsertBefore, instr);
         Tuple::InsertBefore(instr, differ);
         // fall through
     case 4:
@@ -1062,7 +1077,7 @@ Tuple *CgiRdWrXMSR(Tuple *instr, unsigned long opcode, Tuple **args)
         Tuple::AppendDst(t, high);
         Tuple::AppendSrc(t, number);
         CgiTransferSourcePAS(t, instr);
-        unsigned pas = PasOfSymSet(Read_dst(instr)->next);
+        unsigned pas = PasOfSymSetHere(Read_dst(instr)->next);
         Tuple *memory = Tuple::MakeIndir(0x4fe, g_103fa5e8, 0, 0, args[1], 0, pas, 0xff);
         Tuple::MakeUnary(0x13b, g_103fa5e8, memory, high, Tuple::InsertBefore, instr);
         result = Tuple::MakeUnary(0x13b, g_103fa5e8, instr->dst, low, Tuple::InsertBefore, instr);

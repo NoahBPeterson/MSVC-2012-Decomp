@@ -1,7 +1,8 @@
 // src/include/mdmiscw.h as fleet session s046 has it; files written against that version build with this one
 // Types and helper declarations shared by mdmiscw.obj (the x86 managed-code lowering).
 #pragma once
-#include "fleet/tuple_s046.h"
+#include "symbol.h"
+#include "tuple.h"
 
 struct tagSYM;
 struct tagSYMBOL;
@@ -80,12 +81,6 @@ void WvmCastArgumentToVoidPtr(Tuple *t);
 extern int tls_10304a04;                             // __tls_index
 
 // Offsets from the public names and the disassembly of mdmiscw.obj.
-struct tagSYM {
-    char field_0[0xc];
-    unsigned char kind;                              // +0xc, tagSYM::kind
-    char field_d[0x27];
-    void *undo_list;                                 // +0x34
-};
 
 // The symbol table's direct-substitution bit field, at tagSYMBOL+0xf3.
 struct WvmSubstFlags {

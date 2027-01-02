@@ -10,7 +10,7 @@ static __forceinline unsigned SourcePas(Tuple *instr)
     return 0;
 }
 
-// @ 0x1024b9f0 forced frame align pad; reg s937 eax
+// @ 0x1024b9f0 forced frame align pad; reg s938 eax
 Tuple *CgiLockOp(unsigned long opcode, unsigned long lockedOpcode, Tuple *instr, Tuple **args, int returnsBit,
                  int prefetch)
 {

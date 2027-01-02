@@ -37,7 +37,7 @@ static __forceinline unsigned long MapOpcodeInline(unsigned long opcode)
 static __forceinline bool IsLabel(Tuple *src)
 {
     __assume(src != 0);
-    return src->kind == 4 && src->sym->kind == 3;
+    return src->kind == 4 && src->sym->kind_34 == 3;
 }
 
 static __forceinline bool HasOpcode(Tuple *t, unsigned long opcode)
@@ -75,7 +75,7 @@ void __fastcall MdPrepAdjustBranchLength(tagFUNC *func)
                 t->opcode = MapOpcode(op);
         } else if (t->kind == KIND_LABEL) {
             ((char &)t->field_24) = 0;
-            int c = ((tagSYM *)t->indirectSym)->field_35[0];
+            int c = ((tagSYM *)t->indirectSym)->kind35;
             if (c == 0x54 || c == 0x55)
                 func->frame_74 = (tagSYM *)(((char *&)tlsContext.registers) + 0x258);
         }

@@ -17,17 +17,25 @@ extern template class std::_Tree<std::_Tmap_traits<int, TuplePair, std::less<int
 bool __fastcall VECT_IsInvariantStructAccess(Tuple *t, Tuple *loop);
 TupleType __fastcall VECT_CgVectorizeType(TupleType type, int width, TupleType *element);
 
+// The block after `block` in a loop (the same as NextBlock in loopinfo.h, which reads the label through a member that moved).
+static __forceinline tagBLOCK *NextBlockOf(tagBLOCK *block)
+{
+    if (block->end->prev->kind == 0x1f)
+        return block->end->prev->next->blockOf;
+    return block->next;
+}
+
 // @ 0x101619b0 forced 0,1,3,4,7,8,9,11,12,2~,5,6,13,10; reg info edx
 void __fastcall sub_101619b0(Tuple *loop, int width)
 {
     ((TuplePairMap *&)tlsContext.tls_f5c4) = Allocate<33, TuplePairMap>();
     LoopInfo *info = InfoOf(loop);
-    tagBLOCK *end = BlockOf(info->last);
-    for (tagBLOCK *block = BlockOf(info->first); block != end; block = NextBlock(block)) {
+    tagBLOCK *end = info->last->blockOf;
+    for (tagBLOCK *block = info->first->blockOf; block != end; block = NextBlockOf(block)) {
         for (Tuple *t = block->start->next; t != block->end; t = t->next) {
             if (t->flags & TUPLE_IS_INSTR && !VECT_IsAddressInstruction(t) && VECT_IsInvariantStructAccess(t, loop)) {
                 Tuple *dst = t->dst;
-                int number = dst->sym->number;
+                int number = dst->sym->number_int;
                 TupleType type = VECT_CgVectorizeType(dst->type, width, 0);
                 Tuple *copy = Tuple::MakeTmpVar(type);
                 ((TuplePairMap *)tlsContext.tls_f5c4)->insert(NumberedPair(number, TuplePair(dst, copy)));

@@ -1,5 +1,5 @@
 // MSIL load symbol: turn a symbol operand into a register load.
-#include "fleet/tuple_s026.h"
+#include "tuple.h"
 
 struct SymRef {
     TupleType *typePtr;        // +0

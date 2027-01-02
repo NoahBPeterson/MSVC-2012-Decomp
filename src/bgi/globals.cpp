@@ -55,6 +55,6 @@ int IsTemp(tagSYM *sym)
 // @ 0x101c8780 exact
 int IsObjectParam(tagSYM *sym)
 {
-    tagSYMBOL *s = sym->field_4;
+    tagSYMBOL *s = sym->symbol;
     return (*(unsigned *)&s->field_3b & 0x1f) == 6 && !(s->flags & 0x40000000);
 }

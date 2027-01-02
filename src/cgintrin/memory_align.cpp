@@ -57,5 +57,5 @@ int CgiFindMemIntrinAlignmentInBytes(unsigned short op, Tuple *t, Tuple *args[])
         int promote = args[1]->kind == 7;
         return CgiGetBlockIntrinArgAlign(dst, align, 8, promote);
     }
-    return t->elementSize;
+    return (short)t->elementSize;
 }

@@ -1,5 +1,5 @@
 // Dead-segment remapping in misc.obj.
-#include "fleet/tuple_s057.h"
+#include "tuple.h"
 
 class ValidateNoWorkerWrite;
 template <class T, class V> class AccessControlled {

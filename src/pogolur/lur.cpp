@@ -4,8 +4,8 @@
 // @ 0x102136c0 exact
 void __fastcall PogoLurUpdateLoopBranch(Tuple *tuple)
 {
-    PogoLoopOuter *outer = tuple->outer;
-    __int64 *value = tuple->value;
+    PogoLoopOuter *outer = (PogoLoopOuter *)tuple->label_30;
+    __int64 *value = (__int64 *)tuple->field_38;
     PogoLoopInner *inner = outer->inner;
     PogoBranchProb *branch = inner->branch;
     if (*value <= 100000000) {

@@ -1,5 +1,5 @@
 // Retyping an instruction and its operands during optimisation.
-#include "fleet/tuple_s076.h"
+#include "tuple.h"
 
 // The field_24 of the destination instruction is a pointer to a symbol whose
 // base type is stored at +0 and whose low 12 type bits are stored at +0x24.

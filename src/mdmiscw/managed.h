@@ -1,5 +1,6 @@
 #include "context.h"
 #pragma once
+#include "symbol.h"
 class Tuple;
 struct tagBLOCK {
     char field_0[0x1c];
@@ -31,16 +32,6 @@ struct tagFUNC {
     tagFLOWGRAPH *graph;
     char field_c[0xd8];
     unsigned flags, flags2;
-};
-struct tagSYM {
-    int field_0;
-    tagSYMBOL *symbol;
-    unsigned char kind;
-    char field_9[3];
-    tagSYM *root;
-    char field_10[0x1c];
-    int slot, field_30;
-    tagSYM *candidate;
 };
 struct WvmOptions {
     char field_0[0x394];

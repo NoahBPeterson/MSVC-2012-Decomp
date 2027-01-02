@@ -26,13 +26,21 @@ static __forceinline bool IsNarrowVector(const TupleType &type)
     return (base == 12 && FitsXmm(type)) || (base == 13 && FitsXmm(type)) || (base == 14 && FitsXmm(type));
 }
 
+// The block after `block` in a loop, as NextLoopBlock in loopinfo.h has it; that one reads the label through a member that moved.
+static __forceinline tagBLOCK *NextLoopBlockOf(tagBLOCK *block)
+{
+    if (KindOf(PrevOf(block->end)) == 0x1f)
+        return PrevOf(block->end)->next->blockOf;
+    return block->next;
+}
+
 // Gives the vector operands of a vectorised loop their instruction's type, and takes the stride from `original`.
 // @ 0x1016e2e0 forced 0,1,2,3,4,5,19,20,34,21,22,23,24,27,26,28,30,33,35,36,38,39,40,41,43,44,45,46,49,6,7,8,9,12,11,13,15,18,37,17/10,14,16,25,29,31,32,42,47,48; conv ?sub_1016e4d0@@YIXPAUtagFUNC@@PAVTuple@@1@Z dead=2; frame align pad
 void __fastcall sub_1016e2e0(tagFUNC *func, Tuple *loop, Tuple *original)
 {
     LoopInfo *info = InfoOf(loop);
-    tagBLOCK *end = BlockOf(info->last);
-    for (tagBLOCK *block = BlockOf(info->first); block != end; block = NextLoopBlock(block)) {
+    tagBLOCK *end = info->last->blockOf;
+    for (tagBLOCK *block = info->first->blockOf; block != end; block = NextLoopBlockOf(block)) {
         Tuple *next, *stop = block->end;
         for (Tuple *t = block->start->next; t != stop; t = next) {
             next = t->next;

@@ -1,6 +1,6 @@
 // Declarations shared by the mdlistw.obj functions (the "list what will be emitted" walkers).
 #pragma once
-#include "fleet/tuple_s058.h"
+#include "tuple.h"
 
 #pragma pack(push, 1)
 struct tagSYMBOL {

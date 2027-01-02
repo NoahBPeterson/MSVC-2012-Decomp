@@ -3,6 +3,11 @@
 #include "ssa_seh.h"
 #include "fleet/warn_s075.h"
 
+struct tagTRYINFO {     // what the start of a try block points at
+    char pad[0xac];
+    int field_ac;
+};
+
 // The whole-program link sees that this leaves edx alone, so callers keep their second argument in edx
 // across the call. This is the real body (rgn.cpp).
 __declspec(noinline) int __fastcall RgnIs1DominatedBy2(tagREGION *a, tagREGION *b)
@@ -55,7 +60,7 @@ __declspec(noinline) int __fastcall SsaTryRegionLCA(Tuple *t1, Tuple *unused, Tu
         return 1;
     if (r2->kind == 3) {
         Tuple *p = Tuple::FindPrev(r2->field_8, 0x19);
-        if (p->field_28->field_ac == 0) {
+        if (((tagTRYINFO *)p->field_28)->field_ac == 0) {
             r2 = r2->parent;
             while (r2) {
                 if (r2->kind == 2)
@@ -149,17 +154,17 @@ int __fastcall SsaOptimizeWriteThru(Tuple *t, Tuple *unused, Tuple *arg, int fla
             return 0;
     }
     *(int *)&t->block |= 0x2000;
-    ((unsigned char *)t->field_24->classType)[0xa] |= 4;
+    ((unsigned char *)t->sym24->classType)[0xa] |= 4;
     tagREGION *r = SsaFindContainingSehTry(prev);
     if (!r)
         r = (tagREGION *)prev->block;
     for (;;) {
-        if (Tuple::FindPrev(r->field_8, 0x19)->field_28->field_ac == 0)
+        if (((tagTRYINFO *)Tuple::FindPrev(r->field_8, 0x19)->field_28)->field_ac == 0)
             break;
         if (r->parent->kind == 2)
             break;
         r = r->parent;
     }
-    SsaSehMarkWriteThru((unsigned long)t->field_24->field_20, r);
+    SsaSehMarkWriteThru((unsigned long)t->sym24->number_int, r);
     return 1;
 }

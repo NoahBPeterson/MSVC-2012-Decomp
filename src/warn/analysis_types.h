@@ -1,4 +1,5 @@
 #pragma once
+#include "symbol.h"
 #include "tuple.h"
 
 struct tagBV;
@@ -41,20 +42,6 @@ struct tagSYMBOL {
     FunctionInfo *info;
 };
 #pragma pack(pop)
-struct tagSYM {
-    TupleType type;
-    tagSYMBOL *symbol;
-    unsigned char kind;
-    char field_9[3];
-    tagSYM *root, *next;
-    int field_14;
-    Tuple *definition;
-    char field_1c[8];
-    int size, offset;
-    char field_2c[0xc];
-    unsigned long index;
-    char field_3c[0x28];
-};
 
 static __forceinline bool overlaps(tagSYM *a, tagSYM *b)
 {

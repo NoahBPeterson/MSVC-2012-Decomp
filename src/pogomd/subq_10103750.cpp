@@ -101,9 +101,9 @@ static __forceinline void PogoFixLabels(tagFUNC *f)
                 Tuple *src = t->src;
                 if (src->kind == 4) {
                     tagSYM *sym = src->sym;
-                    if (sym->kind == 3) {
-                        Tuple *label = sym->label.target;
-                        if (label->block && (unsigned short)label->field_24 != count)
+                    if (sym->kind_34 == 3) {
+                        Tuple *label = sym->target;
+                        if (label->block && label->rangeNumber != count)
                             src->opcode = MapOpcode(0x506);
                     }
                 }

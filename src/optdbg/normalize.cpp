@@ -7,13 +7,13 @@ tagSYM * __fastcall OptDbg::CDbgInfoGenerator::GetNormalizedSym(tagSYM *sym)
         unsigned char k = sym->kind;
         if (k != 4 && k != 5 && k != 7 && k != 8)
             return 0;
-        tagSYM *m = sym->field_c;
-        tagSYMBOL *p = m->field_4;
+        tagSYM *m = sym->root;
+        tagSYMBOL *p = m->symbol;
         if (!p)
             return 0;
         bool toTail = false;
         if (k == 7 || k == 8) {
-            if (m == m->field_c)
+            if (m == m->root)
                 toTail = true;
         }
         if (!toTail) {

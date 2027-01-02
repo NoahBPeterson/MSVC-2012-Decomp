@@ -5,7 +5,7 @@
 // the same register clobber set as Tuple::FindNext (0x100646e0), and KeepFindNextArg
 // keeps its second parameter non-constant under /LTCG.
 #include "func.h"
-#include "fleet/tuple_s083.h"
+#include "tuple.h"
 
 struct tagBV;
 struct tagSYMBOL;

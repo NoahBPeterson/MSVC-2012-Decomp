@@ -1,6 +1,6 @@
 // Lifetime count of a callee in an inline candidate.
 #include "bottomup.h"
-#include "fleet/tuple_s012.h"
+#include "tuple.h"
 #include "context.h"
 
 struct tagSYMBOL;

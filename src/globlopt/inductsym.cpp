@@ -20,7 +20,7 @@ extern const unsigned __int64 BIT_masks[];
 // Previous attempt for 0x1010ff40 lives in src/globlopt/loptisinductionvariablesym.cpp (superseding this one).
 unsigned char LoptIsInductionVariableSym(tagSYM *sym)
 {
-    unsigned idx = sym->field_20;
+    unsigned idx = sym->flags_20;
     CContext *state = &tlsContext;
     __assume(state != 0);
     InductNode *node = ((InductTable *)state->tls_dd8c)->head;

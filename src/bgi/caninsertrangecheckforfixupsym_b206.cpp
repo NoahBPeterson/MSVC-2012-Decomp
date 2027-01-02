@@ -14,7 +14,7 @@ static __forceinline int StorageOf(tagSYMBOL *symbol)
 int CanInsertRangeCheckForFixupSym(tagFUNC *func, tagSYM *sym, Tuple *t, Tuple *address, __int64 bytes)
 {
     __int64 displacement = address->displacement;
-    tagSYM *owner = sym->owner;
+    tagSYM *owner = sym->owner_sym;
     tagSYMBOL *symbol = owner->symbol;
     __int64 size = symbol->size;
     __int64 delta = sym->offset - owner->offset;

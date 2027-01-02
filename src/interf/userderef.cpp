@@ -1,5 +1,5 @@
 // User variables, the dereference symbol, and constant value numbers (interf.obj).
-#include "fleet/tuple_s045.h"
+#include "tuple.h"
 #include "context.h"
 
 // The symbol as this code reads it: kind byte at 8, a record at 0x38.

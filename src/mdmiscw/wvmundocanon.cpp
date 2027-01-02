@@ -56,7 +56,7 @@ void WvmUndoCanonAssigns(tagFUNC *func)
                 SetType(def->dst, def->type);
                 if (def->line == 0)
                     def->line = t->line;
-                Tuple::Remove(t);
+                Tuple::Remove(t, 0);
             }
         }
     }

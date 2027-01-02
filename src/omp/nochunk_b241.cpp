@@ -16,7 +16,7 @@ void OmpStaticScheduleNoChunkSize(unsigned char cond, tagBLKNEST *nest, Tuple *s
     tagSYM *lower = ScheduleTemp(size);
     tagSYM *upper = ScheduleTemp(size);
     tagSYM *outer = nest->first->locals;
-    tlsContext.tls_108c0->next->next = outer;
+    *(tagSYM **)&(*(tagSYM **)&tlsContext.tls_108c0->type)->type = outer;
     SetLocals(nest->first, tlsContext.tls_108c0);
     SetLocals(nest->last, tlsContext.tls_108c0);
     OMPHELPER_ENUM helper = (OMPHELPER_ENUM)(HelperStaticNoChunk + (size != 4));
@@ -32,25 +32,25 @@ void OmpStaticScheduleNoChunkSize(unsigned char cond, tagBLKNEST *nest, Tuple *s
     Tuple *where = step->prev;
     Tuple *value = Tuple::MakeSymSimple(lower);
     if (convert)
-        RdrAddCvts(&value, index->type(), &where);
-    Tuple *assign = Tuple::MakeUnary(OpAssign, index->type(), Tuple::MakeSymSimple(index), value,
+        RdrAddCvts(&value, index->type, &where);
+    Tuple *assign = Tuple::MakeUnary(OpAssign, index->type, Tuple::MakeSymSimple(index), value,
                                      Tuple::InsertAfter, where);
     Tuple::MakeBranch(OpJump, 0, test, 0, 0, Tuple::InsertBefore, step);
 
     where = step;
     value = Tuple::MakeSymSimple(increment);
     if (convert)
-        RdrAddCvts(&value, index->type(), &where);
+        RdrAddCvts(&value, index->type, &where);
     unsigned long opcode = cond == 4 ? OpAdd : OpSub;
-    value = Tuple::MakeTmpBinary(opcode, index->type(), Tuple::MakeSymSimple(index), value,
+    value = Tuple::MakeTmpBinary(opcode, index->type, Tuple::MakeSymSimple(index), value,
                                  Tuple::InsertAfter, where);
-    Tuple::MakeUnary(OpAssign, index->type(), Tuple::MakeSymSimple(index), value->dst, Tuple::InsertAfter, value);
+    Tuple::MakeUnary(OpAssign, index->type, Tuple::MakeSymSimple(index), value->dst, Tuple::InsertAfter, value);
 
     where = test;
     value = Tuple::MakeSymSimple(index);
     if (convert)
-        RdrAddCvts(&value, upper->type(), &where);
-    value = Tuple::MakeTmpCompare(OpCompare, upper->type(), value, Tuple::MakeSymSimple(upper),
+        RdrAddCvts(&value, upper->type, &where);
+    value = Tuple::MakeTmpCompare(OpCompare, upper->type, value, Tuple::MakeSymSimple(upper),
                                   Tuple::InsertAfter, where);
     Tuple::MakeBranch(OpBranchIf, cond, body, value->dst, value, Tuple::InsertAfter, value);
     Tuple::MakeBranch(OpJump, 0, step, 0, 0, Tuple::InsertBefore, body);
@@ -58,11 +58,11 @@ void OmpStaticScheduleNoChunkSize(unsigned char cond, tagBLKNEST *nest, Tuple *s
     if (inner) {
         Tuple *skip = NewLabel();
         Tuple::InsertAfter(inner->last, skip);
-        value = Tuple::MakeTmpCompare(OpCompare, upper->type(), Tuple::MakeSymSimple(upper),
+        value = Tuple::MakeTmpCompare(OpCompare, upper->type, Tuple::MakeSymSimple(upper),
                                       Tuple::MakeSymSimple(limit), Tuple::InsertBefore, inner->first);
         Tuple::MakeBranch(OpBranchIf, 2, skip, value->dst, value, Tuple::InsertAfter, value);
         if (tlsContext.optimizing && !FWvmSafe.value) {
-            value = Tuple::MakeTmpCompare(OpCompare, lower->type(), Tuple::MakeSymSimple(lower),
+            value = Tuple::MakeTmpCompare(OpCompare, lower->type, Tuple::MakeSymSimple(lower),
                                           Tuple::MakeSymSimple(upper), Tuple::InsertBefore, assign);
             Tuple::MakeBranch(OpBranchIf, cond, skip, value->dst, value, Tuple::InsertAfter, value);
         }

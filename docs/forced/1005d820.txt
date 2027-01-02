@@ -12,11 +12,11 @@ counts ?HshRegOrUnaliasedSym@@YIHPAUtagSYM@@@Z entry=1000000 fill @1=1581093 @2=
 counts ?AllocateRecord@@YIPADHI@Z entry=1000000 fill @1=805188 @2=2459821 @5=2442577 @6=17244 @13=17244 @14=0
 counts ?HshAliasedSym@@YIHPAVTuple@@@Z entry=1000000 fill @3=4315 @4=33360 @5=344 @6=64965 @13=0 @14=29822
 prio ?SsaOptHshLeaf@@YIHPAVTuple@@@Z _seen$1 1
-prio ?SsaOptHshLeaf@@YIHPAVTuple@@@Z t847 56
-prio ?SsaOptHshLeaf@@YIHPAVTuple@@@Z t844 57
-prio ?SsaOptHshLeaf@@YIHPAVTuple@@@Z t849 59
+prio ?SsaOptHshLeaf@@YIHPAVTuple@@@Z t845 56
+prio ?SsaOptHshLeaf@@YIHPAVTuple@@@Z t842 57
+prio ?SsaOptHshLeaf@@YIHPAVTuple@@@Z t847 59
 prio ?SsaOptHshLeaf@@YIHPAVTuple@@@Z __tls_index$1 64
 prio ?SsaOptHshLeaf@@YIHPAVTuple@@@Z __tls_array$1 64
 prio ?SsaOptHshLeaf@@YIHPAVTuple@@@Z _name$1 64
-prio ?SsaOptHshLeaf@@YIHPAVTuple@@@Z t846 64
-prio ?SsaOptHshLeaf@@YIHPAVTuple@@@Z t832 64
+prio ?SsaOptHshLeaf@@YIHPAVTuple@@@Z t844 64
+prio ?SsaOptHshLeaf@@YIHPAVTuple@@@Z t830 64

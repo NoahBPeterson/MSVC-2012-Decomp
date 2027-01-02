@@ -56,7 +56,7 @@ void BGISecondPass(tagFUNC *fn)
         for (tagSYM *s = chunk->syms; s < chunk->end; ++s) {
             if (s->kind == 0x10)
                 continue;
-            s->unsafe = 0;
+            s->vulnerable = 0;
             s->field_38 = 0;
             if (!skip && s->symbol && s->symbol->storage == 1 && s->symbol->flags & 0x1000) {
                 libname("_guard_tlsCallback", 2, 4, 1);

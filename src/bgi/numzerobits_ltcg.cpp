@@ -28,7 +28,7 @@ __declspec(noinline) tagSYM *SSGetBESym(tagSYMBOL *sym)
 unsigned NumZeroBits(tagSYMBOL *a, tagSYMBOL *b)
 {
     tagSYM *sym = SSGetBESym(a);
-    unsigned c = (a->field_18 + 7 + sym->field_24) & ~7u;
+    unsigned c = (a->field_18 + 7 + sym->offset_24) & ~7u;
     return (b->field_18 - c) >> 3;
 }
 
@@ -48,7 +48,7 @@ __declspec(noinline) unsigned CeilDiv(unsigned value, unsigned divisor)
 // @ 0x101c8a20 exact
 int NextMaskFits(tagFUNC *, tagSYMBOL *sym, tagSYMBOL *next, unsigned offset)
 {
-    unsigned bits = CeilDiv(SSGetBESym(next)->field_24, 8);
+    unsigned bits = CeilDiv(SSGetBESym(next)->offset_24, 8);
     unsigned start = NumZeroBits(sym, next) + offset;
     __assume(start >= offset);
     bits += start;

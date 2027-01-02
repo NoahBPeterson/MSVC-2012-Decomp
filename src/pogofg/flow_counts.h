@@ -1,5 +1,6 @@
 // The flow graph of a function with the counts of its profile, as the passes of pogofg.obj see it.
 #pragma once
+#include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 
@@ -18,8 +19,8 @@ public:
 class ValidateNoWorkerWrite {};
 
 // Tuple::kind
-enum { KIND_CALL = 0x0e, KIND_BRANCH = 0x11, KIND_INTRINSIC = 0x12, KIND_SWITCH = 0x13, KIND_PRAGMA = 0x14, KIND_BLOCK = 0x19, KIND_LABEL = 0x1a };
-enum { TUPLE_IS_INSTR = 1, TUPLE_FLAG_8 = 8 };          // Tuple::flags
+enum { KIND_CALL = 0x0e, KIND_BRANCH = 0x11, KIND_INTRINSIC = 0x12, KIND_SWITCH = 0x13, KIND_PRAGMA = 0x14,  };
+enum {  TUPLE_FLAG_8 = 8 };          // Tuple::flags
 enum { OP_JUMP_IF = 0x54d, OP_PROBE = 0x58f };          // Tuple::opcode
 // tagPROBEINFO::kind of the pragmas that stand for a probe or for the ends of a region that is scaled
 enum { PROBE_CALL = 4, PROBE_SPLIT = 5, PROBE_REGION_START = 0xf, PROBE_REGION_END = 0x10, PROBE_INTRINSIC = 0x12,
@@ -123,58 +124,6 @@ struct SwitchCase {
     CaseCounts *counts;                                 // 0x20
 };
 
-class Tuple {
-public:
-    int field_0;
-    Tuple *next;                                        // 0x4
-    unsigned opcode;                                    // 0x8
-    unsigned char kind;                                 // 0xc
-    unsigned char flags;                                // 0xd
-    unsigned char field_e[2];
-    int field_10;
-    int field_14;
-    Tuple *prev;                                        // 0x18
-    int field_1c;
-    unsigned short line;                                // 0x20
-    unsigned short field_22;
-    union {
-        tagSYMBOL *symbol;                              // 0x24: of a label operand
-        struct {
-            unsigned char field_24;
-            unsigned char operation;                    // 0x25: of an instruction
-        };
-    };
-    union {
-        tagBLOCK *block;                                // 0x28: of a block tuple
-        tagPROBEINFO *probe;                            //       of a branch or a pragma
-    };
-    tagSYMBOL *labelSymbol;                             // 0x2c: of a label
-    Tuple *label;                                       // 0x30: the operand that names a branch's target
-    int field_34;
-    int field_38;
-    Tuple *condition;                                   // 0x3c: what a branch tests; the default label of a switch
-    SwitchCase *cases;                                  // 0x40
-    int field_44;
-    unsigned short intrinsic;                           // 0x48
-
-    static void Free(Tuple *);
-    static Tuple *MakeProbeWithInfo(tagPROBEINFO *);
-    static void InsertBefore(Tuple *, Tuple *);
-    static void InsertAfter(Tuple *, Tuple *);
-    static void Remove(Tuple *, int = 0);
-    static Tuple *FindPrev(Tuple *, unsigned char);
-    static Tuple *FindNext(Tuple *, unsigned char);
-    static Tuple *FindPrevInstr(Tuple *);
-    static Tuple *FindNextInstr(Tuple *);
-    static Tuple *FindPrevInstrBB(Tuple *);
-    static Tuple *FindNextInstrBB(Tuple *);
-    static Tuple *FindNextLabelOrInstr(Tuple *);
-    static Tuple *FindNextLabelOrInstrBB(Tuple *);
-    static Tuple *FindNextOpcodeBB(Tuple *, unsigned long);
-    static tagBLOCK *FindBlock(Tuple *);
-    static int HasBranchLabel(Tuple *);
-    static tagSYMBOL *GetCallFeSym(Tuple *);
-};
 
 enum { ARC_SEEN = 1, ARC_IGNORED = 0x40 };                            // tagARC::flags
 struct tagARC {
@@ -275,15 +224,15 @@ static __forceinline bool IsProbe(Tuple *t, int kind)
 {
     return t->kind == KIND_PRAGMA && t->opcode == OP_PROBE && t->probe->kind == kind;
 }
-CHECKED_READ(condition)
-CHECKED_READ(opcode)
+CHECKED_READ(condition_3c)
+CHECKED_READ(opcode_u32)
 static __forceinline bool IsConditionalOpcode(Tuple *t)
 {
-    return Read_opcode(t) == OP_JUMP_IF ||
-        (t->opcode > 0x5bb && t->opcode < 0x71d && t->opcode != 0x627 && t->opcode != 0x63f && t->opcode != 0x6ae &&
-         t->opcode != 0x6af);
+    return Read_opcode_u32(t) == OP_JUMP_IF ||
+        (t->opcode_u32 > 0x5bb && t->opcode_u32 < 0x71d && t->opcode_u32 != 0x627 && t->opcode_u32 != 0x63f && t->opcode_u32 != 0x6ae &&
+         t->opcode_u32 != 0x6af);
 }
 // A branch that may go two ways: it tests something, or its opcode is a conditional jump.
-static __forceinline bool MayFallThrough(Tuple *t) { return Read_condition(t) || IsConditionalOpcode(t); }
+static __forceinline bool MayFallThrough(Tuple *t) { return Read_condition_3c(t) || IsConditionalOpcode(t); }
 static __forceinline bool IsConditional(Tuple *t) { return t->kind == KIND_BRANCH && MayFallThrough(t); }
 static __forceinline bool IsJump(Tuple *t) { return t->kind == KIND_BRANCH && !MayFallThrough(t); }

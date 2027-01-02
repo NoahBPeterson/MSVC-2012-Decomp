@@ -1,19 +1,10 @@
 // src/include/warn.h as fleet session s075 wrote it; its files build with this one
 // Structures used by the warning passes (warn.obj).
 #pragma once
-#include "fleet/tuple_s075.h"
+#include "symbol.h"
+#include "tuple.h"
 #include "context.h"
 
-struct tagSYM {
-    int field_0;
-    int field_4;
-    int field_8;
-    tagSYM *classType;                              // +0xc: the class type for a class symbol
-    char pad_10[0x10];
-    int field_20;                                   // +0x20
-    char pad_24[0x14];
-    int field_38;                                   // +0x38: index into the symbol table
-};
 struct tagBV;
 struct tagGRAPH;
 struct tagFUNC {

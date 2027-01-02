@@ -11,7 +11,6 @@ static __forceinline CContext *Block()
     return block;
 }
 // The bodies are here so that the link sees which registers they leave alone; the real ones are in the tuple files.
-enum { TUPLE_IS_INSTR = 1, KIND_BLOCK = 0x19 };
 __declspec(noinline) Tuple *__fastcall Tuple::FindPrevInstrBB(Tuple *t)
 {
     for (t = t->prev; t; t = t->prev) {

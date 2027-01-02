@@ -111,7 +111,7 @@ void __fastcall GoptBuildConservativeReaching(tagLOOP *loop)
             if (!sym)
                 sym = (tagSYM *)Read_field_24(dst);
 
-            unsigned bit = sym->field_20;
+            unsigned bit = sym->flags_20;
             tagBV *set = l->last->reaching;
             unsigned chunk = bit & ~63u;
             // Walk links so a missing word can be inserted before the first greater one.

@@ -1,4 +1,5 @@
 #pragma once
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -20,20 +21,6 @@ struct tagSYMBOL {
     tagCALLGRAPHNODE *node;
 };
 struct tagFUNC { tagSYMBOL *symbol; };
-struct tagSYM {
-    unsigned field_0;
-    tagSYMBOL *symbol;
-    unsigned char storage, field_9, field_a, flags;
-    tagSYM *base;
-    char field_10[0x10];
-    unsigned reg;
-    unsigned field_24;
-    long offset;
-    unsigned field_2c;
-    unsigned char alignment;
-    char field_31[0xf];
-    tagSYM *original;
-};
 
 __forceinline bool skipAlignment()
 {

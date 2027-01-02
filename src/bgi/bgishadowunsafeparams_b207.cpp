@@ -25,9 +25,9 @@ void BGIShadowUnsafeParams(tagFUNC *fn)
     for (Tuple *p = entry->parameters; p; p = p->next) {
         tagSYM *sym = p->sym->first;
         if (variadic && !p->next)
-            sym->unsafe = 0;
+            sym->vulnerable = 0;
         if (HasVaAListName(sym))
-            sym->unsafe = 0;
+            sym->vulnerable = 0;
     }
     Tuple *moved = 0;
     {
@@ -35,7 +35,7 @@ void BGIShadowUnsafeParams(tagFUNC *fn)
         Tuple *last = moved;
         for (Tuple *p = entry->parameters; p; p = p->next) {
             tagSYM *sym = p->sym->first;
-            if (sym->unsafe) {
+            if (sym->vulnerable) {
                 found = 1;
                 tagSYMBOL *symbol;
                 if (!IsObjectParam(sym))
@@ -46,7 +46,7 @@ void BGIShadowUnsafeParams(tagFUNC *fn)
             }
         }
         moved = last;
-        if (fn->result && SSGetBESym(fn->result) && SSGetBESym(fn->result)->first->unsafe) {
+        if (fn->result && SSGetBESym(fn->result) && SSGetBESym(fn->result)->first->vulnerable) {
             tagSYM *sym = SymMakeUserVar(fn->result);
             Tuple *leaf = Tuple::MakeSym(0x4fc, ((TupleType &)tlsContext.pointerType), sym);
             found = 1;

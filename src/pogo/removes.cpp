@@ -1,6 +1,6 @@
 #include "fesymbol.h"
 #include "bottomup.h"
-#include "fleet/tuple_s021.h"
+#include "tuple.h"
 
 // A probe's data, as kept on a tuple (Tuple::field_28).
 struct PogoProbeData {

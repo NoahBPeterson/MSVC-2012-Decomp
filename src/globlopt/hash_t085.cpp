@@ -30,7 +30,7 @@ struct tagHASHENTRY {
 // @ 0x101b4160 forced 0,3,4,1,5,2,6,7
 tagHASHENTRY *LoptSearchScalarReplaceHash(tagSYM *sym)
 {
-    Tuple *t = (Tuple *)sym->field_c;
+    Tuple *t = (Tuple *)sym->base_p;
     // the hash is the whole dword at 0x20, of which Tuple::line is only the low half
     unsigned hash = *(unsigned *)((char *)t + 0x20) & 0x1f;
     tagHASHENTRY *e = tlsContext.tls_de80[hash];

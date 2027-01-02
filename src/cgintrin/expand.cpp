@@ -57,7 +57,7 @@ Tuple *CgiMul(unsigned long opcode, Tuple *instr, Tuple **args)
         return instr->next;
     TupleType type;
     {
-        TupleType wide(instr->type.BaseType(), 8, TYFEA_DEFAULT);
+        TupleType wide((TyBaseType)instr->type.Base(), 8, TYFEA_DEFAULT);
         type = wide;
     }
     Tuple *first = LoMakeTmpVarReg(type);
@@ -125,9 +125,9 @@ Tuple *CgiLargeMbarg(Tuple *instr, Tuple **args)
         if (source->kind == KIND_SYM_ADDRESS)
             pas = SSGetPASIndex(source->sym->root->symbol);
         else if (source->kind == KIND_INDIR)
-            pas = source->pasIndex;
+            pas = source->indirPas;
         Tuple::AppendSrc(t, Tuple::MakeSymSet(pas));
-        copy->flags_9 |= 2;
+        copy->flags |= 2;
         ItfAddPasForTmpVar(copy);
         Tuple::AppendDst(t, Tuple::MakeSymSet(SSGetPASIndex(copy->symbol)));
         Tuple *use = Tuple::FindUse(instr, 0);

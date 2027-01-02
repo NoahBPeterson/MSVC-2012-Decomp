@@ -1,6 +1,7 @@
 // Local declarations for the globdf.obj functions.  These mirror the public
 // names in data/functions.csv so the comparison resolves every call address.
 #pragma once
+#include "tuple.h"
 
 struct tagBV;
 struct tagSBV;
@@ -15,57 +16,8 @@ struct tagMEMPOOL_placeholder;
 
 enum tagMEMPOOL { GdfPool = 0 };
 
-struct TupleType {
-    unsigned bits;
-};
 
 #pragma pack(push, 1)
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    unsigned opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    tagBLOCK *block;
-    unsigned short line;
-    unsigned short field_22;
-    union { int field_24; tagSYM *sym; };
-    union { int field_28; tagSYM *reg; };
-    int field_2c;
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-    union { int field_3c; Tuple *condSetterList; };
-    int field_40;
-    int field_44;
-    unsigned char field_48[0x10];
-
-    // Tuple's static helpers used by these functions.  Declared here so the
-    // mangled names match the public names in data/functions.csv.
-    static Tuple *__fastcall FindUse(Tuple *, Tuple **);
-    static Tuple *__fastcall FindUseSym(Tuple *, tagSYM *, Tuple **);
-    static int __fastcall CmpLeafs(Tuple *, Tuple *);
-    static Tuple *__fastcall Copy(Tuple *, tagMEMPOOL);
-    static __int64 __fastcall FixIval(__int64, TupleType);
-    static Tuple *__fastcall MakeIntConst(TupleType, __int64);
-    static Tuple *__fastcall MakeUnary(unsigned long, TupleType, Tuple *, Tuple *,
-                                        void (__fastcall *)(Tuple *, Tuple *), Tuple *);
-    static Tuple *__fastcall MakeHshBinary(unsigned long, TupleType, Tuple *, Tuple *,
-                                            void (__fastcall *)(Tuple *, Tuple *), Tuple *);
-    static Tuple *__fastcall UseLeaf(Tuple *);
-    static void __fastcall AppendSrcInstrMemRefRegs(Tuple *);
-    static void __fastcall InsertAfter(Tuple *, Tuple *);
-    static Tuple *__fastcall FindNextInstr(Tuple *);
-    static Tuple *__fastcall FindPrev(Tuple *, unsigned char);
-    static Tuple *__fastcall FindPrevLabelOrInstr(Tuple *);
-    static void *__fastcall operator new(unsigned, tagMEMPOOL);
-};
 #pragma pack(pop)
 
 // bit vectors

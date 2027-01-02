@@ -7,7 +7,7 @@ __declspec(noinline) int __fastcall PogoIsLocalUnwind(Tuple *t)
 {
     unsigned char kind = t->kind;
     if (kind == 0x12) {
-        if ((int)t->opcode16 == 0xb94)
+        if ((int)t->intrinNum == 0xb94)
             return 1;
     } else if (kind == 0xe) {
         tagPROBEINFO *info = (tagPROBEINFO *)t->field_28;

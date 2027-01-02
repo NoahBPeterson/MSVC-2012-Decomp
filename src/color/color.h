@@ -2,6 +2,7 @@
 // The offsets here are read off the code of 17.00.61030.
 #include "context.h"
 #pragma once
+#include "symbol.h"
 
 struct tagBV;
 struct tagSYM;
@@ -22,11 +23,6 @@ enum tagMEMPOOL {
     MEMPOOL_DEFAULT = 0
 };
 
-class TupleType {
-public:
-    unsigned bits;                                      // 0x00
-    int CanEnreg() const;
-};
 
 // An entry of the interference list reached through tagSYM::field_c.
 struct tagINTERF {
@@ -39,62 +35,8 @@ struct tagINTERF {
 };
 
 // Tuple as the old allocator sees it (offsets differ from the new back end's tuple.h).
-class Tuple {
-public:
-    void *vtable;                                       // 0x00
-    Tuple *next;                                        // 0x04
-    int opcode;                                         // 0x08
-    unsigned char kind;                                 // 0x0c
-    unsigned char flags;                                // 0x0d
-    unsigned char field_e;                              // 0x0e
-    unsigned char condition;                            // 0x0f
-    unsigned type;                                      // 0x10
-    int field_14;                                       // 0x14
-    Tuple *prev;                                        // 0x18
-    int flags2;                                         // 0x1c
-    tagBV *bv;                                          // 0x20
-    int field_24;                                       // 0x24
-    tagSYM *sym;                                        // 0x28
-    void *field_2c;                                     // 0x2c
-    Tuple *src;                                         // 0x30
-    Tuple *dst;                                         // 0x34
-
-    static void __fastcall InsertAfter(Tuple *where, Tuple *t);
-    static Tuple *__fastcall MakeSplit(tagBV *bv);
-    static void __fastcall Remove(Tuple *t, int how);
-    static unsigned char __fastcall QuerySideEffectDst(Tuple *t);
-    static unsigned char __fastcall QuerySideEffectHelper(Tuple *t, unsigned char a);
-};
 
 // A virtual register / symbol of the old allocator.
-struct tagSYM {
-    tagSYM *next;                                       // 0x00
-    Tuple *def;                                         // 0x04
-    unsigned char kind;                                 // 0x08
-    unsigned char flags;                                // 0x09
-    unsigned short field_a;                             // 0x0a
-    union {
-        tagINTERF *interf;                              // 0x0c  interference list
-        unsigned regno;                                 // 0x0c  physical register number (physregs)
-    };
-    int start;                                          // 0x10  sort key of the live range
-    tagSYM *phys;                                       // 0x14  physical reg, or 0
-    tagSYM *nextList;                                   // 0x18
-    tagSYM *prevList;                                   // 0x1c
-    unsigned globalRegno;                               // 0x20  global register number
-    int field_24;                                       // 0x24
-    int field_28;                                       // 0x28
-    tagSYM *symList;                                    // 0x2c
-    tagSYM *symListEnd;                                 // 0x30
-    tagSYM *classNext;                                  // 0x34
-    int field_38;                                       // 0x38
-    tagPref *prefs;                                     // 0x3c
-    tagBV *bv40;                                        // 0x40
-    int benefit;                                        // 0x44
-    unsigned order;                                     // 0x48  sort key (second), compared unsigned
-    int field_4c;                                       // 0x4c
-    int field_50;                                       // 0x50
-};
 
 struct tagPref {
     tagPref *next;                                      // 0x00

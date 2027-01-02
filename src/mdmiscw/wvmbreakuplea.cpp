@@ -27,8 +27,8 @@ void WvmUndoBreakupLEA(Tuple *t)
             else
                 result = Tuple::MakeTmpBinary(OP_ADD, type, result, address->base, Tuple::InsertBefore, t)->dst;
         }
-        if (address->dataSym) {
-            Tuple *data = Tuple::MakeDataAddr(SymAddressOpcode[address->dataSym->kind], address->dataSym);
+        if (address->addressSym) {
+            Tuple *data = Tuple::MakeDataAddr(SymAddressOpcode[address->addressSym->kind], address->addressSym);
             if (!result)
                 result = data;
             else
@@ -50,8 +50,8 @@ void WvmUndoBreakupLEA(Tuple *t)
             def = Tuple::MakeUnary(OP_CAST, type, t->dst, result, Tuple::InsertBefore, t);
         Tuple *dst = def->dst;
         if (IsSymOrReg(dst) && DefOf(dst->sym))
-            dst->sym->field_18 = def;
-        Tuple::Remove(t);
+            dst->sym->def = def;
+        Tuple::Remove(t, 0);
     } else
         t->opcode = MapOpcode(OP_CAST);
 }

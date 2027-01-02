@@ -1,4 +1,5 @@
 #pragma once
+#include "symbol.h"
 struct tagMOD;
 struct tagBV;
 struct tagSYMBOL;
@@ -68,27 +69,6 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 class Tuple;
-struct tagSYM {
-    char field_0[0xc];
-    struct Binding { unsigned field_0; tagSYMBOL *symbol; } *binding;
-    char field_10[8];
-    Tuple *definition;
-};
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    unsigned opcode;
-    unsigned char kind, flags;
-    char field_e[0x12];
-    tagRICHTYPE *type;
-    tagSYM *sym;
-    char field_28[8];
-    Tuple *src;
-    char field_34[0xf];
-    unsigned char callFlags;
-    static tagSYMBOL *GetCallFeSym(Tuple *);
-};
 struct tagFUNC {
     tagSYMBOL *symbol;
     unsigned field_4;

@@ -1,7 +1,7 @@
 // Finalizing the split of a function into an outlinee and its parent.
 #include "func.h"
 #include "fesymbol.h"
-#include "fleet/tuple_s062.h"
+#include "tuple.h"
 #include "context.h"
 
 #pragma pack(push, 1)

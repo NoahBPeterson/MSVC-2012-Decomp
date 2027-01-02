@@ -11,7 +11,7 @@ void ColorMemory(tagFUNC *fn, Tuple *address, Tuple *size, int how, unsigned __i
     unsigned __int64 bytes = 0;
     int known = IsIntConst(size);
     if (known)
-        bytes = size->value;
+        bytes = size->value_u64;
     if (how == 0 && (type == MT_1 || type == MT_2) && bytes <= 8)
         return;
     if (known && bytes <= 0x1c0 && CheckMode() != 0x10000000 && CheckMode() != 0x20000000) {
@@ -29,7 +29,7 @@ void ColorMemory(tagFUNC *fn, Tuple *address, Tuple *size, int how, unsigned __i
             HandlePogo(Tuple::MakeBranch(0x546, 1, label, cmp->dst, cmp, Tuple::InsertAfter, cmp));
         }
         Tuple *cell = Tuple::MakeIndir(0x4ff, g_103e79ac, 0, 0, table, Tuple::Copy(index->dst, POOL_0), 1, 0xff);
-        cell->alignment = 0;
+        cell->exponent = 0;
         Tuple *bit = Tuple::MakeTmpBinary(0x537, g_103e79a4, Tuple::Copy(address, POOL_0), Tuple::MakeIntConst(g_103e79a4, 3), Tuple::InsertAfter, index);
         bit = Tuple::MakeTmpBinary(0x531, g_103e79a4, Tuple::Copy(bit->dst, POOL_0), Tuple::MakeIntConst(g_103e79a4, 7), Tuple::InsertAfter, bit);
         if (pattern == 0)

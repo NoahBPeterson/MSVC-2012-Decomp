@@ -56,7 +56,7 @@ static __forceinline bool IsGotoOpcode(unsigned long opcode)
 
 static __forceinline bool IsGoto(Tuple *t)
 {
-    return !t->label && IsGotoOpcode(t->opcode);
+    return !t->dst_3c && IsGotoOpcode(t->opcode_u32);
 }
 
 // Whether the kind is one of the bits of `kinds`. A local for the mask would cost a stack slot that the original does not have.
@@ -281,7 +281,7 @@ void WvmCanon(tagFUNC *func)
             break;
         }
         case 0xe: {
-            if (t->callFlags & 4 && DefinitionOf(t->src)) {
+            if (t->callFlags_u8 & 4 && DefinitionOf(t->src)) {
                 Tuple *def = t->src->sym->definition;
                 Tuple::ReplaceSrcMemOpt(t, t->src, def->src);
                 Tuple::Remove(def, 0);
@@ -423,9 +423,9 @@ void WvmCanon(tagFUNC *func)
                 Tuple *callee = t->src;
                 if (callee->kind != 4)
                     break;
-                tagSYMBOL *function = *(tagSYMBOL *volatile *)&t->function;  // read once: a plain read is folded into both compares
+                tagSYMBOL *function = *(tagSYMBOL *volatile *)&t->callSite;  // read once: a plain read is folded into both compares
                 if (function && !(callee->symbol->flags & 0x40) && function != callee->symbol)
-                    t->function = 0;
+                    t->callSite = 0;
             }
             break;
         case 0x14:

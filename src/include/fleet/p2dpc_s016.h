@@ -1,23 +1,14 @@
 // src/p2dpc/p2dpc.h as fleet session s016 has it; files written against that version build with this one
 // Shared declarations for the p2dpc.obj functions: the DPC emitter, its text buffer and the helpers it calls.
 #pragma once
-#include "fleet/tuple_s016.h"
+#include "symbol.h"
+#include "tuple.h"
 #include "pool.h"
 #include <vector>
 
 enum BASE_TYPE_ID_TYPE { BT_VOID = 0, BT_FLOAT, BT_INT, BT_UINT, BT_BOOL, BT_DOUBLE };
 
 struct __declspec(align(8)) ptrInfo { char pad[8]; ptrInfo(); ptrInfo(const ptrInfo &); };
-struct tagSYM {
-    char pad_0[0xc];
-    Tuple *name;                               // 0xc
-    char pad_10[0x10];
-    unsigned long bv;                          // 0x20
-    int field_24;                              // 0x24
-    int size;                                  // 0x28
-    char pad_2c[0x2c];
-    void *field_54;                            // 0x58
-};
 
 // Strings / constants with no public name, identified by their address.
 

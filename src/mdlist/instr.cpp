@@ -1,5 +1,5 @@
 // One instruction's line in the listing: the opcode and its operands.
-#include "fleet/tuple_s065.h"
+#include "tuple.h"
 #include "context.h"
 
 void __fastcall LiSetColumn(int n);

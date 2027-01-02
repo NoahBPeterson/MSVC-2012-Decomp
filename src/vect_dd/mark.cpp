@@ -8,7 +8,7 @@ class DataDependence {
 void DataDependence::DD_MarkNewCoeff(Tuple *operand, Tuple *expr)
 {
     if ((1u << operand->kind) & 6) {
-        Tuple *def = operand->sym->sdsu.definition;
+        Tuple *def = operand->sym->definition;
         if (def) {
             *(unsigned char *)&def->field_24 = 1;
             // The original still walks the source list, but does no work per source.

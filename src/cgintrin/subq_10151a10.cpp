@@ -1,6 +1,15 @@
 // build: ltcg /Ob1
 // Expands a memcpy, a memset or a string instruction of a constant size into moves through a register.
+// The original's TupleType constructor is out of line, and its Init is noalias.
+#define TUPLETYPE_MAKE
+#define TUPLETYPE_INIT __declspec(noalias)
 #include "expand_b210.h"
+
+// The original's TupleType::Size is out of line: it is called here, not inlined.
+static __forceinline unsigned SizeOf(const TupleType &t)
+{
+    return t.bits & 0xfff;
+}
 
 enum { KIND_SYM = 3, KIND_CONST = 7 };             // Tuple::kind
 enum { TyFloat = 5 };
@@ -23,7 +32,7 @@ __declspec(noinline) unsigned char Tuple::get_kind() { return kind; }
 // The element size of a string instruction: loaded without its sign, which is extended afterwards.
 static __forceinline int ElementSize(Tuple *instr)
 {
-    unsigned raw = instr->fill;
+    unsigned raw = instr->elem;
     __assume(raw <= 0xffff);
     return (short)raw;
 }
@@ -32,7 +41,7 @@ static __forceinline int ElementSize(Tuple *instr)
 Tuple *CgiUnrollBlockIntrin(Tuple *instr, Tuple **const args)
 {
     int isFloat = 0;
-    unsigned __int64 size = args[2]->value;
+    unsigned __int64 size = args[2]->value_u64;
     int isFill;
     int align;
     unsigned srcPas, dstPas;
@@ -133,10 +142,10 @@ Tuple *CgiUnrollBlockIntrin(Tuple *instr, Tuple **const args)
             } else {
                 tagSYM *reg;
                 if (kind == 1 && from->get_reg() && from->get_reg()->storage == 1)
-                    reg = RegGetSubReg(from->reg, type.Size() * 8, 0);
+                    reg = RegGetSubReg(from->reg, SizeOf(type) * 8, 0);
                 else
                     reg = from->reg;
-                load = Tuple::MakeReg(0x4fb, type, SymMakeEquiv(from->sym, type, type.Size(), 0), reg);
+                load = Tuple::MakeReg(0x4fb, type, SymMakeEquiv(from->sym, type, SizeOf(type), 0), reg);
             }
             result = Tuple::MakeUnary(LoMoveOpcode(type), type, store, load, Tuple::InsertBefore, instr);
             offset += piece;

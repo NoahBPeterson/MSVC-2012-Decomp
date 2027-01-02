@@ -1,6 +1,11 @@
 #include "search_types.h"
 unsigned char SbvTestBit(tagBV *, unsigned long);
 
+static unsigned IsMemRef(const Tuple *t)
+{
+    return (1u << t->kind) & 0x60;
+}
+
 __forceinline bool overlaps(tagSYM *a, tagSYM *b)
 {
     return a == b || (a->offset < b->offset + b->size && b->offset < a->offset + a->size);
@@ -42,7 +47,7 @@ Tuple *Tuple::FindMemRef(Tuple *instr, Tuple *leaf, Tuple **head)
 {
     Tuple *first = instr->src;
     for (Tuple *p = first; p; p = p->next) {
-        if (p->IsMemRef() && (p->src == leaf || p->dst == leaf)) {
+        if (IsMemRef(p) && (p->src == leaf || p->dst == leaf)) {
             *head = instr->src;
             return p;
         }
@@ -50,7 +55,7 @@ Tuple *Tuple::FindMemRef(Tuple *instr, Tuple *leaf, Tuple **head)
     // The register must occur in a memory reference on one of the two lists.
     first = instr->dst;
     for (Tuple *p = first; ; p = p->next) {
-        if (p->IsMemRef() && (p->src == leaf || p->dst == leaf)) {
+        if (IsMemRef(p) && (p->src == leaf || p->dst == leaf)) {
             *head = instr->dst;
             return p;
         }

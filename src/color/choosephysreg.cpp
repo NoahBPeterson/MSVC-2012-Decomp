@@ -52,9 +52,9 @@ void __fastcall ChoosePhysReg(tagSYM *sym, GLOBREGLASS_ENUM cls, tagBV *neighbou
         unsigned long r;
         for (tagBV *set = neighbours; (r = SbvNext(set)) != (unsigned long)-1; set = 0) {
             tagSYM *other = ColGetGlobreg(r);
-            int benefit = other->benefit;
+            int benefit = other->benefit_44;
             if (benefit > 0) {
-                for (tagPref *p = other->prefs; p; p = p->next) {
+                for (tagPref *p = (tagPref *)other->prefs; p; p = p->next) {
                     unsigned long reg = p->reg->regno;
                     if (SbvTestBit(other->available, reg))
                         cost[reg] += p->count;
@@ -75,7 +75,7 @@ void __fastcall ChoosePhysReg(tagSYM *sym, GLOBREGLASS_ENUM cls, tagBV *neighbou
         }
     }
 
-    for (tagPref *p = sym->prefs; p; p = p->next)
+    for (tagPref *p = (tagPref *)sym->prefs; p; p = p->next)
         cost[p->reg->regno] -= p->count;
 
     unsigned long best = 0;

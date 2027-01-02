@@ -56,5 +56,5 @@ void __fastcall ItfRemoveSym(tagSYM *sym)
     RemoveRecordSym(((PasRecord *&)tlsContext.tls_ec34), sym);
     for (PasRecord *record = ((PasRecord *&)tlsContext.scopeSyms); record; record = record->next)
         RemoveRecordSym(record, sym);
-    SbvTestAndClrBit(tlsContext.liveOutside, sym->field_20);
+    SbvTestAndClrBit(tlsContext.liveOutside, sym->number_int);
 }

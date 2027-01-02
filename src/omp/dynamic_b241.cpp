@@ -32,14 +32,14 @@ void OmpDynamicSchedule(int flags, unsigned char cond, tagBLKNEST *nest, Tuple *
     tagSYM *upper = ScheduleTemp(size);
     tagSYM *temps = tlsContext.tls_108c0;
     tagSYM *lower = ScheduleTemp(size);
-    temps->next = nest->first->locals;
+    *(tagSYM **)&temps->type = nest->first->locals;
     SetLocals(nest->first, tlsContext.tls_108c0);
     SetLocals(nest->last, tlsContext.tls_108c0);
     Tuple *call = OmpMakeHelperCall(size == 4 ? HelperDynamicInit : HelperDynamicInit64, Tuple::InsertBefore, start);
     if (chunk)
         OmpAddSymArg(call, chunk);
     else
-        OmpAddIntConstArg(call, increment->type(), chunkSize);
+        OmpAddIntConstArg(call, increment->type, chunkSize);
     OmpAddSymArg(call, increment);
     OmpAddSymArg(call, limit);
     OmpAddSymArg(call, initial);
@@ -59,7 +59,7 @@ void OmpDynamicSchedule(int flags, unsigned char cond, tagBLKNEST *nest, Tuple *
     if (inner) {
         Tuple *skip = NewLabel();
         Tuple::InsertAfter(inner->last, skip);
-        value = Tuple::MakeTmpCompare(OpCompare, upper->type(), Tuple::MakeSymSimple(upper),
+        value = Tuple::MakeTmpCompare(OpCompare, upper->type, Tuple::MakeSymSimple(upper),
                                       Tuple::MakeSymSimple(limit), Tuple::InsertBefore, inner->first);
         Tuple::MakeBranch(OpBranchIf, 2, skip, value->dst, value, Tuple::InsertAfter, value);
         if (tlsContext.optimizing && !FWvmSafe.value) {
@@ -78,16 +78,16 @@ void OmpDynamicSchedule(int flags, unsigned char cond, tagBLKNEST *nest, Tuple *
     Tuple *where = test->prev;
     value = Tuple::MakeSymSimple(lower);
     if (convert)
-        RdrAddCvts(&value, index->type(), &where);
-    Tuple::MakeUnary(OpAssign, index->type(), Tuple::MakeSymSimple(index), value, Tuple::InsertAfter, where);
+        RdrAddCvts(&value, index->type, &where);
+    Tuple::MakeUnary(OpAssign, index->type, Tuple::MakeSymSimple(index), value, Tuple::InsertAfter, where);
     if (!single) {
         if (tlsContext.optimizing && !FWvmSafe.value && !convert)
             Tuple::InsertBefore(test, OmpMakeInnerLoopAssume(cond, index, upper));
         where = test;
         value = Tuple::MakeSymSimple(index);
         if (convert)
-            RdrAddCvts(&value, upper->type(), &where);
-        value = Tuple::MakeTmpCompare(OpCompare, upper->type(), value, Tuple::MakeSymSimple(upper),
+            RdrAddCvts(&value, upper->type, &where);
+        value = Tuple::MakeTmpCompare(OpCompare, upper->type, value, Tuple::MakeSymSimple(upper),
                                       Tuple::InsertAfter, where);
         Tuple::MakeBranch(OpBranchIf, cond, loop, value->dst, value, Tuple::InsertAfter, value);
     } else {
@@ -98,11 +98,11 @@ void OmpDynamicSchedule(int flags, unsigned char cond, tagBLKNEST *nest, Tuple *
         where = where->prev;
         value = Tuple::MakeSymSimple(increment);
         if (convert)
-            RdrAddCvts(&value, index->type(), &where);
+            RdrAddCvts(&value, index->type, &where);
         unsigned long opcode = cond == 4 ? OpAdd : OpSub;
-        value = Tuple::MakeTmpBinary(opcode, index->type(), Tuple::MakeSymSimple(index), value,
+        value = Tuple::MakeTmpBinary(opcode, index->type, Tuple::MakeSymSimple(index), value,
                                      Tuple::InsertAfter, where);
-        Tuple::MakeUnary(OpAssign, index->type(), Tuple::MakeSymSimple(index), value->dst, Tuple::InsertAfter, value);
+        Tuple::MakeUnary(OpAssign, index->type, Tuple::MakeSymSimple(index), value->dst, Tuple::InsertAfter, value);
     }
     if (!single)
         Tuple::MakeBranch(OpJump, 0, test, 0, 0, Tuple::InsertBefore, body);

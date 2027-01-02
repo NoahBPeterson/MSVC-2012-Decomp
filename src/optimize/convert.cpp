@@ -1,6 +1,6 @@
 // build: ltcg
 // Conversion removal needs the same translation unit as FindLeafPrev.
-#include "fleet/tuple_s076.h"
+#include "tuple.h"
 
 // FindLeafPrev must be in this translation unit so the call is inlined.
 Tuple *Tuple::FindLeafPrev(Tuple *list, Tuple *leaf)

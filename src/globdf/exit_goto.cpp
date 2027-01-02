@@ -11,7 +11,7 @@ void GdfHandleExitGoto(Tuple *t, int taken)
     if (tlsContext.profileMode)
         PogoTupCondToUncondBranch(t, taken);
     tagBLOCK *from = ((tagBLOCK *)Tuple::FindNext(t, KIND_BLOCK)->field_28)->prev;
-    tagBLOCK *discard = taken ? from->next : (tagBLOCK *)t->src->sym->label.target->field_28;
+    tagBLOCK *discard = taken ? from->next : (tagBLOCK *)t->src->sym->target->field_28;
     GoptDeleteFlowArc(from, discard, tlsContext.func, 1);
     Tuple::FreeList(t->condSetterList);
     t->condSetterList = 0;

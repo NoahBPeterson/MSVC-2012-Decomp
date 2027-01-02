@@ -12,7 +12,7 @@ unsigned char GoptWvmCanCopyPropInto(Tuple *t, Tuple *src)
         return 0;
     if (src->kind == 2) {
         tagSYM *sym = (tagSYM *)src->field_24;
-        if (sym != sym->field_c && IsRef(src) && t->opcode != 0x525)
+        if (sym != sym->base_p && IsRef(src) && t->opcode != 0x525)
             return 0;
     }
     if (t->opcode == 0x510) {

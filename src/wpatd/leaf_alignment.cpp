@@ -61,8 +61,8 @@ int WpaTDLeafIsSymWithMemRefAlignInfo(Tuple *leaf, __int64 *alignment)
     tagSYM *sym;
     switch (leaf->kind) {
     case 2:
-        if (leaf->sym->storage == 4 && (leaf->sym->flags & 0x20) && NoCodeGenPass.value)
-            sym = leaf->sym->original;
+        if (leaf->sym->storage == 4 && (leaf->sym->flags_b & 0x20) && NoCodeGenPass.value)
+            sym = leaf->sym->copy;
         else
             sym = 0;
         break;

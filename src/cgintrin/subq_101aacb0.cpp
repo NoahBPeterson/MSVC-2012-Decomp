@@ -1,4 +1,7 @@
 // Expands a block move or fill of a constant size into a loop over general registers.
+// The constructors of TupleType are plain inline functions here, not __forceinline, and Init does not keep its address.
+#define TUPLETYPE_MAKE
+#define TUPLETYPE_INIT __declspec(noalias)
 #include "block_b211.h"
 
 enum { REG_FLAGS = 353 };
@@ -31,14 +34,14 @@ Tuple *CgiLoopForBlockIntrin(Tuple *instr, Tuple **const args)
     switch (instr->intrinNum) {
     case 0x96:
         isFill = 0;
-        size = ElementSize(instr) * Read_value(args[2]);
+        size = ElementSize(instr) * (unsigned __int64)Read_value(args[2]);
         piece = CgiGcpuBlockIntrinBreakAlignOracle(instr, args) ? 8 : ElementSize(instr);
         chunk = piece * 4;
         break;
     case 0x97:
         isFill = 1;
         fill = args[1];
-        size = ElementSize(instr) * args[2]->value;
+        size = ElementSize(instr) * args[2]->value_u64;
         piece = CgiGcpuBlockIntrinBreakAlignOracle(instr, args) ? 8 : ElementSize(instr);
         chunk = piece * 8;
         break;
@@ -48,7 +51,7 @@ Tuple *CgiLoopForBlockIntrin(Tuple *instr, Tuple **const args)
         piece = MIN(CgiGetBlockIntrinArgAlign(args[0], args[3], 8, 0), CgiGetBlockIntrinArgAlign(args[1], args[4], 8, 0));
         if (CgiGcpuBlockIntrinBreakAlignOracle(instr, args))
             piece = 8;
-        size = count->value;
+        size = count->value_u64;
         chunk = piece * 4;
         break;
     default:
@@ -58,7 +61,7 @@ Tuple *CgiLoopForBlockIntrin(Tuple *instr, Tuple **const args)
         piece = CgiGetBlockIntrinArgAlign(args[0], args[3], 8, 0);
         if (CgiGcpuBlockIntrinBreakAlignOracle(instr, args))
             piece = 8;
-        size = count->value;
+        size = count->value_u64;
         chunk = piece * 8;
         break;
     }

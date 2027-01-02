@@ -1,6 +1,6 @@
 // build: ltcg
 // Coalescing non-volatile memory references.
-#include "fleet/tuple_s012.h"
+#include "tuple.h"
 
 // The two callees are defined here (as in tuple/splice.cpp) so the
 // whole-program link knows Unlink keeps a in ecx and GetListTail keeps

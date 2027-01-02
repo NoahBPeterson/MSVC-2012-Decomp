@@ -3,6 +3,8 @@
 #include "accessors.h"
 #include "context.h"
 
+enum { REG_FLAGS = 0x161 };     // the machine register of the flags, for MakePhysReg
+
 CHECKED_READ(field_22)
 
 extern unsigned g_103fa5bc , g_103fa5d8, g_103fa5e4;

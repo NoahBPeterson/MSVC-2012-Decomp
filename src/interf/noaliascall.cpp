@@ -22,7 +22,7 @@ void __fastcall ItfAddRestrictUserVarDerefSideEffectBarrier(Tuple *t, tagBV *bv,
     // The slot of the second field is what IndirPasAux gets; the frame is 4 bytes bigger than one int would need.
     struct { int a, b; } out;
     for (GlobalNode *e = tlsContext.tls_ebe8; e; e = e->next) {
-        if (e->item->byte_8 != 4) {
+        if (e->item->kind != 4) {
             unsigned pas = IndirPasAux(e->item, bv, arg, block, &out.b);
             Tuple::AppendDstSymSet(t, pas);
             Tuple::AppendSrcSymSet(t, pas);

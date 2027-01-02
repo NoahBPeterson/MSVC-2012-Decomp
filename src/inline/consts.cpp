@@ -1,5 +1,5 @@
 // Installing the inline-decision constants into the thread-local state.
-#include "fleet/tuple_s012.h"
+#include "tuple.h"
 #include "context.h"
 
 class ValidateNoWorkerWrite {};

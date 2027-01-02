@@ -28,6 +28,6 @@ void StkUpdateOverlayOffsets(int, int)
 {
     for (Overlay *p = tlsContext.tls_11500; p; p = p->next) {
         tagSYM *sym = p->members->sym;
-        p->offset = sym->kind == 3 ? sym->offset : sym->location->offset;
+        p->offset = sym->kind == 3 ? sym->offset_2c : sym->location->offset_18;
     }
 }

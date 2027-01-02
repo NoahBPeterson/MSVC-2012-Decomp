@@ -17,7 +17,7 @@ void WvmIdentifyLifetimes(tagFUNC *func)
     for (void *s = *(void **)((char *)blocks + 0x20); s; s = *(void **)((char *)s + 0x18)) {
         if (*(unsigned char *)((char *)s + 0xd) & 1) {
             tagSYM *c = *(tagSYM **)((char *)s + 0x34);
-            if (c && c->kind == 2)
+            if (c && c->kind_c == 2)
                 WvmCheckForLifeDef((Tuple *)c, (Tuple *)s);
         } else if (*(unsigned char *)((char *)s + 0xc) == 0x17) {
             for (void *d = *(void **)((char *)s + 0x2c); d; d = *(void **)((char *)d + 4))
@@ -48,7 +48,7 @@ tagWVMUNDOINFO *WvmUndoGetUndoInfo(tagSYM *list, Tuple *t)
 {
     tagSYM *sym = (tagSYM *)t;
     void *mid;
-    if (sym->kind != 0x17)
+    if (sym->kind_c != 0x17)
         mid = *(void **)((char *)sym->undo_list + 0x24);
     else
         mid = list;

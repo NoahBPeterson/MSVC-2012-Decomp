@@ -75,7 +75,7 @@ Tuple *__fastcall SchmdFindAGI(Tuple *a, Tuple *b, tagSYM **out)
         if (d->kind == 6)
             return 0;
         if (d->kind == KIND_REG) {
-            if (((tagSYM *)d->field_28)->field_c == (tagSYM *)(((unsigned char *&)tlsContext.registers) + 0x89e4))
+            if (((tagSYM *)d->field_28)->root == (tagSYM *)(((unsigned char *&)tlsContext.registers) + 0x89e4))
                 continue;
             *out = (tagSYM *)d->field_28;
             break;
@@ -90,16 +90,16 @@ Tuple *__fastcall SchmdFindAGI(Tuple *a, Tuple *b, tagSYM **out)
     if (s) {
         tagSYM *flags = (tagSYM *)(((unsigned char *&)tlsContext.registers) + 0x89e4);
         for (; s; s = s->next) {
-            if (s->kind == KIND_REG && ((tagSYM *)s->field_28)->field_c == flags)
+            if (s->kind == KIND_REG && ((tagSYM *)s->field_28)->root == flags)
                 return 0;
         }
     }
     // Re-read the source here so the earlier null test uses the loop cursor.
     Tuple *first = b->src;
-    if (first->kind == KIND_REG && ((tagSYM *)first->field_28)->field_c == *out)
+    if (first->kind == KIND_REG && ((tagSYM *)first->field_28)->root == *out)
         return 0;
     Tuple *second = first->next;
-    if (second->kind == KIND_REG && ((tagSYM *)second->field_28)->field_c == *out) {
+    if (second->kind == KIND_REG && ((tagSYM *)second->field_28)->root == *out) {
         if (second != access->src && second != access->dst)
             return 0;
     }

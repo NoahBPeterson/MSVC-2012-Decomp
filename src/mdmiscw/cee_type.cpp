@@ -1,4 +1,4 @@
-#include "fleet/tuple_s007.h"
+#include "tuple.h"
 
 // @ 0x101b3a20 forced 0,1,7,19,8,10,11,12,16,13,15,2,6,14,17,18,9/3,4,5
 int WvmWriteCEEType(unsigned char *out, int, TupleType type)

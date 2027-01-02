@@ -14,11 +14,11 @@ void LoptTerm(tagLOOP *)
     tagSBVNEXTPOS pos;
     unsigned long key;
     for (key = SbvNextEx(tlsContext.inductionVariables, &pos); key != (unsigned long)-1; key = SbvNextEx(0, &pos))
-        SymKeyToSym(key)->field_3a &= 0xfff9;
+        SymKeyToSym(key)->flags_3a &= 0xfff9;
     for (key = SbvNextEx(tlsContext.tls_dd8c, &pos); key != (unsigned long)-1; key = SbvNextEx(0, &pos)) {
         tagSYM *sym = SymKeyToSym(key);
-        sym->field_60 = 0;
-        sym->field_5c = 0;
+        sym->list_60 = 0;
+        sym->uses_5c_p = 0;
     }
     SbvFreeList(tlsContext.tls_dd8c);
     SbvFreeList(tlsContext.tls_dda4);

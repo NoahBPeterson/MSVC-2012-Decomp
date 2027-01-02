@@ -23,12 +23,12 @@ unsigned long EnumerateAutomatics()
             if (sym->root->symbol && !sym->symbol->field_35 && sym->kind == 4) {
                 tagSYM *part = sym;
                 do {
-                    part->index = ++count;
+                    part->index_38 = ++count;
                     part = part->next;
                 } while (part);
             } else {
                 for (tagSYM *part = sym; part; part = part->next)
-                    part->index = 0;
+                    part->index_38 = 0;
             }
         }
     }
@@ -48,7 +48,7 @@ int WrnQuestionIsC4701(tagBLOCK *block, tagSYM *sym)
             if (src->kind != 2)
                 continue;
             tagSYM *use = src->sym;
-            if (use->index && use->root == sym->root && overlaps(sym, use)) {
+            if (use->index_38 &&use->root == sym->root && overlaps(sym, use)) {
                 if (t->opcode != 0x552)
                     return 0;
                 question = 1;

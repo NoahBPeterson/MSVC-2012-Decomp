@@ -14,8 +14,8 @@ unsigned ItfNewPASAux(unsigned counter, long a, unsigned b, unsigned c, unsigned
 // @ 0x10047180 forced 0,1,2,3,4,6,5
 unsigned __fastcall ItfNewSymPAS(tagSYM *sym, unsigned pas)
 {
-    unsigned index = SSGetPASIndex(((SymBack *)sym->field_c)->sym);
-    if (tlsContext.optimizing && !FWvmSafe.value && tlsContext.hasPas && sym->field_c->field_10)
-        return ItfNewPASAux(index, (unsigned)sym->field_28, pas, index, index, 0);
+    unsigned index = SSGetPASIndex(((SymBack *)sym->root)->sym);
+    if (tlsContext.optimizing && !FWvmSafe.value && tlsContext.hasPas && sym->root->field_10)
+        return ItfNewPASAux(index, (unsigned)sym->offset, pas, index, index, 0);
     return index;
 }

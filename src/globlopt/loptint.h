@@ -2,6 +2,7 @@
 // Nothing here comes from Microsoft: the layouts are the offsets read off the
 // disassembly of 17.00.61030, and the callees are the public names in that image.
 #pragma once
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -20,29 +21,6 @@ struct IVCombineData;
 
 // The part of a symbol the loop optimiser touches. field_3a holds the
 // induction-variable/region-constant flag bits, field_5c/60 the use lists.
-struct tagSYM {
-    unsigned bits;                  // 0x00
-    void *field_4;                  // 0x04
-    unsigned short field_8;         // 0x08
-    unsigned char field_a;          // 0x0a
-    unsigned char field_b;          // 0x0b
-    void *field_c;                  // 0x0c
-    void *field_10;                 // 0x10
-    void *field_14;                 // 0x14
-    void *field_18;                 // 0x18
-    void *field_1c;                 // 0x1c
-    unsigned field_20;              // 0x20
-    void *field_24;                 // 0x24
-    void *field_28;                 // 0x28
-    void *field_2c;                 // 0x2c
-    void *field_30;                 // 0x30
-    void *field_34;                 // 0x34
-    char field_38[2];               // 0x38
-    unsigned short field_3a;        // 0x3a
-    char field_3c[0x20];            // 0x3c..0x5b
-    void *field_5c;                 // 0x5c  uses of the symbol
-    void *field_60;                 // 0x60  list the walk visits
-};
 
 struct tagBLOCK {
     tagBLOCK *field_0;              // 0x00 next block

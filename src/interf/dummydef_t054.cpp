@@ -10,7 +10,7 @@ struct DummyNode { void *head; Tuple *def; };
 void __fastcall CreateDummyGlobalDef(tagSYM *sym, Tuple *t)
 {
     TupleType type;
-    type.bits = (unsigned)sym->field_0;
+    type.bits = (unsigned)sym->type.bits;
     Tuple *indir = Tuple::MakeIndir(0x504, type, 0, 0, 0, 0, 0, 0xff);
     Tuple *unary = Tuple::MakeUnary(0x510, type, Tuple::MakeSym(0x4fd, type, sym),
                                     indir, Tuple::InsertAfter, t);

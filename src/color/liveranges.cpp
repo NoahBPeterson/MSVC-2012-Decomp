@@ -4,14 +4,14 @@
 // @ 0x101bad10 exact
 int __fastcall NoOverlappingEnregisterableSyms(tagSYM *sym)
 {
-    for (tagINTERF *p = sym->interf; p; p = p->next) {
+    for (tagINTERF *p = (tagINTERF *)sym->interf; p; p = p->next) {
         if (p == (tagINTERF *)sym)
             continue;
-        int end = sym->field_24 + sym->field_28;
+        int end = sym->offset_24 + sym->offset;
         if (p->field_28 >= end)
             continue;
         int pend = p->field_24 + p->field_28;
-        if (sym->field_28 >= pend)
+        if (sym->offset >= pend)
             continue;
         if (((TupleType *)p)->CanEnreg())
             return 0;
@@ -23,14 +23,14 @@ int __fastcall NoOverlappingEnregisterableSyms(tagSYM *sym)
 // @ 0x101bd110 exact
 int __fastcall UsedAgainPhysreg(Tuple *t)
 {
-    tagSYM *s = t->sym;
+    tagSYM *s = t->sym28;
     if (s->kind == 2)
         s = s->phys;
     void *cls = s->interf;
     for (Tuple *p = t->next; p; p = p->next) {
         if (p->kind != 1)
             continue;
-        tagSYM *u = p->sym;
+        tagSYM *u = p->sym28;
         if (u->kind == 2) {
             tagSYM *bound = u->phys;
             if (bound) {
@@ -59,10 +59,10 @@ int __fastcall CanRecalc(Tuple *t)
         if (Tuple::QuerySideEffectHelper(s, 1))
             return 0;
         if (s->kind == 1) {
-            tagSYM *sym = s->sym;
+            tagSYM *sym = s->sym28;
             if (sym->kind != 2)
                 return 0;
-            if ((unsigned long)s->flags2 & 0x4000)
+            if ((unsigned long)s->field_1c & 0x4000)
                 return 0;
             if (sym->flags & 0x10)
                 return 0;

@@ -1,4 +1,5 @@
 // Folding an address computation into the memory references that use it.
+#define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
 #include "peep_types.h"
 
 // When a register that holds a symbol's address is only used to address memory, name the symbol in those references
@@ -17,8 +18,8 @@ int PpAddrFold(Tuple *t)
     tagSYM *sym = dst->sym;
     if (sym->kind != 3 || sym->base->field_10)
         return 0;
-    int uses = sym->uses;
-    if (!uses || sym->defs != 1)
+    int uses = sym->uses_44;
+    if (!uses || sym->field_40 != 1)
         return 0;
 
     Tuple *parent;

@@ -1,79 +1,14 @@
 // Shared by the SSA peepholes that fold immediates and addresses (shl, rewritebylea, add-immediate, lea).
 #include "context.h"
 #pragma once
+#include "symbol.h"
 
 enum tagMEMPOOL { MP_DEFAULT };
 enum TyBaseType { TY_NONE };
 enum TyFEAlign { TY_ALIGN };
 
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;                          // 0x08
-    char field_9[3];
-    tagSYM *base;                                // 0x0c: the full register
-    char field_10[0x10];
-    unsigned number;                             // 0x20
-    char field_24[0x40];
-};
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    TupleType(TyBaseType base, unsigned short size) { Init(base, size, TY_ALIGN); }
-    __forceinline unsigned short Size() const { return (unsigned short)bits & 0xfff; }
-    __forceinline TyBaseType Base() const { return (TyBaseType)(bits >> 12 & 0x1f); }
-    static bool EquivType(const TupleType &, const TupleType &);
-private:
-    void Init(TyBaseType, unsigned short, TyFEAlign);
-};
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                                 // 0x04
-    unsigned opcode;                             // 0x08
-    unsigned char kind;                          // 0x0c
-    char field_d[3];
-    TupleType type;                              // 0x10
-    unsigned ssaKind : 2;                        // 0x14
-    unsigned ssa : 30;                           // the SSA definition number
-    union { Tuple *def; Tuple *prev; };          // 0x18
-    union {
-        struct { unsigned scale : 4; unsigned field_1c : 3; unsigned isMemRefReg : 1; };
-        unsigned flags;                          // 0x1c
-    };
-    int field_20;
-    tagSYM *sym;                                 // 0x24
-    union {
-        __int64 value;                           // 0x28: of an integer constant
-        struct { tagSYM *reg; tagSYM *symbol; };
-        struct { unsigned low; long high; };
-    };
-    Tuple *src;                                  // 0x30
-    Tuple *dst;                                  // 0x34
-    long offset;                                 // 0x38: of an address
-
-    static Tuple *FindDstRegInterf(Tuple *, tagSYM *);
-    static Tuple *FindMemRef(Tuple *, Tuple *, Tuple **);
-    static Tuple *MakeIntConst(TupleType, __int64);
-    static Tuple *MakeEa(unsigned long, TupleType, tagSYM *, long, Tuple *, Tuple *);
-    static Tuple *ReplaceSrc(Tuple *, Tuple *, Tuple *);
-    static Tuple *ReplaceDst(Tuple *, Tuple *, Tuple *);
-    static Tuple *UnlinkDst(Tuple *, Tuple *);
-    static Tuple *AppendSrc(Tuple *, Tuple *);
-    static Tuple *PrependSrc(Tuple *, Tuple *);
-    static Tuple *UseLeaf(Tuple *);
-    static Tuple *InsertAfterLeaf(Tuple *, Tuple *, Tuple *);
-    static Tuple *ChangeLeafType(Tuple *, TupleType);
-    static Tuple *Copy(Tuple *, tagMEMPOOL);
-    static void RemoveSrc(Tuple *, Tuple *);
-    static void RemoveDst(Tuple *, Tuple *);
-    static void Remove(Tuple *, int);
-    static void SwapSrcs(Tuple *);
-    void set_ssa_DefNo(unsigned);
-};
 
 struct SsaUse { Tuple **link; Tuple *instr; };
 struct SsaDefUses { unsigned count, capacity; SsaUse *list; };

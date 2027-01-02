@@ -9,11 +9,11 @@ CHECKED_READ(sym)
 
 static __forceinline int IsPrivate(tagSYM *sym)
 {
-    return (sym->kind == 3 || sym->kind == 4 || sym->kind == 5 || sym->kind == 6) && !(sym->field_9 & 2);
+    return (sym->kind == 3 || sym->kind == 4 || sym->kind == 5 || sym->kind == 6) && !(sym->flags & 2);
 }
 static __forceinline int IsCounted(tagSYM *sym)
 {
-    return ((1 << sym->type.BaseType()) & 0x1e) && !sym->owner->field_10;
+    return ((1 << sym->type.BaseType()) & 0x1e) && !(tagSYM *)sym->owner_sym->field_10;
 }
 
 // @ 0x101f90c0 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,26,25,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90; reg _block$2 eax
@@ -24,23 +24,23 @@ void WvmUndoGetInfo(tagFUNC *func)
     for (Tuple *t = func->graph->firstBlock->first; t; t = t->next) {
         if (!(t->flags & TUPLE_IS_INSTR)) {
             if (t->kind == KIND_BLOCK) {
-                if (t->block)
-                    block = t->block;
+                if (t->bb)
+                    block = t->bb;
                 continue;
             }
             if (t->kind != KIND_ENTRY)
                 continue;
             for (Tuple *p = t->parameters; p; p = p->next) {
-                if (p->sym->field_9 & 2)
+                if (p->sym->flags & 2)
                     continue;
-                for (tagSYM *sym = p->sym->owner; sym; sym = sym->field_10) {
+                for (tagSYM *sym = p->sym->owner_sym; sym; sym = sym->next) {
                     tagWVMUNDOINFO *undo = (tagWVMUNDOINFO *)getmem(8, sizeof(tagWVMUNDOINFO));
                     undo->def = t;
                     undo->block = block;
                     undo->lastUseBlock = block;
                     undo->position = position;
                     undo->lastUse = position;
-                    sym->undoInfo = undo;
+                    sym->field_38_p = undo;
                 }
             }
             position++;                              // in each branch, here and below: one after them moves registers
@@ -56,9 +56,9 @@ void WvmUndoGetInfo(tagFUNC *func)
                 undo->lastUseBlock = block;
                 undo->position = position;
                 undo->lastUse = position;
-                tagWVMUNDOINFO *last = sym->undoInfo;
+                tagWVMUNDOINFO *last = (tagWVMUNDOINFO *)sym->field_38_p;
                 if (!last)
-                    sym->undoInfo = undo;
+                    sym->field_38_p = undo;
                 else {
                     tagWVMUNDOINFO *next;
                     do {
@@ -81,15 +81,15 @@ void WvmUndoGetInfo(tagFUNC *func)
         unsigned char kind = KindOf(t);
         if (!(t->flags & TUPLE_IS_INSTR)) {
             if (kind == KIND_BLOCK) {
-                if (t->block)
-                    block = t->block->prev;
+                if (t->bb)
+                    block = t->bb->prev;
                 continue;
             }
             if (kind != KIND_ENTRY)
                 continue;
             for (Tuple *p = t->parameters; p; p = p->next) {
                 tagSYM *sym = p->sym;
-                if (!((1 << sym->type.BaseType()) & 0x1e) || (sym->field_9 & 2) || sym->owner->field_10)
+                if (!((1 << sym->type.BaseType()) & 0x1e) || (sym->flags & 2) || (tagSYM *)sym->owner_sym->field_10)
                     continue;
                 tagWVMUNDOINFO *undo = WvmUndoGetUndoInfo(Read_sym(p), t);
                 if (undo->uses > 0) {

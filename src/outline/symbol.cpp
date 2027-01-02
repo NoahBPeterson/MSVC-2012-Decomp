@@ -1,6 +1,6 @@
 // Symbol-table helpers used during outlining.
 #include "fesymbol.h"
-#include "fleet/tuple_s062.h"
+#include "tuple.h"
 
 
 long __fastcall datalloc(tagSYMBOL *sym);

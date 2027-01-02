@@ -1,6 +1,7 @@
 // The probe information of a tuple (Tuple::field_28) and the compiler structures the probe code reads, for the pogo.obj
 // functions in probe_info.cpp and probe_place.cpp. Offsets are read off the code of 17.00.61030.
 #pragma once
+#include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 
@@ -23,11 +24,8 @@ enum {
     KIND_VALUEOP = 0x13,
     KIND_PRAGMA = 0x14,
     KIND_SWITCH = 0x17,
-    KIND_BLOCK = 0x19,          // start of a basic block
-    KIND_LABEL = 0x1a,
     KIND_CODEADDR = 0x1d
 };
-enum { TUPLE_IS_INSTR = 1 };    // in Tuple::flags
 enum {
     OP_CATCHRET = 0x548,
     OP_BRANCH = 0x54d,          // an unconditional jump
@@ -36,76 +34,6 @@ enum {
 };
 
 // The members of Tuple that the probe code uses.
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() : bits(0) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                                        // 0x4
-    int opcode;                                         // 0x8
-    unsigned char kind;                                 // 0xc
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;                                     // 0x10
-    int field_14;
-    union { Tuple *prev; Tuple *ud_link; };             // 0x18
-    union { tagBLOCK *block; tagREGION *region; };      // 0x1c
-    unsigned short line;                                // 0x20
-    unsigned short field_22;
-    union { int field_24; tagSYM *sym; };
-    int field_28;                                       // a tagPROBEINFO, or the tagBLOCK of a KIND_BLOCK tuple
-    int field_2c;
-    Tuple *src;                                         // 0x30
-    Tuple *dst;
-    int field_38;
-    int field_3c;
-    int field_40;
-    int field_44;
-    unsigned short intrinsic;                           // 0x48  the number of a KIND_INTRINSIC tuple
-
-    static Tuple *AppendSrc(Tuple *t, Tuple *src);
-    static Tuple *FindNext(Tuple *t, unsigned char kind);
-    static Tuple *FindNextInstr(Tuple *t);
-    static Tuple *FindNextLabelOrInstr(Tuple *t);
-    static Tuple *FindNextOpcode(Tuple *t, unsigned long opcode);
-    static Tuple *FindPrev(Tuple *t, unsigned char kind);
-    static Tuple *FindNextLabelOrInstrBB(Tuple *t);
-    static Tuple *FindPrevLabelOrInstr(Tuple *t);
-    static Tuple *FindPrevOpcode(Tuple *t, unsigned long opcode);
-    static tagSYMBOL *GetCallFeSym(Tuple *t);
-    static int HasBranchLabel(Tuple *t);
-    static tagREGION *GetRegion(Tuple *t);
-    static void InsertAfter(Tuple *where, Tuple *t);
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static Tuple *Copy(Tuple *t, enum tagMEMPOOL pool);
-    static Tuple *MakeBranch(unsigned long opcode, unsigned char cond, Tuple *a, Tuple *b, Tuple *c,
-                             void (__fastcall *fn)(Tuple *, Tuple *), Tuple *extra);
-    static Tuple *MakeCall(unsigned long opcode, TupleType type, Tuple *args, Tuple *callee, unsigned char,
-                           void (__fastcall *fn)(Tuple *, Tuple *), Tuple *extra);
-    static Tuple *MakeCodeAddr(unsigned long op, tagSYMBOL *sym);
-    static Tuple *MakeEntry(tagFUNC *func);
-    static Tuple *MakeExit(tagFUNC *func);
-    static Tuple *MakeIntConst(TupleType type, __int64 value);
-    static Tuple *MakeLabel(tagSYMBOL *sym);
-    static Tuple *MakePhysReg(unsigned long reg, TupleType type);
-    static Tuple *MakePragma(unsigned long opcode);
-    static Tuple *MakeProbeWithInfo(struct tagPROBEINFO *info);
-    static Tuple *MakeTmpCompare(unsigned long opcode, TupleType type, Tuple *a, Tuple *b,
-                                 void (__fastcall *fn)(Tuple *, Tuple *), Tuple *extra);
-    static Tuple *MakeTmpVar(TupleType type);
-    static Tuple *MakeUnary(unsigned long opcode, TupleType type, Tuple *dst, Tuple *src,
-                            void (__fastcall *fn)(Tuple *, Tuple *), Tuple *extra);
-    static Tuple *MakeUserAddr(tagSYMBOL *sym);
-    static void Remove(Tuple *t, int how);
-    static void RemoveLabel(Tuple *t);
-    static void ReplaceBranchTarget(Tuple *t, Tuple *dest, int);
-    void set_region(tagREGION *region);
-};
 
 enum _pogo_probe_type {
     PROBE_CALL = 0,

@@ -55,7 +55,7 @@ Tuple *DataDependence::DD_MarkIndexExpression(Tuple *statement, Tuple *expr, int
     if (expr->opcode == 0x52e) {
         Tuple *first = expr->src;
         for (Tuple *t = expr->src; t; t = t->next, ++pos) {
-            if (!registerMask(Read_kind(t)) || (registerMask(Read_kind(t)) && t->sym->sdsu.definition))
+            if (!registerMask(Read_kind(t)) || (registerMask(Read_kind(t)) && t->sym->definition))
                 continue;
             if (isInductionLink(t->prev)) {
                 if (pos == 1)
@@ -67,8 +67,8 @@ Tuple *DataDependence::DD_MarkIndexExpression(Tuple *statement, Tuple *expr, int
         }
     }
     for (Tuple *t = expr->src; t; t = t->next) {
-        if (((1 << t->kind) & 6) && t->sym->sdsu.definition) {
-            Tuple *item = DD_MarkIndexExpression(statement, t->sym->sdsu.definition, earliest);
+        if (((1 << t->kind) & 6) && t->sym->definition) {
+            Tuple *item = DD_MarkIndexExpression(statement, t->sym->definition, earliest);
             if ((unsigned)item->field_2c < (unsigned)earliest) {
                 earliest = item->field_2c;
                 start = item;
@@ -85,7 +85,7 @@ bool DataDependence::DD_IsAPseudoDimension(Tuple *operand)
     if (kind == 7 && (operand->condition & 31) == 31)
         return false;
     bool one = true;                            // the original compares with a register that holds 1
-    if (registerMask(Read_kind(operand)) && !(registerMask(Read_kind(operand)) && operand->sym->sdsu.definition) &&
+    if (registerMask(Read_kind(operand)) && !(registerMask(Read_kind(operand)) && operand->sym->definition) &&
         isInductionLink(operand->prev))
         return false;
     if (kind == 7)

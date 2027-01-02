@@ -1,6 +1,7 @@
 // Types of the functions around the zero-trip test, as far as they use them.
 #include "context.h"
 #pragma once
+#include "tuple.h"
 struct tagSYMBOL;
 struct tagCALLGRAPHNODE;
 class Tuple;
@@ -51,34 +52,7 @@ enum { CALL_8 = 8 };
 enum { KIND_CALL = 0xe, KIND_INTRINSIC = 0x12, KIND_PROBE = 0x14 };
 enum { OPPROBE = 0x58f, OP_56E = 0x56e, OP_571 = 0x571, OP_573 = 0x573, OP_57E = 0x57e };
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &o) : bits(o.bits) {}
-};
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;                          // 8
-    unsigned char kind;                  // 0xc
-    unsigned char flags;                 // 0xd
-    char pad_e[0xa];
-    Tuple *prev;                         // 0x18
-    int field_1c;
-    unsigned short line;                 // 0x20
-    char pad_22[6];
-    tagPROBEINFO *probe;                 // 0x28
-    char pad_2c[0x1c];
-    unsigned short intrinsic;            // 0x48
-
-    static tagSYMBOL *__fastcall GetCallFeSym(Tuple *);
-    static Tuple *__fastcall FindPrevBB(Tuple *, unsigned char kind);
-    static Tuple *__fastcall FindPrevInstrBB(Tuple *);
-    static Tuple *__fastcall MakeProbeWithInfo(tagPROBEINFO *);
-    static void __fastcall InsertBefore(Tuple *, Tuple *);
-};
 
 struct tagBLOCK {
     char pad_0[0x1c];

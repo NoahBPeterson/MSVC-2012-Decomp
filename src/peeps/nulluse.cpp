@@ -6,8 +6,8 @@ void __fastcall PpNullUseTup(Tuple *t)
 {
     for (Tuple *s = t->src; s; s = s->next) {
         if (s->kind == 1) {
-            tagSYM *sym = (tagSYM *)s->field_24;
-            if (sym->field_8 == 3)
+            tagSYM *sym = s->sym;
+            if (sym->kind == 3)
                 sym->sym->field_3c = 0;
         }
     }

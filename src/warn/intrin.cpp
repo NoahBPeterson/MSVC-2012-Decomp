@@ -1,6 +1,8 @@
 // Intrinsic recognition used by the uninitialised-variable warnings.
 #include "fleet/warn_s075.h"
 
+extern TupleType g_103f9834;                       // the empty-class type
+
 static __forceinline int Base(unsigned long bits) { return (bits >> 12) & 0x1f; }
 // @ 0x101eca20 exact
 int __fastcall WrnIsEmptyClass(tagSYM *sym, TupleType type)

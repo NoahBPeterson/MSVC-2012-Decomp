@@ -1,38 +1,10 @@
 // Types and declarations shared by the profile-guided flow-graph lowering code
 // (pogofg.obj).  Offsets are those read off the disassembly of c2.dll.
 #pragma once
+#include "tuple.h"
 
 // A probe tuple: the PGO side of an instruction or a block boundary.  The
 // layout is that of the compiler's Tuple class.
-class Tuple {
-public:
-    void *vtable;                 // 0x00
-    Tuple *next;                  // 0x04
-    int opcode;                   // 0x08
-    unsigned char kind;           // 0x0c
-    unsigned char flags;          // 0x0d
-    unsigned char field_e;        // 0x0e
-    unsigned char condition;      // 0x0f
-    unsigned bits;                // 0x10
-    int field_14;                 // 0x14
-    union { Tuple *prev; int field_18; };   // 0x18
-    union { void *block; int field_1c; };   // 0x1c
-    union { unsigned short line; int field_20; }; // 0x20
-    unsigned short field_22;      // 0x22
-    int field_24;                 // 0x24
-    int field_28;                 // 0x28
-    int field_2c;                 // 0x2c
-    Tuple *src;                   // 0x30
-    Tuple *dst;                   // 0x34
-    int field_38;
-    int field_3c;                 // 0x3c
-    void *field_40;               // 0x40
-    int field_44;
-    int field_48;                 // 0x48
-    unsigned char field_49;       // 0x49
-    unsigned char field_4a;
-    int field_4;                  // alias used by the PGO walks
-};
 
 struct tagBLOCK {
     tagBLOCK *next;               // 0x00

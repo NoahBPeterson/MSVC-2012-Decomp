@@ -28,12 +28,12 @@ int __fastcall SchmdPseudoCCDef(Tuple *t, Tuple *next, Tuple *other)
         for (Tuple *e = p->src; e; e = e->next) {
             if (e->kind == KIND_REG) {
                 tagSYM *reg = e->reg;
-                if (reg->field_c == FlagsRegister())
+                if (reg->root == FlagsRegister())
                     return 0;
             }
         }
         for (Tuple *e = p->dst; e; e = e->next) {
-            if (e->kind == KIND_REG && e->reg->field_c == FlagsRegister())
+            if (e->kind == KIND_REG && e->reg->root == FlagsRegister())
                 return 1;
         }
         p = p->next;

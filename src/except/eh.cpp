@@ -1,5 +1,5 @@
 // Exception handling: the EH return variable and filter definitions (except.obj).
-#include "fleet/tuple_s078.h"
+#include "tuple.h"
 #include "seh.h"
 #include "context.h"
 
@@ -36,7 +36,7 @@ void __fastcall SehSymAddFilterDef(tagSYM *sym)
                 info->filters = (sehSymFilterDefTab *)getmem(8, 0x40);
                 memset(info->filters, 0, 0x40);
             }
-            if (!SehSymLook(info->filters, sym->field_20)) {
+            if (!SehSymLook(info->filters, sym->flags_20)) {
                 SehSymPutSym(info->filters, sym);
                 ((SymFlags *)sym)->flags |= 0x4;
             }

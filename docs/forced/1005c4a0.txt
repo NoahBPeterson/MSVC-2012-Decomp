@@ -25,5 +25,5 @@ prio ?SsaGoptRenameLvals@@YIXPAUtagBLOCK@@PAVTuple@@W4SSACLASS@@@Z _stack$1 70
 prio ?SsaGoptRenameLvals@@YIXPAUtagBLOCK@@PAVTuple@@W4SSACLASS@@@Z _t$1 73
 reg ?SsaGoptRenameLvals@@YIXPAUtagBLOCK@@PAVTuple@@W4SSACLASS@@@Z _below$1#1 edi
 reg ?SsaGoptRenameLvals@@YIXPAUtagBLOCK@@PAVTuple@@W4SSACLASS@@@Z _block$1#1 edx
+reg ?SsaGoptRenameLvals@@YIXPAUtagBLOCK@@PAVTuple@@W4SSACLASS@@@Z t1137 ecx
 reg ?SsaGoptRenameLvals@@YIXPAUtagBLOCK@@PAVTuple@@W4SSACLASS@@@Z t1139 ecx
-reg ?SsaGoptRenameLvals@@YIXPAUtagBLOCK@@PAVTuple@@W4SSACLASS@@@Z t1141 ecx

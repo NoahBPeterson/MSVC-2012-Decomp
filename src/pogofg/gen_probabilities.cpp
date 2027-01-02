@@ -76,9 +76,9 @@ void PogoFgGenProbabilities(tagFUNC *func)
 
         Tuple *last = block->last->prev;
         if (last->kind == KIND_BRANCH && MayFallThrough(last)) {
-            if (last->opcode != OP_JUMP_IF)
+            if (last->opcode_u32 != OP_JUMP_IF)
                 PogoSetBranchProb(last);
-        } else if (last->opcode == OP_SWITCH) {
+        } else if (last->opcode_u32 == OP_SWITCH) {
             __int64 left = ONE;
             tagPROBEINFO *probe = last->probe;
             if (tlsContext.dummyFlow) {
@@ -89,12 +89,12 @@ void PogoFgGenProbabilities(tagFUNC *func)
                 tlsContext.badCounts = 1;
             }
             CaseCounts *likely = 0;
-            if (last->condition) {
+            if (last->condition_3c) {
                 __int64 probability = probe->defaultCount * ONE / count;
                 probe->defaultProbability = probability;
                 left = ONE - probability;
             }
-            for (SwitchCase *item = last->cases; item; item = item->next) {
+            for (SwitchCase *item = (SwitchCase *)last->cases; item; item = item->next) {
                 CaseCounts *counts = item->counts;
                 __int64 probability = counts->count * ONE / count;
                 counts->probability = probability;

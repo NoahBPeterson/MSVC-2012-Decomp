@@ -2,9 +2,10 @@
 // Reaching-name analysis for debug information (ReachingName.obj).
 // Field offsets and signatures are read off c2.dll 17.00.61030.
 #pragma once
+#include "symbol.h"
 #include <unordered_map>
 #include <utility>
-#include "fleet/tuple_s070.h"
+#include "tuple.h"
 #include "pool.h"
 
 struct tagBV {
@@ -23,23 +24,6 @@ struct SymInfo28 {
     unsigned char field_8;                      // +8
     unsigned char field_9[3];
     SymFieldC *field_c;                         // +0xc
-};
-struct tagSYM {
-    unsigned char field_0[8];
-    unsigned char field_8;                      // +0x8
-    unsigned char field_9[3];
-    unsigned char kind;                         // +0xc
-    unsigned char field_d[0xb];                 // +0xd..+0x17
-    tagBV *field_18;                            // +0x18
-    unsigned char field_1c[4];                  // +0x1c
-    unsigned field_20;                          // +0x20
-    tagSYM *field_24;                           // +0x24
-    SymInfo28 *field_28;                        // +0x28
-    unsigned char field_2c[0xc];
-    tagBV *def_bv;                              // +0x38
-    tagBV *field_3c;                            // +0x3c
-    tagSYM *field_44;                           // +0x44
-    unsigned field_48;                          // +0x48
 };
 struct tagSYMBOL;
 struct tagSYMDEFINFO {

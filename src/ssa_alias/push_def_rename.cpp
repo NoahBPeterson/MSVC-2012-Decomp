@@ -23,7 +23,7 @@ static __forceinline bool IsUnaliased(Tuple *leaf)
         return false;
     tagSYM *sym = SymOf(leaf);
     return (Read_kind(sym) == 4 || Read_kind(sym) == 3 || Read_kind(sym) == 5 || Read_kind(sym) == 6)
-        && (!(sym->field_9 & 2) || !(sym->field_a & 0x80));
+        && (!(sym->flags & 2) || !(sym->field_a & 0x80));
 }
 
 // SsaObtainStackAndBv (0x1005df70), from rename_t155.cpp. It is here because the callers rely on what it does not do: it

@@ -111,7 +111,7 @@ void SsaLoptRename(tagFUNC *func, int arg, SSACLASS cls)
         tagSBVNEXTPOS pos;
         for (unsigned long i = SbvNextEx(tlsContext.activeSymbols, &pos); i != ~0UL; i = SbvNextEx(0, &pos)) {
             tagSYM *sym = SymKeyToSym(i);
-            sym->field_9 |= 2;
+            sym->flags |= 2;
             sym->field_a |= 0x80;
         }
     }

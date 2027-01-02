@@ -152,7 +152,7 @@ void SehAddOptConstraints(tagFUNC *func)
         unsigned long opcode = t->opcode;
         switch (opcode) {
         case OP_TRY: {
-            tagSEHINFO *info = t->info;
+            tagSEHINFO *info = t->sehInfo;
             tryDepth++;
             info->flags &= ~0xc;
             except_push(info);
@@ -166,7 +166,7 @@ void SehAddOptConstraints(tagFUNC *func)
             continue;
         }
         case OP_TRY_END: {
-            tagSEHINFO *info = t->info;
+            tagSEHINFO *info = t->sehInfo;
             tryDepth--;
             AddEdgeBefore(t, info->handlerLabel->label);
             if (info->handler == 1)

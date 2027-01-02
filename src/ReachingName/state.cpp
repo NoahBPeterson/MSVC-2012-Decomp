@@ -30,18 +30,18 @@ void ReachingName::ReachingNameAnalyzer::AnalyzeNamingDefAndCollectDefRanges()
 void ReachingName::ReachingNameAnalyzer::CollectAliasedSymDefs(tagSYM *sym, unsigned bit)
 {
     tagSYM *pre = sym;
-    tagBV *bv = sym->def_bv;
+    tagBV *bv = sym->defs_38_bv;
     if (!bv) {
         pre = OptDbg::CDbgInfoGenerator::GetPreRenameSymbol(sym);
-    if (!pre || !pre->def_bv) {
+    if (!pre || !pre->defs_38_bv) {
         bv = BvAllocPbv((tagMEMPOOL)9);
         bv->pool_kind = 9;
-        pre->def_bv = bv;
+        pre->defs_38_bv = bv;
     } else {
-        bv = pre->def_bv;
+        bv = pre->defs_38_bv;
     }
         if (pre != sym)
-            sym->def_bv = bv;
+            sym->defs_38_bv = bv;
     }
     SbvSetBit(bv, bit);
 }
@@ -256,9 +256,9 @@ unsigned ReachingName::ReachingNameAnalyzer::EnumerateOneDefinition(Tuple *t, un
             TagPasNode *outer = 0;
             while (node) {
                 tagSYM *sym = node->sym;
-                if (sym->field_8 == 0xc) {
+                if (sym->kind == 0xc) {
                     outer = node;
-                    node = (TagPasNode *)sym->def_bv;
+                    node = (TagPasNode *)sym->defs_38_bv;
                     if (!node) {
                         node = outer->next;
                         continue;
@@ -333,9 +333,9 @@ void ReachingName::ReachingNameAnalyzer::GetGenKillSet(tagBV *gen, tagBV *kill, 
         TagPasNode *outer = 0;
         while (node) {
             tagSYM *sym = node->sym;
-            if (sym->field_8 == 0xc) {
+            if (sym->kind == 0xc) {
                 outer = node;
-                node = (TagPasNode *)sym->def_bv;
+                node = (TagPasNode *)sym->defs_38_bv;
                 if (!node) {
                     node = outer->next;
                     continue;
@@ -409,9 +409,9 @@ void ReachingName::ReachingNameAnalyzer::RecordOneGenKill(tagBLOCK *block, Tuple
     TagPasNode *outer = 0;
     while (node) {
         tagSYM *sym = node->sym;
-        if (sym->field_8 == 0xc) {
+        if (sym->kind == 0xc) {
             outer = node;
-            node = (TagPasNode *)sym->def_bv;
+            node = (TagPasNode *)sym->defs_38_bv;
             if (!node) {
                 node = outer->next;
                 continue;

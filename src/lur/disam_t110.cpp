@@ -16,7 +16,7 @@ static __forceinline bool isMultiplyOperand(Tuple *t)
 
 static __forceinline bool hasMulValue(Tuple *t)
 {
-    return t->sym->sdsu.definition != 0;
+    return t->sym->definition != 0;
 }
 
 static __forceinline bool isWideOperand(Tuple *t)
@@ -28,7 +28,7 @@ static __forceinline bool isConstOperand(Tuple *t)
 {
     if (Read_kind(t) != 2)
         return false;
-    tagSYM *inner = t->sym->field_c;
+    tagSYM *inner = t->sym->root;
     return ((Inner3a *)inner)->constant != 0;
 }
 

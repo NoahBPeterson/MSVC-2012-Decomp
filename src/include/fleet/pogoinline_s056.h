@@ -2,7 +2,8 @@
 // PGO-driven inlining decisions (pogoinline.obj).
 // Structures reconstructed from field offsets; packed so offsets are exact.
 #pragma once
-#include "fleet/tuple_s056.h"
+#include "symbol.h"
+#include "tuple.h"
 #include "access.h"
 
 #pragma pack(push, 1)
@@ -139,20 +140,6 @@ struct tagSYMBOL {
     void *field_8;                                  // +8
 };
 
-struct tagSYM {
-    char pad0[0xc];
-    unsigned char kind;                             // +0xc
-    char pad_d[3];
-    void *field_10;                                 // +0x10
-    char pad14[4];
-    void *field_18;                                 // +0x18
-    void *field_1c;                                 // +0x1c
-    void *field_24;                                 // +0x24
-    void *field_28;                                 // +0x28
-    void *field_30;                                 // +0x30
-    void *field_34;                                 // +0x34
-    void *field_c() const { return *(void **)&kind; }
-};
 
 struct tagFLOWGRAPH {
     tagBLOCK *first;                                // +0

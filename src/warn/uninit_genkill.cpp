@@ -23,7 +23,7 @@ int WrnUninitGenKillIntrinsic(Tuple *t, tagBV *kill, tagBV *gen, unsigned long c
         Tuple *src = t->src->sym->definition->src;
         if (src->kind == 3) {
             tagSYM *sym = src->sym;
-            if (sym->index && !WrnIsEmptyClass(sym, sym->type))
+            if (sym->index_38 && !WrnIsEmptyClass(sym, sym->type))
                 WrnAddToSymList(uses, src->sym);
         }
         break;
@@ -45,9 +45,9 @@ void WrnUninitGenKillCatch(Tuple *t, tagBV *kill, tagBV *gen)
     CatchTuple *item = (CatchTuple *)t;
     CatchInfo *info = *item->handler;
     tagSYM *sym = SSGetBESym(info->symbol);
-    if (sym->index) {
+    if (sym->index_38) {
         for (tagSYM *part = sym->root; part; part = part->next) {
-            unsigned long index = part->index;
+            unsigned long index = part->index_38;
             if (overlaps(part, sym)) {
                 SbvSetBit(kill, index);
                 SbvClrBit(gen, index);

@@ -1,6 +1,6 @@
 // Inserting casts for the arguments of an outlined function.
 #include "func.h"
-#include "fleet/tuple_s062.h"
+#include "tuple.h"
 #include "context.h"
 
 

@@ -1,6 +1,6 @@
 // Symbol-table walk callback used when splitting the symbol table for outlining.
 #include "fesymbol.h"
-#include "fleet/tuple_s062.h"
+#include "tuple.h"
 
 #pragma pack(push, 1)
 #pragma pack(pop)

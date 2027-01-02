@@ -30,7 +30,7 @@ Tuple *WvmRetypeSingleFloatAsDouble(Tuple *t)
     t->intrinsic = intrinsic;
     t->type = g_103fa148;
     for (Tuple *src = t->src; src; src = src->next) {
-        Tuple *def = src->sym->field_18;
+        Tuple *def = src->sym->def;
         Tuple *wide = Tuple::MakeTmpUnary(OP_CONVERT, g_103fa148, def->src, Tuple::InsertBefore, def);
         Tuple::ReplaceSrc(def, def->src, wide->dst);
         def->type = g_103fa148;
@@ -52,13 +52,13 @@ Tuple *WvmRetypeSingleFloatAsDouble(Tuple *t)
         } else
             Tuple::InsertAfter(t, narrow);
         if (IsSymOrReg(dst) && DefOf(dst->sym)) {
-            if (!dst->sym->owner->field_10)
-                dst->sym->field_18 = narrow;
+            if (!dst->sym->owner_sym->field_10)
+                dst->sym->def = narrow;
             else
                 SymSetSyDef(dst->sym, narrow);
         }
         Tuple::ReplaceDst(t, dst, result);
-        result->sym->field_18 = t;
+        result->sym->def = t;
         return narrow;
     }
     return t;

@@ -52,7 +52,7 @@ Tuple *OmpDoCopyIn(Tuple *t, Tuple *parallel)
             Tuple::Remove(p, 0);
         }
     }
-    temps->next = nest->parent->first->locals;
+    *(tagSYM **)&temps->type = nest->parent->first->locals;
     nest->parent->first->locals = tlsContext.tls_108c0;
     nest->parent->last->locals = tlsContext.tls_108c0;
     return first;

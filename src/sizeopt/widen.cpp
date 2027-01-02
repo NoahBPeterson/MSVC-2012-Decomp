@@ -1,7 +1,7 @@
 // Widen immediates in the tuples of a block.
 #include "module.h"
 #include "block.h"
-#include "fleet/tuple_s012.h"
+#include "tuple.h"
 #include "context.h"
 
 

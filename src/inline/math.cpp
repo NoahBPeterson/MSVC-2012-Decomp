@@ -1,9 +1,9 @@
 // Approximate fixed-scale multiply and divide of two 64-bit operands.
-#include "fleet/tuple_s012.h"
+#include "tuple.h"
 
 extern int __fastcall PosOfHighBit(unsigned __int64 v);
 
-// @ 0x10042440 forced 0,1,2,3,4,6,7,8,16,9,11,12,13,14,10,5,15; slot _b$1$2675 -4; slot _b$2$2676 12; slot _shift$1$2671 20
+// @ 0x10042440 forced 0,1,2,3,4,6,7,8,16,9,11,12,13,14,10,5,15; slot _b$1$8182 -4; slot _b$2$8183 12; slot _shift$1$8178 20
 unsigned __int64 __fastcall ApproxMulDiv(unsigned __int64 a, unsigned __int64 b, unsigned __int64)
 {
     if (!a || !b)

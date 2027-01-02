@@ -1,5 +1,5 @@
 // Reset the high-zero counts of the leaves below a tuple.
-#include "fleet/tuple_s012.h"
+#include "tuple.h"
 
 struct Sym {
     char filler_0[0xc];             // 0x0

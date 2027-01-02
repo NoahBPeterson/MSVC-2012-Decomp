@@ -41,8 +41,8 @@ void PpGatherInfo(tagFUNC *func)
     for (tagSYMCHUNK *chunk = ((tagSYMTABLE *)state->symtab)->chunks; chunk; chunk = chunk->next) {
         for (tagSYM *sym = chunk->syms; sym < chunk->end; sym++) {
             if (sym->kind != 0x10) {
-                sym->uses = 0;
-                sym->defs = 0;
+                sym->uses_44 = 0;
+                sym->field_40 = 0;
                 sym->field_48 = sym->base->size;
             }
         }
@@ -56,18 +56,18 @@ void PpGatherInfo(tagFUNC *func)
                 tagSYM *sym = src->sym;
                 tagSYM *base = sym->base;
                 if (sym == base)
-                    sym->uses++;
+                    sym->uses_44++;
                 else {
                     Tuple *dst = t->dst;
                     if (dst && dst->get_kind() == KIND_REG && DstUsedInAddr(t, dst))
-                        base->uses++;
+                        base->uses_44++;
                 }
             } else if (IsRegOrSym(src->kind)) {
                 tagSYM *sym = src->sym;
                 if (sym->kind == 3 && !sym->field_18) {
                     tagSYM *base = sym->base;
                     base->use = t;
-                    base->uses++;
+                    base->uses_44++;
                 }
             }
         }
@@ -76,8 +76,8 @@ void PpGatherInfo(tagFUNC *func)
                 tagSYM *sym = dst->sym;
                 if (sym->kind == 3 && !sym->field_18) {
                     tagSYM *base = sym->base;
-                    base->defs++;
-                    base->def = t;
+                    base->field_40++;
+                    base->def_38 = t;
                 }
             }
         }

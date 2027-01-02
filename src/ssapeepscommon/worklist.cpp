@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 #include "ssa.h"
+#include "symbol.h"
 #include "context.h"
 
 struct tagPPSSAWORKLIST {
@@ -75,7 +76,7 @@ bool MatchPatternHelper(Tuple *, Tuple *store, Tuple *&load, Tuple *operand)
     load = candidate;
     if (!IsLoad(candidate) || Tuple::CmpLeafs(candidate->src, store->dst))
         return false;
-    if (tlsContext.uses[def->field_14 >> 2].count != 1)
+    if (tlsContext.uses[def->ssaBits >> 2].count != 1)
         return false;
     return !Tuple::QuerySideEffectHelper(load, 1);
 }

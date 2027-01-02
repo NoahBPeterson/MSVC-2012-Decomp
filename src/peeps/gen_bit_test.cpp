@@ -29,7 +29,7 @@ __declspec(noinline) Tuple *PpIs1ShiftLeft(Tuple *t, Tuple *limit, Tuple **out, 
     if (!one || one->opcode != 0x13b)
         return 0;
     Tuple *src = one->src;
-    if (src->kind != KIND_CONST || *(const __int64 *)&src->word != 1)
+    if (src->kind != KIND_CONST || src->constValue != 1)
         return 0;
     Tuple *amount = def->src->next;
     if (amount->kind != KIND_REG || !amount->reg || amount->reg->kind != 1)
@@ -78,7 +78,7 @@ static __forceinline tagSYM *RegOf(const Tuple *t)
 
 static __forceinline __int64 ValueOf(const Tuple *t)
 {
-    const __int64 *value = (const __int64 *)&t->word;
+    const __int64 *value = &t->constValue;
     __assume(value != 0);
     return *value;
 }
@@ -135,7 +135,7 @@ static __forceinline int StateField()
 }
 
 // `x & (1 << n)` compared with zero: use the bit test, and the carry flag in the user of the comparison.
-// @ 0x10080fb0 forced 0,1,2,3,9,10,11,47,48,4,5,6,7,8,12,13,14,15,16,17,18,19,20,21,22,23,24,25,27,28,30,31,33,35,36,38,39,44,45,46,40,41,43,26,29,32,37~,42/34; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; prio _src$1 first; reg _src$1 edi; reg t786 eax; reg s1021 ecx; reg s1025 edx; reg s1026 ecx; reg t811 ecx; reg t812 ecx; reg t813 ecx; reg t815 ecx
+// @ 0x10080fb0 forced 0,1,2,3,9,10,11,47,48,4,5,6,7,8,12,13,14,15,16,17,18,19,20,21,22,23,24,25,27,28,30,31,33,35,36,38,39,44,45,46,40,41,43,26,29,32,37~,42/34; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; prio _src$1 first; reg _src$1 edi; reg t790 eax; reg s1023 ecx; reg s1027 edx; reg s1028 ecx; reg t815 ecx; reg t816 ecx; reg t817 ecx; reg t819 ecx
 int PpGenBitTest(Tuple *t, Tuple **next)
 {
     Tuple *user = Tuple::FindUseSym(t, t->dst->sym, 0);
@@ -154,7 +154,7 @@ int PpGenBitTest(Tuple *t, Tuple **next)
         return 0;
     TupleType type = src->type;
     TupleType expected = type;
-    if (src->sym->defs != 2 || src->sym->uses != 2)
+    if (src->sym->field_40 != 2 || src->sym->uses_44 != 2)
         return 0;
     Tuple *def = Tuple::FindDef(t, src, 0);
     if (def->opcode != 0xa)
@@ -184,7 +184,7 @@ int PpGenBitTest(Tuple *t, Tuple **next)
     unsigned short size = SizeOf(&type);
     if (number->type.Size() > size)
         return 0;
-    if (t->src->next->Value() != 0)
+    if (ValueOf(t->src->next) != 0)
         return 0;
 
     switch (condition) {
@@ -200,8 +200,8 @@ int PpGenBitTest(Tuple *t, Tuple **next)
 
     Tuple *bit = LoMakeTmpVarReg(type);
     tagSYM *bitSym = bit->sym;
-    bitSym->uses = 1;
-    bitSym->defs = 1;
+    bitSym->uses_44 = 1;
+    bitSym->field_40 = 1;
     unsigned long opcode;
     if (expected.IsCompatibleWith(number->type))
         opcode = 0x13b;
@@ -212,19 +212,19 @@ int PpGenBitTest(Tuple *t, Tuple **next)
     Tuple *move = Tuple::MakeUnary(opcode, type, bit, number, Tuple::InsertAfter, shiftDef);
     if (Tuple::ReadsVolatile(number))
         Tuple::Volatilize(move, 0);
-    bitSym->def = move;
+    bitSym->def_38 = move;
     bitSym->use = t;
 
     if (!IsNotRegClass(tested, 1) || !IsNotRegClass(tested, 2)) {
         Tuple *copy = LoMakeTmpVarReg(type);
         tagSYM *copySym = copy->sym;
-        copySym->uses = 1;
-        copySym->defs = 1;
+        copySym->uses_44 = 1;
+        copySym->field_40 = 1;
         move = Tuple::MakeUnary(0x13b, type, copy, tested, Tuple::InsertBefore, def);
         if (Tuple::ReadsVolatile(tested))
             Tuple::Volatilize(move, 0);
         copySym->use = t;
-        copySym->def = move;
+        copySym->def_38 = move;
         tested = copy;
     }
     Tuple::ReplaceSrcMemOpt(t, t->src, tested);

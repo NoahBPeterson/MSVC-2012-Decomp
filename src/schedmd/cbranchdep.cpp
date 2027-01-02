@@ -43,8 +43,8 @@ void __fastcall SchmdFindCBranchDep(tagDAGNODE *, tagDAGNODE *second)
             continue;
         Tuple *src = branch->atom->src->next;
         for (Tuple *dst = producer->atom->dst; dst; dst = dst->next) {
-            if ((src->kind == KIND_REG && dst->kind == KIND_REG && src->reg->field_c == dst->reg->field_c) ||
-                (src->kind == 2 && dst->kind == 2 && src->sym->field_c == dst->sym->field_c)) {
+            if ((src->kind == KIND_REG && dst->kind == KIND_REG && src->reg->root == dst->reg->root) ||
+                (src->kind == 2 && dst->kind == 2 && src->sym->root == dst->sym->root)) {
                 producer->flags_40 |= 2;
                 edge->flags |= 1;
                 edge->stallCount = 1;

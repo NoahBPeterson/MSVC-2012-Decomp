@@ -1,5 +1,6 @@
 // build: ltcg
 // Unsigned divide and remainder by a constant, as a multiply by a magic number and a shift.
+#define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
 #include "divide_b240.h"
 
 struct umag {

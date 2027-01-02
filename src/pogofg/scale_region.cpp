@@ -77,7 +77,7 @@ void PogoFgScaleRegion(tagFUNC *func, tagBLOCK *before, tagBLOCK *after)
                 if (probe->switchKind == SWITCH_CASES_ONLY)
                     continue;
                 __int64 total = ScaleTo(&probe->defaultCount, to, from);
-                for (SwitchCase *item = t->cases; item; item = item->next) {
+                for (SwitchCase *item = (SwitchCase *)t->cases; item; item = item->next) {
                     item->counts->count = Scale(item->counts->count, to, from);
                     total += item->counts->count;
                 }

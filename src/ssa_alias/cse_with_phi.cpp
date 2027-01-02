@@ -12,7 +12,7 @@ static __forceinline bool IsUnaliased(Tuple *volatile &operand, Tuple *&t)
         if (t->kind == 2) {
             tagSYM *sym = t->sym;
             if (!sym->base->field_10 && (sym->kind == 3 || sym->kind == 4 || sym->kind == 5 || sym->kind == 6) &&
-                (!(sym->field_9 & 2) || !(sym->field_a & 0x80)))
+                (!(sym->flags & 2) || !(sym->field_a & 0x80)))
                 return true;
         }
     } else {

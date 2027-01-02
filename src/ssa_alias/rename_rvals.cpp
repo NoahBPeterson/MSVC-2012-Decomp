@@ -78,13 +78,13 @@ template<int Site> static __forceinline bool IsUnaliased(Tuple *leaf, unsigned c
     if (sym->base->field_10)
         return false;
     return (Read_kind(sym) == 4 || Read_kind(sym) == 3 || Read_kind(sym) == 5 || Read_kind(sym) == 6)
-        && (!(sym->field_9 & 2) || !(sym->field_a & 0x80));
+        && (!(sym->flags & 2) || !(sym->field_a & 0x80));
 }
 
 template<int Site> static __forceinline bool HasValue(Tuple *leaf, int low, int high)
 {
     __assume(leaf != 0);
-    return leaf->hash == low && leaf->field_2c == high;
+    return leaf->field_28 == low && leaf->field_2c == high;
 }
 
 template<int Site> static __forceinline bool IsReg(Tuple *leaf)
@@ -98,7 +98,7 @@ template<int Site> static __forceinline bool IsReg(Tuple *leaf)
 // SsaIgnoreSrcMd (0x1008f170), inlined: an `and` with all ones, or an instruction on one register twice.
 template<int Site> static __forceinline int IgnoreSrc(Tuple *t, Tuple *leaf)
 {
-    switch (t->opcode) {
+    switch (t->opcode_u32) {
     case 0x16d: {
         Tuple *src = t->src;
         if (KindOf(NextOf(src)) != 7 || leaf != src)

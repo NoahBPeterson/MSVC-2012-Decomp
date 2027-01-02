@@ -18,11 +18,11 @@ tagPASBVPAIR *ItfFindPasBvPairByPas(tagPASBVPAIR *list, unsigned pas)
 // @ 0x101cc610 exact
 tagSYM *GetSymWithOffset(tagSYM *sym, long offset)
 {
-    tagSYM *s = sym->field_c;
+    tagSYM *s = sym->root;
     for (;;) {
         if (!s)
             return sym;
-        if (s->field_28 == (unsigned)offset)
+        if (s->offset == (unsigned)offset)
             return s;
         s = (tagSYM *)s->field_10;
     }

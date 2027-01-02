@@ -20,7 +20,7 @@ Tuple *OptTupMakeTmpUnary(unsigned long opcode, TupleType type, Tuple *src, Inse
     TupleType t = type;
     Tuple *dst = Tuple::MakeTmpReg(t);
     Tuple *instr = Tuple::MakeUnary(opcode, t, dst, placeholder, 0, 0);
-    dst->sym->sdsu.definition = instr;
+    dst->sym->definition = instr;
     Tuple *old = instr->src;
     Tuple::ReplaceAndUnlinkSrc(instr, old, src);
     Tuple::Free(old);

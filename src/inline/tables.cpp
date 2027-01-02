@@ -1,5 +1,5 @@
 // Construction of parameter comparison tables and maximum loop size analysis.
-#include "fleet/tuple_s012.h"
+#include "tuple.h"
 #include "context.h"
 #include "func.h"
 

@@ -1,6 +1,6 @@
 // SSR tree helpers in misc.obj.
 #include "bitvector.h"
-#include "fleet/tuple_s057.h"
+#include "tuple.h"
 
 struct tagSSRTREE {
     tagSSRTREE *next;

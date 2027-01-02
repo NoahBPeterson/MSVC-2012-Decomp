@@ -52,7 +52,7 @@ int __fastcall MdTmpregIsColored(Tuple *t)
     if (!reg)
         return 0;
     tagSYM *sym = t->sym;
-    if (reg->field_c != sym->field_c || reg->field_28 != sym->field_28)
+    if (reg->root != sym->root || reg->offset != sym->offset)
         return 1;
     return 0;
 }
@@ -61,7 +61,7 @@ int __fastcall MdTmpregIsColored(Tuple *t)
 int __fastcall MdmRegsEqual(tagSYM *a, tagSYM *b)
 {
     if (a == b) return 1;
-    if (a->field_c != b->field_c || a->field_24 != b->field_24 || a->field_28 != b->field_28)
+    if (a->root != b->root || a->field_24_sym != b->field_24_sym || a->offset != b->offset)
         return 0;
     return 1;
 }

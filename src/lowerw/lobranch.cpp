@@ -1,12 +1,13 @@
 // Branches of managed code: jumps, compare-and-branch, and jumps to a function (lowerw.obj).
 // build: ltcg /Zc:wchar_t-
+#define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
 #include "managed.h"
 #include "context.h"
 
 // Unsigned, or floating point where an unordered pair counts as true.
 static __forceinline bool TakesUnsigned(Tuple *t, TupleType &type)
 {
-    return type.BaseType() == 2 || (type.BaseType() == 5 && !(t->condition & 0x20));
+    return type.Base() == 2 || (type.Base() == 5 && !(t->condition & 0x20));
 }
 
 // @ 0x101b1fe0 forced 0,2,3,4,5,6,7,8,9,11,30,12,28,18,22,23,27,29,1,10/13,14,15,16,17,19,20,21,24,25,26

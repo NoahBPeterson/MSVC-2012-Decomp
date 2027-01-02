@@ -1,6 +1,7 @@
 // Shared types and declarations for the renaming passes of ssa_alias.obj.
 // Offsets are read off the code of 17.00.61030.
 #pragma once
+#include "symbol.h"
 #include "accessors.h"
 #include <intrin.h>
 #include "context.h"
@@ -15,56 +16,8 @@ enum SSACLASS { SSACLASS_ONE = 1, SSACLASS_TWO = 2, SSACLASS_THREE = 3 };
 enum SSA_CONTEXT { SSA_CONTEXT_ONE = 1, SSA_CONTEXT_TWO = 2 };
 enum tagMEMPOOL { MEMPOOL_17 = 0x17, MEMPOOL_18 = 0x18, MEMPOOL_19 = 0x19 };
 
-struct tagSYM {
-    unsigned type;                                      // 0x00, a TupleType: bits 12..16 the base type
-    int field_4;                                        // 0x04
-    unsigned char kind;                                 // 0x08, 1: a register, 2: a global register
-    unsigned char field_9;                              // 0x09
-    unsigned char field_a;                              // 0x0a
-    unsigned char field_b;                              // 0x0b
-    tagSYM *base;                                       // 0x0c, the whole this one is a part of
-    int field_10;                                       // 0x10, set: its address is taken
-    int field_14;                                       // 0x14
-    Tuple *def;                                         // 0x18, of a temporary: the instruction
-    int field_1c;                                       // 0x1c
-    unsigned number;                                    // 0x20
-    int size;                                           // 0x24
-    int offset;                                         // 0x28, in the base
-    int field_2c[6];                                    // 0x2c
-    unsigned char field_44;                             // 0x44
-};
 
-class TupleType {
-public:
-    unsigned bits;
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    int IsCompatibleWith(TupleType other) const;
-};
 
-class Tuple {
-public:
-    void *vtable;                                       // 0x00
-    Tuple *next;                                        // 0x04
-    unsigned opcode;                                    // 0x08
-    unsigned char kind;                                 // 0x0c
-    unsigned char flags;                                // 0x0d, 1: an instruction
-    unsigned char field_e;                              // 0x0e
-    unsigned char condition;                            // 0x0f
-    TupleType type;                                     // 0x10
-    unsigned ssaKind : 2;                               // 0x14
-    unsigned defNo : 30;                                // 0x14, the number of the definition, 0: none
-    Tuple *ud_link;                                     // 0x18
-    int field_1c[2];                                    // 0x1c
-    union { tagSYM *sym; struct { unsigned char field_24; unsigned char state; }; };   // 0x24
-    union { tagSYM *reg; int hash; };                   // 0x28
-    int field_2c;                                       // 0x2c
-    Tuple *src;                                         // 0x30
-    Tuple *dst;                                         // 0x34
-
-    static int CmpMemRefFields(Tuple *a, Tuple *b);
-    static unsigned char IsOpcodeSignSensitive(unsigned long opcode);
-    void set_ssa_DefNo(unsigned value);
-};
 
 struct tagARC {
     tagARC *nextOut;                                    // 0x00

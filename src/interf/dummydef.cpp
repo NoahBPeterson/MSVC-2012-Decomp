@@ -21,7 +21,7 @@ unsigned __fastcall ItfGetDummyDefNo(tagSYM *sym)
 {
     unsigned result = ((SymDefInfo *)sym->field_38)->field_4;
     if (WpaSymIsUserRestrict(sym) ||
-        (WpaSymCanBeRestrict(sym) && !SSGetIsWpaNoRestrict((tagSYMBOL *)((SymScope *)sym->field_c)->field_4))) {
+        (WpaSymCanBeRestrict(sym) && !SSGetIsWpaNoRestrict((tagSYMBOL *)((SymScope *)sym->root)->field_4))) {
         SbvNext(0 ? 0 : ((SymDefInfo *)sym->field_38)->field_0);
         unsigned next = SbvNext(0);
         if (next != (unsigned)-1)

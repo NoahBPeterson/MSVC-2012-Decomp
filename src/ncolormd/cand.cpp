@@ -8,7 +8,7 @@ unsigned long LoMOVorLEA(Tuple *t);
 // @ 0x1004b9d0 exact
 void __fastcall NColMdInsertCandStore(Tuple *instr, tagSYM *sym, tagSYM *physreg)
 {
-    TupleType ty = sym->field_0;
+    TupleType ty = sym->type;
     Tuple *mov = Tuple::MakeUnary(0x510, ty,
                                   Tuple::MakeSym(0x4fc, ty, sym),
                                   Tuple::MakeReg(0x4fb, ty, sym, physreg),
@@ -21,7 +21,7 @@ void __fastcall NColMdInsertCandStore(Tuple *instr, tagSYM *sym, tagSYM *physreg
 // @ 0x1004d120 exact
 void __fastcall NColMdInsertCandLoad(Tuple *instr, tagSYM *sym, tagSYM *physreg)
 {
-    TupleType ty = sym->field_0;
+    TupleType ty = sym->type;
     Tuple *mov = Tuple::MakeUnary(0x510, ty,
                                   Tuple::MakeReg(0x4fb, ty, sym, physreg),
                                   Tuple::MakeSym(0x4fc, ty, sym),

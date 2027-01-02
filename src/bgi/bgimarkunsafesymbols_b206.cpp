@@ -39,7 +39,7 @@ void BGIMarkUnsafeSymbols(tagFUNC *, Tuple *, Tuple *t)
         next = leaf->next;
         tagSYM *sym = LeafSym(leaf);
         if (sym && Level() >= 0x8000000 && Level() <= 0x18000000) {
-            tagSYM *owner = sym->owner;
+            tagSYM *owner = sym->owner_sym;
             tagSYMBOL *symbol = owner->symbol;
             if (In(leaf->kind, 0x18) && !(owner->field_b & 0x80) && symbol) {
                 owner->field_a |= 8;

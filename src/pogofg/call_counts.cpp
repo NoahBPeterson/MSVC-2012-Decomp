@@ -60,7 +60,7 @@ int PogoFgSimulateSEHFlow(tagFUNC *func)
         for (Tuple *t = block->first->next; t != block->last; t = t->next) {
             if (!(t->flags & TUPLE_IS_INSTR))
                 continue;
-            switch (t->opcode) {
+            switch ((unsigned long)t->opcode) {
             case 0x18: {
                 tagPROBEINFO *probe = t->probe;
                 if (probe && probe->mayThrow && !probe->filled) {
@@ -87,7 +87,7 @@ int PogoFgSimulateSEHFlow(tagFUNC *func)
                     probe->simulated = 1;
                     changed = 1;
                     block->preds->flags |= ARC_IGNORED;
-                    FgChangeSource(FindArc(block, t->label->symbol->label->prev->block), block->prev, func);
+                    FgChangeSource(FindArc(block, t->label_30->symbol->label->prev->bb), block->prev, func);
                 }
                 break;
             }
@@ -124,7 +124,7 @@ int PogoFgSimulateSEHFlow(tagFUNC *func)
             for (ScopeExit *exit = scope->exits; exit; exit = exit->next) {
                 if (exit->tuple) {
                     tagBLOCK *from = Tuple::FindBlock(exit->tuple);
-                    FgAddArc(func, from, handler->label->symbol->label->block);
+                    FgAddArc(func, from, handler->label_30->symbol->label->bb);
                 }
             }
         }
@@ -157,7 +157,7 @@ static __forceinline int MayNotReturn(tagSYMBOL *symbol)
 static __forceinline int IsNoReturnCall(Tuple *t)
 {
     if (Read_kind(t) == KIND_CALL) {
-        Tuple *callee = t->label;
+        Tuple *callee = t->label_30;
         if (Read_kind(callee) == 4 && SymbolOf(callee)) {
             tagSYMBOL *symbol = SymbolOf(callee);
             if ((symbol->flags & 0x80) || (ClassOf(symbol) == 4 && MayNotReturn(SymbolOf(callee)) &&
@@ -169,7 +169,7 @@ static __forceinline int IsNoReturnCall(Tuple *t)
 }
 
 // Reads what the profile counted at `t`, a call or an intrinsic, and gives it to the block.
-// @ 0x1020bd20 forced prio _number$1 first; reg t463 edx; prio _t$1 last; cjoin _mayNotReturn$4802 _returned$2$4854; prio t478 last; prio t482 last
+// @ 0x1020bd20 forced prio _number$1 first; reg t463 edx; prio _t$1 last; cjoin _mayNotReturn$10286 _returned$2$10346; prio t478 last; prio t482 last
 void PogoFgGatherCallIntrinCounts(tagBLOCK *block, Tuple *t, tagPROBEINFO *probe)
 {
     int number = block->number;

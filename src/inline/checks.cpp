@@ -1,5 +1,5 @@
 // Checks on the attributes of an inlinee.
-#include "fleet/tuple_s012.h"
+#include "tuple.h"
 
 struct tagFUNC;
 struct tagSYMBOL;

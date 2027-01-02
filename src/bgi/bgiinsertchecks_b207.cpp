@@ -18,7 +18,7 @@ void FgLoopRecog(tagFUNC *, int);
 __declspec(noinline) int IsInstructionList(tagFUNC *, Tuple *t)
 {
     int r = 0;
-    if (t->opcode == 0x579 && *(int *)((char *)((tagSYM *)t->field_38[1])->symbol + 0x34) != 0)
+    if (t->opcode == 0x579 && *(int *)((char *)((tagSYM *)t->condition_3c)->symbol + 0x34) != 0)
         r = 1;
     else if (t->kind == 0x15 && t->opcode == 0x555)
         r = 1;

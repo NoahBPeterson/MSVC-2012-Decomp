@@ -42,13 +42,13 @@ int PpSsaRewriteByLea(Tuple *t)
         return 0;
     TupleType type = t->type;
     if (type.Size() < 8)
-        type = TupleType(type.Base(), 8);
+        type = TupleType((TyBaseType)type.Base(), 8);
     PpSsaRetypeReg(t->src, type);
     if (t->src->next && IsReg(NextOf(t->src)))
         PpSsaRetypeReg(t->src->next, type);
     type = t->type;
     if (type.Size() < 4)
-        type = TupleType(type.Base(), 4);
+        type = TupleType((TyBaseType)type.Base(), 4);
     Tuple *ea;
     Tuple *base = t->src;
     if (base->next && !IsIntConst(NextOf(base))) {

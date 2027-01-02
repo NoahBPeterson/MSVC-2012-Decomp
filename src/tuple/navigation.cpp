@@ -91,7 +91,7 @@ int Tuple::HasBranchLabel(Tuple *t)
     int found = 0;
     unsigned char kind = src->kind;
     __assume(src != 0);             // says nothing new, but keeps the read apart: that gives the original's registers
-    if (kind == 4 && src->sym->kind == 3 && src->sym->label.target)
+    if (kind == 4 && src->sym->kind_34 == 3 && src->sym->target)
         found = 1;
     return found;
 }

@@ -23,8 +23,8 @@ prio ?SsaGoptOptimize@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z _node$1 53
 prio ?SsaGoptOptimize@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z _link$1 54
 prio ?SsaGoptOptimize@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z _b$1 58
 prio ?SsaGoptOptimize@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z _record$1 59
-prio ?SsaGoptOptimize@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z t1119 62
+prio ?SsaGoptOptimize@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z t1116 62
 prio ?SsaGoptOptimize@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z _below$1 66
 reg ?SsaGoptOptimize@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z _state$1 ecx
-reg ?SsaGoptOptimize@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z t1051 eax
+reg ?SsaGoptOptimize@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z t1049 eax
 corder ?SsaGoptOptimize@@YIXPAUtagFUNC@@HW4SSACLASS@@@Z _leaf$1 < _ren$1

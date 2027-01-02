@@ -64,10 +64,10 @@ void SsaOptimizeEnd(tagFUNC *func)
         tagSBVNEXTPOS pos;
         for (unsigned long i = SbvNextEx(tlsContext.activeSymbols, &pos); i != ~0UL; i = SbvNextEx(0, &pos))
             for (tagSYM *sym = SymKeyToSym(i)->first; sym; sym = sym->next)
-                sym->bits9 &= ~2;
+                sym->flags &= ~2;
         for (unsigned long i = SbvNextEx(tlsContext.filteredSymbols, &pos); i != ~0UL; i = SbvNextEx(0, &pos))
             for (tagSYM *sym = SymKeyToSym(i)->first; sym; sym = sym->next)
-                sym->bitsA &= ~0x80;
+                sym->field_a &= ~0x80;
     }
     tlsContext.activeSymbols = 0;
     tlsContext.filteredSymbols = 0;
@@ -151,10 +151,10 @@ static __forceinline bool IsPlainBranch(Tuple *branch)
     return opcode < 0x71d && opcode != 0x627 && opcode != 0x63f && opcode != 0x6ae && opcode != 0x6af;
 }
 
-// @ 0x101ad000 forced 0,48,49,1,2,3,4,5,6,7,8,9,10,11,19,22,23,24,25,26,27,28,29,34,35,36,37,38,40,41,42,44,45,46,47,30,31,32,33,39/12,13,14,15,16,17,18,20,21,43; reg _index$1 ecx; reg _end$1 edx; reg _value$1 ecx; reg _def$1#1 ecx; reg _block$1#2 ecx; cse L11#1 off; cse L11#2 off; cse L11#3 off; cse L11#4 off; cse L11#5 off; cse L11#6 off; cse L11#7 off; reg t612 eax; reg t573 eax; reg t599 eax
+// @ 0x101ad000 forced 0,48,49,1,2,3,4,5,6,7,8,9,10,11,19,22,23,24,25,26,27,28,29,34,35,36,37,38,40,41,42,44,45,46,47,30,31,32,33,39/12,13,14,15,16,17,18,20,21,43; reg _index$1 ecx; reg _end$1 edx; reg _value$1 ecx; reg _def$1#1 ecx; reg _block$1#2 ecx; cse L11#1 off; cse L11#2 off; cse L11#3 off; cse L11#4 off; cse L11#5 off; cse L11#6 off; cse L11#7 off; reg t610 eax; reg t571 eax; reg t597 eax
 int SsaRewriteAndStoreForward(Tuple *t, Tuple *load, Tuple *dst, int hash, Tuple **out)
 {
-    if (!(load->byte_3d & 1))
+    if (!((unsigned char)load->unordered & 1))
         return 0;
     tagBLOCK *block = Tuple::FindBlock(t);
     if (block->incoming->nextIn || block->outgoing->nextOut)

@@ -22,7 +22,7 @@ void Peeps(tagFUNC *func)
             tlsContext.sourceLine = line + func->firstLine;
         if (!(t->flags & 1))
             continue;
-        switch (t->opcode) {
+        switch ((unsigned long)t->opcode) {
         case 0x13b:
         case 0x154:
         case 0x155:

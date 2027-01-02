@@ -1,5 +1,5 @@
 // Cleanup of a load candidate.
-#include "fleet/tuple_s003.h"
+#include "tuple.h"
 #include "context.h"
 
 struct tagNCOLLOAD {

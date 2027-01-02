@@ -54,9 +54,9 @@ tagRICHTYPE *ECGGetIndirectCallTargetType(Tuple *call)
         if (def)
             target = def->src;
     }
-    tagRICHTYPE *type = target->type;
+    tagRICHTYPE *type = target->richType;
     if (!type && target->kind == 2) {
-        tagSYMBOL *symbol = target->sym->binding->symbol;
+        tagSYMBOL *symbol = target->sym->base->symbol;
         if (symbol)
             type = symbol->type;
     }

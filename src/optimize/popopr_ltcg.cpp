@@ -2,7 +2,7 @@
 // OptPopOpr (optimize.obj), moved from optimize/opt.cpp. The whole-program link knows that FindLeafPrev leaves its
 // second argument in edx, so the original passes the leaf on to UnlinkSrc without saving it. The walk below is the
 // body of tuple/list.cpp (0x1004cd00).
-#include "fleet/tuple_s076.h"
+#include "tuple.h"
 
 __declspec(noinline) Tuple *Tuple::FindLeafPrev(Tuple *list, Tuple *leaf)
 {

@@ -1,5 +1,5 @@
 // Inverting a branch.
-#include "fleet/tuple_s012.h"
+#include "tuple.h"
 
 extern const unsigned char TupCCInverse[32];
 

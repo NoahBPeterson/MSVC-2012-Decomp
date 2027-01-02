@@ -117,7 +117,7 @@ int ShouldInlineCallTuple(tagCANDIDATES *candidate, tagFUNC *func, int depth, in
                 return 0;
             if (!call->call)
                 return 0;
-            call->call->site->flags |= 2;
+            ((tagCALLINFO *)call->call)->site->flags |= 2;
         }
     } else if (PogoMasterFlag.value == 2) {
         if (PogoAlwaysInline(callee))

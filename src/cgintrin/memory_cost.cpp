@@ -16,7 +16,7 @@ int CgiGcpuBlkInitOrMovUnrollWorthIt(Tuple *t, Tuple *args[], int count)
         return 0;
     __int64 transfers;
     if (CgiGcpuBlockIntrinBreakAlignOracle(t, args))
-        transfers = t->elementSize * args[2]->value / 8;
+        transfers = (short)t->elementSize * args[2]->value / 8;
     else
         transfers = args[2]->value;
     if (transfers <= UnrollLimit())

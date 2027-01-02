@@ -1,6 +1,6 @@
 // build: /O2
 // The compiler's type-system interface.
-#include "fleet/tuple_s084.h"
+#include "tuple.h"
 #include "type_builder.h"
 
 struct tagBV;

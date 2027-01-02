@@ -44,10 +44,10 @@ void WvmLoCall(tagFUNC *func, Tuple *t)
         isDirect = 1;
         if (function && function->state >= 0 && function->state <= 5) {
             isManaged = 1;
-            if (t->callFlags & 8)
+            if (t->callFlags_u8 &8)
                 opcode = 0x68e;
             else
-                opcode = t->callFlags & 4 ? 0x61d : 0x61b;
+                opcode = t->callFlags_u8 &4 ? 0x61d : 0x61b;
         } else {
             isManaged = 0;
             opcode = 0x61b;
@@ -63,12 +63,12 @@ void WvmLoCall(tagFUNC *func, Tuple *t)
     tagCALLDESCR *descr;
     if (!isManaged) {
         tagSYMBOL *symbol = (unsigned char)isDirect ? t->src->symbol : 0;
-        tagSYMBOL *callee = t->function;
+        tagSYMBOL *callee = t->callSite;
         if (symbol && !callee)
             callee = symbol;
         descr = NewCallDescr(signature, callee);
     } else {
-        descr = NewCallDescr(signature, t->function ? t->function : address->symbol);
+        descr = NewCallDescr(signature, t->callSite ? t->callSite : address->symbol);
     }
 
     Tuple *next;
@@ -77,7 +77,7 @@ void WvmLoCall(tagFUNC *func, Tuple *t)
         // The last argument of a variadic call may be the list of the others.
         if (!next && LeafKindMask(arg) && Read_definition(arg->sym)) {
             Tuple *def = Read_definition(arg->sym);
-            if (def->opcode == 0x553 && Read_intrinNum(def) == 0xbb5)
+            if (def->opcode_u32 == 0x553 && Read_intrinNum(def) == 0xbb5)
                 opcode = 0x61d;
         }
         WvmLoOperand(func, arg);

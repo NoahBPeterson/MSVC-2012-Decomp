@@ -10,9 +10,9 @@ void SbvClrBit(tagBV *bv, unsigned long bit);
 int LoptClearInductionVariable(Tuple *t)
 {
     tagSYM *sym = (tagSYM *)((Tuple *)t->dst)->sym;
-    if (SbvTestBit(tlsContext.testSet, sym->field_20))
+    if (SbvTestBit(tlsContext.testSet, sym->flags_20))
         return 0;
-    for (sym = (tagSYM *)sym->field_c; sym; sym = (tagSYM *)sym->field_10)
-        SbvClrBit(tlsContext.tls_dd8c, sym->field_20);
+    for (sym = (tagSYM *)sym->base_p; sym; sym = (tagSYM *)sym->field_10)
+        SbvClrBit(tlsContext.tls_dd8c, sym->flags_20);
     return 1;
 }

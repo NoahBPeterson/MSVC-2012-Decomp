@@ -1,6 +1,6 @@
 // Sink each store past its insertion point only if both halves of the range
 // are free of intervening uses and definitions of the destination.
-#include "fleet/tuple_s003.h"
+#include "tuple.h"
 #include "context.h"
 
 struct TupleRefs {

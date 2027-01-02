@@ -80,11 +80,11 @@ int SsaCmpTupleTrees(Tuple *a, Tuple *b)
     }
     if (IsKindOf(b, 0xffe))
         return 0;
-    if (a->opcode != 0x514 && a->opcode != 0x510 && (a->opcode <= 0x52b || a->opcode > 0x52e))
+    if (a->opcode_u32 != 0x514 && a->opcode_u32 != 0x510 && (a->opcode_u32 <= 0x52b || a->opcode_u32 > 0x52e))
         return 0;
     TupleType type = b->type;
     if (a->type.bits != type.bits) {
-        if (Tuple::IsOpcodeSignSensitive(a->opcode))
+        if (Tuple::IsOpcodeSignSensitive(a->opcode_u32))
             return 0;
         if (!a->type.IsCompatibleWith(type))
             return 0;

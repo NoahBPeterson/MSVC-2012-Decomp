@@ -1,5 +1,5 @@
 // Data-dependence tests.
-#include "fleet/tuple_s087.h"
+#include "tuple.h"
 
 struct Subscript {
     int field_0;

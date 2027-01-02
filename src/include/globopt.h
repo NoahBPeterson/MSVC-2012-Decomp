@@ -1,5 +1,6 @@
 // Structures and helpers shared by the global-optimisation functions.
 #pragma once
+#include "symbol.h"
 #include "tuple.h"
 
 #pragma pack(push, 1)
@@ -10,28 +11,6 @@ struct tagCORSIG {
     void *field_55;
 };
 
-struct tagSYM {
-    unsigned bits;                  // a type, in the low 17 bits
-    void *field_4;
-    unsigned short field_8;
-    unsigned char field_a;
-    unsigned char field_b;
-    void *field_c;
-    void *field_10;
-    void *field_14;
-    void *field_18;
-    void *field_1c;
-    unsigned field_20;              // flags
-    void *field_24;
-    void *field_28;
-    void *field_2c;
-    void *field_30;
-    void *field_34;
-    void *field_38;
-    void *field_3c;
-    unsigned char field_40[0x15];
-    void *field_55;
-};
 #pragma pack(pop)
 
 #pragma pack(push, 1)

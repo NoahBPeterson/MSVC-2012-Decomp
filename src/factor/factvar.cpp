@@ -112,7 +112,7 @@ int FactVar(Tuple *expr, unsigned long opcode, unsigned long wrapper)
             unsigned leaf = (1 << headFactor->get_kind()) & 6;
             __assume(leaf <= 6);
             if (leaf
-                && headFactor->get_sym()->sdsu.definition)
+                && headFactor->get_sym()->definition)
                 break;
             Tuple *curFactor = cur;          // FactGetFactor(cur)
             unsigned long curOp = cur->opcode;
@@ -130,7 +130,7 @@ int FactVar(Tuple *expr, unsigned long opcode, unsigned long wrapper)
                     curFactor = curFactor->src;
             }
             if (IsSymbol(curFactor)
-                && curFactor->sym->sdsu.definition)
+                && curFactor->sym->definition)
                 break;
             // OptAreEqualTrees
             // its second operand: FactGetFactor(cur) again

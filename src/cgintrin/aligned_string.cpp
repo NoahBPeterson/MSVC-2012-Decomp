@@ -1,14 +1,13 @@
 // Lowers a block copy or fill of a constant number of bytes to string instructions: one with a repeat count for the
 // elements of the wanted type, then single ones of half the size each for the bytes that are left.
 #include "expand_memory.h"
-
-// @ 0x1024c630 forced frame align on; conv ?MakeMultiSrc@Tuple@@SIPAV1@KVTupleType@@PAV1@1111P6IX11@Z1@Z dead=5,6,7; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; cse L4#1 off; csplit _nextSource$3949; csplit _count$1$4129; corder _count$1$4129 < _nextSource$3949; prio x first; reg x esi; reg type$2 ecx
+// @ 0x1024c630 forced frame align on; conv ?MakeMultiSrc@Tuple@@SIPAV1@KVTupleType@@PAV1@1111P6IX11@Z1@Z dead=5,6,7; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; cse L4#1 off; csplit _nextSource$10334; csplit _count$1$10516; corder _count$1$10516 < _nextSource$10334; prio x first; reg x esi; reg type$2 ecx
 Tuple *CgiMakeAlignedStringInstrConstCount(unsigned long opcode, TupleType type, Tuple *target, Tuple *source,
                                            __int64 bytes, Tuple *where, unsigned targetPas, unsigned sourcePas)
 {
     Tuple *t = 0;
     unsigned size = SizeOf(type);
-    __int64 rest = bytes % (int)type.Size();
+    __int64 rest = bytes % (int)type.Bytes();
     Tuple *count = Tuple::MakeIntConst(g_103fa5e8, bytes / size);
     Tuple *operand;
     Tuple *nextTarget;                              // both set only when bytes are left
@@ -19,7 +18,7 @@ Tuple *CgiMakeAlignedStringInstrConstCount(unsigned long opcode, TupleType type,
         break;
     case 0x20f: {
         Tuple *x = CgiSetupXVal(type, source, where);
-        operand = Tuple::MakeReg(0x4fb, type, SymMakeEquiv(x->sym, type, type.Size(), 0), x->reg);
+        operand = Tuple::MakeReg(0x4fb, type, SymMakeEquiv(x->sym, type, type.Bytes(), 0), x->reg);
         break;
     }
     default:
