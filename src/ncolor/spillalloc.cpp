@@ -1,4 +1,5 @@
 // Fold away the regions assigned to this physical register. A veto ends the whole scan.
+#include "ncollifetime.h"
 #include "ncolranges.h"
 #include "tuple.h"
 #include <string.h>
@@ -16,17 +17,6 @@ struct tagNCOLREGION {
     char pad_4[0x18];
     tagSYM *reg;
 };
-struct tagNCOLLIFETIME {
-    int field_0;
-    tagSYM *sym;
-    tagNCOLREGION *regions;
-    char pad_c[8];
-    tagNCOLTUPNUMLIST *defs;
-    tagNCOLTUPNUMLIST *uses;
-    char pad_1c[8];
-    tagBV *field_24;
-    char pad_28[0x34];
-};
 tagSYM *MscGetCorrespondingXMMRegister(tagSYM *, int);
 int NColMdNoFoldBenefit(Tuple *, Tuple *, tagSYM *, unsigned char);
 int NColLoadCanBeRecalcd(tagNCOLLIFETIME *, tagNCOLLOAD *, unsigned);
@@ -39,7 +29,7 @@ void NColSpillAllocatedReg(tagSYM *sym)
     memset(&load, 0, sizeof(load));
     for (unsigned i = 1; i <= tlsContext.candidateCount; ++i) {
         tagNCOLLIFETIME *life = &tlsContext.candidates[i];
-        if (life->field_24)
+        if (life->needRegister)
             return;
         for (tagNCOLREGION *r = life->regions; r; r = r->next) {
             if (!r->reg || MscGetCorrespondingXMMRegister(r->reg, 0) != sym)

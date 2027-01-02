@@ -2,6 +2,7 @@
 // WvmFinLowerExcept: the last step of lowering managed exception handling. The markers around the handlers become entries
 // of the table of clauses, returns inside a clause become jumps to a common return, and what cannot be reached goes.
 #define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
+#include "tuplist.h"
 #include "module.h"
 #include "fesymbol.h"
 #include "func.h"
@@ -20,15 +21,9 @@ struct ExceptRecord;
 struct tagSEHINFO;
 
 
-#pragma pack(push, 1)
-#pragma pack(pop)
 
 enum { KIND_BRANCH = 0x11 };
 
-struct tagTUPLIST {
-    tagTUPLIST *next;
-    Tuple *tuple;
-};
 
 
 // What the markers of the clauses point to.

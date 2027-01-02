@@ -1,14 +1,13 @@
 // build: ltcg
 // The driver of the new register allocator: clear the per-thread state, run the analysis passes over
 // the function's candidates, then free the scratch storage.
+#include "besymtab.h"
 #include "func.h"
 #include "context.h"
 
 struct tagFLOWGRAPH;
 struct tagNCOLLIFETIME;
 struct tagBLOCK;
-
-
 
 enum tagMEMPOOL {
     MP_8 = 8,
@@ -34,16 +33,11 @@ struct Symbol {
     char pad_48[0x64 - 0x48];
 };
 
-struct SymBlock {
-    SymBlock *next;                                 // 0x0
+struct tagSYMPOOL {
+    tagSYMPOOL *next;                                 // 0x0
     char *end;                                      // 0x4
     char pad_8[4];
     Symbol symbols[1];                              // 0xc
-};
-
-struct tagBESYMTAB {
-    char pad[0x10];
-    SymBlock *blocks;                               // 0x10
 };
 
 char *getmem(unsigned pool, unsigned size);
@@ -77,7 +71,7 @@ void NColDetectDuplicateSpills(tagFUNC *);
 #pragma optimize("t", on)
 __declspec(noinline) void NColZeroSymScratch(void)
 {
-    for (SymBlock *b = tlsContext.symtab->blocks; b; b = b->next) {
+    for (tagSYMPOOL *b = tlsContext.symtab->pools; b; b = b->next) {
         for (Symbol *s = b->symbols; (char *)s < b->end; s = (Symbol *)((char *)s + sizeof(Symbol))) {
             if (s->kind == 0x10)
                 continue;

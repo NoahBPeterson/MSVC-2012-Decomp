@@ -1,4 +1,6 @@
 // A symbol of its own for each separate lifetime of a local variable.
+#include "sympool.h"
+#include "besymtab.h"
 #include "sbv.h"
 #include "bitvector.h"
 #include "fleet/mdmiscw_wvm.h"
@@ -6,16 +8,6 @@
 #include "context.h"
 
 // The symbol records, allocated in chunks.
-struct SymChunk {
-    SymChunk *next;
-    tagSYM *end;
-    char field_8[4];
-    tagSYM syms[1];                                  // +0xc
-};
-struct tagBESYMTAB {
-    char field_0[0x10];
-    SymChunk *chunks;
-};
 
 tagBV *BvAllocPbv(tagMEMPOOL pool);
 void SbvSetBit(tagBV *bv, unsigned long bit);
@@ -47,8 +39,8 @@ tagSYM **WvmCreateLifetimeSyms(tagFUNC *func)
             SbvSetBit(parameters, (unsigned)p->field_14 >> 2);
 
     tagSYM **syms = (tagSYM **)getmem(8, (((int &)tlsContext.lastDefinition) + 1) * sizeof(tagSYM *));
-    for (SymChunk *chunk = tlsContext.symtab->chunks; chunk; chunk = chunk->next) {
-        for (tagSYM *sym = chunk->syms; sym < chunk->end; sym++) {
+    for (tagSYMPOOL *chunk = tlsContext.symtab->pools; chunk; chunk = chunk->next) {
+        for (tagSYM *sym = chunk->symbols; sym < chunk->free; sym++) {
             if (sym->kind == 0x10)
                 continue;
             SymLifetimes *first = (SymLifetimes *)sym->field_38_p;

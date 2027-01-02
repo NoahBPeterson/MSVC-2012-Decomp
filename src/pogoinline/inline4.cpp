@@ -62,6 +62,6 @@ tagBLOCKLIST *__fastcall PogoInlineAddEntryBlock(tagBLOCKLIST *a,
         while (q && q->block != blk)
             q = q->next;
     }
-    q->count += n;
+    q->weight += n;
     return a;
 }

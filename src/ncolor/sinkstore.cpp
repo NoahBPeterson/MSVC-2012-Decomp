@@ -1,5 +1,6 @@
 // build: ltcg
 // Attempting to sink a store out of a hot zone to after the zone's exit block.
+#include "ncollifetime.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -12,8 +13,6 @@ public:
     __forceinline operator T() const { return value; }
 };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
-
-
 
 struct tagBLOCK;
 struct tagHOTZONE;
@@ -50,11 +49,6 @@ struct tagNCOLREGION {
     tagNCOLREGION *next;                            // 0x00
     char pad_4[0x1c];
     RegionLoad *loads;                              // 0x20
-};
-
-struct tagNCOLLIFETIME {
-    char pad_0[0x8];
-    tagNCOLREGION *regions;                         // 0x08
 };
 
 struct tagNCOLTUPRGN;

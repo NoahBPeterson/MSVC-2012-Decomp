@@ -2,6 +2,7 @@
 // WpaGenConstParamInfoUse (wpautl.obj): puts the constants that the whole-program analysis found for a function's
 // parameters into the function: an assignment after its entry, or, for the address of a symbol, the address itself in
 // place of each use.
+#include "tuplist.h"
 #include "block.h"
 #include "func.h"
 #include "fesymbol.h"
@@ -24,7 +25,6 @@ struct tagSYM {
     tagSYM *owner;                  // 0x0c
     int field_10;                   // 0x10
 };
-struct tagTUPLIST { tagTUPLIST *next; Tuple *tuple; };
 struct tagPOSSYMLIST { tagPOSSYMLIST *next; tagSYM *sym; unsigned char position; };
 struct tagCONSTPARAMINFO {
     unsigned char param;            // 0x00

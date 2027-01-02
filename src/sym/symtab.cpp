@@ -1,4 +1,6 @@
 // Symbol tables: the one installed for the current thread.
+#include "sympool.h"
+#include "besymtab.h"
 #include "symbol.h"
 #include <cstring>
 #include "context.h"
@@ -8,17 +10,6 @@ struct tagSYMBOL;
 // A symbol, 0x64 bytes.
 
 // A run of symbols in one allocation.
-struct SymChunk {
-    SymChunk *next;                                     // +0
-    tagSYM *end;                                        // +4
-    int field_8;
-    tagSYM first[1];                                    // +0xc
-};
-
-struct tagBESYMTAB {
-    char field_0[0x10];
-    SymChunk *chunks;                                   // +0x10
-};
 
 void __fastcall SymInit();
 void __fastcall SSSetBESym(tagSYMBOL *, tagSYM *);
@@ -41,8 +32,8 @@ tagBESYMTAB *__fastcall SymSwapSymtab(tagBESYMTAB *table)
 void __fastcall SymReset()
 {
     tagBESYMTAB *tab = tlsContext.symtab;
-    for (SymChunk *chunk = tab->chunks; chunk; chunk = chunk->next) {
-        for (tagSYM *s = chunk->first; s < chunk->end; ++s) {
+    for (tagSYMPOOL *chunk = tab->pools; chunk; chunk = chunk->next) {
+        for (tagSYM *s = chunk->symbols; s < chunk->free; ++s) {
             if (s->kind == 0x10)
                 continue;
             if (s->symbol)

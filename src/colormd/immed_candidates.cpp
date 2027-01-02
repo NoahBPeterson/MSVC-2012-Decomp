@@ -1,6 +1,7 @@
 // build: ltcg /O2 /Oy /GS
 // Immediate candidates in the machine-dependent part of global allocation.
 // Local views of the shared classes: the copy constructor and the readers of the type are inline in the original here.
+#include "besymtab.h"
 #include "func.h"
 #include "block.h"
 #include "context.h"
@@ -63,19 +64,11 @@ struct tagREGION {
     tagREGION *parent;
 };
 
-
-
-
-struct SymbolPage {
-    SymbolPage *next;
+struct tagSYMPOOL {
+    tagSYMPOOL *next;
     tagSYM *end;
     int field_8;
     tagSYM symbols[1];
-};
-
-struct tagBESYMTAB {
-    char pad_0[0x10];
-    SymbolPage *pages;
 };
 
 union tagYMMVALTYPE {
@@ -266,7 +259,7 @@ unsigned long CmdIdentifyImmedCandidates(tagFUNC *func)
             block->flags |= largeBlock;
     }
 
-    for (SymbolPage *page = tlsContext.symtab->pages; page; page = page->next) {
+    for (tagSYMPOOL *page = tlsContext.symtab->pools; page; page = page->next) {
         for (tagSYM *sym = page->symbols; sym < page->end; ++sym) {
             if (sym->kind != 0x10)
                 sym->partialWrite = 0;

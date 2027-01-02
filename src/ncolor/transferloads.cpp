@@ -1,6 +1,7 @@
 // build: ltcg
 // Adding loads where a value moves between traces: for each nested block whose cluster lies outside the
 // given window, the point recorded for that cluster is split out of its region and loaded.
+#include "ncollifetime.h"
 #include "ncolranges.h"
 #include "context.h"
 struct tagBLOCK;
@@ -15,12 +16,6 @@ struct tagSYM;
 struct tagNCOLRANGE {
     unsigned begin, end, firstAppear, lastAppear, weight;
     int stopsInside;
-};
-struct tagNCOLLIFETIME {
-    char pad_0[4];
-    tagSYM *sym;
-    char pad_8[0x14];
-    tagNCOLTUPNUMLIST *positions;
 };
 struct tagNCOLREGION {
     tagNCOLREGION *next;
@@ -104,7 +99,7 @@ tagNCOLREGION *NColSeparateProcessedRegion(tagNCOLLIFETIME *life, tagNCOLREGION 
     tagNCOLRANGE *rest = tlsContext.tls_f66c;
     n = NColSubtractRangesFromTupRegions(input, n, region->ranges, rest);
     region->ranges = processed;
-    if (!n || !NColFillInRangesAppears(life->positions, rest, n))
+    if (!n || !NColFillInRangesAppears(life->appears, rest, n))
         return pending;
 
     tagNCOLTUPRGN *remaining = NColRangesToMinTupleRegions(life, rest, n, 0);

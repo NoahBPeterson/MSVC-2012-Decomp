@@ -1,4 +1,6 @@
 // Sets the managed function's locals that hold pointers to zero at its start.
+#include "sympool.h"
+#include "besymtab.h"
 #include "module.h"
 #include "fesymbol.h"
 #include "func.h"
@@ -13,16 +15,6 @@ struct tagCORSIG {
 };
 static __forceinline bool IsKind(unsigned char kind, int wanted) { return kind == wanted; }
 struct s_realt;
-struct SymChunk {
-    SymChunk *next;
-    tagSYM *end;
-    int field_8;
-    tagSYM syms[1];
-};
-struct tagBESYMTAB {
-    char field_0[0x10];
-    SymChunk *chunks;
-};
 extern s_realt Flzero;
 int IMetaIsPtrOrByRef(tagCORSIG *);
 tagSYM *HshEnterAssign(Tuple *, unsigned char);
@@ -49,8 +41,8 @@ void WvmInsertMPtrInit(tagFUNC *func, int all)
         insert = Tuple::InsertAfter;
     } else
         insert = Tuple::InsertBefore;
-    for (SymChunk *chunk = tlsContext.symtab->chunks; chunk; chunk = chunk->next) {
-        for (tagSYM *sym = chunk->syms; sym < chunk->end; sym++) {
+    for (tagSYMPOOL *chunk = tlsContext.symtab->pools; chunk; chunk = chunk->next) {
+        for (tagSYM *sym = chunk->symbols; sym < chunk->free; sym++) {
             if (IsKind(sym->kind, 0x10) || !sym->owner_sym->symbol)
                 continue;
             unsigned base = sym->type.bits >> 12 & 0x1f;

@@ -1,13 +1,9 @@
 // Whether a physical register can still be used where a region starts. It can not when the tuple there is an instruction
 // that needs the value (its sources mention the lifetime's symbol, or it is not a no-load definition) and one of its
 // sources is already in that register.
+#include "ncollifetime.h"
 #include "tuple.h"
 #include "context.h"
-
-struct tagNCOLLIFETIME {
-    int field_0;
-    tagSYM *sym;                                    // 0x4
-};
 
 int NColIsNoLoadDef(tagNCOLLIFETIME *life, unsigned pos);
 int NColPhysregInOprList(Tuple *list, unsigned pos, tagSYM *reg);

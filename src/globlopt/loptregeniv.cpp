@@ -1,14 +1,11 @@
 // Makes a new induction variable for an expression, set before the loop and updated after each update of the old one.
+#include "goptlist.h"
 #include "loop.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
-struct tagGOPTLIST {
-    tagGOPTLIST *next;
-    Tuple *item;
-};
 
 struct tagFUNC;
 Tuple *LoptGenExpression(TupleType type, Tuple *t, Tuple *where, unsigned char flag);
@@ -41,7 +38,7 @@ Tuple *LoptRegenIV(Tuple *iv, TupleType type, Tuple *step, unsigned long opcode,
     Tuple::Unlink(end);
     Tuple::Free(end);
     for (tagGOPTLIST *use = old->uses_5c; use; use = use->next) {
-        Tuple *update = Tuple::MakeTmpBinary(opcode, type, iv, step, Tuple::InsertAfter, use->item);
+        Tuple *update = Tuple::MakeTmpBinary(opcode, type, iv, step, Tuple::InsertAfter, use->tuple);
         update->cseState = 4;
         sym->folded = GoptListPush(sym->folded, update);
         Tuple *copy = Tuple::MakeUnary(0x510, type, iv, update->dst, Tuple::InsertAfter, update);

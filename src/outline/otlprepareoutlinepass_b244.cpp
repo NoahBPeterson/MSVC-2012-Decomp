@@ -1,5 +1,7 @@
 // build: ltcg /EHs-c-
 // Records the nesting of the blocks of a function before parts of it are outlined.
+#include "sympool.h"
+#include "besymtab.h"
 #include "block.h"
 #include "func.h"
 #include "symbol.h"
@@ -14,14 +16,6 @@ struct tagSYMBOL;
 struct tagBLKNEST;
 
 char *__fastcall getmem(unsigned pool, unsigned size);
-
-struct SymChunk {
-    SymChunk *next;
-    tagSYM *end;
-    unsigned field_8;
-    tagSYM items[1];                    // +0xc
-};
-struct tagBESYMTAB { char field_0[0x10]; SymChunk *head; };
 
 // One node of the debug-scope list: a nesting level and the neighbours.
 struct DebugScope {
@@ -71,8 +65,8 @@ static __forceinline CContext *State()
 void __fastcall OtlPrepareOutlinePass(tagFUNC *f)
 {
     DebugScope *scope = 0;
-    for (SymChunk *chunk = State()->symtab->head; chunk; chunk = chunk->next)
-        for (tagSYM *s = chunk->items; s < chunk->end; ++s)
+    for (tagSYMPOOL *chunk = State()->symtab->pools; chunk; chunk = chunk->next)
+        for (tagSYM *s = chunk->symbols; s < chunk->free; ++s)
             if (s->kind != 0x10 && s->kind == 4)    // both tests are in the original
                 s->nestDepth = 1;
     if (f->scopes)

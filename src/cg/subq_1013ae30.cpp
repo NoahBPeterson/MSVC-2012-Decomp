@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t-
 // cg.obj: numbers the call-graph nodes and groups cycles into SCCs (Tarjan).
+#include "callgraphedge.h"
 struct tagCALLGRAPHNODE;
 struct tagCALLGRAPHEDGE;
 struct tagSYMBOL;
@@ -13,15 +14,6 @@ struct tagCGNLIST {
 struct tagCGNSCC {
     tagCGNLIST nodes;
     tagCGNSCC *next;
-};
-
-struct tagCALLGRAPHEDGE {
-    tagCALLGRAPHEDGE *next;                 // 0
-    tagCALLGRAPHEDGE *callerNext;           // 4
-    tagCALLGRAPHNODE *caller;               // 8
-    tagCALLGRAPHNODE *callee;               // 0xc
-    void *callSites;                       // 0x10
-    unsigned char field_14;                // 0x14
 };
 
 struct tagCALLGRAPHNODE {
@@ -80,14 +72,14 @@ void __fastcall CgIdentifySccNode(tagCALLGRAPHNODE *node, tagCGNLIST *stack)
     node->field_4c = 0;
     node->field_94 = 0;
     CgNodeStackPush(stack, node);
-    for (tagCALLGRAPHEDGE *edge = node->callees; edge; edge = edge->next) {
-        if (edge->field_14 & 1)
+    for (tagCALLGRAPHEDGE *edge = node->callees; edge; edge = edge->nextCallee) {
+        if (edge->flags & 1)
             continue;
-        edge->field_14 &= ~0x10;
+        edge->flags &= ~0x10;
         if (edge->callee->sccState == 0)
             CgIdentifySccNode(edge->callee, stack);
         if (edge->callee->sccState == 1) {
-            edge->field_14 |= 0x10;
+            edge->flags |= 0x10;
             node->down = 1;
             tagCALLGRAPHNODE *callee = edge->callee;
             if (callee->field_4c) {

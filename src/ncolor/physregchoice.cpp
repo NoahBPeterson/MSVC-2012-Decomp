@@ -1,5 +1,6 @@
 // build: ltcg
 // Which of the registers a region may use is free over the whole region.
+#include "ncollifetime.h"
 #include "ncolranges.h"
 #include "symbol.h"
 #include "bitvector.h"
@@ -20,12 +21,6 @@ struct tagNCOLREGION {
     tagNCOLTUPRGN *ranges;                          // 0x10
     tagNCOLTUPNUMLIST *defs;                        // 0x14
     tagNCOLTUPNUMLIST *uses;                        // 0x18
-};
-struct tagNCOLLIFETIME {
-    int field_0;
-    tagSYM *sym;                                    // 0x4
-    char pad_8[0x30];
-    tagSYM *window;                                 // 0x38, the register this lifetime has a window of its own on
 };
 
 enum { NUM_REGS = 364 };
@@ -243,7 +238,7 @@ tagSYM *NColDeterminePhysregAvail(tagNCOLLIFETIME *life, tagNCOLREGION *region, 
         }
         int isWanted = 0;
         if (!isLast) {
-            isWanted = tlsContext.optimizing && !FWvmSafe.value && reg->widest != life->window && WantedByAnother(ranges, reg);
+            isWanted = tlsContext.optimizing && !FWvmSafe.value && reg->widest != life->preferred && WantedByAnother(ranges, reg);
             isLast = isWanted && CalleeSaves(reg);
         }
         if (isLast) {

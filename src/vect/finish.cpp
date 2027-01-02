@@ -1,6 +1,7 @@
 // build: /O2
 // Vectoriser: finish processing a function after a loop has been transformed.
 #define TUPLETYPE_COPY __forceinline
+#include "besymtab.h"
 #include "module.h"
 #include "symbol.h"
 #include "flowblocks.h"
@@ -31,17 +32,13 @@ struct PoolItem {
     int field_60;
 };                                  // 0x64
 
-struct PoolChunk {
-    PoolChunk *next;                // 0x00
+struct tagSYMPOOL {
+    tagSYMPOOL *next;                // 0x00
     PoolItem *end;                  // 0x04
     int field_8;
     PoolItem items[1];              // 0x0c
 };
 
-struct tagBESYMTAB {
-    char pad_0[0x10];
-    PoolChunk *chunks;              // 0x10
-};
 
 
 void __fastcall freemem(tagMEMPOOL pool);
@@ -169,7 +166,7 @@ void __fastcall Vectorize_Finish(tagFUNC *func)
     GoptCanonicalize(func, 0);
     GoptListTerm();
 
-    for (PoolChunk *chunk = tlsContext.symtab->chunks; chunk; chunk = chunk->next) {
+    for (tagSYMPOOL *chunk = tlsContext.symtab->pools; chunk; chunk = chunk->next) {
         for (PoolItem *item = chunk->items; item < chunk->end; item++) {
             if (item->kind != 0x10) {
                 item->field_34 = 0;

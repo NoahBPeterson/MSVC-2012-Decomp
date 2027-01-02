@@ -1,5 +1,6 @@
 // The parameter sets of a partial inlining (ptinl.obj): of the symbols that live across the cut, the smallest set that
 // has to be passed, and the ones that are better written back.
+#include "blocklists.h"
 #include "sbv.h"
 #include "arc.h"
 #include "block.h"
@@ -12,10 +13,6 @@ struct tagFUNC;
 
 enum tagMEMPOOL { POOL_9 = 9 };
 
-struct tagBLOCKLIST {
-    tagBLOCK *block;                                // 0x00
-    tagBLOCKLIST *next;                             // 0x04
-};
 
 
 tagBV *BvAllocPbv(tagMEMPOOL);

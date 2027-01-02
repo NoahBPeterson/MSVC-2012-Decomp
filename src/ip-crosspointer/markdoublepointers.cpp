@@ -1,4 +1,5 @@
 // Numbers the symbols of a function that may hold a pointer to a pointer, for the cross pointer analysis.
+#include "besymtab.h"
 #include "bottomup.h"
 #include "func.h"
 #include "block.h"
@@ -47,15 +48,11 @@ struct SymEntry {
     unsigned long number;
     char field_3c[0x28];
 };
-struct SymBlock {
-    SymBlock *next;
+struct tagSYMPOOL {
+    tagSYMPOOL *next;
     SymEntry *end;
     int field_8;
     SymEntry entries[1];
-};
-struct tagBESYMTAB {
-    char field_0[0x10];
-    SymBlock *blocks;
 };
 struct Use {
     char field_0[4];
@@ -86,7 +83,7 @@ unsigned long MarkDoublePointers(tagFUNC *func)
     CContext *state = &tlsContext;
     __assume(state != 0);
     unsigned long count = 0;
-    for (SymBlock *b = state->symtab->blocks; b; b = b->next)
+    for (tagSYMPOOL *b = state->symtab->pools; b; b = b->next)
         for (SymEntry *e = b->entries; e < b->end; e++) {
             if (e->kind == 0x10 || e->first != e)
                 continue;

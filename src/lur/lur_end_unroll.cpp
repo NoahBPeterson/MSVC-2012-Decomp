@@ -1,4 +1,6 @@
 // LurEndUnroll (lur.obj): tear down the loop unroller's state after unrolling.
+#include "sympool.h"
+#include "besymtab.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
@@ -8,17 +10,7 @@
 struct tagBV;
 
 
-struct SymbolPage {
-    SymbolPage *next;               // 0x00
-    tagSYM *end;                    // 0x04
-    int field_8;                    // 0x08
-    tagSYM symbols[1];              // 0x0c
-};
 
-struct tagBESYMTAB {
-    char pad_0[0x10];
-    SymbolPage *pages;              // 0x10
-};
 
 
 
@@ -45,8 +37,8 @@ void __fastcall SsaClearContainingBlocks(tagFUNC *func);
 void __fastcall LurEndUnroll(tagFUNC *func, int arg2, int flag)
 {
     if (flag != 0) {
-        for (SymbolPage *page = tlsContext.symtab->pages; page; page = page->next) {
-            for (tagSYM *sym = page->symbols; sym < page->end; ++sym) {
+        for (tagSYMPOOL *page = tlsContext.symtab->pools; page; page = page->next) {
+            for (tagSYM *sym = page->symbols; sym < page->free; ++sym) {
                 if (sym->kind != 0x10)
                     sym->field_2c = 0;
             }

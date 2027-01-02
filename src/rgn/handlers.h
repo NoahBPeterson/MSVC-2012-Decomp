@@ -1,13 +1,10 @@
 #pragma once
+#include "blocklists.h"
 #include "func.h"
 #include "tuple.h"
 #include "context.h"
 
 enum REGIONKIND { RK_TRY = 3, RK_EXCEPT, RK_FINALLY, RK_FILTER, RK_CATCH = 8 };
-struct tagREGIONLIST {
-    tagREGION *region;
-    tagREGIONLIST *next;
-};
 struct HandlerInfo {
     int field_0;
     int kind;

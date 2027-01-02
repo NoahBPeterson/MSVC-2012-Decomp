@@ -1,10 +1,7 @@
+#include "blocklists.h"
 #include "func.h"
 #include "tuple.h"
 #include "context.h"
-struct tagREGIONLIST {
-    tagREGION *region;
-    tagREGIONLIST *next;
-};
 struct StateEntry {
     int state;
     tagREGION *region;

@@ -1,6 +1,8 @@
 // The structures that the partial inliner and the inline decisions of pogoinline.obj read. Offsets are read off the code
 // of 17.00.61030.
 #pragma once
+#include "callgraphedge.h"
+#include "blocklists.h"
 #include "sbv.h"
 #include "arc.h"
 #include "fesymbol.h"
@@ -67,11 +69,6 @@ struct BlockEnd {
 };
 enum { BLOCK_INLINED = 1, BLOCK_REMAINDER = 2 };        // in tagBLOCK::flags
 struct tagGRAPH {};
-struct tagBLOCKLIST {
-    tagBLOCK *block;
-    tagBLOCKLIST *next;
-    int weight;
-};
 
 union tagPGDVALUECOUNTRECORD { __int64 count; };
 struct tagPGDSIMPLECOUNTRECORD { tagPGDVALUECOUNTRECORD counts[1]; };
@@ -155,12 +152,6 @@ struct tagCALLGRAPHCALLSITE {
     CallSiteSavings *savings;                           // 0x4
     unsigned id;                                        // 0x8
     unsigned short number;                              // 0xc
-};
-struct tagCALLGRAPHEDGE {
-    tagCALLGRAPHEDGE *next;                             // 0x0
-    char field_4[8];
-    tagCALLGRAPHNODE *callee;                           // 0xc
-    tagCALLGRAPHCALLSITE *sites;                        // 0x10
 };
 #pragma pack(push, 1)
 struct tagCALLGRAPHNODE {

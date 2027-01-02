@@ -1,23 +1,14 @@
+#include "sympool.h"
+#include "besymtab.h"
 #include "analysis_types.h"
 #include "context.h"
-
-struct SymbolPage {
-    SymbolPage *next;
-    tagSYM *end;
-    int field_8;
-    tagSYM symbols[1];
-};
-struct tagBESYMTAB {
-    char field_0[0x10];
-    SymbolPage *pages;
-};
 
 // @ 0x10104070 forced 0,1,2,14,3,4,5,11,12,10,13,6,7,8,9~,15,16,17; speed off
 unsigned long EnumerateAutomatics()
 {
     unsigned long count = 0;
-    for (SymbolPage *page = tlsContext.symtab->pages; page; page = page->next) {
-        for (tagSYM *sym = page->symbols; sym < page->end; ++sym) {
+    for (tagSYMPOOL *page = tlsContext.symtab->pools; page; page = page->next) {
+        for (tagSYM *sym = page->symbols; sym < page->free; ++sym) {
             if (sym->kind == 0x10 || sym->root != sym)
                 continue;
             if (sym->root->symbol && !sym->symbol->field_35 && sym->kind == 4) {

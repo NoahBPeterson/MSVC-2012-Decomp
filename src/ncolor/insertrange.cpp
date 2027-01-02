@@ -1,11 +1,7 @@
 // Inserting a tup range into a lifetime's sorted range list.
+#include "ncollifetime.h"
 #include "ncolranges.h"
 #include "pool.h"
-
-struct tagNCOLLIFETIME {
-    char field_0[0x10];
-    tagNCOLTUPRGN *ranges;                          // 0x10
-};
 
 tagNCOLTUPRGN *NColFindNearestRange(tagNCOLTUPRGN *, unsigned);
 

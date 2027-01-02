@@ -1,5 +1,6 @@
 // @ 0x10112300 forced 0,1,3,16,5,6,7,10,11,12,20,29,21,28,19,13,17,4,22,8,9,18/14,15,23,30,31,34,32,33,24,25,26,2,27; counts entry=1000000 fill; speed off; reg region ebx; reg f edi; frame align pad
 #define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
+#include "blocklists.h"
 #include "func.h"
 #include "block.h"
 #include "context.h"
@@ -8,7 +9,6 @@
 
 struct tagSYMBOL;
 struct tagREGION;
-struct tagREGIONLIST { tagREGION *region; tagREGIONLIST *next; };
 struct tagREGION {
     int id;                        // 0x00
     int kind;                      // 0x04

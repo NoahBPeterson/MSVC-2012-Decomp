@@ -1,4 +1,5 @@
 // Rewrite the register operands of an instruction and repair references at its position.
+#include "ncollifetime.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -16,11 +17,6 @@ struct tagNCOLREGION {
     Ref *uses;
     char pad_24[0x14];
     unsigned flags;
-};
-struct tagNCOLLIFETIME {
-    char pad_0[8];
-    tagNCOLREGION *regions;
-    char pad_c[0x50];
 };
 tagSYM *NColGetPhysregAssignedAtAppear(unsigned, tagNCOLLIFETIME *);
 tagSYM *NColMdGetSubreg(Tuple *, tagSYM *, tagSYM *);

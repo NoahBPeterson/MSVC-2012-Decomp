@@ -1,13 +1,9 @@
 // Region-tree helpers (rgn.obj).
+#include "blocklists.h"
 #include "tuple.h"
 #include "context.h"
 
 enum REGIONKIND { RK_2 = 2, RK_TRY, RK_FINALLY = 5, RK_7 = 7, RK_CATCH };
-
-struct tagREGIONLIST {
-    tagREGION *region;
-    tagREGIONLIST *next;
-};
 
 struct tagREGION {
     int field_0;

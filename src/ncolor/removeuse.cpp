@@ -4,6 +4,7 @@
 // region stay in ecx over the call of NColTupInRegion, as in the original: the linker sees the callee's
 // body in this file and that it leaves ecx alone. (Without /LTCG the build keeps the region in esi and
 // pushes edi as well.)
+#include "ncollifetime.h"
 #include "ncolranges.h"
 #include "fleet/ncolor_s003.h"
 
@@ -20,15 +21,6 @@ struct LifeRegion {
     int field_10;
     int field_14;
     NCOLUSE *uses;                                  // 0x18, sorted by position
-};
-
-struct tagNCOLLIFETIME {
-    int field_0;
-    int field_4;
-    tagNCOLREGION *regions;                         // 0x8
-    tagNCOLREGION *tree;
-    char field_10[0x3c];
-    unsigned flags;
 };
 
 // The range of region that tup lies in, and nothing when there is none: the ranges stand in order, so the

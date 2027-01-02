@@ -1,6 +1,7 @@
 // Mark definitions whose values have to be stored before a reload.
 // A block that needs the value on entry propagates that requirement
 // to its predecessors, stopping at the last definition on each path.
+#include "ncollifetime.h"
 #include "ncolranges.h"
 #include "arc.h"
 #include "block.h"
@@ -33,18 +34,6 @@ struct tagNCOLREGION {
     char pad_24[0x14];
     unsigned flags;
 };
-struct tagNCOLLIFETIME {
-    int field_0;
-    tagSYM *sym;
-    tagNCOLREGION *regions;
-    int field_c;
-    tagNCOLTUPRGN *ranges;
-    tagNCOLTUPNUMLIST *defs;
-    char pad_18[8];
-    tagBV *stores;
-    char pad_24[0x28];
-    unsigned flags;
-};
 enum { AT_START = 1, BEFORE = 2, RECALC = 4 };
 
 struct tagNCOLMINLIVE {
@@ -75,7 +64,7 @@ void NColDetermineStores(tagNCOLLIFETIME *life)
     while (range->next)
         range = range->next;
     unsigned last = tlsContext.blockOf[range->end];
-    tagBV *stores = life->stores;
+    tagBV *stores = life->storedAt;
 
     if (first == last) {
         for (tagNCOLREGION *r = life->regions; r; r = r->next) {

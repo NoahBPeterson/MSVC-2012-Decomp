@@ -1,5 +1,6 @@
 // build: ltcg
 // Updating how often each register is used, and folding or spilling the values.
+#include "ncollifetime.h"
 #include "ncolranges.h"
 #include "fleet/ncolor_internal_s003.h"
 #include "accessors.h"
@@ -18,16 +19,6 @@ struct tagNCOLREGION {
     tagSYM *physreg;                                // 0x1c
     char pad2[0x18];
     unsigned flags;                                 // 0x38
-};
-
-struct tagNCOLLIFETIME {
-    int field_0;
-    tagSYM *sym;                                    // 0x4
-    tagNCOLREGION *regions;                         // 0x8
-    char pad[0x14];
-    tagBV *field_20;                                // 0x20
-    char pad2[0x28];
-    unsigned flags;                                 // 0x4c
 };
 
 // The original reads the thread state again where one plain access would be read once. Reached through a checked pointer
@@ -85,7 +76,7 @@ void NColUpdateRegisterUsage(tagNCOLLIFETIME *life)
                 unsigned start = region->ranges->start;
                 if (tlsContext.blockOf[start] == tlsContext.blockOf[Read_end(region->ranges)] && (State()->tuples[start]->flags & TUPLE_IS_INSTR) &&
                     NColIsFoldableSingleton(region, life) &&
-                    (region->uses || SbvTestBit(life->field_20, region->defs->position))) {
+                    (region->uses || SbvTestBit(life->storedAt, region->defs->position))) {
                     NColDoReplaceWithMem(region, sym, life);
                     region->physreg = 0;
                     life->flags |= 4;

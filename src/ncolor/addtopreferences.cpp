@@ -1,5 +1,6 @@
 // Gather register preferences for a tuple, preserving an existing list and
 // optionally appending new preferences to its tail.
+#include "ncollifetime.h"
 #include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
@@ -7,18 +8,9 @@
 
 extern const BitWord BIT_masks[];
 
-
 struct tagNCOLREGION {
     char pad_0[0x1c];
     tagSYM *reg;
-};
-
-struct tagNCOLLIFETIME {
-    char pad_0[0xc];
-    tagNCOLREGION *tree;
-    char pad_10[0x3c];
-    unsigned flags;
-    char pad_50[0xc];
 };
 
 // The allocator's state, read through a pointer: its address is worked out once and the fields are read relative to it.

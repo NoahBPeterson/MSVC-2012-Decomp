@@ -1,5 +1,7 @@
 // mdmisc.obj and switch.obj reconstructions: the entry/exit lowering of a function,
 // and choosing how a switch is emitted.
+#include "sympool.h"
+#include "besymtab.h"
 #include "symlist.h"
 #include "fesymbol.h"
 #include "symbol.h"
@@ -20,17 +22,6 @@ struct RegEntry {
 };
 
 // A block of tagSYM slots.
-struct SymChunk {
-    SymChunk *next;          // 0x00
-    tagSYM *end;             // 0x04
-    int field_8;             // 0x08
-    tagSYM elems[1];         // 0x0c
-};
-
-struct tagBESYMTAB {
-    char pad_0[0x10];
-    SymChunk *first;         // 0x10
-};
 
 // The register-table entry of a physical register.
 static __forceinline tagSYM *RegSym(int reg)
@@ -86,8 +77,8 @@ static __forceinline void ShiftSymbol(tagSYMBOL *symbol, int delta)
 // Move the locals that no parameter overlays.
 static __forceinline void ShiftLocals(int delta)
 {
-    for (SymChunk *chunk = tlsContext.symtab->first; chunk; chunk = chunk->next) {
-        for (tagSYM *sym = chunk->elems; sym < chunk->end; ++sym) {
+    for (tagSYMPOOL *chunk = tlsContext.symtab->pools; chunk; chunk = chunk->next) {
+        for (tagSYM *sym = chunk->symbols; sym < chunk->free; ++sym) {
             unsigned char kind = sym->kind;
             if (kind == 0x10)
                 continue;
@@ -148,8 +139,8 @@ void __fastcall MdmInsertEntryExit(tagFUNC *func)
         delta2 = delta;
     }
 
-    for (SymChunk *chunk = tlsContext.symtab->first; chunk; chunk = chunk->next)
-        for (tagSYM *sym = chunk->elems; sym < chunk->end; ++sym)
+    for (tagSYMPOOL *chunk = tlsContext.symtab->pools; chunk; chunk = chunk->next)
+        for (tagSYM *sym = chunk->symbols; sym < chunk->free; ++sym)
             if (sym->kind != 0x10)
                 sym->flags_a &= ~2;
 
@@ -178,8 +169,8 @@ void __fastcall MdmInsertEntryExit(tagFUNC *func)
             adjust = SavedRegs() * -8 - func->frame_70 + func->frameOffset_b8;
         else if (!(func->flags_e4& 0x1000) && !(func->flags_e8& 0x100) && func->reg7c == RegSym(5))
             adjust = func->frameOffset_b8;
-        for (SymChunk *chunk = tlsContext.symtab->first; chunk; chunk = chunk->next) {
-            for (tagSYM *sym = chunk->elems; sym < chunk->end; ++sym) {
+        for (tagSYMPOOL *chunk = tlsContext.symtab->pools; chunk; chunk = chunk->next) {
+            for (tagSYM *sym = chunk->symbols; sym < chunk->free; ++sym) {
                 if (sym->kind != 0x10 && sym->base == sym) {
                     tagSYMBOL *s = sym->symbol;
                     if (s && s->kind == 1 && IsParameterSymbol(s))

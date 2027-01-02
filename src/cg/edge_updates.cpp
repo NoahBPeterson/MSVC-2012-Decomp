@@ -7,14 +7,14 @@ void CgMoveCallees(tagCALLGRAPHNODE *from, tagCALLGRAPHNODE *to)
 {
     tagCALLGRAPHEDGE *next;
     for (tagCALLGRAPHEDGE *e = from->callers; e; e = next) {
-        next = e->callerNext;
-        e->callerNext = 0;
+        next = e->nextCaller;
+        e->nextCaller = 0;
         e->callee = to;
         CgAddCallerEdge(e, to);
     }
     for (tagCALLGRAPHEDGE *e = from->callees; e; e = next) {
-        next = e->calleeNext;
-        e->calleeNext = 0;
+        next = e->nextCallee;
+        e->nextCallee = 0;
         e->caller = to;
         CgAddCalleeEdge(e, to);
     }
@@ -33,7 +33,7 @@ tagCALLGRAPHEDGE *CgAddCallEdgeInteral(tagCALLGRAPHNODE *caller, tagSYMBOL *sym,
         do {
             if (edge->callee == callee)
                 return edge;
-            edge = edge->calleeNext;
+            edge = edge->nextCallee;
         } while (edge);
     }
     // As in edges2.cpp, MscListNew uses a fixed pool and ignores ecx.
@@ -42,16 +42,16 @@ tagCALLGRAPHEDGE *CgAddCallEdgeInteral(tagCALLGRAPHNODE *caller, tagSYMBOL *sym,
     edge->callee = callee;
     if (append && caller->callees) {
         tagCALLGRAPHEDGE *tail = caller->callees;
-        tagCALLGRAPHEDGE *next = tail->calleeNext;
+        tagCALLGRAPHEDGE *next = tail->nextCallee;
         if (next) {
             do {
                 tail = next;
-                next = tail->calleeNext;
+                next = tail->nextCallee;
             } while (next);
         }
-        tail->calleeNext = edge;
+        tail->nextCallee = edge;
     } else {
-        edge->calleeNext = caller->callees;
+        edge->nextCallee = caller->callees;
         caller->callees = edge;
     }
     tagCALLGRAPHNODE *source = edge->caller;
@@ -60,10 +60,10 @@ tagCALLGRAPHEDGE *CgAddCallEdgeInteral(tagCALLGRAPHNODE *caller, tagSYMBOL *sym,
         do {
             if (e->caller == source)
                 return edge;
-            e = e->callerNext;
+            e = e->nextCaller;
         } while (e);
     }
-    edge->callerNext = callee->callers;
+    edge->nextCaller = callee->callers;
     callee->callers = edge;
     return edge;
 }

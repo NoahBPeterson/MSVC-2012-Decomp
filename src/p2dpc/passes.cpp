@@ -1,3 +1,5 @@
+#include "sympool.h"
+#include "besymtab.h"
 #include "loop.h"
 #include "func.h"
 #include "block.h"
@@ -6,14 +8,6 @@
 #include "tuple.h"
 #include "pool.h"
 #include "context.h"
-
-struct SymChunk {
-    SymChunk *next;
-    tagSYM *end;
-    unsigned field_8;
-    tagSYM items[1];
-};
-struct tagBESYMTAB { char pad[0x10]; SymChunk *head; };
 
 struct ptrInfo {
     int field_0;
@@ -61,8 +55,8 @@ void PointsToAnalysis::InitializeTags()
 {
     CContext *state = &tlsContext;
     __assume(state != 0);
-    for (SymChunk *chunk = state->symtab->head; chunk; chunk = chunk->next)
-        for (tagSYM *s = chunk->items; s < chunk->end; ++s)
+    for (tagSYMPOOL *chunk = state->symtab->pools; chunk; chunk = chunk->next)
+        for (tagSYM *s = chunk->symbols; s < chunk->free; ++s)
             if (s->kind != 0x10)
                 s->flags_50 &= ~8;
 

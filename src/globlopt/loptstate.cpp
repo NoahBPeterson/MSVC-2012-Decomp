@@ -1,4 +1,5 @@
 // The global optimiser's per-thread bit-vector state: allocation at function entry, release at exit.
+#include "besymtab.h"
 #include "bitvector.h"
 #include "context.h"
 struct tagFUNC;
@@ -17,15 +18,11 @@ struct LoptEntry {
     int field_5c;                       // +0x5c
     int field_60;                       // +0x60
 };
-struct LoptNode {
-    LoptNode *next;                     // +0
+struct tagSYMPOOL {
+    tagSYMPOOL *next;                     // +0
     LoptEntry *end;                     // +4
     char pad_8[4];                      // +8
     LoptEntry entries[1];               // +0xc
-};
-struct tagBESYMTAB {
-    char pad_0[0x10];
-    LoptNode *field_10;                 // +0x10
 };
 #pragma pack(pop)
 
@@ -65,7 +62,7 @@ void LoptTermFunc(tagFUNC *func)
 void LoptInitFunc(tagFUNC *func)
 {
     // Clear the per-tuple scratch fields in the profiler's tuple buffer.
-    for (LoptNode *node = tlsContext.symtab->field_10; node; node = node->next) {
+    for (tagSYMPOOL *node = tlsContext.symtab->pools; node; node = node->next) {
         LoptEntry *e = node->entries;
         for (;;) {
             if ((char *)e >= (char *)node->end)

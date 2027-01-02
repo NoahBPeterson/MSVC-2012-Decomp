@@ -1,5 +1,6 @@
 // The main driver of the function inliner: remove the first placeholder pragma when inlining is off, else compute
 // the function's inline budget, run DoInline, update floating-point and PGO state, and clear symbol marks.
+#include "besymtab.h"
 #include "func.h"
 #include "block.h"
 #include "fesymbol.h"
@@ -39,16 +40,11 @@ struct Symbol {
     char pad_48[0x64 - 0x48];
 };
 
-struct SymBlock {
-    SymBlock *next;                                 // 0x0
+struct tagSYMPOOL {
+    tagSYMPOOL *next;                                 // 0x0
     char *end;                                      // 0x4
     char pad_8[4];
     Symbol symbols[1];                              // 0xc
-};
-
-struct tagBESYMTAB {
-    char pad_0[0x10];
-    SymBlock *blocks;                               // 0x10
 };
 
 int InDPStubProcessing();
@@ -82,7 +78,7 @@ void Inline(tagFUNC *func)
     tlsContext.tls_ebb8 = 0;
     freemem(MP_8);
 
-    for (SymBlock *b = tlsContext.symtab->blocks; b; b = b->next) {
+    for (tagSYMPOOL *b = tlsContext.symtab->pools; b; b = b->next) {
         for (Symbol *s = b->symbols; (char *)s < b->end; s = (Symbol *)((char *)s + sizeof(Symbol))) {
             if (s->kind != 0x10)
                 s->field_44 = 0;
@@ -129,7 +125,7 @@ void Inline(tagFUNC *func)
     tlsContext.tls_dcb8 = func->firstLine;
 
     if (inlined > 0 || tlsContext.optimizing) {
-        for (SymBlock *b = tlsContext.symtab->blocks; b; b = b->next) {
+        for (tagSYMPOOL *b = tlsContext.symtab->pools; b; b = b->next) {
             for (Symbol *s = b->symbols; (char *)s < b->end; s = (Symbol *)((char *)s + sizeof(Symbol))) {
                 if (s->kind != 0x10)
                     s->flags_9 &= ~2;

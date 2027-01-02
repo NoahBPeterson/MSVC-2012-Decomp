@@ -3,6 +3,7 @@
 // huge functions), then three passes over the blocks (local, loop, local again), then copy folding and tear-down.
 // InDPStubProcessing and LurWorthIt have their bodies here because GlobalOptimize keeps values in the registers that
 // they leave alone.
+#include "besymtab.h"
 #include "loop.h"
 #include "module.h"
 #include "fesymbol.h"
@@ -58,15 +59,11 @@ struct SymInfo {
     char field_0[0x10];
     int field_10;
 };
-struct SymChunk {
-    SymChunk *next;
+struct tagSYMPOOL {
+    tagSYMPOOL *next;
     tagSYM *end;
     int field_8;
     tagSYM syms[1];
-};
-struct tagBESYMTAB {
-    char field_0[0x10];
-    SymChunk *chunks;
 };
 
 struct tagGRAPH {
@@ -244,7 +241,7 @@ __forceinline void GoptEHWriteThrough(tagFUNC *func)
 {
     Tuple *entry = Tuple::FindNext(func->graph->first->marker, 0x17);
     Tuple *except = Tuple::MakeExcept(0x577, g_103e791c);
-    for (SymChunk *chunk = State()->symtab->chunks; chunk; chunk = chunk->next) {
+    for (tagSYMPOOL *chunk = State()->symtab->pools; chunk; chunk = chunk->next) {
         for (tagSYM *sym = chunk->syms; sym < chunk->end; sym++) {
             if (sym->kind == 0x10 || sym->field_c->field_10 != 0)
                 continue;
@@ -346,7 +343,7 @@ void GlobalOptimize(tagFUNC *func)
         freemem(MPOOL_22);
         freemem(MPOOL_23);
         freemem(MPOOL_24);
-        for (SymChunk *chunk = State()->symtab->chunks; chunk; chunk = chunk->next) {
+        for (tagSYMPOOL *chunk = State()->symtab->pools; chunk; chunk = chunk->next) {
             tagSYM *sym = chunk->syms;
             while (sym < chunk->end) {
                 if (sym->kind != 0x10)

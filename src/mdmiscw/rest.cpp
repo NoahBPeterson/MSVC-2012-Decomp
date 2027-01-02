@@ -1,4 +1,6 @@
 // Remaining mdmiscw.obj lowering helpers.
+#include "sympool.h"
+#include "besymtab.h"
 #include "block.h"
 #include "symbol.h"
 #include "fesymbol.h"
@@ -189,16 +191,6 @@ tagWVMOVERLAY *WvmBreakupOneOverlay(tagWVMOVERLAY *ov)
 }
 
 // The symbol records, allocated in chunks.
-struct SymChunk {
-    SymChunk *next;
-    tagSYM *end;
-    char field_8[4];
-    tagSYM syms[1];                                  // +0xc
-};
-struct tagBESYMTAB {
-    char field_0[0x10];
-    SymChunk *chunks;
-};
 
 // @ 0x101f64c0 exact
 int WvmCanInlineFunc(tagFUNC *func)
@@ -497,8 +489,8 @@ void WvmUndoCSEs(tagFUNC *func)
     WvmUndoRemoveDeadPhis(func);
     WvmRenameLifetimes(func);
 
-    for (SymChunk *chunk = tlsContext.symtab->chunks; chunk; chunk = chunk->next)
-        for (tagSYM *sym = chunk->syms; sym < chunk->end; sym++)
+    for (tagSYMPOOL *chunk = tlsContext.symtab->pools; chunk; chunk = chunk->next)
+        for (tagSYM *sym = chunk->symbols; sym < chunk->free; sym++)
             if (sym->kind != 0x10)
                 sym->defs_38 = 0;
 

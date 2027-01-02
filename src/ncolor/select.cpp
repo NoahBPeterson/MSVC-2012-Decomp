@@ -1,10 +1,7 @@
 // Choosing a physical register to make available.
+#include "ncollifetime.h"
 #include "fleet/ncolor_internal_s003.h"
 #include "context.h"
-
-struct tagNCOLLIFETIME {
-    char pad[0x5c];
-};
 
 // A symbol; the physical registers are an array of these at tlsContext.registers.
 struct tagSYM {

@@ -1,6 +1,7 @@
 // What the global optimiser does with one instruction of a block: share it, fold it, propagate copies into it, look for
 // an available alias for the pointers it reads through, and record what it makes available (GoptOptimizeInstr).
 // build: ltcg /O2 /Oy- /EHs-c-
+#include "goptlist.h"
 #include "sbv.h"
 #include "pool.h"
 #include <map>
@@ -64,13 +65,6 @@ public:
     Tuple *dst;                                     // 0x34
 };
 
-struct tagGOPTLIST {
-    tagGOPTLIST *next;
-    Tuple *tuple;
-};
-
-#pragma pack(push, 4)
-#pragma pack(pop)
 struct tagBV {
     tagSBV *head;
 };

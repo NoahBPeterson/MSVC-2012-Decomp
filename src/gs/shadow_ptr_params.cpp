@@ -1,5 +1,7 @@
 // build: ltcg
 // GSShadowPtrParams from gs.obj: copies the pointer parameters that an overrun could reach to protected locals.
+#include "sympool.h"
+#include "besymtab.h"
 #include "block.h"
 #include "func.h"
 #include "module.h"
@@ -8,17 +10,6 @@
 #include "tuple.h"
 #include "bottomup.h"
 #include "context.h"
-
-struct SymbolChunk {
-    SymbolChunk *next;
-    tagSYM *end;
-    int field_8;
-    tagSYM symbols[1];              // 0x0c
-};
-struct tagBESYMTAB {
-    char field_0[0x10];
-    SymbolChunk *chunks;            // 0x10
-};
 
 class ValidateNoWorkerWrite {};
 template<class T, class Policy> class AccessControlled { public: T value; };
@@ -62,8 +53,8 @@ void GSShadowPtrParams(tagFUNC *func)
     func->madeCopy = 0;
     if (!tlsContext.optimizing || FWvmSafe.value)
         return;
-    for (SymbolChunk *chunk = tlsContext.symtab->chunks; chunk; chunk = chunk->next) {
-        for (tagSYM *sym = chunk->symbols; sym < chunk->end; ++sym) {
+    for (tagSYMPOOL *chunk = tlsContext.symtab->pools; chunk; chunk = chunk->next) {
+        for (tagSYM *sym = chunk->symbols; sym < chunk->free; ++sym) {
             if (sym->kind != 0x10 && (sym->field_b & 0x20))
                 sym->flags_a |= 8;
         }

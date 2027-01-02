@@ -1,11 +1,11 @@
 // Works out which scope each local of a function belongs to, after scopes were moved or copied (interf.obj).
+#include "tuplist.h"
 #include "fesymbol.h"
 #include "context.h"
 #include "symbol.h"
 #include "tuple.h"
 
 class Tuple;
-
 
 struct SymBase {
     unsigned char field_0[4];
@@ -17,11 +17,6 @@ struct SymBase {
 struct ScopeLocal {
     ScopeLocal *next;               // 0x00
     tagSYMBOL *symbol;              // 0x04
-};
-
-struct tagTUPLIST {
-    tagTUPLIST *next;               // 0x00
-    Tuple *tuple;                   // 0x04
 };
 
 // The map from the front end's symbols to ours.

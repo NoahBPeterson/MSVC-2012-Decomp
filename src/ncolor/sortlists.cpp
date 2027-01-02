@@ -1,7 +1,5 @@
 // Gathering the six priority lists into one array and sorting each list's run in place.
-struct tagNCOLLIFETIME {
-    tagNCOLLIFETIME *next;                      // 0
-};
+#include "ncollifetime.h"
 
 char *getmem(unsigned pool, unsigned size);
 int __cdecl NColColPriorityCompare(const void *a, const void *b);

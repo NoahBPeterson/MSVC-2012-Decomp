@@ -1,4 +1,5 @@
 // Identifying physical registers whose availability can be extended past a copy out of a candidate.
+#include "ncollifetime.h"
 #include "ncolranges.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -7,16 +8,6 @@
 struct tagNCOLPHYSREGAVAILS;
 
 enum { SYM_AUTO = 3 };                              // tagSYM::kind of a variable or temporary
-
-
-
-
-struct tagNCOLLIFETIME {
-    int field_0;
-    tagSYM *sym;                                    // 0x4
-    char pad_8[0x10];
-    tagNCOLTUPNUMLIST *uses;                        // 0x18
-};
 
 tagNCOLTUPRGN *NColFindFirstOverlappingAvailRegion(tagSYM *, unsigned, unsigned);
 int NColCanMakeAvail(unsigned, unsigned, tagSYM *);

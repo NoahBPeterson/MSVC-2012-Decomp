@@ -1,5 +1,6 @@
 // Whether there is a load of the candidate at a point in the lifetime.
 // As in fixuplifetime.cpp, an AT_START load refers to a block instead of a tuple number.
+#include "ncollifetime.h"
 #include "context.h"
 struct tagNCOLLOAD {
     tagNCOLLOAD *next;
@@ -15,11 +16,6 @@ struct tagNCOLREGION {
     tagNCOLREGION *next;
     char pad_4[0x1c];
     tagNCOLLOAD *loads;
-};
-
-struct tagNCOLLIFETIME {
-    char pad_0[8];
-    tagNCOLREGION *regions;
 };
 
 struct BlockData {

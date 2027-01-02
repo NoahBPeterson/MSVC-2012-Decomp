@@ -1,19 +1,15 @@
+#include "ncollifetime.h"
 #include "ncolranges.h"
 #include "symbol.h"
 #include "context.h"
-struct tagNCOLLIFETIME {
-    char pad_0[0x38];
-    tagSYM *reg;
-    tagNCOLTUPRGN *pref;
-};
 char *getmem(unsigned, unsigned);
 
 // @ 0x101850c0 forced 0,1,10,2,3,4,5,6,7,8,9; reg t216 edx; reg t217 edi
 void NColAddRegPrefRange(tagNCOLLIFETIME *life, unsigned start, unsigned value)
 {
-    tagSYM *reg = life->reg;
+    tagSYM *reg = life->preferred;
     tagNCOLTUPRGN *n = (tagNCOLTUPRGN *)getmem(8, sizeof(tagNCOLTUPRGN));
-    life->pref = n;
+    life->preferredRanges = n;
     n->end = value;
     n->start = start;
     tagNCOLTUPRGN *cur = tlsContext.tls_f6a0[reg->number];

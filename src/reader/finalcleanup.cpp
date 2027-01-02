@@ -2,6 +2,7 @@
 // and symbols their integer types, moves single-use expressions, expands volatile accesses and resolves the
 // intrinsics that only the reader knows.
 // build: ltcg /O2
+#include "besymtab.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "accessors.h"
@@ -97,10 +98,6 @@ struct tagSYMPOOL {
     tagSYM *end;                                        // 0x04
     int field_8;
     tagSYM symbols[1];                                  // 0x0c
-};
-struct tagBESYMTAB {
-    char field_0[0x10];
-    tagSYMPOOL *pools;                                  // 0x10
 };
 struct tagHASHENTRY {
     tagHASHENTRY *next;                                 // 0x00

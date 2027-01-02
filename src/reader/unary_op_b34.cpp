@@ -1,14 +1,8 @@
 // build: ltcg
 // The operators of RdrGetTuples' operand stack (reader.obj).
+#include "tupstack.h"
 #include "tuple.h"
 
-struct tagTUPSTACK {
-    tagTUPSTACK *next;
-    Tuple *head, *tail;
-    int field_c;
-    Tuple *list;
-    tagTUPSTACK *prelist, *postlist;
-};
 tagTUPSTACK *RdrNewTupStack();
 extern TupleType g_103ea4cc, g_103ea4bc;
 Tuple *RdrTopStackDst(tagTUPSTACK *, int, TupleType);

@@ -27,18 +27,18 @@ prio ?GdfCalcLiveDead@@YIXPAUtagBLOCK@@0@Z _kept$1#3 86
 prio ?GdfCalcLiveDead@@YIXPAUtagBLOCK@@0@Z _emptied$1#3 130
 prio ?GdfCalcLiveDead@@YIXPAUtagBLOCK@@0@Z _pool$1#4 130
 # Two values in one stack slot: the original pairs them another way.
-slot ?GdfCalcLiveDead@@YIXPAUtagBLOCK@@0@Z _link$1$11692 -16
-slot ?GdfCalcLiveDead@@YIXPAUtagBLOCK@@0@Z _from$1$11644 -16
-slot ?GdfCalcLiveDead@@YIXPAUtagBLOCK@@0@Z _link$1$11663 -16
-slot ?GdfCalcLiveDead@@YIXPAUtagBLOCK@@0@Z $T11619 -16
+slot ?GdfCalcLiveDead@@YIXPAUtagBLOCK@@0@Z _link$1$11702 -16
+slot ?GdfCalcLiveDead@@YIXPAUtagBLOCK@@0@Z _from$1$11654 -16
+slot ?GdfCalcLiveDead@@YIXPAUtagBLOCK@@0@Z _link$1$11673 -16
+slot ?GdfCalcLiveDead@@YIXPAUtagBLOCK@@0@Z $T11629 -16
 slot ?GdfCalcLiveDead@@YIXPAUtagBLOCK@@0@Z tv1799 -20
-slot ?GdfCalcLiveDead@@YIXPAUtagBLOCK@@0@Z $T11625 -20
-slot ?GdfCalcLiveDead@@YIXPAUtagBLOCK@@0@Z _added$1$11665 -20
-slot ?GdfCalcLiveDead@@YIXPAUtagBLOCK@@0@Z $T11620 -24
-slot ?GdfCalcLiveDead@@YIXPAUtagBLOCK@@0@Z _newest$1$11680 -24
-slot ?GdfCalcLiveDead@@YIXPAUtagBLOCK@@0@Z _added$1$11694 -24
-slot ?GdfCalcLiveDead@@YIXPAUtagBLOCK@@0@Z _entry$1$11664 -24
-slot ?GdfCalcLiveDead@@YIXPAUtagBLOCK@@0@Z _newest$1$11656 -48
+slot ?GdfCalcLiveDead@@YIXPAUtagBLOCK@@0@Z $T11635 -20
+slot ?GdfCalcLiveDead@@YIXPAUtagBLOCK@@0@Z _added$1$11675 -20
+slot ?GdfCalcLiveDead@@YIXPAUtagBLOCK@@0@Z $T11630 -24
+slot ?GdfCalcLiveDead@@YIXPAUtagBLOCK@@0@Z _newest$1$11690 -24
+slot ?GdfCalcLiveDead@@YIXPAUtagBLOCK@@0@Z _added$1$11704 -24
+slot ?GdfCalcLiveDead@@YIXPAUtagBLOCK@@0@Z _entry$1$11674 -24
+slot ?GdfCalcLiveDead@@YIXPAUtagBLOCK@@0@Z _newest$1$11666 -48
 # A store of a value to its stack slot that stands later or earlier in the original.
 order ?GdfCalcLiveDead@@YIXPAUtagBLOCK@@0@Z 16 4 < 2
 order ?GdfCalcLiveDead@@YIXPAUtagBLOCK@@0@Z 33 5 < 6 < 3

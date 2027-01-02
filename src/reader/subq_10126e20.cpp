@@ -1,6 +1,7 @@
 // build: ltcg /O2 /Zc:wchar_t-
 // RdrReadProc (reader.obj): reads one function: makes its tagFUNC and an empty flow graph, turns its IL into tuples, and
 // runs the passes that belong to the reader.
+#include "tupstack.h"
 #include "module.h"
 #include "block.h"
 #include "context.h"
@@ -97,10 +98,6 @@ struct ParameterTuple { char field_0[0x3c]; ParameterInfo *info; };
 
 struct tagFILEMAPLIST;
 struct tagOBJMAPLIST;
-struct tagTUPSTACK {
-    tagTUPSTACK *next;
-    Tuple *head;
-};
 struct Scope { int field_0; Scope *first; Scope *parent; };
 
 // What the reader keeps for the exception regions while it reads a function.

@@ -1,12 +1,8 @@
 // Small list helpers of the global optimiser.
+#include "goptlist.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-
-struct tagGOPTLIST {
-    tagGOPTLIST *next;
-    void *item;
-};
 
 tagGOPTLIST *GoptListPop(tagGOPTLIST *list, void **item);
 struct tagBV;

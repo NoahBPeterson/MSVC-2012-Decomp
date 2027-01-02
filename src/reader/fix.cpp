@@ -1,4 +1,5 @@
 // Fixing up front-end tuples for volatile stores and assignments.
+#include "tupstack.h"
 #include "symbol.h"
 #include "tuple.h"
 
@@ -7,11 +8,6 @@ enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
 
 // Only what this file calls (include/tuple.h declares Copy with another type for the pool).
 
-struct tagTUPSTACK {
-    tagTUPSTACK *next;
-    Tuple *head, *tail;
-    unsigned short flags;                            // +0xc
-};
 enum { KIND_INDIR = 6 };
 
 void RdrHoistTupStack(tagTUPSTACK *stack);

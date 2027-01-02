@@ -1,5 +1,6 @@
 // The front end's check of `new T[n]` for overflow: a size that overflows becomes -1, so that the allocation fails.
 
+#include "tupstack.h"
 #include "symbol.h"
 
 struct tagNODE;
@@ -8,12 +9,6 @@ enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
 enum { TYPE_INT = 1, TYPE_UINT = 2, TYPE_LAST_INTEGER = 4 };
 // This file's own kind numbers. Its register kind is 2; the header's KIND_REG is another value.
 enum { KIND_SYM = 1, KIND_REG_OVF = 2, KIND_LAST_LEAF = 11 };
-struct tagTUPSTACK {
-    tagTUPSTACK *next;
-    Tuple *head, *tail;
-    char field_c[0xc];
-    tagTUPSTACK *postlist;                           // +0x18
-};
 enum { OP_MAX = 0x510, OP_CONVERT = 0x514, OP_MUL = 0x52e, OP_UGT = 0x53d };
 
 unsigned long MapOpcode(unsigned long opcode);

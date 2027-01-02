@@ -1,5 +1,6 @@
 // Bottom-up interface information of the register allocator: the guarded BottomUpInformation
 // accessors, and two interface-list helpers.
+#include "tuplist.h"
 #include "bottomup.h"
 #include "internal.h"
 
@@ -75,10 +76,6 @@ tagBV *BottomUpInformation::get_ipNotGlobalParamsBv()
 }
 
 // The tuple list of a block; walk it looking for one tuple.
-struct tagTUPLIST {
-    tagTUPLIST *next;
-    Tuple *tuple;
-};
 
 // @ 0x1017a330 exact
 int __fastcall ItfBlockHasBeenClosed(Tuple *tup, tagTUPLIST *list)

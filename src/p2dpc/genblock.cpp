@@ -193,7 +193,7 @@ void DPCCodeEmitter::GenMemoryOp(Tuple *t, unsigned, unsigned, BASE_TYPE_ID_TYPE
     GenVarUse(t->src, N, 0, 0);
 }
 
-// @ 0x1022d4b0 forced reg _k$1 dl; prio _cf$1 126; reg _left$1 ecx; prio _cmp$1 last; reg _cmp$1 edx; reg _compared$1 eax; prio t2038 first; prio t2016 last; prio s2280 last; spill s2293; cjoin _n$1$12566 _kind$1$12570; corder _cmp$1$12564 < _t$1$12579; slot _cmp$1$12564 -28; slot _mode$1$12587 -20; slot _dst$1 -20; prio _kind$1 last
+// @ 0x1022d4b0 forced reg _k$1 dl; prio _cf$1 126; reg _left$1 ecx; prio _cmp$1 last; reg _cmp$1 edx; reg _compared$1 eax; prio t2038 first; prio t2016 last; prio s2280 last; spill s2293; cjoin _n$1$12576 _kind$1$12580; corder _cmp$1$12574 < _t$1$12589; slot _cmp$1$12574 -28; slot _mode$1$12597 -20; slot _dst$1 -20; prio _kind$1 last
 void DPCCodeEmitter::GenBlock(tagBLOCK *block)
 {
     unsigned number = block->number_u;

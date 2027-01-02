@@ -1,5 +1,6 @@
 // build: ltcg
 // Can the previous assignment extend to this tuple?
+#include "ncollifetime.h"
 #include "ncolranges.h"
 #include "block.h"
 #include "symbol.h"
@@ -16,10 +17,6 @@ struct tagNCOLPHYSREGAVAILS {
     tagNCOLPHYSREGAVAILS *next;
     void *instr;
     tagSYM *reg;
-};
-struct tagNCOLLIFETIME {
-    char pad_0[8];
-    tagNCOLREGION *regions;
 };
 
 // The matched text is in prior.cpp. The body stands here again because the code below depends on the compiler knowing that the

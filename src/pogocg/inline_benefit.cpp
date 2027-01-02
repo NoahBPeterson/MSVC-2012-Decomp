@@ -1,4 +1,5 @@
 // What inlining each call of a function would save, recorded at the call sites of the call graph.
+#include "callgraphedge.h"
 #include "callgraph.h"
 #include "fesymbol.h"
 #include "func.h"
@@ -38,13 +39,6 @@ struct tagCALLGRAPHCALLSITE {
     tagCALLGRAPHCALLSITE *next;
     tagINLSAVINGS *savings;                             // 0x4
 };
-struct tagCALLGRAPHEDGE {
-    tagCALLGRAPHEDGE *next;
-    char field_4[8];
-    tagCALLGRAPHNODE *callee;                           // 0xc
-};
-#pragma pack(push, 1)
-#pragma pack(pop)
 struct Parameter {
     char field_0[0x3c];
     unsigned long number;                               // 0x3c

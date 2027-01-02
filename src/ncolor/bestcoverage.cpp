@@ -1,5 +1,6 @@
 // build: ltcg /GS /O2
 // Which register covers the most of a region when none is free over all of it.
+#include "ncollifetime.h"
 #include "ncolranges.h"
 #include "arc.h"
 #include "block.h"
@@ -30,12 +31,6 @@ struct tagNCOLREGION {
     tagNCOLTUPNUMLIST *uses;                        // 0x18
     char pad_1c[8];
     unsigned first;                                 // 0x24, where the candidate first appears in it
-};
-struct tagNCOLLIFETIME {
-    int field_0;
-    tagSYM *sym;                                    // 0x4
-    char pad_8[0x14];
-    tagNCOLTUPNUMLIST *appears;                     // 0x1c, definitions and uses in order
 };
 
 struct BlockData {

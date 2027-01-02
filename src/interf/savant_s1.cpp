@@ -1,6 +1,7 @@
 // build: ltcg
 // interf.obj: CSE references for indirect operands, and the setjmp
 // generation/kill and interference passes.
+#include "blocklists.h"
 #include "symlist.h"
 #include "symbol.h"
 #include "block.h"
@@ -25,12 +26,6 @@ struct tagFUNCINTERF {
     char pad_4[8];
     tagPAS *symbols;                                // 0x0c
     unsigned index;                                 // 0x10
-};
-
-struct tagBLOCKLIST {
-    tagBLOCK *block;                                // 0x00
-    tagBLOCKLIST *next;                             // 0x04
-    unsigned nextBit;                               // 0x08
 };
 
 struct SymChunk {
@@ -152,7 +147,7 @@ tagBLOCKLIST *__fastcall SetjmpGenAndKill(tagBLOCK *block, unsigned count, tagBV
             }
         }
         if (list && list->block == block)
-            list->nextBit = bit;
+            list->weight = bit;
         block = block->next;
     }
     SbvFree(tmp);

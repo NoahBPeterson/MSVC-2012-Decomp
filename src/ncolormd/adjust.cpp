@@ -1,13 +1,8 @@
 // Moving one much used value of the several-block list ahead, so that it gets its register before the one-block values.
+#include "ncollifetime.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagNCOLLIFETIME {
-    tagNCOLLIFETIME *next;       // 0x0
-    tagSYM *sym;                 // 0x4
-    char field_8[0x40];
-    int priority;                // 0x48
-};
 struct FuncState {
     char field_0[0xe4];
     unsigned char field_e4;

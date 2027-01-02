@@ -1,5 +1,6 @@
 // build: ltcg
 // Keeping a candidate in memory instead of a register: what it costs, and whether it may be done.
+#include "ncollifetime.h"
 #include "ncolranges.h"
 #include "accessors.h"
 
@@ -25,16 +26,6 @@ struct tagNCOLLOAD {
     char pad_0[0x14];
     unsigned position;                              // 0x14
     char pad_18[8];
-};
-struct tagNCOLLIFETIME {
-    char pad_0[0x10];
-    tagNCOLTUPRGN *ranges;                          // 0x10
-    tagNCOLTUPNUMLIST *defs;                        // 0x14
-    char pad_18[8];
-    tagBV *storedAt;                                // 0x20, the positions where a definition also goes to memory
-    char pad_24[0xc];
-    Tuple *memory;                                  // 0x30, the operand it lives in
-    char pad_34[0x28];
 };
 struct tagNCOLUSEBENEFITS {
     tagNCOLUSEBENEFITS *next;

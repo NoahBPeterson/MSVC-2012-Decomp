@@ -1,5 +1,6 @@
 // build: ltcg /O2
 // Remove a region from the free intervals of every overlapping physical register.
+#include "ncollifetime.h"
 #include "ncolranges.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -23,10 +24,6 @@ struct tagNCOLREGION {
     struct NColLoad *loads;                         // 0x20
     char pad_24[0x10];
     unsigned weight;                                // 0x34
-};
-struct tagNCOLLIFETIME {
-    tagNCOLLIFETIME *next;
-    tagSYM *sym;
 };
 struct BlockData {
     char pad_0[0x24];

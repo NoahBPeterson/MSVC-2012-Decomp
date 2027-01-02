@@ -1,5 +1,6 @@
 // build: ltcg
 // Moving a load into a register whose availability changed.
+#include "ncollifetime.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -12,12 +13,6 @@ struct tagNCOLREGION {
     tagNCOLREGION *next;
     int field_4[3];
     NColRange *ranges;
-};
-struct tagNCOLLIFETIME {
-    char pad_0[8];
-    tagNCOLREGION *regions;
-    char pad_c[0x40];
-    unsigned flags;
 };
 struct BlockData {
     char pad_0[0x24];

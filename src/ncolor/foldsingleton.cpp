@@ -1,5 +1,6 @@
 // build: ltcg
 // A singleton can fold only when its definition and use lists permit replacing the register.
+#include "ncollifetime.h"
 #include "ncolranges.h"
 #include "tuple.h"
 #include "context.h"
@@ -8,16 +9,6 @@ struct tagNCOLREGION {
     char pad_0[0x10];
     tagNCOLTUPRGN *ranges;
     tagNCOLTUPNUMLIST *defs, *uses;
-};
-struct tagNCOLLIFETIME {
-    int field_0;
-    tagSYM *sym;
-    char pad_8[0x1c];
-    tagBV *field_24;
-    char pad_28[8];
-    Tuple *mem;
-    char pad_34[0x18];
-    unsigned flags;
 };
 
 // The original reaches one read through a pointer to the state; the others name the variable.
@@ -71,7 +62,7 @@ int NColIsFoldableSingleton(tagNCOLREGION *region, tagNCOLLIFETIME *life)
 {
     if (!NColSourceOfLoadCanBeFolded(region, life)) {
         if (region->ranges->start == region->ranges->end &&
-            NColCanReplaceWithMem(region, life->sym, life->field_24, life->mem))
+            NColCanReplaceWithMem(region, life->sym, life->needRegister, life->memory))
             return 1;
         return 0;
     }
@@ -93,7 +84,7 @@ int NColIsFoldableSingleton(tagNCOLREGION *region, tagNCOLLIFETIME *life)
             return 0;
         Tuple *t = State()->tuples[use->position];
         if (!MscIsTupCopy(t, 0) || KindOf(t->src) != KIND_REG ||
-            (t->dst->kind != 2 && t->dst->kind != 6) || Tuple::CmpLeafs(t->dst, life->mem))
+            (t->dst->kind != 2 && t->dst->kind != 6) || Tuple::CmpLeafs(t->dst, life->memory))
             return 0;
     }
     return 1;

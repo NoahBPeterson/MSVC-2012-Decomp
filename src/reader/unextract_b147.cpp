@@ -1,5 +1,6 @@
 // build: ltcg
 // Turns a bit-field access on top of the reader's stack back into the address it reads.
+#include "tupstack.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "symbol.h"
@@ -7,11 +8,6 @@
 #include "context.h"
 struct tagSYMTAB;
 enum tagMEMPOOL { MEMPOOL_0 };
-struct tagTUPSTACK {
-    tagTUPSTACK *next;
-    Tuple *list;
-    Tuple *tail;
-};
 
 extern TupleType g_103ea4cc, g_103ea4bc;
 __declspec(noreturn) void assert(const unsigned short *, int);

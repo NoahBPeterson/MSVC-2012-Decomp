@@ -1,4 +1,5 @@
 // Number representatives and their equivalents for the global-register pass.
+#include "besymtab.h"
 #include "fesymbol.h"
 #include "bitvector.h"
 #include "context.h"
@@ -17,8 +18,6 @@ struct Candidate {
 };
 
 // The flags on the referenced symbol are an unaligned dword.
-#pragma pack(push, 1)
-#pragma pack(pop)
 
 struct tagSYM {
     TupleType type;
@@ -40,15 +39,11 @@ struct tagSYM {
     unsigned char flags_44;
     char pad_45[0x1f];
 };
-struct SymChunk {
-    SymChunk *next;
+struct tagSYMPOOL {
+    tagSYMPOOL *next;
     tagSYM *end;
     unsigned field_8;
     tagSYM symbols[1];
-};
-struct tagBESYMTAB {
-    char pad_0[0x10];
-    SymChunk *head;
 };
 extern const int g_10002820[];
 extern const unsigned __int64 BIT_masks[];
@@ -110,7 +105,7 @@ int __fastcall EnumerateSymbols(unsigned long next)
 {
     tagBV *members = 0;
     tlsContext.tls_e0a4 = 0;
-    for (SymChunk *chunk = tlsContext.symtab->head; chunk; chunk = chunk->next) {
+    for (tagSYMPOOL *chunk = tlsContext.symtab->pools; chunk; chunk = chunk->next) {
         for (tagSYM *sym = chunk->symbols; sym < chunk->end; ++sym) {
             if (sym->kind == 0x10)
                 continue;

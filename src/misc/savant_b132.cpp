@@ -1,6 +1,8 @@
 // c2 17.00.61030: the back-end symbol table's initialisation (sym.obj), the walk that
 // tracks which parameters and functions a function's tuples use (misc.obj), and the
 // whole-program analysis entry for one function (wpatd.obj).
+#include "sympool.h"
+#include "besymtab.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
@@ -14,35 +16,8 @@
 // A symbol of the back-end symbol table, 0x64 bytes.
 
 // A block of 32 symbols whose keys follow each other.
-struct tagSYMPOOL {
-    tagSYMPOOL *next;           // 0x00
-    tagSYM *free;               // 0x04  the first slot not handed out
-    tagSYM *end;                // 0x08  one past the last slot
-    tagSYM slots[32];           // 0x0c
-};
 
 // The symbol table of the function being compiled.
-struct tagBESYMTAB {
-    unsigned long nextKey;      // 0x00
-    tagSYMPOOL **blocks;        // 0x04  the block of each 32 keys
-    tagSYMPOOL **blocksEnd;     // 0x08
-    tagSYMPOOL **blocksLimit;   // 0x0c
-    tagSYMPOOL *firstPool;      // 0x10
-    tagSYMPOOL *lastPool;       // 0x14
-    tagSYMPOOL *framePool;      // 0x18
-    tagSYMPOOL *globalPool;     // 0x1c
-    tagSYMPOOL *hashPool;       // 0x20
-    tagSYMPOOL *tempPool;       // 0x24
-    tagSYMPOOL *otherPool;      // 0x28
-    tagSYM *freeTemps;          // 0x2c
-    tagSYM *freeFrame;          // 0x30
-    tagSYM *freeGlobals;        // 0x34
-    tagSYM *freeOther;          // 0x38
-    tagSYM *dummy;              // 0x3c  the symbol with key 0
-    tagBV *frameKeys;           // 0x40
-    tagBV *globalKeys;          // 0x44
-    tagBV *field_48;            // 0x48
-};
 
 enum tagMEMPOOL { MPOOL_0 = 0, MPOOL_9 = 9 };
 
@@ -60,7 +35,7 @@ void __fastcall SymInit()
     tlsContext.symtab->blocksEnd = tlsContext.symtab->blocks;
     tlsContext.symtab->blocksLimit = tlsContext.symtab->blocks + 0xfa0 / sizeof(tagSYMPOOL *);
     tlsContext.symtab->nextKey = 0;
-    tlsContext.symtab->firstPool = 0;
+    tlsContext.symtab->pools = 0;
     tlsContext.symtab->lastPool = 0;
     tlsContext.symtab->framePool = SymAllocPool();
     tlsContext.symtab->globalPool = SymAllocPool();
@@ -75,7 +50,7 @@ void __fastcall SymInit()
     tlsContext.symtab->globalKeys = keys;
     keys = BvAllocPbv(MPOOL_0);
     keys->pool = MPOOL_0;
-    tlsContext.symtab->field_48 = keys;
+    tlsContext.symtab->staticSyms = keys;
     keys = BvAllocPbv(MPOOL_0);
     keys->pool = MPOOL_0;
     tlsContext.symtab->frameKeys = keys;

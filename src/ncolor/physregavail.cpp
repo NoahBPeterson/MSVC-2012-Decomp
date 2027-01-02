@@ -1,18 +1,12 @@
 // Whether a physical register is free over all of the ranges of a region.
 // (Which registers a region may use is in physreguseable.cpp, the choice among them in physregchoice.cpp.)
+#include "ncollifetime.h"
 #include "ncolranges.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
 // A candidate or a physical register. Registers that share bits hang on one chain from the widest of them.
-
-struct tagNCOLLIFETIME {
-    int field_0;
-    tagSYM *sym;                                    // 0x4
-    char pad_8[0x30];
-    tagSYM *window;                                 // 0x38, the register this lifetime has a window of its own on
-};
 
 // The availability test uses the tuple table through the state pointer.
 static __forceinline Tuple *TupleAt(unsigned position)

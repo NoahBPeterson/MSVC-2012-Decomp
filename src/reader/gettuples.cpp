@@ -4,6 +4,7 @@
 // end of a statement empties it into the function's list.
 // The original has many small functions in line at the places its profile saw run, and calls them at the others. A
 // forced profile inlines only __forceinline functions, so the copies in line are written out below.
+#include "tupstack.h"
 #include "callgraph.h"
 #include "func.h"
 #include <deque>
@@ -277,13 +278,6 @@ static __forceinline OpTuple *Op(Tuple *t) { return (OpTuple *)t; }
 static __forceinline tagSYM *&SymOf(Tuple *t) { return ((SymTuple *)t)->sym; }
 static __forceinline __int64 &ValueOf(Tuple *t) { return ((IntConstTuple *)t)->ival; }
 
-struct tagTUPSTACK {
-    tagTUPSTACK *next;                                  // 0x00
-    Tuple *head, *tail;                                 // 0x04, the head is an empty block
-    unsigned short flags;                               // 0x0c
-    Tuple *list;                                        // 0x10
-    tagTUPSTACK *prelist, *postlist;                    // 0x14, what comes before and after the statement
-};
 enum {
     ENTRY_CONDITION = 1, ENTRY_AND = 2,                 // the operand is `&&` or `||`: its label is in `list`
     ENTRY_BITFIELD = 4, ENTRY_UNUSED = 0x20, ENTRY_CHECKED = 0x80, ENTRY_100 = 0x100

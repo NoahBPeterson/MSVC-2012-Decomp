@@ -1,6 +1,7 @@
 // consider_initializer: for a symbol whose initializer is being emitted, follow the symbols it
 // refers to (records of kinds 2 / 0x12 / 0x14 / 0x1a) and under managed code replace a function
 // reference by its descriptor symbol.
+#include "callgraphedge.h"
 #include "fesymbol.h"
 #include "callgraph.h"
 #include "context.h"
@@ -18,14 +19,7 @@ struct initil {
     Record *first;
 };
 
-#pragma pack(push, 1)
-#pragma pack(pop)
 
-struct tagCALLGRAPHEDGE {
-    tagCALLGRAPHEDGE *next;     // 0x00
-    char field_4[8];
-    tagCALLGRAPHNODE *callee;   // 0x0c
-};
 
 
 struct tagGLOBALSTATE {
@@ -78,7 +72,7 @@ static __forceinline void CgMarkInstantiateAndPropagateHere(tagSYMBOL *sym, int 
     }
     ((MTDependencyGraph *)0)->MarkForInstantiation(sym);
     if (CGnodes.value && sym->node) {
-        for (tagCALLGRAPHEDGE *e = sym->node->callees; e; e = e->next) {
+        for (tagCALLGRAPHEDGE *e = sym->node->callees; e; e = e->nextCallee) {
             tagSYMBOL *target = e->callee->symbol;
             if (!target->flag_a && !(target->instantiationFlags_u & 0x20))
                 CgMarkInstantiateAndPropagate(target, 0);

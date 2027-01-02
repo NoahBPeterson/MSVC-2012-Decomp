@@ -1,5 +1,6 @@
 // build: ltcg
 // Searching the other lifetimes' regions for one whose register is free over a window (a "gap").
+#include "ncollifetime.h"
 #include "sbv.h"
 #include "ncolranges.h"
 #include "loop.h"
@@ -51,19 +52,6 @@ struct tagNCOLREGION {
     char pad_20[0xc];
     unsigned start;                                 // 0x2c
     unsigned end;                                   // 0x30
-};
-
-struct tagNCOLLIFETIME {
-    char pad_0[8];
-    tagNCOLREGION *regions;                         // 0x8
-    char pad_c[8];
-    tagNCOLTUPNUMLIST *defs;                        // 0x14
-    char pad_18[4];
-    tagNCOLTUPNUMLIST *points;                      // 0x1c
-    tagBV *field_20;                                // 0x20
-    char pad_24[0x28];
-    unsigned flags;                                 // 0x4c
-    char pad_50[0xc];
 };
 
 struct tagNCOLLOAD {
@@ -324,7 +312,7 @@ tagNCOLREGION *NColSearchForRegionWithGap(unsigned start, unsigned end, unsigned
             // The gap: from after the last point at or before the window to before the next one.
             unsigned previous = 0;
             tagNCOLTUPNUMLIST *following;
-            following = life->points;
+            following = life->appears;
             while (following) {
                 if (following->position > start)
                     break;
@@ -378,7 +366,7 @@ tagNCOLREGION *NColSearchForRegionWithGap(unsigned start, unsigned end, unsigned
             int cost = 0;
             if (!CanBeRecalculated(life, flags, &load, gapEnd, sym, &cost)) {
                 for (tagNCOLTUPNUMLIST *def = life->defs; def; def = def->next) {
-                    if (SbvTestBit(life->field_20, def->position) || !NColPointReachesPoint(def->position, start) || HidingDef(def, start))
+                    if (SbvTestBit(life->storedAt, def->position) || !NColPointReachesPoint(def->position, start) || HidingDef(def, start))
                         continue;
                     cost += 1 << tlsContext.zoneDepth[def->position];
                 }

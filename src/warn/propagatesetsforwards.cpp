@@ -1,13 +1,11 @@
 // build: ltcg
 // Propagates the definition sets forward over the blocks until nothing changes, minding loop headers.
+#include "blocklists.h"
 #include "arc.h"
 #include "block.h"
 #include "bitvector.h"
 
 enum tagMEMPOOL { BitPool = 9 };
-struct tagBLOCKLIST {
-    tagBLOCK *block;
-};
 struct tagNATURALLOOP {
     tagNATURALLOOP *parent;
     char field_4[8];

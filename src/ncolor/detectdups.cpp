@@ -1,4 +1,5 @@
 // Reset candidate state before checking duplicate spills for legal renames.
+#include "besymtab.h"
 #include "context.h"
 struct tagFUNC;
 struct tagNCOLDDSSYM;
@@ -11,15 +12,11 @@ struct Symbol {
     int eligible, primary;
     char pad_48[0x1c];
 };
-struct SymbolBlock {
-    SymbolBlock *next;
+struct tagSYMPOOL {
+    tagSYMPOOL *next;
     Symbol *end;
     int field_8;
     Symbol entries[1];
-};
-struct tagBESYMTAB {
-    char pad_0[0x10];
-    SymbolBlock *blocks;
 };
 // Match dds_pairs.cpp and ddsconsider.cpp. The list ends at a sentinel.
 struct tagNCOLDDSSYM {
@@ -42,7 +39,7 @@ void NColDetectDuplicateSpills(tagFUNC *func)
 {
     if (!tlsContext.optimizing || FWvmSafe.value)
         return;
-    for (SymbolBlock *b = tlsContext.symtab->blocks; b; b = b->next) {
+    for (tagSYMPOOL *b = tlsContext.symtab->pools; b; b = b->next) {
         for (Symbol *s = b->entries; s < b->end; ++s) {
             if (s->kind == 0x10)
                 continue;

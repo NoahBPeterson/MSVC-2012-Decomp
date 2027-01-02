@@ -1,18 +1,13 @@
 // build: ltcg
 // RdrGetCondCode: turns the top expression into a condition code (compares it
 // with 0 when it is not a compare already), reader.obj.
+#include "tupstack.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 #pragma warning(disable: 4091)
 
 
-struct tagTUPSTACK {
-    tagTUPSTACK *next;                              // +0
-    void *held;                                     // +4
-    Tuple *top;                                     // +8
-    int flags;                                      // +0xc
-};
 
 
 struct s_realt { float value; };
@@ -88,7 +83,7 @@ void RdrBinaryOp(tagTUPSTACK **, unsigned long, int);
 unsigned char __fastcall RdrGetCondCode(tagTUPSTACK **pstk)
 {
     if (((*pstk)->flags & 0x40) == 0) {
-        Tuple *t = (*pstk)->top;
+        Tuple *t = (*pstk)->tail;
         if (IsLeaf(t)
             && !(IsSymLeaf(t) && t->sym->kind == 3)
             && t->kind != 6 && t->prev != 0)
@@ -98,7 +93,7 @@ unsigned char __fastcall RdrGetCondCode(tagTUPSTACK **pstk)
             && CurrentState()->compilingInlinee == 0)
             warning(4, 0x2c2);
     }
-    Tuple *t = (*pstk)->top;
+    Tuple *t = (*pstk)->tail;
     if (t->flags & 1)
         t = t->dst;
     if (t != 0 && IsLeaf(t) && Same(t->type, g_103e7364))
@@ -114,10 +109,10 @@ unsigned char __fastcall RdrGetCondCode(tagTUPSTACK **pstk)
         Tuple::SetManagedInfoFromTuple(zero, a);
     }
     tagTUPSTACK *s = *pstk;
-    Tuple::InsertListAfter(s->top, a, 0);
-    s->top = a;
+    Tuple::InsertListAfter(s->tail, a, 0);
+    s->tail = a;
     RdrTupStackPush(pstk, zero);
     RdrBinaryOp(pstk, 0x53d, 0);
-    ((ComparisonFlags *)&(*pstk)->top->dst->operandFlags)->condition = 1;
+    ((ComparisonFlags *)&(*pstk)->tail->dst->operandFlags)->condition = 1;
     return 1;
 }

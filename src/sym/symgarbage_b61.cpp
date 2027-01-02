@@ -1,4 +1,6 @@
 // Collecting the back-end symbols a function no longer uses.
+#include "sympool.h"
+#include "besymtab.h"
 #include "func.h"
 #include "symbol.h"
 #include "context.h"
@@ -10,27 +12,8 @@ struct tagSYMWALKDATA;
 // A back-end symbol, 0x64 bytes (the fields the collector reads).
 
 // A run of symbols in one allocation.
-struct tagSYMCHUNK {
-    tagSYMCHUNK *next;           // 0x00
-    tagSYM *end;                 // 0x04
-    int field_8;
-    tagSYM first[1];             // 0x0c
-};
 
 // The function's symbol table: its chunks and the free lists.
-struct tagBESYMTAB {
-    char field_0[0x10];
-    tagSYMCHUNK *chunks;         // 0x10
-    char field_14[0x18];
-    tagSYM *freeTemps;           // 0x2c
-    tagSYM *freeFrame;           // 0x30
-    tagSYM *freeGlobals;         // 0x34
-    tagSYM *freeOther;           // 0x38
-    int field_3c;
-    tagBV *frameKeys;            // 0x40
-    tagBV *globalKeys;           // 0x44
-    tagBV *field_48;             // 0x48
-};
 
 
 void SymWalkFunction(tagFUNC *, void (__fastcall *)(tagSYMWALKDATA *), int);
@@ -53,8 +36,8 @@ int SymGarbageCollection(tagFUNC *func)
     if ((func->flags & 0x80000) && !ManagedMode())
         return 0;
     SymWalkFunction(func, SymMarkVisited, 0);
-    for (tagSYMCHUNK *chunk = tlsContext.symtab->chunks; chunk; chunk = chunk->next) {
-        for (tagSYM *sym = chunk->first; sym < chunk->end; ++sym) {
+    for (tagSYMPOOL *chunk = tlsContext.symtab->pools; chunk; chunk = chunk->next) {
+        for (tagSYM *sym = chunk->symbols; sym < chunk->free; ++sym) {
             if (sym->kind == 0x10 || sym->kind != 3 || sym->base != sym)
                 continue;
             int visited = 0;
@@ -90,7 +73,7 @@ int SymGarbageCollection(tagFUNC *func)
                 case 7:
                 case 8:
                     SbvClrBit(tlsContext.symtab->globalKeys, key);
-                    SbvClrBit(tlsContext.symtab->field_48, key);
+                    SbvClrBit(tlsContext.symtab->staticSyms, key);
                     dead->nextFree = tlsContext.symtab->freeGlobals;
                     tlsContext.symtab->freeGlobals = dead;
                     break;

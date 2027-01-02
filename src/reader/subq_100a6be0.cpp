@@ -1,5 +1,6 @@
 // build: ltcg
 // RdrAssign (reader.obj): assigns the value below the top of the reader's stack to the lvalue on its top.
+#include "tupstack.h"
 #include "fesymbol.h"
 #include "accessors.h"
 #include "context.h"
@@ -65,15 +66,6 @@ class OpTuple : public Tuple {
 public:
     int field_38[2];
     __forceinline OpTuple() : Tuple(0xc) {}
-};
-struct tagTUPSTACK {
-    tagTUPSTACK *next;                                  // 0x00
-    Tuple *head;
-    Tuple *tail;                                        // 0x08
-    unsigned short flags;                               // 0x0c
-    Tuple *list;                                        // 0x10
-    tagTUPSTACK *prelist;                               // 0x14
-    tagTUPSTACK *postlist;                              // 0x18
 };
 struct tagNODE {
     int field_0;

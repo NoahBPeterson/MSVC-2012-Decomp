@@ -1,6 +1,7 @@
 // src/include/bgi.h as fleet session s028 wrote it; its files build with this one
 // The buffer-security (/GS) helpers in bgi.obj, 17.00.61030.
 // Offsets are read off the code; `field_NN` means a field whose meaning is not known yet.
+#include "tuplist.h"
 #include "symlist.h"
 #include "context.h"
 #pragma once
@@ -16,10 +17,6 @@ struct tagSSSYM;
 
 
 
-struct tagTUPLIST {
-    tagTUPLIST *next;
-    Tuple *tuple;
-};
 
 // The tagSYM returned by SSGetBESym; its `sym` points at the full tagSYMBOL.
 

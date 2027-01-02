@@ -1,19 +1,11 @@
 // Reconstruct the per-symbol definitions before the second pass over the tuple list.
 // build: ltcg
+#include "sympool.h"
+#include "besymtab.h"
 #include "symbol.h"
 #include "flowblocks.h"
 #include "context.h"
 
-struct SymbolPage {
-    SymbolPage *next;
-    tagSYM *end;
-    int field_8;
-    tagSYM symbols[1];
-};
-struct tagBESYMTAB {
-    char field_0[0x10];
-    SymbolPage *pages;
-};
 struct tagINTR_INFO {
     __int64 attributes;
     char field_8[0x10];
@@ -57,8 +49,8 @@ void GdfWvmRestoreSdsu(tagFUNC *func)
 {
     if (!tlsContext.managed)
         return;
-    for (SymbolPage *page = tlsContext.symtab->pages; page; page = page->next) {
-        for (tagSYM *sym = page->symbols; sym < page->end; ++sym) {
+    for (tagSYMPOOL *page = tlsContext.symtab->pools; page; page = page->next) {
+        for (tagSYM *sym = page->symbols; sym < page->free; ++sym) {
             if (sym->kind != 0x10) {
                 sym->candidate_5c = 0;
                 sym->flags_60 &= ~3;

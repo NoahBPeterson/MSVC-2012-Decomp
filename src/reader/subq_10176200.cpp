@@ -1,8 +1,7 @@
 // build: ltcg
 // RdrBitAssign: assignment to a bit-field: reads the word, masks in the new bits and writes it back (reader.obj).
+#include "tupstack.h"
 #include "tuple.h"
-
-
 
 struct tagNODE {
     int field_0;                // 0x00
@@ -13,21 +12,9 @@ struct tagNODE {
     unsigned char f28;          // 0x30
 };
 
-struct tagTUPSTACK {
-    tagTUPSTACK *next;          // 0x00
-    Tuple *head;                // 0x04
-    Tuple *tail;                // 0x08
-    unsigned short flags;       // 0x0c
-    unsigned short field_e;     // 0x0e
-    Tuple *freeList;            // 0x10
-    tagTUPSTACK *prelist;       // 0x14
-    tagTUPSTACK *postlist;      // 0x18
-};
-
 enum tagMEMPOOL { DefaultPool = 0 };
 enum { TK_ICONST = 7 };
 typedef void (__fastcall *Insert)(Tuple *, Tuple *);
-
 
 extern TupleType g_103ea4bc;
 
@@ -101,8 +88,8 @@ void RdrBitAssign(tagTUPSTACK **stack, tagNODE *node)
     RdrTopStackHoistCalls((*stack)->tail, *stack);
     SwapTop(stack);
 
-    Tuple *field = (*stack)->freeList;
-    (*stack)->freeList = 0;
+    Tuple *field = (*stack)->list;
+    (*stack)->list = 0;
     int width = field->field_28;
     int shift = field->next->field_28;
     Tuple *address = RdrRegenTupVal(*stack);
@@ -176,9 +163,9 @@ void RdrBitAssign(tagTUPSTACK **stack, tagNODE *node)
         Tuple::Free(field->next);
         Tuple::Free(field);
         (*stack)->flags &= ~4;
-        (*stack)->freeList = 0;
+        (*stack)->list = 0;
     } else {
         (*stack)->flags |= 4;
-        (*stack)->freeList = field;
+        (*stack)->list = field;
     }
 }

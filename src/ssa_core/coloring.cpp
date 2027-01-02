@@ -1,14 +1,11 @@
 // build: /O2
+#include "besymtab.h"
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
 
 
-struct tagBESYMTAB {
-    char field_0[0x10];
-    void *head_10;
-};
 
 
 
@@ -17,7 +14,7 @@ void SsaColor(tagFUNC *func)
 {
     tlsContext.tls_114e4 = 0;
     tagBESYMTAB *state = tlsContext.symtab;
-    for (void *b = state->head_10; b; b = *(void **)b) {
+    for (void *b = state->pools; b; b = *(void **)b) {
         for (unsigned char *e = (unsigned char *)b + 0xc;
              e < *(unsigned char **)((char *)b + 4); e += 0x64) {
             if (e[8] == 0x10)

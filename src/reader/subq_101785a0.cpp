@@ -2,6 +2,7 @@
 // Finishing an expression on the reader's stack: a large value left in memory gets a copy on the stack, a temporary
 // that is only assigned and then loaded from is replaced by the value, and so is one that a pending list ends with.
 
+#include "tupstack.h"
 #include "func.h"
 #include <intrin.h>
 #include "context.h"
@@ -67,16 +68,6 @@ struct tagSYM {
     Tuple *definition;              // 0x18
 };
 
-struct tagTUPSTACK {
-    tagTUPSTACK *next;
-    Tuple *head;
-    Tuple *tail;
-    unsigned short flags;           // 0x0c  1: list is still to be appended, 0x20: a block copy
-    Tuple *list;                    // 0x10
-    tagTUPSTACK *prelist;           // 0x14
-    tagTUPSTACK *postlist;          // 0x18
-};
-
 struct tagNODE {
     int field_0;
     TupleType type;                 // 0x04
@@ -86,7 +77,6 @@ struct tagNODE {
     unsigned char align;            // 0x30
     char field_31[0x3c - 0x31];
 };
-
 
 class ValidateNoWorkerWrite;
 template <class T, class V> class AccessControlled { public: T value; };

@@ -1,4 +1,5 @@
 // Makes the block fill or block copy that a loop is replaced by, with its operands converted and its type recorded.
+#include "goptlist.h"
 #include "context.h"
 struct tagSYM;
 struct tagBLOCK;
@@ -46,10 +47,6 @@ public:
     static Tuple *MakeTmpReg(TupleType);
     static Tuple *MakeMbUnary(unsigned long, TupleType, Tuple *, Tuple *, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
     static Tuple *MakeIntrinsic(unsigned long, TupleType, Tuple *, Tuple *, Tuple *, Tuple *, Tuple *, unsigned short, void (*)(Tuple *, Tuple *), Tuple *);
-};
-struct tagGOPTLIST {
-    tagGOPTLIST *next;
-    Tuple *tup;
 };
 struct tagSYM {
     TupleType type;

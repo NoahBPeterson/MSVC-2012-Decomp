@@ -1,6 +1,8 @@
 // build: ltcg /Zc:wchar_t-
 // PointsToAnalysis: the preprocessing pass, and the propagation of known addresses through the data-parallel code, so
 // that loads and stores through a pointer become plain uses of the symbol it points to.
+#include "sympool.h"
+#include "besymtab.h"
 #include "arc.h"
 #include "func.h"
 #include "block.h"
@@ -13,13 +15,6 @@
 #include "context.h"
 
 
-struct SymChunk {
-    SymChunk *next;
-    tagSYM *end;
-    unsigned field_8;
-    tagSYM items[1];
-};
-struct tagBESYMTAB { char field_0[0x10]; SymChunk *head; };
 
 struct ptrInfo {
     int field_0[8];
@@ -604,8 +599,8 @@ static __forceinline bool More(TagInfoMap::iterator &it, TagInfoMap *tags)
 void PointsToAnalysis::Preprocess()
 {
     nextTag = firstTag;
-    for (SymChunk *chunk = tlsContext.symtab->head; chunk; chunk = chunk->next) {
-        for (tagSYM *s = chunk->items; s < chunk->end; ++s) {
+    for (tagSYMPOOL *chunk = tlsContext.symtab->pools; chunk; chunk = chunk->next) {
+        for (tagSYM *s = chunk->symbols; s < chunk->free; ++s) {
             if (s->kind != 0x10) {
                 s->flags_50 &= 0xd5;
                 s->tag = 0;

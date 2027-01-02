@@ -1,5 +1,6 @@
 // build: ltcg
 // Picks one of the induction variables of a loop that share a class: the most used one.
+#include "goptlist.h"
 #include "sbv.h"
 #include "loop.h"
 #include "block.h"
@@ -7,10 +8,6 @@
 #include "tuple.h"
 #include "context.h"
 struct tagBV;
-
-struct tagGOPTLIST {
-    tagGOPTLIST *next;
-};
 
 unsigned long SbvNextEx(tagBV *bv, tagSBVNEXTPOS *pos);
 void SbvClrBit(tagBV *bv, unsigned long bit);

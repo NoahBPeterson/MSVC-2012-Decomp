@@ -1,4 +1,6 @@
 // Starts a function in the listing: its segment, local variables, symbol and decorated name.
+#include "sympool.h"
+#include "besymtab.h"
 #include "block.h"
 #include "func.h"
 #include "fesymbol.h"
@@ -15,8 +17,6 @@ int LiUndnameComment(tagSYMBOL *, int);
 void MdPrintLocal(tagSYM *);
 void MdPrintLocals();
 struct tagSYMLINK { char field_0[9]; unsigned char bits0_4 : 5; unsigned char isMemory : 1; unsigned char bit6_7 : 2; };
-struct SymChunk { SymChunk *next; tagSYM *end; int field_8; tagSYM syms[1]; };
-struct tagBESYMTAB { char field_0[0x10]; SymChunk *chunks; };
 // @ 0x102516b0 forced conv ?LiPrintSegDef@@YIPAUtagSYMBOL@@PAU1@H@Z dead=1
 void LiMdFuncBegin(tagFUNC *func)
 {
@@ -25,8 +25,8 @@ void LiMdFuncBegin(tagFUNC *func)
     for (Tuple *t = Tuple::FindNext(func->blocks->head->first, 0x17)->indirectLeaf; t; t = t->next)
         t->sym->owner->isMemory = t->kind != 1;
     tlsContext.tls_123f0 = 0;
-    for (SymChunk *chunk = tlsContext.symtab->chunks; chunk; chunk = chunk->next)
-        for (tagSYM *s = chunk->syms; s < chunk->end; s++)
+    for (tagSYMPOOL *chunk = tlsContext.symtab->pools; chunk; chunk = chunk->next)
+        for (tagSYM *s = chunk->symbols; s < chunk->free; s++)
             if (s->kind != 0x10)
                 MdPrintLocal(s);
     MdPrintLocals();

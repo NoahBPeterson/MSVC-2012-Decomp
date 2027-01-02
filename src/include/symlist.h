@@ -3,7 +3,7 @@
 
 struct tagSYM;
 struct tagSYMBOL;
-struct Tuple;
+class Tuple;
 
 // A list of symbols: the front end's or c2's own, whichever the list's owner keeps.
 struct tagSYMLIST {

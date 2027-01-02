@@ -1,5 +1,6 @@
 // build: ltcg
 // Folding loads and stores for a memory-backed candidate region.
+#include "ncollifetime.h"
 #include "ncolranges.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -19,15 +20,6 @@ struct tagNCOLREGION {
     NCOLUSE *uses;                  // 0x18
     char pad_1c[0x1c];
     unsigned flags;                 // 0x38
-};
-
-struct tagNCOLLIFETIME {
-    int field_0;
-    tagSYM *sym;                    // 0x4
-    char pad_8[0x28];
-    Tuple *memLeaf;                 // 0x30
-    char pad_34[0x18];
-    unsigned flags;                 // 0x4c
 };
 
 Tuple *__fastcall NColFindAppearOnList(Tuple *, tagSYM *);
@@ -66,7 +58,7 @@ static __forceinline unsigned char KindOf(Tuple *t)
 void __fastcall NColDoLoadFold(tagNCOLREGION *region, tagNCOLLIFETIME *life)
 {
     tagSYM *sym = life->sym;
-    Tuple *memLeaf = life->memLeaf;
+    Tuple *memLeaf = life->memory;
 
     for (NCOLUSE *def = region->defs; def; def = def->next) {
         CContext *tls = &tlsContext;

@@ -1,11 +1,8 @@
 // Walking the global optimiser's lists.
+#include "goptlist.h"
 #include "symbol.h"
 #include "tuple.h"
 
-struct tagGOPTLIST {
-    tagGOPTLIST *next;
-    void *item;
-};
 struct AliasRef {
     char pad_0[0x25];
     unsigned char kind;

@@ -1,3 +1,5 @@
+#include "sympool.h"
+#include "besymtab.h"
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
@@ -48,13 +50,6 @@ void DPPrepareForInlining(tagFUNC *func)
     }
 }
 
-struct SymChunk {
-    SymChunk *next;
-    tagSYM *end;
-    unsigned field_8;
-    tagSYM items[1];
-};
-struct tagBESYMTAB { char pad[0x10]; SymChunk *head; };
 void SymWalkFunction(tagFUNC *, void (__fastcall *)(tagSYMWALKDATA *), int);
 void sub_10235590(tagSYMWALKDATA *);
 template<int Pool, class T> T *AllocateArray(unsigned);
@@ -72,8 +67,8 @@ void PointsToAnalysis::PrepareForAddrOfAnalysis()
     SymWalkFunction(func, sub_10235590, 0);
     count = sub_102342d0()->nextIndex - 1;
     symbols = AllocateArray<8, tagSYM *>(count);
-    for (SymChunk *chunk = tlsContext.symtab->head; chunk; chunk = chunk->next)
-        for (tagSYM *s = chunk->items; s < chunk->end; ++s)
+    for (tagSYMPOOL *chunk = tlsContext.symtab->pools; chunk; chunk = chunk->next)
+        for (tagSYM *s = chunk->symbols; s < chunk->free; ++s)
             if (s->kind != 0x10 && s->index_3c)
                 symbols[s->index_3c - 1] = s;
 }

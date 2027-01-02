@@ -2,6 +2,7 @@
 // reader.obj: rewrite cmp(sub(x, y), 0) pairs into a subtract.
 // Ported from the 2005 compiler's reader.c (reader.obj), with the 2012 names
 // and offsets read off this function's disassembly.
+#include "tupstack.h"
 #include "context.h"
 
 struct tagSYM;
@@ -56,12 +57,6 @@ public:
     static Tuple *ReplaceSrc(Tuple *, Tuple *, Tuple *);
     static Tuple *MakeSym(unsigned long, TupleType, tagSYM *);
     static Tuple *MakeIntConst(TupleType, __int64);
-};
-
-struct tagTUPSTACK {
-    tagTUPSTACK *next;              // +0
-    Tuple *head;                    // +4
-    Tuple *tail;                    // +8
 };
 
 class ValidateNoWorkerWrite;

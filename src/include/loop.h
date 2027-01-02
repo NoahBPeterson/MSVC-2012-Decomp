@@ -2,6 +2,7 @@
 //
 // The same bytes can have several names, for what the files that use them call them, or for the types they are read as: each such place
 // is a union. field_ and the offset is one whose meaning is not known.
+#include "blocklists.h"
 #pragma once
 
 class Tuple;
@@ -12,10 +13,6 @@ struct tagTUPLIST;
 struct Reduction;
 
 // A list of blocks: of a loop, those it leaves through.
-struct tagBLOCKLIST {
-    tagBLOCK *block;                                               // 0x0
-    tagBLOCKLIST *next;                                            // 0x4
-};
 
 // An induction variable of a loop besides the primary one.
 struct tagSEC {

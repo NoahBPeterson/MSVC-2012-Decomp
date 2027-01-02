@@ -1,5 +1,6 @@
 // build: ltcg
 // Look for a value that a copy can propagate into an operand (globopt.obj).
+#include "goptlist.h"
 #include "fesymbol.h"
 #include "tuple.h"
 #include "symbol.h"
@@ -21,10 +22,6 @@ struct tagHSHENTRY {
 };
 
 
-struct tagGOPTLIST {
-    tagGOPTLIST *next;                              // 0x00
-    tagSYM *sym;                                    // 0x04
-};
 
 extern const unsigned __int64 BIT_masks[];
 

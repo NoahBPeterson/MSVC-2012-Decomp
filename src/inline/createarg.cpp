@@ -1,13 +1,10 @@
 // Building the operand list of an inlined call out of the actual arguments.
 #define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
+#include "blocklists.h"
 #include "fesymbol.h"
 #include "block.h"
 #include "inl_b226.h"
 
-struct tagBLOCKLIST {
-    tagBLOCK *block;
-    tagBLOCKLIST *next;
-};
 struct tagTUPLELIST {
     Tuple *tuple;
     tagTUPLELIST *next;

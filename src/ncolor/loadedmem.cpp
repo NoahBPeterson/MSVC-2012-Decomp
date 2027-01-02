@@ -1,6 +1,7 @@
 // A register candidate that is only a copy of one variable: when all its definitions load that variable or are stored to
 // it, the loads go away and the uses may read the variable itself.
 // build: ltcg
+#include "ncollifetime.h"
 #include "ncolranges.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -20,17 +21,6 @@ struct tagNCOLLOAD {
     unsigned position;
     int field_18;
     unsigned flags;
-};
-struct tagNCOLLIFETIME {
-    int field_0;
-    tagSYM *sym;
-    char field_8[0xc];
-    tagNCOLTUPNUMLIST *defs, *uses, *positions;
-    char field_20[0x10];
-    Tuple *loadSrc;
-    tagNCOLLOAD *loads;
-    char field_38[8];
-    unsigned start, end, field_48, flags;
 };
 extern const TupleType g_103fa314, g_103fa318, g_103fa31c;
 int NColAttemptToReuseParamHome(tagNCOLLIFETIME *);
@@ -159,7 +149,7 @@ void NColCheckCanUseLoadedMemOpr(tagNCOLLIFETIME *life)
         return;
 
     Tuple *saved = Tuple::Copy(memory, DefaultPool);
-    life->loadSrc = saved;
+    life->memory = saved;
     home->field_40 = 2;
 
     // Detach the loads, retaining the other definitions and recording each removed position.
@@ -173,14 +163,14 @@ void NColCheckCanUseLoadedMemOpr(tagNCOLLIFETIME *life)
                 prev->next = next;
             else
                 life->defs = next;
-            NColRemoveFromTupList(&life->positions, pos);
-            if (life->start == pos)
-                life->start = life->positions->position;
-            if (life->end == pos) {
-                tagNCOLTUPNUMLIST *tail = life->positions;
+            NColRemoveFromTupList(&life->appears, pos);
+            if (life->first == pos)
+                life->first = life->appears->position;
+            if (life->last == pos) {
+                tagNCOLTUPNUMLIST *tail = life->appears;
                 while (tail->next)
                     tail = tail->next;
-                life->end = tail->position;
+                life->last = tail->position;
             }
             NColTupRemove(def, pos, 0);
             tagNCOLLOAD *load = (tagNCOLLOAD *)getmem(8, sizeof(tagNCOLLOAD));

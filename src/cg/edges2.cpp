@@ -7,7 +7,7 @@ template<class T> T *__fastcall MscListNew(int, T **);
 // The real finder, kept in this file so the link sees what the call leaves alone.
 __declspec(noinline) tagCALLGRAPHEDGE *CgFindCalleeEdge(tagCALLGRAPHNODE *caller, tagCALLGRAPHNODE *callee)
 {
-    for (tagCALLGRAPHEDGE *e = caller->callees; e; e = e->calleeNext) {
+    for (tagCALLGRAPHEDGE *e = caller->callees; e; e = e->nextCallee) {
         if (e->callee == callee)
             return e;
     }
@@ -17,7 +17,7 @@ __declspec(noinline) tagCALLGRAPHEDGE *CgFindCalleeEdge(tagCALLGRAPHNODE *caller
 // The other finder, matched in src/cg/edges.cpp, for the same reason.
 __declspec(noinline) tagCALLGRAPHEDGE *CgFindCallerEdge(tagCALLGRAPHNODE *callee, tagCALLGRAPHNODE *caller)
 {
-    for (tagCALLGRAPHEDGE *e = callee->callers; e; e = e->callerNext) {
+    for (tagCALLGRAPHEDGE *e = callee->callers; e; e = e->nextCaller) {
         if (e->caller == caller)
             return e;
     }
@@ -55,7 +55,7 @@ tagCALLGRAPHEDGE *CgAddCalleeEdge(tagCALLGRAPHEDGE *edge, tagCALLGRAPHNODE *node
     tagCALLGRAPHEDGE *existing = CgFindCalleeEdge(node, (tagCALLGRAPHNODE *)edge->callee);
     if (existing)
         return existing;
-    edge->calleeNext = node->callees;
+    edge->nextCallee = node->callees;
     node->callees = edge;
     return edge;
 }
@@ -66,7 +66,7 @@ tagCALLGRAPHEDGE *CgAddCallerEdge(tagCALLGRAPHEDGE *edge, tagCALLGRAPHNODE *node
     tagCALLGRAPHEDGE *existing = CgFindCallerEdge(node, edge->caller);
     if (existing)
         return existing;
-    edge->callerNext = node->callers;
+    edge->nextCaller = node->callers;
     node->callers = edge;
     return edge;
 }
@@ -74,19 +74,19 @@ tagCALLGRAPHEDGE *CgAddCallerEdge(tagCALLGRAPHEDGE *edge, tagCALLGRAPHNODE *node
 // @ 0x101b6130 exact
 void CgRemoveCallSites(tagCALLGRAPHEDGE *edge)
 {
-    tagCALLGRAPHCALLSITE *site = edge->callSites;
+    tagCALLGRAPHCALLSITE *site = edge->sites;
     do {
         tagCALLGRAPHCALLSITE *next = site->next;
         CgRemoveOneCallSite(site);
         site = next;
     } while (site);
-    edge->callSites = 0;
+    edge->sites = 0;
 }
 
 // @ 0x101b61c0 exact
 void CgRemoveOneCallee(tagCALLGRAPHEDGE *edge)
 {
     CgRemoveCallSites(edge);
-    edge->calleeNext = g_103e5f48.value;
+    edge->nextCallee = g_103e5f48.value;
     g_103e5f48.value = (tagCALLGRAPHEDGE *)edge;
 }

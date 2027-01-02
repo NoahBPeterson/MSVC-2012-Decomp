@@ -1,4 +1,5 @@
 // Encodes the shape of the inlinee as one bit per branch arc, or decodes it back into the list of remainder entries.
+#include "blocklists.h"
 #include "arc.h"
 #include "func.h"
 #include "fesymbol.h"
@@ -16,7 +17,6 @@ static __forceinline bool IsCondBranchOp(unsigned op)
         return false;
     return true;
 }
-struct tagBLOCKLIST { tagBLOCK *block; tagBLOCKLIST *next; };
 struct tagCALLGRAPHNODE { char field_0[0x40]; tagBV *shape; };
 class ValidateNoWorkerWrite;
 template <class T, class V> class AccessControlled { public: T value; };

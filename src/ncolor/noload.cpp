@@ -1,11 +1,12 @@
 // build: ltcg
 // Whether a lifetime's definition at a position needs no load.
+#include "ncollifetime.h"
 #include "ncolranges.h"
 #include "fleet/ncolor_internal_s003.h"
 #include "accessors.h"
 #include "context.h"
 CHECKED_READ(sym)
-CHECKED_READ(field_14)
+CHECKED_READ(defs)
 
 struct tagSYM {
     char pad[0xc];
@@ -15,15 +16,6 @@ struct tagSYM {
     int offset;                                     // 0x28: in the home symbol
     char pad3[0xc];
     unsigned candidate;                             // 0x38
-};
-
-struct tagNCOLLIFETIME {
-    int field_0;
-    tagSYM *sym;                                    // 0x4
-    char pad[0xc];
-    tagNCOLTUPNUMLIST *field_14;                    // 0x14
-    char pad2[0x14];
-    tagBV *field_2c;                                // 0x2c
 };
 
 struct BlockData {
@@ -93,12 +85,12 @@ int NColIsNoLoadDef(tagNCOLLIFETIME *life, unsigned position)
         return 0;
     if ((tagSYM *)dst->field_24 == sym)
         return 1;
-    if (life->field_2c && SbvTestBit(life->field_2c, position))
+    if (life->noLoadDefs && SbvTestBit(life->noLoadDefs, position))
         return 1;
     unsigned block = tlsContext.blockOf[position];
     if (SbvTestBit(tlsContext.blockData[block].live, sym->candidate))
         return 0;
-    for (tagNCOLTUPNUMLIST *use = Read_field_14(life); use; use = use->next) {
+    for (tagNCOLTUPNUMLIST *use = Read_defs(life); use; use = use->next) {
         if (use->position == position)
             break;
         if (tlsContext.blockOf[use->position] == block)

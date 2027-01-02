@@ -1,5 +1,6 @@
 // build: ltcg
 // Linear scan runs independently for each of the three machine register classes.
+#include "besymtab.h"
 #include "sbv.h"
 #include "bitvector.h"
 #include <string.h>
@@ -38,12 +39,6 @@ struct tagSYM {
     tagLSRAINTERVAL *interval;
     tagSYM *nextGlobal;
     char pad_44[0x20];
-};
-struct tagBESYMTAB {
-    char pad_0[0x2c];
-    tagSYM *freeTemps, *freeFrame, *freeGlobals, *freeOther;
-    tagSYM *dummy;
-    tagBV *frameKeys, *globalKeys, *field_48;
 };
 struct Position { unsigned number : 29; unsigned flags : 3; };
 struct Point { Position pos; unsigned char kind : 3; };
@@ -435,7 +430,7 @@ static __forceinline void FreeSym(tagSYM *s)
             break;
         case 7: case 8:
             SbvClrBit(tlsContext.symtab->globalKeys, number);
-            SbvClrBit(tlsContext.symtab->field_48, number);
+            SbvClrBit(tlsContext.symtab->staticSyms, number);
             s->freeNext = tlsContext.symtab->freeGlobals;
             tlsContext.symtab->freeGlobals = s;
             break;

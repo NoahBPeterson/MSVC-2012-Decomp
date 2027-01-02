@@ -1,4 +1,5 @@
 // Clearing per-symbol state at the end of the outlining pass.
+#include "besymtab.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -14,22 +15,17 @@ struct FinishEntry {
 };
 #pragma pack(pop)
 
-struct FinishBlock {
-    FinishBlock *next;
+struct tagSYMPOOL {
+    tagSYMPOOL *next;
     char *end;
     char pad_8[4];
     FinishEntry entries[1];             // inline array, starts at 0xc
 };
 
-struct tagBESYMTAB {
-    char pad_0[0x10];
-    FinishBlock *blocks;
-};
-
 // @ 0x101de690 exact
 void __fastcall OtlFinish()
 {
-    for (FinishBlock *b = tlsContext.symtab->blocks; b; b = b->next) {
+    for (tagSYMPOOL *b = tlsContext.symtab->pools; b; b = b->next) {
         for (FinishEntry *e = b->entries; (char *)e < b->end; e = (FinishEntry *)((char *)e + 0x64)) {
             if (e->kind == 0x10)
                 continue;

@@ -1,5 +1,7 @@
 // build: /O2
 // Back-end symbol keys: every symbol of a function's table has a key, handed out in blocks of 32.
+#include "sympool.h"
+#include "besymtab.h"
 #include "symbol.h"
 #include "bitvector.h"
 #include <string.h>
@@ -12,34 +14,8 @@ char *getmem(unsigned pool, unsigned bytes);
 // A back-end symbol, 0x64 bytes.
 
 // A block of 32 symbols whose keys follow each other.
-struct tagSYMPOOL {
-    tagSYMPOOL *next;                       // +0: the block made after this one
-    tagSYM *free;                           // +4: the first slot not handed out
-    tagSYM *end;                            // +8: one past the last slot
-    tagSYM slots[32];                       // +0xc
-};
 
 // The symbol table of the function being compiled.
-struct tagBESYMTAB {
-    unsigned long nextKey;                  // +0: the first key of the next block
-    tagSYMPOOL **blocks;                    // +4: the block of each 32 keys (SymKeyToSym)
-    tagSYMPOOL **blocksEnd;                 // +8: past the last one
-    tagSYMPOOL **blocksLimit;               // +0xc: past the room for them
-    tagSYMPOOL *firstPool;                  // +0x10
-    tagSYMPOOL *lastPool;                   // +0x14
-    tagSYMPOOL *framePool;                  // +0x18: the block locals, parameters and views come from
-    tagSYMPOOL *globalPool;                 // +0x1c: globals
-    tagSYMPOOL *hashPool;                   // +0x20: the optimiser's value temporaries, none until the first
-    tagSYMPOOL *tempPool;                   // +0x24: temporaries
-    tagSYMPOOL *otherPool;                  // +0x28: labels, functions and the rest
-    tagSYM *freeTemps;                      // +0x2c: freed symbols, the last freed first
-    tagSYM *freeFrame;                      // +0x30
-    tagSYM *freeGlobals;                    // +0x34
-    tagSYM *freeOther;                      // +0x38
-    tagSYM *dummy;                          // +0x3c: SymInit's symbol with key 0
-    tagBV *frameKeys;                       // +0x40: the keys of the frame symbols
-    tagBV *globalKeys;                      // +0x44: the keys of the globals
-};
 
 // A new block of 32 symbols with the next 32 keys, appended to the table's list and to its key map.
 // @ 0x10093a80 forced 0,1,2,3,5,7,8,6,4
@@ -47,8 +23,8 @@ tagSYMPOOL *__fastcall SymAllocPool()
 {
     tagSYMPOOL *pool = (tagSYMPOOL *)getmem(0, sizeof(tagSYMPOOL));
     pool->next = 0;
-    pool->free = pool->slots;
-    pool->end = pool->slots + 32;
+    pool->free = pool->symbols;
+    pool->end = pool->symbols + 32;
     for (tagSYM *s = pool->free; s < pool->end; s++) {
         CContext *state = &tlsContext;  // keeps the original's `add esi, 8` (docs/codegen.md, thread-local state)
         __assume(state != 0);
@@ -65,8 +41,8 @@ tagSYMPOOL *__fastcall SymAllocPool()
         tlsContext.symtab->blocksEnd = tlsContext.symtab->blocks + count;
         tlsContext.symtab->blocksLimit = tlsContext.symtab->blocks + count * 2;
     }
-    if (tlsContext.symtab->firstPool == 0)
-        tlsContext.symtab->firstPool = pool;
+    if (tlsContext.symtab->pools == 0)
+        tlsContext.symtab->pools = pool;
     else
         tlsContext.symtab->lastPool->next = pool;
     tlsContext.symtab->lastPool = pool;

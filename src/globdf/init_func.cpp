@@ -1,18 +1,13 @@
+#include "sympool.h"
 #include "bitvector.h"
 #include "flowblocks.h"
 #include <string.h>
 #include "context.h"
 #include "symbol.h"
 
-struct SymbolPage {
-    SymbolPage *next;
-    tagSYM *end;
-    int field_8;
-    tagSYM symbols[1];
-};
 struct tagBESYMTAB {
     char field_0[0x10];
-    SymbolPage *pages;
+    tagSYMPOOL *pages;
     char field_14[0x34];
     int count;
 };
@@ -22,8 +17,8 @@ tagBV *BvAllocPbv(tagMEMPOOL);
 // @ 0x10187dc0 forced 0,7,8,9,1,6,2,3,4,5,10,11,12; shrinkwrap off
 void GdfInitFunc(tagFUNC *func)
 {
-    for (SymbolPage *page = tlsContext.symtab->pages; page; page = page->next) {
-        for (tagSYM *sym = page->symbols; sym < page->end; ++sym) {
+    for (tagSYMPOOL *page = tlsContext.symtab->pages; page; page = page->next) {
+        for (tagSYM *sym = page->symbols; sym < page->free; ++sym) {
             if (sym->kind != 0x10) {
                 memset(&sym->field_34, 0, 0x30);
                 if (sym->kind != 9)

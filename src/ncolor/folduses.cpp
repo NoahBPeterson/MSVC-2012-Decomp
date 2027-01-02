@@ -1,5 +1,6 @@
 // build: ltcg
 // Folding a use into its reaching definition: the new register allocator's use-fold pass.
+#include "ncollifetime.h"
 #include "ncolranges.h"
 #include "symbol.h"
 #include "bitvector.h"
@@ -14,19 +15,6 @@ struct tagNCOLREGION {
     char pad_0[0x14];
     tagNCOLTUPNUMLIST *defs;                        // 0x14
     tagNCOLTUPNUMLIST *uses;                        // 0x18
-};
-
-struct tagNCOLLIFETIME {
-    int field_0;
-    tagSYM *sym;                                    // 0x4
-    char pad_8[0xc];
-    tagNCOLTUPNUMLIST *defs;                        // 0x14
-    tagNCOLTUPNUMLIST *uses;                        // 0x18
-    tagNCOLTUPNUMLIST *appearances;                 // 0x1c
-    int field_20;
-    tagBV *noFold;                                  // 0x24
-    tagBV *foldableDefs;                            // 0x28
-    char pad_2c[0x5c - 0x2c];
 };
 
 struct tagNCOLLOAD {
@@ -105,7 +93,7 @@ int __fastcall NColTryFoldUses(tagNCOLREGION *region, tagNCOLLIFETIME *life)
     tagNCOLLOAD load;
     memset(&load, 0, sizeof(load));
     tagSYM *sym = life->sym;
-    tagBV *noFold = life->noFold;
+    tagBV *noFold = life->needRegister;
 
     for (tagNCOLTUPNUMLIST *prevUse = 0, *use = region->uses, *nextUse; use; prevUse = use, use = nextUse) {
         nextUse = use->next;
@@ -130,7 +118,7 @@ int __fastcall NColTryFoldUses(tagNCOLREGION *region, tagNCOLLIFETIME *life)
         use = prevUse;
 
         NColFoldAppearOnList(useTuple, useTuple->src, sym, defTuple);
-        NColRemoveFromTupList(&life->appearances, pos);
+        NColRemoveFromTupList(&life->appears, pos);
         NColRemoveFromTupList(&life->uses, pos);
         NColUpdateRegionFirstAppear(region, pos);
 

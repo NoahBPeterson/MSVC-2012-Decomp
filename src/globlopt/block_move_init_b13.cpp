@@ -1,5 +1,6 @@
 // Replaces a loop that sets or copies a block of memory by one block instruction (globlopt.obj).
 // build: ltcg
+#include "goptlist.h"
 #include "loop.h"
 #include "func.h"
 #include "context.h"
@@ -57,10 +58,6 @@ struct tagSYM {
     tagGOPTLIST *uses;              // 0x60
 };
 
-struct tagGOPTLIST {
-    tagGOPTLIST *next;
-    void *item;
-};
 
 
 

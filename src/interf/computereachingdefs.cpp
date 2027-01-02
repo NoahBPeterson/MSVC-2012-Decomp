@@ -1,6 +1,7 @@
 // build: ltcg
 // ComputeReachingDefs: the GEN, KILL, IN and OUT sets of every block and the table of all definitions. The helpers are
 // the sparse bit vector operations that the original has in line.
+#include "besymtab.h"
 #include "arc.h"
 #include "block.h"
 #include "func.h"
@@ -26,13 +27,12 @@ struct tagGRAPH {
     char field_4[8];
     tagBLOCK *firstDfo;
 };
-struct SymbolChunk {
-    SymbolChunk *next;
+struct tagSYMPOOL {
+    tagSYMPOOL *next;
     tagSYM *end;
     int field_8;
     __forceinline tagSYM *Symbols() { return (tagSYM *)(this + 1); }
 };
-struct tagBESYMTAB { char field_0[0x10]; SymbolChunk *chunks; };
 
 struct VectorPools {
     tagSBV *first[47], *last[47];
@@ -343,7 +343,7 @@ DEFINFO *ComputeReachingDefs(tagFUNC *func, unsigned firstDef, unsigned count)
     SbvFree(incoming);
 
     unsigned index = 1;
-    for (SymbolChunk *chunk = State()->symtab->chunks; chunk; chunk = chunk->next) {
+    for (tagSYMPOOL *chunk = State()->symtab->pools; chunk; chunk = chunk->next) {
         for (tagSYM *symbol = chunk->Symbols(); symbol < chunk->end; ++symbol) {
             if (symbol->kind != 0x10 && (symbol->flags & 8))
                 defs[index++].sym = symbol;

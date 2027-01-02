@@ -1,4 +1,5 @@
 // cg.obj and cinfo.obj: entry-list ordering and native entry symbols.
+#include "callgraphedge.h"
 #include "callgraph.h"
 #include "fesymbol.h"
 #include "func.h"
@@ -8,14 +9,6 @@ class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 
 struct tagCALLGRAPHEDGE;
-
-struct tagCALLGRAPHEDGE {
-    tagCALLGRAPHEDGE *next;
-    char field_4[8];
-    tagCALLGRAPHNODE *callee;    // 0x0c
-    char field_10[4];
-    unsigned char field_14;      // 0x14
-};
 
 // What a symbol's field_c points at (fields read at 0x5e and 0x62).
 
@@ -57,8 +50,8 @@ static __forceinline unsigned HasAttribute10(tagSYMBOL *sym)
 // Whether a symbol calls something that has no place in the order yet.
 static __forceinline int CallsUnplaced(tagCALLGRAPHNODE *node)
 {
-    for (tagCALLGRAPHEDGE *edge = node->callees; edge; edge = edge->next) {
-        if (!(edge->field_14 & 1)) {
+    for (tagCALLGRAPHEDGE *edge = node->callees; edge; edge = edge->nextCallee) {
+        if (!(edge->flags & 1)) {
             tagCALLGRAPHNODE *callee = edge->callee;
             if (!(callee->flags_fc & 0xc) && !HasAttribute10(callee->symbol))
                 return 1;

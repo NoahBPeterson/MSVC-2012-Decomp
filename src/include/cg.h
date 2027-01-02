@@ -1,6 +1,7 @@
 // Call graph (cg.obj). The nodes are functions, the edges are caller/callee relations, and each edge owns a list of
 // call sites (one for each place in the caller that calls the callee).
 #pragma once
+#include "callgraphedge.h"
 #include "fesymbol.h"
 #include "access.h"
 
@@ -38,14 +39,6 @@ struct tagCALLGRAPHNODE {
 
 
 #pragma pack(push, 1)
-struct tagCALLGRAPHEDGE {
-    union { tagCALLGRAPHEDGE *calleeNext; tagCALLGRAPHEDGE *next; }; // +0: callees or free list
-    tagCALLGRAPHEDGE *callerNext;                   // +4: next in the list of callers
-    tagCALLGRAPHNODE *caller;                       // +8
-    void *callee;                                   // +0xc: node (or symbol id for a virtual edge)
-    tagCALLGRAPHCALLSITE *callSites;                // +0x10
-    unsigned char field_14;
-};
 
 struct tagCALLGRAPHCALLSITE {
     tagCALLGRAPHCALLSITE *next;                     // +0

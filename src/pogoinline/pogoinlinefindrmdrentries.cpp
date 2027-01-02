@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // Lists the blocks where the part of a function that stays behind is entered.
+#include "blocklists.h"
 #include "sbv.h"
 #include "callgraph.h"
 #include "fesymbol.h"
@@ -34,11 +35,6 @@ struct tagEDGE {
     int field_10;
     int field_14;
     __int64 count;
-};
-struct tagBLOCKLIST {
-    tagBLOCK *block;
-    tagBLOCKLIST *next;
-    int weight;
 };
 struct tagPOGODATASET {
     tagPOGODATASET *next;

@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t-
 // Numbers the paths through the call graph, so that a counter can tell in which call context it was reached.
+#include "callgraphedge.h"
 #include "fesymbol.h"
 #include "context.h"
 struct tagMOD;
@@ -18,13 +19,6 @@ struct tagCALLGRAPHCALLSITE {
     tagCALLGRAPHCALLSITE *next;
     char field_4[4];
     unsigned path;                                      // 0x8  what a call from here adds to the number of the path
-};
-struct tagCALLGRAPHEDGE {
-    tagCALLGRAPHEDGE *next;
-    char field_4[8];
-    tagCALLGRAPHNODE *callee;                           // 0xc
-    tagCALLGRAPHCALLSITE *sites;                        // 0x10
-    unsigned char flags;                                // 0x14
 };
 enum { EDGE_BACK = 1 };                                 // tagCALLGRAPHEDGE::flags: closes a cycle
 enum { NO_PATH = -1 };                                  // tagCALLGRAPHCALLSITE::path
@@ -145,7 +139,7 @@ void PogoCgEnumCallGraphPaths()
         } else {
             node->state = PATHS_OPEN;
             tagCALLGRAPHEDGE *edge = CgAllocCallee(node);
-            edge->next = g_103fa200.value->callees;
+            edge->nextCallee = g_103fa200.value->callees;
             g_103fa200.value->callees = edge;
             node->fromRoot = edge;
             edge->sites = MscListNew<tagCALLGRAPHCALLSITE>(8, &g_103e5f4c.value);
@@ -160,7 +154,7 @@ void PogoCgEnumCallGraphPaths()
         if (node->state)
             continue;
         unsigned paths = 1;
-        for (tagCALLGRAPHEDGE *edge = node->callees; edge; edge = edge->next) {
+        for (tagCALLGRAPHEDGE *edge = node->callees; edge; edge = edge->nextCallee) {
             if (edge->flags & EDGE_BACK)
                 continue;
             unsigned below = edge->callee->paths;
@@ -182,7 +176,7 @@ void PogoCgEnumCallGraphPaths()
         }
         if (node->flags & NODE_CUT) {
             PogoPrint(0x86, "Warning: Too many paths from %s; cutting call graph\n", und_name_aux(node->symbol, 0, 1));
-            for (tagCALLGRAPHEDGE *cut = node->callees; cut; cut = cut->next)
+            for (tagCALLGRAPHEDGE *cut = node->callees; cut; cut = cut->nextCallee)
                 for (tagCALLGRAPHCALLSITE *call = cut->sites; call; call = call->next)
                     call->path = NO_PATH;
             paths = 1;

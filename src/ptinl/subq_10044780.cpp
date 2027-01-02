@@ -1,5 +1,6 @@
 // Closing the remainder entry selection: mark every block the entries reach,
 // duplicate the blocks shared with the inlinee and renumber (ptinl.obj).
+#include "blocklists.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
@@ -7,11 +8,6 @@
 #include "context.h"
 
 struct tagBV;
-struct tagBLOCKLIST {
-    struct tagBLOCK *block;         // 0x00
-    tagBLOCKLIST *next;             // 0x04
-    int field_8;                    // 0x08
-};
 
 void LgFreeReachInfoGraph(tagFLOWGRAPH *graph);
 void LgFindReachableGraph(tagFLOWGRAPH *graph);

@@ -1,6 +1,7 @@
 // build: ltcg
 // Rebuild a lifetime's region tree: fill in each region's range from its range chain, clear its tree links,
 // sort the regions, then walk the sorted tree into the lifetime.
+#include "ncollifetime.h"
 struct Range {
     Range *next;                                    // 0x0
     char pad_4[0x4];
@@ -18,12 +19,6 @@ struct tagNCOLREGION {
     unsigned start;                                 // 0x2c
     unsigned end;                                   // 0x30
     int order;                                      // 0x34
-};
-
-struct tagNCOLLIFETIME {
-    char pad_0[0x8];
-    tagNCOLREGION *regions;                         // 0x8
-    tagNCOLREGION *tree;                            // 0xc
 };
 
 // As in region.cpp, the sort leaves its region argument in edx.

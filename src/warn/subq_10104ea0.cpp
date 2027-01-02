@@ -1,6 +1,7 @@
 // build: ltcg
 // WrnLookforCrossPtrSuccessPath: follow an uninitialised argument through its uses to a
 // cross-pointer success path, collecting the blocks of those paths in *out.
+#include "blocklists.h"
 #include "arc.h"
 #include "fesymbol.h"
 #include "block.h"
@@ -16,11 +17,6 @@ CHECKED_READ(kind)
 enum tagMEMPOOL { POOL_FLOW = 8 };
 struct _WPAANALYSIS { tagBV *uninitArgs; };
 // One edge of the flow graph.
-struct tagBLOCKLIST {
-    tagBLOCK *block;           // 0
-    tagBLOCKLIST *next;       // 4
-    int field_8;              // 8
-};
 struct tagTUPLELIST {
     Tuple *key;               // 0
     tagTUPLELIST *next;       // 4

@@ -2,6 +2,8 @@
 // Removes the temporaries of a managed function that can live on the evaluation stack: one use, and one definition or
 // the two of "a = c ? x : y". The load and the store of such a temporary go away, and what lies between them runs one
 // level deeper.
+#include "sympool.h"
+#include "besymtab.h"
 #include "block.h"
 #include "func.h"
 #include "fesymbol.h"
@@ -18,9 +20,6 @@ struct NestedOperand { int field_0; NestedInfo *info; };
 #pragma pack(push, 1)
 struct LabelSym { char field_0[0x34]; unsigned char kind; char field_35[2]; Tuple *label; };
 #pragma pack(pop)
-
-struct SymPage { SymPage *next; tagSYM *end; int field_8; tagSYM syms[1]; };
-struct tagBESYMTAB { char field_0[0x10]; SymPage *pages; };
 
 // A label that something further down branches back to.
 struct BackLabel { BackLabel *next; Tuple *label; };
@@ -180,8 +179,8 @@ static __forceinline bool IsOutside(Tuple *label, tagSYM *s)
 void WvmEliminateTmps(tagFUNC *func)
 {
     tagSYM *tmps = 0;
-    for (SymPage *page = tlsContext.symtab->pages; page; page = page->next) {
-        for (tagSYM *sym = page->syms; sym < page->end; sym++) {
+    for (tagSYMPOOL *page = tlsContext.symtab->pools; page; page = page->next) {
+        for (tagSYM *sym = page->symbols; sym < page->free; sym++) {
             if (sym->kind == 0x10)
                 continue;
             if (sym->base != sym)

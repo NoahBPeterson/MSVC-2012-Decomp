@@ -1,18 +1,12 @@
 // build: ltcg
 // Remove the matching source for each component and update its use lists.
+#include "ncollifetime.h"
 #include "ncolranges.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
 struct tagNCOLREGION;
-struct tagNCOLLIFETIME {
-    char pad_0[8];
-    tagNCOLREGION *regions;
-    char pad_c[0xc];
-    tagNCOLTUPNUMLIST *uses, *otherUses;
-    char pad_20[0x3c];
-};
 void NColRemoveFromTupList(tagNCOLTUPNUMLIST **, unsigned);
 void NColRemoveRegionUse(tagNCOLLIFETIME *, unsigned);
 
@@ -34,7 +28,7 @@ void NColRemoveDummyComponentUses(Tuple *def, Tuple *t, unsigned pos)
         if (pos) {
             tagNCOLLIFETIME *life = &tlsContext.candidates[id];
             NColRemoveFromTupList(&life->uses, pos);
-            NColRemoveFromTupList(&life->otherUses, pos);
+            NColRemoveFromTupList(&life->appears, pos);
             if (life->regions)
                 NColRemoveRegionUse(life, pos);
         }

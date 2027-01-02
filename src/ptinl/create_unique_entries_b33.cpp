@@ -1,5 +1,6 @@
 // build: ltcg
 // PtInlCreateUniqueEntries of ptinl.obj: gives every entry of a partial inlinee's remainder a block of its own.
+#include "blocklists.h"
 #include "arc.h"
 #include "func.h"
 #include "block.h"
@@ -7,11 +8,6 @@
 
 struct tagARC;
 struct tagSYMBOL;
-struct tagBLOCKLIST {
-    tagBLOCK *block;            // 0x00
-    tagBLOCKLIST *next;         // 0x04
-    int field_8;                // 0x08
-};
 
 char *__fastcall getmem(unsigned pool, unsigned size);
 void __fastcall LgFreeReachInfoGraph(tagFLOWGRAPH *graph);

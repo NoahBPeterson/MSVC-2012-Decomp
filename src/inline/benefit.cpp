@@ -2,6 +2,7 @@
 // What inlining one call would save, for the inliner's cost model (InlCallGraphDecision) and for the
 // profile's call graph: the call and its argument set-up, constant arguments that decide compares in the
 // callee, code and data addresses passed, a result compared with a constant, and pure callees already inlined.
+#include "callgraphedge.h"
 #include "func.h"
 #include "fesymbol.h"
 #include "symbol.h"
@@ -25,11 +26,6 @@ struct tagCONSTPARAMINFO {
 };
 
 struct tagCALLGRAPHNODE;
-struct tagCALLGRAPHEDGE {
-    tagCALLGRAPHEDGE *next;
-    char pad_4[8];
-    tagCALLGRAPHNODE *target;       // +0xc
-};
 
 #pragma pack(push, 1)
 struct tagCALLGRAPHNODE {
@@ -225,8 +221,8 @@ tagINLSAVINGS *__fastcall InlBenefit(tagCALLGRAPHNODE *node, Tuple *call, tagFUN
             }
         }
     }
-    for (tagCALLGRAPHEDGE *e = node->callees; e; e = e->next) {
-        tagSYMBOL *s = e->target->sym;
+    for (tagCALLGRAPHEDGE *e = node->callees; e; e = e->nextCallee) {
+        tagSYMBOL *s = e->callee->sym;
         if (!Tuple::QueryCallSsrSideEffect(s) && (s->flags_8d & 1)) {
             for (PureFunctionNode *p = ((PureFunctionNode *&)tlsContext.tls_eba4); p; p = p->next) {
                 if (Read_sym(p) == s) {

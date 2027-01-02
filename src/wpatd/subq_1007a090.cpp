@@ -1,6 +1,8 @@
 // build: ltcg
 // wpatd: whole-program analysis of assembly conservativeness.
 // @ 0x1007a090 forced 0,1,5,8,9,19,10,11,18,12,13,14,15,20,21,22,23,24,25,26,27,28,29,16,17,2,3,4,6,7; conv ?SsaOptimize@@YIXPAUtagFUNC@@HHHHHH@Z dead=5; conv ?WpaTDCollectSSABasedInfo@@YIXPAUtagFUNC@@HHHH@Z dead=1,3
+#include "sympool.h"
+#include "besymtab.h"
 #include "fesymbol.h"
 #include "block.h"
 #include "symbol.h"
@@ -13,7 +15,7 @@ struct tagSYMLIST;
 enum tagMEMPOOL { MEMPOOL_9 = 9 };
 struct SSR_FUNC;
 struct CGNODE;
-struct SYMPOOL;
+struct tagSYMPOOL;
 struct tagBESYMTAB;
 struct tagBESYMLIST;
 
@@ -35,17 +37,7 @@ struct SSR_FUNC {
 };
 
 
-struct SYMPOOL {
-    SYMPOOL *next;                  // 0x0
-    tagSYM *bump;                   // 0x4
-    char pad_8[4];
-    tagSYM slot[1];                 // 0xc
-};
 
-struct tagBESYMTAB {
-    char pad_0[0x10];
-    SYMPOOL *poolHead;              // 0x10
-};
 
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
@@ -105,8 +97,8 @@ void __fastcall WpaTDEnterFunc(tagFUNC *f)
 
     WpaInitialOptsAndSetup(f, WPA_PHASE_1, tlsContext.profileMode == 0, 0);
     tagBESYMTAB *tab = tlsContext.symtab;
-    for (SYMPOOL *pool = tab->poolHead; pool != 0; pool = pool->next) {
-        for (tagSYM *s = &pool->slot[0]; s < pool->bump; s++) {
+    for (tagSYMPOOL *pool = tab->pools; pool != 0; pool = pool->next) {
+        for (tagSYM *s = &pool->symbols[0]; s < pool->free; s++) {
             if (s->kind == 0x10)
                 continue;
             tagSYM *base = s->base;

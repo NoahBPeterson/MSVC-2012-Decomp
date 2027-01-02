@@ -2,15 +2,12 @@
 // WrnUninitGenKillSrcDataAddr from warn.obj (also in the 2005 compiler, warn.c): the address of a sym
 // is taken, so every member of its chain becomes defined (into defs, out of uses) and the tuple is
 // flagged. When the call only succeeds on some paths, the blocks of those paths get the sets instead.
+#include "blocklists.h"
 #include "block.h"
 #include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
 
-struct tagBLOCKLIST {
-    tagBLOCK *block;                           // 0
-    tagBLOCKLIST *next;                        // 4
-};
 enum tagMEMPOOL { POOL_FLOW = 9 };
 extern const unsigned __int64 BIT_masks[];
 extern const unsigned __int64 BIT_clear_masks[];

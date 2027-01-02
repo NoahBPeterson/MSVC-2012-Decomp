@@ -2,6 +2,7 @@
 // PGO-driven inlining decisions (pogoinline.obj).
 // Structures reconstructed from field offsets; packed so offsets are exact.
 #pragma once
+#include "blocklists.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
@@ -26,11 +27,6 @@ struct tagPOGOINLINEE;
 struct tagPROBEINFO;
 
 
-struct tagBLOCKLIST {
-    tagBLOCK *block;                                // +0
-    tagBLOCKLIST *next;                             // +4
-    int count;                                      // +8
-};
 
 enum tagMEMPOOL { MEMPOOL_20 = 0x14 };
 

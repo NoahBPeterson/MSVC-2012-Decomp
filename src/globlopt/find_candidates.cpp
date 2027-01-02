@@ -1,6 +1,7 @@
 // build: ltcg
 // Collecting the tuples (or induction variables) of a loop that one of the loop optimisations may work on.
 // The kind selects the optimisation; the result is the candidate list.
+#include "goptlist.h"
 #include "arc.h"
 #include "loop.h"
 #include "block.h"
@@ -114,11 +115,6 @@ __forceinline int IsValueType(const TupleType &type)
         return 0;
     return mask;
 }
-
-struct tagGOPTLIST {
-    tagGOPTLIST *next;
-    void *item;
-};
 
 struct SparseWord {
     unsigned long firstBit;     // 0x00

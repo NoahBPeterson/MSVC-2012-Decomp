@@ -1,4 +1,5 @@
 // Return stubs of managed exception handlers, in sehgenw.obj.
+#include "tuplist.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
@@ -6,12 +7,6 @@
 #include "tuple.h"
 
 struct tagCORSIG;
-#pragma pack(push, 1)
-#pragma pack(pop)
-struct tagTUPLIST {
-    tagTUPLIST *next;                 // 0x00
-    Tuple *tuple;                     // 0x04
-};
 enum tagMEMPOOL { MP_HEAP = 0 };
 
 enum { };

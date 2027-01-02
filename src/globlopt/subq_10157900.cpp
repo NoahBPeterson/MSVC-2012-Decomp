@@ -1,5 +1,6 @@
 // Making a counted loop count down to zero: the symbol of the exit test gets a counter of its own.
 // Read off the code of 17.00.61030.
+#include "goptlist.h"
 #include "loop.h"
 #include "func.h"
 #include "context.h"
@@ -52,10 +53,6 @@ public:
 };
 
 struct tagBV;
-struct tagGOPTLIST {
-    tagGOPTLIST *next;
-    Tuple *instr;
-};
 struct tagSYM {
     char pad_0[0x20];
     unsigned long key;      // +0x20
@@ -117,7 +114,7 @@ void LoptCountedLoop(tagLOOP *loop, tagFUNC *func)
         }
     }
     for (tagGOPTLIST *use = sym->uses; use; use = use->next)
-        if (use->instr != test && use->instr->mark != MARK_LOOP_COUNT)
+        if (use->tuple != test && use->tuple->mark != MARK_LOOP_COUNT)
             return;
     if (!sym->defs || sym->defs->next)
         return;

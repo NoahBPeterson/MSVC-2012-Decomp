@@ -1,5 +1,6 @@
 // build: ltcg
 // RdrArgument (reader.obj): makes the tuple for an argument of a call from the value on top of the reader's stack.
+#include "tupstack.h"
 #include "fesymbol.h"
 #include "context.h"
 enum tagMEMPOOL { MP_HEAP = 0 };
@@ -84,14 +85,6 @@ public:
     unsigned char align;                                // 0x3c, of a memory operand
     unsigned char field_3d[0xb];
     unsigned short intrinsic;                           // 0x48
-};
-struct tagTUPSTACK {
-    tagTUPSTACK *next;                                  // 0x00
-    Tuple *list;                                        // 0x04
-    Tuple *tail;                                        // 0x08
-    int field_c[2];
-    tagTUPSTACK *prelist;                               // 0x14
-    tagTUPSTACK *postlist;                              // 0x18
 };
 struct CalleeInfo {
     int field_0[6];
@@ -379,7 +372,7 @@ void RdrArgument(tagTUPSTACK *stack, tagNODE *node)
                                                ((OpTuple *)value)->dst, 0, 0, 0xba0, Tuple::InsertListAfter, value);
             stack->tail = call;
             if (copy) {
-                Tuple::FreeList(held->list->next);
+                Tuple::FreeList(held->head->next);
                 RdrFreeTupStack(held);
                 stack->prelist = 0;
                 RdrHoistTupStack(stack);

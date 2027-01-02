@@ -1,12 +1,8 @@
 // build: /O2
 // Propagate the maximum stack alignment over the symbols of a function (stack.obj).
+#include "besymtab.h"
 #include "internal.h"
 #include "context.h"
-
-struct tagBESYMTAB {
-    char pad_0[0x10];
-    void *first;                                // +0x10
-};
 
 struct AlignSym {
     TupleType type;                             // +0
@@ -63,7 +59,7 @@ void __fastcall StkSetStackAlignment(tagFUNC *func)
     f->field_4c = max;
     CContext *state = &tlsContext;
     __assume(state != 0);
-    for (AlignList *o = (AlignList *)state->symtab->first; o; o = (AlignList *)o->next) {
+    for (AlignList *o = (AlignList *)state->symtab->pools; o; o = (AlignList *)o->next) {
         for (AlignSym *s = &o->inner; (void *)s < o->innerEnd; ++s) {
             if (s->byte_8 == 0x10 || s->field_c != s)
                 continue;

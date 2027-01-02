@@ -1,11 +1,6 @@
 // Combining store regions into a lifetime's list.
+#include "ncollifetime.h"
 #include "fleet/ncolor_s003.h"
-
-struct tagNCOLLIFETIME {
-    int field_0;
-    int field_4;
-    tagNCOLREGION *regions;                         // 0x8
-};
 
 // A region in a lifetime's list.
 struct StoreRegion {

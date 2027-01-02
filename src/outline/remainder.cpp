@@ -1,5 +1,7 @@
 // build: /Zc:wchar_t-
 // Remaining outline.obj functions, recorded as open pending a byte-exact source.
+#include "sympool.h"
+#include "besymtab.h"
 #include "sbv.h"
 #include "module.h"
 #include "block.h"
@@ -49,13 +51,6 @@ enum {
 };
 
 // One entry of the per-thread symbol table.
-struct SymChunk {
-    SymChunk *next;
-    tagSYM *end;
-    unsigned field_8;
-    tagSYM items[1];                    // +0xc
-};
-struct tagBESYMTAB { char field_0[0x10]; SymChunk *head; };
 struct tagSYMWALKDATA {
     tagSYM **link;                      // where the instruction refers to the symbol
     Tuple *leaf;
@@ -202,8 +197,8 @@ tagBESYMTAB *OtlSplitSymbolTable(tagFUNC *from, tagFUNC *to, tagBLKNEST *nest, T
 {
     tagBESYMTAB *oldTable = SymSwapSymtab(0);
     tagBESYMTAB *newTable = SymSwapSymtab(oldTable);
-    for (SymChunk *chunk = tlsContext.symtab->head; chunk; chunk = chunk->next) {
-        for (tagSYM *sym = chunk->items; sym < chunk->end; sym++) {
+    for (tagSYMPOOL *chunk = tlsContext.symtab->pools; chunk; chunk = chunk->next) {
+        for (tagSYM *sym = chunk->symbols; sym < chunk->free; sym++) {
             if (sym->kind != SYM_FREE) {
                 sym->usedOutside = sym->kind == SYM_LOCAL_5 && !sym->field_3d;
                 sym->usedInside = 0;
@@ -225,8 +220,8 @@ tagBESYMTAB *OtlSplitSymbolTable(tagFUNC *from, tagFUNC *to, tagBLKNEST *nest, T
     Tuple *lastArgument = Tuple::GetListTail(call->src);
     tagBV *unused = BvAllocPbv(POOL_LOCAL);
     unused->pool = POOL_LOCAL;
-    for (SymChunk *chunk = tlsContext.symtab->head; chunk; chunk = chunk->next) {
-        for (tagSYM *sym = chunk->items; sym < chunk->end; sym++) {
+    for (tagSYMPOOL *chunk = tlsContext.symtab->pools; chunk; chunk = chunk->next) {
+        for (tagSYM *sym = chunk->symbols; sym < chunk->free; sym++) {
             if (sym->kind != SYM_FREE && sym->owner_sym == sym && sym->usedInside) {
                 if ((sym->kind == SYM_LOCAL_3 || sym->kind == SYM_LOCAL_4 || sym->kind == SYM_LOCAL_5 || sym->kind == SYM_LOCAL_6)
                     && !sym->field_3d

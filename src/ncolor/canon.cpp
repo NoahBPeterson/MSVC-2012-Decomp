@@ -1,5 +1,6 @@
 // build: ltcg /GS /O2 /Oy-
 // Canonicalise register operands, then count the remaining memory references.
+#include "besymtab.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
@@ -40,8 +41,6 @@ public:
     static Tuple *FindDstSym(Tuple *, tagSYM *);
 };
 
-#pragma pack(push, 1)
-#pragma pack(pop)
 struct tagSYM {
     TupleType type;
     union { tagSYMBOL *symbol; tagSYM *source; };
@@ -58,15 +57,11 @@ struct tagSYM {
     unsigned field_38, serial;
     char field_40[0x24];
 };
-struct SymbolPage {
-    SymbolPage *next;
+struct tagSYMPOOL {
+    tagSYMPOOL *next;
     tagSYM *end;
     int field_8;
     tagSYM symbols[1];
-};
-struct tagBESYMTAB {
-    char field_0[0x10];
-    SymbolPage *pages;
 };
 
 // The map from front-end symbols to the back end's entries for them.
@@ -360,7 +355,7 @@ void NColCanon(tagFUNC *func)
     }
 
     if (!(func->flags & 0x20000)) {
-        for (SymbolPage *p = tlsContext.symtab->pages; p; p = p->next)
+        for (tagSYMPOOL *p = tlsContext.symtab->pools; p; p = p->next)
             for (tagSYM *s = p->symbols; s < p->end; ++s)
                 if (s->kind != 0x10)
                     s->flags_a &= ~2;

@@ -1,14 +1,8 @@
 // RdrOpEq (reader.obj): a op= b: evaluate the lvalue once, then assign (lhs op rhs) to it.
+#include "tupstack.h"
 #include "tuple.h"
 #include "context.h"
 enum tagMEMPOOL { POOL_0 };
-struct tagTUPSTACK {
-    tagTUPSTACK *next;
-    Tuple *list;
-    Tuple *tail;
-    unsigned short flags;
-    Tuple *pending;             // the scale of a pointer's index hangs here
-};
 struct tagNODE {
     int field_0;
     TupleType type;
@@ -63,8 +57,8 @@ void RdrOpEq(tagTUPSTACK **stack, unsigned long op, tagNODE *node)
     RdrTupStackPush(stack, RdrRegenTupVal(*stack));
     if ((*stack)->next->flags & ENTRY_SHARED_LIST) {
         (*stack)->flags = (*stack)->next->flags;
-        if ((*stack)->next->pending)
-            (*stack)->pending = Tuple::CopyList((*stack)->next->pending);
+        if ((*stack)->next->list)
+            (*stack)->list = Tuple::CopyList((*stack)->next->list);
     }
     SwapTop(stack);
     value->next = *stack;
@@ -76,7 +70,7 @@ void RdrOpEq(tagTUPSTACK **stack, unsigned long op, tagNODE *node)
             (*stack)->flags &= ~ENTRY_SHARED_LIST;
             if ((*stack)->next->next)
                 (*stack)->next->next->flags &= ~ENTRY_SHARED_LIST;
-            int shift = (*stack)->pending->next->low;
+            int shift = (*stack)->list->next->low;
             SwapTop(stack);
             Tuple *tail = (*stack)->tail;
             if (Kind(tail) == 7) {

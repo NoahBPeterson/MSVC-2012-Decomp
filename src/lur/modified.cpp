@@ -1,10 +1,6 @@
 // Whether a tuple is in a list of tuples a loop modifies.
+#include "tuplist.h"
 #include "tuple.h"
-
-struct tagTUPLIST {
-    tagTUPLIST *next;
-    Tuple *tuple;
-};
 
 int __fastcall ItfPartialInterf(Tuple *a, Tuple *b);
 

@@ -1,4 +1,5 @@
 // Clears the protection of every local of the function and marks the guarded lists protected again.
+#include "besymtab.h"
 #include "symlist.h"
 #include "symbol.h"
 #include "fesymbol.h"
@@ -21,20 +22,19 @@ struct LocalEntry {
     tagSYM *sym;
     char field_10[0x54];
 };
-struct LocalChunk {
-    LocalChunk *next;
+struct tagSYMPOOL {
+    tagSYMPOOL *next;
     LocalEntry *end;
     int field_8;
     LocalEntry entries[1];
 };
-struct tagBESYMTAB { char field_0[0x10]; LocalChunk *chunks; };
 struct tagFUNC;
 extern _tag_NSYMLIST g_103e7954;
 void SetProtected(_tag_NSYMLIST);
 // @ 0x101c8b50 forced conv ??B?$AccessControlledBase@U_tag_NSYMLIST@@VValidateNoWorkerWrite@@@@QBE?BU_tag_NSYMLIST@@XZ dead=0
 void RecomputeSafety(tagFUNC *fn)
 {
-    for (LocalChunk *c = tlsContext.symtab->chunks; c; c = c->next)
+    for (tagSYMPOOL *c = tlsContext.symtab->pools; c; c = c->next)
         for (LocalEntry *e = c->entries; e < c->end; e++)
             if (e->kind != 0x10)
                 e->sym->protect = 0;

@@ -1,4 +1,5 @@
 // build: ltcg /Ob1 /EHs-c- /GR-
+#include "callgraphedge.h"
 #include "callgraph.h"
 #include "bitvector.h"
 #include "callgraph_pass.h"
@@ -10,12 +11,6 @@ namespace InterProceduralExceptionOptimization { class CppEHRegionNode; }
 struct ExceptionSummary {
     char field_0[0x10];
     InterProceduralExceptionOptimization::CppEHRegionNode *root;
-};
-#pragma pack(push, 1)
-#pragma pack(pop)
-struct tagCALLGRAPHEDGE {
-    char field_0[12];
-    tagCALLGRAPHNODE *node;
 };
 
 namespace InterProceduralExceptionOptimization {
@@ -147,7 +142,7 @@ bool ThrownExceptionSolver::PropagateToCallee(tagCALLGRAPHNODE *node, tagCALLGRA
     bool changed = false;
     tagCALLGRAPHNODE *target = 0;
     if (edge)
-        target = edge->node;
+        target = edge->callee;
     CppEHRegionNode *root = node->exceptions->root;
     if (root) {
         inFlight.Reset(target);

@@ -1,6 +1,7 @@
 // build: ltcg /O2
 // Making one value of two: what is known about the second is moved to the first. Two callees are here too, because the
 // code relies on the registers that they leave alone.
+#include "ncollifetime.h"
 #include "ncolranges.h"
 #include "bitvector.h"
 #include "accessors.h"
@@ -54,26 +55,6 @@ public:
     static int IsCmov(Tuple *t);
     static tagSYM *GetSymbolTag(Tuple *t);
     static void SetSymbolTag(Tuple *t, tagSYM *sym);
-};
-
-struct tagNCOLLIFETIME {
-    int field_0;
-    tagSYM *sym;                                    // 0x4
-    char pad_8[8];
-    tagNCOLTUPRGN *ranges;                          // 0x10, where it is live; this and the next three are sorted
-    tagNCOLTUPNUMLIST *defs;                        // 0x14
-    tagNCOLTUPNUMLIST *uses;                        // 0x18
-    tagNCOLTUPNUMLIST *appears;                     // 0x1c, definitions and uses
-    char pad_20[0xc];
-    tagBV *field_2c;                                // 0x2c, definitions of the whole register that need no load
-    char pad_30[8];
-    tagSYM *window;                                 // 0x38, the register this lifetime has a window of its own on
-    char pad_3c[4];
-    unsigned firstAppear;                           // 0x40
-    unsigned lastAppear;                            // 0x44
-    char pad_48[0xc];
-    int field_54;                                   // 0x54, goes with window
-    int field_58;
 };
 
 struct BlockData {
@@ -204,9 +185,9 @@ static __forceinline void ReplaceLivenessBits(unsigned first, unsigned last, uns
 // @ 0x101475b0 forced lines docs/forced/101475b0.txt
 void NColCombineLifetimes(tagNCOLLIFETIME *keep, tagNCOLLIFETIME *gone)
 {
-    if (gone->window && !keep->window) {
-        keep->window = gone->window;
-        keep->field_54 = gone->field_54;
+    if (gone->preferred && !keep->preferred) {
+        keep->preferred = gone->preferred;
+        keep->preferencePosition = gone->preferencePosition;
     }
     tagSYM *keepSym = keep->sym;
     tagSYM *goneSym = gone->sym;
@@ -241,12 +222,12 @@ void NColCombineLifetimes(tagNCOLLIFETIME *keep, tagNCOLLIFETIME *gone)
         tagSYM *sym = opr->sym;
         if (sizesDiffer && sym == goneSym) {
             // It set the whole of the narrow value, so nothing has to be loaded for the rest of the wide one.
-            if (!keep->field_2c) {
+            if (!keep->noLoadDefs) {
                 tagBV *bv = BvAllocPbv(MP_8);
                 bv->pool = MP_8;
-                keep->field_2c = bv;
+                keep->noLoadDefs = bv;
             }
-            SbvSetBit(keep->field_2c, def->position);
+            SbvSetBit(keep->noLoadDefs, def->position);
         }
         opr->sym = SymMakeEquiv(keepSym, sym->type, sym->size, sym->offset);
         // A variable that takes over a temporary: say at the definition that it is the temporary's value, for the
@@ -263,16 +244,16 @@ void NColCombineLifetimes(tagNCOLLIFETIME *keep, tagNCOLLIFETIME *gone)
     NColMergeLists(&keep->defs, gone->defs);
     NColMergeLists(&keep->appears, gone->appears);
     NColMergeTupleRegions(&keep->ranges, gone->ranges, 0);
-    if (gone->firstAppear < keep->firstAppear)
-        keep->firstAppear = gone->firstAppear;
-    if (gone->lastAppear > keep->lastAppear)
-        keep->lastAppear = gone->lastAppear;
-    if (gone->field_2c) {
-        if (keep->field_2c) {
-            SbvOr(keep->field_2c, gone->field_2c);
-            SbvFree(gone->field_2c);
+    if (gone->first < keep->first)
+        keep->first = gone->first;
+    if (gone->last > keep->last)
+        keep->last = gone->last;
+    if (gone->noLoadDefs) {
+        if (keep->noLoadDefs) {
+            SbvOr(keep->noLoadDefs, gone->noLoadDefs);
+            SbvFree(gone->noLoadDefs);
         } else {
-            keep->field_2c = gone->field_2c;
+            keep->noLoadDefs = gone->noLoadDefs;
         }
     }
     memset(gone, 0, sizeof(tagNCOLLIFETIME));

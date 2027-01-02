@@ -77,7 +77,7 @@ tagCALLGRAPHEDGE *CallGraph::EdgeIterator::operator*() const
 // @ 0x101b6090 exact
 tagCALLGRAPHEDGE *CgFindCalleeEdge(tagCALLGRAPHNODE *caller, tagCALLGRAPHNODE *callee)
 {
-    for (tagCALLGRAPHEDGE *e = caller->callees; e; e = e->calleeNext) {
+    for (tagCALLGRAPHEDGE *e = caller->callees; e; e = e->nextCallee) {
         if (e->callee == callee)
             return e;
     }
@@ -87,7 +87,7 @@ tagCALLGRAPHEDGE *CgFindCalleeEdge(tagCALLGRAPHNODE *caller, tagCALLGRAPHNODE *c
 // @ 0x101b60b0 exact
 tagCALLGRAPHEDGE *CgFindCallerEdge(tagCALLGRAPHNODE *callee, tagCALLGRAPHNODE *caller)
 {
-    for (tagCALLGRAPHEDGE *e = callee->callers; e; e = e->callerNext) {
+    for (tagCALLGRAPHEDGE *e = callee->callers; e; e = e->nextCaller) {
         if (e->caller == caller)
             return e;
     }
