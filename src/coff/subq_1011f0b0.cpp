@@ -1,5 +1,6 @@
 // build: ltcg /O2 /Zc:wchar_t-
 // Writes one static initializer into the object file (coff.obj).
+#include "rwlock_inline.h"
 #include "fesymbol.h"
 #include "context.h"
 struct tagMOD;
@@ -83,41 +84,6 @@ struct tagCOFF_VIRTSECT {
     unsigned short flags;       // 0x14: 1: has data, 2: open
 };
 
-extern "C" long _InterlockedIncrement(volatile long *);
-extern "C" long _InterlockedDecrement(volatile long *);
-#pragma intrinsic(_InterlockedIncrement, _InterlockedDecrement)
-extern "C" __declspec(dllimport) unsigned long __stdcall GetCurrentThreadId();
-extern "C" __declspec(dllimport) void __stdcall AcquireSRWLockShared(void **);
-extern "C" __declspec(dllimport) void __stdcall ReleaseSRWLockShared(void **);
-extern "C" __declspec(dllimport) void __stdcall ReleaseSRWLockExclusive(void **);
-
-class rwlock {
-    void *lock;
-    long count;
-    unsigned long owner;
-public:
-    // Takes the lock for reading. The thread that holds it for writing only counts.
-    __forceinline void AcquireShared()
-    {
-        unsigned long thread = GetCurrentThreadId();
-        if (count < 0 && owner == thread) {
-            --count;
-        } else {
-            AcquireSRWLockShared(&lock);
-            _InterlockedIncrement(&count);
-        }
-    }
-    __forceinline void Release()
-    {
-        if (count > 0) {
-            _InterlockedDecrement(&count);
-            ReleaseSRWLockShared(&lock);
-        } else if (++count == 0) {
-            owner = 0;
-            ReleaseSRWLockExclusive(&lock);
-        }
-    }
-};
 extern rwlock *global_symtab_lock;
 
 // A node of the index tree: its base index, then children (or the items, in a leaf).
@@ -152,9 +118,9 @@ public:
     __forceinline T *Find(unsigned index)
     {
         rwlock *lock = global_symtab_lock;
-        lock->AcquireShared();
+        lock->AcquireSharedInline();
         T **slot = FindCore(index);
-        lock->Release();
+        lock->ReleaseInline();
         return *slot;
     }
 };

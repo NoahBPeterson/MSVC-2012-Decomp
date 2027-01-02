@@ -1,5 +1,6 @@
 // MscGlobalCtorPrePass: for a function that initializes this module's globals, makes the call that stands for the
 // effects of all initializers, and remembers the object that the function constructs. From misc.obj.
+#include "rwlock.h"
 #include "symlist.h"
 #include "func.h"
 #include "fesymbol.h"
@@ -9,10 +10,6 @@
 
 struct tagSYMBOL;
 
-class rwlock {
-public:
-    void Release() throw();
-};
 extern rwlock *global_symtab_lock;
 class AutoReadLock {
     rwlock *lock;
@@ -40,7 +37,6 @@ public:
 };
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> MscInitializerDummyFuncSymbol;
 extern AccessControlled<tagSYMLIST *, ValidateNoWorkerWrite> g_103e8164;                          // functions whose effects the dummy function takes over
-
 
 class SymbolEmission {
 public:

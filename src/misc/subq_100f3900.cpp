@@ -12,6 +12,7 @@ struct tagMOD;
 struct tagSYMBOL;
 struct tagBV;
 struct tagCALLGRAPHNODE;
+// Not rwlock.h: MscGlobalCtorOpt needs the throw().
 class rwlock {
 public:
     void Release() throw();

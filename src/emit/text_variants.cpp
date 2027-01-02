@@ -1,4 +1,5 @@
 // build: /EHs-c-
+#include "rwlock.h"
 #include "module.h"
 #include "fesymbol.h"
 #include "context.h"
@@ -9,10 +10,6 @@ struct TextVariants {
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
-class rwlock {
-public:
-    void Release();
-};
 extern rwlock *global_symtab_lock;
 class AutoWriteLock {
     rwlock *lock;

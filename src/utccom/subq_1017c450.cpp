@@ -1,45 +1,12 @@
 // utccom.obj: CCOFF::XCOFFSymTabRO::GetCOFFSymRO - the read-only COM view of a COFF symbol.
+#include "rwlock_inline.h"
 #include <stdlib.h>
 #include <string.h>
 #include "utccom.h"
 
-extern "C" long _InterlockedIncrement(volatile long *);
-extern "C" long _InterlockedDecrement(volatile long *);
-#pragma intrinsic(_InterlockedIncrement)
-#pragma intrinsic(_InterlockedDecrement)
-extern "C" __declspec(dllimport) unsigned long __stdcall GetCurrentThreadId();
 extern "C" __declspec(dllimport) long __stdcall InterlockedIncrement(volatile long *);
-extern "C" __declspec(dllimport) void __stdcall AcquireSRWLockShared(void **);
-extern "C" __declspec(dllimport) void __stdcall ReleaseSRWLockShared(void **);
-extern "C" __declspec(dllimport) void __stdcall ReleaseSRWLockExclusive(void **);
 extern "C" const _GUID IID_IUnknown;
 
-class rwlock {
-public:
-    void *lock;
-    long count;
-    unsigned long owner;
-    __forceinline void AcquireShared()
-    {
-        unsigned long thread = GetCurrentThreadId();
-        if (count < 0 && owner == thread)
-            --count;
-        else {
-            AcquireSRWLockShared(&lock);
-            _InterlockedIncrement(&count);
-        }
-    }
-    __forceinline void Release()
-    {
-        if (count > 0) {
-            _InterlockedDecrement(&count);
-            ReleaseSRWLockShared(&lock);
-        } else if (++count == 0) {
-            owner = 0;
-            ReleaseSRWLockExclusive(&lock);
-        }
-    }
-};
 extern rwlock *global_symtab_lock;
 
 struct tagCOFF_SYM;
@@ -68,7 +35,7 @@ __forceinline T *BTree<Pool, T>::Find(unsigned index)
         union { Node *children[1]; T *items[1]; };
     };
     rwlock *guard = global_symtab_lock;
-    guard->AcquireShared();
+    guard->AcquireSharedInline();
     unsigned levels = height, shift = field_8;
     Node *node = (Node *)root;
     while (levels > 1) {
@@ -76,7 +43,7 @@ __forceinline T *BTree<Pool, T>::Find(unsigned index)
         shift -= --levels > 1 ? leafBits : nodeBits;
     }
     unsigned slot = index - node->base;
-    guard->Release();
+    guard->ReleaseInline();
     return node->items[slot];
 }
 

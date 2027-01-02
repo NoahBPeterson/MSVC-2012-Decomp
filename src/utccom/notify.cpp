@@ -1,9 +1,5 @@
 // build: ltcg /Ob1
-class rwlock {
-public:
-    void AcquireExclusive();
-    void Release();
-};
+#include "rwlock.h"
 extern rwlock *ErrorReportingLock;
 
 // Keep the constructor visible so LTCG can omit the unused file and line.

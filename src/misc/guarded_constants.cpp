@@ -1,10 +1,7 @@
 // build: /EHs-c-
+#include "rwlock.h"
 struct tagSYMBOL;
 char *getmem(unsigned, unsigned);
-class rwlock {
-public:
-    void Release();
-};
 extern rwlock *global_symtab_lock;
 class AutoReadLock {
     rwlock *lock;

@@ -1,24 +1,7 @@
+#include "rwlock_inline.h"
 #include "fesymbol.h"
 #include "access.h"
 
-extern "C" __declspec(dllimport) unsigned long __stdcall GetCurrentThreadId();
-extern "C" __declspec(dllimport) void __stdcall AcquireSRWLockExclusive(void **);
-class rwlock {
-    void *lock;
-    int count;
-    unsigned long owner;
-public:
-    __forceinline void AcquireExclusive()
-    {
-        unsigned long thread = GetCurrentThreadId();
-        if (owner != thread) {
-            AcquireSRWLockExclusive(&lock);
-            owner = thread;
-        }
-        --count;
-    }
-    void Release();
-};
 extern rwlock *global_symtab_lock;
 struct _IMAGE_RELOCATION;
 struct tagRELOC_HASH {
@@ -35,7 +18,7 @@ extern AccessControlled<void *(__fastcall *)(unsigned), ValidateNoWorkerWrite> g
 void HashRelocInsert(tagSYMBOL *sym, _IMAGE_RELOCATION *record)
 {
     rwlock *lock = global_symtab_lock;
-    lock->AcquireExclusive();
+    lock->AcquireExclusiveInline();
     unsigned key = sym->key;
     tagRELOC_HASH *node = (tagRELOC_HASH *)g_103e6fb4.value(sizeof(tagRELOC_HASH));
     node->key = key;

@@ -1,6 +1,7 @@
 // build: ltcg
 // Physical registers and overlapping subregisters in an operand list.
 #include "ncolregion.h"
+#include "rwlock.h"
 #include "ncollifetime.h"
 #include "ncolranges.h"
 #include "symbol.h"
@@ -16,11 +17,6 @@ static __forceinline CContext *State()
     return state;
 }
 
-class rwlock {
-public:
-    void AcquireExclusive();
-    void Release();
-};
 extern rwlock *global_symtab_lock;
 class AutoWriteLock {
 public:

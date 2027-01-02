@@ -1,13 +1,10 @@
 // build: ltcg /EHs-c-
 // CheckFunctionAddressTaken (bgi.obj): notes a function whose address an operand takes, and puts its wrapper or the
 // function behind its import in its place. The bodies of what leaves its arguments in their registers are below.
+#include "rwlock.h"
 #include "bgi_b206.h"
 #include <intrin.h>
 
-class rwlock {
-public:
-    void Release();
-};
 extern rwlock *global_symtab_lock;
 class AutoWriteLock {
     rwlock *lock;

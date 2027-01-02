@@ -1,8 +1,5 @@
 // The lazily initialised pointer to the physical-register overlap bit vectors.
-class rwlock {
-public:
-    void Release();
-};
+#include "rwlock.h"
 extern rwlock *global_symtab_lock;
 
 class AutoWriteLock {

@@ -8,7 +8,7 @@ class Tuple;
 struct IdScopeManager;
 struct hashtab;
 struct initil;
-struct rwlock;
+class rwlock;
 struct tagCORSIG;
 struct TypeSigNode;
 struct tagFILEMAPLIST;

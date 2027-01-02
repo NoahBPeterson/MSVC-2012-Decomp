@@ -2,6 +2,7 @@
 // symadd from p2symtab.obj: enters s in Symtab0 (module level, or through the LTCG table) or,
 // when local != 0, in the current function's table. The 2005 compiler has the same function by
 // name (MSVC-2005-Decomp/c2/p2symtab.c).
+#include "rwlock_inline.h"
 #include "symtab.h"
 #include "context.h"
 
@@ -9,25 +10,6 @@ extern tagSYMTAB Symtab0;
 class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 
-extern "C" __declspec(dllimport) unsigned long __stdcall GetCurrentThreadId();
-extern "C" __declspec(dllimport) void __stdcall AcquireSRWLockExclusive(void **);
-
-class rwlock {
-    void *lock;
-    int count;
-    unsigned long owner;
-public:
-    __forceinline void AcquireExclusive()
-    {
-        unsigned long thread = GetCurrentThreadId();
-        if (owner != thread) {
-            AcquireSRWLockExclusive(&lock);
-            owner = thread;
-        }
-        --count;
-    }
-    void Release();
-};
 extern rwlock *global_symtab_lock;
 
 tagSYMBOL *ModPutSsr(tagSYMBOL *);
@@ -39,7 +21,7 @@ void addsegment(tagSYMBOL *);
 struct LockGuard {
     rwlock *lock;
     bool held;
-    __forceinline LockGuard(rwlock *l, bool h) : lock(l), held(h) { if (held) lock->AcquireExclusive(); }
+    __forceinline LockGuard(rwlock *l, bool h) : lock(l), held(h) { if (held) lock->AcquireExclusiveInline(); }
     __forceinline ~LockGuard() { if (held) lock->Release(); }
 };
 

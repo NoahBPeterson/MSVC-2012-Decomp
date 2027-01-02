@@ -1,5 +1,6 @@
 // build: ltcg /Oi /Zc:wchar_t-
 // Batch 187: SduReplicateDeftree (sdsu.obj), libentry (p2symtab.obj), LmdBegin (lglobmd.obj).
+#include "rwlock.h"
 #include "module.h"
 #include "fesymbol.h"
 #include "func.h"
@@ -78,11 +79,6 @@ Tuple *__fastcall SduReplicateDeftree(Tuple *t, Tuple *x, Tuple **a, Tuple **b)
 // ---------------------------------------------------------------------------
 // libentry (p2symtab.obj): the symbol table's entry for a name, made if it is new.
 
-class rwlock {
-public:
-    void AcquireExclusive();
-    void Release();
-};
 extern rwlock *global_symtab_lock;
 
 enum tagSSR_TYPE { };

@@ -1,10 +1,7 @@
 // Collects the unsafe symbols of a function again and copies its unsafe parameters (the second pass).
 // build: ltcg /EHs-c-
+#include "rwlock.h"
 #include "bgi_checks_b207.h"
-class rwlock {
-public:
-    void Release();
-};
 extern rwlock *global_symtab_lock;
 class AutoWriteLock {
     rwlock *lock;

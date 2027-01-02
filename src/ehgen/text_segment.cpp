@@ -1,24 +1,7 @@
 // build: /Zc:wchar_t- /EHs-c-
+#include "rwlock_inline.h"
 #include "fesymbol.h"
 struct TextVariants { tagSYMBOL *dead, *separate, *eh; };
-extern "C" __declspec(dllimport) unsigned long __stdcall GetCurrentThreadId();
-extern "C" __declspec(dllimport) void __stdcall AcquireSRWLockExclusive(void **);
-class rwlock {
-    void *lock;
-    int count;
-    unsigned long owner;
-public:
-    __forceinline void AcquireExclusive()
-    {
-        unsigned long thread = GetCurrentThreadId();
-        if (owner != thread) {
-            AcquireSRWLockExclusive(&lock);
-            owner = thread;
-        }
-        --count;
-    }
-    void Release();
-};
 extern rwlock *global_symtab_lock;
 class InitEHDataSeg;
 template<class T, rwlock *&Lock, class Init> class SingletonPtr {
@@ -43,7 +26,7 @@ tagSYMBOL *symadd(tagSYMBOL *, int);
 tagSYMBOL *build_ehtext_segm(tagSYMBOL *base)
 {
     rwlock *lock = global_symtab_lock;
-    lock->AcquireExclusive();
+    lock->AcquireExclusiveInline();
     if (!EHDataSeg)
         assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\ehgen.c", 152);
     tagSYMBOL *result;

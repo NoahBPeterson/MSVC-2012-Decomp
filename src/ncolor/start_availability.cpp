@@ -1,5 +1,6 @@
 // build: ltcg
 // Begin available ranges for registers left after removing conflicts.
+#include "rwlock.h"
 #include "sbv.h"
 #include "ncolranges.h"
 #include "symbol.h"
@@ -50,11 +51,6 @@ void SbvMinus(tagBV *, tagBV *);
 void SbvFreeNode(tagBV *, tagSBV *);
 
 // The lazily initialised pointer to the physical-register overlap bit vectors.
-class rwlock {
-public:
-    void AcquireExclusive();
-    void Release();
-};
 extern rwlock *global_symtab_lock;
 class AutoWriteLock {
 public:

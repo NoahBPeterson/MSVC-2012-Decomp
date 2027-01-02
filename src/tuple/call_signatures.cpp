@@ -1,12 +1,7 @@
 // build: ltcg /Ob1 /EHs-c-
+#include "rwlock.h"
 #include "tuple.h"
 #include <string.h>
-class rwlock {
-public:
-    void AcquireShared();
-    void AcquireExclusive();
-    void Release();
-};
 extern rwlock *global_symtab_lock;
 class AutoReadLock {
     rwlock *lock;

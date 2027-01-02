@@ -1,4 +1,5 @@
 // build: ltcg /Ob1 /EHs-c- /GS
+#include "rwlock.h"
 #include "fesymbol.h"
 #include <excpt.h>
 #include <stddef.h>
@@ -23,11 +24,6 @@ void *CLinkData::operator new(unsigned)
 // The whole-program link must see the table of the interface, to leave TkFile the stdcall convention.
 template void EmitTables<CObjectContrib>(void *);
 
-class rwlock {
-public:
-    void AcquireShared();
-    void Release();
-};
 extern rwlock *global_symtab_lock;
 struct AutoReadLock {
     rwlock *lock;

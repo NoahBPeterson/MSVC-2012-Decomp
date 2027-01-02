@@ -1,4 +1,5 @@
 // Whole-program-link (LTCG) helpers in ltcg.obj.
+#include "rwlock.h"
 #include "fesymbol.h"
 #include "module.h"
 #include "context.h"
@@ -93,10 +94,6 @@ unsigned __int64 __fastcall LtcgObjtkFromSzSymbol(char *name)
     return 0;
 }
 
-class rwlock {
-public:
-    void Release();
-};
 struct tagPCHFILELIST;
 extern rwlock *global_symtab_lock;   // ?global_symtab_lock@@3PAVrwlock@@A
 

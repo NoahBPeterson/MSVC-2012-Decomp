@@ -1,11 +1,7 @@
 // build: ltcg /Ob1 /EHs-c- /Oi
+#include "rwlock.h"
 #include "fesymbol.h"
 #include <string.h>
-class rwlock {
-public:
-    void AcquireShared();
-    void Release();
-};
 extern rwlock *global_symtab_lock;
 class AutoReadLock {
     rwlock *lock;

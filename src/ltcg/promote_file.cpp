@@ -1,7 +1,4 @@
-class rwlock {
-public:
-    void Release();
-};
+#include "rwlock.h"
 extern rwlock *global_symtab_lock;
 class AutoWriteLock {
     rwlock *lock;

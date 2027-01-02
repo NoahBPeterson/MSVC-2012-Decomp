@@ -1,16 +1,12 @@
 // p2symtab.obj: the symbol table's name lookup by string.
 // build: /Oi /Zc:wchar_t-
+#include "rwlock.h"
 #include "func.h"
 #include "symbol.h"
 #include "context.h"
 #include "access.h"
 #include "fesymbol.h"
 
-class rwlock {
-public:
-    void AcquireExclusive();
-    void Release();
-};
 extern rwlock *global_symtab_lock;
 
 struct tagSYMTAB {

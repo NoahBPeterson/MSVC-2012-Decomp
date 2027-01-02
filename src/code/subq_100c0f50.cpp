@@ -1,12 +1,12 @@
 // build: /O2 /GS /Zc:wchar_t-
 // The encoder of the x64 code generator (code.obj): writes the machine code of one instruction.
+#include "rwlock_inline.h"
 #include "symbol.h"
 #include "fesymbol.h"
 #include "module.h"
 #include "tuple.h"
 #include "context.h"
 #include "access.h"
-
 
 struct tagFUNC;
 
@@ -18,7 +18,6 @@ struct tagRELOC_HASH {
 };
 
 // A register: `number` names it (al is 0x41), `family` is the 64-bit register that it is a part of.
-
 
 #pragma pack(push, 2)
 struct _IMAGE_RELOCATION {
@@ -75,24 +74,6 @@ void assert(const unsigned short *file, int line);
 tagCOFF_RELOC *CoffGetNextRelocCommon(tagCOFF_RELOC *);
 extern "C" void *__cdecl memcpy(void *, const void *, unsigned);
 
-extern "C" __declspec(dllimport) unsigned long __stdcall GetCurrentThreadId();
-extern "C" __declspec(dllimport) void __stdcall AcquireSRWLockExclusive(void **);
-class rwlock {
-    void *lock;
-    int count;
-    unsigned long owner;
-public:
-    __forceinline void AcquireExclusive()
-    {
-        unsigned long thread = GetCurrentThreadId();
-        if (owner != thread) {
-            AcquireSRWLockExclusive(&lock);
-            owner = thread;
-        }
-        --count;
-    }
-    void Release();
-};
 extern rwlock *global_symtab_lock;
 extern LockedAccess<tagRELOC_HASH *, global_symtab_lock> g_103e5fa0[1024];    // the relocations, by the key of their symbol
 extern AccessControlled<void *(__fastcall *)(unsigned), ValidateNoWorkerWrite> g_103e6fb4;
@@ -104,7 +85,7 @@ static __forceinline int IsFlag15(tagSYMBOL *sym) { int f = sym->flag15; __assum
 static __forceinline void InsertReloc(tagSYMBOL *sym, _IMAGE_RELOCATION *record)
 {
     rwlock *lock = global_symtab_lock;
-    lock->AcquireExclusive();
+    lock->AcquireExclusiveInline();
     unsigned key = sym->key;
     tagRELOC_HASH *node = (tagRELOC_HASH *)g_103e6fb4.value(sizeof(tagRELOC_HASH));
     node->key = key;

@@ -1,25 +1,7 @@
 // build: ltcg /Ob1
+#include "rwlock_inline.h"
 #include "mod.h"
 
-extern "C" __declspec(dllimport) unsigned long __stdcall GetCurrentThreadId();
-extern "C" __declspec(dllimport) void __stdcall AcquireSRWLockExclusive(void *);
-
-class rwlock {
-    void *lock;
-    int depth;
-    unsigned long owner;
-public:
-    __forceinline void AcquireExclusive()
-    {
-        unsigned long thread = GetCurrentThreadId();
-        if (owner != thread) {
-            AcquireSRWLockExclusive(&lock);
-            owner = thread;
-        }
-        --depth;
-    }
-    void Release();
-};
 extern rwlock *SsrMapLock;
 class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> g_103e81b8;
@@ -46,7 +28,7 @@ tagSYMBOL *ModL2SymLook(unsigned long key)
 tagSYMBOL *tagSSRMAP::GetL2Ssr(bool)
 {
     rwlock *lock = SsrMapLock;
-    lock->AcquireExclusive();
+    lock->AcquireExclusiveInline();
     unsigned long mask = 0x80000000;
     __assume(mask != 0);
     unsigned long saved = key;

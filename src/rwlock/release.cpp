@@ -1,14 +1,8 @@
+#include "rwlock.h"
 extern "C" long _InterlockedDecrement(volatile long *n);
 #pragma intrinsic(_InterlockedDecrement)
 extern "C" __declspec(dllimport) void __stdcall ReleaseSRWLockShared(void **lock);
 extern "C" __declspec(dllimport) void __stdcall ReleaseSRWLockExclusive(void **lock);
-class rwlock {
-    void *lock;
-    long count;
-    unsigned long owner;
-public:
-    void Release();
-};
 
 // Gives the lock back: a reader while the count is above 0, otherwise the writer.
 // @ 0x10120090 forced 0,1,4,2,3

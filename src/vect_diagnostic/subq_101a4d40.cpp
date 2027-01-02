@@ -1,5 +1,6 @@
 // build: /EHs-c-
 // vect_diagnostic.obj: print the vectorizer's collected diagnostics.
+#include "rwlock.h"
 #include "func.h"
 struct tagSYMBOL;
 
@@ -31,10 +32,6 @@ struct MessageList {
     __forceinline MessageIterator end() { return MessageIterator(head); }
 };
 
-class rwlock {
-public:
-    void Release();
-};
 class AutoWriteLock {
 public:
     rwlock *lock;           // 0x00

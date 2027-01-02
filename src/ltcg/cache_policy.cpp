@@ -1,11 +1,8 @@
 // build: /Zc:wchar_t- /EHs-c-
+#include "rwlock.h"
 #include <stdlib.h>
 #include <string.h>
 #pragma intrinsic(wcscmp)
-class rwlock {
-public:
-    void Release();
-};
 extern rwlock *global_symtab_lock;
 class AutoWriteLock {
     rwlock *lock;

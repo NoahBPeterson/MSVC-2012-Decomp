@@ -1,5 +1,6 @@
 // build: /GS /Zc:wchar_t- /EHs-c-
 // Prints what the D3D compiler knows about a compiled shader: resources, registers and instruction counts.
+#include "rwlock.h"
 struct _GUID;
 extern "C" const _GUID IID_ID3D11ShaderReflection;
 
@@ -106,7 +107,6 @@ struct ID3D11ShaderReflection {
     virtual unsigned __int64 __stdcall GetRequiresFlags() = 0;
 };
 
-class rwlock { public: void Release(); };
 extern rwlock *global_symtab_lock;
 extern rwlock *DbLogOutputLock;
 class AutoWriteLock {

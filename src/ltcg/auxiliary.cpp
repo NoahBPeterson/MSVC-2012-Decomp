@@ -1,27 +1,7 @@
+#include "rwlock_inline.h"
 #include "coffemit.h"
 #include "context.h"
 #include "nextcoffsym.h"
-extern "C" long _InterlockedIncrement(volatile long *);
-#pragma intrinsic(_InterlockedIncrement)
-extern "C" __declspec(dllimport) unsigned long __stdcall GetCurrentThreadId();
-extern "C" __declspec(dllimport) void __stdcall AcquireSRWLockShared(void **);
-class rwlock {
-    void *lock;
-    long count;
-    unsigned long owner;
-public:
-    __forceinline void AcquireShared()
-    {
-        unsigned long thread = GetCurrentThreadId();
-        if (count < 0 && owner == thread)
-            --count;
-        else {
-            AcquireSRWLockShared(&lock);
-            _InterlockedIncrement(&count);
-        }
-    }
-    void Release();
-};
 extern rwlock *global_symtab_lock;
 struct tagCOFF_SYM { int kind; };
 class ValidateNoWorkerWrite;
@@ -35,7 +15,7 @@ __forceinline T *BTree<Pool, T>::Find(unsigned index)
         union { Node *children[1]; T *items[1]; };
     };
     rwlock *guard = global_symtab_lock;
-    guard->AcquireShared();
+    guard->AcquireSharedInline();
     unsigned levels = height, shift = field_8;
     Node *node = (Node *)root;
     while (levels > 1) {

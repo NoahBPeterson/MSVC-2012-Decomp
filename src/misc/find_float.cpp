@@ -1,13 +1,10 @@
 // build: /EHs-c-
+#include "rwlock.h"
 #include "tuple.h"
 #include "real_constant.h"
 #include <string.h>
 struct tagSYM;
 struct tagSYMBOL;
-class rwlock {
-public:
-    void Release();
-};
 extern rwlock *global_symtab_lock;
 class AutoReadLock {
     rwlock *lock;

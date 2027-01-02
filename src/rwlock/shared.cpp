@@ -1,14 +1,8 @@
+#include "rwlock.h"
 extern "C" long _InterlockedIncrement(volatile long *n);
 #pragma intrinsic(_InterlockedIncrement)
 extern "C" __declspec(dllimport) unsigned long __stdcall GetCurrentThreadId();
 extern "C" __declspec(dllimport) void __stdcall AcquireSRWLockShared(void **lock);
-class rwlock {
-    void *lock;
-    long count;
-    unsigned long owner;
-public:
-    void AcquireShared();
-};
 
 // Takes the lock for reading. The thread that holds it for writing only counts.
 // @ 0x1011b030 forced 0,3,4,1,2

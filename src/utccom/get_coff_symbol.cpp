@@ -1,40 +1,20 @@
 // Hands out one symbol of the object being made, by its index.
 // build: ltcg /Ob1 /EHs-c- /GS
+#include "rwlock_inline.h"
 #include <excpt.h>
 #include "utccom.h"
 
 struct _EXCEPTION_POINTERS;
 int ComExceptFilter(unsigned long, _EXCEPTION_POINTERS *);
-extern "C" long _InterlockedIncrement(volatile long *);
-#pragma intrinsic(_InterlockedIncrement)
 extern "C" {
-__declspec(dllimport) unsigned long __stdcall GetCurrentThreadId();
-__declspec(dllimport) void __stdcall AcquireSRWLockShared(void **);
 __declspec(dllimport) void *__cdecl malloc(unsigned);
 }
 
-class rwlock {
-    void *lock;
-    long count;
-    unsigned long owner;
-public:
-    __forceinline void AcquireShared()
-    {
-        unsigned long thread = GetCurrentThreadId();
-        if (count < 0 && owner == thread)
-            --count;
-        else {
-            AcquireSRWLockShared(&lock);
-            _InterlockedIncrement(&count);
-        }
-    }
-    void Release();
-};
 extern rwlock *global_symtab_lock;
 struct AutoReadLock {
     rwlock *lock;
     bool locked;
-    __forceinline AutoReadLock(rwlock *l) : lock(l), locked(true) { lock->AcquireShared(); }
+    __forceinline AutoReadLock(rwlock *l) : lock(l), locked(true) { lock->AcquireSharedInline(); }
     __forceinline ~AutoReadLock() { if (locked) lock->Release(); }
 };
 

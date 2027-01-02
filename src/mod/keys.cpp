@@ -1,11 +1,7 @@
 // build: /Ob1
+#include "rwlock.h"
 #include "mod.h"
 
-class rwlock {
-public:
-    void AcquireShared();
-    void Release();
-};
 extern rwlock *SsrMapLock;
 
 // Once resolved, the entry holds a symbol instead of its L2 key.

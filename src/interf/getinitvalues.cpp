@@ -2,6 +2,7 @@
 // Cache the transitive initializer references under the symbol-table lock. The whole-program link knows that
 // ItfFindInitValueRec and SSGetBESym leave ecx (their argument) alone, so it is not loaded again after them. Both are
 // the real bodies (interf/pasfree.cpp, 0x1012d380; p2symtab-accessors/attributes.cpp, 0x1005fc70).
+#include "rwlock.h"
 #include "symbol.h"
 #include "fesymbol.h"
 #include "accessors.h"
@@ -9,11 +10,6 @@
 
 CHECKED_READ(kind)
 
-class rwlock {
-public:
-    void AcquireExclusive();
-    void Release();
-};
 struct tagBV;
 struct tagFUNC;
 struct initil {

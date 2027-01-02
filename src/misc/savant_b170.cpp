@@ -1,5 +1,6 @@
 // build: ltcg /Ob1 /EHs-c- /Zc:wchar_t-
 // misc.obj: the float constant interning.
+#include "rwlock.h"
 #include "fesymbol.h"
 #include <string.h>
 #include "real_constant.h"
@@ -11,11 +12,6 @@ static __forceinline unsigned short TupleSize(const Tuple *t)
     return (unsigned short)(t->type.bits & 0xfff);
 }
 
-class rwlock {
-public:
-    void AcquireExclusive();
-    void Release();
-};
 extern rwlock *global_symtab_lock;
 
 #pragma pack(push, 1)

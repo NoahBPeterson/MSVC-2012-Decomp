@@ -1,13 +1,10 @@
 // build: ltcg /EHs-c-
 // AnalyzeInit (bgi.obj): the functions whose address an initialiser takes. The whole-program link knows that Contains leaves
 // its two arguments alone, and what the constructor of the lock does not read; the bodies are below.
+#include "rwlock.h"
 #include "bgi_b206.h"
 extern "C" __declspec(dllimport) int __cdecl strncmp(const char *, const char *, unsigned);
 
-class rwlock {
-public:
-    void Release();
-};
 extern rwlock *global_symtab_lock;
 class AutoWriteLock {
     rwlock *lock;
