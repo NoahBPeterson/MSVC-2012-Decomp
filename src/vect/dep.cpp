@@ -108,7 +108,7 @@ static __forceinline bool SourcesAreDistributable(Tuple *t, Tuple *loop, tagBLOC
             if (!def->prev)
                 return false;
             tagBLOCK *block = Tuple::FindBlock(def->prev);
-            if (block->loop != loop)
+            if (block->loop_tuple != loop)
                 continue;
             if (block->order < from->order || block->order > to->order)
                 return false;

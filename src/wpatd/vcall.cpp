@@ -13,14 +13,14 @@ void __fastcall PogoCreateVCallTableSymbol(int key)
     const char *name = ".rdata";
     tagSYMBOL *seg = newseg(name, secname, k, 4, 1);
     seginit(seg);
-    *(int *)((char *)seg + 0x43) = 8;
+    seg->alignment = 8;
     tagSYMBOL *sym = newsym((tagSSR_TYPE)1, (tagMEMPOOL)4);
     unsigned int flags = (unsigned int)key << 3;
-    sym->field_20 |= 0x2080;
-    sym->field_1c = flags;
+    sym->flags_20 |= 0x2080;
+    sym->size_u = flags;
     unsigned int b = sym->field_3b & 0xfffffe23;
     unsigned char c = sym->field_3f & 0xf9;
-    sym->section = "__PogoVCallTable";
+    sym->name_04 = "__PogoVCallTable";
     sym->seg = seg;
     sym->field_3b = b | 0x23;
     sym->field_3f = c | 8;

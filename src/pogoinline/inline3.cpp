@@ -1,5 +1,6 @@
 // PGO inlining analysis (continued).
 #include "fleet/pogoinline_s056.h"
+#include "module.h"
 
 // @ 0x10210a00 forced reg _a$1 ecx; reg _i$1 edx; reg _n$1 ecx; reg _node$1 edx
 unsigned __fastcall PogoInlineFoldableNum(tagCALLGRAPHNODE *node, short a, short b)
@@ -45,8 +46,8 @@ int __fastcall PogoInlineBadRmdrBlock(tagBLOCK *b)
 tagPGDPARTIALINLINEESRECORD *__fastcall PogoInlineReadPartialInlinee(tagSYMBOL *sym, unsigned long id)
 {
     unsigned long wanted = id;
-    void *db = *(void **)((char *)sym->field_8 + 0x2f0);
-    void *h = PogoDbLookupId(sym->id, 0xfffff, *(void **)db);
+    void *db = sym->module->database;
+    void *h = PogoDbLookupId((int)sym->name_04, 0xfffff, *(void **)db);
     void *p = PogoDbReadPartialInlinees(h);
     while (p && *(unsigned long *)((char *)p + 4) != wanted)
         p = PogoDbReadPartialInlinees(0);

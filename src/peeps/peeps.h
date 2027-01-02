@@ -2,6 +2,7 @@
 // The helpers are the other back-end entry points; only their public names are known.  The declarations
 // below are the ones the reconstructions call with, and are kept local to this directory.
 #pragma once
+#include "func.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -16,12 +17,6 @@ struct tagFUNCInner {
 struct tagFUNCBlockLists {
     tagBLOCK *field_0;
     Tuple *field_4;
-};
-struct tagFUNC {
-    char pad_0[8];
-    tagFUNCBlockLists *field_8;
-    char pad_c[0x3c];
-    int field_48;
 };
 
 struct tagTUPLIST {

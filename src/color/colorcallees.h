@@ -19,7 +19,7 @@ __declspec(noinline) int __fastcall BetterToDefer(tagSYM *)
 
 __declspec(noinline) void __fastcall FoldTooCheapDefs(tagFUNC *func, tagBV *)
 {
-    for (tagBLOCK *block = *func->blocks; block; block = block->next)
+    for (tagBLOCK *block = func->blocks->first; block; block = block->next)
         for (Tuple *t = block->last; t != block->first; t = t->prev)
             if (t->opcode == 0x519 && t->src->reg->def_40)
                 FindPrevInstrBB(t);

@@ -1,22 +1,10 @@
 #include "context.h"
 #pragma once
+#include "fesymbol.h"
+#include "module.h"
 struct tagSYM {
     char field_0[8];
     unsigned char storage;
-};
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x34];
-    unsigned char kind;
-    char field_35[6];
-    unsigned flags;
-};
-#pragma pack(pop)
-struct tagMOD {
-    char field_0[0x364];
-    unsigned char vex;
-    char field_365[0x33];
-    unsigned char flags;
 };
 enum tagMEMPOOL { MP_HEAP = 0 };
 class TupleType {

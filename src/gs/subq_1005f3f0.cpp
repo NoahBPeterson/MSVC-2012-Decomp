@@ -164,7 +164,7 @@ static __forceinline int IsParameter(int kind, tagSYMBOL *sym) { return kind == 
 void GSOpt(tagFUNC *func, int keepInfo)
 {
     int count = 0;
-    if (func->field_e4_16 || !tlsContext.optimizing)
+    if (func->endsInTailCall || !tlsContext.optimizing)
         return;
     if (FWvmSafe.value || tlsContext.managed)
         return;

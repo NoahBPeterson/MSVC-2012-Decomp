@@ -30,10 +30,10 @@ int __fastcall UsedAgain(Tuple *t)
 // @ 0x101baa60 exact
 int __fastcall LiveAtLoopEdges(tagLOOP *loop, unsigned bits)
 {
-    if (!(loop->header->field_24 & (int)bits))
+    if (!(loop->header->flags_24 & (int)bits))
         return 0;
-    for (tagLoopEdge *e = loop->edges; e; e = e->next)
-        if (!(e->block->field_28 & (int)bits))
+    for (tagBLOCKLIST *e = loop->edges; e; e = e->next)
+        if (!((int)e->block->field_28 & (int)bits))
             return 0;
     return 1;
 }

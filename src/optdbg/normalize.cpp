@@ -17,11 +17,11 @@ tagSYM * __fastcall OptDbg::CDbgInfoGenerator::GetNormalizedSym(tagSYM *sym)
                 toTail = true;
         }
         if (!toTail) {
-            sym = p->field_37;
+            sym = (tagSYM *)p->field_37;
             if (sym)
                 continue;
         }
-        if (!p->field_4)
+        if (!p->name_04)
             return 0;
         k = p->field_35;
         if (!k || k == 0x24)

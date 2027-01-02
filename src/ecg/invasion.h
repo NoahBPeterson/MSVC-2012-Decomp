@@ -1,4 +1,5 @@
 #pragma once
+#include "fesymbol.h"
 #include "access.h"
 
 struct tagBV;
@@ -19,16 +20,6 @@ struct tagRICHTYPE {
     unsigned long id;
     char field_4[12];
     Signature *signature;
-};
-struct tagSYMBOL {
-    char field_0[0x28];
-    unsigned long id;
-    unsigned field_2c;
-    tagRICHTYPE *type;
-    char field_34[7];
-    unsigned flags;
-    char field_3f[0x19];
-    tagCALLGRAPHNODE *node;
 };
 struct CallSite {
     char field_0[12];

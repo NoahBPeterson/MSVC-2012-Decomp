@@ -46,13 +46,13 @@ int LurTryWidenComparison(tagLOOP *loop, Tuple *t)
     int found = 0;
     if ((loop->flags_4c & 2) && (tagBLOCK *)t->field_2c == loop->latch) {
         EntryList *entry = (EntryList *)loop->field_10;
-        branch = entry->edge->block->field_20->prev;
+        branch = entry->edge->block->last->prev;
         while (IsSkippedInstr(branch))
             branch = branch->prev;
         found = IsBranch(branch);
     }
     if (!found && LurIsZeroTripTestOfAnInnerLoop(t, loop, inner)) {
-        branch = inner->latch->field_20->prev;
+        branch = inner->latch->last->prev;
         while (IsSkippedInstr(branch))
             branch = branch->prev;
         found = IsBranch(branch);

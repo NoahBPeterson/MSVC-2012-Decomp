@@ -5,10 +5,10 @@ tagBLOCK *__fastcall LurNewBlock(tagFUNC *fn, tagBLOCK *b, tagBLOCK *c)
 {
     tagBLOCK *saved = b;
     Tuple *blk = Tuple::MakeBlock();
-    Tuple::InsertAfter(c->field_1c->prev, blk);
-    tagBLOCK *result = FgInsertBlock(fn, c, blk, c->field_1c);
-    result->field_be = saved->field_be;
+    Tuple::InsertAfter(c->first->prev, blk);
+    tagBLOCK *result = FgInsertBlock(fn, c, blk, c->first);
+    result->loopDepth = saved->loopDepth;
     result->field_c0 = saved->field_c0;
-    result->field_ac = saved->field_ac;
+    result->loop_int = saved->loop_int;
     return result;
 }

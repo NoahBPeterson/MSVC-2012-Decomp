@@ -5,8 +5,8 @@ Tuple *__fastcall LurDeriveExitLabel(tagLOOP *loop)
 {
     Tuple *where = 0;
     void *ownerBlock = 0;
-    for (LurExit *e = loop->exits; e; e = e->next) {
-        for (BlockNest *n = e->block->nests; n; n = n->next) {
+    for (LurExit *e = (LurExit *)loop->exits; e; e = e->next) {
+        for (BlockNest *n = (BlockNest *)e->block->outgoing; n; n = n->next) {
             BlockNest *inner = n->nested;
             if (inner->owner != loop) {
                 ownerBlock = inner;

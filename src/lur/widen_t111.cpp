@@ -15,7 +15,7 @@ static bool IsWiden(Tuple *t)
 // @ 0x1019bb80 forced 0,1,3,4,5,6,7,8,2
 Tuple *__fastcall LurFindIvWidenInsertionPoint(tagBLOCK *block)
 {
-    Tuple *t = block->field_20->ud_link;
+    Tuple *t = block->last->ud_link;
     while (IsWiden(t))
         t = t->ud_link;
     if ((1 << t->kind) & 0xa0000)

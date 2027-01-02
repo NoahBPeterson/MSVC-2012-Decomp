@@ -1,6 +1,7 @@
 // The value hash table of hash.obj.
 #include "context.h"
 #pragma once
+#include "func.h"
 
 struct tagSYM;
 struct tagHASHENTRY;
@@ -181,15 +182,6 @@ static __forceinline CContext *State()
 struct tagBLOCKHEAD {
     char field_0[0x1c];
     Tuple *first;                                  // 0x1c
-};
-struct tagFLOWGRAPH {
-    tagBLOCKHEAD *entry;
-};
-struct tagFUNC {
-    char field_0[8];
-    tagFLOWGRAPH *graph;                           // 0x8
-    char field_c[0x3c];
-    int firstLine;                                 // 0x48
 };
 
 struct tagINTR_INFO {

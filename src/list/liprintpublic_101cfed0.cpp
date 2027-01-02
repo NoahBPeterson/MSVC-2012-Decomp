@@ -10,12 +10,12 @@ struct ListingModule {
 void __fastcall LiPrintPublic(tagSYMBOL *sym)
 {
     tagSYMBOL *module = ((tagSYMBOL *&)tlsContext.module);
-    if (sym->segment != module || !(sym->flags2 & 1) || (sym->flags2 & 4) ||
+    if ((tagSYMBOL *)sym->module != module || !(sym->flags_36 & 1) || (sym->flags_36 & 4) ||
         !(reinterpret_cast<ListingModule *>(module)->flags & 1))
         return;
 
-    if ((sym->kind == 4 && (sym->flags & 0x1e0) == 0xa0) ||
-        (sym->kind == 1 && (sym->flags & 0x1e0) == 0x20)) {
+    if ((sym->kind == 4 && (sym->flags_3b & 0x1e0) == 0xa0) ||
+        (sym->kind == 1 && (sym->flags_3b & 0x1e0) == 0x20)) {
         tlsContext.segment = LiPrintSegEnd(tlsContext.segment);
         tlsContext.column += LiPrint("PUBLIC");
         LiSetColumn(8);

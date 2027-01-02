@@ -27,7 +27,7 @@ void __fastcall GdfCalcGenKillForAvail(tagBLOCK *block)
     ((void *&)tlsContext.tls_dd68) = c;
     ((void *&)tlsContext.killedInBlock) = d;
     GdfZeroGenKillForAvail();
-    for (Tuple *t = ((Head *)block->field_1c)->first; t != block->first; t = t->next) {
+    for (Tuple *t = ((Head *)block->first)->first; t != block->last; t = t->next) {
         if (t->flags & TUPLE_IS_INSTR)
             GdfUpdateGenKillForAvail(t);
     }

@@ -1,11 +1,8 @@
 // Declarations for the vect_vnf.obj routine names.
 #pragma once
+#include "func.h"
 #include "tuple.h"
 
-struct tagFUNC {
-    char field_0[0x10];
-    void *field_10;
-};
 
 void __fastcall VNF_RepairDoLoops(tagFUNC *func);
 Tuple *__fastcall VNF_TransformToTuple(tagFUNC *func, Tuple *t);

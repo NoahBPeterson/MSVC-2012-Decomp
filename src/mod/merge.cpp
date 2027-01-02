@@ -14,7 +14,7 @@ int ModIsNativeAndManagedPointersToMembers(tagSYMBOL *a, tagSYMBOL *b)
         unsigned info = a->typeInfo & 0x1f;
         result = 1;
         if (info == (unsigned)result || info == 4) {
-            if ((b->typeInfo & 0x1f) != 6 || a->type != 4 || b->type != 4)
+            if ((b->typeInfo & 0x1f) != 6 || a->type_1c != 4 || b->type_1c != 4)
                 result = 0;
         } else {
             result = 0;
@@ -32,12 +32,12 @@ int ModIsBuildtinVectorSymbol(tagSYMBOL *a, tagSYMBOL *b)
     if (ai != 0xd)
         return 0;
     switch (b->typeInfo & 0x1f) {
-    case 0x16: return a->type == 0x1e;
-    case 0x15: return a->type == 0x1f;
-    case 0x14: return a->type == 0x1d;
-    case 0x13: return a->type == 0x10;
-    case 0x12: return a->type == 0x11;
-    case 0x11: return a->type == 0x12;
+    case 0x16: return a->type_1c == 0x1e;
+    case 0x15: return a->type_1c == 0x1f;
+    case 0x14: return a->type_1c == 0x1d;
+    case 0x13: return a->type_1c == 0x10;
+    case 0x12: return a->type_1c == 0x11;
+    case 0x11: return a->type_1c == 0x12;
     }
     return 0;
 }
@@ -53,7 +53,7 @@ int ModManagedGlobalRefLinkWithNativeOnlyGlobalDef(tagSYMBOL *sym)
         return 0;
     if (!(sym->typeInfo & 0x80000))
         return 0;
-    tagGLOBALREF *ref = sym->managed.globalRef54;
+    tagGLOBALREF *ref = (tagGLOBALREF *)sym->field_54_int;
     tagSYMBOL *def = ref->definition;
     if (!def)
         return 0;

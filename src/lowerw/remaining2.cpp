@@ -3,18 +3,40 @@
 #include "managed.h"
 #include "context.h"
 
+// The small functions of the symbol that were members of the old tagSYMBOL.
+static unsigned SymAttribute(const tagSYMBOL *sym, int bit)
+{
+    unsigned value = sym->attributes >> bit & 1;
+    __assume(value <= 1);
+    return value;
+}
+
+static unsigned char SymStorageClass(const tagSYMBOL *sym)
+{
+    unsigned value = sym->flags & 0xc;
+    __assume(value <= 0xc);
+    return value;
+}
+
+static unsigned char SymIsManaged(const tagSYMBOL *sym)
+{
+    unsigned char value = sym->field_8c_4;
+    __assume(value <= 1);
+    return value;
+}
+
 // @ 0x101f3270 forced frame align on; conv ?CiGetFormalDescrSym@@YIPAUtagSYMBOL@@PAU1@H@Z dead=1
 tagSYMBOL *WvmLoGetFuncDescrSym(tagSYMBOL *sym, unsigned char flag)
 {
-    if (flag && !(sym->flags & 0x200000) && !sym->attribute(17))
+    if (flag && !(sym->flags & 0x200000) && !SymAttribute(sym, 17))
         return sym;
     tagSYMBOL *descr = CiGetFormalDescrSym(sym, flag);
-    if (sym->attribute(16)) {
-        unsigned long key = sym->key;
+    if (SymAttribute(sym, 16)) {
+        unsigned long key = sym->key_5c;
         descr->field_45 = key;
         WvmLoGetFuncDescrSym(symlook(key, descr->module), 0);
     }
-    if (sym->attribute(15) && sym->storageClass() != 0xc && descr->attribute(17) && descr->isManaged()) {
+    if (SymAttribute(sym, 15) && SymStorageClass(sym) != 0xc && SymAttribute(descr, 17) && SymIsManaged(descr)) {
         if (!descr->nativeEntry) {
             if (!flag)
                 return descr;
@@ -302,10 +324,10 @@ static __forceinline bool overlaps(tagSYM *sym, tagSYM *part)
 // A definition kills only wholly covered aliases. A use reads every overlapping alias.
 static __forceinline void collectLocal(tagBLOCK *b, tagBV *tracked)
 {
-    tagBV *gen = b->gen = newLiveSet();
-    tagBV *kill = b->kill = newLiveSet();
-    b->liveIn = newLiveSet();
-    b->liveOut = newLiveSet();
+    tagBV *gen = b->liveGen = newLiveSet();
+    tagBV *kill = b->kill_28 = newLiveSet();
+    b->liveIn_2c = newLiveSet();
+    b->liveOut_30 = newLiveSet();
     for (Tuple *t = b->end->prev; t != b->begin; t = t->prev) {
         if (!(t->flags & 1))
             continue;
@@ -333,12 +355,12 @@ static __forceinline void collectLocal(tagBLOCK *b, tagBV *tracked)
                     SbvSetBit(gen, s->index);
         }
     }
-    SbvCopy(b->liveIn, gen);
+    SbvCopy(b->liveIn_2c, gen);
 }
 
 static __forceinline void updateUses(tagBLOCK *b, tagBV *live, tagBV *tracked)
 {
-    SbvCopy(live, b->liveOut);
+    SbvCopy(live, b->liveOut_30);
     for (Tuple *t = b->end->prev; t != b->begin; t = t->prev) {
         if (!(t->flags & 1))
             continue;
@@ -382,13 +404,13 @@ void __fastcall WvmCanonLiveness(tagFUNC *func, tagBV *tracked)
         changed = 0;
         for (b = func->graph->first; b; b = b->next) {
             SbvFreeList(live);
-            for (FlowArc *arc = b->successors; arc; arc = arc->next)
-                SbvOr(live, arc->target->liveIn);
-            if (!SbvCmp(live, b->liveOut)) {
-                SbvCopy(b->liveOut, live);
-                SbvMinus(live, b->kill);
-                SbvOr(live, b->gen);
-                SbvCopy(b->liveIn, live);
+            for (FlowArc *arc = (FlowArc *)b->successors; arc; arc = arc->next)
+                SbvOr(live, arc->target->liveIn_2c);
+            if (!SbvCmp(live, b->liveOut_30)) {
+                SbvCopy(b->liveOut_30, live);
+                SbvMinus(live, b->kill_28);
+                SbvOr(live, b->liveGen);
+                SbvCopy(b->liveIn_2c, live);
                 changed = 1;
             }
         }
@@ -398,13 +420,13 @@ void __fastcall WvmCanonLiveness(tagFUNC *func, tagBV *tracked)
         updateUses(b, live, tracked);
     SbvFree(live);
     for (b = func->graph->first; b; b = b->next) {
-        SbvFree(b->gen);
-        SbvFree(b->kill);
-        SbvFree(b->liveIn);
-        SbvFree(b->liveOut);
-        b->gen = 0;
-        b->kill = 0;
-        b->liveIn = 0;
-        b->liveOut = 0;
+        SbvFree(b->liveGen);
+        SbvFree(b->kill_28);
+        SbvFree(b->liveIn_2c);
+        SbvFree(b->liveOut_30);
+        b->liveGen = 0;
+        b->kill_28 = 0;
+        b->liveIn_2c = 0;
+        b->liveOut_30 = 0;
     }
 }

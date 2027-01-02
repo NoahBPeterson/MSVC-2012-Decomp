@@ -3,7 +3,7 @@
 // @ 0x101d1f20 exact
 int __fastcall LurBlockDominatesAllExits(tagBLOCK *block, tagLOOP *loop)
 {
-    LurExit *e = loop->exits;
+    tagBLOCKLIST *e = loop->exits;
     if (e) {
         unsigned long bit = block->number;
         while (e) {
@@ -19,13 +19,13 @@ int __fastcall LurBlockDominatesAllExits(tagBLOCK *block, tagLOOP *loop)
 // @ 0x101d2530 forced frame align pad
 Tuple *__fastcall LurExitLabel(tagBLOCK *block)
 {
-    Tuple *next = *(Tuple **)((char *)block->field_1c + 4);
+    Tuple *next = *(Tuple **)((char *)block->first + 4);
     if (next->kind == KIND_LABEL)
         return next;
     tagSYMBOL *sym = newlabel();
     Tuple *label = Tuple::MakeLabel(sym);
     label->field_28 = (int)block;
-    Tuple::InsertAfter(block->field_1c, label);
+    Tuple::InsertAfter(block->first, label);
     return label;
 }
 

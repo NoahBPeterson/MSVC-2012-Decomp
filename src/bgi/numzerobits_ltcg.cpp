@@ -28,8 +28,8 @@ __declspec(noinline) tagSYM *SSGetBESym(tagSYMBOL *sym)
 unsigned NumZeroBits(tagSYMBOL *a, tagSYMBOL *b)
 {
     tagSYM *sym = SSGetBESym(a);
-    unsigned c = (a->field_18 + 7 + sym->offset_24) & ~7u;
-    return (b->field_18 - c) >> 3;
+    unsigned c = (a->offset + 7 + sym->offset_24) & ~7u;
+    return (b->offset - c) >> 3;
 }
 
 // Whole bytes that hold `value` units. Its callers all pass 8, so the link turns the division into a shift and stops

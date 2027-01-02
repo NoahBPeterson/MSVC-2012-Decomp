@@ -56,6 +56,12 @@ static __forceinline tagOOHASH *Classes(tagMOD *module)
     return module->classes;
 }
 
+static __forceinline tagCILMETASCOPE *ScopeOf(tagMOD *module)
+{
+    __assume(module != 0);
+    return &module->scope;
+}
+
 // The assertion keeps the mask apart from the comparison, which looks at the low byte only.
 static __forceinline int AllOf(unsigned long flags, unsigned char mask)
 {
@@ -67,10 +73,10 @@ static __forceinline int AllOf(unsigned long flags, unsigned char mask)
 // @ 0x101f6560 forced conv ?WvmIsKnownPublicMember@@YIHPAUtagCILMETASCOPE@@II@Z dead=1; reg sym esi; frame align pad; reg set#2 ecx
 int WvmCanInlineManagedTypeMethod(tagSYMBOL *callee, tagSYMBOL *caller)
 {
-    tagCILMETASCOPE *scope = callee->module->Scope();
-    tagCILMETASCOPE *callerScope = caller->module->Scope();
-    unsigned token = callee->token;
-    unsigned callerToken = caller->token;
+    tagCILMETASCOPE *scope = ScopeOf(callee->module);
+    tagCILMETASCOPE *callerScope = ScopeOf(caller->module);
+    unsigned token = callee->token_9e;
+    unsigned callerToken = caller->token_9e;
     if (!IMetaCanInlineSecurity(callerScope, callerToken, scope, token))
         return 0;
     unsigned cls = IMetaGetClassFromMember(scope, token);
@@ -104,10 +110,10 @@ int WvmCanInlineManagedTypeMethod(tagSYMBOL *callee, tagSYMBOL *caller)
                 continue;
             sym = symlook(use->key, callee->module);
         }
-        tagCILMETASCOPE *symScope = sym->module->Scope();
+        tagCILMETASCOPE *symScope = ScopeOf(sym->module);
         if (!(sym->flags & SYMBOL_HAS_TOKEN))
             continue;
-        unsigned member = sym->kind == 4 ? sym->scope->token : sym->token4d;
+        unsigned member = sym->kind == 4 ? ((SymbolScope *)sym->field_54_symbol)->token : sym->token;
         if (IMetaIsTypeToken(member))
             continue;
         if ((member & TOKEN_TYPE_MASK) == TOKEN_MEMBERREF) {

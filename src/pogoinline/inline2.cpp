@@ -1,5 +1,6 @@
 // PGO inlining analysis (continued).
 #include "fleet/pogoinline_s056.h"
+#include "module.h"
 #include <string.h>
 #pragma intrinsic(memset)
 
@@ -34,9 +35,9 @@ template tagBLOCKLIST *__fastcall MscListNew<tagBLOCKLIST>(int, tagBLOCKLIST **)
 // @ 0x10211400 exact
 void __fastcall PogoInlinePtInlTest(tagSYMBOL *sym)
 {
-    void *db = *(void **)((char *)sym->field_8 + 0x2f0);
+    void *db = sym->module->database;
     // The DLL's PogoDbLookupId takes the symbol id first and the database last.
-    void *h = PogoDbLookupId(sym->id, 0xfffff, *(void **)db);
+    void *h = PogoDbLookupId((int)sym->name_04, 0xfffff, *(void **)db);
     if (h && !PogoDbReadPartialInlinees(h))
         SSSetEEAlwaysPartialInline(sym, 0);
 }

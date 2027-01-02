@@ -83,7 +83,7 @@ void __fastcall PogoInlineWarn(tagFUNC *func, Tuple *t, char *name)
 {
     tagSYMBOL *sym = Tuple::GetCallFeSym(t);
     PogoPrint(0x7f, "ERR:\tPogo wants to inline %s into ", und_name_aux(sym, 0, 1));
-    PogoPrint(0x7f, "%s but can't: %s\n", und_name_aux((tagSYMBOL *)func->field_0, 0, 1), name);
+    PogoPrint(0x7f, "%s but can't: %s\n", und_name_aux(func->symbol, 0, 1), name);
 }
 
 // @ 0x10205d70 exact

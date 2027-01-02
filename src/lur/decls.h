@@ -1,6 +1,8 @@
 // Local declarations for the loop-unroller decision functions. Layout offsets are read off 17.00.61030.
 #include "context.h"
 #pragma once
+#include "block.h"
+#include "loop.h"
 #include "symbol.h"
 
 struct tagBLOCK;
@@ -42,56 +44,8 @@ struct BlockNest {
     tagLOOP *owner;                 // 0xac
 };
 
-struct tagBLOCK {
-    void *field_0;                  // 0
-    tagBLOCK *next;                 // 4
-    Tuple *field_8;                 // 8
-    BlockNest *nests;               // 0xc
-    char field_10[0xc];             // 0x10
-    Tuple *field_1c;                // 0x1c
-    Tuple *field_20;                // 0x20
-    char field_24[0x78];            // 0x24
-    void *domBits;                  // 0x9c
-    char field_a0[0xc];             // 0xa0
-    int field_ac;                   // 0xac
-    char field_b0[8];               // 0xb0
-    int number;                     // 0xb8
-    char field_bc[2];               // 0xbc
-    unsigned short field_be;        // 0xbe
-    unsigned short field_c0;        // 0xc0
-};
 
-struct tagLOOP {
-    tagLOOP *next;                  // 0
-    tagLOOP *nested;                // 4
-    char field_8[8];                // 8
-    void *field_10;                 // 0x10
-    tagBLOCK *header;               // 0x14
-    tagBLOCK *latch;                // 0x18
-    char field_1c[8];               // 0x1c
-    LurExit *exits;                 // 0x24
-    char field_28[0x18];            // 0x28
-    tagLUR *lur;                    // 0x40
-    void *field_44;                 // 0x44
-    void *field_48;                 // 0x48
-    unsigned char flags_4c;         // 0x4c
-};
 
-struct tagLUR {
-    char field_0[0x10];             // 0
-    int field_10;                   // 0x10
-    int field_14;                   // 0x14
-    char field_18[0x20];            // 0x18
-    Tuple *field_38;                // 0x38
-    char field_3c[4];               // 0x3c
-    Tuple *field_40;                // 0x40
-    Tuple *field_44;                // 0x44
-    void *field_48;                 // 0x48
-    Tuple *field_4c;                // 0x4c
-    char field_50[8];               // 0x50
-    ReductionExit *field_58;        // 0x58
-    void *field_5c;                 // 0x5c
-};
 
 struct tagCONS_CELL;
 

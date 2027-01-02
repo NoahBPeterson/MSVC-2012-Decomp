@@ -8,7 +8,7 @@ tagCORSIG *ModGetCorSigInTable(tagSYMBOL *sym, int insert, tagMOD *mod)
     tagCORSIG **table = mod->corSigTable;
     if (!table)
         return 0;
-    int signature = sym->signatureIndex;
+    int signature = sym->index_28_int;
     tagCORSIG *cs;
     for (cs = table[signature & 0x7f]; cs; cs = cs->next) {
         if (signature == cs->signatureIndex)
@@ -25,11 +25,11 @@ void ModAddCorSig(tagSYMBOL *sym)
 {
     if (sym->kind == 1) {
         if (sym->flags3f & 0x20)
-            ModAddCorSigToMod(sym, sym->managed.split.managedSignature, (tagCORSIG *)sym->field_6c, sym->module);
+            ModAddCorSigToMod(sym, sym->signature, sym->secondSignature, sym->module);
         else
-            ModAddCorSigToMod(sym, sym->managed.split.managedSignature, 0, sym->module);
+            ModAddCorSigToMod(sym, sym->signature, 0, sym->module);
     } else if (sym->kind == 4) {
-        ModAddCorSigToMod(sym, sym->managed.corSigPtr54->field_8, 0, sym->module);
+        ModAddCorSigToMod(sym, ((tagCORSIG *)sym->field_54_int)->field_8, 0, sym->module);
     }
 }
 
@@ -43,7 +43,7 @@ void ModAddCorSigToMod(tagSYMBOL *sym, tagCORSIG *cs, tagCORSIG *cs2, tagMOD *mo
         mod->corSigTable = (tagCORSIG **)getmem(4, 0x200);
     if (ModGetCorSigInTable(sym, 0, mod))
         return;
-    int index = sym->signatureIndex & 0x7f;
+    int index = sym->index_28_int & 0x7f;
     tagCORSIG *node;
     if (sym->kind == 1 && (sym->flags3f & 0x20)) {
         node = (tagCORSIG *)getmem(4, 0x10);
@@ -53,7 +53,7 @@ void ModAddCorSigToMod(tagSYMBOL *sym, tagCORSIG *cs, tagCORSIG *cs2, tagMOD *mo
         node = (tagCORSIG *)getmem(4, 0xc);
         node->field_8 = cs;
     }
-    node->signatureIndex = sym->signatureIndex;
+    node->signatureIndex = sym->index_28_int;
     node->next = mod->corSigTable[index];
     mod->corSigTable[index] = node;
 }

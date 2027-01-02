@@ -223,7 +223,7 @@ int EhSyncCheckDead(Tuple *t, _eh_info *info)
 void EhInitializeBlocks(tagFUNC *func)
 {
     for (tagBLOCK *block = func->graph->first; block; block = block->next)
-        block->ehState = -2;
+        block->state = -2;
 }
 
 // @ 0x10085070 forced 0,4,1,2,3,5

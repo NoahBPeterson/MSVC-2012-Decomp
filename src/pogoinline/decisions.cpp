@@ -165,7 +165,7 @@ __int64 PogoInlineBenefit(tagPOGODATASET *data, tagCALLGRAPHNODE *caller, tagSYM
         size -= savings->size;
         if (size <= 0)
             return DONT_INLINE_GROWS;
-        if (symbol->field_8e == 1 && !(symbol->field_20 & 0x2000) && (symbol->field_20 & 0x20) && OptRef) {
+        if (symbol->field_8e == 1 && !(symbol->flags_20 & 0x2000) && (symbol->flags_20 & 0x20) && OptRef) {
             unsigned __int64 freed = (unsigned __int64)(savings->field_20 * 6) + savings->field_1c * 2 + savings->field_14 * 4
                 + savings->field_18;
             benefit += (__int64)freed * calleeData->executed / size;
@@ -258,7 +258,7 @@ int PogoInlineDecisionsFunc(tagCALLGRAPHNODE *root, tagCALLGRAPHNODE *node, tagP
         tagCALLGRAPHNODE *callee = edge->callee;
         if (!IsReadable(callee))
             continue;
-        if ((root->symbol->field_20 & 0x1000) && (callee->data->flags & 4))
+        if ((root->symbol->flags_20 & 0x1000) && (callee->data->flags & 4))
             continue;
         int calls = 0;
         for (tagCALLGRAPHCALLSITE *site = edge->sites; site; site = site->next) {

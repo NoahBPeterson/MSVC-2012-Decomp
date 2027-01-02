@@ -2,13 +2,6 @@
 // build: ltcg
 #include "lur.h"
 
-struct tagSEC {
-    int field_0[3];
-    int field_c;
-    int field_10;
-    tagSEC *next;
-};
-
 int __fastcall LurCanRenameSecondaryIV(tagSEC *sec)
 {
     if (sec->field_c || sec->field_10)
@@ -24,7 +17,7 @@ int __fastcall LurNothingToRename(tagLOOP *loop)
     Field40 *f = (Field40 *)loop->lur;
     if (f && f->flag)
         return 0;
-    for (tagSEC *sec = (tagSEC *)loop->field_44; sec; sec = sec->next)
+    for (tagSEC *sec = loop->secondary; sec; sec = sec->next)
         if (LurCanRenameSecondaryIV(sec))
             return 0;
     return 1;

@@ -64,7 +64,7 @@ void DebugSSymbols::db_annotation(tagSYMBOL *sym)
 {
     unsigned total = 0xa;
     unsigned count = 0;
-    for (BioAnnNode *node = sym->field_10; node; node = node->next) {
+    for (BioAnnNode *node = (BioAnnNode *)sym->annotations; node; node = node->next) {
         total += (unsigned)strlen(node->name) + 1;
         ++count;
     }
@@ -74,7 +74,7 @@ void DebugSSymbols::db_annotation(tagSYMBOL *sym)
     bytes.AppendDWord(0);
     bytes.AppendWord(0);
     bytes.AppendWord(count);
-    for (BioAnnNode *node = sym->field_10; node; node = node->next) {
+    for (BioAnnNode *node = (BioAnnNode *)sym->annotations; node; node = node->next) {
         bytes.Append((const unsigned char *)node->name, (unsigned)strlen(node->name) + 1);
     }
 }
@@ -110,15 +110,15 @@ void DebugSSymbols::db_cconst(tagSYMBOL *sym)
     zero = 0;
     bytes.Append(zero);
     if (s->field_34 == 1)
-        s->field_41 |= 1;
+        s->field_41_c |= 1;
 }
 
 // @ 0x101be9b0 exact
 void DebugSSymbols::MergeComequIntoSymbol(tagSYMBOL *from, tagSYMBOL *kindSym, tagSYMBOL *dest)
 {
     memcpy(dest, kindSym, ssr_sizeof(SsrGetKind(kindSym)));
-    dest->field_4 = from->field_4;
-    dest->field_2c = from->field_2c;
+    dest->name_04 = from->name_04;
+    dest->typeIndex = from->typeIndex;
     unsigned bits = from->field_3b ^ dest->field_3b;
     dest->field_3b ^= bits & 0x1e0;
     if ((kindSym->field_3f & 0x40) && kindSym->field_35 == 0x26)

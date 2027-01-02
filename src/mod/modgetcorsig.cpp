@@ -9,13 +9,13 @@ tagCORSIG *IMetaCopyCorSigToScope(tagCILMETASCOPE *from, tagCILMETASCOPE *to, ta
 // `lea ecx, [ecx + 0x2f4]` instead of `add ecx, 0x2f4`.
 static __forceinline tagCILMETASCOPE *ScopeOf(tagMOD *mod)
 {
-    tagCILMETASCOPE *scope = (tagCILMETASCOPE *)&mod->field_2ac[0x2f4 - 0x2ac];
+    tagCILMETASCOPE *scope = &mod->scope;
     __assume(scope != 0);
     return scope;
 }
 
 // The CLR signature of `sym`, copied into the current module's metadata scope when it comes from another module.
-// @ 0x100efbc0 forced 0,2,3,5,7,8,14,6,1,4/9,10,11,12,13; shrinkwrap off; prio mod first; reg mod ebx; reg insert ebx; reg t236 eax; reg t237 eax; order 7 5 < 2
+// @ 0x100efbc0 forced 0,2,3,5,7,8,14,6,1,4/9,10,11,12,13; shrinkwrap off; prio mod first; reg mod ebx; reg insert ebx; reg t204 eax; reg t205 eax; order 7 5 < 2
 tagCORSIG *ModGetCorSig(tagSYMBOL *sym, int insert)
 {
     tagCORSIG *cs;
@@ -23,11 +23,11 @@ tagCORSIG *ModGetCorSig(tagSYMBOL *sym, int insert)
         return 0;
     if (sym->kind == 1) {
         if (insert)
-            cs = (tagCORSIG *)sym->field_6c;
+            cs = sym->secondSignature;
         else
-            cs = sym->managed.split.managedSignature;
+            cs = sym->signature;
     } else {
-        cs = sym->managed.corSigPtr54->field_8;
+        cs = ((tagCORSIG *)sym->field_54_int)->field_8;
     }
     tagMOD *mod = tlsContext.module;
     if (mod == sym->module)

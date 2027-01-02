@@ -166,15 +166,6 @@ struct UnrollRecord {
     Tuple *primary;                                // 0x48: the induction variable
 };
 
-// A secondary induction variable (loop + 0x44).
-struct tagSEC {
-    Tuple *variable;                               // 0x0
-    Tuple *stride;                                 // 0x4: a constant
-    int field_8[3];
-    tagSEC *next;                                  // 0x14
-};
-
-
 class ValidateNoWorkerWrite {};
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 
@@ -238,7 +229,7 @@ __int64 __fastcall LurFixedTripCount(tagLOOP *loop, tagLUR *lur)
     Tuple *start = record->start;
     Tuple *stride = record->stride;
     if (start && start->kind == 7 && limit && limit->kind == 7 && stride && stride->kind == 7) {
-        unsigned char condition = loop->latch->field_20->prev->condition & 0x1f;
+        unsigned char condition = loop->latch->last->prev->condition & 0x1f;
         __int64 from = ConstValue(start);
         __int64 to = ConstValue(limit);
         __int64 step = ConstValue(stride);
@@ -265,7 +256,7 @@ struct PredEdge {
 // The block in front of the block at loop + 0x10.
 static __forceinline tagBLOCK *EntryPredecessor(tagLOOP *loop)
 {
-    return ((PredEdge *)((tagBLOCK *)loop->field_10)->field_8)->from;
+    return ((PredEdge *)((tagBLOCK *)loop->field_10)->incoming)->from;
 }
 
 CHECKED_READ(field_3c)
@@ -313,7 +304,7 @@ void __fastcall LurHoistOpconvertForOpcmp(tagLOOP *loop, Tuple *convert, Tuple *
         Tuple *src = convert->src;
         if (HasSym(src) && DefinitionOf(src->sym))
             return;
-        Tuple *t = EntryPredecessor(loop)->field_20->prev;
+        Tuple *t = EntryPredecessor(loop)->last->prev;
         while (IsSkippedInstr(t))
             t = t->prev;
         if (IsConditionalBranch(t)) {
@@ -412,9 +403,9 @@ int __fastcall LurLoopTailIsTrivial(tagLOOP *loop)
 {
     tagBLOCK *latch = loop->latch;
     UnrollRecord *record = (UnrollRecord *)loop->lur;
-    tagSEC *secondaries = (tagSEC *)loop->field_44;
-    Tuple *t = latch->field_1c->next;
-    Tuple *end = latch->field_20;
+    tagSEC *secondaries = loop->secondary;
+    Tuple *t = latch->first->next;
+    Tuple *end = latch->last;
     for (; t != end; t = t->next) {
         if (!(t->flags & 1))
             continue;
@@ -495,11 +486,11 @@ static __forceinline int HasInvariantSrcs(tagLOOP *loop, Tuple *t, tagBLOCK *blo
 // @ 0x101d2fa0 forced frame align pad
 void __fastcall LurOptimizeBlock(tagLOOP *loop, tagBLOCK *block)
 {
-    if (((BlockOwner *)block)->loop != loop || !FbvTestBit((tagBV *)block->domBits, loop->header->number))
+    if (((BlockOwner *)block)->loop != loop || !FbvTestBit(block->dominators, loop->header->number))
         return;
     (*(LurPulledTable *)tlsContext.pulled).count = 0;
-    Tuple *head = block->field_1c;
-    Tuple *end = block->field_20;
+    Tuple *head = block->first;
+    Tuple *end = block->last;
     Tuple *next;
     for (Tuple *t = head->next; t != end; t = next) {
         next = t->next;
@@ -540,7 +531,7 @@ __int64 __fastcall LurPogoBasedTripCount(tagLOOP *loop, __int64 *entries)
     int edges = 0;
     PredEdge *back;
     PredEdge *entry = 0;
-    for (PredEdge *e = (PredEdge *)loop->header->field_8; e; e = e->next) {
+    for (PredEdge *e = (PredEdge *)loop->header->incoming; e; e = e->next) {
         if (e->from->number >= loop->header->number)
             back = e;
         else
@@ -592,7 +583,7 @@ struct SuccEdge {
 int __fastcall LurSearchUse(Tuple *def, tagBLOCK *block, tagBV *visited)
 {
     if (!SbvTestBit(visited, block->number)) {
-        for (Tuple *t = block->field_1c->next; t != block->field_20; t = t->next) {
+        for (Tuple *t = block->first->next; t != block->last; t = t->next) {
             if (!(t->flags & 1))
                 continue;
             for (Tuple *src = t->src; src; src = src->next) {
@@ -609,7 +600,7 @@ int __fastcall LurSearchUse(Tuple *def, tagBLOCK *block, tagBV *visited)
             }
         }
         SbvSetBit(visited, block->number);
-        for (SuccEdge *e = (SuccEdge *)block->nests; e; e = e->next) {
+        for (SuccEdge *e = (SuccEdge *)block->outgoing; e; e = e->next) {
             if (LurSearchUse(def, e->to, visited))
                 return 1;
         }
@@ -672,7 +663,7 @@ Tuple *__fastcall LurWhileGenFinalValues(tagLOOP *loop, Tuple *branch, Tuple *wh
                                 Tuple::InsertAfter, add);
         SetLine(last, add->line);
     }
-    for (tagSEC *sec = (tagSEC *)loop->field_44; sec; sec = sec->next) {
+    for (tagSEC *sec = loop->secondary; sec; sec = sec->next) {
         if (LurCanRenameSecondaryIV(sec)) {
             Tuple *iv = sec->variable;
             __int64 step = ConstValue(sec->stride);

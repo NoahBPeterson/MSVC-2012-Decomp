@@ -123,8 +123,8 @@ void ReachingName::ReachingNameAnalyzer::ComputeReachingNamingDefs()
     while (block) {
         tagBV *bv = BvAllocPbv((tagMEMPOOL)9);
         bv->pool_kind = 9;
-        block->bv_38 = bv;
-        block->bv_3c = SbvCreateFrom(block->bv_2c);
+        block->field_38 = bv;
+        block->field_3c = SbvCreateFrom(block->bv);
         block = block->next;
     }
     tagBV *tmp = BvAllocPbv((tagMEMPOOL)9);
@@ -134,11 +134,11 @@ void ReachingName::ReachingNameAnalyzer::ComputeReachingNamingDefs()
         block = field_24->blocks->head;
         while (block) {
             SbvFreeList(tmp);
-            for (ReachingEdge *edge = block->field_8; edge; edge = edge->next)
-                SbvOr(tmp, edge->target->bv_3c);
-            if (!SbvCmp(tmp, block->bv_38)) {
-                SbvCopy(block->bv_38, tmp);
-                SbvUnionMinus(block->bv_3c, tmp, block->bv_34, block->bv_2c);
+            for (ReachingEdge *edge = (ReachingEdge *)block->incoming; edge; edge = edge->next)
+                SbvOr(tmp, edge->target->field_3c);
+            if (!SbvCmp(tmp, block->field_38)) {
+                SbvCopy(block->field_38, tmp);
+                SbvUnionMinus(block->field_3c, tmp, block->field_34, block->bv);
                 changed = 1;
             }
             block = block->next;
@@ -158,16 +158,16 @@ void ReachingName::ReachingNameAnalyzer::ComputeGenKill()
     while (block) {
         tagBV *gen = BvAllocPbv((tagMEMPOOL)9);
         gen->pool_kind = 9;
-        block->bv_2c = gen;
+        block->bv = gen;
         tagBV *kill = BvAllocPbv((tagMEMPOOL)9);
         kill->pool_kind = 9;
-        block->bv_34 = kill;
+        block->field_34 = kill;
         if (block == first) {
             Tuple *start = Tuple::FindNext(field_24->blocks->head->tuples, 0x17);
             for (Tuple *p = (Tuple *)start->field_2c; p; p = p->next)
                 RecordOneGenKill(block, start, p);
         }
-        for (Tuple *t = block->tuples->next; t != block->tuples_end; t = t->next) {
+        for (Tuple *t = block->tuples->next; t != block->end; t = t->next) {
             if (t->flags & TUPLE_IS_INSTR) {
                 for (Tuple *u = t->dst; u; u = u->next)
                     RecordOneGenKill(block, t, u);
@@ -393,9 +393,9 @@ void ReachingName::ReachingNameAnalyzer::RecordOneGenKill(tagBLOCK *block, Tuple
         tagBV *gen = BvAllocPbv((tagMEMPOOL)9);
         gen->pool_kind = 9;
         GetGenKillSet(gen, kill, b);
-        SbvMinus(block->bv_2c, kill);
-        SbvOr(block->bv_34, kill);
-        SbvOr(block->bv_2c, gen);
+        SbvMinus(block->bv, kill);
+        SbvOr(block->field_34, kill);
+        SbvOr(block->bv, gen);
         SbvFree(kill);
         SbvFree(gen);
     }

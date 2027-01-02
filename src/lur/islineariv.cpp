@@ -7,10 +7,10 @@ int __fastcall LurIsLinearIv(tagLOOP *loop, tagSYM *sym, __int64 *out)
         return 0;
     tagLUR *lur = loop->lur;
     Tuple *stride;
-    if (lur->field_48 && sym->field_c_int == ((LinearCheck *)lur->field_48)->field_24->field_c) {
-        stride = lur->field_44;
+    if (lur->iv && sym->field_c_int == ((LinearCheck *)lur->iv)->field_24->field_c) {
+        stride = lur->stride;
     } else {
-        StrideEntry *e = (StrideEntry *)loop->field_44;
+        StrideEntry *e = (StrideEntry *)loop->ivs;
         if (!e)
             return 0;
         for (;;) {

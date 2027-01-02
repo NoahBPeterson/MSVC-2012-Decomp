@@ -245,12 +245,12 @@ void SsaGoptOptimize(tagFUNC *func, int, SSACLASS cls)
 {
     // The arcs still to be followed, for each block on the way down to this one.
     tagARC **arcs = (tagARC **)getmem(MEMPOOL_17, tlsContext.blockCount * sizeof(tagARC *));
-    tagBLOCK *block = func->blocks->first;
+    tagBLOCK *block = ((BlockList *)func->blocks)->first;
     arcs[0] = block->outgoing;
     int depth = 0;
     for (;;) {
-        if (!(block->field_10[2] & 1)) {
-            block->field_10[2] |= 1;
+        if (!(block->flags_int & 1)) {
+            block->flags_int |= 1;
             for (Tuple *t = block->first->next; t != block->last; t = t->next) {
                 if (IsRenamedInstr(t) || (t->kind == 0x15 && t->opcode_u32 == 0x555))
                     RenameInstr(block, t, cls);
@@ -259,11 +259,11 @@ void SsaGoptOptimize(tagFUNC *func, int, SSACLASS cls)
         tagARC *arc = arcs[depth];
         if (arc) {
             tagBLOCK *next = arc->destination;
-            if (!(next->field_10[2] & 1))
+            if (!(next->flags_int & 1))
                 SsaGoptPageInPhis(next, block, cls);
-            if (next->field_10[2] & 2)
+            if (next->flags_int & 2)
                 SsaGoptRenamePhis(arc, cls);
-            if (!(next->field_10[2] & 1)) {
+            if (!(next->flags_int & 1)) {
                 block = next;
                 arcs[++depth] = next->outgoing;
             } else {

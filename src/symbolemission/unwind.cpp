@@ -6,11 +6,11 @@ void UWEmitRecursiveUnwindInfo(tagWRAPRGN *);
 void SymbolEmission::CreateEHTables(tagFUNC *root)
 {
     tagFUNC *saved = tlsContext.func;
-    HandlerList *entry = root->handlers;
+    HandlerList *entry = (HandlerList *)root->states;
     tagFUNC *func = root;
     do {
         tlsContext.func = func;
-        for (RegionList *p = func->regions; p; p = p->next)
+        for (RegionList *p = (RegionList *)func->regions_bc_regionlist; p; p = p->next)
             UWEmitRecursiveUnwindInfo(p->region);
         do {
             if (func == root)

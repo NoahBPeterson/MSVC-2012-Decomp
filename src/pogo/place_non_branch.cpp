@@ -55,7 +55,7 @@ static __forceinline void SetLine(tagFUNC *func, Tuple *t)
         ((unsigned &)Block()->sourceLine) = Read_line(t) + func->firstLine;
 }
 
-// @ 0x10205870 forced conv ?PogoProbeExcept@@YIXPAUtagFUNC@@PAUtagBLOCK@@PAVTuple@@@Z dead=0,1; conv ?PogoProbeCall@@YIXPAUtagBLOCK@@PAVTuple@@@Z dead=0; conv ?PogoProbeExceptEntry@@YIXPAUtagFUNC@@PAVTuple@@@Z dead=0; conv ?FgInsertSafeAirlockBlock2@@YIPAUtagBLOCK@@PAUtagFUNC@@PAUtagARC@@PAU1@2PAPAU1@@Z dead=4; shrinkwrap off; frame align pad; reg t602 eax
+// @ 0x10205870 forced conv ?PogoProbeExcept@@YIXPAUtagFUNC@@PAUtagBLOCK@@PAVTuple@@@Z dead=0,1; conv ?PogoProbeCall@@YIXPAUtagBLOCK@@PAVTuple@@@Z dead=0; conv ?PogoProbeExceptEntry@@YIXPAUtagFUNC@@PAVTuple@@@Z dead=0; conv ?FgInsertSafeAirlockBlock2@@YIPAUtagBLOCK@@PAUtagFUNC@@PAUtagARC@@PAU1@2PAPAU1@@Z dead=4; shrinkwrap off; frame align pad; reg t634 eax
 void __fastcall PogoPlaceNonBranchProbes(tagFUNC *func)
 {
     PogoProbeEntry(func);

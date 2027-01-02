@@ -1,37 +1,15 @@
 // Types and declarations shared by the profile-guided flow-graph lowering code
 // (pogofg.obj).  Offsets are those read off the disassembly of c2.dll.
 #pragma once
+#include "func.h"
+#include "block.h"
 #include "tuple.h"
 
 // A probe tuple: the PGO side of an instruction or a block boundary.  The
 // layout is that of the compiler's Tuple class.
 
-struct tagBLOCK {
-    tagBLOCK *next;               // 0x00
-    tagBLOCK *nextAlt;            // 0x04
-    Tuple *tuples;                // 0x08
-    Tuple *lastTuple;             // 0x0c
-    char pad_10[0x20 - 0x10];
-    Tuple *branchTuple;           // 0x20
-    char pad_24[0xb8 - 0x24];
-    int index;                    // 0xb8
-    unsigned char counted;        // 0xbc
-    char pad_bd[0xd0 - 0xbd];
-    __int64 count;                // 0xd0
-};
 
-struct tagFUNC {
-    char pad[8];
-    tagBLOCK *blocks;             // 0x08
-    char pad_c[0x48 - 0xc];
-    int field_48;                 // 0x48
-    char pad_4c[0xe4 - 0x4c];
-    int field_e4;                 // 0xe4
-};
 
-struct tagFLOWGRAPH {
-    char pad[0x20];
-};
 
 // The edge objects returned by GrFindEdge have a byte flag at 0x20.
 struct PogoEdge {

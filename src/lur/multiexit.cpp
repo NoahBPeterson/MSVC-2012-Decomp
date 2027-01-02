@@ -5,8 +5,8 @@
 tagBLOCK *__fastcall LurMultiExitSingleTarget(tagLOOP *loop)
 {
     BlockNest *target = 0;
-    for (LurExit *e = loop->exits; e; e = e->next) {
-        for (BlockNest *nest = e->block->nests; nest; nest = nest->next) {
+    for (tagBLOCKLIST *e = loop->exits; e; e = e->next) {
+        for (BlockNest *nest = (BlockNest *)e->block->outgoing; nest; nest = nest->next) {
             BlockNest *nested = nest->nested;
             if (nested->owner != loop) {
                 if (!target)

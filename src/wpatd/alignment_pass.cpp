@@ -21,9 +21,16 @@ void WpaTDProcessCallInstructionTarget(tagFUNC *func, tagBLOCK *block, Tuple *ca
     }
 }
 
+// The body of skipAlignment() in alignment.h, with the module's flag byte at 0x398 (the header's name for that
+// place is flags, which is at 0x394 in the shared module.h).
+static __forceinline bool SkipAlignmentHere()
+{
+    return tlsContext.managed && (tlsContext.module->flags_398_u8 & 1);
+}
+
 __forceinline bool useAlignment()
 {
-    return !skipAlignment() && tlsContext.optimizing && !FWvmSafe.value && Ltcg.value && PogoMasterFlag.value != 1;
+    return !SkipAlignmentHere() &&tlsContext.optimizing && !FWvmSafe.value && Ltcg.value && PogoMasterFlag.value != 1;
 }
 
 // @ 0x10079ac0 forced 0,2,3,4,5,6,7/1; frame align pad

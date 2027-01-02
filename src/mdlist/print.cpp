@@ -82,11 +82,11 @@ tagSYMBOL *__fastcall LiMdX86PrintSegEnd(tagSYMBOL *s)
 {
     if (s == 0)
         return 0;
-    unsigned char k = s->field_4b;
+    unsigned char k = *(volatile unsigned char *)&s->field_4b;
     if (k == 7) {
         unsigned char v = s->field_62;
         if (v != 5 && v != 8)
-            s = (tagSYMBOL *)s->field_5e;
+            s = s->field_5e_symbol;
     }
     LiPrint("%s\tENDS", MdGetSegName(s));
     tlsContext.column = 0;
@@ -97,7 +97,7 @@ tagSYMBOL *__fastcall LiMdX86PrintSegEnd(tagSYMBOL *s)
 // @ 0x102518a0 exact
 void __fastcall MdFuncEnd(tagFUNC *f)
 {
-    tagSYM *sym = f->field_0;
+    tagSYM *sym = f->sym_sym;
     LiPrintFeSym((tagSYMBOL *)sym);
     LiSetColumn(8);
     tlsContext.column += LiPrint("ENDP");

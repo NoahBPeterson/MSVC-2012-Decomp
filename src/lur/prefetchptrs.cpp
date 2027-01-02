@@ -4,8 +4,8 @@
 void __fastcall LurInsertPrefetchsForPointers(tagLOOP *loop, int n)
 {
     tagBLOCK *header = loop->header;
-    Tuple *t = header->field_1c->next;
-    while (t != header->field_20) {
+    Tuple *t = header->first->next;
+    while (t != header->last) {
         if (!(t->flags & 1)) {
             t = t->next;
             continue;

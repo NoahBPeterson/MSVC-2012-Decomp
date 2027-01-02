@@ -12,10 +12,10 @@ tagBLOCK *__fastcall FgInsertBlock(tagFUNC *func, tagBLOCK *block, Tuple *marker
     b->marker = marker;
     b->last = last;
     b->number = -1;
-    b->field_be = 0;
+    b->depth = 0;
     b->field_c0 = -1;
     marker->field_28 = (int)b;
-    tagBLOCK *prev = (tagBLOCK *)b->field_4;
+    tagBLOCK *prev = b->prev;
     if (prev)
         prev->last = marker;
     return b;

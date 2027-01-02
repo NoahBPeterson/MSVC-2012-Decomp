@@ -25,7 +25,7 @@ void PogoPrepDynamicInfoDataSet(tagCALLGRAPHNODE *cg, tagPOGODATASET *ds)
     cg->pogo->count += ds->count;
     for (unsigned i = 0; i < (unsigned)cg->pogo->blockCount; ++i) {
         tagSYMBOL *callee = BLOCK_CALLEES(cg->pogo)[i];
-        if (callee && !(callee->node->pathsDone) && (callee->flags & 0x800)) {
+        if (callee && !(callee->node->pathsDone) && (callee->flags_ae & 0x800)) {
             __int64 count = BlockCount(ds, i);
             if (count) {
                 callee->node->pogo->count += count;
@@ -46,7 +46,7 @@ void PogoPrepDynamicInfoDataSet(tagCALLGRAPHNODE *cg, tagPOGODATASET *ds)
             unsigned __int64 id = values->records->values[i];
             if (id) {
                 tagSYMBOL *target = PogoGetVCallSymbol((unsigned)id - 1);
-                if (target && !(target->node->pathsDone) && (target->flags & 0x800)) {
+                if (target && !(target->node->pathsDone) && (target->flags_ae & 0x800)) {
                     __int64 count = values->hits->values[i];
                     target->node->pogo->count += count;
                     tagPOGOFUNCDATA *targetPogo = target->node->pogo;

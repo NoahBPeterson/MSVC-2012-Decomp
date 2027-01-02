@@ -109,10 +109,10 @@ Tuple *__fastcall sub_101a9de0(tagFUNC *func, Tuple *loop, tagBLOCK *stmt)
     LoopOf(copy)->bodyEnd = last;
 
     tagBLOCK *entry = VNF_InsertStmtBlock(func, between, copy);
-    entry->loop = 0;
+    entry->loop_tuple = 0;
     Tuple *entryMark = copy->prev;
     tagBLOCK *exit = VNF_InsertStmtBlock(func, between, copy);
-    exit->loop = 0;
+    exit->loop_tuple = 0;
     Tuple *exitMark = copy->prev;
     Tuple::Unlink(entryMark);
     LoopOf(copy)->entry = entryMark;
@@ -134,7 +134,7 @@ Tuple *__fastcall sub_101a9de0(tagFUNC *func, Tuple *loop, tagBLOCK *stmt)
     between->last = copy->next;
     tagBLOCK *stop = BlockOf(LoopOf(copy)->exit);
     for (tagBLOCK *b = BlockOf(LoopOf(copy)->body); b != stop; b = NextStatementChecked(b))
-        b->loop = copy;
+        b->loop_tuple = copy;
     LoopOf(copy)->sibling = LoopOf(loop)->sibling;
     LoopOf(loop)->sibling = copy;
     LoopOf(copy)->outer = LoopOf(loop)->outer;

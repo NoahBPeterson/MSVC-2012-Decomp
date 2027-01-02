@@ -47,7 +47,7 @@ struct tagSYMBOL {
     };
     union { int field_14; unsigned l1Key; };  // 0x14
     union {  // 0x18
-        int offset, position, frameOffset_18, value;
+        int offset, sectStart, position, frameOffset_18, value;
         unsigned offset_u, size_18, section_size;
         Tuple *definition, *def;
         unsigned short offset_u16;
@@ -170,7 +170,7 @@ struct tagSYMBOL {
         struct { char _at59_slot_59[0x25]; tagSYMBOL *slot_59; };
         struct { char _at59_field_59[0x25]; unsigned field_59; };
         struct { char _at5a_pdata[0x26]; union { tagSYMBOL *pdata, *field_5a; }; };
-        struct { char _at5c_flags_5c[0x28]; union { unsigned flags_5c, flags_5c_u, instantiationFlags_u, target, inlineFlags, flags2, entryFlags, defaultKey, codeFlags, flags5c_u, attributes_5c, field_5c; }; };
+        struct { char _at5c_flags_5c[0x28]; union { unsigned flags_5c, weakKey, referenceFlags, flags_5c_u, instantiationFlags_u, target, inlineFlags, flags2, entryFlags, defaultKey, codeFlags, flags5c_u, attributes_5c, field_5c; }; };
         struct { char _at5c_flags_5c_u8[0x28]; union { unsigned char flags_5c_u8, flags5c, low, instantiationFlags_u8, initFlags, field_5c_u8; }; };
         struct { char _at5c_instantiationFlags[0x28]; union { int instantiationFlags, flags_5c_int, uses, field_5c_int; }; };
         struct { char _at5d_word5d[0x29]; union { unsigned short word5d, priority, refs_5d, refCount, references_5d, field_5d_u16; }; };
@@ -188,10 +188,12 @@ struct tagSYMBOL {
         struct { char _at63_debugSection[0x2f]; tagSYMBOL *debugSection; };
         struct { char _at63_field_63_c[0x2f]; char field_63_c; };
         struct { char _at64_assignedID[0x30]; unsigned assignedID; };
+        struct { char _at64_emissionId[0x30]; unsigned emissionId; };
         struct { char _at67_file[0x33]; tagIFILE *file; };
         struct { char _at67_field_67[0x33]; int field_67; };
         struct { char _at68_elementSize[0x34]; union { int elementSize, field_68; }; };
         struct { char _at6c_secondSignature[0x38]; tagCORSIG *secondSignature; };
+        struct { char _at6c_nativeCorsig[0x38]; tagCORSIG *nativeCorsig; };
         struct { char _at70_debugStart[0x3c]; union { unsigned debugStart, start; }; };
         struct { char _at70_valueSize[0x3c]; short valueSize; };
         struct { char _at70_prologSize[0x3c]; int prologSize; };
@@ -208,10 +210,12 @@ struct tagSYMBOL {
         struct { char _at8d_flags8d[0x59]; union { unsigned char flags8d, flags_8d, field_8d; }; };
         struct { char _at8e_size_8e[0x5a]; union { int size_8e, references_8e, field_8e; }; };
         struct { char _at8e_field_8e_u[0x5a]; unsigned field_8e_u; };
+        struct { char _at8e_callSiteCount[0x5a]; unsigned callSiteCount; };
         struct { char _at92_entryData[0x5e]; union { tagSYMBOL *entryData, *sub92, *entry_92, *partner, *field_92; }; };
         struct { char _at92_field_92_int[0x5e]; int field_92_int; };
-        struct { char _at96_sub96[0x62]; union { tagSYMBOL *sub96, *field_96; }; };
+        struct { char _at96_sub96[0x62]; union { tagSYMBOL *sub96, *cookie, *field_96; }; };
         struct { char _at9a_sub9a[0x66]; tagSYMBOL *sub9a; };
+        struct { char _at9a_nativeEntry[0x66]; tagSYMBOL *nativeEntry; };
         struct { char _at9e_token_9e[0x6a]; union { unsigned token_9e, memberToken, field_9e_u; }; };
         struct { char _at9e_token_9e_int[0x6a]; union { int token_9e_int, field_9e; }; };
         struct { char _ata2_localSignature[0x6e]; union { unsigned localSignature, localSigKey, field_a2; }; };

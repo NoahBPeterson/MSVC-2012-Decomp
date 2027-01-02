@@ -2,6 +2,9 @@
 // Nothing here comes from Microsoft: the layouts are the offsets read off the
 // disassembly of 17.00.61030, and the callees are the public names in that image.
 #pragma once
+#include "func.h"
+#include "block.h"
+#include "loop.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -22,45 +25,8 @@ struct IVCombineData;
 // The part of a symbol the loop optimiser touches. field_3a holds the
 // induction-variable/region-constant flag bits, field_5c/60 the use lists.
 
-struct tagBLOCK {
-    tagBLOCK *field_0;              // 0x00 next block
-    void *field_4;                  // 0x04
-    Tuple *field_8;                 // 0x08
-    void *field_c;                  // 0x0c
-    void *field_10;                 // 0x10
-    void *field_14;                 // 0x14
-    void *field_18;                 // 0x18
-    Tuple *field_1c;                // 0x1c first instruction
-    Tuple *field_20;                // 0x20 last instruction
-    char field_24[0x88];            // 0x24..0xab
-    tagLOOP *field_ac;              // 0xac owner
-};
 
-struct tagLOOP {
-    tagLOOP *field_0;               // 0x00 next loop
-    tagBLOCK *field_4;              // 0x04 nested loop / block list
-    void *field_8[1];               // 0x08
-    tagBLOCK *field_c;              // 0x0c header block
-    void *field_10;                 // 0x10 header-ish
-    tagBLOCK *field_14;             // 0x14 first block
-    tagBLOCK *field_18;             // 0x18 last block
-    void *field_1c[3];              // 0x1c
-    tagBLOCK *field_28;             // 0x28
-    char field_2c[0x14];            // 0x2c..0x3f
-    tagFUNC *field_40;              // 0x40
-};
 
-struct tagFUNC {
-    tagBLOCK *field_0;
-    tagBLOCK *field_4;              // 0x04 first block
-    void *field_8;
-    tagBLOCK *field_c;              // 0x0c
-    void *field_10;
-    tagBLOCK *field_14;             // 0x14
-    tagBLOCK *field_18;             // 0x18
-    char field_1c[0x2c];            // 0x1c..0x47
-    int field_48;                   // 0x48
-};
 
 #pragma pack(pop)
 

@@ -30,7 +30,7 @@ Tuple *Tuple::MakePhysRegTmpReg(unsigned long, TupleType type)
 // @ 0x100ef650 forced 0,3,4,1,2
 void Tuple::MarkAsManagedPtrType(Tuple *t)
 {
-    if (tlsContext.module->flags & 2) {
+    if (tlsContext.module->flags_398_u8 & 2) {
         t->set_isGcPtrRef(1);
         if ((1u << t->kind) & 0xe)
             t->sym->flags_a |= 0x40;

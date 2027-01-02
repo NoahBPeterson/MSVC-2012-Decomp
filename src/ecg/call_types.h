@@ -1,4 +1,6 @@
 #pragma once
+#include "fesymbol.h"
+#include "func.h"
 #include "symbol.h"
 struct tagMOD;
 struct tagBV;
@@ -45,34 +47,5 @@ struct tagCALLGRAPHNODE {
         tagVirtualCalleeMapEntry *sites;
     };
 };
-struct tagSYMBOL {
-    tagSYMBOL *nextL2;
-    char field_4[4];
-    tagMOD *module;
-    char field_c[8];
-    unsigned long key;
-    char field_18[0x10];
-    unsigned long id;
-    unsigned field_2c;
-    tagRICHTYPE *type;
-    unsigned char kind;
-    char field_35[6];
-    union {
-        unsigned flags;
-        struct {
-            unsigned field_0 : 15;
-            unsigned external : 1;
-        } linkage;
-    };
-    char field_3f[0x19];
-    tagCALLGRAPHNODE *node;
-};
 #pragma pack(pop)
 class Tuple;
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    unsigned field_4;
-    struct Blocks {
-        struct Block { char field_0[0x1c]; Tuple *first; } *entry;
-    } *blocks;
-};

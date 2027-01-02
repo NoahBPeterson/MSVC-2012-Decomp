@@ -40,7 +40,7 @@ __declspec(noinline) Tuple *__fastcall RegFindInDstList(tagSYM *sym, Tuple *t)
 
 __declspec(noinline) int __fastcall BlockIsPred(tagBLOCK *block, tagBLOCK *pred)
 {
-    for (tagBLOCKLIST *p = block->preds; p; p = p->next)
+    for (tagBLOCKLIST *p = (tagBLOCKLIST *)block->preds; p; p = p->next)
         if (p->block == pred)
             return 1;
     return 0;

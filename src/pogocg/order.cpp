@@ -5,7 +5,7 @@
 // @ 0x10207f70 exact
 void __fastcall PogoCgAddToOrderList(tagSYMBOL *sym, unsigned index)
 {
-    g_103fa204.value[index] = (tagCALLGRAPHNODE *)sym->field_58;
+    g_103fa204.value[index] = (tagCALLGRAPHNODE *)sym->field_58_u;
 }
 
 // @ 0x102096c0 exact
@@ -58,7 +58,7 @@ unsigned __fastcall PogoCgGenerateLTCGOrderList()
         if (!sym)
             break;
         *link = sym;
-        link = &sym->field_18;
+        link = (tagSYMBOL **)&sym->offset_u;
     }
     *link = 0;
     return i - 1;

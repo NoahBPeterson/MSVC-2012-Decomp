@@ -1,15 +1,12 @@
 #include "context.h"
 #pragma once
+#include "fesymbol.h"
+#include "func.h"
+#include "module.h"
 struct tagSYMBOL;
 struct tagSYMLIST {
     tagSYMLIST *next;
     tagSYMBOL *symbol;
-};
-struct tagMOD {
-    tagMOD *next;
-    unsigned id;
-    char field_8[16];
-    tagSYMLIST *emitHead, *emitTail, *dynamicInit, *initlist;
 };
 struct InitRef {
     char field_0[8];
@@ -21,45 +18,6 @@ struct initil {
     char field_8[16];
     unsigned char flags;
 };
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    tagSYMBOL *next;
-    char *name;
-    tagMOD *module;
-    tagSYMBOL *segment;
-    char field_10[16];
-    unsigned flags;
-    unsigned field_24;
-    unsigned long key;
-    char field_2c[8];
-    unsigned char kind, field_35, flags_36;
-    initil *initializer;
-    unsigned flags_3b;
-    char field_3f[12];
-    volatile unsigned char field_4b;
-    unsigned char field_4c;
-    char field_4d[15];
-    unsigned char flags_5c, field_5d;
-    union {
-        struct { tagSYMBOL *base; volatile unsigned char field_62; };
-        struct { unsigned char field_5e; tagSYMBOL *associated; };
-    };
-    unsigned char field_63;
-    unsigned emissionId;
-    char field_68[24];
-    tagSYMBOL *nextEntry;
-    char field_84[9];
-    unsigned char flags_8d;
-
-    tagSYMBOL *segmentBase() const
-    {
-        // The original reads the trailing byte of the packed reference even
-        // though only the pointer is used. Volatile keeps both byte loads.
-        (void)field_62;
-        return base;
-    }
-};
-#pragma pack(pop)
 struct tagFUNC;
 struct tagWRAPRGN;
 struct RegionList {
@@ -75,13 +33,6 @@ struct Handler {
 struct HandlerList {
     Handler *handler;
     HandlerList *next;
-};
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    char field_4[0x2c];
-    HandlerList *handlers;
-    char field_34[0x88];
-    RegionList *regions;
 };
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };

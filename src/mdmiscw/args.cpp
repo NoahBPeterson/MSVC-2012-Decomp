@@ -6,7 +6,7 @@ int WvmParamIsDirectSubstCandidate(tagSYMBOL *sym, int n)
 {
     if (n > 8)
         return 0;
-    return (1 << (n - 1)) & sym->subst->bits;
+    return (1 << (n - 1)) & ((WvmSubstFlags *)sym->node)->bits;
 }
 
 // @ 0x101f72f0 forced frame align pad

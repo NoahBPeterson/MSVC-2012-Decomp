@@ -44,7 +44,7 @@ void PogoInlineSplitDataSet(tagCALLGRAPHNODE *node, tagPOGODATASET *data, tagBV 
     tagBV *reach = FbvCreate((tagMEMPOOL)8, ((unsigned long &)state->blockCount));
     for (tagBLOCK *block = graph->first; block; block = block->next) {
         if (block->flags & BLOCK_INLINED) {
-            FbvCopy(reach, block->dominators);
+            FbvCopy(reach, block->dominators_a8);
             FbvAnd(reach, entries);
             if (FbvIsEmpty(reach))
                 continue;
@@ -53,7 +53,7 @@ void PogoInlineSplitDataSet(tagCALLGRAPHNODE *node, tagPOGODATASET *data, tagBV 
         } else {
             block->flags |= BLOCK_REMAINDER;
             PogoInlineSplitCountsBlock(block, data, rest, block->count);
-            if (FbvTestBit(entries, block->number))
+            if (FbvTestBit(entries, block->number_u))
                 for (tagARC *arc = block->preds; arc; arc = arc->nextPred)
                     if (arc->source->flags & BLOCK_INLINED)
                         rest->calls += arc->count;
@@ -73,14 +73,14 @@ int PogoInlineFindPartialInlinee(tagFUNC *func, tagPOGODATASET *data)
     data->partial = edges;
     if ((symbol->field_ae & INLINE_ASKED) == INLINE_ALWAYS || !graph->first->count)
         return 0;
-    GrInitUnvisited(graph);
-    GrInitUnvisited2(graph);
+    GrInitUnvisited((tagGRAPH *)graph);
+    GrInitUnvisited2((tagGRAPH *)graph);
     {
         int ends = 0;
         if (!PogoInlineMarkPtInlBlocks(graph, graph->first, 0, node->depth, edges, &ends) || !edges->words || !ends)
             return 0;
     }
-    ((unsigned long &)tlsContext.blockCount) = graph->last->number;
+    ((unsigned long &)tlsContext.blockCount) = graph->last->number_u;
     ((unsigned long &)tlsContext.blockCount)++;
     unsigned long size = ((unsigned long &)tlsContext.blockCount);
     tagBV *entries = FbvCreate((tagMEMPOOL)POOL_LOCAL, size);
@@ -90,13 +90,13 @@ int PogoInlineFindPartialInlinee(tagFUNC *func, tagPOGODATASET *data)
     list = PogoInlinePruneRmdr(graph, edges, entries, list);
     if (!list)
         return 0;
-    GrInitUnvisited(func->blocks);
-    tagBV *reached = FbvCreate((tagMEMPOOL)POOL_LOCAL, func->blocks->last->number + 1);
+    GrInitUnvisited((tagGRAPH *)func->blocks);
+    tagBV *reached = FbvCreate((tagMEMPOOL)POOL_LOCAL, func->blocks->last->number_u + 1);
     if (PogoInlineThwartedPath(func, func->blocks->first, edges, reached))
         return 0;
     PogoInlineSplitDataSet(node, data, entries, list);
     PogoInlineMarkDirectSubstParams(func, data, reached);
-    ((unsigned long &)tlsContext.blockCount) = graph->last->number;
+    ((unsigned long &)tlsContext.blockCount) = graph->last->number_u;
     ++((unsigned long &)tlsContext.blockCount);
     BvFreePbv(reached);
     return 1;

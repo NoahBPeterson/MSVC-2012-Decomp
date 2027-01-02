@@ -16,7 +16,7 @@ void __fastcall PogoSetDontExpandIntrin(tagFUNC *func)
     };
     // Binding a reference to the list-head slot keeps the loop's initial
     // null test, which the original has.
-    ProbeList *&list = ((ProbeFuncData *)func->field_8)->list;
+    ProbeList *&list = ((ProbeFuncData *)func->graph)->list;
     __int64 threshold = list->count / 100;
     for (ProbeList *node = list; node; node = node->next) {
         if (node->count < threshold) {

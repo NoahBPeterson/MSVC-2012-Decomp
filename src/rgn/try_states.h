@@ -1,11 +1,7 @@
 #pragma once
+#include "fesymbol.h"
+#include "func.h"
 #include "tuple.h"
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x37];
-    Tuple *label;
-};
-#pragma pack(pop)
 struct CatchEntry {
     CatchEntry *next;
     char field_4[0xc];
@@ -33,10 +29,6 @@ struct tagREGION {
     char field_30[8];
     int firstState, field_3c, lastState;
     unsigned flags;
-};
-struct tagFUNC {
-    char field_0[0x2c];
-    tagREGION *root;
 };
 static __forceinline RegionInfo *infoOf(Tuple *t)
 {

@@ -1,5 +1,6 @@
 #include "context.h"
 #pragma once
+#include "module.h"
 #include "symbol.h"
 
 struct tagBV;
@@ -9,12 +10,6 @@ enum tagMEMPOOL { MP_HEAP = 0 };
 
 
 
-struct tagMOD {
-    char field_0[0x364];
-    unsigned char vex;
-    char field_365[0x33];
-    unsigned char flags;
-};
 
 struct RegisterEntry { char data[100]; };
 struct BuilderState {

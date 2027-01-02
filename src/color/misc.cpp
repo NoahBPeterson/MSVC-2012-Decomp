@@ -1,6 +1,7 @@
 // build: /Zc:wchar_t-
 // Small helpers of the old register allocator.
 #include "color.h"
+#include "flowblocks.h"
 
 // @ 0x101b6aa0 exact
 int __fastcall BetterToDefer(tagSYM *)
@@ -20,8 +21,8 @@ tagBLOCK *__fastcall ColGetInstrBlock(Tuple *t)
 // @ 0x101b6ab0 exact
 int __fastcall BlockIsPred(tagBLOCK *block, tagBLOCK *pred)
 {
-    for (tagBLOCKLIST *p = (tagBLOCKLIST *)block->field_8; p; p = p->next) {
-        if (p->block == pred)
+    for (tagARC *p = block->preds; p; p = p->nextIn) {
+        if (p->source == pred)
             return 1;
     }
     return 0;

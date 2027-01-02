@@ -1,6 +1,17 @@
 // PGO inlining analysis (continued).
 #include "fleet/pogoinline_s056.h"
 
+// The flags word of a block, which the shared block header names flags.
+static unsigned GetBlockFlags(tagBLOCK *b)
+{
+    return b->flags;
+}
+
+static void SetBlockFlags(tagBLOCK *b, unsigned f)
+{
+    b->flags = f;
+}
+
 // @ 0x10210a80 forced frame align pad
 void __fastcall PogoInlineMarkDataAddrParam(tagCALLGRAPHNODE *node, unsigned long index, unsigned long bit)
 {
@@ -39,12 +50,12 @@ tagBLOCKLIST *__fastcall PogoInlineAddEntryBlock(tagBLOCKLIST *a,
     tagBV *bv, tagBLOCK *blk, long n, unsigned long *p)
 {
     tagBLOCKLIST *q;
-    if (!FbvTestAndSetBit(bv, blk->field_b8)) {
+    if (!FbvTestAndSetBit(bv, blk->number)) {
         ++*p;
         q = (tagBLOCKLIST *)getmem(8, 0xc);
         q->next = a;
         q->block = blk;
-        blk->set_flags(blk->get_flags() | 2);
+        SetBlockFlags(blk, GetBlockFlags(blk) | 2);
         a = q;
     } else {
         q = a;

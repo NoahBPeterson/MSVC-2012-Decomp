@@ -1,30 +1,8 @@
 // Declarations shared by the mdlistw.obj functions (the "list what will be emitted" walkers).
 #pragma once
+#include "fesymbol.h"
 #include "tuple.h"
 
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    int field_0;
-    char *name;                                     // field_4: mangled/decorated name
-    void *module;                                   // 0x8: owning module
-    int field_c;
-    int field_10;
-    int field_14;
-    int sectStart;                                  // 0x18
-    int argType;                                    // 0x1c
-    int flags;                                      // 0x20: bit 0x2000000 marks a generated symbol
-    char field_24[0x10];                            // up to 0x33
-    unsigned char kind;                             // 0x34
-    unsigned char field_35;
-    unsigned char flags36;                          // 0x36
-    unsigned char field_37;
-    char field_38[3];                               // up to 0x3a
-    int flags3b;                                    // 0x3b: low 5 bits are the base type
-    int count;                                      // 0x3f
-    char field_43[9];                               // up to 0x4b
-    signed char segKind;                            // 0x4c
-};
-#pragma pack(pop)
 
 typedef void (__fastcall *SymWalker)(tagSYMBOL *);
 

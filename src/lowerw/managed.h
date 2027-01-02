@@ -1,5 +1,9 @@
 // Types and declarations for the lowering of managed code (lowerw.obj).
 #pragma once
+#include "fesymbol.h"
+#include "func.h"
+#include "block.h"
+#include "module.h"
 #include "symbol.h"
 #include "accessors.h"
 #include "context.h"
@@ -38,13 +42,6 @@ struct tagCORSIG {
 };
 struct tagCILMETASCOPE;
 struct tagOOHASH;
-struct tagMOD {
-    char field_0[0x2f4];
-    char metaScope[0x34];                   // a tagCILMETASCOPE
-    tagOOHASH *types;
-    char field_32c[0x6c];
-    unsigned flags_398;
-};
 
 struct FuncInfo {
     char field_0[4];
@@ -54,74 +51,6 @@ struct FuncInfo {
     signed char state;
 };
 
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[4];
-    const char *name;
-    tagMOD *module;
-    char field_c[0x14];
-    unsigned flags;                         // +0x20
-    char field_24[0x10];
-    unsigned char labelKind;                // +0x34
-    unsigned char field_35;
-    unsigned char field_36;
-    union {                                 // +0x37
-        Tuple *ehRegion;
-        Tuple *label;
-    };
-    unsigned attributes;                    // +0x3b
-    unsigned char field_3f;                 // bit 5: which of its signatures counts
-    unsigned char field_40;
-    union {
-        struct {
-            char field_41[4];
-            unsigned long field_45;
-        };
-        struct {
-            char field_41_[3];
-            unsigned long returnSize;       // +0x44
-        };
-    };
-    char field_49[4];
-    unsigned long token;                    // +0x4d
-    union {
-        struct {
-            char field_51[4];
-            tagCORSIG *signature;           // +0x55
-        };
-        struct {
-            char field_51_[3];
-            FuncInfo *function;             // +0x54
-        };
-    };
-    char field_59[3];
-    unsigned long key;                      // +0x5c
-    char field_60[0x2c];
-    unsigned char field_8c;
-    char field_8d[0xd];
-    tagSYMBOL *nativeEntry;                 // +0x9a
-
-    // The assumptions keep the extracted bits as values of their own, as the original does.
-    unsigned attribute(int bit) const
-    {
-        unsigned value = attributes >> bit & 1;
-        __assume(value <= 1);
-        return value;
-    }
-    unsigned char storageClass() const
-    {
-        unsigned value = flags & 0xc;
-        __assume(value <= 0xc);
-        return value;
-    }
-    unsigned char isManaged() const
-    {
-        unsigned char value = field_8c >> 4 & 1;
-        __assume(value <= 1);
-        return value;
-    }
-};
-#pragma pack(pop)
 
 CHECKED_READ(constant)
 CHECKED_READ(definition)
@@ -150,32 +79,8 @@ struct FlowArc {
     tagBLOCK *target;
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;
-    char field_4[8];
-    FlowArc *successors;
-    char field_10[8];
-    unsigned flags;
-    Tuple *begin, *end;
-    tagBV *gen, *kill, *liveIn, *liveOut;
-};
 
 struct FlowGraph { tagBLOCK *first, *last; };
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    int field_4;
-    FlowGraph *graph;
-    char field_c[0x3c];
-    int firstLine;
-    char field_4c[0x98];
-    union {
-        unsigned flags;                     // +0xe4
-        struct {
-            unsigned field_e4 : 16;
-            unsigned endsInTailCall : 1;    // its calls get the prefix instruction 0x61e
-        };
-    };
-};
 
 struct tagINTR_INFO {
     char field_0[0x10];

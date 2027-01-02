@@ -16,5 +16,5 @@ int LpIsParentLoop(tagNATURALLOOP *loop, tagNATURALLOOP *parent)
 // @ 0x10188140 exact
 int LpBlockInLoop(tagNATURALLOOP *loop, tagBLOCK *block)
 {
-    return LpIsParentLoop(block->loop, loop) != 0;
+    return LpIsParentLoop(block->loop_b0, loop) != 0;
 }

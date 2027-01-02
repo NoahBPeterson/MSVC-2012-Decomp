@@ -3,40 +3,8 @@
 #include "context.h"
 #include "access.h"
 #pragma once
+#include "fesymbol.h"
 
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[8];                       // 0x00
-    void *field_8;                         // 0x08
-    char field_c[0xc];                     // 0x0c
-    tagSYMBOL *field_18;                   // 0x18
-    int field_20;                          // 0x1c
-    char field_24[0x14];                   // 0x20
-    unsigned char field_34;                // 0x34
-    char pad_35[6];                        // 0x35
-    unsigned field_3b;                     // 0x3b
-    char pad_3f[0x19];                     // 0x3f
-    unsigned field_58;                     // 0x58
-    char pad[0x24];                        // 0x5c
-    tagSYMBOL *field_80;                   // 0x80
-    tagSYMBOL **field_84;                  // 0x84
-    unsigned field_88;                     // 0x88
-    char pad2[0x1a];                       // 0x8c
-    unsigned field_a6;                     // 0xa6
-    tagSYMBOL *field_aa;                   // 0xaa
-    unsigned flags_ae;                     // 0xae
-    char pad5[0x11];                       // 0xb2
-    unsigned char field_c3;                // 0xc3
-    char pad6[3];                          // 0xc4
-    unsigned field_c7;                     // 0xc7
-    unsigned field_cb;                     // 0xcb
-    char pad8[4];                          // 0xcf
-    unsigned field_d3;                     // 0xd3
-    unsigned field_d7;                     // 0xd7
-    char pad10[0x21];                      // 0xdb
-    unsigned field_fc;                     // 0xfc
-};
-#pragma pack(pop)
 
 struct tagCALLGRAPHCALLSITE;
 struct tagCALLGRAPHEDGEINFO { char pad[4]; tagSYMBOL *sym; };

@@ -1,5 +1,6 @@
 // src/optdbg/optdbg.h as fleet session s039 wrote it; its files build with this one
 #pragma once
+#include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 
@@ -26,24 +27,8 @@ struct InlinedFrame;
 struct DEFRANGESYMREGISTERREL;
 
 // A symbol-table entry in the symbol table (defined by tuple.h's forward declaration).
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    int field_0;               // +0
-    int field_4;               // +4
-    unsigned char field_8;     // +8: kind (shared layout with tagSYM)
-    unsigned char field_9;
-    unsigned short field_a;
-    int field_c;               // +0xc
-    char field_10[0x35 - 0x10];
-    unsigned char field_35;    // +0x35
-    unsigned char field_36;    // +0x36
-    tagSYM *field_37;          // +0x37 (unaligned on purpose)
-};
-#pragma pack(pop)
 
 // A symbol-table entry. Offsets are read from the code of 17.00.61030.
-#pragma pack(push, 1)
-#pragma pack(pop)
 
 enum tagMEMPOOL { MEMPOOL_7 = 7 };
 void force();

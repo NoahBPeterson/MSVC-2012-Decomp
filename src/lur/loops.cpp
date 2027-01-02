@@ -15,7 +15,7 @@ int __fastcall LurContainedInNests(tagLOOP *inner, tagLOOP *outer)
 // @ 0x101d2e50 exact
 int __fastcall LurIsExitBlock(tagLOOP *loop, tagBLOCK *block)
 {
-    LurExit *e = loop->exits;
+    tagBLOCKLIST *e = loop->exits;
     while (e) {
         if (e->block == block)
             return 1;

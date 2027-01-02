@@ -2,6 +2,8 @@
 // Shared declarations for the buffer/instrumentation objects (bgi.obj).
 #include "context.h"
 #pragma once
+#include "fesymbol.h"
+#include "func.h"
 #include "symbol.h"
 #pragma pack(push, 1)
 
@@ -16,44 +18,7 @@ struct tagSYMBOL;
 
 
 
-struct tagSYMBOL {
-    void *vtable;                                // 0x00
-    char *name;                                  // 0x04
-    void *field_8;                               // 0x08
-    tagSYM *sym;                                 // 0x0c
-    void *field_10;                              // 0x10
-    char gap_14[4];                              // 0x14
-    tagMOD *module;                              // 0x18
-    int field_1c;                                // 0x1c
-    unsigned flags_20;                           // 0x20
-    int field_24;                                // 0x24
-    int field_28;                                // 0x28
-    void *field_2c;                              // 0x2c
-    void *field_30;                              // 0x30
-    unsigned char b34;                           // 0x34
-    unsigned char b35;                           // 0x35
-    unsigned char b36;                           // 0x36
-    unsigned char b37;                           // 0x37
-    unsigned char b38;                           // 0x38
-    unsigned char b39;                           // 0x39
-    unsigned char b3a;                           // 0x3a
-    unsigned flags_3b;                           // 0x3b
-    unsigned char b3f;                           // 0x3f
-    unsigned char b40;                           // 0x40
-    unsigned char b41;                           // 0x41
-    unsigned char b42;                           // 0x42
-    unsigned char b43;                           // 0x43
-    unsigned char b44;                           // 0x44
-    unsigned char b45;                           // 0x45
-    unsigned char b46;                           // 0x46
-    unsigned char b47;                           // 0x47
-    unsigned short word48;                       // 0x48
-    char gap_4a[6];
-};
 
-struct tagFUNC {
-    char gap[0x100];
-};
 
 struct tagStringHashTable {
     unsigned buckets;

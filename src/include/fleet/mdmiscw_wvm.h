@@ -1,5 +1,9 @@
 // The types that the managed-code (MSIL) lowering functions of mdmiscw.obj share: Wvm*.cpp in src/mdmiscw/.
 #pragma once
+#include "fesymbol.h"
+#include "func.h"
+#include "block.h"
+#include "module.h"
 #include "symbol.h"
 
 struct tagSYM;
@@ -29,17 +33,6 @@ struct tagCORSIG {
 };
 
 struct TypeSigNode;
-struct tagMOD {
-    char field_0[0x2f4];
-    char metaScope[0x328 - 0x2f4];                   // a tagCILMETASCOPE
-    tagOOHASH *classes;                              // +0x328
-    char field_32c[0x340 - 0x32c];
-    TypeSigNode **typeSigs;                          // +0x340, 64 buckets
-    char field_344[0x398 - 0x344];
-    unsigned char field_398;
-    // The assertion keeps the module pointer apart from the address made of it (`lea`, not `add`).
-    __forceinline tagCILMETASCOPE *Scope() { __assume(this != 0); return (tagCILMETASCOPE *)metaScope; }
-};
 
 struct tagOONODE {
     char field_0[0x34];
@@ -55,48 +48,6 @@ struct SymbolScope {
     unsigned token;                                  // +0x10
     signed char field_14;
 };
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[4];
-    char *name;                                      // +4
-    tagMOD *module;                                  // +8
-    char field_c[0x1c - 0xc];
-    long size;                                       // +0x1c
-    unsigned long flags;                             // +0x20
-    char field_24[0x34 - 0x24];
-    unsigned char kind;                              // +0x34
-    unsigned char field_35;
-    unsigned char field_36;
-    char field_37[0x3b - 0x37];
-    unsigned baseType : 5;                           // +0x3b
-    unsigned storage : 4;
-    unsigned field_3c_1 : 1;
-    unsigned imported : 1;                           // bit 10: get_nonimport gives the symbol behind it
-    unsigned field_3c_3 : 6;
-    unsigned field_3d_1 : 1;                         // bit 17
-    unsigned field_3d_2 : 2;
-    unsigned field_3d_4 : 1;                         // bit 20
-    unsigned field_3d_5 : 11;
-    unsigned char field_3f_0 : 1;                    // +0x3f
-    unsigned char symbolClass : 3;
-    unsigned char field_3f_4 : 1;
-    unsigned char hasNativeCorsig : 1;
-    unsigned char field_3f_6 : 2;
-    char field_40[0x4d - 0x40];
-    unsigned token4d;                                // +0x4d
-    char field_51[3];
-    union {
-        struct { char field_54; tagCORSIG *corsig; };    // +0x55
-        SymbolScope *scope;                              // +0x54
-    };
-    char field_59[3];
-    unsigned flags5c;                                // +0x5c
-    char field_60[0x6c - 0x60];
-    tagCORSIG *nativeCorsig;                         // +0x6c
-    char field_70[0x9e - 0x70];
-    unsigned token;                                  // +0x9e, of a function
-};
-#pragma pack(pop)
 enum { SYMBOL_HAS_TOKEN = 0x200000, SYMBOL_HAS_CORSIG = 0x2000000 };
 
 
@@ -136,28 +87,6 @@ struct tagWVMUNDOINFO {
 };
 enum { UNDO_NO = 1, UNDO_IN_LEA = 2, UNDO_SCALED = 4 };
 
-struct tagBLOCK {
-    tagBLOCK *next;
-    tagBLOCK *prev;
-    char field_8[0x1c - 8];
-    Tuple *first;                                    // +0x1c
-    Tuple *last;
-    char field_24[0xb8 - 0x24];
-    unsigned number;                                 // +0xb8
-    char field_bc[0xd8 - 0xbc];
-    unsigned char pressure;                          // +0xd8
-};
-struct tagFLOWGRAPH {
-    tagBLOCK *firstBlock;
-    tagBLOCK *lastBlock;
-};
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    int field_4;
-    tagFLOWGRAPH *graph;                             // +8
-    char field_c[0x48 - 0xc];
-    unsigned firstLine;                              // +0x48
-};
 
 // A test for one of two kinds that keeps its mask in a local (docs/codegen.md).
 static __forceinline int IsSymOrReg(Tuple *t)

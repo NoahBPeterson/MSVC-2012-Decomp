@@ -31,7 +31,7 @@ extern "C" __declspec(dllimport) int __cdecl sprintf_s(char *, unsigned, const c
 #pragma intrinsic(strlen)
 
 // The assertion keeps the mask before the push of the third argument, as in the original.
-static __forceinline unsigned BaseTypeOf(tagSYMBOL *s) { unsigned v = s->baseType; __assume(s != 0); return v; }
+static __forceinline unsigned BaseTypeOf(tagSYMBOL *s) { unsigned v = s->baseType_3b; __assume(s != 0); return v; }
 
 // @ 0x101f6eb0 forced 0,2,1,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,30,31,32,29,33,34,35,36,37,38,39,40,41,42,43,44,45
 tagSYM **WvmCreateLifetimeSyms(tagFUNC *func)

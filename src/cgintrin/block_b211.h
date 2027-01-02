@@ -1,6 +1,8 @@
 // What the expansions of the block intrinsics (memcpy, memset and the counted moves and fills) use: tuples, types and
 // the functions that make them.
 #pragma once
+#include "fesymbol.h"
+#include "module.h"
 #include "symbol.h"
 #include "accessors.h"
 #include "context.h"
@@ -12,12 +14,6 @@ enum TyBaseType { IntegerType = 1, UnsignedType = 2, XmmType = 0xc };
 enum TyFEAlign { DefaultAlign = 0 };
 
 
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x47];
-    unsigned short labelFlags;                     // 0x47
-};
-#pragma pack(pop)
 
 // Tuple::kind
 enum { KIND_VAR = 3, KIND_CONST = 7 };
@@ -27,10 +23,6 @@ typedef void (*Insertion)(Tuple *, Tuple *);
 extern const unsigned long SymExtractOpcode[];
 extern TupleType g_103fa5c4, g_103fa5cc, g_103fa5dc, g_103fa5e8, g_103fa608;
 
-struct tagMOD {
-    char field_0[0x363];
-    unsigned char fastUnaligned;                   // 0x363: the target moves unaligned XMM data fast
-};
 
 int CgiGcpuBlockIntrinBreakAlignOracle(Tuple *, Tuple **const args);
 int CgiGetBlockIntrinArgAlign(Tuple *, Tuple *, int, int);

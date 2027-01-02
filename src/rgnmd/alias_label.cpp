@@ -17,9 +17,9 @@ tagSYMBOL *RgnMdCreateStaticAliasLabel(tagSYMBOL *sym, tagFUNC *func)
     Tuple::InsertAfter(where, label);
     tagSYMBOL *alias = (tagSYMBOL *)label->field_2c;
     alias->labelFlags |= 0x81;
-    alias->storage = 0x53;
-    alias->field_c = sym->field_c;
+    alias->storage_35 = 0x53;
+    alias->section_c_int = sym->section_c_int;
     alias->name = pstrdup(namestring2(alias, 0), namePool);
-    alias->field_18 = sym->field_18;
+    alias->offset = sym->offset;
     return alias;
 }

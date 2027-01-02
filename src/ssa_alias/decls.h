@@ -1,6 +1,8 @@
 // Shared types and declarations for the renaming passes of ssa_alias.obj.
 // Offsets are read off the code of 17.00.61030.
 #pragma once
+#include "func.h"
+#include "block.h"
 #include "symbol.h"
 #include "accessors.h"
 #include <intrin.h>
@@ -26,18 +28,8 @@ struct tagARC {
     tagBLOCK *destination;                              // 0x0c
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;                                     // 0x00
-    tagBLOCK *prev;                                     // 0x04
-    tagARC *incoming;                                   // 0x08
-    tagARC *outgoing;                                   // 0x0c
-    int field_10[3];                                    // 0x10
-    Tuple *first;                                       // 0x1c
-    Tuple *last;                                        // 0x20
-};
 
 struct BlockList { tagBLOCK *first; tagBLOCK *last; };
-struct tagFUNC { int field_0[2]; BlockList *blocks; };
 
 // One entry of a rename stack.
 struct tagOPTRENAME {

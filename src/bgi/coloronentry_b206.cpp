@@ -49,7 +49,7 @@ __declspec(noinline) unsigned NumZeroBits(tagSYMBOL *a, tagSYMBOL *b)
 
 static __forceinline unsigned Level() { return Read_module(&tlsContext)->flags_398 & 0x78000000; }
 
-static __forceinline Tuple *EntryOf(tagFUNC *func) { return Tuple::FindNext(func->body->first->first, 0x17); }
+static __forceinline Tuple *EntryOf(tagFUNC *func) { return Tuple::FindNext(func->graph->first->first, 0x17); }
 
 // @ 0x101c64c0 forced conv ?ColorLocal@@YIXPAUtagFUNC@@PAUtagSYMBOL@@H_KPAVTuple@@@Z dead=0,2; conv ?ColorLocals@@YIXPAUtagFUNC@@PAU_tag_NSYMLIST@@PAVTuple@@@Z dead=0; conv ?NextMaskFits@@YIHPAUtagFUNC@@PAUtagSYMBOL@@1I@Z dead=0; frame align pad; reg t284 eax; reg t285 eax; reg t283 eax
 void ColorOnEntry(tagFUNC *func, _tag_NSYMLIST *big, _tag_NSYMLIST *small, _tag_NSYMLIST *params)

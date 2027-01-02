@@ -10,6 +10,7 @@ struct hashtab;
 struct initil;
 struct rwlock;
 struct tagCORSIG;
+struct TypeSigNode;
 struct tagFILEMAPLIST;
 struct tagILPDB;
 struct tagOBJMAPLIST;
@@ -119,14 +120,14 @@ struct tagMOD {
         tagCILMETASCOPE scope, metaScope;
         struct { int field_2f4; int field_2f8; int field_2fc; int field_300; int field_304; int field_308; int field_30c;
             int field_310; int field_314; int field_318; int field_31c; int field_320; int field_324; };
-        struct { char _at328_types[0x34]; union { tagOOHASH *types, *typeHash; }; };
+        struct { char _at328_types[0x34]; union { tagOOHASH *types, *classes, *typeHash; }; };
     };
-    int field_32c;                                             // 0x32c
+    union { int field_32c; tagCORSIG **corSigTable; };                                             // 0x32c
     unsigned memberRefs;                                       // 0x330
     unsigned attributes;                                       // 0x334
     unsigned attributeCtor;                                    // 0x338
     int field_33c;                                             // 0x33c
-    int field_340;                                             // 0x340
+    union { int field_340; TypeSigNode **typeSigs; };                                             // 0x340
     unsigned signature;                                        // 0x344
     union { int language, glByte; };  // 0x348
     int linkMode;                                              // 0x34c
@@ -159,7 +160,7 @@ struct tagMOD {
         unsigned flags_388_u, flags388, flags_388_388_u, field_388_u;
         struct { char _at38c_maxSharedName[0x4]; union { unsigned maxSharedName, externalNameLength, field_38c_u; }; };
         struct { char _at38c_field_38c[0x4]; int field_38c; };
-        struct { char _at390_index[0x8]; union { unsigned short index, field_390; }; };
+        struct { char _at390_index[0x8]; union { unsigned short index, order, field_390; }; };
         struct { char _at390_field_390_int[0x8]; int field_390_int; };
         struct { char _at394_flags[0xc]; union { unsigned flags, flags_394, flags394, field_394; }; };
         struct { char _at394_flags_u8[0xc]; union { unsigned char flags_u8, charflags, flagByte, flags_394_u8, field_394_u8; }; };

@@ -8,7 +8,7 @@ void __fastcall RgnMdDetermineEHType(tagFUNC *func, unsigned char asIs, int *pTy
     if (!asIs && !(func->flags & 0x80000)) {
         // Is there a funclet? Walks the function and then its funclets, each made current in turn.
         int found = 0;
-        RegionList *p = func->regions;
+        RegionList *p = (RegionList *)func->regions;
         tagFUNC *saved = tlsContext.func;
         tagFUNC *current = func;
         do {

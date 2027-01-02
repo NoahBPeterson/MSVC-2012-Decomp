@@ -20,7 +20,7 @@ void __fastcall LiPrintInitSym(initil *init)
     if ((sym->kind == 4 || sym->kind == 1) && (sym->flags3b & 0x400))
         sym = get_nonimport(sym);
 
-    tagSYMBOL *segment = reinterpret_cast<tagSYMBOL *>(sym->field_c);
+    tagSYMBOL *segment = reinterpret_cast<tagSYMBOL *>(sym->section_c_int);
     LiPrintInitSymName(sym, init->offset, segment);
     for (initil *p = init->next; p; p = p->next) {
         if (p->kind == 0) {

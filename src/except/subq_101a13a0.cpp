@@ -47,9 +47,9 @@ static __forceinline void PopScope()
 static __forceinline void MarkHandlerLabel(tagSYMBOL *&label, tagSEHINFO *info)
 {
     Tuple::MakeLabel(label);
-    label->kind = 0x53;
+    label->kind_35 = 0x53;
     label->flags_47 |= 1;
-    label->level = info->level;
+    label->tryLevel = info->level;
 }
 
 static __forceinline Tuple *AddExcept(unsigned long opcode, Tuple *where, tagSEHINFO *info)
@@ -210,24 +210,24 @@ void process_SEH(tagFUNC *func)
                 MarkHandlerLabel(info->handlerLabel, info);
                 if (tlsContext.managed) {
                     info->managedHandler = Tuple::MakeLabel(newlabel());
-                    info->managedHandler->labelSym->level = info->level;
+                    info->managedHandler->labelSym->tryLevel = info->level;
                     info->managedEnd = Tuple::MakeLabel(newlabel());
-                    info->managedEnd->labelSym->level = info->level;
+                    info->managedEnd->labelSym->tryLevel = info->level;
                 }
                 info->exitLabel = newlabel();
                 MarkHandlerLabel(info->exitLabel, info);
                 if (info->handler == 2) {
                     info->finallyLabel = newlabel();
-                    info->finallyLabel->kind = 0x53;
+                    info->finallyLabel->kind_35 = 0x53;
                     info->finallyLabel->flags_47 |= 1;
-                    info->finallyLabel->level = info->level;
+                    info->finallyLabel->tryLevel = info->level;
                     Tuple::MakeLabel(info->finallyLabel);
                 }
                 info->endLabel = newlabel();
                 Tuple::MakeLabel(info->endLabel);
-                info->endLabel->level = Larger(info->parent, info->parent2);
+                info->endLabel->tryLevel = Larger(info->parent, info->parent2);
                 if (info->handler == 2 || tlsContext.managed) {
-                    info->endLabel->kind = 0x53;
+                    info->endLabel->kind_35 = 0x53;
                     info->endLabel->flags_47 |= 1;
                 }
                 break;
@@ -283,7 +283,7 @@ void process_SEH(tagFUNC *func)
                     if (level == targetLevel) {
                         tagSYMBOL *symbol = newlabel();
                         Tuple *label = Tuple::MakeLabel(symbol);
-                        symbol->level = targetLevel;
+                        symbol->tryLevel = targetLevel;
                         Tuple::InsertAfter(at, label);
                         Tuple::ReplaceBranchTarget(t, label, 0);
                     }

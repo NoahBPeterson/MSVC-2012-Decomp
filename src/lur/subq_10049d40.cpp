@@ -98,8 +98,8 @@ void __fastcall LurHoistConverts(tagLOOP *loop)
         return;
     for (tagBLOCK *b = loop->header; b != *(tagBLOCK **)loop->latch; b = *(tagBLOCK **)b) {
         Tuple *next;
-        Tuple *last = b->field_20;
-        for (Tuple *t = b->field_1c->next; t != last; t = next) {
+        Tuple *last = b->last;
+        for (Tuple *t = b->first->next; t != last; t = next) {
             next = t->next;
             if (!(t->flags & TUPLE_IS_INSTR))
                 continue;
@@ -157,7 +157,7 @@ void __fastcall LurHoistConverts(tagLOOP *loop)
     }
     LurSetIvHashVisited(1);
     for (tagBLOCK *b = loop->header; b != *(tagBLOCK **)loop->latch; b = *(tagBLOCK **)b) {
-        for (Tuple *t = b->field_1c->next; t != b->field_20; t = t->next) {
+        for (Tuple *t = b->first->next; t != b->last; t = t->next) {
             if (!(t->flags & TUPLE_IS_INSTR))
                 continue;
             switch ((unsigned)t->opcode) {
@@ -176,7 +176,7 @@ void __fastcall LurHoistConverts(tagLOOP *loop)
         }
     }
     for (tagBLOCK *b = loop->header; b != *(tagBLOCK **)loop->latch; b = *(tagBLOCK **)b) {
-        Tuple *t = b->field_20->ud_link;
+        Tuple *t = b->last->ud_link;
         while ((t->flags & TUPLE_IS_INSTR) && t->opcode == 0x52a)
             t = t->ud_link;
         Tuple *compare = t->ud_link;

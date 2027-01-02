@@ -19,15 +19,15 @@ void __fastcall PogoFgMergeBlockInternal(tagFUNC *func, tagBLOCK *to, tagBLOCK *
     if (edge)
         GrDeleteEdge((tagGRAPH *)func->graph, edge);
     if (!flag)
-        to->count = from->count;
-    from->count = 0;
-    for (tagBLOCK *cur = (tagBLOCK *)to->count; cur; cur = (tagBLOCK *)cur->next)
-        *(tagBLOCK **)&cur->field_8 = to;
+        to->succs_int = from->succs_int;
+    from->succs_int = 0;
+    for (tagBLOCK *cur = (tagBLOCK *)to->succs_int; cur; cur = (tagBLOCK *)cur->next)
+        *(tagBLOCK **)&cur->incoming = to;
     to->last = from->last;
     Tuple *first = (Tuple *)from->first;
     Tuple::Unlink(first);
     Tuple::Free(first);
-    if (from->bv)
-        BvFreePbv(from->bv);
+    if (from->bv_9c)
+        BvFreePbv(from->bv_9c);
     GrDeleteNode((tagGRAPH *)func->graph, (tagGRAPHNODE *)from);
 }

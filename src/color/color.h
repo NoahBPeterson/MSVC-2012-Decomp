@@ -2,6 +2,9 @@
 // The offsets here are read off the code of 17.00.61030.
 #include "context.h"
 #pragma once
+#include "func.h"
+#include "block.h"
+#include "loop.h"
 #include "symbol.h"
 
 struct tagBV;
@@ -44,49 +47,18 @@ struct tagPref {
     int count;                                          // 0x08
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;                                     // 0x00
-    int field_4, field_8, field_c;
-    int field_10, field_14, field_18, field_1c;
-    int field_20, field_24, field_28, field_2c;
-    int field_30, field_34, field_38, field_3c;
-    tagBV *bv40;                                        // 0x40
-    tagBV *bv44;                                        // 0x44
-    tagBV *bv48;                                        // 0x48
-    int field_4c;
-    tagBV *bv50;                                        // 0x50
-    tagBV *bv54;                                        // 0x54
-};
 
-struct tagBLOCKLIST {
-    int field_0;                                        // 0x00
-    tagBLOCKLIST *next;                                 // 0x04
-    tagBLOCK *block;                                    // 0x08
-};
 
 struct tagLoopEdge {
     tagBLOCK *block;                                    // 0x00
     tagLoopEdge *next;                                  // 0x04
 };
 
-struct tagLOOP {
-    int field_0;
-    int field_4;
-    int field_8;
-    int field_c;
-    int field_10;
-    tagBLOCK *header;                                   // 0x14
-    int field_18;
-    int field_1c;
-    int field_20;
-    tagLoopEdge *edges;                                 // 0x24
-};
 
 struct tagDEFLIST { tagDEFLIST *next; };
 struct tagGLOBLIST { tagGLOBLIST *next; };
 struct tagCOBLOCKLIST { tagCOBLOCKLIST *next; int field[4]; };
 struct tagCOMPONENT { tagCOMPONENT *next; int field_4; };
-struct tagFUNC { int field_0; int field_4; tagBLOCK **blocks; };
 
 // Called functions, by the public names in the DLL's symbol table.
 void __declspec(noreturn) __fastcall assert(const unsigned short *text, int line);

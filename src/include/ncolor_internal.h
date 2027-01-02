@@ -1,6 +1,7 @@
 // Types and routines shared by the new register allocator's source files. The offsets are read off the code of
 // 17.00.61030; a function that shows a new one should say so.
 #pragma once
+#include "block.h"
 #include "tuple.h"
 
 // A sparse bit vector: a chain of 64-bit nodes.
@@ -38,10 +39,6 @@ union tagNCOLTRACE {
 };
 
 // A basic block. Only the fields the allocator reads are named.
-struct tagBLOCK {
-    char pad[0xb8];
-    unsigned cluster;                               // 0xb8
-};
 
 // What the allocator keeps for a block (tlsContext.blockData).
 struct tagNCOLBLOCKDATA {

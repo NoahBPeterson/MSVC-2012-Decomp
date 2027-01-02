@@ -1,6 +1,7 @@
 // src/list/list.h as fleet session s050 has it; files written against that version build with this one
 // The assembly lister (list.obj). Layouts and names read off the code of 17.00.61030.
 #pragma once
+#include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "pool.h"
@@ -29,28 +30,6 @@ typedef std::basic_string<char, std::char_traits<char>, UTCPoolAllocator<48, cha
 
 class LISTER_BUFFER;
 
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    void *field_0;
-    char *name;                                 // +4
-    tagSYMBOL *segment;                         // +8
-    int value;                                  // +0xc
-    void *field_10;
-    void *field_14;
-    int offset;                                 // +0x18
-    void *field_1c;
-    unsigned short segindex;                    // +0x20
-    unsigned char pad_22[0x34 - 0x22];
-    unsigned char kind;                         // +0x34
-    unsigned char pad_35;                       // +0x35
-    unsigned char flags2;                       // +0x36
-    unsigned char pad_37[4];                    // +0x37..+0x3a
-    unsigned flags;                             // +0x3b
-    int pos;                                    // +0x3f
-    unsigned char pad_43[0xb6 - 0x43];
-    LISTER_BUFFER *buffer;                      // +0xb6
-};
-#pragma pack(pop)
 
 extern rwlock *ListingBufferSpillLock;
 class LISTER_BUFFER {

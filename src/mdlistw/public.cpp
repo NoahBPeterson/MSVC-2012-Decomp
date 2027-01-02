@@ -6,7 +6,7 @@
 void __fastcall WvmMdPrintPublicEntry(tagSYMBOL *symbol)
 {
     tagMDOPTIONS *opts = ((tagMDOPTIONS *&)tlsContext.module);
-    if (symbol->module == opts) {
+    if ((tagMDOPTIONS *)symbol->module == opts) {
         tlsContext.column += LiPrint(".global");
         LiSetColumn(8);
         LiPrintFeSym(symbol);
@@ -60,7 +60,7 @@ int __fastcall SSMarkIsInstantiate(tagSYMBOL *symbol);             // 0x100f1930
 // @ 0x101f5930 forced frame align on; reg t336 esi
 void __fastcall WvmMdPrintPublic(tagSYMBOL *symbol)
 {
-    if (symbol->module != ((tagMDOPTIONS *&)tlsContext.module))
+    if ((tagMDOPTIONS *)symbol->module != ((tagMDOPTIONS *&)tlsContext.module))
         return;
     if (!Get_used(symbol) || Get_imported(symbol))
         return;

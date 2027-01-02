@@ -20,10 +20,10 @@ static __forceinline int HasDefinitionSlot(Tuple *src)
 // @ 0x10173250 forced 0,1,2,9,13,10,3,4,12,5,6,8,7,14,11; frame align pad; counts entry=1000 bi@33.0=0:0:0 fill; speed off; reg end ecx
 Tuple *__fastcall LurCreatePeelGuard(tagBLOCK *block, Tuple **out)
 {
-    Tuple *anchor = block->field_20->prev->prev;
+    Tuple *anchor = block->last->prev->prev;
     Tuple *first = 0;
     Tuple *savedPrev; // Only restored for a nonempty detached list.
-    Tuple *head = block->field_1c;
+    Tuple *head = block->first;
     if (head->next != anchor) {
         _ReadWriteBarrier(); // The original rereads the link after the comparison.
         first = head->next;
@@ -37,16 +37,16 @@ Tuple *__fastcall LurCreatePeelGuard(tagBLOCK *block, Tuple **out)
                 }
             }
         }
-        block->field_1c->next = anchor;
-        anchor->prev = block->field_1c;
+        block->first->next = anchor;
+        anchor->prev = block->first;
     }
-    Tuple *end = block->field_20;
+    Tuple *end = block->last;
     Tuple *saved = end->prev->next;
     end->prev->next = 0;
-    Tuple *copy = Tuple::CopyUniqueList(block->field_1c, 0);
-    block->field_20->prev->next = saved;
+    Tuple *copy = Tuple::CopyUniqueList(block->first, 0);
+    block->last->prev->next = saved;
     if (first) {
-        block->field_1c->next = first;
+        block->first->next = first;
         anchor->prev = savedPrev;
     }
     Tuple *tail = copy;

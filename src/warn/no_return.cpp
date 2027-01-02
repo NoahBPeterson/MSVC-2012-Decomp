@@ -10,13 +10,13 @@ void WrnNoReturn(tagFUNC *func)
     unsigned flags = sym->flags_3f;
     if (!(flags & 2))
         return;
-    if (!(sym->flags & 0x80)) {
+    if (!(sym->flags_u8 & 0x80)) {
         if (sym->kind != 4)
             return;
         unsigned hasInfo = (sym->attributes >> 15) & 1;
         if (!hasInfo)
             return;
-        FunctionInfo *info = sym->info;
+        FunctionInfo *info = (FunctionInfo *)sym->info;
         __assume(info != 0);
         if (!info->bottomUp.get_ipIsNoReturn())
             return;
@@ -24,6 +24,6 @@ void WrnNoReturn(tagFUNC *func)
     Tuple *t = Tuple::FindPrev(func->graph->last->last, 0x18);
     ((unsigned &)tlsContext.line) = t->line;
     if (t->line)
-        ((unsigned long &)tlsContext.sourceLine) = func->lineBase + t->line;
+        ((unsigned long &)tlsContext.sourceLine) = func->lineBase_u + t->line;
     warning(1, 0x2d2, und_namew(func->symbol, 0));
 }

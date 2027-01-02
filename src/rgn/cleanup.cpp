@@ -1,6 +1,7 @@
 // build: ltcg /Ob1
 #include "symbol.h"
 #include "handlers.h"
+#include "block.h"
 
 extern TupleType g_103f3360;
 

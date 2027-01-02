@@ -46,7 +46,7 @@ int PogoInlineRmdrPathTooShort(tagFLOWGRAPH *graph, tagBLOCK *block, int limit)
     int tuples = 0;
     tagFBVNEXTPOS pos;
     for (int number = FbvNextEx(block->dominated, &pos); number != -1; number = FbvNextEx(0, &pos)) {
-        if (number >= (int)block->number)
+        if (number >= (int)block->number_u)
             block = FgFindBlock2(number, block);
         else
             block = FgFindBlockInGraph(graph, number);
@@ -54,7 +54,7 @@ int PogoInlineRmdrPathTooShort(tagFLOWGRAPH *graph, tagBLOCK *block, int limit)
             assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\pogoinline.c", 0x68e);
         if (PogoInlineBadRmdrBlock(block))
             return 1;
-        tuples += block->end->tuples;
+        tuples += ((BlockEnd *)block->field_24)->tuples;
     }
     return tuples <= limit;
 }
@@ -75,21 +75,21 @@ tagBLOCKLIST *PogoInlinePruneRmdr(tagFLOWGRAPH *graph, tagBV *shape, tagBV *rema
     int changed = 0;
     for (tagBLOCK *block = graph->first; block; block = block->next) {
         if (!(block->flags & BLOCK_INLINED) && PogoInlineBadRmdrBlock(block)) {
-            FbvMinus(remainder, block->dominators);
+            FbvMinus(remainder, block->dominators_a8);
             changed = 1;
         }
     }
     if (changed) {
         while (entries) {
             tagBLOCK *first = entries->block;
-            if (FbvTestBit(remainder, first->number))
+            if (FbvTestBit(remainder, first->number_u))
                 break;
             PogoInlinePruneArcsFromShape(first, shape);
             ReleaseNext(entries, g_103fa220.value);
         }
         for (tagBLOCKLIST *entry = entries; entry && entry->next; entry = entry->next) {
             tagBLOCK *block = entry->next->block;
-            if (!FbvTestBit(remainder, block->number)) {
+            if (!FbvTestBit(remainder, block->number_u)) {
                 PogoInlinePruneArcsFromShape(block, shape);
                 ReleaseNext(entry->next, g_103fa220.value);
             }
@@ -109,7 +109,7 @@ static __forceinline __int64 ProfileCount(unsigned number)
 void PogoInlineDecodeAllEntries(tagFUNC *func, tagBLOCKLIST **entries, unsigned long *total)
 {
     tagSYMBOL *sym = func->sym;
-    void *record = PogoDbLookupId(sym->id, 0xfffff, ((ModuleProfile *)sym->module->database)->database);
+    void *record = PogoDbLookupId((unsigned long)sym->name_04, 0xfffff, ((ModuleProfile *)sym->module->database)->database);
     CContext *state = &tlsContext;
     __assume(state != 0);
     tagBV *seen = FbvCreate((tagMEMPOOL)POOL_LOCAL, ((unsigned long &)state->blockCount));

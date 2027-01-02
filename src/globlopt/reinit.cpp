@@ -12,7 +12,7 @@ Tuple *__fastcall LoptGenExpression(TupleType type, Tuple *a, Tuple *b, unsigned
 Tuple *LoptReInitIV(Tuple *t, tagLOOP *loop)
 {
     tagBLOCK *b = loop->field_10;
-    Tuple *use = LoptUseOrDefInRange((Tuple *)b->field_1c, b->first, t);
+    Tuple *use = LoptUseOrDefInRange(b->first, b->last, t);
     if (use)
         return use;
     Tuple *expr = tlsContext.initializerPlace;
@@ -25,7 +25,7 @@ Tuple *LoptReInitIV(Tuple *t, tagLOOP *loop)
 void LoptReInitRC(Tuple *t, tagLOOP *loop)
 {
     tagBLOCK *b = loop->field_10;
-    if (LoptUseOrDefInRange((Tuple *)b->field_1c, b->first, t))
+    if (LoptUseOrDefInRange(b->first, b->last, t))
         return;
     Tuple *expr = tlsContext.initializerPlace;
     TupleType type = t->type;

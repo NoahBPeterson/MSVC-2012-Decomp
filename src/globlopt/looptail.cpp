@@ -11,7 +11,7 @@ struct CondSetterNode {
 // @ 0x101014c0 forced 0,2,3,4,5,6,7,9,10,8,1; reg out ebx; reg tail esi; reg setters edi; copyprop L7#2 off; reg t194 edx; reg cond eax
 Tuple *LoptLoopTailCompare(tagBLOCK *block, Tuple **out)
 {
-    Tuple *tail = Tuple::FindPrevInstrBB(block->first);
+    Tuple *tail = Tuple::FindPrevInstrBB(block->last);
     if (tail->kind != 0x11)
         return 0;
     CondSetterNode *setters = (CondSetterNode *)tail->condSetterList;

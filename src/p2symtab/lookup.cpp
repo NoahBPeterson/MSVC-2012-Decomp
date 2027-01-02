@@ -63,7 +63,7 @@ int SsrIsInConst(tagSYMBOL *sym)
 void SsrRemoveFromDynamicInit(tagSYMBOL *sym)
 {
     sym->flags &= ~0x4000u;
-    SsrRemoveFromGAllocSymList(sym, &sym->initinfo->dynamicInit);
+    SsrRemoveFromGAllocSymList(sym, &((tagINITINFO *)sym->module)->dynamicInit);
 }
 
 // @ 0x100f33d0 forced 0,1,2,3,5,4

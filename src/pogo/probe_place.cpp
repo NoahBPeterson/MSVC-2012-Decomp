@@ -14,12 +14,12 @@ int __fastcall PogoAlwaysInline(tagSYMBOL *sym)
         return 0;
     if (NoCodeGenPass.value)
         return 0;
-    CallGraphNodeData *node = sym->node;
-    if (node && (sym->flags & 0x60) == 0x20 && !(sym->flags & 1)
-        && node->instrCount - MscNumFormalParameters(sym) - 1 <= 10 && !(sym->field_20 & 0x80)) {
+    CallGraphNodeData *node = (CallGraphNodeData *)sym->node;
+    if (node && (sym->flags_ae & 0x60) == 0x20 && !(sym->flags_ae & 1)
+        && node->instrCount - MscNumFormalParameters(sym) - 1 <= 10 && !(sym->flags_u8 & 0x80)) {
         if (sym->field_34 == 4 && (sym->field_3b & 0x8000)) {
             // Holding the node in a local before the member call keeps `lea ecx, [ecx + 0x50]`.
-            CallGraphNodeData *data = sym->node;
+            CallGraphNodeData *data = (CallGraphNodeData *)sym->node;
             if (data->bui.get_ipIsNoReturn())
                 return 0;
         }
@@ -70,7 +70,7 @@ int __fastcall PogoCanBindProbesInLoops(tagLOOP *loop, tagFUNC *func)
     while (loop) {
         if (!PogoCanBindProbesInLoops(loop->inner, func)
             || (tlsContext.optimizing && !FWvmSafe.value && !LgCanMakeLandingPad(loop, func))
-            || !FbvTestBit(loop->latch->dominators, loop->header->dfoNumber))
+            || !FbvTestBit(loop->latch->dominators_a8, loop->header->number))
             return 0;
         loop = loop->next;
     }
@@ -85,7 +85,7 @@ void __fastcall PogoEngageProbabilityMode(tagFUNC *func, int on)
     if (tlsContext.profileMode) {
         GrInitDFOWalk((tagGRAPH *)func->graph);
         for (tagBLOCK *block = func->graph->first; block; block = block->next)
-            block->dfoNumber = -1;
+            block->number = -1;
         FgNumberBlocksDFO(func);
         PogoFgGenProbabilities(func);
     }
@@ -96,7 +96,7 @@ void __fastcall PogoEngageProbabilityMode(tagFUNC *func, int on)
 // @ 0x10204260 forced conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; conv ?PogoMdLowerPathProbe@@YIXPAUtagFUNC@@PAVTuple@@@Z dead=0; reg t218 edx; reg t221 edx; reg t222 edx; reg t213 eax; reg t220 esi
 void __fastcall PogoGenerateThunk(tagFUNC *func)
 {
-    tagSYMBOL *target = func->symbol->thunkTarget;
+    tagSYMBOL *target = func->symbol->thunk;
     func->flags |= 0x10000;
     Tuple *entry = Tuple::MakeEntry(func);
     Tuple::InsertAfter(func->graph->first->first, entry);
@@ -105,7 +105,7 @@ void __fastcall PogoGenerateThunk(tagFUNC *func)
     Tuple *address = Tuple::MakeCodeAddr(0x505, target);
     Tuple *probe = MakeProbe(PROBE_PATH);
     ProbeOf(probe)->placed.path.isEntry = 1;
-    ProbeOf(probe)->placed.path.functionId = target->node->pogoFunctionId;
+    ProbeOf(probe)->placed.path.functionId = ((CallGraphNodeData *)target->node)->pogoFunctionId;
     ProbeOf(probe)->placed.path.field_20 = 0;
     Tuple::InsertAfter(entry, probe);
     PogoMdLowerPathProbe(func, probe);

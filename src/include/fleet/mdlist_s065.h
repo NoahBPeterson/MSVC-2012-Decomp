@@ -1,6 +1,8 @@
 // src/mdlist/mdlist.h as fleet session s065 has it; files written against that version build with this one
 // Shared declarations for the mdlist.obj functions.
 #pragma once
+#include "fesymbol.h"
+#include "func.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "access.h"
@@ -8,27 +10,9 @@
 struct tagFUNC;
 
 
-struct tagFUNC {
-    tagSYM *field_0;
-    char field_4[1];
-};
 
 // Only the fields read by these functions are named; the rest is padding.  The original reads an unaligned
 // pointer at 0x5e, so the layout is packed.
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x3b];
-    int field_3b;
-    char field_3f[4];
-    int field_43;
-    char field_47[4];
-    volatile unsigned char field_4b;
-    char field_4c[0x12];
-    void *field_5e;
-    unsigned char field_62;
-    char field_63[1];
-};
-#pragma pack(pop)
 
 // The functions of mdlist.obj and the list.obj helpers they call.
 int  __fastcall MdPrintInstr(Tuple *t, char *s);

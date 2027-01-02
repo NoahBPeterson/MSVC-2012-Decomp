@@ -1,6 +1,8 @@
 // src/pogofg/pogofg.h as fleet session s048 wrote it; its files build with this one
 // Types shared by the profile-guided flow-graph passes in pogofg.obj.
 #pragma once
+#include "func.h"
+#include "block.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -66,44 +68,8 @@ struct tagPROBEINFO {
     unsigned char flags49;                  // 0x49
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;                         // 0x0
-    void *field_4;                          // 0x4
-    void *field_8;                          // 0x8
-    int count;                              // 0xc
-    void *field_10;                         // 0x10
-    void *field_14;                         // 0x14
-    void *field_18;                         // 0x18
-    PogoTuple *first;                       // 0x1c
-    PogoTuple *last;                        // 0x20
-    void *field_24;                         // 0x24
-    void *field_28;                         // 0x28
-    void *field_2c;                         // 0x2c
-    char pad00[0x9c - 0x30];
-    tagBV *bv;                              // 0x9c
-    char pad0[0xb8 - 0xa0];
-    int scaleRegion;                        // 0xb8
-    unsigned char scaleFlag;                // 0xbc
-    char pad1[0xd0 - 0xbd];
-    unsigned arcLo;                         // 0xd0
-    unsigned arcHi;                         // 0xd4
-};
 
-struct tagFLOWGRAPH {
-    tagBLOCK *first;                        // 0x0
-    char pad[0x1c];
-    PogoTuple *firstTuple;                  // 0x1c
-};
 
-struct tagFUNC {
-    tagSYMBOL *sym;                         // 0x0
-    void *field_4;                          // 0x4
-    tagFLOWGRAPH *graph;                    // 0x8
-    char pad0[0xe4 - 0xc];
-    int flags;                              // 0xe4
-    char pad1[0x100 - 0xe8];
-    int checksum;                           // 0x100
-};
 
 struct tagARC {
     void *field_0;

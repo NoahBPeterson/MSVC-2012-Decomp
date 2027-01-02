@@ -45,7 +45,7 @@ void CreateGlobalInitializers(_tag_NSYMLIST *list)
     tagSYMBOL *sym = CreateInitializerSymbol(name, g_103e7974.value, list->count * g_103e798c.value, (unsigned char)g_103e798c.value);
     initil *init = new_init(INIT_0);
     tagSYMLIST *l = list->head;
-    *(int *)((char *)init + 0x10) = sym->field_24[1];
+    *(int *)((char *)init + 0x10) = sym->field_28_int;
     initil **at = &init->next;
     for (; l; l = l->next) {
         l->sym->flags |= 0x100;

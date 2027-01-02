@@ -42,11 +42,11 @@ tagSYMBOL *WvmGetTypeSigHash(char *sig, unsigned length)
     unsigned char *blob = (unsigned char *)_alloca(length + 1);
     blob[0] = 6;                                     // the signature of a field
     memcpy(blob + 1, sig, length);
-    unsigned token = IMetaEmitSig((tagCILMETASCOPE *)tlsContext.module->metaScope, blob, length + 1);
+    unsigned token = IMetaEmitSig(&tlsContext.module->metaScope, blob, length + 1);
     tagSYMBOL *sym = WvmHashLookupToken(token);
     if (!sym) {
         sym = newname(3, 4, 2, (tagMEMPOOL)4, 1, 0x1200000);
-        sym->token4d = token;
+        sym->token = token;
         sym->name = "";
         to_be_emitted(sym);
         WvmHashStoreToken(token, sym);

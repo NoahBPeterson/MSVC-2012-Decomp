@@ -5,6 +5,13 @@ unsigned long ModGetL2KeyFromL1Key(unsigned long, tagMOD *);
 int to_be_emitted(tagSYMBOL *, int);
 tagSYMBOL *get_assocseg(tagSYMBOL *, tagSYMBOL *, tagFUNC *);
 
+// The original reads the trailing byte of the packed reference even though only the pointer is used. Volatile keeps both byte loads.
+static __forceinline tagSYMBOL *SegmentBase(tagSYMBOL *sym)
+{
+    (void)*(volatile unsigned char *)&sym->field_62;
+    return sym->base;
+}
+
 // @ 0x10064930 forced 0,8,1,2,3,5,7,6,4,9; frame align pad
 tagSYMLIST *SymbolEmission::AllocInitSymbols(tagSYMLIST *head)
 {
@@ -60,7 +67,7 @@ tagSYMBOL *SymbolEmission::FindInitializerSymbol(tagSYMBOL *sym, int remove)
 {
     unsigned long key = sym->key;
     tagSYMLIST *prev = 0;
-    for (tagSYMLIST *p = tlsContext.module->initlist; p; prev = p, p = p->next) {
+    for (tagSYMLIST *p = tlsContext.module->initializers_24; p; prev = p, p = p->next) {
         tagSYMBOL *init = p->symbol;
         unsigned long candidate = init->initializer->ref->key;
         if (Ltcg.value)
@@ -71,7 +78,7 @@ tagSYMBOL *SymbolEmission::FindInitializerSymbol(tagSYMBOL *sym, int remove)
                 if (prev)
                     prev->next = next;
                 else
-                    tlsContext.module->initlist = next;
+                    tlsContext.module->initializers_24 = next;
                 p->next = tlsContext.freeSymLists;
                 tlsContext.freeSymLists = p;
             }
@@ -97,7 +104,7 @@ void SymbolEmission::MarkInitializersForEmission()
     }
     for (tagMOD *mod = ModListHead.value; mod; mod = mod->next) {
         ((unsigned &)tlsContext.moduleName) = mod->id;
-        mod->initlist = 0;
+        mod->initializers_24 = 0;
     }
     tlsContext.module = saved;
 }
@@ -109,14 +116,14 @@ void SymbolEmission::AssociateInitSymbol(tagSYMBOL *sym)
     tagSYMBOL *owner = func->symbol;
     if (owner->flags & 0x20) {
         tagSYMBOL *seg = sym->segment;
-        unsigned char kind = seg->field_4b;
+        unsigned char kind = *(volatile unsigned char *)&seg->field_4b;
         tagSYMBOL *base;
-        if (kind != 7 || !(base = seg->segmentBase()) ||
+        if (kind != 7 || !(base = SegmentBase(seg)) ||
             (base->field_4c != 0x20 && base->field_4c != 0x1b))
             sym->segment = get_assocseg(owner, sym, func);
     }
     if (DeferSymbolEmission.value) {
-        sym->associated = owner;
+        *(tagSYMBOL **)&sym->field_5f = owner;
         if (!sym->emissionId)
             sym->emissionId = ++tlsContext.tls_f70c;
     }

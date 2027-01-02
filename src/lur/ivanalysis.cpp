@@ -104,14 +104,14 @@ Tuple *LurFindInIvHash(Tuple *t, tagBLOCK *block, int widen, SR_Action action)
                 Tuple *def = found->prev;
                 tagBLOCK *at = (tagBLOCK *)def->field_2c;
                 if (SbvTestBit(tlsContext.tls_f2dc, (unsigned)def->dst->field_14 >> 2) &&
-                    !FbvTestBit((tagBV *)block->domBits, at->number)) {
+                    !FbvTestBit(block->dominators, at->number)) {
                     // Volatile: the original loads the block from its stack slot again before the walk.
                     tagBLOCK *home = *(tagBLOCK *volatile *)&block;
                     do {
                         at = ((DominanceInfo *)at)->parent;
-                    } while (!FbvTestBit((tagBV *)home->domBits, at->number));
+                    } while (!FbvTestBit(home->dominators, at->number));
                     Tuple *header = Tuple::FindPrev(t->prev, KIND_BLOCK);
-                    unsigned char inside = FbvTestBit((tagBV *)block->domBits,
+                    unsigned char inside = FbvTestBit(block->dominators,
                                                       ((tagBLOCK *)header->field_28)->number);
                     Tuple *tree = found->prev;
                     if (!inside)

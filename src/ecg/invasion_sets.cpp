@@ -94,6 +94,6 @@ void ECGCompleteEntryPointList()
     // Signed bucket comparison as in mod/symbol_walks.cpp.
     for (tagSYMBOL **bucket = L2Symtab.buckets; (int)bucket < (int)(L2Symtab.buckets + 0x4000); ++bucket)
         for (tagSYMBOL *sym = *bucket; sym; sym = sym->nextL2)
-            if (sym->kind == 4 && (sym->flags & 0x8000) && (sym->flags & 0x200))
+            if (sym->kind == 4 && (sym->flags_3b & 0x8000) && (sym->flags_3b & 0x200))
                 ECGAddEntryPoint(sym);
 }

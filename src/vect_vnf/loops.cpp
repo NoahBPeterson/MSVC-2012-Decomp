@@ -25,7 +25,7 @@ bool __fastcall VNF_IsTriangularLoop(Tuple *t)
 void __fastcall VNF_RemoveAllDoLoops(tagFUNC *func)
 {
     VNF_RepairDoLoops(func);
-    VNF_WalkLoopsHelper(func, (Tuple *)func->field_10, VNF_TransformToTuple);
+    VNF_WalkLoopsHelper(func, (Tuple *)func->loops_10, VNF_TransformToTuple);
     GoptRebuildFlowGraph(func, 0);
     VNF_SimpleDeadStores(func);
     SsaColor(func);
@@ -36,7 +36,7 @@ void __fastcall VNF_RemoveAllDoLoops(tagFUNC *func)
 void __fastcall VNF_RepairDoLoops(tagFUNC *func)
 {
     VNF_ConstructDoLoopGraph(func, 0);
-    VNF_WalkLoopsHelper(func, (Tuple *)func->field_10, sub_101ebd20);
+    VNF_WalkLoopsHelper(func, (Tuple *)func->loops_10, sub_101ebd20);
     int saved = tlsContext.flakyCounts;
     if (tlsContext.profileMode == 2)
         tlsContext.flakyCounts = 1;
@@ -44,6 +44,6 @@ void __fastcall VNF_RepairDoLoops(tagFUNC *func)
     if (tlsContext.profileMode == 2)
         tlsContext.flakyCounts = saved;
     VNF_InitStmtForm(func);
-    VNF_WalkLoopsHelper(func, (Tuple *)func->field_10, sub_101ebc00);
+    VNF_WalkLoopsHelper(func, (Tuple *)func->loops_10, sub_101ebc00);
     VNF_ConstructDoLoopGraph(func, 1);
 }

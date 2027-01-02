@@ -8,7 +8,7 @@ Tuple *__fastcall LurRenameReductions(tagLOOP *loop, Tuple *t, int n)
 {
     (void)n;
     Tuple *result = 0;
-    ReductionExit *e = loop->lur->field_58;
+    ReductionExit *e = (ReductionExit *)loop->lur->reductions;
     if (e) {
         tagCONS_CELL **cell = (tagCONS_CELL **)tlsContext.tls_f05c;
         do {

@@ -7,14 +7,14 @@ Tuple *LurDeriveBottomOfCopy(Tuple *copy);
 Tuple *__fastcall LurPeelBody(tagLOOP *loop, Tuple *t, Tuple **out, Tuple *a, int b)
 {
     (void)a; (void)b;
-    Tuple *first = loop->header->field_1c->next;
+    Tuple *first = loop->header->first->next;
     if (first != t) {
         Tuple::Unlink(first);
         Tuple *saved = t->next;
         t->next = 0;
-        Tuple *copy = Tuple::CopyUniqueList(loop->header->field_1c, 0);
+        Tuple *copy = Tuple::CopyUniqueList(loop->header->first, 0);
         t->next = saved;
-        Tuple::InsertAfter(loop->header->field_1c, first);
+        Tuple::InsertAfter(loop->header->first, first);
         *out = LurDeriveBottomOfCopy(copy);
         return copy;
     }

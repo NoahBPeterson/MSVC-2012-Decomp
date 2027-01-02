@@ -20,7 +20,7 @@ int __fastcall PogoPreProbeZeroTripTest(tagBLOCK *block)
         tagSYMBOL *callee = Tuple::GetCallFeSym(t);
         if (!callee)
             continue;
-        tagCALLGRAPHEDGE *edge = PogoCgFindCallGraphCallee(FunctionOf(probe)->node, callee);
+        tagCALLGRAPHEDGE *edge = PogoCgFindCallGraphCallee((tagCALLGRAPHNODE *)FunctionOf(probe)->frameRegister_58, callee);
         if (!edge)
             continue;
         tagCALLGRAPHCALLSITE *site = PogoCgFindCallGraphCallSite(edge, probe->number);

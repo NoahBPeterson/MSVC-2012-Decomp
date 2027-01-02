@@ -124,7 +124,7 @@ void __fastcall Spillcosts(tagFUNC *func, GLOBREGLASS_ENUM cls, tagBV *globregs)
     tagBV *physLive = BvAllocPbv(MEMPOOL_COLOR_BV);
     physLive->pool = MEMPOOL_COLOR_BV;
 
-    for (tagBLOCK *block = *func->blocks; block; block = block->next) {
+    for (tagBLOCK *block = *func->blocks_block; block; block = block->next) {
         if (!SbvAnyCommon(block->touched, globregs))
             continue;
 
@@ -154,7 +154,7 @@ void __fastcall Spillcosts(tagFUNC *func, GLOBREGLASS_ENUM cls, tagBV *globregs)
             if (tlsContext.profileMode == 2)
                 weight = PogoFgScaleCount(block->count);
             else
-                weight = 1 << block->loopDepthScale;
+                weight = 1 << (unsigned char)block->loopDepth;
         } else {
             weight = 1;
         }
@@ -185,7 +185,7 @@ void __fastcall Spillcosts(tagFUNC *func, GLOBREGLASS_ENUM cls, tagBV *globregs)
                             assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\colormd.c", 0xbb);
                         // The profile's set of the block, if there is one, says which variables are really stored in it.
                         PogoBlockSets *sets;
-                        if (!tlsContext.favorSpeed || !(sets = block->pogoSets) || !PogoBitOf(op->sym) ||
+                        if (!tlsContext.favorSpeed || !(sets = (PogoBlockSets *)block->loop_int) || !PogoBitOf(op->sym) ||
                             SbvTestBit(sets->stored, *PogoBitOf(op->sym))) {
                             sym->benefit_44 -= CmdStoreCost(op->sym) * weight;
                             sym->flags |= GLOBREG_HAS_REFS;

@@ -26,10 +26,10 @@ void RgnMdCloseSehRegion(Tuple *t, tagREGION *region)
 // @ 0x101b3d40 forced 0,4,1,3,5,2
 void RgnMdFindSEHBoundaries(tagFUNC *func)
 {
-    for (RegionList *p = func->regions; p; p = p->next)
+    for (RegionList *p = (RegionList *)func->regions; p; p = p->next)
         if (p->region->kind == 4)
             p->region->location = 0;
     tlsContext.tls_119e0 = tlsContext.tls_119e4 = 0;
     RgnWalkRegionBoundaries(func, RgnMdOpenSehRegion, RgnMdCloseSehRegion, 1, (func->flags >> 19) & 1, 1);
-    func->boundaries = tlsContext.tls_119e0;
+    *(Boundary **)&func->field_34 = tlsContext.tls_119e0;
 }

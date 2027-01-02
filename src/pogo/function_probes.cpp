@@ -62,7 +62,7 @@ static __forceinline void SetLine(tagFUNC *func, Tuple *t)
 {
     ((unsigned &)Tls()->line) = Read_line(t);
     if (Read_line(t))
-        ((unsigned &)tlsContext.sourceLine) = Read_line(t) + func->firstLine;
+        ((unsigned &)tlsContext.sourceLine) = Read_line(t) + func->firstLine_u;
 }
 
 __declspec(noinline) Tuple *__fastcall Tuple::FindNext(Tuple *t, unsigned char kind)
@@ -73,7 +73,7 @@ __declspec(noinline) Tuple *__fastcall Tuple::FindNext(Tuple *t, unsigned char k
 }
 __declspec(noinline) POGO_PROBE_FLAVORS __fastcall PogoProbeFlavorEntry(tagSYMBOL *sym)
 {
-    return (sym->flags & 0x500) ? PPF_NONE : (POGO_PROBE_FLAVORS)sym->node->flavor;
+    return (sym->flags_ae & 0x500) ? PPF_NONE : (POGO_PROBE_FLAVORS)((CallGraphNodeData *)sym->node)->flavor;
 }
 __declspec(noinline) int __fastcall PogoNeedPathProfile(tagFUNC *func)
 {
@@ -108,7 +108,7 @@ void __fastcall PogoLowerProbes(tagFUNC *func)
         PogoCheckBranches(func);
         PogoMdAddProbeInterf(func);
         FgBuildFlowGraphMinimal(func, false);
-        if (!(func->symbol->flags & SYM_NOT_INSTRUMENTED)) {
+        if (!(func->symbol->flags_ae & SYM_NOT_INSTRUMENTED)) {
             PogoPlacePathProbes(func);
             if (func->flags & FUNC_HAS_LOOPS) {
                 FgNumberBlocksHelper(func->graph, func->symbol, 1);
@@ -118,11 +118,11 @@ void __fastcall PogoLowerProbes(tagFUNC *func)
                 bind = PogoCanBindProbesInLoops(func->loops, func);
                 if (bind)
                     for (tagBLOCK *block = func->graph->first; block; block = block->next)
-                        block->field_9c = 0;
+                        block->number_9c = 0;
             }
         }
         PogoFgWriteFinalFG(func);
-        if (!(func->symbol->flags & SYM_NOT_INSTRUMENTED)) {
+        if (!(func->symbol->flags_ae & SYM_NOT_INSTRUMENTED)) {
             FgNumberBlocksHelper(func->graph, func->symbol, 1);
             PogoPlaceNonBranchProbes(func);
             if (!bind)
@@ -148,7 +148,7 @@ void __fastcall PogoMarkHotColdLabels(tagFUNC *func)
         return;
     FgBuildFlowGraphMinimal(func, false);
     for (tagBLOCK *block = func->graph->first; block; block = block->next) {
-        if (!block->field_bc)
+        if (!block->profiled)
             continue;
         Tuple *t = Tuple::FindNextLabelOrInstrBB(block->first);
         if (!t || t->kind != KIND_LABEL)
@@ -167,7 +167,7 @@ void __fastcall PogoMarkHotColdLabels(tagFUNC *func)
 // @ 0x10205ab0 forced frame align pad
 void __fastcall PogoPlacePathProbes(tagFUNC *func)
 {
-    CallGraphNodeData *node = func->symbol->node;
+    CallGraphNodeData *node = (CallGraphNodeData *)func->symbol->node;
     for (Tuple *t = func->graph->first->first; t; t = t->next) {
         if (t->kind != KIND_CALL && t->opcode != OP_CALL_INTRINSIC)
             continue;

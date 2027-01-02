@@ -1,6 +1,9 @@
 // The structures that the partial inliner and the inline decisions of pogoinline.obj read. Offsets are read off the code
 // of 17.00.61030.
 #pragma once
+#include "fesymbol.h"
+#include "func.h"
+#include "block.h"
 #include "symbol.h"
 #include "accessors.h"
 
@@ -28,26 +31,6 @@ struct SymbolOwner {
     unsigned char field_b : 5;                          // 0xb
     unsigned char isParameter : 1;
 };
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[4];
-    unsigned long id;                                   // 0x4
-    struct tagMOD *module;                              // 0x8
-    char field_c[0x14];
-    unsigned field_20;                                  // 0x20
-    char field_24[0x17];
-    unsigned bits;                                      // 0x3b
-    char field_3f[0x19];
-    tagCALLGRAPHNODE *node;                             // 0x58
-    unsigned field_5c;                                  // 0x5c
-    char field_60[0x2e];
-    int field_8e;                                       // 0x8e
-    char field_92[0x1c];
-    unsigned field_ae;                                  // 0xae  bits 0x60: how the source asks for inlining
-    unsigned char field_b2;                             // 0xb2
-    unsigned field_b3;                                  // 0xb3
-};
-#pragma pack(pop)
 enum { INLINE_ASKED = 0x60, INLINE_ALWAYS = 0x20, INLINE_NEVER = 0x40 };        // in tagSYMBOL::field_ae
 
 struct tagPOGOBRANCHINFO {
@@ -89,41 +72,8 @@ struct BlockEnd {
     char field_c[0xc];
     int kind;                                           // 0x18  0: a conditional branch, 4: the end of the function
 };
-struct tagBLOCK {
-    tagBLOCK *next;                                     // 0x0
-    tagBLOCK *prev;                                     // 0x4
-    tagARC *preds;                                      // 0x8
-    tagARC *succs;                                      // 0xc
-    int field_10[2];
-    union {
-        unsigned flags;                                 // 0x18
-        struct {
-            unsigned isInlined : 1;
-            unsigned isRemainder : 1;
-        };
-    };
-    Tuple *first;                                       // 0x1c
-    Tuple *last;                                        // 0x20
-    BlockEnd *end;                                      // 0x24
-    char field_28[0x7c];
-    tagBV *dominated;                                   // 0xa4
-    tagBV *dominators;                                  // 0xa8
-    char field_ac[0xc];
-    unsigned long number;                               // 0xb8
-    char field_bc[0x14];
-    __int64 count;                                      // 0xd0
-};
 enum { BLOCK_INLINED = 1, BLOCK_REMAINDER = 2 };        // in tagBLOCK::flags
 struct tagGRAPH {};
-struct tagFLOWGRAPH : tagGRAPH {
-    tagBLOCK *first;
-    tagBLOCK *last;
-};
-struct tagFUNC {
-    tagSYMBOL *sym;
-    tagSYMBOL *result;
-    tagFLOWGRAPH *blocks;
-};
 struct tagBLOCKLIST {
     tagBLOCK *block;
     tagBLOCKLIST *next;

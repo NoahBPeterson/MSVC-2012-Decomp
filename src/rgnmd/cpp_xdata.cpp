@@ -20,7 +20,7 @@ void RgnMdEmitCppXdata(tagFUNC *func, initil ***out)
     tagREGION *r = func->region;
     while (r->kind != 2)
         r = r->parent;
-    if (UseOldHandlers.value || !(tlsContext.module->flags_396 & 1) || !func->field_68 || tlsContext.managed) {
+    if (UseOldHandlers.value || !(tlsContext.module->flags_396 & 1) || !func->cookie || tlsContext.managed) {
         tagSYMBOL *handler = libentry("__CxxFrameHandler3", 0, 0);
         cursor = InitCreateSymbolicSubrec(cursor, handler, 0, 4, handlerReference);
     }

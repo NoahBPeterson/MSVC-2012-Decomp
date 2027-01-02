@@ -41,10 +41,10 @@ void ReachingName::ReachingNameAnalyzer::GetMustOwnership()
 {
     tagBLOCK *block = field_24->blocks->head;
     while (block) {
-        block->bv_30 = MustOwnershipGenSet(block->bv_2c);
-        block->bv_48 = MustOwnershipGenSet(block->bv_38);
-        block->bv_4c = MustOwnershipGenSet(block->bv_3c);
-        block->bv_34 = MustOwnershipGenSet(block->bv_34);
+        block->field_30 = MustOwnershipGenSet(block->bv);
+        block->field_48 = MustOwnershipGenSet(block->field_38);
+        block->field_4c = MustOwnershipGenSet(block->field_3c);
+        block->field_34 = MustOwnershipGenSet(block->field_34);
         block = block->next;
     }
     tagBV *tmp = BvAllocPbv((tagMEMPOOL)9);
@@ -56,15 +56,15 @@ void ReachingName::ReachingNameAnalyzer::GetMustOwnership()
         block = func->blocks->head;
         while (block) {
             SbvFreeList(tmp);
-            ReachingEdge *edge = block->field_8;
+            ReachingEdge *edge = (ReachingEdge *)block->incoming;
             if (edge) {
-                SbvCopy(tmp, edge->target->bv_4c);
+                SbvCopy(tmp, edge->target->field_4c);
                 for (edge = edge->next; edge; edge = edge->next)
-                    SbvAnd(tmp, edge->target->bv_4c);
+                    SbvAnd(tmp, edge->target->field_4c);
             }
-            if (!SbvCmp(tmp, block->bv_48)) {
-                SbvCopy(block->bv_48, tmp);
-                SbvUnionMinus(block->bv_4c, tmp, block->bv_34, block->bv_30);
+            if (!SbvCmp(tmp, block->field_48)) {
+                SbvCopy(block->field_48, tmp);
+                SbvUnionMinus(block->field_4c, tmp, block->field_34, block->field_30);
                 changed = 1;
             }
             block = block->next;

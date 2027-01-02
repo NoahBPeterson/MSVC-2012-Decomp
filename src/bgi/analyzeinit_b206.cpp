@@ -43,7 +43,7 @@ static __forceinline unsigned IsImport(tagSYMBOL *sym)
 // @ 0x101c3c20 forced 0,1,2,3,4,6,7,8,9,10,11,12,13,14,15,16,17,18,5,19; conv ??0AutoWriteLock@@QAE@PAVrwlock@@PADH@Z dead=2,3; shrinkwrap off
 void AnalyzeInit(tagSYMBOL *sym)
 {
-    if (sym->segment == 0x26 && sym->name && !strncmp(sym->name, "__guard", 7))
+    if (sym->field_35 == 0x26 && sym->name && !strncmp(sym->name, "__guard", 7))
         return;
     if (!(sym->flags & 0x80))
         return;

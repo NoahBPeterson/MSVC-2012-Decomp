@@ -2,6 +2,8 @@
 // Reaching-name analysis for debug information (ReachingName.obj).
 // Field offsets and signatures are read off c2.dll 17.00.61030.
 #pragma once
+#include "func.h"
+#include "block.h"
 #include "symbol.h"
 #include <unordered_map>
 #include <utility>
@@ -31,23 +33,6 @@ struct tagSYMDEFINFO {
     tagBV *bv;
 };
 struct ReachingEdge;
-struct tagBLOCK {
-    tagBLOCK *next;                             // +0
-    unsigned char pad_4[4];                     // +4
-    ReachingEdge *field_8;                      // +8
-    unsigned char pad_c[0x10];                  // +0xc..+0x1b
-    Tuple *tuples;                              // +0x1c
-    Tuple *tuples_end;                          // +0x20
-    unsigned char pad_24[8];                    // +0x24..+0x2b
-    tagBV *bv_2c;                               // +0x2c
-    tagBV *bv_30;                               // +0x30
-    tagBV *bv_34;                               // +0x34
-    tagBV *bv_38;                               // +0x38
-    tagBV *bv_3c;                               // +0x3c
-    unsigned char pad_40[8];                    // +0x40..+0x47
-    tagBV *bv_48;                               // +0x48
-    tagBV *bv_4c;                               // +0x4c
-};
 struct ReachingEdge {
     void *field_0;                              // +0
     ReachingEdge *next;                         // +4
@@ -55,15 +40,6 @@ struct ReachingEdge {
 };
 struct tagBlockList {
     tagBLOCK *head;                             // +0
-};
-struct tagFUNC {
-    void *symbol;                               // +0
-    unsigned char pad_4[4];                     // +4
-    tagBlockList *blocks;                       // +8
-    unsigned char pad_c[0xc];                   // +0xc..+0x17
-    tagBV *bv_18;                               // +0x18
-    unsigned char pad_1c[0x14];                 // +0x1c..+0x2f
-    tagBV *bv_30;                               // +0x30
 };
 struct tagPAS;
 struct tagGRAPH;

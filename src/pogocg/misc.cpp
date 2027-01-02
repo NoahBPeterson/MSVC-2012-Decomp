@@ -22,7 +22,7 @@ void __fastcall PogoCgPrePassNoLTCG(tagSYMBOL *sym)
     tlsContext.funcSymbol = sym;
     if (sym->flags_ae & 0x800)
         return;
-    void *p = sym->field_8;
+    void *p = (void *)sym->mod;
     ((void *&)tlsContext.module) = p;
     tlsContext.moduleName = *(void **)((char *)p + 4);
     startproc(sym);
