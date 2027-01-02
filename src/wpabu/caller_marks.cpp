@@ -1,26 +1,7 @@
+#include "callgraphnode.h"
+#include "callgraphedge.h"
 #include "fesymbol.h"
 struct tagCALLGRAPHNODE;
-struct CallEdge {
-    CallEdge *next;
-    char field_4[8];
-    tagCALLGRAPHNODE *callee;
-};
-#pragma pack(push, 1)
-struct tagCALLGRAPHNODE {
-    int field_0;
-    tagSYMBOL *symbol;
-    int field_8;
-    CallEdge *callees;
-    char field_10[0xa2];
-    unsigned char field_b2 : 4;
-    unsigned char unoptimizedCaller : 1;
-    unsigned char precision : 2;
-    char field_b3[4];
-    unsigned flags_b7;
-    char field_bb[0x41];
-    unsigned flags_fc;
-};
-#pragma pack(pop)
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
@@ -30,15 +11,15 @@ void PogoInlineUndoPartialInlinee(tagSYMBOL *);
 void WpaBUSetUnoptimizedCaller(tagCALLGRAPHNODE *node)
 {
     node->unoptimizedCaller = 1;
-    for (CallEdge *edge = node->callees; edge; edge = edge->next) {
+    for (tagCALLGRAPHEDGE *edge = node->callees; edge; edge = edge->nextCallee) {
         tagCALLGRAPHNODE *callee = edge->callee;
         if (!callee || callee->unoptimizedCaller)
             continue;
         tagSYMBOL *sym = callee->symbol;
         if (!(sym->attributes & 0x8000))
             continue;
-        if (callee->flags_fc & 0x100) {
-            callee->flags_fc &= ~0x100;
+        if (callee->flags & 0x100) {
+            callee->flags &= ~0x100;
             if (PogoMasterFlag.value == 2)
                 PogoInlineUndoPartialInlinee(sym);
         }
@@ -57,7 +38,7 @@ void WpaBUMarkCallerPrecision(tagCALLGRAPHNODE *node, int precision)
     if (precision == node->precision)
         return;
     node->precision = precision;
-    for (CallEdge *edge = node->callees; edge; edge = edge->next) {
+    for (tagCALLGRAPHEDGE *edge = node->callees; edge; edge = edge->nextCallee) {
         tagSYMBOL *sym = edge->callee->symbol;
         // The recursive call passes the current node, not the edge endpoint.
         if ((sym->attributes & 0x8000) && (sym->flags_5c & 0x2000))

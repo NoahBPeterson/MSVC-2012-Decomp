@@ -2,6 +2,7 @@
 // WpaGenConstParamInfoUse (wpautl.obj): puts the constants that the whole-program analysis found for a function's
 // parameters into the function: an assignment after its entry, or, for the address of a symbol, the address itself in
 // place of each use.
+#include "callgraphnode.h"
 #include "tuplist.h"
 #include "block.h"
 #include "func.h"
@@ -60,7 +61,6 @@ int WpaSymIsPosSymListMember(tagPOSSYMLIST *, tagSYM *, unsigned char *);
 
 // The bodies of these tell the link which registers they leave alone.
 int WpaEntryIsTrackable(tagSYMBOL *);
-struct tagCALLGRAPHNODE { char field_0[0x28]; tagCONSTPARAMINFO *constants; };
 __declspec(noinline) void WpaClearConstParamInfo(unsigned char index, tagCONSTPARAMINFO *info)
 {
     if (PogoMasterFlag.value != 1)
@@ -74,7 +74,7 @@ __declspec(noinline) int WpaWpaParamIsConst(unsigned param, tagSYMBOL *symbol, u
         return 0;
     if (param == 0xff)
         return 0;
-    tagCONSTPARAMINFO *table = symbol->entry ? symbol->entry->constants : 0;
+    tagCONSTPARAMINFO *table = symbol->entry ? symbol->entry->constParams : 0;
     if (table) {
         unsigned char i = 0;
         while (table[i].param != param && table[i].param)

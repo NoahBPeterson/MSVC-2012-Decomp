@@ -96,8 +96,8 @@ void PogoDecorateFG(tagFUNC *func)
     if (Mode() == 2) {
         tlsContext.callsite->function = func;
         tagCALLGRAPHNODE *node = func->symbol->node;
-        tlsContext.callsite->functionId = node->pogoFunctionId;
-        if (!(node->flags_fc & CGN_HAS_PROFILE)) {
+        tlsContext.callsite->functionId = node->optPath;
+        if (!(node->flags & CGN_HAS_PROFILE)) {
             tlsContext.profileMode = 0;
             PogoEarlyBailout(func);
             return;
@@ -143,8 +143,8 @@ void PogoDecorateFG(tagFUNC *func)
             PogoPrint(LOG_ALL, "INF:\t%s won't be profiled (too big)\n", und_name_aux(func->symbol, 0, 1));
         } else {
             tagCALLGRAPHNODE *node = func->symbol->node;
-            if (node->flags_fc & CGN_HAS_PROFILE)
-                node->flags_fc &= ~CGN_HAS_PROFILE;
+            if (node->flags & CGN_HAS_PROFILE)
+                node->flags &= ~CGN_HAS_PROFILE;
             if (FPogoDiagnose.value && !NoCodeGenPass.value)
                 printf("Former C4951: '%s' has been edited since profile data was collected, function profile data not used.\n",
                        func->symbol->name);

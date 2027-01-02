@@ -142,7 +142,7 @@ void PogoCgExamineCallGraph()
                     PogoPrint(0x86, "\t%s (IMPORT) to be instantiated for internal calls\n", und_name_aux(symbol, 0, 1));
                     symbol = PogoCgDuplicateInternalSymbol(symbol);
                     ((MTDependencyGraph *)0)->MarkForInstantiation(symbol);
-                    node->field_c7 = -1;
+                    node->optPath = -1;
                     node->symbol = symbol;
                     symbol->isImported = 0;
                 }

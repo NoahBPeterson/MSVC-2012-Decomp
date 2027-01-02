@@ -55,7 +55,7 @@ struct NodeRecord {
     unsigned field_18;                                  // 0x18
 };
 
-struct PogoNodeData {
+struct FunctionProfile {
     char field_0[0x18];
     unsigned callees;                                   // 0x18
     char field_1c[0x1c];
@@ -67,7 +67,7 @@ struct tagCALLGRAPHNODE {
     char field_4[8];
     tagCALLGRAPHEDGE *callees;                          // 0xc
     char field_10[0x8e];
-    PogoNodeData *data;                                 // 0x9e
+    FunctionProfile *data;                                 // 0x9e
     char field_a2[0x25];
     unsigned id;                                        // 0xc7
     unsigned field_cb;                                  // 0xcb

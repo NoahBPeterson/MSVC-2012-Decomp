@@ -90,7 +90,7 @@ __declspec(noinline) bool SSGetEEAlwaysPartialInline(tagSYMBOL *symbol)
 {
     if (!CGnodes.value || tlsContext.tls_dd00 || !symbol->node)
         return false;
-    return (symbol->node->flags_fc >> 8) & 1;
+    return (symbol->node->flags >> 8) & 1;
 }
 
 // @ 0x102015f0 exact
@@ -101,11 +101,11 @@ int PogoAllowInline(tagFUNC *func, Tuple *call, int *always, int *partial)
     if (PogoAlwaysInline(inlinee))
         return 1;
 
-    if (!(inlinee->node->flags_fc & CGN_HAS_PROFILE)) {
+    if (!(inlinee->node->flags & CGN_HAS_PROFILE)) {
         if (PogoShouldNormalInline(inlinee, call->probe, always))
             return 1;
-        if (PogoLocateFunction(inlinee, 1, inlinee->module) && !(inlinee->node->flags_fc & CGN_EDITED)) {
-            inlinee->node->flags_fc |= CGN_EDITED;
+        if (PogoLocateFunction(inlinee, 1, inlinee->module) && !(inlinee->node->flags & CGN_EDITED)) {
+            inlinee->node->flags |= CGN_EDITED;
             _ReadWriteBarrier();
             if (FPogoDiagnose.value && !NoCodeGenPass.value)
                 printf("Former C4953: Inlinee '%s' has been edited since profile data was collected, profile data not used.\n",

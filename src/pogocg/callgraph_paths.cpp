@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t-
 // Numbers the paths through the call graph, so that a counter can tell in which call context it was reached.
+#include "callgraphnode.h"
 #include "callgraphcallsite.h"
 #include "callgraphedge.h"
 #include "fesymbol.h"
@@ -19,28 +20,8 @@ public:
 enum { EDGE_BACK = 1 };                                 // tagCALLGRAPHEDGE::flags: closes a cycle
 enum { NO_PATH = -1 };                                  // tagCALLGRAPHCALLSITE::path
 
-#pragma pack(push, 1)
-struct tagCALLGRAPHNODE {
-    tagCALLGRAPHNODE *next;
-    tagSYMBOL *symbol;                                  // 0x4
-    char field_8[4];
-    tagCALLGRAPHEDGE *callees;                          // 0xc
-    char field_10[0x34];
-    tagCALLGRAPHEDGE *fromRoot;                         // 0x44
-    char field_48[0x7b];
-    unsigned paths;                                     // 0xc3
-    char field_c7[0x35];
-    union {
-        unsigned flags;                                 // 0xfc
-        struct {
-            unsigned field_fc : 2;
-            unsigned state : 2;                         // whether its paths are counted
-        };
-    };
-};
-#pragma pack(pop)
 enum { NO_CODE = 0x800 };                               // in tagSYMBOL::flags
-enum { PATHS_OPEN = 0, PATHS_COUNTED = 1 };             // tagCALLGRAPHNODE::state
+enum { PATHS_OPEN = 0, PATHS_COUNTED = 1 };             // tagCALLGRAPHNODE::sccState
 enum { NODE_CUT = 0x8000, NODE_SHARED_NAME = 0x10000 }; // in tagCALLGRAPHNODE::flags
 enum { MAX_PATHS = 0x3fffffff, PATH_SPACE = 0x1fffffff };
 enum { PROFILE_INSTRUMENT = 1 };                        // PogoMasterFlag
@@ -131,9 +112,9 @@ void PogoCgEnumCallGraphPaths()
     g_103fa200.value = CgAllocNode();
     for (tagCALLGRAPHNODE *node = CGnodes; node; node = node->next) {
         if (node->symbol->flags_ae & NO_CODE) {
-            node->state = PATHS_COUNTED;
+            node->sccState = PATHS_COUNTED;
         } else {
-            node->state = PATHS_OPEN;
+            node->sccState = PATHS_OPEN;
             tagCALLGRAPHEDGE *edge = CgAllocCallee(node);
             edge->nextCallee = g_103fa200.value->callees;
             g_103fa200.value->callees = edge;
@@ -147,7 +128,7 @@ void PogoCgEnumCallGraphPaths()
     PogoPrint(0x86, "%d call graph nodes; %u average path space\n", nodes, share);
     unsigned long checksum = 0;
     for (tagCALLGRAPHNODE *node = CGnodes; node; node = node->next) {
-        if (node->state)
+        if (node->sccState)
             continue;
         unsigned paths = 1;
         for (tagCALLGRAPHEDGE *edge = node->callees; edge; edge = edge->nextCallee) {
@@ -179,7 +160,7 @@ void PogoCgEnumCallGraphPaths()
         }
         spare += share - paths;
         node->paths = paths;
-        node->state = PATHS_COUNTED;
+        node->sccState = PATHS_COUNTED;
         checksum = _lrotl(checksum, 5) ^ paths;
     }
     PogoPrint(0x86, "%u call graph paths before duplication\n", g_103fa200.value->paths);

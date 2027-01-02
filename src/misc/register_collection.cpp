@@ -18,9 +18,9 @@ int MscParamIsDead(Tuple *call, int index)
     if (sym && sym->kind == 4 && (sym->flags3b & 0x8000)) {
         // Holding sym->node in a local before each member call keeps lea ecx, [ecx + 0x50] instead of add.
         tagCALLGRAPHNODE *node = sym->node;
-        if (node->info.get_deadParamMap() & 1) {
+        if (node->bottomUp.get_deadParamMap() & 1) {
             tagCALLGRAPHNODE *node2 = sym->node;
-            if (!(node2->info.get_deadParamMap() & (1u << index)))
+            if (!(node2->bottomUp.get_deadParamMap() & (1u << index)))
                 return 1;
         }
     }

@@ -27,7 +27,7 @@ unsigned CgInstrCountAfterInlining(unsigned, tagSYMBOL *, unsigned);
 // @ 0x10136640 forced 0,1,2,3,4,11,12,13,19,20,26,27,28,29,21,22,23,24,5,6,7,8,9,10,18,16,17,14,15/25; conv ?CgInstrCountAfterInlining@@YIIIPAUtagSYMBOL@@I@Z dead=2; frame align pad
 void CgExamineFunc(tagFUNC *func, tagCALLGRAPHNODE *node)
 {
-    node->params = MscNumFormalParameters(func->symbol) + 1;
+    node->callSize = MscNumFormalParameters(func->symbol) + 1;
     unsigned count = 0;
     Tuple *end = func->graph->last->end;
     for (Tuple *t = func->graph->first->first->next; t != end;) {
@@ -64,5 +64,5 @@ void CgExamineFunc(tagFUNC *func, tagCALLGRAPHNODE *node)
         }
         t = next;
     }
-    node->count = count;
+    node->size = count;
 }

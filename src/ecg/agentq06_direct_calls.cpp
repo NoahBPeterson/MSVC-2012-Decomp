@@ -28,7 +28,7 @@ struct tagCALLGRAPHEDGE {
 
 void ECGProcessDirectCalls(tagCALLGRAPHNODE *node, std::list<WorkItem, UTCPoolAllocator<41, WorkItem> > &worklist)
 {
-    for (tagCALLGRAPHEDGE *call = node->calls; call; call = call->next) {
+    for (tagCALLGRAPHEDGE *call = node->callees; call; call = call->next) {
         unsigned char indirect = ~call->flags;
         unsigned bits = indirect;
         __assume(bits < 256);           // keeps the zero extension apart from the shift (docs/codegen.md)

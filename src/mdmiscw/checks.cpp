@@ -13,8 +13,8 @@ CHECKED_READ(module)
 
 
 // A call: its callee, as a symbol or as the key to look the symbol up with.
-struct tagCALLGRAPHEDGE {
-    tagCALLGRAPHEDGE *next;
+struct tagCGCALL {
+    tagCGCALL *next;
     union { tagSYMBOL *callee; unsigned long key; };
     char field_8[2];
     unsigned char isSymbol : 1;                      // +0xa
@@ -36,7 +36,7 @@ int WvmContainsSecurityCheckedCall(tagFUNC *func)
 {
     tagSYMBOL *sym = func->symbol;
     if (CGnodes) {
-        for (tagCALLGRAPHEDGE *edge = CgFindNode(sym)->callees_14; edge; edge = edge->next) {
+        for (tagCGCALL *edge = CgFindNode(sym)->rawCalls; edge; edge = edge->next) {
             tagSYMBOL *callee;
             if (edge->isSymbol)
                 callee = edge->callee;

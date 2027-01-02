@@ -1,4 +1,5 @@
 // cap.obj: insert probe calls into a function.
+#include "callgraphnode.h"
 #include "module.h"
 #include "fesymbol.h"
 #include "bottomup.h"
@@ -10,13 +11,6 @@
 
 enum tagMEMPOOL;
 class Tuple;
-
-struct tagCALLGRAPHNODE {
-    char field_0[0x50];
-    BottomUpInformation bottomUp;                       // 0x50
-};
-#pragma pack(push, 1)
-#pragma pack(pop)
 
 extern TupleType g_103fa348;                            // the type of a pointer
 extern TupleType g_103fa34c;                            // the type of the probe intrinsics

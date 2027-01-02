@@ -11,7 +11,7 @@ unsigned SSSetIsWpaNoRestrict(tagSYMBOL *, unsigned);
 
 __forceinline bool ReadRestrictness(tagCALLGRAPHNODE *entry)
 {
-    return entry->summary.get_ipIsRestrict();
+    return entry->bottomUp.get_ipIsRestrict();
 }
 
 int WpaEntryParamIsAlmostRestrict(tagSYMBOL *entry, int number);
@@ -29,7 +29,7 @@ bool FunctionRestrictnessNode::IsRestrict()
 // @ 0x101afc00 exact
 void FunctionRestrictnessNode::SetRestrictness(bool value)
 {
-    symbol->entry->summary.set_ipIsRestrict(value);
+    symbol->entry->bottomUp.set_ipIsRestrict(value);
 }
 
 // @ 0x101379f0 forced 0,2/1

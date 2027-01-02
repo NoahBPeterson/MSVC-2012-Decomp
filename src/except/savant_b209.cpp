@@ -399,7 +399,7 @@ void __fastcall WpaTopDown(tagSYMLIST *list)
                     count++;
             }
         }
-        if (node->constants)
+        if (node->constParams)
             WpaCompressConstParamInfo(node);
         if (node->constGlobals)
             WpaCompressConstGlobInfo(node);

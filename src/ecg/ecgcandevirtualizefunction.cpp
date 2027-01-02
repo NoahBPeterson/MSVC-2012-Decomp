@@ -66,7 +66,7 @@ int ECGCanDevirtualizeFunction(tagCALLGRAPHNODE *const node, unsigned site, tagV
     for (TemporaryCallee *c = node->sites[site - node->firstSite].callees;; c = c->next) {
         if (!c)
             break;
-        tagSYMBOL *function = c->node->function;
+        tagSYMBOL *function = c->node->symbol;
         if (c->symbol)
             function = c->symbol;
         if (!only) {

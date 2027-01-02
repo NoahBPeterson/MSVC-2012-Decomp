@@ -1,4 +1,5 @@
 // Walks the calls of a strongly connected component depth first and marks the edges that close a cycle as recursive.
+#include "callgraphnode.h"
 struct tagSYMBOL;
 struct tagCALLGRAPHNODE;
 struct CallSite {
@@ -13,22 +14,6 @@ struct tagCALLGRAPHEDGE {
     tagCALLGRAPHNODE *callee;
     CallSite *sites;
     unsigned char flags;
-};
-struct tagCALLGRAPHNODE {
-    tagCALLGRAPHNODE *next;
-    tagSYMBOL *symbol;
-    int field_8;
-    tagCALLGRAPHEDGE *callees;
-    char field_10[0x80];
-    unsigned field_90 : 31;
-    unsigned profiled : 1;
-    char field_94[0x1e];
-    unsigned char recursion;
-    char field_b3[0x49];
-    unsigned referenced : 1;
-    unsigned field_fc_1 : 1;
-    unsigned state : 2;
-    unsigned field_fc_4 : 28;
 };
 struct tagCGNLIST {
     tagCALLGRAPHNODE **nodes;
@@ -49,7 +34,7 @@ int __cdecl PogoWriteLog(const char *, ...);
 // @ 0x1013ad00 forced 0,23,1,7,8,22,9,11,12,13,15,16,17,18,14,19,21,24,10/2,3,4,5,6,20; reg t340 eax
 void CgIdentifyRecursionInSccNode(tagCALLGRAPHNODE *node, tagCGNLIST *stack)
 {
-    node->state = 2;
+    node->sccState = 2;
     CgNodeStackPush(stack, node);
     unsigned char profiled = node->profiled;
     for (tagCALLGRAPHEDGE *e = node->callees; e; e = e->next) {
@@ -62,20 +47,20 @@ void CgIdentifyRecursionInSccNode(tagCALLGRAPHNODE *node, tagCGNLIST *stack)
         if (profiled && (e->flags & 0x10))
             continue;
         tagCALLGRAPHNODE *callee = e->callee;
-        unsigned state = callee->state;
-        if (state == 1) {
+        unsigned sccState = callee->sccState;
+        if (sccState == 1) {
             CgIdentifyRecursionInSccNode(callee, stack);
-        } else if (state) {
+        } else if (sccState) {
             e->flags |= 1;
             if (Ltcg.value) {
                 if (callee == node) {
-                    node->recursion |= 1;
+                    node->flags_b2 |= 1;
                 } else {
-                    callee->recursion |= 2;
+                    callee->flags_b2 |= 2;
                     for (tagCALLGRAPHNODE **p = CgNodeStackTop(stack); p; p--) {
                         if (*p == e->callee)
                             break;
-                        (*p)->recursion |= 2;
+                        (*p)->flags_b2 |= 2;
                         if (stack->nodes == p)
                             break;
                     }
@@ -88,6 +73,6 @@ void CgIdentifyRecursionInSccNode(tagCALLGRAPHNODE *node, tagCGNLIST *stack)
             }
         }
     }
-    node->state = 0;
+    node->sccState = 0;
     stack->top--;
 }

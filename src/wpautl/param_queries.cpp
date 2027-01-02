@@ -85,7 +85,7 @@ int WpaCallIsUnvisited(Tuple *call)
 {
     if (call->kind == 0xe) {
         tagSYMBOL *sym = Tuple::GetCallFeSym(call);
-        if (sym && WpaEntryIsTrackable(sym) && sym->entry && !(sym->entry->visitFlags & 0xc))
+        if (sym && WpaEntryIsTrackable(sym) && sym->entry && !(sym->entry->flags & 0xc))
             return 1;
     }
     return 0;

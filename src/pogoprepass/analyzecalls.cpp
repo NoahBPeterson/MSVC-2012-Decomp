@@ -1,4 +1,5 @@
 // Which calls of a function could be inlined, noted by call site for the profile's inlining decisions.
+#include "callgraphnode.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
@@ -9,7 +10,7 @@ class Tuple;
 
 #pragma pack(push, 1)
 // What the profile says about one function.
-struct PgdInfo {
+struct FunctionProfile {
     char field_0[0x18];
     unsigned symbolCount;                               // 0x18, the number of call sites
     tagBV *notInlinable;                                // 0x1c, sites whose call cannot be inlined
@@ -18,13 +19,6 @@ struct PgdInfo {
     tagBV *inTry;                                       // 0x28
     char field_2c[0x6c - 0x2c];
     unsigned short flags;                               // 0x6c
-};
-struct tagCALLGRAPHNODE {
-    char field_0[0x9e];
-    PgdInfo *info;                                      // 0x9e
-    char field_a2[0xb3 - 0xa2];
-    unsigned field_b3_0 : 1;                            // 0xb3
-    unsigned field_b3_1 : 31;
 };
 #pragma pack(pop)
 
@@ -93,7 +87,7 @@ void PogoPrepAnalyzeCallSites(tagFUNC *func)
         for (Tuple *t = block->first->next; t != block->last; t = t->next) {
             if (t->kind == 0xe) {
                 unsigned site = t->probe->site;
-                if (!site || site > node->info->symbolCount)
+                if (!site || site > node->profile->symbolCount)
                     continue;
                 tagSYMBOL *symbol = Tuple::GetCallFeSym(t);
                 if (!symbol || symbol->kind != 4 || !IsDefined(symbol) || symbol->flags_ae & 0x80)
@@ -106,26 +100,26 @@ void PogoPrepAnalyzeCallSites(tagFUNC *func)
                 unsigned attributes;
                 if (InlCallTupleIsCandidate(t, func, flags >> 26 & 1, 0, 0)
                     && GetCandidateInsertionPoint(t, func, &hoisted)
-                    && InlCheckInlineeAttribs(0, symbol, callee->field_b3_0, hoisted, (attributes = callee->info->flags) & 1, parent)
+                    && InlCheckInlineeAttribs(0, symbol, callee->callsAlloca, hoisted, (attributes = callee->profile->flags) & 1, parent)
                     && InlCheckInlineeAttribsPostCanon(func, t, attributes >> 2 & 1, attributes >> 3 & 1)
                     && !InlBadCandidate(symbol->node, t, IsCold(block), 0)) {
                     if (block->depth) {
-                        if (!node->info->inCold)
-                            node->info->inCold = FbvCreate(MP_POGO, node->info->symbolCount);
-                        FbvSetBit(node->info->inCold, site - 1);
+                        if (!node->profile->inCold)
+                            node->profile->inCold = FbvCreate(MP_POGO, node->profile->symbolCount);
+                        FbvSetBit(node->profile->inCold, site - 1);
                     }
                     if (regions) {
-                        if (!node->info->inRegion)
-                            node->info->inRegion = FbvCreate(MP_POGO, node->info->symbolCount);
-                        FbvSetBit(node->info->inRegion, site - 1);
+                        if (!node->profile->inRegion)
+                            node->profile->inRegion = FbvCreate(MP_POGO, node->profile->symbolCount);
+                        FbvSetBit(node->profile->inRegion, site - 1);
                     }
                     if (tries) {
-                        if (!node->info->inTry)
-                            node->info->inTry = FbvCreate(MP_POGO, node->info->symbolCount);
-                        FbvSetBit(node->info->inTry, site - 1);
+                        if (!node->profile->inTry)
+                            node->profile->inTry = FbvCreate(MP_POGO, node->profile->symbolCount);
+                        FbvSetBit(node->profile->inTry, site - 1);
                     }
                 } else {
-                    FbvSetBit(node->info->notInlinable, site - 1);
+                    FbvSetBit(node->profile->notInlinable, site - 1);
                 }
             } else if (t->kind == 0x14) {
                 switch (t->opcode) {

@@ -98,7 +98,7 @@ void PogoFunctionInit(tagSYMBOL *symbol)
         if (~symbol->flags_ae & SYM_400)
             PogoPrint(LOG_ALL, "ERR:\t%s was not profiled; Pogo disabled\n", und_name_aux(symbol, 0, 1));
         if (WpaBUPass.value)
-            symbol->node->flags_fc |= CGN_NO_DECISIONS;
+            symbol->node->flags |= CGN_NO_DECISIONS;
         tlsContext.profileMode = 0;
         return;
     }
@@ -110,8 +110,8 @@ void PogoFunctionInit(tagSYMBOL *symbol)
         return;
     }
     if (!PogoLocateFunction(symbol, 0, symbol->module)) {
-        if (Ltcg.value || !(symbol->node->flags_fc & CGN_800)) {
-            symbol->node->flags_fc |= CGN_NO_DECISIONS;
+        if (Ltcg.value || !(symbol->node->flags & CGN_800)) {
+            symbol->node->flags |= CGN_NO_DECISIONS;
             tlsContext.notProfiled = 1;
             PogoPrint(LOG_ALL, "ERR:\t%s was not profiled; Pogo disabled\n", und_name_aux(symbol, 0, 1));
         }

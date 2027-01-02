@@ -1,19 +1,14 @@
 // build: ltcg
 // May a method of a managed type be inlined into a method of another type or module, as far as access rights go?
+#include "callgraphnode.h"
 #include "fleet/mdmiscw_wvm.h"
 #include "context.h"
 
-struct InlineeUse {
-    InlineeUse *next;
+struct tagCGCALL {
+    tagCGCALL *next;
     union { tagSYMBOL *sym; unsigned long key; };
     char field_8[2];
     unsigned char field_a_0 : 1;                     // sym, not key
-};
-struct tagCALLGRAPHNODE {
-    tagCALLGRAPHNODE *next;
-    tagSYMBOL *symbol;                               // +4
-    char field_8[0x14 - 8];
-    InlineeUse *uses;
 };
 
 int IMetaCanInlineSecurity(tagCILMETASCOPE *callerScope, unsigned callerToken, tagCILMETASCOPE *scope, unsigned token);
@@ -101,7 +96,7 @@ int WvmCanInlineManagedTypeMethod(tagSYMBOL *callee, tagSYMBOL *caller)
         return 1;
     if (!CGnodes.value)
         return 0;
-    for (InlineeUse *use = CgFindNode(callee)->uses; use; use = use->next) {
+    for (tagCGCALL *use = CgFindNode(callee)->rawCalls; use; use = use->next) {
         tagSYMBOL *sym;
         if (use->field_a_0)
             sym = use->sym;

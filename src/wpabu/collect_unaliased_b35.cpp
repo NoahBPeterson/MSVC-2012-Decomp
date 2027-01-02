@@ -25,7 +25,7 @@ struct tagCALLGRAPHNODE;
 
 struct tagBV;
 
-struct CallGraphNodeInfo {
+struct GlobalAccess {
     tagBV *referenced;                              // 0x00
     tagBV *modified;                                // 0x04
 };
@@ -36,7 +36,7 @@ struct tagCALLGRAPHNODE {
     char field_0[0x34];
     tagWPARANGEPARAMINFO *ranges;                   // 0x34
     char field_38[0x5e];
-    CallGraphNodeInfo *info;                         // 0x96
+    GlobalAccess *info;                         // 0x96
     char field_9a[0x18];
     union {
         unsigned char field_b2;                     // 0xb2

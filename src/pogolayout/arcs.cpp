@@ -43,14 +43,14 @@ tagCOMPARC *__fastcall PogoLayoutAllocArc(tagPOGOCOMP *a, tagPOGOCOMP *b, __int6
 // @ 0x10212630 exact
 tagPOGOCOMP *__fastcall PogoLayoutGetComponent(tagCALLGRAPHNODE *node)
 {
-    if ((node->flags & 1) || (node->info->field_68 == -1))
+    if (node->field_fc_16 || (node->profile->field_68 == -1))
         return 0;
-    tagPOGOCOMP *comp = node->info->comp;
+    tagPOGOCOMP *comp = node->profile->comp;
     if (comp)
         return comp;
     comp = (tagPOGOCOMP *)getmem(5, 0x1c);
     comp->field_0 = (tagPOGOCOMP *)node;
-    node->info->comp = comp;
+    node->profile->comp = comp;
     _ReadWriteBarrier();                                // keeps pop esi after the comp store
     return comp;
 }

@@ -2,6 +2,7 @@
 // What inlining one call would save, for the inliner's cost model (InlCallGraphDecision) and for the
 // profile's call graph: the call and its argument set-up, constant arguments that decide compares in the
 // callee, code and data addresses passed, a result compared with a constant, and pure callees already inlined.
+#include "callgraphnode.h"
 #include "callgraphedge.h"
 #include "func.h"
 #include "fesymbol.h"
@@ -11,6 +12,7 @@
 #include "context.h"
 
 CHECKED_READ(sym)
+CHECKED_READ(symbol)
 CHECKED_READ(stores)
 
 class ValidateNoWorkerWrite;
@@ -26,29 +28,6 @@ struct tagCONSTPARAMINFO {
 };
 
 struct tagCALLGRAPHNODE;
-
-#pragma pack(push, 1)
-struct tagCALLGRAPHNODE {
-    tagCALLGRAPHNODE *next;
-    tagSYMBOL *sym;                 // +4
-    tagSYMBOL *alias;               // +8
-    tagCALLGRAPHEDGE *callees;      // +0xc
-    char pad_10[0x10];
-    CMPARR *cmps;                   // +0x20  the callee's compares of a parameter with a constant
-    char pad_24[4];
-    tagCONSTPARAMINFO *constants;   // +0x28
-    char pad_2c[0xe9 - 0x2c];
-    unsigned short topCmps;         // +0xe9  compares at the top level of cmps
-    unsigned short numCmps;         // +0xeb  all of them
-    unsigned short stores;          // +0xed  constant stores through the first parameter
-    char pad_ef[0xfc - 0xef];
-    unsigned char flags;            // +0xfc  0x80: the result is worth comparing
-};
-
-#pragma pack(pop)
-
-
-
 
 // Leaf kinds: 1 and 2 carry a symbol, 3 is a data address, 4 a code address, 7 and 8 constants. The original keeps
 // each masked bit as a value (an and, not a test; as in ncolor/combine.cpp), so the tests return it.
@@ -119,7 +98,7 @@ __forceinline int __fastcall WpaWpaParamIsConst(unsigned param, tagSYMBOL *sym, 
     if (PogoMasterFlag.value == 1 || !Ltcg.value || !WpaEntryMightBeTrackable(sym) || param == 0xff)
         return 0;
     unsigned char i;
-    tagCONSTPARAMINFO *table = sym->entry ? sym->entry->constants : 0;
+    tagCONSTPARAMINFO *table = sym->entry ? sym->entry->constParams : 0;
     if (table) {
         i = 0;
         while (table[i].param != param && table[i].param)
@@ -135,7 +114,7 @@ __forceinline int __fastcall WpaWpaParamIsConst(unsigned param, tagSYMBOL *sym, 
 void __fastcall InlBenefitForScope(CMPARR *cmps, unsigned long n, Tuple *consts[], tagINLSAVINGS *sav,
                                    unsigned long size);
 
-// @ 0x10109c00 forced speed off; inline ?WpaWpaParamIsConst@@YIHIPAUtagSYMBOL@@PAE@Z#1 no; counts entry=1000 fill bi@53.0=0:0:0 L18#1=1/3 L19#1=9/1 L22#1=9/1 L24#1=97/3 L24#2=9/1 L26#1=999/1 L28#1=1/0 L31#1=95/5 L37#1=98/2 L41#1=83/17 L43#1=64/36 L45#1=1/99 L48#1=93/7 L49#1=6/4 L53#1=6/4 L56#1=85/15 L65#1=94/6 L69#1=7/3 L71#1=1/0 L85#1=3/7 L87#1=7/3 L87#2=1/99 L89#1=9/1; prio __tls_array$1 last; reg t911 bl; reg t912 ecx; cse L30#1 off; cse L36#2 off; cse L45#6 off; cse L45#9 off; cse L45#12 off; cse L45#15 off; cse L45#18 off; cse L24#2 off; order 36 3 < 1; lines docs/forced/10109c00.txt
+// @ 0x10109c00 forced speed off; inline ?WpaWpaParamIsConst@@YIHIPAUtagSYMBOL@@PAE@Z#1 no; counts entry=1000 fill bi@53.0=0:0:0 L18#1=1/3 L19#1=9/1 L22#1=9/1 L24#1=97/3 L24#2=9/1 L26#1=999/1 L28#1=1/0 L31#1=95/5 L37#1=98/2 L41#1=83/17 L43#1=64/36 L45#1=1/99 L48#1=93/7 L49#1=6/4 L53#1=6/4 L56#1=85/15 L65#1=94/6 L69#1=7/3 L71#1=1/0 L85#1=3/7 L87#1=7/3 L87#2=1/99 L89#1=9/1; prio __tls_array$1 last; reg t877 bl; reg t878 ecx; cse L30#1 off; cse L36#2 off; cse L45#6 off; cse L45#9 off; cse L45#12 off; cse L45#15 off; cse L45#18 off; cse L24#2 off; order 36 3 < 1; lines docs/forced/10109c00.txt
 tagINLSAVINGS *__fastcall InlBenefit(tagCALLGRAPHNODE *node, Tuple *call, tagFUNC *func, int pogo)
 {
     Tuple *consts[256];
@@ -144,7 +123,7 @@ tagINLSAVINGS *__fastcall InlBenefit(tagCALLGRAPHNODE *node, Tuple *call, tagFUN
     int nargs = 0;
     int haveConst = 0;
     unsigned long size = InlExtractFuncSize(node);
-    tagSYMBOL *sym = Read_sym(node);
+    tagSYMBOL *sym = Read_symbol(node);
     tagINLSAVINGS *sav = (tagINLSAVINGS *)getmem(8, node->numCmps * 4 + 0x24);
     sav->callBytes = 1;
     sav->foldBytes = 0;
@@ -222,7 +201,7 @@ tagINLSAVINGS *__fastcall InlBenefit(tagCALLGRAPHNODE *node, Tuple *call, tagFUN
         }
     }
     for (tagCALLGRAPHEDGE *e = node->callees; e; e = e->nextCallee) {
-        tagSYMBOL *s = e->callee->sym;
+        tagSYMBOL *s = e->callee->symbol;
         if (!Tuple::QueryCallSsrSideEffect(s) && (s->flags_8d & 1)) {
             for (PureFunctionNode *p = ((PureFunctionNode *&)tlsContext.tls_eba4); p; p = p->next) {
                 if (Read_sym(p) == s) {

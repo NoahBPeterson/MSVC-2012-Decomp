@@ -1,6 +1,8 @@
 // build: ltcg /Ob1
 // Mark reachable functions to a fixed point, then undo the reference
 // counts contributed by raw calls from unreachable functions.
+#include "callgraphnode.h"
+#include "callgraphedge.h"
 #include "context.h"
 #include "fesymbol.h"
 struct tagMOD;
@@ -13,22 +15,6 @@ struct tagCGCALL {
 };
 
 struct tagCALLGRAPHNODE;
-struct CallEdge {
-    CallEdge *next;
-    char field_4[8];
-    tagCALLGRAPHNODE *callee;
-};
-
-struct tagCALLGRAPHNODE {
-    tagCALLGRAPHNODE *next;
-    tagSYMBOL *symbol;
-    int field_8;
-    CallEdge *calls;
-    int field_10;
-    tagCGCALL *rawCalls;
-    char field_18[0xe4];
-    unsigned referenced : 1;
-};
 
 class ValidateNoWorkerWrite;
 // Read through its conversion, so the address of the global is taken and stores through pointers may change it.
@@ -49,7 +35,7 @@ int __cdecl PogoPrint(int, const char *, ...);
 __declspec(noinline) int CgPropagateReferenced(tagCALLGRAPHNODE *node)
 {
     int changed = 0;
-    for (CallEdge *e = node->calls; e; e = e->next) {
+    for (tagCALLGRAPHEDGE *e = node->callees; e; e = e->nextCallee) {
         tagCALLGRAPHNODE *callee = e->callee;
         if (!callee->referenced) {
             changed = 1;

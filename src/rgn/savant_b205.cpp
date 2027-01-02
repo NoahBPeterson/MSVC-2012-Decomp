@@ -1,6 +1,7 @@
 // Batch 205: CgBuildCallGraph (cg.obj). Every object file sees its own layout of the shared records, so what
 // each function needs is declared here.
 // build: ltcg
+#include "callgraphnode.h"
 #include "callgraphcallsite.h"
 #include "callgraphedge.h"
 #include "fesymbol.h"
@@ -15,28 +16,10 @@ template <class T, class V> class AccessControlled { public: T value; };
 
 struct tagCALLGRAPHNODE;
 
-struct CgWeakRef;
+struct tagCGCALL;
 
-#pragma pack(push, 1)
-struct tagCALLGRAPHNODE {
-    tagCALLGRAPHNODE *next;     // 0x00
-    tagSYMBOL *symbol;          // 0x04
-    char field_8[0xc];          // 0x08
-    CgWeakRef *weakRefs;        // 0x14
-    char field_18[0x7e];        // 0x18
-    void *field_96; // 0x96
-    char field_9a[0x18];        // 0x9a
-    unsigned char field_b2;     // 0xb2
-    char field_b3[0x41];        // 0xb3
-    unsigned short field_f4;    // 0xf4
-    unsigned short field_f6;    // 0xf6
-    char field_f8[4];           // 0xf8
-    unsigned field_fc;          // 0xfc
-};
-#pragma pack(pop)
-
-struct CgWeakRef {
-    CgWeakRef *next;            // 0x00
+struct tagCGCALL {
+    tagCGCALL *next;            // 0x00
     tagSYMBOL *symbol;          // 0x04
     unsigned short count;       // 0x08
     unsigned char resolved;     // 0x0a
@@ -78,7 +61,7 @@ static __forceinline int IsManaged(tagSYMBOL *sym)
 }
 
 // The symbol a weak reference means, looked up the first time; 0 when there is none.
-static __forceinline tagSYMBOL *ResolveWeak(CgWeakRef *ref, tagSYMBOL *sym, tagMOD *mod)
+static __forceinline tagSYMBOL *ResolveWeak(tagCGCALL *ref, tagSYMBOL *sym, tagMOD *mod)
 {
     if (!(ref->resolved & 1)) {
         sym = symlook((unsigned long)sym, mod);
@@ -111,22 +94,22 @@ void __fastcall CgBuildCallGraph()
         n++;
         count = n;
         if (Ltcg.value)
-            node->field_96 = getmem(0x12, 0x20);
+            node->analysis = getmem(0x12, 0x20);
         else
-            node->field_96 = 0;
+            node->analysis = 0;
         tlsContext.module = node->symbol->module;
         tagMOD *mod = tlsContext.module;
         ((int &)tlsContext.moduleName) = (int)tlsContext.module->id;
         int index = 0;
-        for (CgWeakRef *wl = node->weakRefs; wl; wl = wl->next) {
+        for (tagCGCALL *wl = node->rawCalls; wl; wl = wl->next) {
             tagSYMBOL *sym = wl->symbol;
             if (!sym || (unsigned)sym < 0x20) {
-                node->field_fc |= 0x40;
+                node->flags |= 0x40;
                 continue;
             }
             sym = ResolveWeak(wl, sym, mod);
             if (!sym) {
-                node->field_fc |= 0x40;
+                node->flags |= 0x40;
                 continue;
             }
             if (sym->kind == 4 && IsManaged(sym)) {
@@ -150,11 +133,11 @@ void __fastcall CgBuildCallGraph()
                 if (!Ltcg.value && sym->kind == 1)
                     InterlockedSaturatedAdd16(&sym->field_5d_u16, wl->count);
                 if (!(sym->attributes & 0x400))
-                    node->field_fc |= 0x40;
+                    node->flags |= 0x40;
             }
         }
-        node->field_f4 = (unsigned short)(index + 1);
-        node->field_f6 = (unsigned short)(index + 1);
+        node->firstSite = (unsigned short)(index + 1);
+        node->endSite = (unsigned short)(index + 1);
         node = node->next;
         n = count;
     }

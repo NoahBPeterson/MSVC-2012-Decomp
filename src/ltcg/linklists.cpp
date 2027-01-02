@@ -61,12 +61,12 @@ void LtcgGetOrderList(void *data)
         count = PogoCgGenerateLTCGOrderList();
     else {
         CgReverseOrderList();
-        for (tagCALLGRAPHNODE *n = EntryOrderList.value; n; n = n->next_18)
+        for (tagCALLGRAPHNODE *n = EntryOrderList.value; n; n = n->orderNext)
             if (Include(n->symbol))
                 ++count;
     }
     LinkEntry *out = (LinkEntry *)((CLinkData *)data)->AllocBuffer(count * sizeof(LinkEntry));
-    for (tagCALLGRAPHNODE *n = EntryOrderList.value; n; n = n->next_18)
+    for (tagCALLGRAPHNODE *n = EntryOrderList.value; n; n = n->orderNext)
         if (Include(n->symbol))
             Emit(out, n->symbol);
 }

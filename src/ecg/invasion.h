@@ -1,4 +1,5 @@
 #pragma once
+#include "callgraphnode.h"
 #include "fesymbol.h"
 #include "access.h"
 
@@ -21,26 +22,14 @@ struct tagRICHTYPE {
     char field_4[12];
     Signature *signature;
 };
-struct CallSite {
+struct tagVirtualCalleeMapEntry {
     char field_0[12];
     tagSYMBOL *callee, *alternate;
     unsigned flags;
 };
-struct NodeTypes {
+struct CallGraphInfo {
     char field_0[12];
     tagBV *invading;
-};
-struct tagCALLGRAPHNODE {
-    tagCALLGRAPHNODE *next;
-    tagSYMBOL *symbol;
-    char field_8[0x8e];
-    NodeTypes *types;
-    char field_9a[0x19];
-    unsigned char flags;
-    char field_b4[0x40];
-    unsigned short firstSite, endSite;
-    CallSite *sites;
-    unsigned char flags_fc;
 };
 #pragma pack(pop)
 

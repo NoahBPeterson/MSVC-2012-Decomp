@@ -1,16 +1,7 @@
+#include "callgraphnode.h"
 #include "fesymbol.h"
 #include "block.h"
 class Tuple;
-#pragma pack(push, 1)
-struct tagCALLGRAPHNODE {
-    char field_0[0xb2];
-    unsigned char field_b2_0 : 3;
-    unsigned char hasInvariantArgs : 1;
-    unsigned char field_b2_4 : 4;
-    char field_b3[0x49];
-    unsigned flags_fc;
-};
-#pragma pack(pop)
 int InlInvariantArgs(Tuple *call);
 
 // Notes that a call inside a loop passes only arguments the loop does not change.
@@ -19,7 +10,7 @@ void PtInlProcessCallSiteInvariantArgs(tagBLOCK *block, Tuple *call, tagSYMBOL *
 {
     if (callee && (callee->flags_3b & 0x8000)) {
         tagCALLGRAPHNODE *node = callee->node;
-        if (node && (node->flags_fc & 0x100) && !node->hasInvariantArgs && block->loopDepth && InlInvariantArgs(call))
+        if (node && (node->flags & 0x100) && !node->hasInvariantArgs && block->loopDepth && InlInvariantArgs(call))
             node->hasInvariantArgs = 1;
     }
 }

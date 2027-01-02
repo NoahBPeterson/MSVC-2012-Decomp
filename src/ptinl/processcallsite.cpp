@@ -32,12 +32,12 @@ void PtInlProcessCallSite(tagFUNC *func, Tuple *call, tagSYMBOL *symbol)
     if (!defined)
         return;
     tagCALLGRAPHNODE *node = symbol->node;
-    if (!node || !(node->flags_fc & 0x100))
+    if (!node || !(node->flags & 0x100))
         return;
     tagCALLGRAPHNODE *caller = func->symbol->node;
     if ((caller->flags_b2 & 0x10) || !InlCallTupleIsPtInlCandidate(call, func, symbol, 0)
         || !ValidateInlineeSwitches(func->symbol->module, symbol) || PtInlCGPathMixesSegments(caller, node)
         || PtInlCGPathMixesPrecision(caller, node))
-        node->flags_fc &= ~0x100;
+        node->flags &= ~0x100;
 }
 

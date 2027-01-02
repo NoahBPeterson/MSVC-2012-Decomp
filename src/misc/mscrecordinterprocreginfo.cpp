@@ -30,10 +30,10 @@ void MscRecordInterProcRegInfo(tagFUNC *func)
     tagSYMBOL *sym = func->symbol;
     int status;
     tagBV *regs = MscCollectUsedRegs(func, &status);
-    if (sym->node->info.get_ipKilledRegsBv()) {
-        SbvOr(sym->node->info.get_ipKilledRegsBv(), regs);
+    if (sym->node->bottomUp.get_ipKilledRegsBv()) {
+        SbvOr(sym->node->bottomUp.get_ipKilledRegsBv(), regs);
         SbvFree(regs);
     } else {
-        sym->node->info.set_ipKilledRegsBv(regs);
+        sym->node->bottomUp.set_ipKilledRegsBv(regs);
     }
 }

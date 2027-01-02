@@ -130,7 +130,7 @@ void PtInlProcessInstr(tagFUNC *func, Tuple *t, tagBV *parameters, tagBV *locals
 
     if (t->kind == 0xe && State()->compilingInlinee && InlIsNormalCall(t)) {
         tagCALLGRAPHNODE *callee = GetCandidateEntry(t)->node;
-        for (tagCALLGRAPHEDGE *call = func->symbol->node->calls; call; call = call->next)
+        for (tagCALLGRAPHEDGE *call = func->symbol->node->callees; call; call = call->next)
             if (call->callee == callee) {
                 call->partiallyInlined = 1;
                 break;

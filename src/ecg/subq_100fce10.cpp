@@ -1,4 +1,5 @@
 // build: /EHs-c-
+#include "callgraphnode.h"
 // @ 0x100fce10 forced 0,1,2,3,4,7,5,6,8,9; conv ??0?$_Tree_alloc@$0A@U?$_Tree_base_types@U?$pair@PAUtagCALLGRAPHNODE@@PAUtagSYMBOL@@@std@@V?$UTCPoolAllocator@$07U?$pair@PAUtagCALLGRAPHNODE@@PAUtagSYMBOL@@@std@@@@@std@@@std@@QAE@ABV?$UTCPoolAllocator@$07U?$pair@PAUtagCALLGRAPHNODE@@PAUtagSYMBOL@@@std@@@@@Z dead=1; frame align pad; counts entry=1000 bi@29.0=0:0:0 fill; speed off; reg _node$1 ebx; prio _node$1 first; reg t267 edx
 // ecg.obj: ECGUniqueizeVirtualCallees - after the virtual-call fan-out grew, keep one
 // entry per (caller, callee-symbol) pair: collect them in a set, then rebuild the
@@ -105,45 +106,46 @@ public:
 
 } // namespace std
 
-char *getmem(unsigned pool, unsigned size);
-
-struct tagCALLGRAPHNODE {
-    tagCALLGRAPHNODE *next;         // 0
-    void *field_4;                  // 4
-    void *field_8;                  // 8
-    char field_c[0xe8];
-    unsigned short field_f4;        // 0xf4
-    char field_f6[2];
-    char *field_f8;                 // 0xf8: array of 0x18-byte slots
-    unsigned field_fc;              // 0xfc
+// A function that a virtual call may reach, while its list is being collected.
+struct TemporaryCallee {
+    TemporaryCallee *next;
+    tagCALLGRAPHNODE *node;
+    tagSYMBOL *symbol;
 };
+
+struct tagVirtualCalleeMapEntry {
+    char field_0[0x10];
+    TemporaryCallee *temporary;
+    unsigned flags;
+};
+
+char *getmem(unsigned pool, unsigned size);
 
 typedef std::pair<tagCALLGRAPHNODE *, tagSYMBOL *> CalleePair;
 typedef std::set<CalleePair, CallGraphNodeSymbolPairLess, UTCPoolAllocator<8, CalleePair> > CalleeSet;
 
 void __fastcall ECGUniqueizeVirtualCallees(tagCALLGRAPHNODE *node, unsigned short index)
 {
-    tagCALLGRAPHNODE *list = *(tagCALLGRAPHNODE **)(node->field_f8
-        + (index - node->field_f4) * 0x18 + 0x10);
+    TemporaryCallee *list = node->sites[index - node->firstSite].temporary;
     CalleeSet set;
     while (list != 0) {
-        CalleePair entry = { (tagCALLGRAPHNODE *)list->field_4, (tagSYMBOL *)list->field_8 };
+        CalleePair entry = { list->node, list->symbol };
         set.insert((CalleePair &&)entry);
         list = list->next;
     }
 
     CalleeSet::iterator it = set.begin();
-    tagCALLGRAPHNODE *head = 0;
+    TemporaryCallee *head = 0;
     for (; it != set.end(); ++it) {
         tagCALLGRAPHNODE *caller = it->first;
         tagSYMBOL *callee = it->second;
-        tagCALLGRAPHNODE *n = (tagCALLGRAPHNODE *)getmem(0x2a, 0xc);
-        n->field_4 = caller;
-        n->field_8 = callee;
+        TemporaryCallee *n = (TemporaryCallee *)getmem(0x2a, sizeof(TemporaryCallee));
+        n->node = caller;
+        n->symbol = callee;
         n->next = head;
         head = n;
         if (caller == 0 && callee == 0)
-            node->field_fc |= 0x40;
+            node->flags |= 0x40;
     }
-    *(tagCALLGRAPHNODE **)(node->field_f8 + (index - node->field_f4) * 0x18 + 0x10) = head;
+    node->sites[index - node->firstSite].temporary = head;
 }

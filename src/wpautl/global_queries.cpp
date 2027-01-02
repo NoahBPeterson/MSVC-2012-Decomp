@@ -19,7 +19,7 @@ tagSSRTREE *WpaGet_SS_EEIPKILLEDSAFEGLOBS(tagSYMBOL *sym)
 {
     if (CGnodes.value && !tlsContext.tls_dd00 && sym && (sym->attributes & 0x8000)) {
         tagCALLGRAPHNODE *node = sym->entry;
-        return node->info.get_ipKilledSafeGlobs();
+        return node->bottomUp.get_ipKilledSafeGlobs();
     }
     return 0;
 }
@@ -30,7 +30,7 @@ int WpaGet_SS_EEIPSAFEGLOBALNOTKILLED(tagSYMBOL *sym)
     if (CGnodes.value && !tlsContext.tls_dd00 && sym && (sym->attributes & 0x8000)) {
         // Holding the entry in a local before the member call keeps `lea ecx, [ecx + 0x50]` instead of `add ecx, 0x50`.
         tagCALLGRAPHNODE *entry = sym->entry;
-        return entry->info.get_ipSafeGlobalNotKilled();
+        return entry->bottomUp.get_ipSafeGlobalNotKilled();
     }
     return 0;
 }

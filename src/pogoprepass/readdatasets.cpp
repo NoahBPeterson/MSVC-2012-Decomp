@@ -49,7 +49,7 @@ public:
 };
 
 #pragma pack(push, 1)
-struct tagPOGOFUNCDATA {
+struct FunctionProfile {
     char field_0[0x10];
     tagPOGODATASET *data;               // +0x10, the counts of the whole function
     tagPGDSIMPLECOUNTRECORD *counts;    // +0x14
@@ -77,7 +77,7 @@ struct tagCALLGRAPHNODE {
     char field_8[0x50 - 8];
     BottomUpInformation bottomUp;       // +0x50
     char field_7c[0x9e - 0x7c];
-    tagPOGOFUNCDATA *pogo;              // +0x9e
+    FunctionProfile *pogo;              // +0x9e
     char field_a2[0xfc - 0xa2];
     unsigned : 4;                       // +0xfc
     unsigned bit4 : 1;

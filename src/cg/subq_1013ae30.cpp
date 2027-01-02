@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t-
 // cg.obj: numbers the call-graph nodes and groups cycles into SCCs (Tarjan).
+#include "callgraphnode.h"
 #include "callgraphedge.h"
 struct tagCALLGRAPHNODE;
 struct tagCALLGRAPHEDGE;
@@ -16,41 +17,6 @@ struct tagCGNSCC {
     tagCGNSCC *next;
 };
 
-struct tagCALLGRAPHNODE {
-    tagCALLGRAPHNODE *next;                 // 0
-    tagSYMBOL *symbol;                     // 4
-    char field_8[4];
-    tagCALLGRAPHEDGE *callees;              // 0xc
-    tagCALLGRAPHEDGE *callers;              // 0x10
-    char field_14[0x38];
-    tagCGNSCC *field_4c;                    // 0x4c
-    char field_50[0x3c];
-    union {
-        unsigned field_8c;                  // 0x8c
-        struct {
-            unsigned index : 31;
-            unsigned field_8c_31 : 1;
-        };
-    };
-    union {
-        unsigned field_90;                  // 0x90
-        struct {
-            unsigned low : 31;
-            unsigned down : 1;
-        };
-    };
-    unsigned short field_94;                // 0x94
-    char field_96[0x66];
-    union {
-        unsigned flags_fc;                  // 0xfc
-        struct {
-            unsigned field_fc_0 : 2;
-            unsigned sccState : 2;
-            unsigned field_fc_4 : 28;
-        };
-    };
-};
-
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> g_103e5f50;
@@ -62,15 +28,15 @@ tagCGNSCC *CgAddNewCgnScc();
 void __fastcall CgIdentifySccNode(tagCALLGRAPHNODE *node, tagCGNLIST *stack)
 {
     const unsigned mask = 0x7fffffff;
-    node->flags_fc = (node->flags_fc & ~4u) | 8u;
+    node->flags = (node->flags & ~4u) | 8u;
     node->index = g_103e5f50.value;
     node->low = mask;
     if (++g_103e5f50.value >= mask)
         assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\cg.c", 0x50f);
     node->field_8c_31 = 0;
     node->down = 0;
-    node->field_4c = 0;
-    node->field_94 = 0;
+    node->scc = 0;
+    node->popularity = 0;
     CgNodeStackPush(stack, node);
     for (tagCALLGRAPHEDGE *edge = node->callees; edge; edge = edge->nextCallee) {
         if (edge->flags & 1)
@@ -82,9 +48,9 @@ void __fastcall CgIdentifySccNode(tagCALLGRAPHNODE *node, tagCGNLIST *stack)
             edge->flags |= 0x10;
             node->down = 1;
             tagCALLGRAPHNODE *callee = edge->callee;
-            if (callee->field_4c) {
+            if (callee->scc) {
                 callee->field_8c_31 = 1;
-                callee->field_94++;
+                callee->popularity++;
             }
         } else {
             if (node->low > edge->callee->index)
@@ -98,12 +64,12 @@ void __fastcall CgIdentifySccNode(tagCALLGRAPHNODE *node, tagCGNLIST *stack)
         tagCALLGRAPHNODE *n;
         do {
             n = stack->nodes[stack->top--];
-            n->flags_fc = (n->flags_fc & ~8u) | 4u;
+            n->flags = (n->flags & ~8u) | 4u;
             CgNodeStackPush(&scc->nodes, n);
-            n->field_4c = scc;
+            n->scc = scc;
         } while (n != node);
     } else if (node->index < node->low) {
         tagCALLGRAPHNODE *n = stack->nodes[stack->top--];
-        n->flags_fc = (n->flags_fc & ~8u) | 4u;
+        n->flags = (n->flags & ~8u) | 4u;
     }
 }

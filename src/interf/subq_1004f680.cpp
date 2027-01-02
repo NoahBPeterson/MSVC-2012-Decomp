@@ -1,6 +1,7 @@
 // build: ltcg /Ob1
 // ItfSummarizeFuncInterf (interf.obj): after a function is compiled, records for its callers which parameters it
 // dereferences, writes through and returns, and whether it touches memory that the parameters do not lead to.
+#include "callgraphnode.h"
 #include "sbv.h"
 #include "module.h"
 #include "fesymbol.h"
@@ -19,11 +20,6 @@ extern "C" void _ReadWriteBarrier(void);        // makes the line be read again 
 enum tagMEMPOOL { MEMPOOL_FUNC = 0, MEMPOOL_SUMMARY = 5, MEMPOOL_LOCAL = 9 };
 struct tagSYM;
 struct tagOOHASH;
-
-struct tagCALLGRAPHNODE {
-    char field_0[0x50];
-    BottomUpInformation bottomUp;   // 0x50
-};
 
 // One of the memory locations that a pointer may lead to.
 struct PasEntry {

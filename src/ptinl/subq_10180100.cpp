@@ -1,6 +1,7 @@
 // PtInlGenCall (ptinl.obj): ends the inlined part of a partially inlined function with the call of the remainder: the
 // arguments that are still needed are added to the call, then comes a branch to the exit.
 #define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
+#include "callgraphnode.h"
 #include "sbv.h"
 #include "fesymbol.h"
 #include "bottomup.h"
@@ -13,10 +14,6 @@ struct tagARC;
 struct tagSYM;
 struct s_realt;
 class Tuple;
-struct tagCALLGRAPHNODE {
-    char field_0[0x50];
-    BottomUpInformation bottomUp;                       // 0x50
-};
 
 // The base type bits of a type (bits 12..16).
 static __forceinline unsigned BaseTypeBits(const TupleType &type) { return type.bits & 0x1f000; }

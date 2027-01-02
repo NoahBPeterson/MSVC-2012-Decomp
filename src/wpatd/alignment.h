@@ -1,4 +1,5 @@
 #pragma once
+#include "callgraphnode.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "module.h"
@@ -9,10 +10,6 @@
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass, Ltcg, FWvmSafe, PogoMasterFlag;
-struct tagCALLGRAPHNODE {
-    char field_0[0xfc];
-    unsigned flags;
-};
 
 __forceinline bool skipAlignment()
 {

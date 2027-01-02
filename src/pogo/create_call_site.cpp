@@ -116,14 +116,14 @@ int __fastcall PogoCreateCallSite(tagFUNC *func, Tuple *call, tagFUNC *inlinee)
         State()->tls_107f0 = 0;
         tagCALLGRAPHNODE *node = inlinee->sym->node;
         name = und_name_aux(inlinee->sym, 0, 1);
-        PogoPrint(0x7f, "INL:\tInlining %s (%d instrs) into ", name, node->instrCount);
+        PogoPrint(0x7f, "INL:\tInlining %s (%d instrs) into ", name, node->size);
         PogoPrint(0x7f, "%s (linear flow)\n", und_name_aux(func->sym, 0, 1));
     } else {
         tagPROBEINFO *probe = call->probe;
         tagCALLGRAPHNODE *node = inlinee->sym->node;
         int scaled, path;
         tagSYMBOL *sym;
-        if (!(node->flags_fc & 0x2000)) {
+        if (!(node->flags & 0x2000)) {
             tlsContext.profileMode = 0;
             tlsContext.pogoEdited = 1;
             PogoEarlyBailout(inlinee);
@@ -140,10 +140,10 @@ int __fastcall PogoCreateCallSite(tagFUNC *func, Tuple *call, tagFUNC *inlinee)
             State()->dummyFlow = 1;
             sym = inlinee->sym;
             node = sym->node;
-            path = node->path;
+            path = node->optPath;
         }
         name = und_name_aux(sym, 0, 1);
-        PogoPrint(0x7f, "INL:\tInlining %s (%d instrs) into ", name, node->instrCount);
+        PogoPrint(0x7f, "INL:\tInlining %s (%d instrs) into ", name, node->size);
         name = und_name_aux(func->sym, 0, 1);
         PogoPrint(0x7f, "%s at call site %d", name, probe->id);
         if (inlinee->sym->flags_5c & 0x2000)

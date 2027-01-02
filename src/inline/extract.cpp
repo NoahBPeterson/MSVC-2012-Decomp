@@ -24,10 +24,10 @@ struct ProfileState {
 // @ 0x1010af20 forced 0,1,2,4,5,6/3
 int __fastcall InlExtractFuncSize(tagCALLGRAPHNODE *node)
 {
-    tagSYMBOL *sym = node->sym;
+    tagSYMBOL *sym = node->symbol;
     if (!NoCodeGenPass.value &&
         !(((ProfileState *)((void *&)tlsContext.module))->flag_398 & 2) &&
         (!tlsContext.profileMode || (((CompileState *)((void *&)tlsContext.funcSymbol))->func->flags_fc & 0x40000)))
         return ((tagFUNC *)sym->field_58_callgraphnode)->size_84;
-    return node->field_bb;
+    return node->inlinees;
 }

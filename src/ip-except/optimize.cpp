@@ -1,14 +1,9 @@
+#include "callgraphnode.h"
 #include "func.h"
 #include "fesymbol.h"
 #include "exception_solver.h"
 #include "context.h"
 struct tagBV;
-#pragma pack(push, 1)
-struct tagCALLGRAPHNODE {
-    char field_0[0xa6];
-    tagBV *deadCatches;
-};
-#pragma pack(pop)
 enum tagMEMPOOL { RegionPool = 8 };
 void freemem(tagMEMPOOL);
 class ValidateNoWorkerWrite;

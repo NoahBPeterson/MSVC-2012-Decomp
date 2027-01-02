@@ -1,13 +1,11 @@
 // Counts the globals a call may change, or gives -1 when that is unknown.
+#include "callgraphnode.h"
 #include "symbol.h"
 #include "fesymbol.h"
 #include "bottomup.h"
 #include "tuple.h"
 #include "context.h"
 struct tagSSRTREE;
-struct tagCALLGRAPHNODE { char field_0[0x50]; BottomUpInformation bottomUp; };
-#pragma pack(push, 1)
-#pragma pack(pop)
 #include "accessors.h"
 struct tagCALLGRAPHNODE;
 class ValidateNoWorkerWrite;

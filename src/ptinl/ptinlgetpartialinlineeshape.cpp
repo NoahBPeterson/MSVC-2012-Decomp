@@ -1,5 +1,6 @@
 // build: ltcg
 // Finds the part of a function worth inlining and records its shape and bottom-up information.
+#include "callgraphnode.h"
 #include "arc.h"
 #include "func.h"
 #include "fesymbol.h"
@@ -10,15 +11,6 @@
 enum tagMEMPOOL { POOL_5 = 5, POOL_9 = 9 };
 tagBV *BvAllocPbv(tagMEMPOOL);
 struct tagBLOCKLIST;
-struct tagCALLGRAPHNODE {
-    char field_0[0x40];
-    tagBV *shape;
-    char field_44[0x6e];
-    unsigned char flags_b2;
-    char field_b3[0x49];
-    unsigned field_fc : 8;
-    unsigned alwaysPartial : 1;
-};
 class ValidateNoWorkerWrite;
 template <class T, class V> class AccessControlled { public: T value; };
 struct tagCALLGRAPHNODE;

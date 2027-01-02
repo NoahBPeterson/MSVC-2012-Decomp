@@ -73,22 +73,22 @@ void CallGraph::EdgeIterator::Advance()
     unsigned char f = flags;
     if (f & 1) {
         while (first) {
-            if (!(first->caller->field_b3 & 8))
+            if (!(first->caller->flags_b3 & 8))
                 return;
-            if (first->caller->list_10) {
+            if (first->caller->callers) {
                 flags = f | 0x10;
-                last = first->caller->list_10;
+                last = first->caller->callers;
                 return;
             }
             first = first->nextCaller;
         }
     } else {
         while (first) {
-            if (!(first->callee->field_b3 & 8))
+            if (!(first->callee->flags_b3 & 8))
                 return;
-            if (first->callee->list_c) {
+            if (first->callee->callees) {
                 flags = f | 0x10;
-                last = first->callee->list_c;
+                last = first->callee->callees;
                 return;
             }
             first = first->nextCallee;

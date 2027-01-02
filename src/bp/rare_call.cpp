@@ -1,15 +1,10 @@
 // build: /Oi
+#include "callgraphnode.h"
 #include "fesymbol.h"
 #include "bottomup.h"
 #include "tuple.h"
 #include <string.h>
 #include "context.h"
-struct tagCALLGRAPHNODE {
-    char field_0[0x50];
-    BottomUpInformation bottomUp;
-};
-#pragma pack(push, 1)
-#pragma pack(pop)
 extern const char *const g_10005c64[8];
 char *namestring2(tagSYMBOL *, unsigned char);
 extern "C" void _ReadWriteBarrier();

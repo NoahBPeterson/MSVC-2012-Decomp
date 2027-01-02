@@ -1,3 +1,4 @@
+#include "callgraphnode.h"
 #include "fesymbol.h"
 #include "bottomup.h"
 #include "tuple.h"
@@ -44,10 +45,6 @@ void __fastcall PogoTupRemove(Tuple *t)
 
 // The bottom-up information is a member at 0x50 of the symbol's call graph node, and the method is its own:
 // the original calls ?get_ipIsNoReturn@BottomUpInformation@@QAE_NXZ.
-struct tagCALLGRAPHNODE {
-    unsigned char pad[0x50];
-    BottomUpInformation bui;
-};
 int __fastcall InlMightInlineEntry(tagSYMBOL *, tagSYMBOL *);
 
 // Whether a symbol might be inlined at its entry point.
@@ -59,7 +56,7 @@ int __fastcall PogoMightInline(tagSYMBOL *sym)
             return 1;
         // Holding the node in a local before the member call keeps `lea ecx, [ecx + 0x50]` instead of `add ecx, 0x50`.
         tagCALLGRAPHNODE *node = sym->node;
-        if (!node->bui.get_ipIsNoReturn())
+        if (!node->bottomUp.get_ipIsNoReturn())
             return 1;
     }
     return 0;

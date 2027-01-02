@@ -11,8 +11,8 @@ extern int __fastcall InlInvariantArgs(Tuple *t);
 int __fastcall InlBadCandidate(tagCALLGRAPHNODE *node, Tuple *t, int a, tagFUNC *func)
 {
     (void)func;
-    if (!t->dst && ((node->flags_fc_u8 & 0x10) || node->callees) && !Tuple::QueryCallSideEffect(t) ||
-        a && !(node->flags_fc_u8 & 0x20) && !Tuple::QueryCallSideEffect(t) && InlInvariantArgs(t))
+    if (!t->dst && ((node->flags & 0x10) || node->callees) && !Tuple::QueryCallSideEffect(t) ||
+        a && !(node->flags & 0x20) && !Tuple::QueryCallSideEffect(t) && InlInvariantArgs(t))
         return 1;
     return 0;
 }

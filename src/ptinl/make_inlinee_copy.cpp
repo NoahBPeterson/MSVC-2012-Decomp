@@ -1,5 +1,6 @@
 // A separate copy of the part of a function that partial inlining keeps: the blocks marked as the inlinee's, and for
 // each way out of them a call of the whole function.
+#include "callgraphnode.h"
 #include "sbv.h"
 #include "fesymbol.h"
 #include "func.h"
@@ -71,16 +72,10 @@ struct Arc {
     tagBLOCK *block;
 };
 
-struct BottomUpInfo {
+struct PartialInlineInfo {
     int field_0[4];
     __int64 callCount;          // 0x10: how often the inlinee calls the rest
 };
-#pragma pack(push, 1)
-struct tagCALLGRAPHNODE {
-    char field_0[0x9a];
-    BottomUpInfo *info;
-};
-#pragma pack(pop)
 enum { RETURNS_NOTHING = 7 };
 
 extern const unsigned long SymExtractOpcode[];
@@ -193,7 +188,7 @@ void PtInlMakeInlineeCopy(tagFUNC *func, Tuple **origFirst, Tuple **origLast, ta
             if (ReturnKind(symbol) != RETURNS_NOTHING)
                 tail = Tuple::MakeReturn(OP_RETURN, type, 0, call->dst, Tuple::InsertAfter, call);
             Tuple::MakeBranch(OP_BRANCH, 0, end, 0, 0, Tuple::InsertAfter, tail);
-            symbol->node->info->callCount += block->count;
+            symbol->node->partial->callCount += block->count;
             break;
         }
     }

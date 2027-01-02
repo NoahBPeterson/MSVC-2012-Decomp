@@ -1,4 +1,5 @@
 // GSOptCheckCallUseIsSafe (gs.obj): whether one use of a call argument is a safe address expression.
+#include "callgraphnode.h"
 #include "fesymbol.h"
 #include "bottomup.h"
 #include "symbol.h"
@@ -18,12 +19,6 @@ struct tagPARAMPTRGSINFO {
     unsigned short scale : 6;
     unsigned short offset;          // 0x02
 };
-struct tagCALLGRAPHNODE {
-    char field_0[0x50];
-    BottomUpInformation bottomUp;
-};
-#pragma pack(push, 1)
-#pragma pack(pop)
 
 struct tagCALLGRAPHNODE;
 class ValidateNoWorkerWrite {};

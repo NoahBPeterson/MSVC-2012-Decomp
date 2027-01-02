@@ -1866,7 +1866,7 @@ Tuple *RdrGetTuples(tagILMAP *il, tagFUNC *func, tagTUPSTACK **pstack, Tuple *cu
             if (TypeSystem::builder) {
                 if (TypeSystem::builder.value->ShouldBuildTypes(State()->module)) {
                     tagCALLGRAPHNODE *caller = func->symbol->node;
-                    if (caller && WpaBUPass && !(caller->field_b3 & 2))
+                    if (caller && WpaBUPass && !(caller->flags_b3 & 2))
                         RdrFindDevirtualizationParams(node, devirtualizedType, devirtualizedOffset, devirtualizedSymbol);
                 }
             } else if (State()->module->hasRichTypes) {

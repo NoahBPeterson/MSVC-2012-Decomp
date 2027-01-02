@@ -1,20 +1,15 @@
+#include "callgraphnode.h"
 #include "func.h"
 #include "fesymbol.h"
 #include "bitvector.h"
 #include "context.h"
 class Tuple;
 struct tagBLOCKLIST;
-struct BottomUpInfo {
+struct PartialInlineInfo {
     int field_0[3];
     int count;
     int field_10[4];
 };
-#pragma pack(push, 1)
-struct tagCALLGRAPHNODE {
-    char field_0[0x9a];
-    BottomUpInfo *info;
-};
-#pragma pack(pop)
 enum tagMEMPOOL { InlinePool = 9 };
 char *getmem(unsigned, unsigned);
 tagBV *BvAllocPbv(tagMEMPOOL);
@@ -29,8 +24,8 @@ void PtInlRestoreOrigFunc(tagFUNC *, Tuple *, Tuple *);
 void PtInlCollectBUInfo(tagFUNC *func, tagBLOCKLIST *blocks, int count)
 {
     tagCALLGRAPHNODE *summary = func->symbol->node;
-    summary->info = (BottomUpInfo *)getmem(18, sizeof(BottomUpInfo));
-    func->symbol->node->info->count = count;
+    summary->partial = (PartialInlineInfo *)getmem(18, sizeof(PartialInlineInfo));
+    func->symbol->node->partial->count = count;
     tagBV *params = BvAllocPbv(InlinePool);
     params->pool = InlinePool;
     tagBV *locals = BvAllocPbv(InlinePool);

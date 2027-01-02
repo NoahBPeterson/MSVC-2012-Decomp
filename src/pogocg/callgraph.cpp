@@ -51,7 +51,7 @@ void __fastcall PogoCgBottomUpVirtualCallees()
 {
     if (FPogoAnyVirtualCallees.value) {
         for (tagCALLGRAPHNODE *n = CGnodes.value; n; n = n->next) {
-            n->flags_fc &= 0xfffffff3;
+            n->flags &= 0xfffffff3;
             CgBottomUpVirtualCall(n);
         }
         CgIdentifyRecursion();
