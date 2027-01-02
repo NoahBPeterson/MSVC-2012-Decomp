@@ -1,15 +1,11 @@
 // Gives the new block of a split the count of the old one, or the taken count of the branch before a jump.
+#include "probeinfo.h"
 #include "arc.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 struct tagPROBEINFO;
-struct tagPROBEINFO {
-    char field_0[0x20];
-    __int64 taken;
-    __int64 notTaken;
-};
 #define IS_CBRANCH_OP(op) \
     ((op) == 0x54d || ((op) > 0x5bb && (op) < 0x71d && (op) != 0x627 && (op) != 0x63f && \
                         (op) != 0x6ae && (op) != 0x6af))
@@ -32,7 +28,7 @@ void PogoFgSplitBlock(tagBLOCK *block, tagBLOCK *old, Tuple *t)
     if (kind == 0x19 || kind == 0x1a || (kind == 0x11 && !IS_CBRANCH(t))) {
         Tuple *prev = Tuple::FindPrevInstr(t);
         if (prev && KindOf(prev) == 0x11 && IS_CBRANCH(prev) && prev->probe)
-            count = prev->probe->notTaken;
+            count = prev->probe->branch.notTaken;
     }
     block->count = count;
     block->profiled = 1;

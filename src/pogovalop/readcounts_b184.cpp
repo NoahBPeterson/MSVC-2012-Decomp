@@ -1,4 +1,5 @@
 // Reading the value profile of a function into its value probes.
+#include "probeinfo.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
@@ -22,11 +23,6 @@ struct tagPOGOVALUEPROBE {
     unsigned index;                                 // 0x0c: its first place in the array of results
     char pad_10[0x18];
     int field_28;                                   // 0x28
-};
-struct tagPROBEINFO {
-    int field_0;
-    int field_4;
-    unsigned index;                                 // 0x08
 };
 struct tagPOGOCALLSITE {
     char pad_0[0x28];
@@ -84,7 +80,7 @@ int __fastcall PogoValReadValueCounts(tagFUNC *)
         } else
             info = PogoAnnotateValueOpFromPool(tuple, 0, count, 0);
         unsigned first = probe->index;
-        info->index = first;
+        info->id = first;
         for (unsigned i = 0; i < count; i++)
             results[first + i] = info;
     }

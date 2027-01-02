@@ -1,6 +1,7 @@
 // build: ltcg /Ob1 /EHs-c-
 // vect_dd.obj: writes the run-time overlap checks in front of a loop, one pair of address ranges at a time.
 #define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
+#include "probeinfo.h"
 #include "block.h"
 #include "context.h"
 #include "tuple.h"
@@ -149,13 +150,6 @@ __declspec(noinline) bool TupleType::EquivType(const TupleType &a, const TupleTy
 }
 
 
-struct tagPROBEINFO {
-    char field_0[0x16];
-    unsigned short flags;                           // 0x16
-    char field_18[8];
-    __int64 taken;                                  // 0x20
-    __int64 count;                                  // 0x28
-};
 
 struct LoopInfo;
 
@@ -354,9 +348,9 @@ bool DataDependence::DD_AppendRuntimeChecks(tagFUNC *func, Tuple *loop, Tuple *s
             Tuple *branch = *it._Ptr;
             tagPROBEINFO *info = PogoSetBranchInfo(branch, PogoBranchOther, 0);
             tagBLOCK *block = Tuple::FindBlock(loop);
-            info->count = block->count;
-            info->flags |= 0x10;
-            info->taken = info->count > 0 ? 1 : 0;
+            info->branch.notTaken = block->count;
+            info->branch.flags |= 0x10;
+            info->branch.taken = info->branch.notTaken > 0 ? 1 : 0;
             PogoSetBranchProb(branch);
         }
     }

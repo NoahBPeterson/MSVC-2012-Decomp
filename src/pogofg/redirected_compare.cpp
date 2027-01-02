@@ -33,14 +33,14 @@ __declspec(noinline) tagPOGOBRANCHINFO *PogoLookupBranchInfoFromData(tagPOGOCALL
 }
 __declspec(noinline) tagPOGOBRANCHINFO *PogoLookupBranchInfo(tagPROBEINFO *probe)
 {
-    return PogoLookupBranchInfoFromData((tagPOGOCALLSITE *)probe->counters, probe->id, probe->copy,
-                                        (POGOBRANCHTYPE)probe->merged);
+    return PogoLookupBranchInfoFromData(probe->callsite, probe->id, probe->branch.copy,
+                                        (POGOBRANCHTYPE)probe->branch.type);
 }
 __declspec(noinline) POGOBRANCHSTATUS PogoGetBranchStatus(tagPROBEINFO *probe)
 {
-    if (probe->merged == 5)
+    if (probe->branch.type == 5)
         return BRANCH_DEAD;
-    if (probe->merged > 2)
+    if (probe->branch.type > 2)
         return BRANCH_NORMAL;
     tagPOGOBRANCHINFO *info = PogoLookupBranchInfo(probe);
     if (!info)
@@ -175,21 +175,21 @@ void PogoFgFixRedirectedCompare(Tuple *from, Tuple *branch, int taken, int falls
             if (!passed)
                 continue;
             if (passed->kind == PROBE_BRANCH) {
-                count = passed->notTaken + moved;
+                count = passed->branch.notTaken + moved;
                 counted = 1;
                 if (State()->tls_1075c)
                     break;
             } else if (passed->kind == PROBE_INTRINSIC) {
-                moved -= passed->notTaken;
+                moved -= passed->branch.notTaken;
             }
         }
     } else if (Splits(from)) {
-        count = from->probe->taken;
+        count = from->probe->branch.taken;
     } else {
         Tuple *label;
         if (fromKind == KIND_SWITCH) {
             label = from->condition_3c;
-            count = from->probe->defaultCount;
+            count = from->probe->value.defaultCount;
             from = (Tuple *)from->cases;
         } else {
             label = ((SwitchCase *)from)->label;
@@ -204,22 +204,22 @@ void PogoFgFixRedirectedCompare(Tuple *from, Tuple *branch, int taken, int falls
     if (!count)
         return;
     if (!PogoBranchStatusIsLive(PogoGetBranchStatus(probe))) {
-        if (!probe->taken)
+        if (!probe->branch.taken)
             side = 0;
     } else {
         side = taken;
     }
     Tuple *compare;
     GoptFindNextCompareInstr(&block, &compare, count);
-    __int64 available = side ? probe->taken : probe->notTaken;
+    __int64 available = side ? probe->branch.taken : probe->branch.notTaken;
     if (count > available) {
         PogoFgPushCountsUp(from, available - count);
         count = available;
     }
     if (side)
-        probe->taken -= count;
+        probe->branch.taken -= count;
     else
-        probe->notTaken -= count;
+        probe->branch.notTaken -= count;
     if (!State()->tls_1075c && block->count >= count)
         block->count -= count;
 }

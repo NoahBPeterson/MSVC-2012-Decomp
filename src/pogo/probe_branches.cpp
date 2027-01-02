@@ -99,7 +99,7 @@ void __fastcall PogoProbeArc(tagFUNC *func, tagBLOCK *block, Tuple *branch, POGO
         }
     }
     Tuple::InsertAfter(where, probe);
-    ProbeOf(probe)->id = ProbeOf(branch)->id + ProbeOf(branch)->branch.site * 2 + arc;
+    ProbeOf(probe)->id = ProbeOf(branch)->id + ProbeOf(branch)->branch.copy * 2 + arc;
     if (info->branch.isLoopBranch) {
         ProbeOf(probe)->kind = PROBE_ASSIGNED;
         ProbeOf(probe)->placed.flags = arc == ARC_TAKEN ? ((int *)&info->branch.taken)[0] : ((int *)&info->branch.taken)[1];
@@ -171,7 +171,7 @@ void __fastcall PogoProbeIntrinsicLoop(tagBLOCK *first, tagBLOCK *last, __int64 
 
 static __forceinline unsigned CounterOf(Tuple *branch)
 {
-    return ProbeOf(branch)->id + ProbeOf(branch)->branch.site * 2;
+    return ProbeOf(branch)->id + ProbeOf(branch)->branch.copy * 2;
 }
 
 // Branches that were split off a probed one after its probes were placed go through the same probes.
@@ -198,7 +198,7 @@ void __fastcall PogoBindLateBranchProbes(tagFUNC *func)
             if (!other || other->id != info->id)
                 break;
             int taken;
-            switch (other->branch.site - 0x5a) {
+            switch (other->branch.copy - 0x5a) {
             case 0: taken = 1; break;
             case 1: taken = 0; break;
             case 2: taken = 1; break;

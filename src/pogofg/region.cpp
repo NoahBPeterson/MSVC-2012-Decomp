@@ -51,8 +51,8 @@ __declspec(noinline) __int64 PogoFgBackArcCount(tagARC *arc)
     if (IsConditional(last)) {
         tagPROBEINFO *probe = last->probe;
         if (last->label_30->symbol->label->labelBlock == arc->destination)
-            return probe->taken;
-        return probe->notTaken;
+            return probe->branch.taken;
+        return probe->branch.notTaken;
     }
     __int64 count = 0;
     for (tagARC *in = block->preds; in; in = in->nextIn) {
@@ -147,7 +147,7 @@ void PogoFgGenCountsRegion(tagBLOCK *first, tagBLOCK *last, __int64 entered)
         Tuple *branch = boundary->last->prev;
         if (IsTwoWay(branch)) {
             tagPROBEINFO *probe = branch->probe;
-            if (probe->notTaken)
+            if (probe->branch.notTaken)
                 exits++;
         }
         if (!exits)
@@ -169,8 +169,8 @@ void PogoFgGenCountsRegion(tagBLOCK *first, tagBLOCK *last, __int64 entered)
                 if (t->flags & TUPLE_IS_INSTR) {
                     tagPROBEINFO *probe = t->probe;
                     if (probe && probe->kind == PROBE_INTRINSIC) {
-                        __int64 calls = Share(probe->defaultCount, count);
-                        probe->notTaken = calls;
+                        __int64 calls = Share(probe->value.defaultCount, count);
+                        probe->branch.notTaken = calls;
                         count -= calls;
                     }
                 }
@@ -194,7 +194,7 @@ void PogoFgGenCountsRegion(tagBLOCK *first, tagBLOCK *last, __int64 entered)
                         taken->count = entered;
                         taken->counted = 1;
                     }
-                } else if (notTaken->destination->number > limit && probe->notTaken) {
+                } else if (notTaken->destination->number > limit && probe->branch.notTaken) {
                     exits = 0;
                     taken->count = count - entered;
                     taken->counted = 1;
@@ -203,8 +203,8 @@ void PogoFgGenCountsRegion(tagBLOCK *first, tagBLOCK *last, __int64 entered)
                 if (taken->counted) {
                     part = taken->count;
                 } else {
-                    __int64 times = probe->taken;
-                    __int64 all = times + probe->notTaken;
+                    __int64 times = probe->branch.taken;
+                    __int64 all = times + probe->branch.notTaken;
                     if (all == 0)
                         part = 0;
                     else
@@ -212,9 +212,9 @@ void PogoFgGenCountsRegion(tagBLOCK *first, tagBLOCK *last, __int64 entered)
                 }
                 taken->count = part;
                 count -= part;
-                probe->taken = part;
+                probe->branch.taken = part;
                 notTaken->count = count;
-                probe->notTaken = count;
+                probe->branch.notTaken = count;
                 notTaken->counted = 1;
                 taken->counted = 1;
                 if (taken->destination->number > limit)
@@ -225,7 +225,7 @@ void PogoFgGenCountsRegion(tagBLOCK *first, tagBLOCK *last, __int64 entered)
                 tagPROBEINFO *probe = branch->probe;
                 Tuple *def = branch->condition_3c;
                 int live = 0;
-                if (def && probe->defaultProbability)
+                if (def && probe->value.defaultProbability)
                     live = 1;
                 for (SwitchCase *c = (SwitchCase *)branch->cases; c; c = c->next)
                     if (Read_probability(c->counts))
@@ -233,9 +233,9 @@ void PogoFgGenCountsRegion(tagBLOCK *first, tagBLOCK *last, __int64 entered)
                 __int64 left = count;
                 if (def) {
                     tagARC *arc = FindArc(block, def->labelBlock);
-                    __int64 part = Share(probe->defaultProbability, count);
+                    __int64 part = Share(probe->value.defaultProbability, count);
                     left -= part;
-                    if (probe->defaultProbability)
+                    if (probe->value.defaultProbability)
                         live--;
                     arc->count = part;
                     arc->counted = 1;
@@ -247,11 +247,12 @@ void PogoFgGenCountsRegion(tagBLOCK *first, tagBLOCK *last, __int64 entered)
                     while (arc->counted || arc->destination != to)
                         arc = arc->nextOut;
                     __int64 part;
-                    if (counts->probability) {
+                    __int64 share = counts->probability;
+                    if (share) {
                         if (live == 1)
                             part = left;
                         else
-                            part = Share(counts->probability, count);
+                            part = Share(share, count);
                         left -= part;
                         live--;
                     } else {

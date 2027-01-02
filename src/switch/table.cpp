@@ -1,13 +1,7 @@
 // Emitting a switch as a jump table: subtract the lowest case, compare with the range, jump through the table.
 // @ 0x101662b0 forced frame align on; conv ?MakeSwitch@Tuple@@SIPAV1@KVTupleType@@PAV1@11P6IX11@Z1@Z dead=4; counts entry=1000 fill L4#1=0/1000 L15#1=10/990 L15#2=10/980 L15#3=10/970 L15#4=10/960 L21#1=960/0 L43#1=1000/0; speed off; reg _list$1 edi; reg _value$1#1 edx; reg _value$1#2 edx; reg _value$1#3 edx; reg _value$1#4 eax; reg _defaultCount$2#2 edi; reg _defaultCount$2#3 eax
+#include "probeinfo.h"
 #include "context.h"
-struct tagPROBEINFO {
-    int field_0;
-    int kind;                       // +4
-    int field_8[5];
-    __int64 *counts;                // +1c
-    int size;                       // +20
-};
 
 enum TyBaseType { TY_UNSIGNED = 2 };
 enum TyFEAlign { TYALIGN_NONE = 0xfff };
@@ -125,8 +119,8 @@ Tuple *__fastcall SwJumpTable(casenode_st *list, Tuple *defaultLabel, long count
     SwMakeCaseList(sw, list, count);
     if (((tagPOGOMODE &)tlsContext.profileMode).mode == 2) {
         tagPROBEINFO *table = PogoAnnotateValueOpFromPool(sw, total, 1, 0);
-        table->size = 2;
-        *table->counts = defaultCount;
+        table->value.kind = 2;
+        *table->value.totals = defaultCount;
         table->kind = 0x14;
         PogoSwAnnotateJumpTable(value, table, probe, (long)low, (long)(low + range));
     }

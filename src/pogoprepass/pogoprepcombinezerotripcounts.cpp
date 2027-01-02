@@ -1,19 +1,9 @@
 // build: ltcg
 // Adds the counts of the loop copies that guard against zero trips to those of the loops, for branches and calls.
+#include "probeinfo.h"
 #include "context.h"
 #include "block.h"
 struct tagPOGOBRANCHINFO { int field_0[5]; int isZeroTrip; };
-struct tagPROBEINFO {
-    int field_0[2];
-    int base;                       // 0x08
-    int field_c;
-    int site;                       // 0x10
-    unsigned char branch;
-    char field_15[0x33];
-    unsigned char call;             // 0x48
-    unsigned char field_49 : 1;
-    unsigned char isCall : 1;
-};
 struct ProbeLink {
     tagPROBEINFO *probe;
     int field_4;
@@ -53,20 +43,20 @@ int PogoPrepCombineZeroTripCounts(tagFLOWGRAPH *graph)
         if (probes->kind != 0)
             continue;
         tagPROBEINFO *branch = probes->branch;
-        if (!branch || branch->site != 0 || branch->branch != 0)
+        if (!branch || branch->call.callSiteId != 0 || branch->branch.copy != 0)
             continue;
         tagPOGOBRANCHINFO *info = PogoLookupBranchInfo(branch);
         if (!info || !info->isZeroTrip)
             continue;
-        int base = branch->base;
+        int base = branch->id;
         if (PogoGetProfileCount(base + 2, &extra)) {
             if (!PogoGetProfileCount(base, &count))
                 return 0;
             PogoSetBranchInfoCount(branch, ArcFirst, count + extra);
         }
-        base = branch->base;
+        base = branch->id;
         if (PogoGetProfileCount(base + 3, &extra)) {
-            if (!PogoGetProfileCount(branch->branch * 2 + 1 + base, &count))
+            if (!PogoGetProfileCount(branch->branch.copy * 2 + 1 + base, &count))
                 return 0;
             PogoSetBranchInfoCount(branch, ArcSecond, count + extra);
         }
@@ -74,16 +64,16 @@ int PogoPrepCombineZeroTripCounts(tagFLOWGRAPH *graph)
             tagPROBEINFO *call = link->probe;
             if (!call)
                 continue;
-            int first = call->base;
-            call->isCall = PogoIsCallProbe(first);
-            if (!call->isCall)
+            int first = call->id;
+            call->call.isCall = PogoIsCallProbe(first);
+            if (!call->call.isCall)
                 continue;
-            if (!PogoGetProfileCount(first + call->call * 2 + 2, &extra))
+            if (!PogoGetProfileCount(first + call->call.copy * 2 + 2, &extra))
                 return 0;
             if (!PogoGetCallInfoCount(call, CallBefore, &count))
                 return 0;
             PogoSetCallInfoCount(call, CallBefore, count + extra);
-            if (!PogoGetProfileCount(call->call * 2 + 3 + call->base, &extra))
+            if (!PogoGetProfileCount(call->call.copy * 2 + 3 + call->id, &extra))
                 return 0;
             if (!PogoGetCallInfoCount(call, CallAfter, &count))
                 return 0;

@@ -2,6 +2,7 @@
 // TupleType has a user-declared copy constructor, so a TupleType passed by value is built in a stack
 // temporary (docs/codegen.md, CreateRestrictUserVarDef). This file declares its own Tuple: the shared one has no
 // TupleType::GetIndex.
+#include "probeinfo.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
@@ -31,20 +32,6 @@ struct tagSUBSYM {                              // what a symbol's field_4 point
 struct tagFUNCBody { char pad[0x1c]; Tuple *first; };
 enum tagMEMPOOL { MEMPOOL_DEFAULT };
 struct tagPOGOVALUETEMPLATE { int size; };
-struct tagPROBEINFO {
-    int field_0;
-    int kind;                                   // +4
-    int field_8;
-    int field_c;
-    int count;                                  // +0x10
-    unsigned char cc;
-    unsigned char inverse;
-    unsigned short flags;
-    Tuple *operand;                             // +0x18
-    int field_1c;
-    __int64 first;
-    __int64 second;
-};
 struct PATHPROBE {                              // what a path probe's tuple carries at +0x28
     char pad_0[0x1c];
     int isConst;
@@ -166,11 +153,11 @@ void __fastcall PogoMdLegalize(Tuple *t)
     if (tlsContext.profileMode != 2)
         return;
     Tuple *prev = Tuple::FindPrev(t, 0x19);
-    info->first = 0;
+    info->branch.taken = 0;
     if (prev)
         value = ((BranchCounts *)prev->field_28)->value;
-    info->flags |= 0x10;
-    info->second = value;
+    info->branch.flags |= 0x10;
+    info->branch.notTaken = value;
 }
 
 // @ 0x1021e450 exact
@@ -383,7 +370,7 @@ void __fastcall PogoMdLowerProbe(Tuple *t, Tuple *args, tagPOGOVALUETEMPLATE *te
     tagPROBEINFO *info = (tagPROBEINFO *)t->field_28;
     Tuple *cookie;
     if (info->kind != 0xd && info->kind != 0xe) {
-        unsigned size = info->count;
+        unsigned size = info->placed.counter;
         if (v >= 0x15 && v <= 0x17)
             v = (POGO_VECTOR_ENUM)(v - 0x12);
         if (v != 3)
@@ -397,7 +384,7 @@ void __fastcall PogoMdLowerProbe(Tuple *t, Tuple *args, tagPOGOVALUETEMPLATE *te
             cookie = Tuple::MakeIntConst(g_103fa294, size);
         }
     } else {
-        cookie = info->operand;
+        cookie = info->placed.selector;
     }
     Tuple *next = t->next;
     if ((unsigned)v <= 2)
@@ -483,24 +470,24 @@ void __fastcall PogoMdPassProbeCookie(Tuple *cookie, Tuple *call)
 void __fastcall PogoMdProbeFloatCmp(Tuple *t, Tuple *other)
 {
     tagPROBEINFO *from = (tagPROBEINFO *)other->field_28;
-    tagPROBEINFO *info = PogoSetBranchInfo(t, PogoBranchOther, from->field_8);
+    tagPROBEINFO *info = PogoSetBranchInfo(t, PogoBranchOther, from->id);
     CContext *state = &tlsContext;
     __assume(state != 0);                       // keeps the address in a register of its own
     if (state->profileMode == 2) {
-        info->first = 0;
-        info->second = from->second + from->first;
-        info->flags |= 0x10;
+        info->branch.taken = 0;
+        info->branch.notTaken = from->branch.notTaken + from->branch.taken;
+        info->branch.flags |= 0x10;
     }
     if (PogoBranchInverted(other))
-        info->inverse = TupCCInverse[info->inverse];
-    unsigned char cc = (from->cc + 0x2d) * 2;
-    info->cc = cc;
+        info->branch.condition = TupCCInverse[info->branch.condition];
+    unsigned char cc = (from->branch.copy + 0x2d) * 2;
+    info->branch.copy = cc;
     Tuple *target = t->src->sym->label;
     __assume(target != 0);                      // keeps the load apart from the compare
     if (target != other->src->sym->label)
         ++cc;
-    info->cc = cc;
-    info->flags |= 0x20;
-    from->flags |= 0x20;
+    info->branch.copy = cc;
+    info->branch.flags |= 0x20;
+    from->branch.flags |= 0x20;
     PogoSetBranchStatusDammit(info, PogoBranchStatusDefault);
 }

@@ -1,5 +1,6 @@
 // Pogo switch optimisation: deciding whether a case starts a run of consecutive values.
 // A file of its own: the original calls PogoSwUnlinkCase, which switch.cpp defines and would inline.
+#include "probeinfo.h"
 
 // A case in a switch, as a node of a doubly linked list.
 struct casenode_st {
@@ -18,11 +19,6 @@ struct casenode_st {
     int field_44;
 };
 
-struct tagPROBEINFO {
-    char field_0[0x20];
-    int kind;                                       // 0x20
-};
-
 char *__fastcall getmem(unsigned int pool, unsigned int size);
 void __fastcall PogoSwUnlinkCase(casenode_st *node);
 
@@ -31,7 +27,7 @@ casenode_st *__fastcall PogoSwFrequentCase(casenode_st *node, tagPROBEINFO *info
 {
     if (mode == 0) {
         bool split = true;
-        if (info->kind != 2) {
+        if (info->value.kind != 2) {
             // Count the neighbours on each side whose values continue the run.
             __int64 below = 1;
             for (casenode_st *p = node->next; p; p = p->next) {

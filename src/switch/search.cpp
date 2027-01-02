@@ -1,15 +1,9 @@
 // Emitting a switch as compares and branches, one case after the other.
 // @ 0x10164fd0 forced 0,11,19,1,2,7,8,9,10,20,23,3,14,5,6,12,13,18,24,25,26,27,28,29,44,30,31,33,35,36,4/17,15,16,21,39,40,41,32,45,42,34,43,37,38,22; frame align on; conv ?MakeSwitch@Tuple@@SIPAV1@KVTupleType@@PAV1@11P6IX11@Z1@Z dead=4; speed off; copyprop L19#2 off; counts entry=1000 fill
 #define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
+#include "probeinfo.h"
 #include "context.h"
 #include "tuple.h"
-struct tagPROBEINFO {
-    int field_0;
-    int kind;                       // +4
-    int field_8[5];
-    __int64 *counts;                // +1c
-    int size;                       // +20
-};
 
 struct casenode_st {
     casenode_st *next;
@@ -49,8 +43,8 @@ Tuple *__fastcall SwLinearSearch(casenode_st *list, Tuple *defaultLabel, long co
             SwMakeCaseList(sw, list, count);
             if (((tagPOGOMODE &)tlsContext.profileMode).mode == 2) {
                 tagPROBEINFO *table = PogoAnnotateValueOpFromPool(sw, total, 1, 0);
-                table->size = 1;
-                *table->counts = defaultCount;
+                table->value.kind = 1;
+                *table->value.totals = defaultCount;
             }
             return sw;
         }

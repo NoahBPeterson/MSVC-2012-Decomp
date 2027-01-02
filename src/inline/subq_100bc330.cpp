@@ -1,5 +1,6 @@
 // build: ltcg
 // Whether one call tuple is a candidate for inlining: the per-call test of the inline pass.
+#include "probeinfo.h"
 #include "callgraph.h"
 #include "bottomup.h"
 #include "fesymbol.h"
@@ -9,8 +10,6 @@
 #include "symbol.h"
 
 
-#pragma pack(push, 1)
-#pragma pack(pop)
 
 
 struct tagMAPENTRY {
@@ -81,16 +80,12 @@ int __fastcall is_entrypoint_helper(tagSYMBOL *sym, int flag);
 int __fastcall InlCallTupleIsPtInlCandidate(Tuple *t, tagFUNC *f, tagSYMBOL *sym, int flag);
 int __fastcall InlMightInlineEntry(tagSYMBOL *entry, tagSYMBOL *caller);
 // Its own body (src/pogo/pogo.cpp): the caller keeps a value in edx over the call, because this leaves edx alone.
-struct tagPROBEINFO {
-    char pad_0[0x4a];
-    unsigned char field_4a;                         // 0x4a
-};
 __declspec(noinline) int __fastcall PogoIsNormalInlinee(Tuple *t)
 {
     tagPROBEINFO *info = (tagPROBEINFO *)t->field_28;
     if (!info)
         return (int)info;
-    return (info->field_4a >> 2) & 1;
+    return (info->call.flags_4a >> 2) & 1;
 }
 CHECKED_READ(definition)
 CHECKED_READ(src)

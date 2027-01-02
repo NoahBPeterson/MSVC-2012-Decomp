@@ -1,5 +1,6 @@
 // build: ltcg
 // The profile's record of one inlined call: PrepareInlinee asks for it before the callee's code is copied in.
+#include "probeinfo.h"
 #include "callgraphcallsite.h"
 #include "callgraph.h"
 #include "fesymbol.h"
@@ -11,13 +12,6 @@ struct tagPOGOCALLSITE;
 struct tagCALLGRAPHEDGE;
 
 // What a call tuple carries.
-struct tagPROBEINFO {
-    tagPOGOCALLSITE *callsite;           // 0, the inlined call this one came in with
-    char pad_4[0xc];
-    unsigned id;                         // 0x10, the call's number in its function
-    char pad_14[0x36];
-    unsigned char flags_4a;              // 0x4a, 2: virtual call made direct, 4: inlined without counts of its own
-};
 
 // What a branch tuple carries.
 struct BranchCounts {
@@ -129,10 +123,10 @@ int __fastcall PogoCreateCallSite(tagFUNC *func, Tuple *call, tagFUNC *inlinee)
             PogoEarlyBailout(inlinee);
             return 1;
         }
-        if (!(probe->flags_4a & 4) && !PogoIsScaledInlinee(probe, Tuple::GetCallFeSym(call), 0) &&
+        if (!(probe->call.flags_4a & 4) && !PogoIsScaledInlinee(probe, Tuple::GetCallFeSym(call), 0) &&
             !probe->callsite->field_38_1) {
             scaled = 0;
-            tagCALLGRAPHCALLSITE *cs = PogoCgFindCallGraphCallSite(PogoCgFindCallGraphCallee(func->sym->node, inlinee->sym), probe->id);
+            tagCALLGRAPHCALLSITE *cs = PogoCgFindCallGraphCallSite(PogoCgFindCallGraphCallee(func->sym->node, inlinee->sym), probe->call.callSiteId);
             path = probe->callsite->path + cs->path;
             sym = inlinee->sym;
         } else {
@@ -145,18 +139,18 @@ int __fastcall PogoCreateCallSite(tagFUNC *func, Tuple *call, tagFUNC *inlinee)
         name = und_name_aux(sym, 0, 1);
         PogoPrint(0x7f, "INL:\tInlining %s (%d instrs) into ", name, node->size);
         name = und_name_aux(func->sym, 0, 1);
-        PogoPrint(0x7f, "%s at call site %d", name, probe->id);
+        PogoPrint(0x7f, "%s at call site %d", name, probe->call.callSiteId);
         if (inlinee->sym->flags_5c & 0x2000)
             PogoPrint(0x7f, " [force inline]\n");
-        else if ((probe->flags_4a & 4) || probe->callsite->scaled)
+        else if ((probe->call.flags_4a & 4) || probe->callsite->scaled)
             PogoPrint(0x7f, " [normal inline]\n");
-        else if (probe->flags_4a & 2)
+        else if (probe->call.flags_4a & 2)
             PogoPrint(0x7f, " [vcall inline]\n");
         else
             PogoPrint(0x7f, " (path %u)\n", path);
 
         tagPOGOCALLSITE *site = (tagPOGOCALLSITE *)getmem(0, sizeof(tagPOGOCALLSITE));
-        site->id = probe->id;
+        site->id = probe->call.callSiteId;
         site->func = inlinee;
         site->parent = probe->callsite;
         site->field_38_1 = 0;

@@ -1,15 +1,12 @@
 // build: ltcg /Zc:wchar_t-
 // GSMakeProtectedCopy from gs.obj: make a "<name>$GSCopy" local and copy the parameter into it, so that a buffer
 // overrun cannot reach the copy that the function uses.
+#include "probeinfo.h"
 #include "func.h"
 #include "context.h"
 
 struct tagSYM;
 struct tagSYMTAB;
-struct tagPROBEINFO {
-    char field_0[0x49];
-    unsigned char field_49;                        // 0x49
-};
 enum tagMEMPOOL { POOL_FUNCTION };
 extern "C" unsigned __cdecl strlen(const char *);
 #pragma intrinsic(strlen)
@@ -208,7 +205,7 @@ void __fastcall GSMakeProtectedCopy(tagFUNC *func, Tuple *, tagSYM *sym, Tuple *
             }
             if (State()->profileMode != 0 && (PogoMdIntrinIsCall(0xac) || CgiIntrinProducesFlow(0xac))) {
                 State()->graphChanges = 1;
-                PogoSetCallIntrInfo(call, 0)->field_49 |= 0x20;
+                PogoSetCallIntrInfo(call, 0)->call.flags_49 |= 0x20;
             }
         }
     } else {

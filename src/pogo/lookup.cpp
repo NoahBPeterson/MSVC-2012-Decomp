@@ -26,7 +26,7 @@ tagPOGOBRANCHINFO *__fastcall PogoLookupBranchInfoFromData(tagPOGOCALLSITE *site
 // @ 0x10204390 forced 0,2,3,4,5,1,6
 int __fastcall PogoGetCallInfoCount(tagPROBEINFO *pi, POGOCALLPROBETYPES type, __int64 *out)
 {
-    unsigned index = pi->field_8 + pi->field_48 * 2 + type;
+    unsigned index = pi->id + pi->call.copy * 2 + type;
     if (!PogoGetProfileCount(index, out))
         return 0;
     struct ProbeCount {

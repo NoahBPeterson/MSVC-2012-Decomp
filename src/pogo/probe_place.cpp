@@ -147,7 +147,7 @@ int __fastcall PogoInsertCallProbe(Tuple *where, Tuple *call, POGOCALLPROBETYPES
         State()->callsite = probe->callsite;
         if (PogoGetCallInfoCount(probe, PCP_BEFORE, &count)) {
             Tuple *p = MakeProbe(PROBE_CALL);
-            ProbeOf(p)->id = probe->id + probe->call.site * 2 + type;
+            ProbeOf(p)->id = probe->id + probe->call.copy * 2 + type;
             Tuple::InsertBefore(where, p);
             if (type == PCP_AFTER)
                 ProbeOf(p)->placed.flags |= 2;

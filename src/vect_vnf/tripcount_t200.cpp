@@ -1,16 +1,11 @@
 // Generation of the trip count for a vectorised loop: (last - first + step) / step, or a question that gives zero for
 // a loop that does not run.
+#include "probeinfo.h"
 #include "context.h"
 #include "symbol.h"
 struct tagSYMBOL;
 struct tagPROBEINFO;
 struct LoopRecord;
-
-struct tagPROBEINFO {
-    char field_0[0x15];
-    unsigned char condition;
-    char field_16[0x3a];
-};
 
 // The loop record reached from the loop tuple's field_3c.
 struct LoopRecord {
@@ -71,7 +66,7 @@ Tuple *__fastcall VNF_GenerateTripCount(Tuple *loop, Tuple *first, Tuple *last, 
             if (state->profileMode == 2) {
                 branch->probe = (tagPROBEINFO *)getmem(0, sizeof(tagPROBEINFO));
                 *branch->probe = *((LoopRecord *)loop->field_3c)->probe;
-                branch->probe->condition = branch->condition & 0x1f;
+                branch->probe->branch.condition = branch->condition & 0x1f;
             }
         }
     }

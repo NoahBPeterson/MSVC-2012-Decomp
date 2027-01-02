@@ -55,20 +55,20 @@ int PogoFgCheckZeroTripTestsAndCalls(tagFUNC *func, int)
         tagPROBEINFO *probe = branch->probe;
         if (!probe)
             return 0;
-        if (probe->merged)
+        if (probe->branch.type)
             continue;
-        ((ProbeCounters *&)tlsContext.callsite) = probe->counters;
+        tlsContext.callsite = probe->callsite;
         tagPOGOBRANCHINFO *info = PogoLookupBranchInfo(probe);
         if (!info)
             return 0;
-        unsigned char copy = probe->copy;
+        unsigned char copy = probe->branch.copy;
         if (copy == 1) {
             info->merged = 1;
             continue;
         }
         int reversed;
         tagPOGOBRANCHINFO *original =
-            PogoLookupBranchInfoFromData((tagPOGOCALLSITE *)probe->counters, probe->id, 1, (POGOBRANCHTYPE)probe->merged);
+            PogoLookupBranchInfoFromData(probe->callsite, probe->id, 1, (POGOBRANCHTYPE)probe->branch.type);
         if (original) {
             if (original->merged || !PogoBranchStatusIsLive(PogoGetBranchStatus(probe)))
                 continue;
@@ -87,7 +87,7 @@ int PogoFgCheckZeroTripTestsAndCalls(tagFUNC *func, int)
             PogoSetBranchInfoCount(probe, (POGOARCTYPES)arc, count + copied);
         }
         if (PogoGetProfileCount(IdOf(probe) + 3, &copied)) {
-            int counter = IdOf(probe) + probe->copy * 2;
+            int counter = IdOf(probe) + probe->branch.copy * 2;
             int arc = reversed == 0;
             if (!PogoGetProfileCount(counter + arc, &count))
                 return 0;
@@ -99,17 +99,17 @@ int PogoFgCheckZeroTripTestsAndCalls(tagFUNC *func, int)
             tagPROBEINFO *call = t->probe;
             if (!call)
                 continue;
-            ((ProbeCounters *&)tlsContext.callsite) = call->counters;
-            call->isCall = PogoIsCallProbe(call->id);
-            if (!call->isCall)
+            tlsContext.callsite = call->callsite;
+            call->call.isCall = PogoIsCallProbe(call->id);
+            if (!call->call.isCall)
                 continue;
-            unsigned index = call->id + call->field_48 * 2 + 2;
+            unsigned index = call->id + call->call.copy * 2 + 2;
             if (!PogoIsCallProbe(index))
                 continue;
             if (!PogoGetProfileCount(index, &copied) || !PogoGetCallInfoCount(call, CALL_ENTERED, &count))
                 return 0;
             PogoSetCallInfoCount(call, CALL_ENTERED, count + copied);
-            if (!PogoGetProfileCount(call->id + call->field_48 * 2 + 3, &copied) ||
+            if (!PogoGetProfileCount(call->id + call->call.copy * 2 + 3, &copied) ||
                 !PogoGetCallInfoCount(call, CALL_LEFT, &count))
                 return 0;
             PogoSetCallInfoCount(call, CALL_LEFT, count + copied);

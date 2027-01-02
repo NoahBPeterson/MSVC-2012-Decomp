@@ -2,6 +2,7 @@
 // functions in probe_info.cpp and probe_place.cpp. Offsets are read off the code of 17.00.61030.
 #pragma once
 #include "arc.h"
+#include "probeinfo.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
@@ -85,93 +86,6 @@ struct ProbeUse {
 struct ProbeAssignment {
     int field_0[6];
     ProbeUse *uses;                                     // 0x18
-};
-
-struct BranchProbe {
-    POGOBRANCHTYPE type;                                // 0x10
-    unsigned char site;                                 // 0x14  added twice to the id for the counter number
-    unsigned char condition;                            // 0x15  the condition code the branch had
-    unsigned short takenKnown : 1;                      // 0x16  no counter is needed on that arc
-    unsigned short notTakenKnown : 1;
-    unsigned short takenUnlikely : 1;                   //       a counter costs least there
-    unsigned short notTakenUnlikely : 1;
-    unsigned short hasCounts : 1;
-    unsigned short wasSplit : 1;
-    unsigned short bits_6 : 1;
-    unsigned short isLoopBranch : 1;
-    unsigned short bits_8 : 1;
-    unsigned short takenProbed : 1;                     //       the arc has its counter already
-    unsigned short notTakenProbed : 1;
-    unsigned short bits_11 : 5;
-    int field_18[2];
-    __int64 taken;                                      // 0x20
-    union { __int64 notTaken; Tuple *probe; };          // 0x28  while instrumenting: the probe of the branch
-    __int64 ratio;                                      // 0x30  taken / (taken + notTaken), in 1/100000000
-};
-struct CallProbe {
-    unsigned callSiteId;                                // 0x10  the call's number in the call graph
-    int field_14;
-    int field_18;
-    Tuple *end;                                         // 0x1c  the marker after an intrinsic's expansion
-    Tuple *loopBranch;                                  // 0x20
-    int field_24;
-    union {
-        __int64 count;                                  // 0x28
-        struct { Tuple *before; Tuple *after; } counters;
-    };
-    int field_30[6];
-    unsigned char site;                                 // 0x48
-    unsigned char flag_1 : 1;                           // 0x49
-    unsigned char flag_2 : 1;
-    unsigned char flag_4 : 1;
-    unsigned char hasPathProbe : 1;
-    unsigned char flag_10 : 1;
-    unsigned char noProbes : 1;
-    unsigned char flag_40 : 2;
-    unsigned char flag_100 : 1;                         // 0x4a
-    unsigned char isLocalUnwind : 1;
-};
-struct ValueProbe {
-    int *values;                                        // 0x10
-    int *counts;                                        // 0x14
-    int *field_18;
-    __int64 *field_1c;
-    int field_20;
-    int field_24[3];
-    __int64 total;                                      // 0x30
-};
-struct PlacedProbe {
-    int field_10[2];
-    union {
-        int flags;                                      // 0x18
-        ProbeAssignment *assignment;                    //       of a PROBE_MULTI
-        __int64 count;                                  //       of a PROBE_COUNT
-        struct {
-            int field_18;
-            union {
-                int isEntry;                            // 0x1c  of a PROBE_PATH
-                Tuple *branch;                          //       the branch whose late copies the probe serves
-            };
-            int field_20;
-            union {
-                int functionId;                         // 0x24
-                unsigned short number;                  //       of a PROBE_ASSIGNED
-            };
-        } path;
-    };
-};
-
-struct tagPROBEINFO {
-    tagPOGOCALLSITE *callsite;                          // 0x0
-    int kind;                                           // 0x4   _pogo_probe_type
-    unsigned id;                                        // 0x8
-    int field_c;
-    union {
-        BranchProbe branch;
-        CallProbe call;
-        ValueProbe value;
-        PlacedProbe placed;
-    };
 };
 
 struct BottomUpInformation {

@@ -1,6 +1,7 @@
 // build: ltcg
 // Finishing the remainder of a partially inlined function: replace the inlinee's
 // body with the remainder and wire the entries through a switch.
+#include "probeinfo.h"
 #include "blocklists.h"
 #include "arc.h"
 #include "symbol.h"
@@ -26,13 +27,6 @@ struct casenode_st {
     __int64 hi;
     Tuple *label;
     char field_20[0x28];
-};
-struct tagPROBEINFO {
-    char field_0[0x16];
-    unsigned short field_16;
-    char field_18[8];
-    __int64 taken;                  // 0x20
-    __int64 notTaken;               // 0x28
 };
 enum tagMEMPOOL { POOL_9 = 9 };
 enum POGOBRANCHTYPE { PBT_3 = 3 };
@@ -146,10 +140,10 @@ void PtInlFinishRemainder(tagFUNC *f, tagBLOCKLIST *list, unsigned long count)
                     after = Tuple::MakeBranch(0x546, 1, Tuple::FindOrMakeAnAdjacentLabel(entry->block->marker),
                                               compare->dst, compare, Tuple::InsertAfter, compare);
                     tagPROBEINFO *probe = PogoSetBranchInfo(after, PBT_3, 0);
-                    probe->taken = taken;
+                    probe->branch.taken = taken;
                     total -= taken;
-                    probe->notTaken = total;
-                    probe->field_16 |= 0x10;
+                    probe->branch.notTaken = total;
+                    probe->branch.flags |= 0x10;
                 }
             }
         } else {

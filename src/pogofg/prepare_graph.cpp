@@ -185,12 +185,12 @@ int PogoFgRemoveSimulatedSEHFlow(tagFUNC *func)
         if (probe->kind == PROBE_CALL) {
             if (t->opcode_u32 == 0x56e || !block->prev || !block->prev->succs || block->prev->succs->nextOut)
                 continue;
-        } else if (probe->kind != PROBE_INTRINSIC || !probe->isCall || !probe->mayThrow) {
+        } else if (probe->kind != PROBE_INTRINSIC || !probe->call.isCall || !probe->call.mayThrow) {
             continue;
         }
         if (t->opcode_u32 == 0x549) {
             Tuple *after = t->next;
-            probe->simulated = 0;
+            probe->call.noProbes = 0;
             Tuple::Remove(after, 0);
             Tuple::Remove(block->first->prev, 0);
             block = block->prev;

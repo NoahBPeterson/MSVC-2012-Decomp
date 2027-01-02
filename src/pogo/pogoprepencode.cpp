@@ -1,16 +1,11 @@
 // Puts the probe that counts entries at the start of an instrumented function.
+#include "probeinfo.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
 struct tagPROBEINFO;
 enum _pogo_probe_type { PROBE_ENTRY = 0xb };
-struct tagPROBEINFO {
-    char field_0[0x1c];
-    int field_1c;
-    int field_20;
-    int field_24;
-};
 #pragma pack(push, 1)
 struct tagFUNCINFO {
     char field_0[0xcb];
@@ -31,9 +26,9 @@ void PogoPrepEncode(tagFUNC *func)
     if (PogoNoMDSThunks.value && PogoMasterFlag.value == 1 && (func->sym->info->field_fc & 0x1000)) {
         Tuple *entry = Tuple::FindNext((*func->blocks_block)->first, 0x17);
         Tuple *probe = Tuple::MakeProbeWithInfo(PogoAllocProbeInfoFromPool(PROBE_ENTRY, 0));
-        probe->probe->field_1c = 1;
-        probe->probe->field_24 = func->sym->info->field_cb;
-        probe->probe->field_20 = 0;
+        probe->probe->placed.path.isEntry = 1;
+        probe->probe->placed.path.functionId = func->sym->info->field_cb;
+        probe->probe->placed.path.field_20 = 0;
         Tuple::InsertAfter(entry, probe);
         PogoMdInlinePathProbeThunk(func, probe);
         Tuple::Remove(probe, 0);

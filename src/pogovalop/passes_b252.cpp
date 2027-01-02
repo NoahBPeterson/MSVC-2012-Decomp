@@ -1,6 +1,7 @@
 // build: ltcg
 // The value-profile passes over a function: specialise operands for their usual value, split virtual calls,
 // expand the switches kept until now.
+#include "probeinfo.h"
 #include "rwlock.h"
 #include "symlist.h"
 #include "symbol.h"
@@ -17,24 +18,6 @@ struct tagPOGOCALLSITE {
     char field_0[0x1c];
     __int64 *callCounts;                            // 0x1c
     unsigned *callProbes;                           // 0x20
-};
-
-struct tagPROBEINFO {
-    tagPOGOCALLSITE *function;                      // 0x0
-    int type;                                       // 0x4
-    unsigned first;                                 // 0x8
-    int field_c;
-    unsigned *count;                                // 0x10
-    __int64 **values;                               // 0x14
-    union { __int64 **counts; tagPROBEINFO *targets; int cost; }; // 0x18
-    __int64 *totals;                                // 0x1c
-    unsigned kind;                                  // 0x20
-    int field_24;
-    unsigned set;                                   // 0x28  which of the two value sets the chosen value is in
-    unsigned index;                                 // 0x2c  and where
-    __int64 ratio;                                  // 0x30  its share of the total, in 1/100000000
-    char field_38[0x10];
-    unsigned char slot;                             // 0x48
 };
 
 // A case taken out of a switch.
@@ -171,12 +154,12 @@ void PogoOptimizeValueProbes(tagFUNC *func)
         if (!(t->flags & 1))
             continue;
         tagPROBEINFO *info = t->probe;
-        if (!info || info->type != 0x14 || t->kind == 0x13 || !PogoMdValueProfileOpcode(t))
+        if (!info || info->kind != 0x14 || t->kind == 0x13 || !PogoMdValueProfileOpcode(t))
             continue;
         t->probe = 0;
-        __int64 taken = (info->ratio * count / 10000000 + 5) / 10;
+        __int64 taken = (info->value.ratio * count / 10000000 + 5) / 10;
         if (tlsContext.favorSpeed && taken >= ((ProfileSummary *volatile &)g_103fa244.value)->totalCount / 50) {
-            PogoInsertValueCheck(func, t, info, info->set, info->values[info->set][info->index], taken, count);
+            PogoInsertValueCheck(func, t, info, info->value.set, info->value.values[info->value.set][info->value.index], taken, count);
             changed = 1;
         }
     }
@@ -209,31 +192,31 @@ static __forceinline bool HasSource57a(Tuple *src)
 void PogoAnalyzeVCallProbe(tagFUNC *func, Tuple *t)
 {
     tagPROBEINFO *info = t->probe;
-    tagPROBEINFO *targets = info->targets;
+    tagPROBEINFO *targets = info->call.targets;
     __int64 total = 0;
     __int64 callCount;
-    if (targets && (targets->type == 8 || targets->type == 9 || targets->type == 10 || targets->type == 0x14
-                    || targets->type == 0x15)) {
-        info->values = 0;
-        info->targets = 0;
-        if (targets->kind == 4)
+    if (targets && (targets->kind == 8 || targets->kind == 9 || targets->kind == 10 || targets->kind == 0x14
+                    || targets->kind == 0x15)) {
+        info->value.values = 0;
+        info->call.targets = 0;
+        if (targets->value.kind == 4)
             return;
-        total = *targets->totals;
+        total = *targets->value.totals;
         if (!NoCodeGenPass.value && IsReusableTarget(t->src) && !HasSource57a(t->src)) {
             SetLine(func, t);
-            PogoSwQuickSortCounts(targets, 0, *targets->count - 1);
+            PogoSwQuickSortCounts(targets, 0, *targets->value.count - 1);
             __int64 remaining = total;
             unsigned split = 0;
             int first = 1;
-            for (unsigned i = 0; i < *targets->count; i++) {
-                unsigned id = (unsigned)(*targets->values)[i];
+            for (unsigned i = 0; i < *targets->value.count; i++) {
+                unsigned id = (unsigned)(*targets->value.values)[i];
                 if (!id)
                     continue;
                 tagSYMBOL *__restrict sym = PogoGetVCallSymbol(id - 1);
                 if (!sym)
                     continue;
                 // __restrict, here and on sym: the store to callCount comes after the reads in the original.
-                const __int64 *__restrict counts = *targets->counts;
+                const __int64 *__restrict counts = *targets->value.counts;
                 callCount = counts[i];
                 __int64 count = callCount;
                 if (!PogoShouldSpeculativeInline(sym->node, count, func->sym))
@@ -264,7 +247,7 @@ void PogoAnalyzeVCallProbe(tagFUNC *func, Tuple *t)
         __assume(state != 0);
         state->badCounts = 1;
     }
-    unsigned index = info->first + info->slot * 2;
+    unsigned index = info->id + info->call.copy * 2;
     PogoSetCallProbe(index);
     tlsContext.callsite->callCounts[index] = total;
 }
@@ -285,13 +268,13 @@ void PogoSwExpandSwitches(tagFUNC *func)
             if (!tlsContext.profileMode)
                 mismatch = 1;
             else
-                tlsContext.callsite = probe->probe->probe->function;
+                tlsContext.callsite = probe->probe->probe->callsite;
         }
         tlsContext.currentSwitch = probe;
         tlsContext.switchCost = 0;
         SwGenSwitch(probe->cases, probe->label);
         if (tlsContext.profileMode == 1 && !probe->isDefaultOnly)
-            probe->probe->probe->cost = tlsContext.switchCost;
+            probe->probe->probe->placed.flags = tlsContext.switchCost;
         if (tlsContext.profileMode == 2) {
             // The cases taken out are tested in front of the switch.
             Tuple *where = probe->label;

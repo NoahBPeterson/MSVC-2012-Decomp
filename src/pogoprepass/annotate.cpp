@@ -1,12 +1,9 @@
 // Annotating a flow graph's branches with taken/not-taken counts.
+#include "probeinfo.h"
 #include "func.h"
 #include "block.h"
 #include "arc.h"
 
-struct tagPROBEINFO {
-    char field_0[0x16];
-    unsigned char flags;
-};
 
 
 
@@ -28,7 +25,7 @@ void __fastcall PogoPrepAnnotateBranches(tagFLOWGRAPH *fg)
         if (*(int *)((char *)info + 0x18) != 0)
             continue;
         tagPROBEINFO *probe = *(tagPROBEINFO **)((char *)info + 8);
-        if (probe->flags & 0x10)
+        if (probe->branch.flags & 0x10)
             continue;
         PogoTakenNotTaken(b, &counts1, &counts2);
         ProbeInfo *p1 = (ProbeInfo *)counts1, *p2 = (ProbeInfo *)counts2;

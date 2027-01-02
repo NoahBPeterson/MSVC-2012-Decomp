@@ -90,15 +90,15 @@ tagPROBEINFO *__fastcall PogoAnnotateValueOpFromPool(Tuple *t, __int64 total, un
         if (t && t->kind == KIND_VALUEOP)
             ProbeOf(t) = probe;
     }
-    probe->value.values = (int *)getmem(pool, count * 4);
+    probe->value.count = (unsigned *)getmem(pool, count * sizeof(unsigned));
     if (tlsContext.profileMode == 2) {
-        probe->value.counts = (int *)getmem(pool, count * 4);
-        probe->value.field_18 = (int *)getmem(pool, count * 4);
-        probe->value.field_1c = (__int64 *)getmem(pool, count * 8);
+        probe->value.values = (__int64 **)getmem(pool, count * sizeof(__int64 *));
+        probe->value.counts = (__int64 **)getmem(pool, count * sizeof(__int64 *));
+        probe->value.totals = (__int64 *)getmem(pool, count * sizeof(__int64));
     }
-    probe->value.field_20 = 4;
+    probe->value.kind = 4;
     if (t && t->kind == KIND_VALUEOP && tlsContext.profileMode == 2)
-        probe->value.total = total;
+        probe->value.defaultCount = total;
     return probe;
 }
 
@@ -159,7 +159,7 @@ void __fastcall PogoDuplicateCallIntrin(Tuple *from, Tuple *to, int noCounts)
         if (!SkipsCounts(noCounts)) {
             copy->call.flag_1 = old->call.flag_1;
             copy->call.flag_2 = old->call.flag_2;
-            copy->call.count = old->call.count;
+            copy->call.nonReturn = old->call.nonReturn;
             copy->call.noProbes = old->call.noProbes;
         }
     }
@@ -194,7 +194,7 @@ void __fastcall PogoCheckBranches(tagFUNC *func)
     }
 }
 
-static __forceinline unsigned CounterOf(tagPROBEINFO *probe) { return probe->id + probe->branch.site * 2; }
+static __forceinline unsigned CounterOf(tagPROBEINFO *probe) { return probe->id + probe->branch.copy * 2; }
 
 static __forceinline CContext *Block()
 {

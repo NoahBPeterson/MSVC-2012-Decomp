@@ -1,4 +1,5 @@
 // Generates the code of a switch and restores the no-default flag.
+#include "probeinfo.h"
 #include "tuple.h"
 #include "context.h"
 struct tagPROBEINFO;
@@ -16,12 +17,6 @@ struct casenode_st {
 };
 #include "accessors.h"
 CHECKED_READ(mode)
-struct tagPROBEINFO {
-    char field_0[0x1c];
-    __int64 *field_1c;
-    char field_20[0x10];
-    __int64 field_30;
-};
 struct tagPOGOMODE { int mode; };
 int SwNoDefault(casenode_st *node);
 long SwTidyCases(casenode_st *node, int merge);
@@ -36,12 +31,12 @@ Tuple *SwGenSwitch(casenode_st *node, Tuple *t)
     Tuple *made;
     if (((tagPOGOMODE &)tlsContext.profileMode).mode == 2) {
         tagPROBEINFO *probe = t->next->probe;
-        probe->field_30 += node->field_38;
+        probe->value.defaultCount += node->field_38;
         if (Read_mode(&((tagPOGOMODE &)tlsContext.profileMode)) == 2 && node->field_28) {
             node->field_28 = 0;
             flag = 1;
         }
-        made = SwChooseMethod(node->next, node->label, count, t->dst, t, probe, probe->field_30, *probe->field_1c, flag);
+        made = SwChooseMethod(node->next, node->label, count, t->dst, t, probe, probe->value.defaultCount, *probe->value.totals, flag);
     } else
         made = SwChooseMethod(node->next, node->label, count, t->dst, t, 0, 0, 0, flag);
     tlsContext.noDefault = saved;

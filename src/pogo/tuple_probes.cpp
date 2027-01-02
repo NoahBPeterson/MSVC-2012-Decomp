@@ -88,7 +88,7 @@ static __forceinline int IsKindIn(unsigned char kind, int kinds)
     return mask;
 }
 // The number of the counter before (0) or after (1) a call.
-static __forceinline unsigned CallCounter(tagPROBEINFO *info, int which) { return info->id + info->call.site * 2 + which; }
+static __forceinline unsigned CallCounter(tagPROBEINFO *info, int which) { return info->id + info->call.copy * 2 + which; }
 
 static __forceinline Tuple *MakeProbe(_pogo_probe_type type)
 {
@@ -187,7 +187,7 @@ int __fastcall PogoCallNeedsProbes(Tuple *call)
     if (!(tlsContext.func->flags & 0x4a00000)) {
         tagSYMBOL *callee = Tuple::GetCallFeSym(call);
         // One return for each test: with a single condition esi is saved after the early returns.
-        if (info->call.field_14)
+        if (info->call.valueId)
             return 1;
         if (!callee)
             return 1;
@@ -209,9 +209,9 @@ void __fastcall PogoProbeCall(tagBLOCK *, Tuple *call)
 {
     tagPROBEINFO *info = ProbeOf(call);
     Tuple *probe;
-    if (info->call.field_14) {
+    if (info->call.valueId) {
         probe = MakeProbe(PROBE_INDIRECT_CALL);
-        ProbeOf(probe)->id = info->call.field_14;
+        ProbeOf(probe)->id = info->call.valueId;
         ProbeOf(probe)->placed.flags = 9;
         Tuple::AppendSrc(probe, call->src);
     } else {
@@ -334,7 +334,7 @@ void __fastcall PogoTupRemoveBranch(Tuple *t)
         __int64 notTaken;
         tlsContext.callsite = info->callsite;
         if (info->branch.type < PBT_LAST_REAL) {
-            unsigned id = info->id + info->branch.site * 2;
+            unsigned id = info->id + info->branch.copy * 2;
             if (!PogoGetProfileCount(id, &taken) || !PogoGetProfileCount(id + 1, &notTaken))
                 return;
         } else {
@@ -379,7 +379,7 @@ void __fastcall PogoTupRemoveCall(Tuple *t)
     Tuple::InsertAfter(t->prev, probe);
     if (before != after) {
         probe = MakeProbe(PROBE_CALL);
-        ProbeOf(probe)->id = info->id + (info->call.site * 2 + 1);
+        ProbeOf(probe)->id = info->id + (info->call.copy * 2 + 1);
         Tuple::InsertBefore(t->next, probe);
     }
 }
