@@ -1,6 +1,5 @@
 // Adds up the stack space that the arguments of a call need.
 #include "tuple.h"
-struct tagSYMBOL;
 #include "symbol.h"
 static __forceinline int In(unsigned kind, int kinds)
 {

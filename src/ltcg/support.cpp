@@ -6,12 +6,6 @@
 
 char *getmem(unsigned pool, unsigned size);
 
-struct tagSymbolData;
-struct tagSymbolData {
-    char field_0[0x2d8];
-    unsigned __int64 token; // 0x2d8: the object-token pair (low and high)
-};
-
 // @ 0x101d1bf0 exact
 void *__fastcall CoffGetNextSection(int);
 
@@ -99,9 +93,6 @@ unsigned __int64 __fastcall LtcgObjtkFromSzSymbol(char *name)
     return 0;
 }
 
-extern int g_103e7f8c;
-extern char *g_103e7f88;
-
 class rwlock {
 public:
     void Release();
@@ -148,8 +139,6 @@ struct tagFILEMAPLIST {
     unsigned size;
     char field_1c[0x88];
 };
-extern LockedAccess<tagFILEMAPLIST *, global_symtab_lock> FileMapList;
-extern LockedAccess<tagFILEMAPLIST *, global_symtab_lock> FileMapListEnd;
 
 extern "C" __declspec(dllimport) int __stdcall UnmapViewOfFile(const void *);
 extern AccessControlled<unsigned, ValidateNoWorkerWrite> g_103e7f9c;     // mapped IL bytes
@@ -172,8 +161,6 @@ void LtcgAddToMappedILByteCount(unsigned bytes)
     AutoWriteLock lock(global_symtab_lock, 0, 0);
     g_103e7f9c.value += roundUp(bytes);
 }
-
-int __fastcall LtcgUnmapAnObj(tagOBJMAPLIST *, int) throw();
 
 struct PchNode {
     PchNode *next;          // 0
@@ -312,7 +299,6 @@ extern "C" size_t strlen(const char *);
 
 extern AccessControlled<int, ValidateNoWorkerWrite> MSILLowered;
 extern AccessControlled<int, ValidateNoWorkerWrite> MSILLoweredReader;
-
 
 tagMOD *__fastcall ModNew(unsigned short *name, int);
 void __fastcall ModSetModuleFlags(tagMOD *);

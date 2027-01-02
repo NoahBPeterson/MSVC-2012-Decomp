@@ -1,12 +1,6 @@
 // build: /Zc:wchar_t-
 // Lowers a branch on a value being true or false: compare with zero, then branch to the target label.
 #include "tuple.h"
-struct tagSYM;
-struct tagSYMBOL;
-struct tagBLOCK;
-struct tagPROBEINFO;
-enum TyBaseType { TYBT_NONE };
-enum TyFEAlign { TYFEA_NONE };
 struct tagLABELOFFSETLIST;
 struct tag_TARGETFIXUPLIST;
 __declspec(noreturn) void assert(const unsigned short *, int);

@@ -15,8 +15,6 @@ public:
     static AccessControlled<bool, ValidateNoWorkerWrite> DeferSymbolEmission;
 };
 
-struct tagMOD;
-
 long coff_sectid(tagSYMBOL *segment);
 void coff_fixup(unsigned long offset, tagSYMBOL *sym, unsigned short type);
 

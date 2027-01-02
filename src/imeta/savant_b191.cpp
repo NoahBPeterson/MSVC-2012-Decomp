@@ -2,18 +2,6 @@
 // Functions of batch 191.
 #include "module.h"
 
-struct tagCORSIG {
-    unsigned long size;
-    unsigned char data[1];
-};
-
-int __fastcall sub_101ee7c0(int);
-unsigned long __fastcall IMetaSkipSigModifier(const unsigned char *, unsigned long);
-unsigned long __fastcall IMetaSkipSubSignature(const unsigned char *, unsigned long);
-unsigned long __fastcall IMetaGetTypeSig(const unsigned char *, unsigned long, tagCORSIG **, int);
-int __fastcall IMetaConvertCorElemType(tagCILMETASCOPE *, const unsigned char *, unsigned long,
-    unsigned int *, unsigned int *, int *);
-
 // ---------------------------------------------------------------------------
 // DbgInitModuleDebugInfo (dbg.obj): build the module's debug sections.
 // ---------------------------------------------------------------------------

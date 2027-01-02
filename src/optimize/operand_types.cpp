@@ -9,7 +9,6 @@ struct SizeWord {
     unsigned short size : 12;
 };
 
-extern unsigned g_103e81fc; // single precision
 Tuple *OptShiftRightByOffset(Tuple *, int);
 Tuple *OptPeeps(Tuple *, Tuple *);
 void OptRenameLeafTmpRegs(Tuple *);

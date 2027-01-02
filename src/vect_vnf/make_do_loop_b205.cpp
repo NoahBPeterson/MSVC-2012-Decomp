@@ -212,7 +212,6 @@ static __forceinline unsigned Flags(FuncFlags *func) { __assume(func != 0); retu
 
 // Accessors with an assertion: the original reads the field again at each use.
 static __forceinline Tuple *Definition(tagSYM *sym) { __assume(sym != 0); return sym->definition; }
-static __forceinline Tuple *DefinitionOf(Tuple *leaf) { __assume(leaf != 0); return leaf->prev; }
 static __forceinline unsigned DefNo(Tuple *leaf) { __assume(leaf != 0); return leaf->defNo; }
 
 static __forceinline unsigned char KindOf(Tuple *t) { unsigned char kind = t->kind; __assume(t != 0); return kind; }

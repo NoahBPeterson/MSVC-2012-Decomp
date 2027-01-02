@@ -1,11 +1,7 @@
 // Turns a loaded symbol into an extract of its own type and widens small integer values to four bytes.
 #include "tuple.h"
 enum tagMEMPOOL { MEMPOOL_DEFAULT };
-struct tagSYM;
-struct tagBLOCK;
-struct tagPROBEINFO;
 enum TyBaseType { TYBT_NONE };
-enum TyFEAlign { TYFEA_NONE };
 #pragma pack(push, 1)
 struct tagRICH { char field_0[0x3b]; unsigned bits; };
 #pragma pack(pop)

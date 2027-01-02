@@ -17,11 +17,6 @@ struct tagBLKNEST;
 struct tagBESYMTAB;
 enum tagMEMPOOL { POOL_0, POOL_LOCAL = 8 };
 
-
-// Tuple::kind of a leaf that is the address of a symbol
-enum { KIND_ADDRESS = 3 };
-
-
 char *__fastcall getmem(unsigned pool, unsigned size);
 
 struct tagCORSIG {
@@ -96,14 +91,7 @@ struct tagBLKNEST {
     unsigned char flag;                 // +0x24
 };
 
-// The symbols a block-begin tuple declares.
-struct SymList {
-    SymList *next;
-    tagSYMBOL *symbol;
-};
-
 tagSYM *__fastcall SSGetBESym(tagSYMBOL *);
-void __fastcall OtlFillBlkNestLookup(tagBLKNEST *);
 
 // The block number kept in a block tuple.
 #define NEST_INDEX(t) (*(unsigned short *)&(t)->field_24)
@@ -185,7 +173,6 @@ struct tagSBVNEXTPOS { void *node; unsigned bits[2]; };
 enum { REGISTER_COUNT = 364, NO_BIT = -1 };
 
 tagBESYMTAB *SymSwapSymtab(tagBESYMTAB *);
-tagSYM *SymMakeEquiv(tagSYM *, TupleType, unsigned long size, long offset);
 tagSYM *SymKeyToSym(unsigned long key);
 void SymFree(tagSYM *);
 void ItfRemoveSym(tagSYM *);
@@ -269,24 +256,3 @@ tagBESYMTAB *OtlSplitSymbolTable(tagFUNC *from, tagFUNC *to, tagBLKNEST *nest, T
     return newTable;
 }
 
-// The assumptions keep every read of the leaf a read of its own.
-static __forceinline unsigned short SizeOf(Tuple *leaf) { __assume(leaf != 0); return leaf->type.Size(); }
-
-static __forceinline unsigned char KindOf(Tuple *leaf)
-{
-    unsigned char kind = leaf->kind;
-    __assume(leaf != 0);
-    return kind;
-}
-
-// The index of the memory set (PAS) for a read through the by-address parameter.
-static __forceinline unsigned PointeePas(Tuple *leaf, TupleType type)
-{
-    if (tlsContext.hasPas)
-        return 4;
-    if (leaf->flags || type.BaseType() == 3 || type.BaseType() == 4)
-        return 1;
-    if (type.BaseType() == 5)
-        return 2;
-    return 0;
-}

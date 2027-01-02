@@ -10,14 +10,9 @@ tagSYMBOL *__fastcall newnametabwithname(char *, tagSYMTAB *, unsigned, long,
                                          unsigned short, tagMEMPOOL, int,
                                          unsigned long, unsigned char, int, int);
 extern tagSYMTAB Symtab0;
-extern int g_103fa808;
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> ImageBaseSsr;
-
-void __fastcall MdmEndClean();
-
-void __fastcall MdmInitClean();
 
 // @ 0x1019ce10 forced frame align on
 void __fastcall MdmCreateImageBase()

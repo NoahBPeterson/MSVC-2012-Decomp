@@ -5,7 +5,6 @@
 #include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
-struct tagPROBEINFO;
 
 // The assertions keep c2 from merging the reads.
 static __forceinline unsigned SymbolStorage(tagSYMBOL *sym) { unsigned s = sym->storage_3f_1; __assume(sym != 0); return s; }

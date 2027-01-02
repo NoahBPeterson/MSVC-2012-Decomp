@@ -18,10 +18,6 @@ struct tagBESYMTAB {
     char field_0[0x10];
     SymbolPage *pages;
 };
-struct tagBLOCK_ {
-    char field_0[0x1c];
-    Tuple *first, *last;
-};
 struct callStubInfo {
     char field_0[0x5c];
     int dwordAddressing;                 // 0x5c

@@ -9,12 +9,6 @@
 extern const BitWord BIT_masks[];
 char *getmem(unsigned pool, unsigned bytes);
 
-struct VectorPools {
-    tagSBV *first[47];
-    tagSBV *last[47];
-    tagBV *vectors[47];
-};
-
 // A back-end symbol, 0x64 bytes.
 
 // A block of 32 symbols whose keys follow each other.

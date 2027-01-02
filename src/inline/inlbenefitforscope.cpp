@@ -1,7 +1,5 @@
 // Adds up the code that known arguments save in a list of a callee's compares.
 #include "tuple.h"
-struct tagSYM;
-struct tagBLOCK;
 #pragma pack(push, 1)
 struct tagPARAMCMP {
     unsigned char condition;        // 0x00

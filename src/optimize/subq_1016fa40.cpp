@@ -10,7 +10,6 @@ public:
     TupleType() {}
     __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
 };
-struct SizeWord { unsigned short size : 12; };
 
 class Tuple {
 public:

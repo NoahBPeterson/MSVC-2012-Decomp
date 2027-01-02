@@ -22,11 +22,6 @@ tagBV *BvAllocPbv(tagMEMPOOL);
 void SbvOr(tagBV *, tagBV *);
 void SbvSetBit(tagBV *, unsigned long);
 
-struct RegisterInfo {
-    char field_0[0x20];
-    unsigned long number;
-};
-
 int MscCanCollectInterProcRegInfo(tagFUNC *);
 
 // The body from register_collection.cpp (0x1016d970): it does not use its last parameter, and c2 sees that in the link.

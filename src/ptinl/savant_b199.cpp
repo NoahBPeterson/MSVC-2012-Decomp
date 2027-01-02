@@ -11,27 +11,7 @@
 #include "context.h"
 enum tagMEMPOOL { Pool0, MEMPOOL_ONE, POOL_TWO };
 
-
-
 // The symbol behind a register or temporary operand.
-
-
-Tuple *OptLiftSrc(Tuple *t, Tuple *parent);
-Tuple *OptInsertConvert(Tuple *src, Tuple *parent, TupleType type);
-void OptChangeDstType(Tuple *t, TupleType type);
-
-enum {
-    OPCONVERT = 0x514,
-    OPNEG = 0x516,
-    OPADD = 0x52c,
-    OPMUL = 0x52e,
-    OPSHL = 0x530,
-    OPAND = 0x531,
-    OPOR = 0x532,
-    OPXOR = 0x533,
-    OPSHR = 0x537,
-    OP_CONDSET = 0x552,
-};
 
 #define IS_LEAF(t) ((1 << (t)->kind) & 0xffe)
 
@@ -161,38 +141,4 @@ void __fastcall PogoFindPostDominators(tagFUNC *func)
 // ---------------------------------------------------------------------------
 // PtInlComputeBenefit (ptinl.obj): the inlining benefit of every call site
 // whose callee is a partial-inline candidate, weighted by the profile counts.
-
-
-#pragma pack(push, 1)
-#pragma pack(pop)
-
-#pragma pack(push, 1)
-#pragma pack(pop)
-
-struct tagINLSAVINGS {
-    int field_0;            // 0x00
-    int field_4;            // 0x04
-    int field_8;            // 0x08
-    int field_c;            // 0x0c
-    int field_10;           // 0x10
-    int field_14;           // 0x14
-    int field_18;           // 0x18
-    int field_1c;           // 0x1c
-    int field_20;           // 0x20
-};
-
-struct tagSBVNEXTPOS {
-    void *node;
-    unsigned bits0, bits1;
-};
-
-void __fastcall BpComputeFlowgraphProbabilities(tagFUNC *func);
-void __fastcall BpComputeFrequencies(tagFUNC *func);
-tagSYMBOL *__fastcall GetCallFeSym(Tuple *t);
-bool __fastcall SSGetEEAlwaysPartialInline(tagSYMBOL *sym);
-tagINLSAVINGS *__fastcall InlBenefit(tagCALLGRAPHNODE *node, Tuple *call, tagFUNC *func, int pogo);
-unsigned long __fastcall SbvNextEx(tagBV *bv, tagSBVNEXTPOS *pos);
-int __fastcall WpaWpaParamIsConst(unsigned param, tagSYMBOL *sym, unsigned char *index);
-
-void __fastcall PtInlComputeBenefit(tagFUNC *func);
 

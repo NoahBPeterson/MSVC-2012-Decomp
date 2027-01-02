@@ -1,9 +1,6 @@
 // Expands a read of a debug register into a move from that register.
 #include "tuple.h"
 #include "context.h"
-struct tagSYM;
-struct tagBLOCK;
-struct tagPROBEINFO;
 extern TupleType g_103fa5e8;
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;

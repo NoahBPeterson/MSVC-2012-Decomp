@@ -8,7 +8,6 @@ extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
 class Tuple;
-struct tagSYMBOL;
 enum tagMEMPOOL { MEMPOOL_0 = 0, MEMPOOL_1 = 1 };
 enum TyBaseType { TYBT_UNKNOWN = 0, TYBT_XMM0 = 0xc, TYBT_XMM1 = 0xd, TYBT_XMM2 = 0xe };
 enum TyFEAlign { TYFEA_DEFAULT = 0 };

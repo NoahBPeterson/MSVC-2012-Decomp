@@ -3,10 +3,8 @@
 #include "func.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYM;
 struct tagBLOCK;
 struct tagREGION;
-struct tagPROBEINFO;
 struct tagREGION {
     int field_0;
     int kind;

@@ -8,10 +8,7 @@ CHECKED_READ(module)
 // Finds or opens the precompiled header a module uses and records it in the module.
 #pragma pack(push, 1)
 struct tagMOD;
-struct tagGLOBALREF;
 #pragma pack(pop)
-struct tagGLOBALREF { tagSYMBOL *definition; };
-struct tagSSRMAP;
 struct tagPCHFILELIST;
 #include <string.h>
 struct tagPCHFILELIST {

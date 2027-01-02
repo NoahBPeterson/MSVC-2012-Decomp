@@ -2,14 +2,10 @@
 #include "module.h"
 #include "fesymbol.h"
 #include "context.h"
-#pragma pack(push, 1)
-#pragma pack(pop)
 tagSYMBOL *new_assocseg(tagSYMBOL *, tagSYMBOL *, int);
 tagSYMBOL *build_PData_seg(tagSYMBOL *, unsigned long, int);
 tagSYMBOL *build_XData_seg(tagSYMBOL *, unsigned long);
 unsigned long newkey();
-static __forceinline bool IsKind(unsigned char kind, int wanted) { return kind == wanted; }
-static __forceinline bool IsSet(unsigned char kind) { return kind != 0; }
 static __forceinline tagMOD *Module()
 {
     CContext *state = &tlsContext;

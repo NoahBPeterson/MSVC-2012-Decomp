@@ -3,11 +3,7 @@
 #include "func.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYM;
-struct tagBLOCK;
-struct tagPROBEINFO;
 #include "accessors.h"
-CHECKED_READ(line)
 struct _eh_info {
     char field_0[0x10];
     unsigned flags;

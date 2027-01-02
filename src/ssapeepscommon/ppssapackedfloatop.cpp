@@ -2,12 +2,8 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
-CHECKED_READ(reg)
-// Folds a packed floating-point operation on two vector constants into a load of the folded constant.
-struct tagBLOCK;
 union tagYMMVALTYPE { unsigned words[8]; double doubles[4]; };
 enum TyBaseType { TY_NONE };
-enum TyFEAlign { TY_ALIGN };
 struct tagSYMBOL *PpSsaIsVectorConstant(Tuple *, tagYMMVALTYPE *);
 int PpSsaPackedFpConstFold(Tuple *, tagYMMVALTYPE *, tagYMMVALTYPE *, tagYMMVALTYPE *);
 Tuple *MscMakeVectorConstTuple(TupleType, unsigned char *);

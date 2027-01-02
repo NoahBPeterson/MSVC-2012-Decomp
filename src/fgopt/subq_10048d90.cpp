@@ -208,14 +208,6 @@ static __forceinline tagSYM *FuncSym()
     return sym;
 }
 
-static __forceinline int EndsBlock(unsigned char kind)
-{
-    int mask = (1 << kind) & 0xa0000;
-    if (!mask)
-        return 0;
-    return mask;
-}
-
 // Moves the code after a jump behind the jump's target when nothing else reaches it.
 static __forceinline void MoveCodeToJumps(tagFUNC *f)
 {

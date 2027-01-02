@@ -2,9 +2,6 @@
 #include "fesymbol.h"
 #include "context.h"
 struct tagMOD;
-struct initil;
-#pragma pack(push, 1)
-#pragma pack(pop)
 struct tagINL_WARNING {
     tagINL_WARNING *next;
     unsigned number;

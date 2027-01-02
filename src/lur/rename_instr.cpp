@@ -6,11 +6,6 @@
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
 
 
-// Which leaves an unrolled copy of the body names the induction variable by, and their new names (lur.obj).
-struct SymBase {
-    unsigned char field_0[0x10];
-    void *field_10;                 // 0x10
-};
 
 
 

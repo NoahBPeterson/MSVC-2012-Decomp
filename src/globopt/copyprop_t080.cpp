@@ -5,7 +5,6 @@
 
 CHECKED_READ(kind)
 CHECKED_READ(sym)
-CHECKED_READ(dst)
 CHECKED_READ(next)
 CHECKED_READ(prev)
 

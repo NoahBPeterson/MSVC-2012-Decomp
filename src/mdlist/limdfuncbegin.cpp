@@ -5,11 +5,6 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagPROBEINFO;
-struct tagMOD;
-struct initil;
-#pragma pack(push, 1)
-#pragma pack(pop)
 extern const char szNewline[];
 int __cdecl LiPrint(const char *, ...);
 void LiSetColumn(int);

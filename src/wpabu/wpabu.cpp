@@ -4,10 +4,8 @@
 #include "tuple.h"
 #include "accessors.h"
 
-CHECKED_READ(word_48)
 
 
-extern int NoCodeGenPass;
 
 class ValidateNoWorkerWrite {};
 
@@ -40,8 +38,6 @@ struct SymForCg {
     unsigned int field_3b;
 };
 #pragma pack(pop)
-int __fastcall MscCorManagedMemAccessIntrin(unsigned short);
-int __fastcall WpaBUTupUsedInRestrictSafeContextOnly(Tuple *, int, int, int);
 
 enum WPA_PHASE { WPAP_BEGIN, WPAP_TWO = 2 };
 

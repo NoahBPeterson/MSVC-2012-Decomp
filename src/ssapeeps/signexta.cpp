@@ -2,11 +2,6 @@
 #include "tuple.h"
 #include "context.h"
 
-struct RegInfo {
-    char pad[0x20];
-    unsigned number;                // +0x20
-};
-
 int PpSsaCanRewrite(Tuple *t, Tuple *src, Tuple *dst);
 
 static __forceinline bool IsRegister(Tuple *t)

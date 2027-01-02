@@ -57,20 +57,3 @@ int SduHasMballo(Tuple *t, int depth)
     return 0;
 }
 
-// The masks in a local, returned by value, keep the full-width `and`s of this original (docs/codegen.md); HasDefinition
-// above gives the `test` that its other users' originals have.
-static __forceinline int regKindMaskKept(Tuple *operand)
-{
-    int mask = (1 << operand->kind) & 6;
-    if (!mask)
-        return 0;
-    return mask;
-}
-
-static __forceinline int leafKindMaskKept(unsigned kind)
-{
-    int mask = (1 << kind) & 0xffe;
-    if (!mask)
-        return 0;
-    return mask;
-}

@@ -1,8 +1,6 @@
 // LoLowerCall (lower.obj): moves a call's result out of the return register, then lowers its arguments.
 #include "accessors.h"
 #include "context.h"
-struct tagSYMBOL;
-struct tagBLOCK;
 CContext;
 enum tagMEMPOOL { MP_HEAP = 0 };
 extern "C" void *__cdecl memset(void *, int, unsigned);

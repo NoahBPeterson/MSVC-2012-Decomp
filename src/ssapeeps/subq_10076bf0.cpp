@@ -5,7 +5,6 @@
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
-struct tagSYM;
 
 class TupleType {
 public:

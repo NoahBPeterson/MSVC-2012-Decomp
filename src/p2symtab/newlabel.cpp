@@ -21,15 +21,6 @@ struct initil {
         };
     };
 };
-struct tagSYMLIST {
-    tagSYMLIST *next;
-    tagSYMBOL *symbol;
-};
-struct SymbolReference {
-    unsigned long key;
-    int field_4;
-    SymbolReference *next;
-};
 #pragma pack(pop)
 class ValidateNoWorkerWrite;
 template <class T, class V> class AccessControlled { public: T value; };

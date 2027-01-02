@@ -8,9 +8,6 @@
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
 extern "C++" tagBV *__fastcall BvAllocPbv(tagMEMPOOL pool);
 
-tagREGION *__fastcall SsaFindContainingSehTry(Tuple *t);       // findcontainingsehtry.cpp
-int __fastcall SsaOptimizeWriteThru(Tuple *t, Tuple *unused, Tuple *arg, int flag); // seh.cpp
-
 // @ 0x101e5560 forced frame align pad
 void __fastcall SsaSehMarkWriteThru(unsigned long bit, tagREGION *r)
 {

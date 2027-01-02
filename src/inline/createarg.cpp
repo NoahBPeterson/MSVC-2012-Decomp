@@ -12,7 +12,6 @@ struct tagTUPLELIST {
     Tuple *tuple;
     tagTUPLELIST *next;
 };
-struct tagRESTRICT;
 
 extern TupleType g_103e7a80;
 extern TupleType g_103e7a84;

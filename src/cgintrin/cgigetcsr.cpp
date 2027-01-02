@@ -1,8 +1,5 @@
 // Expands a read of the control and status register through a volatile temporary.
 #include "tuple.h"
-struct tagSYM;
-struct tagBLOCK;
-struct tagPROBEINFO;
 extern TupleType g_103fa5c4;
 // @ 0x1024a960 exact
 Tuple *CgiGetCSR(Tuple *t)

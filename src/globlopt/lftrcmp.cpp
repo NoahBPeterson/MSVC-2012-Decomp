@@ -13,7 +13,6 @@
 #include "context.h"
 struct tagSYM;
 struct tagFUNC;
-struct tagBV;
 
 enum tagMEMPOOL { MEMPOOL_0 = 0 };
 

@@ -22,9 +22,6 @@ struct tagPARAMCMP;
 struct tagGRAPH;
 
 enum TyBaseType { TY_NONE };
-enum TyFEAlign { TY_ALIGN };
-
-
 
 #pragma pack(push, 1)
 struct InlNode {
@@ -44,7 +41,6 @@ struct InlNode {
     unsigned flags;                 // 0xfc
 };
 
-
 struct SsaUse {
     Tuple **sym;                    // 0
     Tuple *use;                     // 4
@@ -54,14 +50,6 @@ struct SsaDefUses {
     unsigned count;                 // 0
     unsigned capacity;              // 4
     SsaUse *list;                   // 8
-};
-
-
-struct DcccInfo {
-    char pad_0[0x58];
-    unsigned field_58;              // 0x58
-    char pad_5c[0xe8 - 0x5c];
-    unsigned field_e8;              // 0xe8
 };
 
 #pragma pack(pop)
@@ -151,15 +139,6 @@ __forceinline tagSYM *Read_reg(Tuple *t)
     return t->reg;
 }
 
-// Whether a leaf is a physical register.
-__forceinline bool IsPhysReg(Tuple *leaf)
-{
-    if (Read_kind(leaf) != 1)
-        return false;
-    tagSYM *reg = Read_reg(leaf);
-    return reg && reg->kind == 1;
-}
-
 // Whether SSA covers a leaf: not a register with a fixed use.
 __forceinline bool InSsa(Tuple *leaf)
 {
@@ -174,24 +153,12 @@ __forceinline bool InSsa(Tuple *leaf)
     return true;
 }
 
-__forceinline Tuple *Read_prev(Tuple *t)
-{
-    __assume(t != 0);
-    return t->prev;
-}
-
 // The definition an SSA leaf refers to.
 __forceinline Tuple *SsaDef(Tuple *leaf)
 {
     if (!InSsa(leaf))
         return 0;
     return leaf->prev;
-}
-
-__forceinline DcccInfo *Dccc(CContext *state)
-{
-    __assume(state != 0);
-    return ((DcccInfo *&)state->func);
 }
 
 __forceinline SsaDefUses *DefUses(CContext *state)

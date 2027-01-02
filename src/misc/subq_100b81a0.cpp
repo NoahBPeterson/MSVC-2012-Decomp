@@ -24,7 +24,6 @@ Tuple *MscCxxGenVirtBaseHelper(Tuple *object, Tuple *table, int entry, int table
 void PogoTupRemove(Tuple *t);
 
 CHECKED_READ(next)
-CHECKED_READ(src)
 CHECKED_READ(prev)
 
 // Tuple::Remove, in line where the original has it so.

@@ -1,14 +1,6 @@
 // The opcode heuristic of the static branch prediction: a comparison with a constant.
 #include "symbol.h"
 #include "tuple.h"
-struct tagBLOCK;
-struct tagSYMLINK {
-    int field_0;
-    int field_4;
-    int field_8;
-    void *field_c;
-    int field_10;
-};
 unsigned char BpGetCondCode(Tuple *);
 int IsLeafPointer(Tuple *);
 int BpIsIntConst(Tuple *);

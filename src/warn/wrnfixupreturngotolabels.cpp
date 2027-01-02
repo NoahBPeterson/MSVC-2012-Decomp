@@ -5,12 +5,6 @@
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYM;
-struct tagPROBEINFO;
-struct tagMOD;
-struct initil;
-#pragma pack(push, 1)
-#pragma pack(pop)
 struct tagBV;
 struct tagFBVNEXTPOS {
     int field_0[5];

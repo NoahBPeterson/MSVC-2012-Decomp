@@ -11,8 +11,6 @@ static __forceinline int In(unsigned kind, int kinds)
     return found;
 }
 struct tagSYM;
-struct tagBLOCK;
-struct tagPROBEINFO;
 
 struct KILL { KILL *next; int field_4; tagSYM *sym; };
 class IndirMap { public: void AddIndir(Tuple *); };

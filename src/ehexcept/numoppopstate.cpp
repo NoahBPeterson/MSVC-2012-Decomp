@@ -1,9 +1,6 @@
 // Turns a pop of exception states into the store of the state that is left, and returns -1 when the tuple is gone.
 #include "tuple.h"
 #include "context.h"
-struct tagSYM;
-struct tagBLOCK;
-struct tagPROBEINFO;
 struct _eh_info {
     int field_0;
     _eh_info *next_all;
@@ -42,13 +39,7 @@ struct EHPOP {
     int field_c;
     EHUSE *uses;
 };
-struct EHPUSH {
-    struct tagBLOCK *block;
-    _eh_info *info;
-};
 static __forceinline EHPOP *Pop(Tuple *t) { return (EHPOP *)t->field_3c; }
-static __forceinline EHPUSH *Push(Tuple *t) { return (EHPUSH *)t->field_3c; }
-static __forceinline _eh_info *Canonical(_eh_info *info) { return info->canonical ? info->canonical : info; }
 
 unsigned long MapOpcode(unsigned long);
 int pop_mbargs(Tuple *, int, int);

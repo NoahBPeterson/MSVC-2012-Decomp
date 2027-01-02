@@ -28,7 +28,6 @@ template <class T, class Validation> class AccessControlled { public: T value; }
 class ValidateNoWorkerWrite;
 extern AccessControlled<RVAMapStruct *, ValidateNoWorkerWrite> g_103fa16c;
 extern AccessControlled<int, ValidateNoWorkerWrite> g_103fa170;
-extern int tls_index;
 
 Tuple *__fastcall MSILGetTargetLabel(tagLABELOFFSETLIST *, unsigned);
 int __fastcall MSILRvaToSection(_IMAGE_SECTION_HEADER *, _IMAGE_NT_HEADERS64 *, void *, unsigned long, _IMAGE_SECTION_HEADER **);

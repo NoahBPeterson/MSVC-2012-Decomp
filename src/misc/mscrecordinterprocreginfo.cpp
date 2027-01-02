@@ -18,17 +18,6 @@ __declspec(noinline) bool BottomUpInformation::CanWriteRealValue()
 void SbvOr(tagBV *, tagBV *);
 void SbvFree(tagBV *);
 
-struct SymbolDetails {
-    char field_0[0x62];
-    unsigned char field_62;
-};
-#pragma pack(push, 1)
-#pragma pack(pop)
-struct RegisterInfo {
-    char field_0[0x20];
-    unsigned long number;
-};
-
 int MscCanCollectInterProcRegInfo(tagFUNC *func);
 
 tagBV *MscCollectUsedRegs(tagFUNC *func, int *status);

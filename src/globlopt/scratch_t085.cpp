@@ -6,4 +6,3 @@
 
 // LoptCalcClear (0x10160ba0) is in loptscratchclear_1015bbb0_ltcg.cpp.
 
-void LoptScratchTerm();

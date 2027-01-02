@@ -3,12 +3,6 @@
 #include "fesymbol.h"
 #include "context.h"
 struct tagCILMETASCOPE;
-#pragma pack(push, 1)
-#pragma pack(pop)
-struct tagCORSIG {
-    unsigned length;
-    unsigned char bytes[1];
-};
 enum tagMEMPOOL {};
 extern "C" void *__cdecl memcpy(void *, const void *, unsigned);
 #pragma function(memcpy)
@@ -21,7 +15,6 @@ unsigned long CorSigCompressData(unsigned long, void *);
 tagSYMBOL *symlook(unsigned long, tagMOD *);
 tagSYMBOL *newname(unsigned, long, unsigned short, tagMEMPOOL, int, unsigned long);
 unsigned IMetaEmitSig(tagCILMETASCOPE *, unsigned char *, unsigned);
-static __forceinline int Pool() { return Ltcg.value ? 4 : 0; }
 static __forceinline tagMEMPOOL PoolOf(int ltcg) { return ltcg ? (tagMEMPOOL)4 : (tagMEMPOOL)0; }
 // @ 0x100f0230 forced 0,1,2,3,5,4; reg t239 edi; reg t252 eax
 void WvmVarSigEnd()

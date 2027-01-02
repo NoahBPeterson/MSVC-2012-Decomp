@@ -1,8 +1,5 @@
 // Stores the integers of a vector to separate places, one after the other.
 #include "tuple.h"
-struct tagSYM;
-struct tagBLOCK;
-struct tagPROBEINFO;
 extern const TupleType g_103fa87c;
 // @ 0x102553f0 forced conv ?MakeTmpIntrinsic@Tuple@@SIPAV1@GVTupleType@@PAV1@P6IX11@Z1@Z dead=3; frame align on; reg s395 edx
 void VECT_CgMdStoreNoncontiguous_i32xN(Tuple *t, Tuple **places, Tuple *before, int count)

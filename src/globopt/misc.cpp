@@ -8,32 +8,12 @@
 
 CHECKED_READ(field_24)
 
-CHECKED_READ(kind)
-
-CHECKED_READ(flags)
-CHECKED_READ(field_a)
-CHECKED_READ(field_20)
-
 extern const BitWord BIT_masks[];
 
 struct tagLOOP;
 
-enum tagMEMPOOL : int { Mempool_8 = 8, Mempool_13 = 13 };
-
-
-
-tagBV *__fastcall BvAllocPbv(tagMEMPOOL pool);
-void __fastcall SbvFree(tagBV *bv);
-unsigned char __fastcall SbvTestBit(tagBV *bv, unsigned long bit);
-tagBV *__fastcall SbvCreateFrom(tagBV *src);
-void __fastcall SbvMinus(tagBV *a, tagBV *b);
 tagSBV *__fastcall SbvAlloc(tagBV *bv);
-void __fastcall SymSetSyDef(tagSYM *sym, Tuple *t);
 
-struct tagGOPTLIST;
-tagGOPTLIST *__fastcall GoptListRemove(tagGOPTLIST *head, tagGOPTLIST *node, void *extra);
-void __fastcall GoptRemove(Tuple *t);
-void __fastcall GdfNoteDeadStore(Tuple *t);
 struct tagGRAPH;
 struct tagFLOWGRAPH;
 struct tagGRAPHEDGE;
@@ -41,28 +21,7 @@ struct tagGRAPHNODE;
 void __fastcall FgCorrectDominatorsGraph(tagFLOWGRAPH *graph);
 tagGRAPHEDGE *__fastcall GrFindEdge(tagGRAPHNODE *from, tagGRAPHNODE *to);
 void __fastcall GrDeleteEdge(tagGRAPH *graph, tagGRAPHEDGE *edge);
-void __fastcall SymFree(tagSYM *sym);
-void __fastcall GdfUpdateRangeAvail(tagBLOCK *a, tagBLOCK *b);
-void __fastcall GdfAvailableExpressions(tagBLOCK *a, tagBLOCK *b);
-tagBLOCK *__fastcall LoptGetLastBlock(void *loop);
-tagBV *__fastcall GoptCountLoopAvailOut(void *loop);
-void __fastcall GoptOptimizeLoopHelper(void *loop, void *func);
 void __fastcall GoptDeleteTuples(tagBLOCK *blk, int flag);
-unsigned __fastcall MapOpcode(unsigned op);
-int __fastcall HasVolatile(Tuple *t);
-unsigned char __fastcall GoptLocalForwardCopyPropagation(Tuple *t);
-unsigned char __fastcall GoptLocalReverseCopyPropagation(Tuple *t);
-int __fastcall IsCompatibleWith(void *type, void *other);
-Tuple *__fastcall ReplaceDst(Tuple *a, Tuple *b, Tuple *c);
-Tuple *__fastcall ChangeLeafType(Tuple *a, Tuple *b, TupleType type);
-Tuple *__fastcall ChangeToSym(Tuple *a, Tuple *b);
-
-struct TupleRemove {
-    static void Remove(Tuple *t, int flag);
-    static void RemoveBranch(Tuple *t);
-    static void RemoveSwitch(Tuple *t);
-    static void RemoveLabel(Tuple *t);
-};
 
 // The operand is a register or a memory reference. The mask goes through a local: the original keeps its `and`.
 static __forceinline int IsRegOrMem(Tuple *op)

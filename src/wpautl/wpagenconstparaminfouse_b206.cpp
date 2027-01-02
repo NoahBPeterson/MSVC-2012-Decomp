@@ -15,8 +15,6 @@ extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag, NoCodeGenPas
 enum tagMEMPOOL { MEMPOOL_9 = 9 };
 struct s_realt;
 struct tagCALLGRAPHNODE;
-#pragma pack(push, 1)
-#pragma pack(pop)
 struct tagSYM {
     unsigned type;                  // 0x00
     int field_4;
@@ -26,7 +24,6 @@ struct tagSYM {
     tagSYM *owner;                  // 0x0c
     int field_10;                   // 0x10
 };
-struct tagFUNCBODY { tagBLOCK *first; };
 struct tagTUPLIST { tagTUPLIST *next; Tuple *tuple; };
 struct tagPOSSYMLIST { tagPOSSYMLIST *next; tagSYM *sym; unsigned char position; };
 struct tagCONSTPARAMINFO {

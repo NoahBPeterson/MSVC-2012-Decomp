@@ -1,9 +1,6 @@
 // Expands mwait with its two operands in their fixed registers.
 #include "tuple.h"
 #include "context.h"
-struct tagSYM;
-struct tagBLOCK;
-struct tagPROBEINFO;
 extern TupleType g_103fa5e4;
 Tuple *CgiLoadPrecolored(unsigned long, TupleType, Tuple *, Tuple *);
 void CgiTransferPAS(Tuple *, Tuple *);

@@ -22,9 +22,6 @@ template<class T, class V> class AccessControlled { public: T value; };
 
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
-
-
-
 // The two levels a symbol's field_c leads to, read by the struct-temporary promotion.
 struct SymAux {
     char pad_4[4];
@@ -111,13 +108,6 @@ static __forceinline int IsSymbol(Tuple *t)
     int bit = (1 << t->kind) & 6;
     __assume(t != 0);
     return bit;
-}
-
-static __forceinline Tuple *DefinitionOf(tagSYM *sym)
-{
-    Tuple *def = sym->def;
-    __assume(sym != 0);
-    return def;
 }
 
 static __forceinline unsigned short IntrinsicOf(Tuple *t)

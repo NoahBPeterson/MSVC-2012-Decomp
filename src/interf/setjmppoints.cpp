@@ -4,10 +4,6 @@
 #include "context.h"
 enum tagMEMPOOL { DefaultPool, SetPool };
 struct tagBV;
-struct AliasInfo {
-    char pad_0[0x10];
-    void *next;
-};
 struct tagPAS {
     tagPAS *next;
     tagSYM *sym;

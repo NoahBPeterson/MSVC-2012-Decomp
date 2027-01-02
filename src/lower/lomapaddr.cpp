@@ -2,8 +2,6 @@
 #include "tuple.h"
 #include "symbol.h"
 enum tagMEMPOOL { MEMPOOL_0 };
-struct tagBLOCK;
-struct tagPROBEINFO;
 extern TupleType g_103fa7b8;
 
 // The scale of a memory operand, as the original reads it: the low four bits, which the __assume tells.

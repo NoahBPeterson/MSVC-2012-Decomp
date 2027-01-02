@@ -3,8 +3,6 @@
 #include "tuple.h"
 #include "context.h"
 struct tagSYMBOL;
-struct tagBLOCK;
-struct tagPROBEINFO;
 struct RTCFRAMEDESC {
     tagSYMBOL *symbol;
     Tuple *name;

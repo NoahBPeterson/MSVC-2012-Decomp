@@ -2,7 +2,6 @@
 #include "fesymbol.h"
 #include "type_builder.h"
 
-struct tagSYMTAB { tagSYMBOL *buckets[0x400]; };
 struct tagL2SYMTAB { tagSYMBOL *buckets[0x4000]; };
 extern tagL2SYMTAB L2Symtab;
 enum tagMEMPOOL { SymbolPool = 39 };

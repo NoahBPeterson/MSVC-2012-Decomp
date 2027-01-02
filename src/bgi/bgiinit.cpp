@@ -2,7 +2,6 @@
 #include "module.h"
 #include "context.h"
 #include "fesymbol.h"
-struct initil;
 struct _tag_NSYMLIST { unsigned count; void *head; void *tail; unsigned pool; };
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;

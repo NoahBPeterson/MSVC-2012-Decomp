@@ -81,7 +81,6 @@ __declspec(noinline) Tuple *Tuple::MakeIntConst(TupleType type, __int64 value)
     return t;
 }
 
-static __forceinline Tuple *Read_src(Tuple *t) { __assume(t != 0); return t->src; }
 static __forceinline Tuple *Read_next(Tuple *t) { Tuple *next = t->next; _ReadWriteBarrier(); return next; }
 static __forceinline unsigned char Read_kind(Tuple *t) { return t->kind; }
 static __forceinline __int64 Read_value(Tuple *t) { __assume(t != 0); return t->value; }

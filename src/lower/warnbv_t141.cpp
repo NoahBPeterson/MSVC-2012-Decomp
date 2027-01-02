@@ -3,10 +3,7 @@
 #include "context.h"
 enum tagMEMPOOL : int { MEMPOOL_9 = 9 };
 
-void __fastcall SbvFree(tagBV *bv);
 tagBV *__fastcall BvAllocPbv(tagMEMPOOL pool);
-
-void __fastcall LoClearWarnBVs();
 
 // @ 0x101b0210 exact
 void __fastcall LoInitWarnBVs()

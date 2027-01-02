@@ -5,7 +5,6 @@
 #include "symbol.h"
 #include "tuple.h"
 struct tagSYM;
-struct tagBLOCK;
 
 extern int __fastcall SzoLeafHiZero(Tuple *t);
 extern int __fastcall SzoLeafHiSignExtensionOfLo8(Tuple *t);

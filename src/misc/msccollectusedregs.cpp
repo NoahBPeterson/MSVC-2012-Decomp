@@ -4,8 +4,6 @@
 #include "tuple.h"
 #include "bitvector.h"
 
-struct tagSYM;
-struct tagPROBEINFO;
 extern const BitWord BIT_masks[];
 enum tagMEMPOOL { MP_5 = 5 };
 tagBV *BvAllocPbv(tagMEMPOOL);

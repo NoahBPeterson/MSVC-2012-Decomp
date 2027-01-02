@@ -3,8 +3,6 @@
 #include "module.h"
 #include "callgraph.h"
 #include "fesymbol.h"
-#pragma pack(push, 1)
-#pragma pack(pop)
 class ValidateNoWorkerWrite;
 class ValidateNoWorkerAccess;
 template<class T, class V> class AccessControlled { public: T value; };
@@ -17,8 +15,6 @@ struct tagSYMLIST {
     tagSYMLIST *next;
     tagSYMBOL *symbol;
 };
-#pragma pack(push, 1)
-#pragma pack(pop)
 enum tagMEMPOOL { POOL_WPA = 0x13 };
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag, NoCodeGenPass, WpaBUPass;
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> Eentry_list;
@@ -59,7 +55,6 @@ void WpaClearEntryConstGlobInfo(tagSYMBOL *sym);
 void freemem(tagMEMPOOL pool);
 
 static __forceinline tagBV *Accessed(tagSYMBOL *sym, int writes) { __assume(sym != 0); return WpaGetEntryUnaliasedGlobalsAccessed(sym, writes); }
-static __forceinline int HasEffects(tagCALLGRAPHNODE *node) { return node->unaliased->writes && node->unaliased->reads; }
 // @ 0x101376c0 forced 0,2,4,5,18,6,7,8,9,11,13,16,17,14,15,19,1,10,12/3; shrinkwrap off; reg node$1 ecx
 void WpaBottomUpExit(tagSYMLIST **list)
 {

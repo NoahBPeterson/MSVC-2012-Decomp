@@ -3,14 +3,9 @@
 // subscripts, sort and prune each coefficient list, then renumber.
 #include "tuple.h"
 
-struct Sym;
 struct Subscript;
 struct Coefficient;
 
-struct Sym {
-    char field_0[0xc];
-    int field_c;
-};
 
 
 struct Coefficient {

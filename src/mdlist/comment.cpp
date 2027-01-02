@@ -4,7 +4,6 @@
 #include "fesymbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagBLOCK;
 
 struct SymRef {
     char field_0[4];
@@ -21,8 +20,6 @@ extern TupleType g_103fa7f4;
 
 
 // The thread's block.
-#pragma pack(push, 1)
-#pragma pack(pop)
 
 // A mangled public name gets its undecorated form as a comment.
 #define UNDNAME_COMMENT(s) {                                                     \

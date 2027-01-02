@@ -1,9 +1,6 @@
 // Expands SKINIT, whose one operand is in a fixed register and which reads and writes all memory.
 #include "tuple.h"
 #include "context.h"
-struct tagSYM;
-struct tagBLOCK;
-struct tagPROBEINFO;
 extern TupleType g_103fa5c4;
 extern TupleType g_103fa5ec;
 extern TupleType g_103fa608;

@@ -1,8 +1,6 @@
 // Generates the code of a switch and restores the no-default flag.
 #include "tuple.h"
 #include "context.h"
-struct tagSYM;
-struct tagBLOCK;
 struct tagPROBEINFO;
 struct casenode_st {
     casenode_st *next;

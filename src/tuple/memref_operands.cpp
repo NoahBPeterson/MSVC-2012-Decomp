@@ -26,24 +26,6 @@ void Tuple::AttachInstrMemRefRegs(Tuple *instr)
         AppendSrcInstrMemRefRegs(instr);
 }
 
-// The masks in locals, returned by value, keep the full-width `and`s of this original (docs/codegen.md); Tuple::IsMemRef
-// and Tuple::IsLeaf, with their single `return`, give the `test`s of the other functions of this file.
-static __forceinline int detachMemRefKindMask(unsigned kind)
-{
-    int mask = (1u << kind) & 0x60;
-    if (!mask)
-        return 0;
-    return mask;
-}
-
-static __forceinline int detachLeafKindMask(unsigned kind)
-{
-    int mask = (1u << kind) & 0xffe;
-    if (!mask)
-        return 0;
-    return mask;
-}
-
 // @ 0x100994b0 forced 0,1,2,3,6,7,13,8,9,12~,10,11,4,5; frame align pad
 void Tuple::RemoveVolatilePASes(Tuple *instr, int sources)
 {

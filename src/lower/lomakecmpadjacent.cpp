@@ -1,8 +1,5 @@
 // Moves a compare down to the branch that uses it, with its memory operands loaded first where they are.
 #include "tuple.h"
-struct tagSYM;
-struct tagBLOCK;
-struct tagPROBEINFO;
 Tuple *LoMakeTmpVarReg(TupleType type);
 // Whether the leaf's kind is one of the kinds in the mask.
 static __forceinline int In(unsigned kind, int kinds)

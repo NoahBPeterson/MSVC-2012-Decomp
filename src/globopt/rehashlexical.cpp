@@ -10,7 +10,6 @@ CHECKED_READ(next)
 struct tagSYM;
 struct tagBV;
 struct tagHASHENTRY;
-enum tagMEMPOOL { MP_HEAP = 0 };
 
 class TupleType {
 public:

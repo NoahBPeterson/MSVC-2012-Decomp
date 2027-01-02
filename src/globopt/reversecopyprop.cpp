@@ -30,7 +30,6 @@ struct tagSYMINFO {
     tagGOPTLIST *uses;                              // 0x60: the copies that read it
 };
 
-
 CHECKED_READ(kind)
 CHECKED_READ(dst)
 CHECKED_READ(sym)
@@ -99,13 +98,6 @@ static __forceinline tagSYMINFO **LinkOf(tagSYMINFO *info)
     tagSYMINFO **link = &info->nextTouched;
     __assume(link != 0);
     return link;
-}
-
-static __forceinline TupleType *TypeOf(Tuple *t)
-{
-    TupleType *type = &t->type;
-    __assume(type != 0);
-    return type;
 }
 
 // Whether the source can be given another type: a symbol or a constant.

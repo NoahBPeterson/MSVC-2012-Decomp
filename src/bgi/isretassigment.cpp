@@ -2,12 +2,6 @@
 #include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
-struct tagBLOCK;
-struct tagPROBEINFO;
-struct tagMOD;
-struct initil;
-#pragma pack(push, 1)
-#pragma pack(pop)
 struct tagFUNC;
 // @ 0x101c87a0 forced 0,1,2,7,8,9,10,3,4,5,6,11,12
 int IsRetAssigment(tagFUNC *fn, Tuple *t, Tuple *end)

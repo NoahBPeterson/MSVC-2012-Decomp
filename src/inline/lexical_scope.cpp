@@ -6,10 +6,6 @@
 #include "tuple.h"
 class Tuple;
 
-struct Module {
-    unsigned char field_0[0x394];
-    unsigned long field_394;        // 0x394
-};
 
 
 // Where an inlined function's scopes came from.

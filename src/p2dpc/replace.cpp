@@ -12,28 +12,10 @@ __declspec(noreturn) void assert(const unsigned short *, int);
 void sub_10236600(Tuple *);
 int sub_10234380(Tuple *, Tuple *, Tuple **);
 typedef void (__fastcall *Insert)(Tuple *, Tuple *);
-Tuple *sub_10235210(Tuple *, Tuple *, Tuple *, Insert, Tuple *);
 
 static __forceinline bool HasSymbol(Tuple *t)
 {
     return ((1u << t->kind) & 6) != 0;
-}
-
-static __forceinline unsigned SymbolMask(Tuple *t)
-{
-    unsigned mask = (1u << t->kind) & 6;
-    __assume(mask <= 6);
-    return mask;
-}
-
-static __forceinline void UpdateDef(Tuple *dst, Tuple *def)
-{
-    if (SymbolMask(dst) && dst->sym->def) {
-        if (!dst->sym->base->field_10)
-            dst->sym->def = def;
-        else
-            SymSetSyDef(dst->sym, def);
-    }
 }
 
 // The test for a register or variable leaf. Spelling the mask out twice keeps it a value of its own (`and`, not `test`);
@@ -132,11 +114,3 @@ void PointsToAnalysis::ReplaceDerefInInstr(Tuple *t, AddrOf *list)
         sub_10236600(address->sym->def);
 }
 
-
-static __forceinline void UnlinkDef(Tuple *src)
-{
-    if (SymbolMask(src) && src->sym->def) {
-        Tuple *def = src->sym->def;
-        Tuple::RemoveDst(def, def->dst);
-    }
-}

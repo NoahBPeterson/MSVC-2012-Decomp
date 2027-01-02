@@ -2,8 +2,6 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagBLOCK;
-struct tagPROBEINFO;
 extern TupleType g_103fa5bc;
 extern TupleType g_103fa5c4;
 extern TupleType g_103fa5c8;

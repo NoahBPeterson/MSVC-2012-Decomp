@@ -3,8 +3,6 @@
 #include "tuple.h"
 #include "symbol.h"
 struct tagSYM;
-struct tagBLOCK;
-struct tagPROBEINFO;
 #pragma pack(push, 1)
 struct tagSECTION { char field_0[0x24]; unsigned char number; char field_25[7]; tagSYMBOL *symbol; };
 #pragma pack(pop)

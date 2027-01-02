@@ -14,24 +14,9 @@ enum tagMEMPOOL { };
 // The instruction-level summary of a function. Its ip flags stand at +0x50 of the call graph node;
 // src/globopt/savant_b2.cpp has the same layout.
 
-
 // A symbol as the symbol table code sees it. Packed: the flags dword at 0x3b is unaligned.
-#pragma pack(push, 1)
-#pragma pack(pop)
 
-struct tagSYMTAB {
-    char field_0[0x18];                 // 0x00
-};
-
-// What the symbol table globals are wrapped in (the writer of this session's thread is checked).
-class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
-
-enum tagSSR_TYPE { };
-enum PutSymFlags { };
-
-extern tagSYMTAB Symtab0;
-extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> MscInitializerDummyFuncSymbol;
 
 // ---------------------------------------------------------------------------
 // Callees, with the types of their public names.
@@ -39,14 +24,6 @@ extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> MscInitializerDummyF
 
 tagSYM *__fastcall SymMakeTmpReg(TupleType type);
 tagSYM *__fastcall SymMakeEquiv(tagSYM *sym, TupleType type, unsigned long size, long offset);
-tagSYMBOL *__fastcall newsym(tagSSR_TYPE type, tagMEMPOOL pool);
-tagCALLGRAPHNODE *__fastcall CgAllocNode();
-unsigned long __fastcall newkey();
-unsigned long __fastcall SSSetKey(tagSYMBOL *sym, unsigned long key);
-char *__fastcall pstrdup(const char *s, tagMEMPOOL pool);
-int __fastcall SSMarkIsInstantiate(tagSYMBOL *sym);
-tagBV *__fastcall BvAllocPbv(tagMEMPOOL pool);
-tagSYMBOL *__fastcall putsym(tagSYMTAB *table, tagSYMBOL *sym, PutSymFlags flags);
 
 // The mask kept in a local, returned by value: that keeps the original's `and eax, 6` (docs/codegen.md).
 static __forceinline int RegOrMemMask(Tuple *t)
@@ -68,7 +45,7 @@ static __forceinline unsigned short SizeOf(TupleType *t)
 // Functions
 // ---------------------------------------------------------------------------
 
-// @ 0x1008cdc0 forced 0,1,2,3,5,6,7,14,8,9,10,11,13,15,4,12; frame align on; prio _b$1 first; reg _b$1 ebx; reg t392 ecx; reg _next$1 edi; reg _src$1 esi; prio _next$1 1; reg _r$1#1 eax; reg _r$1#2 eax; slot _old$1$14324 -12
+// @ 0x1008cdc0 forced 0,1,2,3,5,6,7,14,8,9,10,11,13,15,4,12; frame align on; prio _b$1 first; reg _b$1 ebx; reg t392 ecx; reg _next$1 edi; reg _src$1 esi; prio _next$1 1; reg _r$1#1 eax; reg _r$1#2 eax; slot _old$1$14280 -12
 Tuple *__fastcall SduReplicatePureTree(tagSYM *sym, Tuple **a, Tuple **b)
 {
     Tuple *t = Tuple::Copy(sym->definition, (tagMEMPOOL)0);

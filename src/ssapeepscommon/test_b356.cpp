@@ -9,9 +9,6 @@
 
 class Tuple;
 
-enum TyBaseType { TY_BASE_DEFAULT = 0 };
-enum TyFEAlign { TY_ALIGN_DEFAULT = 0 };
-
 struct SsaUse {
     void *sym;                      // 0x00
     Tuple *use;                     // 0x04

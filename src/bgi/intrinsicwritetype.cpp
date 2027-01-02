@@ -1,8 +1,5 @@
 // Gives the type an intrinsic writes through its destination.
 #include "tuple.h"
-struct tagSYM;
-struct tagBLOCK;
-struct tagPROBEINFO;
 extern TupleType g_103e79a0;
 extern TupleType g_103e79a4;
 extern TupleType g_103e79b0;

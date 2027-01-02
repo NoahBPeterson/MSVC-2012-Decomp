@@ -12,7 +12,6 @@ class Tuple;
 
 // The barrier keeps a value the compiler would otherwise fold into the test, as the original has it.
 static __forceinline int flag7(Tuple *t) { int v = (unsigned char)t->field_42[0] >> 7; _ReadWriteBarrier(); return v; }
-static __forceinline bool IsByte(int v) { return v >= -128 && v <= 127; }
 
 // Accessors with their assertion: each use reads the field again, as in the original.
 static __forceinline tagFUNC *FuncOf(CContext *s) { __assume(s != 0); return s->func; }

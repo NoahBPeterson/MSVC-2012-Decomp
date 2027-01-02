@@ -5,14 +5,8 @@
 
 struct tagLABELOFFSETLIST;
 struct tagSYMBOL;
-struct RVAMapStruct;
 
 typedef void (__fastcall *PFN)(Tuple *, Tuple *);
-
-extern int tls_index;
-extern unsigned g_103fa184;
-extern void *g_103fa16c;
-extern int g_103fa170;
 
 void __fastcall IMetaExeReadFinish(tagCILMETASCOPE *);
 int __fastcall IMetaIsMethodToken(tagCILMETASCOPE *, unsigned long);
@@ -26,17 +20,13 @@ Tuple *__fastcall MSILGetTargetLabel(tagLABELOFFSETLIST *, unsigned);
 Tuple *__fastcall MakeUnaryNoDst(unsigned, TupleType, Tuple *, PFN, Tuple *);
 Tuple *__fastcall MakeTmpUnary(unsigned, TupleType, Tuple *, PFN, Tuple *);
 Tuple *__fastcall MakeExcept(unsigned, TupleType);
-Tuple *__fastcall MakeIntConst(TupleType, __int64);
 Tuple *__fastcall Copy(Tuple *, tagMEMPOOL);
 Tuple *__fastcall AppendSrc(Tuple *, Tuple *, Tuple *);
-void __fastcall Free(Tuple *);
 // InsertBefore is Tuple::InsertBefore from tuple.h
 extern "C" __declspec(dllimport) void __stdcall UnmapViewOfFile(void *);
 __declspec(noreturn) void __fastcall assert(const unsigned short *, int);
-int __fastcall MSILRvaToSection(void *, void *, void *, unsigned, void **);
 
 void __fastcall set_isGcPtrRef(Tuple *t, unsigned char v);
-
 
 typedef void (__cdecl *BranchFn)(Tuple *, Tuple *);
 

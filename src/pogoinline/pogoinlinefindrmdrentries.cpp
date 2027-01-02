@@ -9,10 +9,8 @@
 #include "block.h"
 
 struct tagBLOCK;
-struct tagPROBEINFO;
 struct BlockNumbers;
 typedef unsigned long BVWORD;
-struct tagPROBEINFO;
 struct BlockNumbers {
     int field_0;
     int field_4;
@@ -21,8 +19,6 @@ struct BlockNumbers {
     unsigned char number;
 };
 struct tagEDGE;
-#pragma pack(push, 1)
-#pragma pack(pop)
 struct BlockEnd {
     char field_0[8];
     BlockNumbers *numbers;
@@ -55,19 +51,6 @@ struct tagPOGODATASET {
     tagBV *params;
     int *remainders;
 };
-struct tagCALLGRAPHCALLSITE {
-    tagCALLGRAPHCALLSITE *next;
-    int field_4;
-    int id;
-    unsigned short number;
-};
-struct tagCALLGRAPHEDGE {
-    tagCALLGRAPHEDGE *next;
-    char field_4[0xc];
-    tagCALLGRAPHCALLSITE *sites;
-};
-#pragma pack(push, 1)
-#pragma pack(pop)
 struct tagSBVNEXTPOS { int field_0[3]; };
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;

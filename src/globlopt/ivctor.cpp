@@ -3,7 +3,6 @@
 // FindBlock preserves edx, so the argument can stay there across the call.
 #include "tuple.h"
 
-struct tagBV;
 struct tagBLOCK;
 struct tagGOPTLIST;
 int GoptListCount(tagGOPTLIST *list);

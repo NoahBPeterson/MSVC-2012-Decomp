@@ -4,8 +4,6 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
-CHECKED_READ(kind)
-struct tagPROBEINFO;
 struct tagSYMLINK {
     int field_0;
     int field_4;

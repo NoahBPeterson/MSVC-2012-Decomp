@@ -5,18 +5,6 @@
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
-struct tagPROBEINFO;
-struct tagSYMLINK {
-    int field_0;
-    int field_4;
-    int field_8;
-    void *field_c;
-    int field_10;
-};
-struct tagMOD;
-struct initil;
-#pragma pack(push, 1)
-#pragma pack(pop)
 struct tagBV;
 struct tagSYMTAB;
 extern tagSYMTAB Symtab0;

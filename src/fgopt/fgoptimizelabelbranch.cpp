@@ -3,11 +3,6 @@
 #include "fesymbol.h"
 #include "block.h"
 #include "tuple.h"
-struct tagREGION;
-struct tagPROBEINFO { int field_0; int type; };
-struct tagARC;
-#pragma pack(push, 1)
-#pragma pack(pop)
 // Whether the branch keeps its condition with it: a compare-and-branch, or one that is more than a jump.
 static __forceinline bool IsCompound(Tuple *t)
 {

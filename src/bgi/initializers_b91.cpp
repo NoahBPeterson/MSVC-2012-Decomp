@@ -7,7 +7,6 @@
 #include "bgilists.h"
 
 struct tagSYMBOL;
-struct tagSYMLIST;
 
 // @ 0x10256fb0 exact
 AccessControlled<int, ValidateNoWorkerWrite> g_103e7990(8);

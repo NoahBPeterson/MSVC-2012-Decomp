@@ -8,40 +8,12 @@
 #include "context.h"
 #include "fesymbol.h"
 
-// The reader's stack of tuples (reader.obj).
-struct tagTUPSTACK {
-    tagTUPSTACK *next;      // 0x00
-    void *held;             // 0x04
-    Tuple *top;             // 0x08
-    int field_c;            // 0x0c
-    int field_10;           // 0x10
-    tagTUPSTACK *prelist;   // 0x14
-};
-
 // A module of the linker's symbol table.
 struct tagMOD;
 
 // The symbol table entry (p2symtab.obj). Only the fields these functions read.
-#pragma pack(push, 1)
-union SymbolFlags3b {
-    unsigned long dword;        // 0x3b
-    struct Bits {
-        unsigned long field_0 : 15;
-        unsigned long isNoReturn : 1; // bit 15 (0x8000)
-        unsigned long field_16 : 16;
-    } bits;
-    struct Bytes {
-        unsigned char b0, b1;
-        unsigned char field_3d; // 0x3d
-        unsigned char b3;
-    } bytes;
-};
-#pragma pack(pop)
 
 // The backend symbol (tagSYM).
-
-
-extern TupleType g_103ea4b8;
 
 class ValidateNoWorkerWrite;
 template <class T, class V> class AccessControlled {
@@ -54,23 +26,6 @@ extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 extern AccessControlled<int, ValidateNoWorkerWrite> Fcvtcil;
 
 tagSYMBOL *symlook(unsigned long, tagMOD *);
-
-// Whether an arm ends in a call that never returns.
-static inline int IsNoReturnArm(Tuple *t)
-{
-    Tuple *src = t->src;
-    if (src->kind != 4)
-        return 0;
-    tagSYMBOL *sym = (tagSYMBOL *)src->field_24;
-    if (sym->flags & 0x80)
-        return 1;
-    if (sym->field_34 != 4)
-        return 0;
-    unsigned bit = sym->bit15;
-    if (bit == 0)
-        return 0;
-    return ((BottomUpInformation *)(sym->entry_char + 0x50))->get_ipIsNoReturn();
-}
 
 // @ 0x10123280 forced 0,1,2,3,23,4,7,8,11,12,15,16,17,18,20,21,19,22,5,6~,13,14~/9,10; shrinkwrap off
 void __fastcall SsrFixAaAddressed(tagSYMBOL *sym)
@@ -123,13 +78,5 @@ void __fastcall SsrFixAaAddressed(tagSYMBOL *sym)
         sym->flags |= 0x2000;
         return;
     }
-}
-
-// Partial inlining: walking the closure of a block (ptinl.obj).
-struct tagARC;
-
-static inline int IsBranchOpcode(unsigned op)
-{
-    return op >= 0x71d || op == 0x627 || op == 0x63f || op == 0x6ae || op == 0x6af;
 }
 

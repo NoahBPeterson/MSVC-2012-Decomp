@@ -4,9 +4,6 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagPROBEINFO;
-struct tagSYMLINK { char field_0[0x10]; int field_10; };
-struct tagTUPLIST { Tuple *instr; char field_4[0x10]; tagTUPLIST *next; };
 enum lurClassTag { LUR_NONE, LUR_DO, LUR_2, LUR_3, LUR_4, LUR_5, LUR_C = 0xc, LUR_D, LUR_E, LUR_F, LUR_14 = 0x14 };
 
 enum LUR_ANALYSIS_RESULT { LUR_ANALYSIS_NONE };

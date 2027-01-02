@@ -2,7 +2,6 @@
 #include "context.h"
 struct tagSYMBOL;
 enum TyBaseType { IntegerType = 1, UnsignedType = 2 };
-enum TyFEAlign { DefaultAlign = 0 };
 // noalias: the call to Init does not keep the address, so the slot of a TupleType is free again after its last use.
 // The constructor is an ordinary inline one here.
 #define TUPLETYPE_INIT __declspec(noalias)

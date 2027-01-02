@@ -4,7 +4,6 @@
 #include "fesymbol.h"
 enum tagMEMPOOL { DefaultPool = 0 };
 enum tagSSR_TYPE { Function = 4, Function14 = 14, Function16 = 16 };
-struct tagMOD;
 struct FunctionData { char data[29]; };
 int ssr_sizeof(tagSSR_TYPE);
 tagSYMBOL *newsym(tagSSR_TYPE, tagMEMPOOL);

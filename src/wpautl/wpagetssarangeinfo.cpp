@@ -2,8 +2,6 @@
 #include "symbol.h"
 #include "tuple.h"
 struct tagSYMBOL;
-struct tagBLOCK;
-struct tagPROBEINFO;
 struct tagSYMLINK {
     int field_0;
     int field_4;
@@ -29,11 +27,6 @@ struct tagWPARANGEDESC {
     unsigned char positive : 1;
     unsigned char negative : 1;
     char field_2a[6];
-};
-struct tagWPARANGEPARAMINFO {
-    unsigned char param;
-    char field_1[3];
-    tagWPARANGEDESC *ranges;
 };
 extern const unsigned long RegAttrib[];
 static __forceinline bool IsFixedReg(Tuple *leaf)

@@ -4,20 +4,6 @@
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
-CHECKED_READ(src)
-struct tagMOD;
-struct initil;
-#pragma pack(push, 1)
-#pragma pack(pop)
-struct tagBLOCK;
-struct tagPROBEINFO;
-struct tagSYMLINK {
-    int field_0;
-    int field_4;
-    int field_8;
-    void *field_c;
-    int field_10;
-};
 struct tagFUNC;
 struct SYMBOLNODE { SYMBOLNODE *next; tagSYMBOL *symbol; };
 extern const unsigned long SymExtractOpcode[];

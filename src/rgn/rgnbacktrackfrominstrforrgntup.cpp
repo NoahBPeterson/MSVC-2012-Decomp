@@ -1,9 +1,5 @@
 // Finds the instruction with a known region that can run just before another one.
 #include "tuple.h"
-struct tagSYM;
-struct tagBLOCK;
-struct tagREGION;
-struct tagPROBEINFO;
 Tuple *RgnBacktrackFromLabelForRgnTup(Tuple *);
 // @ 0x101e40f0 exact
 Tuple *RgnBacktrackFromInstrForRgnTup(Tuple *t)

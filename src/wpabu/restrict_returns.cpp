@@ -3,8 +3,6 @@
 #include "fesymbol.h"
 #include "symbol.h"
 #include "flowblocks.h"
-#pragma pack(push, 1)
-#pragma pack(pop)
 bool WpaReturnIsRestrict(Tuple *);
 
 // @ 0x101035a0 forced shrinkwrap off
@@ -40,7 +38,3 @@ void WpaBUTryMakeFuncRestrict(tagFUNC *func)
         sym->entry->info.set_ipIsRestrict(true);
 }
 
-inline int hasSymbol(Tuple *t)
-{
-    return (1u << t->kind) & 6;
-}

@@ -4,8 +4,6 @@
 #include "symbol.h"
 #include "tuple.h"
 
-struct tagNCOLDDSSYM;
-
 int NColDdsMatchCommonPattern(Tuple *, Tuple *);
 int NColDdsMatchPatternX(Tuple *, Tuple *);
 

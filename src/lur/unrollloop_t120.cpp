@@ -6,9 +6,6 @@
 #include "tuple.h"
 #include "context.h"
 
-#pragma pack(push, 1)
-struct LabelInfo { char field_0[0x38]; int field_38; };
-#pragma pack(pop)
 struct DupTuple { char field_0[0x26]; unsigned char flags_26; char field_27[5]; Tuple *original; };
 
 Tuple *LurDeriveExitLabel(tagLOOP *loop);

@@ -1,14 +1,6 @@
 // Ltcg status reporting, mbyte tracing, and comdat queries.
 #include "fesymbol.h"
 
-struct tagSCOPE;
-struct tagSCOPE {
-    char pad[0x4b];
-    unsigned char field_4b;   // 0x4b
-    char pad2[0x16];          // 0x4c..0x61
-    unsigned char field_62;   // 0x62
-};
-
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> g_103e7f74;        // next free byte in the mbyte buffer

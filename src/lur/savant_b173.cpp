@@ -16,16 +16,12 @@ public:
     __forceinline operator T() const { return value; }
 };
 
-
-
-
 struct FuncDescr {
     char field_0[4];
     tagSYMBOL *descriptor;                  // 0x04
     char field_8[0xc];
     signed char field_14;                   // 0x14
 };
-
 
 static __forceinline CContext *CurrentThread()
 {
@@ -44,11 +40,9 @@ void WvmLoExpr(tagFUNC *, Tuple *);
 void WvmLoLoadSym(Tuple *);
 void WvmLoSymbolAddr(Tuple *);
 void WvmLoIntConst(Tuple *);
-void WvmLoIntrin(tagFUNC *, Tuple *);
 Tuple *WvmMakeInstr(unsigned long, TupleType);
 Tuple *WvmMakeUnary(unsigned long, TupleType, Tuple *);
 Tuple *WvmMakeIndirLoadStore(TupleType, unsigned char, int, int);
-unsigned char WvmSymRequiresIndir(tagSYM *);
 tagSYM *SymMakeUserVar(tagSYMBOL *);
 tagSYMBOL *WvmLoGetFuncDescrSym(tagSYMBOL *, unsigned char);
 
@@ -70,11 +64,6 @@ static __forceinline int In(unsigned char kind, int kinds)
     return found;
 }
 
-static __forceinline bool IsKind(tagSYM *sym, unsigned char kind)
-{
-    return *(volatile unsigned char *)&sym->kind == kind;
-}
-
 static __forceinline unsigned InSet(unsigned char kind, unsigned kinds)
 {
     unsigned found = 1u << kind & kinds;
@@ -86,11 +75,6 @@ static __forceinline unsigned InSet(unsigned char kind, unsigned kinds)
 static __forceinline bool IsSetBy(tagSYM *sym, int intrinsic)
 {
     return Read_kind(Read_def(sym)) == 0x12 && Read_intrinsic(Read_def(sym)) == intrinsic;
-}
-
-static __forceinline int IsRegister(Tuple *t)
-{
-    return t != 0 && In(t->kind, 6);
 }
 
 // @ 0x100eb820 forced 0,1,2,46,3,45,4,5,6,7,11,12,13,14,15,16,18,42,19,20,21,30,31,32,44,33,34,43,22,23,25,27,28,24,26/8,9,10,17,29,35,36,37,38,39,40,41; frame align on; reg _user$1 esi; reg _symbol$1 ebx; reg _load$1 eax; order 8 10 < 9; reg t667 ecx; reg t668 ecx; reg t669 ecx; reg t670 ecx; reg t671 ecx; reg t672 ecx

@@ -5,8 +5,6 @@
 #include "tuple.h"
 enum tagMEMPOOL { MPOOL_0 = 0, MPOOL_1 = 1, MPOOL_4 = 4 };
 struct tagSYMBOL;
-struct tagBLOCK;
-struct tagPROBEINFO;
 struct tagFUNC;
 tagSYMBOL *funcnewlabel(tagFUNC *);
 extern TupleType g_103e8178, g_103e8174;

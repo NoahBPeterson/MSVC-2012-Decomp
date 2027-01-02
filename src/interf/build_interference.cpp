@@ -19,10 +19,6 @@ struct tagBESYMTAB {
     char pad_0[0x10];
     SymChunk *head;
 };
-struct FunctionInfo {
-    char pad_0[0x50];
-    BottomUpInformation bottomUp;
-};
 struct RemovedTuple {
     RemovedTuple *next;
     Tuple *tuple;

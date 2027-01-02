@@ -9,7 +9,6 @@
 struct tagSYM;
 struct tagBLOCK;
 struct tagREGION;
-struct tagFUNC;
 
 class Tuple;
 

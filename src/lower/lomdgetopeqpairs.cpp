@@ -1,8 +1,5 @@
 // Lists which source of the instruction must share its destination's register, and gives how many pairs there are.
 #include "tuple.h"
-struct tagSYM;
-struct tagBLOCK;
-struct tagPROBEINFO;
 struct LOOPEQS {
     int dst;
     int src;

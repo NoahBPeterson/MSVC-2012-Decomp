@@ -5,7 +5,6 @@
 #include "module.h"
 #include "tuple.h"
 #include "context.h"
-struct tagBLOCK;
 enum tagMEMPOOL { MEMPOOL_0 };
 enum SSA_CONTEXT { SSA_CONTEXT_2 = 2 };
 

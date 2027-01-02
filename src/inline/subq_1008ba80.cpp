@@ -4,10 +4,6 @@
 #include "inl_b226.h"
 #include "context.h"
 
-struct tagENTRY {
-    char field_0[0x1c];
-    Tuple *first;                                       // 0x1c
-};
 struct tagSYMBOL {
     char field_0[0x34];
     tagFUNC *func;                                      // 0x34

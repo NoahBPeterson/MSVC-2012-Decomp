@@ -10,7 +10,6 @@
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
-struct tagSYM;
 enum tagMEMPOOL { LifetimePool = 8 };
 tagBV *BvAllocPbv(tagMEMPOOL);
 void SbvSetBit(tagBV *, unsigned long);

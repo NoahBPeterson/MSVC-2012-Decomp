@@ -8,17 +8,6 @@
 #include "accessors.h"
 #include "wvm_opcodes.h"
 #include "context.h"
-CHECKED_READ(offset)
-CHECKED_READ(field_28)
-
-
-struct tagBV;
-struct tagARC;
-struct tagBLOCKLIST {
-    tagBLOCK *block;            // 0x00
-    tagBLOCKLIST *next;         // 0x04
-    int field_8;                // 0x08
-};
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -106,15 +95,3 @@ void __fastcall WvmOptimizeOpcodes(tagFUNC *func)
 
 // ---- ptinl.obj ----
 
-char *__fastcall getmem(unsigned pool, unsigned size);
-unsigned char __fastcall FbvTestBit(tagBV *bv, unsigned long bit);
-void __fastcall LgFreeReachInfoGraph(tagFLOWGRAPH *graph);
-void __fastcall LgFindReachableGraph(tagFLOWGRAPH *graph);
-int __fastcall FgNumberBlocksHelper(tagFLOWGRAPH *graph, tagSYMBOL *symbol, int number);
-void __fastcall PtInlDupInlineeBlock(tagFUNC *func, tagBLOCK *block);
-void __fastcall PtInlFixDupBlockFlow(tagFUNC *func, tagBLOCK *block);
-
-static __forceinline bool IsBranchOpcode(unsigned op)
-{
-    return op >= 0x71d || op == 0x627 || op == 0x63f || op == 0x6ae || op == 0x6af;
-}

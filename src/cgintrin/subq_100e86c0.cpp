@@ -1,6 +1,5 @@
 // Lowering of the alloca intrinsic: rounds the size up to 16 bytes, probes the stack and reads the new stack pointer.
 #include "tuple.h"
-struct tagSYM;
 struct tagSYMBOL;
 extern TupleType g_103fa5bc, g_103fa5e8;
 

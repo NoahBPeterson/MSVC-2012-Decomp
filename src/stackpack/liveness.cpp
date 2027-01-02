@@ -19,12 +19,6 @@ struct tagSBVNEXTPOS {
 };
 #pragma pack(pop)
 
-struct VectorPools {
-    tagSBV *first[47];
-    tagSBV *last[47];
-    tagBV *vectors[47];
-};
-
 // As in BvAllocPbv the pools are addressed relative to the thread state.
 static __forceinline CContext *getState()
 {

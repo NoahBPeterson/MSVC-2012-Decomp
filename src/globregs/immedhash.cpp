@@ -3,8 +3,6 @@
 #include "accessors.h"
 #include "context.h"
 
-CHECKED_READ(sym)
-
 struct tagSYM;
 struct tagIMMEDHASH {
     tagIMMEDHASH *next;                             // 0x0
@@ -25,19 +23,3 @@ tagIMMEDHASH *__fastcall GrgAddToImmedHashTable(tagSYM *sym, unsigned int index)
 }
 
 // The flags at +0x3b are read as an unaligned dword.
-#pragma pack(push, 1)
-struct HashSym {
-    char pad_0[0x20];
-    unsigned int field_20;                          // 0x20
-    char pad_24[8];
-    Tuple *field_2c;                                // 0x2c
-    char pad_30[4];
-    unsigned char byte_34;                          // 0x34
-    char pad_35[6];
-    unsigned int bits_3b;                           // 0x3b
-    char pad_3f[0x21];
-    unsigned short word_60;                         // 0x60
-};
-#pragma pack(pop)
-// The null input path loads from absolute 0x20. Its reachability is unknown.
-extern unsigned int g_20;

@@ -3,9 +3,6 @@
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
-union tagYMMVALTYPE { unsigned words[8]; };
-enum TyBaseType { TY_NONE };
-enum TyFEAlign { TY_ALIGN };
 Tuple *ItfUseOrDefInRange(Tuple *, Tuple *, Tuple *);
 int PpCanPropagateBackwardStep(Tuple *, tagBLOCK *, Tuple *(*)(Tuple *, Tuple *, Tuple *));
 // @ 0x10185b60 forced 0,1,14/2,4,5,6,7,8,9,10,11,12,13,3

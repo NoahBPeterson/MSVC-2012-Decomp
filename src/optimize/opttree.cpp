@@ -1,11 +1,6 @@
 // Simplifies an expression tree from the leaves up.
 #include "tuple.h"
 #include "context.h"
-enum TyBaseType {};
-enum TyFEAlign {};
-struct tagSYM;
-struct tagBLOCK;
-struct tagPROBEINFO;
 // Whether the leaf's kind is one of the kinds in the mask.
 static __forceinline int In(unsigned kind, int kinds)
 {

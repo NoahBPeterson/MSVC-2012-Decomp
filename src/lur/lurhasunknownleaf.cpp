@@ -3,7 +3,6 @@
 #include "loop.h"
 #include "block.h"
 #include "tuple.h"
-struct tagPROBEINFO;
 struct tagTUPLIST { Tuple *instr; char field_4[0x10]; tagTUPLIST *next; };
 
 int LurTupInModifiedList(tagTUPLIST *, Tuple *, int);

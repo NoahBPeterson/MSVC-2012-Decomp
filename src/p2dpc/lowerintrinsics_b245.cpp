@@ -19,7 +19,6 @@ struct INITIALIZER {
     CONSTANTREF *value;                  // 0x37
 };
 #pragma pack(pop)
-extern TupleType g_103fa598;             // the type of an unsigned
 typedef std::vector<Tuple *, UTCPoolAllocator<8, Tuple *> > TupleVector;
 template<> void TupleVector::push_back(Tuple *const &);
 struct EmissionInfo {
@@ -92,7 +91,7 @@ protected:
     }
 };
 
-// @ 0x10234c90 forced conv ??$GenMemoryOp@$01@DPCCodeEmitter@@IAEXPAVTuple@@IIW4BASE_TYPE_ID_TYPE@@I@Z dead=2,3,4,5; conv ??$GenMemoryOp@$02@DPCCodeEmitter@@IAEXPAVTuple@@IIW4BASE_TYPE_ID_TYPE@@I@Z dead=2,3,4,5; conv ?GenIntrinArgs@DPCCodeEmitter@@IAEXPAVTuple@@H@Z dead=2; prio _source$1 first; reg _source$1 esi; reg _this$1 ebx; spill _number$1; frame align pad; slot _arg$1$40777 -4; slot _number$1$40778 8
+// @ 0x10234c90 forced conv ??$GenMemoryOp@$01@DPCCodeEmitter@@IAEXPAVTuple@@IIW4BASE_TYPE_ID_TYPE@@I@Z dead=2,3,4,5; conv ??$GenMemoryOp@$02@DPCCodeEmitter@@IAEXPAVTuple@@IIW4BASE_TYPE_ID_TYPE@@I@Z dead=2,3,4,5; conv ?GenIntrinArgs@DPCCodeEmitter@@IAEXPAVTuple@@H@Z dead=2; prio _source$1 first; reg _source$1 esi; reg _this$1 ebx; spill _number$1; frame align pad; slot _arg$1$40776 -4; slot _number$1$40777 8
 void DPCCodeEmitter::LowerIntrinsics(int declare, Tuple *t)
 {
     unsigned short id = t->intrinNum;

@@ -1,10 +1,6 @@
 // Picks the narrower of two leaf types when the first leaf can be retyped without losing its value.
 #include "symbol.h"
 #include "tuple.h"
-struct tagREGINFO {
-    char field_0[0x24];
-    int size;                       // 0x24
-};
 int SzoLeafChangeable(Tuple *, int);
 // @ 0x10141e00 forced 0,1,2,4,5,6,7,8,14,15,9,10,11,12,13/3
 TupleType SmdBestType(Tuple *a, Tuple *b)

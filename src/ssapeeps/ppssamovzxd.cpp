@@ -2,16 +2,9 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagBLOCK;
-struct tagPROBEINFO;
 enum TyBaseType { TYPE_NONE };
 enum TyFEAlign { ALIGN_NONE };
 extern const unsigned long RegAttrib[];
-// Whether the leaf is a fixed register that is never renamed.
-static __forceinline bool IsFixedReg(Tuple *leaf)
-{
-    return leaf->kind == 1 && leaf->reg && leaf->reg->kind == 1 && RegAttrib[leaf->reg->number] & 4;
-}
 // Whether the leaf is a machine register.
 static __forceinline bool IsReg(Tuple *leaf)
 {

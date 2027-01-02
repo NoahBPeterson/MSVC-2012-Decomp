@@ -11,55 +11,14 @@
 #include "accessors.h"
 #include "context.h"
 CHECKED_READ(kind)
-CHECKED_READ(reg)
-
-// Interprocedural summaries. bottomup.h has the same class, without the setter this file calls.
-struct tagPARAMPTRGSINFO;
-
-struct tagBLOCKLIST {
-    int key;                    // 0x00
-    tagBLOCKLIST *next;         // 0x04
-    int field_8;                // 0x08
-};
-
-
-
-// The bottom-up inlining data a symbol's inlineData points to.
-struct InlineData {
-    char field_0[0x40];
-    tagBV *field_40;            // 0x40
-    char field_44[0xc];
-    BottomUpInformation bui;    // 0x50
-    char field_8c[0x26];
-    unsigned char field_b2;     // 0xb2
-};
 
 // A symbol of the compiler's own tables. Only the fields these functions read.
-#pragma pack(push, 1)
-#pragma pack(pop)
 
-
-struct tagCALLGRAPHNODE;
-class ValidateNoWorkerWrite;
 template <class T, class V> class AccessControlled {
 public:
     T value;
 };
-extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
-extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 
-// The thread's state as a pointer known not to be null: that keeps `add eax, 8` before the field
-// (docs/codegen.md, Thread-local state).
-static __forceinline CContext *ThreadState()
-{
-    CContext *state = &tlsContext;
-    __assume(state != 0);
-    return state;
-}
-
-enum tagMEMPOOL { POOL_5 = 5 };
-
-int __fastcall PtInlRemoveExitGotos(tagFUNC *func);
 void FgBuildBasicBlocks(tagFUNC *func);
 void FgAddAllArcs(tagFUNC *func);
 // LTCG stand-in for the graph builder, whose bool argument is unused.
@@ -68,27 +27,8 @@ __declspec(noinline) void FgBuildFlowGraphMinimal(tagFUNC *func, bool)
     FgBuildBasicBlocks(func);
     FgAddAllArcs(func);
 }
-void __fastcall FgRemoveDuplicateArcs(tagFUNC *func);
-int __fastcall FgNumberBlocksHelper(tagFLOWGRAPH *graph, tagSYMBOL *symbol, int number);
-void __fastcall FgFindDominatorsGraph(tagFLOWGRAPH *graph);
-void __fastcall LgFindReachableGraph(tagFLOWGRAPH *graph);
-tagBV *__fastcall BvAllocPbv(tagMEMPOOL pool);
-int __fastcall PtInlFindInitialPartialInlinee(tagFUNC *func, int *shape);
-tagBLOCKLIST *__fastcall PtInlEnumRmdrEntries(tagFUNC *func);
-bool __fastcall SSGetEEAlwaysPartialInline(tagSYMBOL *sym);
-bool __fastcall SSSetEEAlwaysPartialInline(tagSYMBOL *sym, bool value);
-void __fastcall PtInlMarkInlinedCallees(tagFUNC *func);
-void __fastcall SbvFreeList(tagBV *bv);
-void __fastcall PtInlEncodeDecodeShape(tagFUNC *func, tagBLOCKLIST **entries, unsigned long *shape);
-void __fastcall PtInlCollectBUInfo(tagFUNC *func, tagBLOCKLIST *entries, int shape);
-void __fastcall LgFreeReachInfoGraph(tagFLOWGRAPH *graph);
-void __fastcall FgFreeDomInfoGraph(tagFLOWGRAPH *graph);
-void __fastcall FgFreeExistingGraph(tagFUNC *func);
-void __fastcall PtInlReplaceExitGotos(tagFUNC *func);
 
 // A symbol of the backend: the fields the redefinition walk reads.
-#pragma pack(push, 1)
-#pragma pack(pop)
 
 struct tagSBVNEXTPOS {
     void *node;
@@ -163,18 +103,6 @@ int __fastcall PtInlRedefdTree(Tuple *expr, tagBV *defs)
 }
 
 // A block of the flow graph: only what this file reads.
-
-struct tagGRAPH;
-
-void __fastcall InlCollectInfo(tagFUNC *func);
-void __fastcall GrInitUnvisited(tagGRAPH *graph);
-void __fastcall GrInitUnvisited2(tagGRAPH *graph);
-void __fastcall PogoInlineDecodeAllEntries(tagFUNC *func, tagBLOCKLIST **entries, unsigned long *shape);
-void __fastcall PtInlDoInlineeClosure(tagFUNC *func, tagBLOCK *block);
-void __fastcall PtInlDoRemainderClosure(tagFUNC *func, tagBLOCKLIST *entries);
-void __fastcall PtInlFinishRemainder(tagFUNC *func, tagBLOCKLIST *entries, unsigned long shape);
-int __fastcall MscCheckNoReturnBlock(tagBLOCK *block);
-unsigned char __fastcall FbvTestBit(tagBV *bv, unsigned long bit);
 
 // The original setter ignores its argument; with the body visible the link drops it, as it did there.
 __declspec(noinline) void BottomUpInformation::set_ipPtlInlineeNoReturn(bool on)

@@ -4,17 +4,6 @@
 #include "tuple.h"
 #include "context.h"
 enum tagMEMPOOL { MEMPOOL_DEFAULT };
-struct tagBLOCK;
-struct tagPROBEINFO;
-enum TyBaseType { TYBT_NONE };
-enum TyFEAlign { TYFEA_NONE };
-struct tagSYMLINK {
-    int field_0;
-    int field_4;
-    int field_8;
-    void *field_c;
-    int field_10;
-};
 struct tagLOADSYM { Tuple *def0; int field_4; unsigned char field_8; unsigned char field_9; union { unsigned char flags; struct { unsigned char field_a : 6; unsigned char isGcPtr : 1; }; }; };
 // The real body (0x10048420), here so the linked build sees what it changes.
 __declspec(noinline) void Tuple::set_isGcPtrRef(unsigned char value)

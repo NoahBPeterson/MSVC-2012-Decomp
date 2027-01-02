@@ -3,7 +3,6 @@
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
-struct tagSYMTAB;
 struct RegionList {
     struct tagREGION *region;
     RegionList *next;
@@ -21,8 +20,6 @@ struct tagREGION {
     char field_4c[0x10];
     Tuple *start;
 };
-#pragma pack(push, 1)
-#pragma pack(pop)
 extern TupleType g_103fa83c;
 extern TupleType g_103fa840;
 void RgnRemoveOpleave(tagFUNC *, int);

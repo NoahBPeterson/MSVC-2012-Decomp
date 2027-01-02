@@ -3,7 +3,6 @@
 #include "cg.h"
 
 struct tagBV;
-unsigned char FbvTestBit(tagBV *, unsigned long);
 
 struct CallGraph {
     unsigned count;

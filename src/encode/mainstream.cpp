@@ -3,11 +3,6 @@
 #include "fesymbol.h"
 #include "block.h"
 #include "tuple.h"
-struct tagSYM;
-struct FuncInfo {
-    char field_0[0x20];
-    unsigned flags;             // 0x20
-};
 unsigned long MapOpcode(unsigned long);
 
 // @ 0x101c1e40 forced frame align pad; reg t ebx; reg inner edi; spill last#2

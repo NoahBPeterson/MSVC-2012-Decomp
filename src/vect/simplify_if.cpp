@@ -12,7 +12,6 @@
 #include "tuple.h"
 
 struct tagFUNC;
-struct tagSYMBOL;
 class Tuple;
 
 enum TyBaseType { TYPE_INT = 2 };
@@ -126,8 +125,6 @@ static __forceinline unsigned char ConditionOf(LoopInfo *info)
     return condition;
 }
 CHECKED_READ(last)
-CHECKED_READ(block)
-CHECKED_READ(opcode)
 // The byte is loaded into a register before the test, as in the original. A volatile read would do that too, but c2 then
 // takes the local `made` to be in use at that read and keeps its stack slot to itself.
 extern "C" void _ReadBarrier();

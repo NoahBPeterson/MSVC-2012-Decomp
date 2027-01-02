@@ -11,9 +11,6 @@ struct tagSYMWALKDATA {
 };
 typedef void (__fastcall *SymWalkCallback)(tagSYMWALKDATA *);
 struct tagFUNC;
-struct tagGRAPH {
-    tagBLOCK *first;
-};
 struct tagREGION {
     int field_0;
     int kind;

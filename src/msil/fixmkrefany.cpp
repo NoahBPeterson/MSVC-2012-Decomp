@@ -12,11 +12,6 @@ enum { INTRIN_MKREFANY = 0xbab };
 class Tuple;
 typedef void (*InsertFn)(Tuple *, Tuple *);
 
-struct Block {
-    char field_0[0x1c];
-    Tuple *first;
-};
-
 // The intrinsic number of a tuple of kind KIND_INTRINSIC (Tuple::intrinsic).
 static __forceinline unsigned short IntrinsicNumber(Tuple *t)
 {

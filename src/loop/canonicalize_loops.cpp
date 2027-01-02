@@ -9,7 +9,6 @@
 // Gives a natural loop with several back edges one canonical entry block.
 
 struct tagARC;
-struct tagNATURALLOOP;
 
 extern const unsigned __int64 BIT_masks[];
 

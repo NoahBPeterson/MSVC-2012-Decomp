@@ -4,10 +4,6 @@
 #include "fesymbol.h"
 #include "block.h"
 #include "tuple.h"
-struct tagSYM;
-struct tagPROBEINFO;
-#pragma pack(push, 1)
-#pragma pack(pop)
 struct LabelSym {
     char field_0[0x24];
     tagSYMBOL *symbol;

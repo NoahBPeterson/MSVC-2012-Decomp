@@ -20,21 +20,17 @@ struct tagOPTRENAME {
 void __fastcall SsaOptPushDef(Tuple *t, SSA_CONTEXT ctx, Tuple *a, int hash);
 Tuple *__fastcall SsaRewriteAliasedDef(Tuple *t, Tuple **out);
 Tuple *__fastcall SsaRewriteAliasedUse(Tuple *t, Tuple *a, Tuple *b);
-Tuple *__fastcall SsaRewriteAndStoreForward(Tuple *t, Tuple *a, Tuple *b, int arg, Tuple **out);
 tagOPTRENAME *__fastcall SsaOptCheckAssociateDef(tagOPTRENAME *ren, Tuple *t, Tuple *a, tagBLOCK *block, int arg);
 int __fastcall SsaOptHshLeaf(Tuple *t);
-tagOPTRENAME *__fastcall SsaOptTos(int hash, Tuple *t);
 unsigned long __fastcall MapOpcode(unsigned long op);
 int __fastcall SsaDetermineIndirBucket(Tuple *t);
 int __fastcall SsaOptLookupIndir(Tuple *t, int bucket);
 char *__fastcall getmem(unsigned pool, unsigned size);
 unsigned char __fastcall FbvTestBit(tagBV *bv, unsigned long bit);
-void __fastcall SsaRemoveAllUses(Tuple *t);
 void __fastcall SsaBuildIndirBvs(tagFUNC *func);
 bool __fastcall SsaIsIndirRangeChecked(Tuple *func, tagBLOCK *block, unsigned value, bool flag);
 void __fastcall SsaAllocateForwardVects();
 void __fastcall SsaFillForwardVects(tagFUNC *func);
-void __fastcall InsertAfter(Tuple *where, Tuple *t);
 
 // Return the phi's new definition after rewriting each incoming value.
 // @ 0x10158720 forced frame align pad

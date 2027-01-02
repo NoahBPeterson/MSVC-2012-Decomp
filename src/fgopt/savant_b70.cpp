@@ -183,60 +183,6 @@ void __fastcall MergePath(Tuple *a, Tuple *b, int n, bool flag)
 
 // ---- vect.obj: VECT_VectorizeMemoryAccess ----
 
-struct MemCoefficient {
-    MemCoefficient *next;                           // 0x00
-    Tuple *iv;                                      // 0x04
-    int field_8;                                    // 0x08
-    int field_c;                                    // 0x0c
-    int field_10;                                   // 0x10
-    int field_14;                                   // 0x14
-    unsigned char field_18;                         // 0x18
-    unsigned char field_19;                         // 0x19
-    unsigned char field_1a;                         // 0x1a
-};
-
-struct MemSubscript {
-    MemSubscript *next;                             // 0x00
-    MemCoefficient *coefficients;                    // 0x04
-    Tuple *field_8;                                 // 0x08
-    int field_c;                                    // 0x0c
-    char pad_10[0x20];                              // 0x10
-    unsigned char field_30[8];                      // 0x30
-};
-
-struct InstrHolder {
-    char pad_0[0x18];
-    Tuple *field_18;                                // 0x18
-};
-
-struct IvAux {
-    char pad_0[0x20];
-    int field_20;                                   // 0x20
-};
-
-struct ScopeA {
-    char pad_0[0x20];
-    struct ScopeB *field_20;                        // 0x20
-};
-
-struct ScopeB {
-    char pad_0[0x24];
-    struct ScopeC *field_24;                        // 0x24
-};
-
-struct ScopeC {
-    char pad_0[0x20];
-    int field_20;                                   // 0x20
-};
-
-static __inline bool SameInductionVariable(Tuple *loop, MemCoefficient *coef)
-{
-    return ((IvAux *)(unsigned)coef->iv->field_24)->field_20 ==
-           ((ScopeC *)((ScopeB *)((ScopeA *)(unsigned)loop->field_3c)->field_20)->field_24)->field_20;
-}
-
-bool __fastcall VECT_VectorizeMemoryAccess(Tuple *a, Tuple *b, bool *contiguous);
-
 // ---- fgopt.obj: FgCppDestructorMerge ----
 
 struct DtorMapSorter {
@@ -259,9 +205,6 @@ template<> __declspec(noinline) bool DtorTreeIterator::operator!=(const _Myiter 
     return !(*this == other);
 }
 template<> void DtorTree::_Tidy();
-
-
-
 
 #pragma pack(push, 1)
 struct UnalignedTupleRef {

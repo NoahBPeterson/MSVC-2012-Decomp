@@ -2,7 +2,6 @@
 // Lowering of a symbol's address (lowerw.obj).
 #include "symbol.h"
 #include "tuple.h"
-struct tagSYMBOL;
 
 
 

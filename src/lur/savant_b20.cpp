@@ -7,22 +7,14 @@
 #include "sym.h"
 #include "context.h"
 
-struct tagFUNCDATA;
 struct DATABUF;
 
 int __fastcall decode(tagFUNC *func, Tuple *t, char *buf, long, int, tagSYMBOL *, DATABUF *);
 unsigned long __fastcall MapOpcode(unsigned long opcode);
 
 extern const int Vex_Opcodes[];
-struct tagFUNCSTATE;
 
 // The compiler's thread block, with the fields these functions read.
-
-// The function descriptor: the first block of its instruction stream, and
-// the register slot the lowering keeps there.
-struct tagFUNCDATA {
-    tagBLOCK *blocks;                               // 0x00
-};
 
 static __forceinline unsigned long MapOpcodeInline(unsigned long opcode)
 {

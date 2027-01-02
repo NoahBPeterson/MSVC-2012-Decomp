@@ -3,9 +3,6 @@
 #include "callgraph.h"
 #include "fesymbol.h"
 #include "context.h"
-struct initil;
-#pragma pack(push, 1)
-#pragma pack(pop)
 static __forceinline int Bit(unsigned flags, int at)
 {
     int found = flags >> at & 1;
@@ -26,7 +23,6 @@ class ValidateNoWorkerWrite {};
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
-static __forceinline bool IsKind(unsigned char kind, int wanted) { return kind == wanted; }
 static __forceinline bool IsStorage(tagSYMBOL *segment, int wanted)
 {
     unsigned char kind = segment->field_62;

@@ -3,7 +3,6 @@
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYM;
 struct MFLeaf {
     int field_0;
     MFLeaf *next;                // 4

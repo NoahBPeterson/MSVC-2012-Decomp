@@ -18,7 +18,6 @@ struct tagTUPSTACK {
 struct s_realt { float value; };
 
 
-struct tagBLOCK;
 
 struct ComparisonFlags {
     unsigned : 14;

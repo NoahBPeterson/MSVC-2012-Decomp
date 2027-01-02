@@ -1,6 +1,5 @@
 // build: /O2
 // Adds the base and index registers of an instruction's memory operands to its sources.
-struct tagSYM;
 enum tagMEMPOOL { MP_HEAP = 0 };
 class TupleType {
 public:
@@ -26,12 +25,6 @@ public:
     static void AppendSrcMemRefRegs(Tuple *, Tuple *);
     static Tuple *AppendMemRefReg(Tuple *, Tuple *);
     static void AppendSrcInstrMemRefRegs(Tuple *);
-};
-class RegTuple : public Tuple {
-    virtual int virtual_function_to_aid_debuggability();
-public:
-    tagSYM *sym, *reg;
-    RegTuple() : Tuple(1) {}
 };
 class OpTuple : public Tuple {
     virtual int virtual_function_to_aid_debuggability();

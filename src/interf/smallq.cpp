@@ -6,7 +6,6 @@
 #include "context.h"
 
 
-struct tagFUNCBODY { char pad_0[0x1c]; Tuple *first; };
 enum WPA_PHASE {};
 
 template <class T, class Validation> class AccessControlled { public: T value; };

@@ -3,10 +3,6 @@
 #include "tuple.h"
 #include "context.h"
 
-struct SymHome {
-    char pad_0[0x38];
-    unsigned candidate;                             // 0x38
-};
 struct tagNCOLTUPNUMLIST {
     tagNCOLTUPNUMLIST *next;
     unsigned position;                              // 0x4

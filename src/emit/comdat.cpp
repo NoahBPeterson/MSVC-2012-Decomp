@@ -1,9 +1,6 @@
 #include "fesymbol.h"
 #include <string.h>
 #include "context.h"
-struct tagMOD;
-#pragma pack(push, 1)
-#pragma pack(pop)
 enum tagSSR_TYPE { SSR_SEGMENT = 9 };
 int ssr_sizeof(tagSSR_TYPE);
 char *getmem(unsigned, unsigned);

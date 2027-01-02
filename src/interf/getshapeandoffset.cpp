@@ -8,12 +8,6 @@
 
 
 
-struct SymInfo {
-    int field_0;                                     // 0x00
-    int field_4;                                     // 0x04
-    void *accesses;                                  // 0x08
-    tagSYM *aliases;                                 // 0x0c
-};
 
 extern const char g_10003a18[];
 

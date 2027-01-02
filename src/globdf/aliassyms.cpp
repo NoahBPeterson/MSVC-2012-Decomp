@@ -10,13 +10,7 @@ CHECKED_READ(tls_ec48)
 tagSBV *SbvAlloc(tagBV *);
 void SbvFreeNode(tagBV *, tagSBV *);
 
-struct SymbolInfo {
-    char pad_0[0x20];
-    unsigned flags;
-};
-
 struct tagPAS;
-
 
 static __forceinline bool IgnoreBase(tagSYM *base)
 {

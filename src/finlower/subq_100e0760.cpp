@@ -93,7 +93,6 @@ void TryRemoveArgumentAreaFromStackFrame(tagFUNC *);
 
 enum { KIND_REG = 1, KIND_MEMORY = 6, KIND_CONSTANT = 7, KIND_REGSET = 0x0a, KIND_LABEL = 0x1a };
 
-CHECKED_READ(kind)
 CHECKED_READ(reg)
 
 // The original keeps the pointer to the thread's state here, and reads the kinds below into a register.

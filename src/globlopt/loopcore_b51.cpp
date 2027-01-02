@@ -12,16 +12,6 @@
 #include "tuple.h"
 #include "symbol.h"
 
-struct tagGOPTLIST;
-
-// A value the loop optimiser has hashed.
-struct HashedValue {
-    int field_0;
-    unsigned long opcode;           // 0x04
-    TupleType type;                 // 0x08
-    Tuple *operands;                // 0x0c
-};
-
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 

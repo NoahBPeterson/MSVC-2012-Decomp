@@ -8,12 +8,9 @@
 enum tagMEMPOOL { MP_HEAP = 0 };
 
 struct tagBV;
-struct tagBLOCK;
 struct tagSBVNEXTPOS { char pad[12]; };
 
 
-#pragma pack(push, 1)
-#pragma pack(pop)
 
 
 unsigned char SbvTestBit(tagBV *bv, unsigned long bit);

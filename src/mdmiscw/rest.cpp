@@ -9,8 +9,6 @@
 #include "context.h"
 
 struct tagSYMBOL;
-struct tagWVMUNDOINFO;
-struct tagMOD;
 struct tagBV;
 struct tagFLOWGRAPH;
 struct tagCALLGRAPHNODE;
@@ -41,7 +39,6 @@ struct FunctionInfo {
 #pragma pack(pop)
 enum { SYMBOL_HAS_CORSIG = 0x2000000 };
 
-
 // Only what this file calls (include/tuple.h does not declare MakeSymSimple).
 enum { };
 
@@ -51,17 +48,9 @@ struct tagWVMOVERLAY {
     tagSYM *field_8;
     tagBV *members;
 };
-struct tagWVMUNDOINFO {
-    char field_0[0x1c];
-    unsigned field_1c;
-    int field_20;
-    char field_24[0x2c - 0x24];
-    unsigned flags;                                  // +0x2c
-};
 
 enum { OP_LEA = 0x114, OP_CAST = 0x510, OP_PHI = 0x529 };
 
-CHECKED_READ(offset_44)
 CHECKED_READ(phiLive)
 
 // The original shifts and masks these bit-fields before it tests them. An assertion between the read and its use keeps that.
@@ -101,8 +90,6 @@ void SbvOr(tagBV *dst, tagBV *src);
 void SbvSetBit(tagBV *bv, unsigned long bit);
 tagBV *WvmGetDefLifetime(tagSYM *sym, unsigned def);
 void WvmRemoveLifetime(tagSYM *sym, tagBV *lifetime);
-tagWVMUNDOINFO *WvmUndoGetUndoInfo(tagSYM *sym, Tuple *t);
-void WvmUndoAttemptUndo(tagSYM *sym, Tuple *t, tagWVMUNDOINFO *undo, int);
 tagSYMBOL *CiGetFormalDescrSym(tagSYMBOL *sym, int);
 tagSYMBOL *get_nonimport(tagSYMBOL *sym);
 unsigned short *und_namew(tagSYMBOL *sym, int);
@@ -115,7 +102,6 @@ int WvmGetUnsupportedNativeFromMSIL(tagFUNC *f);
 
 static __forceinline unsigned Bit3c_2Of(tagSYMBOL *s) { unsigned v = s->field_3b_10; __assume(s != 0); return v; }
 static __forceinline tagSYMBOL *NativeEntryOf(tagSYMBOL *s) { tagSYMBOL *v = s->sub9a; __assume(s != 0); return v; }
-static __forceinline unsigned char KindOf(Tuple *t) { unsigned char v = t->kind; __assume(t != 0); return v; }
 static __forceinline unsigned IsManaged(tagSYMBOL *s) { unsigned v = s->managed; __assume(s != 0); return v; }
 static __forceinline unsigned Bit3d_1Of(tagSYMBOL *s) { unsigned v = s->field_3b_17; __assume(s != 0); return v; }
 static __forceinline unsigned char Bit8c_4Of(tagSYMBOL *s) { unsigned char v = s->field_8c_4; __assume(s != 0); return v; }
@@ -325,9 +311,6 @@ unsigned char WvmComputeMaxLifeTimes(tagFUNC *func)
     SbvFree(seen);
     return count;
 }
-
-void WvmRPComputeLocalLiveness(tagFUNC *f, void *buf);
-unsigned char WvmRPComputeHighWaterMarks(tagFUNC *f, void *buf, RpCallback cb, unsigned char n);
 
 // @ 0x101f74e0 forced frame align on
 void WvmGetRelatedDefs(tagSYM *sym, tagBV *defs, Tuple *t)

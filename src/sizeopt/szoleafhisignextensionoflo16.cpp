@@ -2,8 +2,6 @@
 #include "tuple.h"
 #pragma pack(push, 4)
 struct tagSYM;
-struct tagBLOCK;
-struct tagPROBEINFO;
 enum TyBaseType { TYPE_NONE };
 enum TyFEAlign { ALIGN_NONE };
 #pragma pack(pop)

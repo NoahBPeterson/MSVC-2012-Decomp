@@ -5,7 +5,6 @@
 #include "context.h"
 enum TyBaseType {};
 enum TyFEAlign {};
-struct tagBLOCK;
 enum { KIND_SYM = 2, KIND_INDIR = 6, KIND_CONST = 7 };
 enum { OP_PAREN = 0x510, OP_SHL = 0x530, OP_AND = 0x531, OP_OR = 0x532 };
 

@@ -6,20 +6,6 @@
 #include "context.h"
 enum tagMEMPOOL { POOL_0, POOL_SYMBOLS = 0x12 };
 struct tagSYMBOL;
-struct tagPROBEINFO;
-struct tagSYMLINK {
-    int field_0;
-    int field_4;
-    int field_8;
-    void *field_c;
-    int field_10;
-};
-struct tagEDGE {
-    tagEDGE *next;
-    tagEDGE *next_in;
-    int field_8;
-    struct tagBLOCK *block;
-};
 struct EHFLAG {
     EHFLAG *next;
     tagSYM *sym;

@@ -4,13 +4,10 @@
 #include "symbol.h"
 
 struct tagSYM;
-struct tagBLOCK;
-struct tagPROBEINFO;
 struct tagIV {
     int field_0[3];
     Tuple *base;                    // 0x0c
 };
-struct tagGOPTLIST;
 enum tagMEMPOOL { MEMPOOL_0 };
 tagBV *BvAllocPbv(tagMEMPOOL pool);
 void SbvSetBit(tagBV *set, unsigned long index);

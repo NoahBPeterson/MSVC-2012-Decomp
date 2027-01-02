@@ -81,8 +81,6 @@ tagPOGOCOMP *__fastcall PogoLayoutInsertComponents(unsigned long *count)
     return head;
 }
 
-enum PPAFF { PPAFF_NONE = 0, PPAFF_ONE = 1, PPAFF_TWO = 2 };
-
 // For every arc from a member of a to a member of b, adds the arc's weight divided by the distance of the two
 // members under each of four ways of joining a and b (the first two exchange places when the last argument is set).
 // @ 0x10212500 forced speed off; counts entry=0 fill; swap 9
@@ -109,4 +107,3 @@ void __fastcall PogoLayoutComputeAffinity(tagPOGOCOMP *a, tagPOGOCOMP *b, __int6
     } while ((m = m->next) != 0);
 }
 
-struct tagPOGODATASET;

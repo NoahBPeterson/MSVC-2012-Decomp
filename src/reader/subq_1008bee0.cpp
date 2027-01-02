@@ -9,7 +9,6 @@
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 struct tagILMAP;
-struct tagSYM;
 struct tagCORSIG;
 class Tuple;
 struct tagTUPSTACK {

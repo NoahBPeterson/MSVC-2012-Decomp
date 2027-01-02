@@ -28,13 +28,10 @@ enum {
 
 extern const int Vex_Opcodes[];
 
-Tuple *FactGetCommonFactor(Tuple *a, Tuple *b, unsigned long opcode);
-Tuple *FactGetRem(Tuple *operand, Tuple *factor, unsigned long opcode, unsigned long wrapper);
 int FactConst(Tuple *t, unsigned long opcode, unsigned long wrapper);
 int FactVar(Tuple *t, unsigned long opcode, unsigned long wrapper);
 int FactPullMaskUp(Tuple *expr, __int64 *mask);
 void FactCanonSort(Tuple *t);
-Tuple *OptConstFold(Tuple *t, Tuple *parent);
 Tuple *OptPeeps(Tuple *t, Tuple *parent);
 int OptShlToMul(Tuple *t);
 int OptDistrib(Tuple **pt, unsigned long opcode, Tuple *parent);

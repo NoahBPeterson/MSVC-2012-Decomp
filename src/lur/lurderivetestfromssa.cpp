@@ -1,8 +1,6 @@
 // Gives the loop test that a leaf's static single assignment link leads to, if it is one.
 #include "symbol.h"
 #include "tuple.h"
-struct tagBLOCK;
-struct tagPROBEINFO;
 struct tagSYMLINK {
     int field_0;
     int field_4;

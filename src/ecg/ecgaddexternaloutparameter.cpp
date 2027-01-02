@@ -7,10 +7,8 @@
 #include "bitvector.h"
 #include "accessors.h"
 CHECKED_READ(callees)
-struct tagMOD;
 struct tagRICHTYPE;
 enum tagMEMPOOL { POOL_FUNC = 8, POOL_WPA = 0x12 };
-struct tagSBVNEXTPOS { unsigned state[3]; };
 struct TypeModifier {
     unsigned flags;
     TypeModifier *next;
@@ -47,8 +45,6 @@ struct CallGraphInfo {
     char field_0[8];
     tagBV *outParams;
 };
-#pragma pack(push, 1)
-#pragma pack(pop)
 tagBV *BvAllocPbv(tagMEMPOOL);
 void SbvSetBit(tagBV *, unsigned long);
 static __forceinline tagBV *NewSet(tagMEMPOOL pool)

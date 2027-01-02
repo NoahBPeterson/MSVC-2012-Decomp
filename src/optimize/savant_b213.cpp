@@ -11,10 +11,8 @@
 // Shared back-end records
 // ---------------------------------------------------------------------------
 
-struct tagSYM;
 
 
-enum tagMEMPOOL { POOL_0 = 0 };
 
 enum TyBaseType { TY_BASE_CHAR = 1, TY_BASE_INT = 2 };
 enum TyFEAlign { TY_FE_ALIGN_UNKNOWN = 0 };

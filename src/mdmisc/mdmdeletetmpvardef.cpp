@@ -1,8 +1,6 @@
 // Deletes the definition of a temporary and, to the given depth, the definitions of the temporaries it reads.
 #include "symbol.h"
 #include "tuple.h"
-struct tagBLOCK;
-struct tagPROBEINFO;
 static __forceinline unsigned char LeafFlags(Tuple *t)
 {
     return *(unsigned char *)&t->block;

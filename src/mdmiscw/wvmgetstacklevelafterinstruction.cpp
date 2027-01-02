@@ -2,9 +2,6 @@
 // The depth of the evaluation stack after an instruction, given the depth before it.
 #include "tuple.h"
 #include "wvm_opcodes.h"
-struct tagSYM;
-struct tagBLOCK;
-struct tagPROBEINFO;
 static __forceinline bool IsKind(unsigned char kind, int wanted) { return kind == wanted; }
 extern const TupleType g_103fa13c;
 template <class T, class Validation> class AccessControlled { public: T value; };

@@ -22,9 +22,6 @@ public:
     int CanEnregInline() const;                     // the same function, where it is inlined
 };
 
-#pragma pack(push, 1)
-#pragma pack(pop)
-
 struct tagSYM {
     TupleType type;                                 // 0x00
     tagSYMBOL *symbol;                              // 0x04
@@ -150,7 +147,6 @@ static __forceinline CContext *State()
 CHECKED_READ(number)
 CHECKED_READ(symbol)
 CHECKED_READ(root)
-CHECKED_READ(field_de5b)
 CHECKED_READ(tls_e2a4)
 CHECKED_READ(kind)
 CHECKED_READ(reg)

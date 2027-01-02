@@ -3,17 +3,6 @@
 #include "func.h"
 #include "fesymbol.h"
 #include "tuple.h"
-struct tagSYM;
-struct tagPROBEINFO;
-struct tagMOD;
-struct initil {
-    int kind;
-    initil *next;
-    char field_8[0x10];
-    unsigned field_18;
-};
-#pragma pack(push, 1)
-#pragma pack(pop)
 struct tagSYMNODE { tagSYMNODE *next; tagSYMBOL *sym; };
 struct DATABUF { char field_0[0x20]; tagSYMNODE *symbols; };
 DATABUF *CoffGetDataBuffer(tagSYMBOL *, int);

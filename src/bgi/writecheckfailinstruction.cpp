@@ -2,10 +2,7 @@
 #include "module.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYM;
 struct tagSYMBOL;
-struct tagBLOCK;
-struct tagPROBEINFO;
 enum tagMEMPOOL { POOL_0 };
 extern TupleType g_103e79a8;
 extern TupleType g_103e79ac;

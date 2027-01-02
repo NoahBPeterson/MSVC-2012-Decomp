@@ -27,11 +27,6 @@ struct tagSBVNEXTPOS {
 #pragma pack(pop)
 
 
-struct GdfEdge {
-    GdfEdge *next;
-    GdfEdge *nextPred;
-    tagBLOCK *src;
-};
 
 
 

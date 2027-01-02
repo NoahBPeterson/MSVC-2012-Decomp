@@ -8,11 +8,9 @@
 #include "bitvector.h"
 #include "access.h"
 
-struct tagMOD;
 namespace TypeSystem { struct Vftable; }
 struct tagRICHTYPE;
 enum tagMEMPOOL { POOL_FUNC = 8, POOL_WPA = 0x12 };
-struct tagSBVNEXTPOS { unsigned state[3]; };
 struct TypeModifier {
     unsigned flags;
     TypeModifier *next;
@@ -33,26 +31,11 @@ struct tagRICHTYPE {
     tagBV *related;
     tagBV *closure;
 };
-struct TemporaryCallee {
-    TemporaryCallee *next;
-    tagCALLGRAPHNODE *node;
-    tagSYMBOL *symbol;
-};
-struct tagVirtualCalleeMapEntry {
-    unsigned type;
-    unsigned long offset;
-    tagSYMBOL *symbol;
-    tagSYMBOL *target;
-    union { TemporaryCallee *callees; tagSYMBOL *second; };
-    unsigned flags;
-};
 struct CallGraphInfo {
     char field_0[8];
     tagBV *outParams;
     tagBV *invadingTypes;
 };
-#pragma pack(push, 1)
-#pragma pack(pop)
 tagBV *BvAllocPbv(tagMEMPOOL);
 static __forceinline tagBV *NewSet(tagMEMPOOL pool)
 {

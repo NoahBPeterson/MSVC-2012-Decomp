@@ -1,9 +1,6 @@
 // build: /GS
 // Writes an S_LOCAL record for a local symbol.
 struct tagSYM;
-struct tagSYMBOL;
-struct tagBLOCK;
-struct tagPROBEINFO;
 #include "fesymbol.h"
 #include "func.h"
 #include "symbol.h"

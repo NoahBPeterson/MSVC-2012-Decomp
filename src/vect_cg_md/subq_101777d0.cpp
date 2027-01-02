@@ -4,9 +4,6 @@
 // declared here by address. They return the tuple that they build: the original
 // jumps past the load of the result after each of them.
 #include "tuple.h"
-struct tagSYM;
-struct tagBLOCK;
-struct tagPROBEINFO;
 
 enum ISA_AVAILABILITY { ISA_NONE = 0 };
 

@@ -10,7 +10,6 @@
 struct tagSYMBOL;
 
 
-struct tagFUNCBODY { char pad_0[0x1c]; Tuple *first; };
 
 namespace DebugInfoClasses {
 class DebugSSymbols {

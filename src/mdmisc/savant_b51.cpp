@@ -6,7 +6,6 @@
 #include "context.h"
 #include "func.h"
 
-
 // A register or stack symbol of the current function, 0x64 bytes each.
 
 struct tagSYMLIST {
@@ -216,47 +215,4 @@ void __fastcall MdmInsertEntryExit(tagFUNC *func)
 }
 
 // Choosing how a switch is emitted: a jump table, a linear search or a binary split.
-
-struct casenode_st {
-    casenode_st *next;       // 0x00
-    casenode_st *prev;       // 0x04
-    int lo;                  // 0x08
-    int hi;                  // 0x0c
-    int loIdx;               // 0x10
-    int hiIdx;               // 0x14
-    Tuple *t;                // 0x18
-    int field_1c;            // 0x1c
-    int field_20;            // 0x20
-    int field_24;            // 0x24
-    int field_28;            // 0x28
-    int field_2c;            // 0x2c
-    int field_30;            // 0x30
-    int field_34;            // 0x34
-    int field_38;            // 0x38
-    int field_3c;            // 0x3c
-};
-
-void __fastcall SwNumCases(casenode_st *node, long count, unsigned long *total,
-                           unsigned __int64 *range, unsigned long *piece, unsigned int *singles);
-int __fastcall SwSelectType(casenode_st *node, unsigned __int64 a2, unsigned long a3,
-                            long a4, unsigned int a5, Tuple *t);
-int __fastcall SwNoDefPossibleCollapseCount(casenode_st *node, Tuple *t);
-casenode_st *__fastcall SwCopyNodeList(casenode_st *list, Tuple *t);
-void __fastcall Unlink(Tuple *t);
-long __fastcall SwTidyCases(casenode_st *node, int flag);
-void __fastcall Free(void *p);
-void __fastcall PogoSwDeadSwitch(Tuple *t);
-Tuple *__fastcall SwLinearSearch(casenode_st *node, Tuple *t, long a3, Tuple *a4, Tuple *a5,
-                                 __int64 a6, __int64 a7);
-Tuple *__fastcall SwJumpTable(casenode_st *node, Tuple *t, long a3, unsigned long a4,
-                              unsigned long a5, Tuple *a6, Tuple *a7, int a8,
-                              tagPROBEINFO *probe, __int64 a10, __int64 a11);
-void __fastcall SwSplitList(casenode_st *node, long a2, long a3, unsigned __int64 a4,
-                            casenode_st **out, long *indexOut);
-Tuple *__fastcall SwBinarySearch(casenode_st *node, Tuple **out, Tuple *a3, Tuple *a4);
-void __fastcall InsertListAfter(Tuple *where, Tuple *list, int);
-void __fastcall PogoSwAdjustBinarySplit(casenode_st *node);
-void __fastcall InsertAfter(Tuple *where, Tuple *t);
-Tuple *__fastcall MakeBranch(unsigned opcode, unsigned char cond, Tuple *a, Tuple *b,
-                             void *fn, Tuple *extra);
 

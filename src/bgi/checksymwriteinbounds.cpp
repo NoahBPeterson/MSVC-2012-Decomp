@@ -2,10 +2,6 @@
 // Warns when a write through a symbol's offset runs past the end of its base object.
 #include "fesymbol.h"
 #include "symbol.h"
-struct tagMOD;
-struct initil;
-#pragma pack(push, 1)
-#pragma pack(pop)
 class ValidateNoWorkerWrite;
 template <class T, class V> class AccessControlled {
     T value;

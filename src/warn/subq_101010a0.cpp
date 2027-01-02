@@ -19,14 +19,6 @@ struct tagGRAPHEDGE;
 tagGRAPHEDGE *__fastcall GrFindEdge(tagGRAPHNODE *from, tagGRAPHNODE *to);
 int __fastcall GoptIntCmpEval(__int64 a, __int64 b, int isSigned, unsigned size, unsigned char cond);
 
-// Whether the arc goes back in the block order.
-static __forceinline int IsBackArc(tagARC *arc, tagBLOCK *from)
-{
-    if (arc->destination->number > from->number)
-        return 0;
-    return 1;
-}
-
 static __forceinline bool IsBranchOpcode(unsigned op)
 {
     return op >= 0x71d || op == 0x627 || op == 0x63f || op == 0x6ae || op == 0x6af;

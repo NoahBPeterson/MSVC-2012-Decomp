@@ -4,7 +4,6 @@
 #include "func.h"
 #include "context.h"
 class Tuple;
-enum tagMEMPOOL { MP_HEAP = 0 };
 enum TyBaseType { TY_UINT = 2 };
 enum TyFEAlign { ALIGN_DEFAULT = 0 };
 

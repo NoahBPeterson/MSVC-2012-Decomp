@@ -1,9 +1,6 @@
 // Says whether a value of the given floating-point type can live in a register.
 #include "tuple.h"
 #include "context.h"
-struct tagSYM;
-struct tagBLOCK;
-struct tagPROBEINFO;
 static __forceinline unsigned short SizeOf(TupleType type)
 {
     return (unsigned short)type.bits & 0xfff;

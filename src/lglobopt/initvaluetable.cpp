@@ -9,7 +9,6 @@
 
 
 
-struct tagBODY { char field_0[0x1c]; Tuple *first; };
 struct tagVALTABLEENTRY {
     int field_0;
     int useCount;                           // +4

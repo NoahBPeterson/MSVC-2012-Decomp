@@ -10,12 +10,8 @@
 __declspec(noreturn) void assert(const unsigned short *expr, int line);
 char *getmem(unsigned pool, unsigned size);
 #pragma intrinsic(strlen)
-Tuple *__fastcall SduRemoveNoEffect(Tuple *t, int how);
-Tuple *__fastcall OptTreeToTuples(Tuple *t);
 
 // A symbol, only as far as these functions read it.
-#pragma pack(push, 1)
-#pragma pack(pop)
 
 // The compiler state at thread offset 0x850, as far as this reads it.
 

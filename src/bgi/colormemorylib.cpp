@@ -1,9 +1,6 @@
 // Inserts a call to the library's memory-coloring helper for a pointer and a size before a tuple.
 #include "tuple.h"
-struct tagSYM;
 struct tagSYMBOL;
-struct tagBLOCK;
-struct tagPROBEINFO;
 struct tagFUNC;
 enum PadType { PAD_0 };
 extern TupleType g_103e79a8;

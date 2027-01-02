@@ -6,7 +6,6 @@
 #include "block.h"
 #include "tuple.h"
 struct tagARC;
-struct tagGRAPH;
 tagBLOCK *FgJumpInvert(tagBLOCK *, tagFUNC *);
 void FgTakenNotTaken(tagBLOCK *, tagARC **, tagARC **);
 static __forceinline int IsCondJump(unsigned op)

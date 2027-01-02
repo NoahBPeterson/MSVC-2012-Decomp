@@ -1,15 +1,6 @@
 // Pops a value off the MSIL stack, dropping the definition that produced it when it has no other effect.
 #include "symbol.h"
 #include "tuple.h"
-struct tagBLOCK;
-struct tagPROBEINFO;
-struct tagSYMLINK {
-    int field_0;
-    int field_4;
-    int field_8;
-    void *field_c;
-    int field_10;
-};
 Tuple *SduRemoveNoEffectDef(Tuple *);
 // @ 0x101ff9a0 forced frame align pad
 Tuple *MSILPop(Tuple *t, Tuple *where)

@@ -2,15 +2,6 @@
 #include "symbol.h"
 #include "tuple.h"
 struct tagSYMBOL;
-struct tagBLOCK;
-struct tagPROBEINFO;
-struct tagSYMLINK {
-    int field_0;
-    int field_4;
-    int field_8;
-    void *field_c;
-    int field_10;
-};
 tagSYM *SymMakeUserVar(tagSYMBOL *);
 tagSYM *SymMakeEquiv(tagSYM *, TupleType, unsigned long, long);
 // @ 0x10248dc0 forced frame align pad; reg s17 eax

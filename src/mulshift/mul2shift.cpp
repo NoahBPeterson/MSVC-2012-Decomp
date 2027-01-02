@@ -4,8 +4,6 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagBLOCK;
-struct tagPROBEINFO;
 struct tagSYMLINK {
     int field_0;
     int field_4;

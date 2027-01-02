@@ -6,15 +6,6 @@
 #include "tuple.h"
 #include "bitvector.h"
 
-struct tagPROBEINFO;
-// Whether the leaf's kind is one of the kinds in the mask.
-static __forceinline int In(unsigned kind, int kinds)
-{
-    int found = 1 << kind & kinds;
-    if (found)
-        found = 1;
-    return found;
-}
 namespace std {
 template<class T, class A> class vector {
 public:
@@ -53,22 +44,6 @@ template<int Pool, class T> class UTCPoolAllocator {
 };
 typedef std::vector<Tuple *, UTCPoolAllocator<8, Tuple *> > TupleVector;
 typedef std::_Tree<std::_Tmap_traits<unsigned, long, std::less<unsigned>, UTCPoolAllocator<8, std::pair<unsigned, long> >, false> > BufferMap;
-struct tagSBVNEXTPOS {
-    int field_0[3];
-};
-struct callStubInfo {
-    char field_0[0x24];
-    tagSYM *sym;
-    unsigned buffer;
-    unsigned first;
-    unsigned last;
-    int field_34;
-    int interlocked;
-    char field_3c[0x24];
-    tagBV *symbols;
-    char field_64[0x1c];
-    BufferMap *buffers;
-};
 struct PosState {
     char field_0[0x7c];
     TupleVector *lines;

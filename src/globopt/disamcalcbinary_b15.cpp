@@ -35,8 +35,6 @@ __declspec(noinline) Tuple *SduReplicatePureTree(tagSYM *sym, Tuple **head, Tupl
 }
 CHECKED_READ(next)
 CHECKED_READ(sym)
-CHECKED_READ(equiv)
-CHECKED_READ(def)
 
 // The assertion after the read keeps the byte in a register for the tests that follow.
 static __forceinline unsigned char Read_kind(Tuple *t)

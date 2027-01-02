@@ -9,9 +9,7 @@ template<class T, class V> class AccessControlled { public: T value; };
 
 extern AccessControlled<long, ValidateNoWorkerWrite> StackThreshold;
 
-
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> STls;
-
 
 void __fastcall coff_fixup(unsigned long, tagSYMBOL *, unsigned short);
 
@@ -73,8 +71,6 @@ int __fastcall MdmPutShorteningConverts()
         return 1;
     return tlsContext.putShorteningConverts;
 }
-
-int __fastcall MdmRegArgInfoUpdate(tagFUNC *fn);
 
 // @ 0x100c4110 forced 0,3,1/2
 unsigned short __fastcall coff_GetFixOffsetType(tagSYMBOL *sym, unsigned short type)

@@ -3,7 +3,6 @@
 #include "symbol.h"
 #include "tuple.h"
 
-enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
 
 
 // Only what this file calls (include/tuple.h declares Copy with another type for the pool).
@@ -13,7 +12,6 @@ struct tagTUPSTACK {
     Tuple *head, *tail;
     unsigned short flags;                            // +0xc
 };
-enum { KIND_INDIR = 6 };
 
 extern TupleType g_103ea4cc;
 Tuple *RdrTopStackDst(tagTUPSTACK *stack, int, TupleType type);

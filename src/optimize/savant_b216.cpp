@@ -9,7 +9,6 @@
 #include "context.h"
 
 struct tagSYM;
-struct tagSYMBOL;
 
 // ---- The tuple interface these functions use (17.00.61030 layout) ----
 

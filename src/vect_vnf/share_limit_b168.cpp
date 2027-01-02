@@ -7,7 +7,6 @@
 #include "tuple.h"
 #include <intrin.h>
 
-struct tagFUNC;
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
 
 

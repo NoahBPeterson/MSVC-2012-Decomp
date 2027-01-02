@@ -2,10 +2,6 @@
 // Printing an uninitialized-data symbol in the emitted listing.
 #include "fesymbol.h"
 #include "context.h"
-struct tagMOD;
-
-#pragma pack(push, 1)
-#pragma pack(pop)
 
 int __cdecl LiPrint(const char *format, ...);
 tagSYMBOL *__fastcall LiPrintSegDef(tagSYMBOL *segment, int size);
@@ -41,7 +37,6 @@ static __forceinline unsigned Class(tagSYMBOL *symbol)
 #include "accessors.h"
 CHECKED_READ(segment)
 CHECKED_READ(align)
-CHECKED_READ(bytes)
 
 static __forceinline unsigned Storage(unsigned flags3f)
 {
@@ -57,13 +52,6 @@ static __forceinline unsigned Sized(unsigned flags3f)
 }
 
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
-
-static __forceinline int Least(int most, tagSYMBOL *segment)
-{
-    if (Read_align(segment) > most)
-        return most;
-    return Read_align(segment);
-}
 
 // The exponent of a power of two.
 static __forceinline long Log2(unsigned long value)

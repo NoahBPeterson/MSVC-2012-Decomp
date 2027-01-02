@@ -12,7 +12,6 @@ enum TyBaseType { };
 enum TyFEAlign { };
 
 
-struct tagSYMBOL;
 
 extern const int g_100068d8[4];
 extern const int g_100068e8[4];

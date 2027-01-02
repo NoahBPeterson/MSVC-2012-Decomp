@@ -1,7 +1,6 @@
 // build: /O2
 #include "context.h"
 #include "fesymbol.h"
-struct tagMOD;
 #pragma pack(push, 1)
 struct initil {
     char field_0[0x10];

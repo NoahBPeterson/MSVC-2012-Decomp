@@ -7,7 +7,6 @@
 #include "context.h"
 
 struct tagBV;
-struct ZoneExit;
 
 struct tagNCOLLIFETIME {
     int field_0;

@@ -2,11 +2,6 @@
 #include "fesymbol.h"
 #include "context.h"
 #include "tuple.h"
-struct tagSYM;
-struct tagBLOCK;
-struct tagPROBEINFO;
-#pragma pack(push, 1)
-#pragma pack(pop)
 struct CaseNode { int field_0; CaseNode *next; int field_8[2]; int value; int field_14; Tuple *target; };
 extern TupleType g_103fa150;
 static __forceinline int Bit(unsigned flags, int at)

@@ -3,9 +3,6 @@
 #include "fesymbol.h"
 #include "func.h"
 #include "context.h"
-struct initil;
-#pragma pack(push, 1)
-#pragma pack(pop)
 namespace CPPCollectionClasses {
 template<int N> class PooledMemoryAllocator {};
 template<class A> struct GrowableBuffer {

@@ -41,7 +41,6 @@ struct tagSYM {
     int field_44;
 };
 
-int NColAppearsInLoop(tagBLOCK *block);
 void NColDdsDeleteListItem(tagNCOLDDSSYM *d);
 
 // Is position a load point of the region: does its list of covered tuple positions have an entry for it

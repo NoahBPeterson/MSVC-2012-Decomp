@@ -29,10 +29,6 @@ struct tagCALLGRAPHEDGE {
     unsigned field_14;            // 0x14
 };
 
-
-
-
-
 struct tagCANDIDATES {
     char pad_0[4];
     Tuple *call;                  // 0x04
@@ -124,13 +120,6 @@ static __forceinline BottomUpInformation *BottomUpOf(tagCALLGRAPHNODE *node)
     BottomUpInformation *information = &node->bottomUp;
     __assume(node != 0);
     return information;
-}
-
-static __forceinline int FoldBytesOf(tagINLSAVINGS *savings)
-{
-    int bytes = savings->foldBytes;
-    __assume(savings != 0);
-    return bytes;
 }
 
 static __forceinline int Factor(unsigned char value)

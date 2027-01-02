@@ -27,7 +27,6 @@ template <class T, class Validation> class AccessControlled { public: T value; }
 class ValidateNoWorkerWrite;
 extern AccessControlled<FloatEntry *, ValidateNoWorkerWrite> g_103e8008;
 enum TyBaseType { FloatType = 5 };
-enum TyFEAlign { DefaultAlign = 0 };
 tagSYM *SSGetBESym(tagSYMBOL *);
 tagSYM *SymMakeUserVar(tagSYMBOL *);
 tagSYM *SymMakeEquiv(tagSYM *, TupleType, unsigned long, long);

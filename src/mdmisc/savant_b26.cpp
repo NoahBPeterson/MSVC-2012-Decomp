@@ -66,32 +66,6 @@ unsigned long LoMoveOpcode(TupleType type);
 static __forceinline int IsIndirect(unsigned char kind) { int mask = (1 << kind) & 0x60; if (!mask) return 0; return mask; }
 static __forceinline unsigned char KindOf(Tuple *t) { unsigned char kind = t->kind; __assume(t != 0); return kind; }
 static __forceinline Tuple *FirstTuple(tagFUNC *func) { return ((MdmBlockList *)func->blocks)->head->first; }
-static __forceinline tagFUNC *FuncOf(MdmRegion *region, tagFUNC *func)
-{
-    int type = region->kind;
-    if (type == 2)
-        return func;
-    if (type == 7 || type == 8 || type == 5 || type == 6)
-        return region->func;
-    return 0;
-}
-static __forceinline bool FullOf(Tuple *leaf, tagSYM **full)
-{
-    unsigned char kind = KindOf(leaf);
-    if (kind != 3) {
-        if (IsIndirect(kind)) {
-            tagSYM *base = leaf->indirectSym;
-            if (base) {
-                *full = base->full;
-                return true;
-            }
-        }
-        if (kind != 2)
-            return false;
-    }
-    *full = leaf->sym->full;
-    return true;
-}
 
 static __forceinline unsigned long OpOf(Tuple *t) { __assume(t != 0); return t->opcode; }
 

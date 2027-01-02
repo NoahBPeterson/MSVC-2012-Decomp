@@ -4,7 +4,6 @@
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
-CHECKED_READ(next)
 
 extern TupleType g_103fa5c8, g_103fa5cc;            // the types of a wide and a narrow character
 struct RegisterTable {

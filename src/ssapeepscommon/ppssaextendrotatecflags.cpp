@@ -2,19 +2,6 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagBLOCK;
-union tagYMMVALTYPE { unsigned words[8]; };
-enum TyBaseType { TY_NONE };
-enum TyFEAlign { TY_ALIGN };
-struct SsaUse {
-    tagSYM *sym;
-    Tuple *use;
-};
-struct SsaDefUses {
-    unsigned count;
-    unsigned capacity;
-    SsaUse *list;
-};
 int PpCcLiveAtTuple(Tuple *);
 void PpSsaTupReplaceSpecificDst(Tuple *, Tuple *, Tuple *);
 extern TupleType g_103fa2d8;

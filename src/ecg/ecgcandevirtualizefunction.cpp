@@ -6,10 +6,8 @@
 #include "tuple.h"
 #include "bitvector.h"
 
-struct tagMOD;
 namespace TypeSystem { struct Vftable; }
 struct tagRICHTYPE;
-struct tagSBVNEXTPOS { unsigned state[3]; };
 struct TypeModifier {
     unsigned flags;
     TypeModifier *next;
@@ -43,13 +41,6 @@ struct tagVirtualCalleeMapEntry {
     union { TemporaryCallee *callees; tagSYMBOL *second; };
     unsigned flags;
 };
-struct CallGraphInfo {
-    char field_0[8];
-    tagBV *outParams;
-    tagBV *invadingTypes;
-};
-#pragma pack(push, 1)
-#pragma pack(pop)
 namespace TypeSystem {
 tagRICHTYPE *GetTypeWithId(unsigned id);
 int TypeIsOpen(tagRICHTYPE *type);

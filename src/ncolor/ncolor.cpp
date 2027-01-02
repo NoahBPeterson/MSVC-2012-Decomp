@@ -8,10 +8,6 @@ struct tagFLOWGRAPH;
 struct tagNCOLLIFETIME;
 struct tagBLOCK;
 
-struct tagNCOLTUPNUMLIST {
-    tagNCOLTUPNUMLIST *next;                        // 0x0
-    unsigned position;                              // 0x4
-};
 
 
 enum tagMEMPOOL {

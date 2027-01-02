@@ -4,10 +4,6 @@
 #include "callgraph.h"
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
-struct tagSYMLIST {
-    tagSYMLIST *next;
-    tagSYMBOL *sym;
-};
 class MTDependencyGraph {
     tagSYMBOL *symbols;
     tagSYMBOL *first;
@@ -25,8 +21,6 @@ struct tagCALLGRAPHEDGE {
     int field_10;
     unsigned char flags;
 };
-#pragma pack(push, 1)
-#pragma pack(pop)
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 extern "C" __declspec(dllimport) long __stdcall InterlockedIncrement(volatile long *);
 bool MTDependencyGraph::HasPogoThunk(tagSYMBOL *sym)

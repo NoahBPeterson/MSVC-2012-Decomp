@@ -16,7 +16,6 @@ union _ULARGE_INTEGER {
 };
 
 extern "C" void __cdecl memset(void *, int, unsigned);
-extern "C" void __cdecl memcpy(void *, const void *, unsigned);
 extern "C" const _GUID IID_IStream;
 extern "C" const _GUID IID_IUnknown;
 extern "C" long __fastcall IsEqualGUID(const _GUID &, const _GUID &);

@@ -3,7 +3,6 @@
 #include "context.h"
 
 void __fastcall PogoSwUnlinkCase(casenode_st *node);
-char *getmem(unsigned pool, unsigned size);
 
 enum _pogo_probe_type { PROBE_TYPE_DEAD_SWITCH = 0xc };
 

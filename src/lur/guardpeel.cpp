@@ -14,14 +14,10 @@
 CHECKED_READ(prev)
 CHECKED_READ(last)
 
-struct tagSYM;
 struct tagBLOCK;
 class Tuple;
 struct tagFUNC;
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
-
-#pragma pack(push, 1)
-#pragma pack(pop)
 
 // One of the branches to a label.
 struct BranchListTuple {
@@ -38,8 +34,6 @@ struct BlockEdge {
     char pad_0[8];
     tagBLOCK *block;                                 // 0x8
 };
-
-
 
 // The loop unroller's record of the loop, as far as this function reads it.
 

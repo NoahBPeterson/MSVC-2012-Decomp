@@ -95,12 +95,6 @@ static __forceinline tagCALLGRAPHNODE *NodeOf(PgdFunction *function)
     return symbol->node;
 }
 
-static __forceinline PgdValueCount *ValuesAt(char *base, int offset)
-{
-    __assume(base != 0);
-    return (PgdValueCount *)(base + offset);
-}
-
 // Read again after the store to `value`, whose address is taken.
 static __forceinline int CountsOf(PgdDataSet *set)
 {

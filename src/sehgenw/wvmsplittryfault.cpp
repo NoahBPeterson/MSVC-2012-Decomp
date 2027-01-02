@@ -1,7 +1,4 @@
 // Splits a try at a fault, re-pointing the tuples between at the new try and repeating for enclosing tries.
-struct tagSYM;
-struct tagBLOCK;
-struct tagPROBEINFO;
 class Tuple;
 #include "tuple.h"
 struct tagFUNC;

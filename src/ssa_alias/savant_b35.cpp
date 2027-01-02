@@ -6,9 +6,6 @@
 #include "tuple.h"
 #include "context.h"
 
-
-
-
 // The original declares this as a class template instance, which changes its public name.
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled {
@@ -19,27 +16,8 @@ public:
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 extern const unsigned long RegAttrib[];
 
-#pragma pack(push, 1)
-#pragma pack(pop)
-
-struct InlOperand {
-    char pad_0[0x18];
-    Tuple *definition;                              // 0x18: the only definition of the symbol
-};
-
-TupleType __fastcall p2type(unsigned kind, unsigned long size, unsigned short, unsigned short);
-int __fastcall MscHasStructParam(int attributes, TupleType type, unsigned long size);
-int __fastcall UsesMBArg(Tuple *t);
-int __fastcall InlBadSegmentCrossing(tagSYMBOL *a, tagSYMBOL *b);
-int __fastcall PogoAlwaysInline(tagSYMBOL *sym);
-extern const TupleType g_103e7a7c;
-
 // ---------------------------------------------------------------------------------------------------------------
 // The SSA rename stacks of ssa_alias.obj.
-
-
-
-
 
 enum SSA_CONTEXT { SSA_CONTEXT_ONE = 1 };
 enum SSACLASS { SSACLASS_ONE = 1, SSACLASS_TWO = 2, SSACLASS_THREE = 3 };

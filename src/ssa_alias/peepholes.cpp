@@ -197,7 +197,6 @@ void SsaIncreaseCurrentVarLimit()
     tlsContext.tls_11498 = newLimit;
 }
 
-
 struct ScalarList {
     int field_0;
     int field_4;
@@ -316,55 +315,5 @@ int SsaOptHshEa(Tuple *t)
     return tlsContext.tls_114a4;
 }
 
-extern const unsigned long RegAttrib[];
-Tuple *SsaDeriveLvalDef(Tuple *t);
-int SsaCmpOpLeafs(Tuple *a, Tuple *b);
-
-// Two returns keep the masks as values (docs/codegen.md, a kind test).
-static __forceinline int LeafKind(Tuple *t)
-{
-    int mask = (1 << t->kind) & 6;
-    if (!mask)
-        return 0;
-    return mask;
-}
-
-// The `__assume`, true because t was just read, makes the compiler shift again.
-static __forceinline int MemRefKind(Tuple *t)
-{
-    unsigned char kind = t->kind;
-    __assume(t != 0);
-    int mask = (1 << kind) & 0x60;
-    if (!mask)
-        return 0;
-    return mask;
-}
-
-static __forceinline bool TrackedSource(Tuple *leaf)
-{
-    if (!LeafKind(leaf) && !MemRefKind(leaf))
-        return false;
-    return !(leaf->kind == 1 && leaf->reg && leaf->reg->kind == 1 &&
-             (RegAttrib[leaf->reg->number] & 4));
-}
-
-class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
-extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 
-static __forceinline bool ScalarSource(Tuple *leaf)
-{
-    if (NoCodeGenPass.value)
-        return leaf->kind == 1 || (leaf->kind == 2 && (leaf->sym->flags_44 & 4));
-    if (leaf->kind == 1)
-        return true;
-    if (leaf->kind != 2)
-        return false;
-    tagSYM *sym = leaf->sym;
-    if (((tagSYM *)sym->base_p)->field_10)
-        return false;
-    // Compare the class in memory at each test, as in the scalar checks in core.cpp.
-    volatile unsigned char *kind = &sym->kind;
-    return (*kind == 3 || *kind == 4 || *kind == 5 || *kind == 6)
-        && (!(sym->flags & 2) || !(sym->field_a & 0x80));
-}

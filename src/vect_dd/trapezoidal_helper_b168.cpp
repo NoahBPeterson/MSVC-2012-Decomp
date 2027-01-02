@@ -5,7 +5,6 @@
 #include "accessors.h"
 #include <intrin.h>
 
-struct tagBLOCK;
 struct tagFUNC;
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
 
@@ -19,11 +18,7 @@ enum { OPCODE_ADD = 0x52c, OPCODE_SUB = 0x52d };
 char *getmem(unsigned pool, unsigned size);
 
 CHECKED_READ(symbol)
-CHECKED_READ(definition)
 CHECKED_READ(kind)
-CHECKED_READ(ud_link)
-CHECKED_READ(next)
-CHECKED_READ(src)
 
 // bound = iv * factor + addend
 struct Coefficient {

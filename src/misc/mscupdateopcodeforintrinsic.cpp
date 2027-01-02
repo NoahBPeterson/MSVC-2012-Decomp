@@ -2,9 +2,6 @@
 #include "tuple.h"
 #include "context.h"
 #include "module.h"
-struct tagSYM;
-struct tagBLOCK;
-struct tagPROBEINFO;
 struct tagMOD;
 // Whether the module asks for the opcodes of its target.
 static __forceinline bool Field364(tagMOD *module)
@@ -12,7 +9,6 @@ static __forceinline bool Field364(tagMOD *module)
     return module->field_364_bool;
 }
 unsigned long MapOpcode(unsigned long);
-static __forceinline bool IsKind(unsigned char kind, int wanted) { return kind == wanted; }
 // @ 0x101b36a0 forced 0,1/2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31
 int MscUpdateOpcodeForIntrinsic(Tuple *t)
 {

@@ -2,8 +2,6 @@
 #include "tuple.h"
 #include "accessors.h"
 
-CHECKED_READ(type)
-
 extern Tuple *__fastcall PpFindUniqueDefSequence(Tuple *t, Tuple *limit, Tuple **out, int *count, int flag);
 
 struct SymKind {

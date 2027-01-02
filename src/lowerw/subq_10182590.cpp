@@ -4,7 +4,6 @@
 #include "accessors.h"
 
 struct tagFUNC;
-struct tagSYMBOL;
 
 
 
@@ -18,10 +17,8 @@ extern TupleType g_103fa10c;
 
 CHECKED_READ(src)
 CHECKED_READ(kind)
-CHECKED_READ(field_1c)
 CHECKED_READ(field_3c_u8)
 CHECKED_READ(sym)
-CHECKED_READ(def)
 
 void __fastcall WvmMakeReturn(unsigned long, TupleType);
 Tuple *__fastcall WvmMakeInstr(unsigned long, TupleType);

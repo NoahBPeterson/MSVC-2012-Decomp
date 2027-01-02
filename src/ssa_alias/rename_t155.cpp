@@ -27,10 +27,6 @@ public:
 };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 
-CHECKED_READ(ssaState)
-CHECKED_READ(defNo)
-CHECKED_READ(ud_link)
-
 int SsaIgnoreSrcMd(Tuple *a, Tuple *b);
 unsigned char FbvTestBit(tagBV *bv, unsigned long bit);
 tagOPTRENAME *SsaOptTos(int hash, Tuple *t);
@@ -58,23 +54,6 @@ static __forceinline bool IsUnaliased(Tuple *t)
             return true;
     }
     return false;
-}
-
-static __forceinline unsigned DefNoOf(Tuple *leaf, Tuple *def)
-{
-    if (!def)
-        return leaf->defNo;
-    unsigned defNo = def->defNo;
-    if (!defNo)
-        defNo = def->ud_link->defNo;
-    return defNo;
-}
-
-static __forceinline bool HasState2(Tuple *def)
-{
-    if (!def)
-        return false;
-    return def->ssaState == 2;
 }
 
 // @ 0x1008f070 forced 0,1,6,7,8,12,13,14,15,26,22,27,9,10,11,2,3,4,5/23,24,25,16,17,18,19,20,21~; frame align pad

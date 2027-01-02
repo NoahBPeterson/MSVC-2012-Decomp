@@ -18,11 +18,6 @@ void SymSetSyDef(tagSYM *, Tuple *);
 typedef void (__fastcall *Insert)(Tuple *, Tuple *);
 Tuple *sub_10235210(Tuple *, Tuple *, Tuple *, Insert, Tuple *);
 
-static __forceinline bool HasSymbol(Tuple *t)
-{
-    return ((1u << t->kind) & 6) != 0;
-}
-
 static __forceinline unsigned SymbolMask(Tuple *t)
 {
     unsigned mask = (1u << t->kind) & 6;
@@ -39,15 +34,6 @@ static __forceinline void UpdateDef(Tuple *dst, Tuple *def)
             SymSetSyDef(dst->sym, def);
     }
 }
-
-class PointsToAnalysis {
-public:
-    union AddrOf {
-        struct { unsigned key; long offset; };
-        AddrOf();
-    };
-};
-
 
 static __forceinline int InKind(unsigned char kind, int kinds)
 {

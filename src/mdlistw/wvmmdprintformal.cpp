@@ -2,8 +2,6 @@
 #include "fesymbol.h"
 #include "tuple.h"
 #include "context.h"
-#pragma pack(push, 1)
-#pragma pack(pop)
 struct tagCORSIG;
 TupleType p2type(unsigned, unsigned long, unsigned short, unsigned short);
 int __cdecl LiPrint(const char *, ...);
@@ -18,7 +16,6 @@ extern const char szNewline[];
 __forceinline TupleType Copy(const TupleType &type) { return type; }
 #include "accessors.h"
 CHECKED_READ(flags3f)
-CHECKED_READ(flags3b)
 // The base type of a symbol.
 __forceinline unsigned BaseOf(tagSYMBOL *symbol)
 {

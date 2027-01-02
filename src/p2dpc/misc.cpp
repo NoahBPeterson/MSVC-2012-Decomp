@@ -7,11 +7,6 @@
 #include <map>
 #include "context.h"
 
-struct tagBLOCK_ {
-    char field_0[0x1c];
-    Tuple *first, *last;
-};
-
 struct ptrInfo {
     int field_0;
     int mode;                            // 0x4

@@ -1,10 +1,5 @@
 // Lowers cpblk: an intrinsic that copies a block of memory, with the pending alignment prefix twice.
 #include "tuple.h"
-struct tagSYM;
-struct tagBLOCK;
-struct tagPROBEINFO;
-enum TyBaseType { TYBT_NONE };
-enum TyFEAlign { TYFEA_NONE };
 Tuple *MSILUntangleExprs(Tuple *, Tuple *);
 extern TupleType g_103fa180;
 extern TupleType g_103fa184;

@@ -5,22 +5,8 @@ struct tagSYMLIST {
     tagSYMLIST *next;
     tagSYMBOL *symbol;
 };
-struct IncomingEdge {
-    IncomingEdge *next;
-    char field_4[8];
-    tagSYMLIST *source;
-};
-#pragma pack(push, 1)
-struct ScheduleInfo {
-    char field_0[0xc];
-    IncomingEdge *incoming;
-    char field_10[0xbf];
-    unsigned size;
-};
-#pragma pack(pop)
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
-extern AccessControlled<unsigned, ValidateNoWorkerWrite> MTSchedLimit;
 template<class T> class WorkQueueBase {
 public:
     void Enqueue(T);

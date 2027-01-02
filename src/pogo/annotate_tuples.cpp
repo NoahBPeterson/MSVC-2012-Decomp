@@ -6,7 +6,6 @@
 #include "block.h"
 #include "context.h"
 #include "tuple.h"
-struct tagSYM;
 struct tagPROBEINFO;
 struct tagCALLGRAPHNODE;
 
@@ -159,12 +158,6 @@ static __forceinline unsigned short Read_line(Tuple *t)
     unsigned short line = t->line;
     __assume(line <= 0xffff);
     return line;
-}
-static __forceinline unsigned short Read_intrinsic(Tuple *t)
-{
-    unsigned short intrinsic = t->intrinsic;
-    __assume(intrinsic <= 0xffff);
-    return intrinsic;
 }
 static __forceinline void SetLine(tagFUNC *func, Tuple *t)
 {

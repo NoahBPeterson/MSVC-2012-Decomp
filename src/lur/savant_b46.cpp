@@ -8,9 +8,6 @@
 
 enum FPMOperation { FPM_OP_11 = 0xb };
 
-__declspec(noreturn) void __fastcall assert(const unsigned short *, int);
-int __fastcall LurSymsEqual(tagSYM *a, tagSYM *b);
-Tuple *__fastcall LurInsertIntermediateIv(Tuple *a, Tuple *b, Tuple *c, __int64 d);
 unsigned char __fastcall FPMOperationIsAllowed(FPMOperation op);
 int __fastcall LurStillInLoop(tagLOOP *loop, Tuple *t);
 int __fastcall SsaCountRealUses(int n);

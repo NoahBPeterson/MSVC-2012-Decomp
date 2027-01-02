@@ -3,9 +3,6 @@
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
-struct tagPROBEINFO;
-struct tagSYMLINK { char field_0[0x10]; int field_10; };
-struct tagTUPLIST { Tuple *instr; char field_4[0x10]; tagTUPLIST *next; };
 
 struct tagREF { int field_0; tagREF *next; int field_8; int field_c; Tuple *instr; };
 bool LurIVMayOverflow(tagLOOP *, unsigned char, Tuple *, Tuple *, Tuple *);

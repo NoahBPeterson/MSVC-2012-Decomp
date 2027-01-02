@@ -1,7 +1,6 @@
 // Turn a partial move between XMM registers into a move of the whole registers.
 #include "symbol.h"
 #include "tuple.h"
-struct tagBLOCK;
 
 
 

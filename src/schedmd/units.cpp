@@ -3,7 +3,6 @@
 #include "dag.h"
 #include "context.h"
 
-
 // Is a functional unit available at the current cycle?
 // @ 0x10253ca0 exact
 int SchmdFuncUnitAvailable(int unit)
@@ -11,8 +10,6 @@ int SchmdFuncUnitAvailable(int unit)
     short *p = &((short *)tlsContext.functionalUnits)[unit * 6];
     return *(int *)(p + 4) < p[0];
 }
-
-int SchmdDagIssuePort(tagDAGNODE *node);
 
 // Find the tail of a block, looking through a bounded number of tuples.
 // @ 0x10253a70 exact

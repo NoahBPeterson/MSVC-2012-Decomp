@@ -1,9 +1,6 @@
 #include "ssa.h"
 #include "context.h"
 
-// Give `b` the same subset as `a`, and record `t` as that subset's tuple.
-void CleanSsaMakeSubset(unsigned a, unsigned b, Tuple *t);
-
 // @ 0x10197840 exact
 unsigned __fastcall CleanSsaMakeSet(unsigned idx, Tuple *t)
 {

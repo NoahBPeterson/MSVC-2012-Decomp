@@ -3,15 +3,6 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagBLOCK;
-struct tagPROBEINFO;
-struct tagSYMLINK {
-    int field_0;
-    int field_4;
-    int field_8;
-    void *field_c;
-    int field_10;
-};
 static __forceinline int In(unsigned kind, int kinds)
 {
     int found = 1 << kind & kinds;

@@ -33,10 +33,6 @@ struct tagRICHTYPE {
 struct _iobuf;
 class ValidateNoWorkerWrite {};
 
-unsigned char SbvTestBit(tagBV *, unsigned long);
-unsigned char SbvOrWithChange(tagBV *, tagBV *);
-extern unsigned char __fastcall SbvTestAndSetBit(tagBV *, unsigned long);
-
 template <int Pool, class T> class UTCPoolAllocator {
 public:
     typedef T value_type;
@@ -90,10 +86,8 @@ namespace TypeSystem {
     void __fastcall DumpNamesOfAggregateTypes(struct _iobuf *);
     tagRICHTYPE *__fastcall GetTypeWithVftables(const char *);
 }
-int fprintf(struct _iobuf *, const char *, ...);
 
 namespace TypeSystem {
-
 
 // @ 0x10134390 forced 0,3,1,5,2,4; speed off
 Vftable *__fastcall VftableAtOffset(tagRICHTYPE *type, unsigned long offset)

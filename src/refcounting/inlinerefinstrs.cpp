@@ -6,23 +6,10 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagPROBEINFO;
-struct tagSYMLINK {
-    int field_0;
-    int field_4;
-};
-struct tagFUNCINFO {
-    char field_0[0x50];
-    BottomUpInformation bottomUp;
-};
-#pragma pack(push, 1)
-#pragma pack(pop)
 class RefCounting {
     static void RemoveEHFromRefInstr(tagFUNC *, Tuple *);
 public:
     static void InlineRefInstrs(tagFUNC *, bool);
-};
-class RefCountingOpt : public RefCounting {
 };
 void FgBuildFlowGraph(tagFUNC *, int);
 void FgDFOReorderLoopRecogEx(tagFUNC *, int, int);

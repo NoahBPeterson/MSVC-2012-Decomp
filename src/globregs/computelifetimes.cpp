@@ -12,16 +12,9 @@
 // Fields the original reads again at each use.
 CHECKED_READ(tls_ec48)
 CHECKED_READ(offset)
-CHECKED_READ(head)
 CHECKED_READ(current)
 
 enum tagMEMPOOL { REGISTER_POOL = 9 };
-
-struct VectorPools {
-    tagSBV *first[47];
-    tagSBV *last[47];
-    tagBV *vectors[47];
-};
 
 struct Lifetime {
     Lifetime *next;

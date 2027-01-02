@@ -5,15 +5,6 @@
 #include "bitvector.h"
 
 typedef unsigned long BVWORD;
-struct BlockNumbers {
-    int field_0;
-    int field_4;
-    unsigned first;
-    char field_c[8];
-    unsigned char number;
-};
-#pragma pack(push, 1)
-#pragma pack(pop)
 struct tagPOGODATASET {
     tagPOGODATASET *next;
     tagCALLGRAPHNODE *node;
@@ -37,8 +28,6 @@ struct tagCALLGRAPHEDGE {
     char field_4[0xc];
     tagCALLGRAPHCALLSITE *sites;
 };
-#pragma pack(push, 1)
-#pragma pack(pop)
 // The symbol called at a call site, or null when the number is out of range.
 static __forceinline tagSYMBOL *CalledAt(tagCALLGRAPHNODE *node, int at)
 {

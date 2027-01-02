@@ -1,8 +1,5 @@
 // Expands a virtual-machine invalidate instruction with a register and a memory operand.
 #include "tuple.h"
-struct tagSYM;
-struct tagBLOCK;
-struct tagPROBEINFO;
 extern TupleType g_103fa5e8;
 Tuple *CgiGenIndirectionResult(Tuple *, TupleType, Tuple *, int);
 Tuple *CgiVmInstrGenerateDst(Tuple *, Tuple *);

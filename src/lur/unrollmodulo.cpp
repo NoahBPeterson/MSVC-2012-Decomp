@@ -13,11 +13,6 @@
 struct tagFUNC;
 class Tuple;
 
-#pragma pack(push, 1)
-#pragma pack(pop)
-
-struct tagSYM;
-
 class TupleType {
 public:
     unsigned bits;
@@ -70,9 +65,7 @@ public:
                              void (*insert)(Tuple *, Tuple *), Tuple *where);
 };
 
-
 // The loop unroller's record of the loop: the test `iv < limit` and the step.
-
 
 tagSYMBOL *newlabel();
 void SduRemoveTree(Tuple *t);

@@ -21,7 +21,6 @@ struct tagBLOCKLIST {
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
-tagBLOCK *__fastcall FgSplitArc(tagFUNC *, tagBLOCK *, Tuple *);
 tagBLOCK *__fastcall FgSplitBlock(tagFUNC *, tagBLOCK *, Tuple *);
 tagARC *__fastcall FgAddArc(tagFUNC *, tagBLOCK *, tagBLOCK *);
 tagBV *__fastcall SbvCreateFrom(tagBV *bv);

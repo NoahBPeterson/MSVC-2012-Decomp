@@ -10,7 +10,6 @@ struct VectorPools {
     tagSBV *last[47];
     tagBV *vectors[47];
 };
-extern const unsigned __int64 BIT_masks[];
 
 char *__fastcall getmem(unsigned, unsigned);
 void __fastcall SbvFreeNode(tagBV *, tagSBV *);

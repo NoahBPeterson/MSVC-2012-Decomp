@@ -4,7 +4,6 @@
 #include "context.h"
 
 struct tagARC;
-struct tagLOOP;
 
 tagBLOCK *FgSplitBlock(tagFUNC *, tagBLOCK *, Tuple *);
 void FgDeleteArcBlks(tagBLOCK *, tagBLOCK *, tagFUNC *);

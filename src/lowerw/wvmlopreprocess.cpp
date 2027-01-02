@@ -6,8 +6,6 @@
 #include "block.h"
 CHECKED_READ(line)
 struct tagREGION { char field_0[4]; Tuple *first; char field_8[0x18]; Tuple *last; };
-struct tagBLOCKX { char field_0[0x1c]; tagREGION *entry; };
-struct tagGRAPH { tagBLOCKX *head; tagREGION *tail; };
 void WvmLoRemoveSymSets(Tuple *);
 
 // @ 0x101a5390 forced 0,1,2,3,4~,7,9,10,11,12,5,8,6~

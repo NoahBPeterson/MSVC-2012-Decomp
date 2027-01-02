@@ -5,9 +5,6 @@
 #include "symbol.h"
 #include "tuple.h"
 struct tagPROBEINFO;
-struct tagARC;
-#pragma pack(push, 1)
-#pragma pack(pop)
 struct tagPROBEINFO {
     char field_0[0x20];
     __int64 taken;

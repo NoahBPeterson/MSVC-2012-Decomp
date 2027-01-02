@@ -198,37 +198,3 @@ unsigned long __fastcall WriteReloc(tagCOFF_PHYSSECT *sect, unsigned long value,
 // ---------------------------------------------------------------------------------------------------------------
 // ptinl.obj: duplicate the block that starts an inlinee, for partial inlining.
 
-struct tagARC;
-
-class Tuple {
-public:
-    void *vtable;        // 0x00
-    Tuple *next;         // 0x04
-    int opcode;          // 0x08
-    unsigned char kind;  // 0x0c
-    unsigned char flags; // 0x0d
-    unsigned char field_e;
-    unsigned char condition;
-    int type;            // 0x10
-    int field_14;        // 0x14
-    Tuple *prev;         // 0x18
-
-    static Tuple *MakeBlock();
-    static void InsertAfter(Tuple *where, Tuple *t);
-    static Tuple *CopyUniqueList(Tuple *t, Tuple **tail);
-    static Tuple *MakePragma(unsigned long op);
-    static void InsertListAfter(Tuple *where, Tuple *list, Tuple *tail);
-    static Tuple *GetListTail(Tuple *t);
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static void Remove(Tuple *t, int how);
-};
-
-
-struct tagFUNC;
-
-tagBLOCK *FgInsertBlock(tagFUNC *func, tagBLOCK *block, Tuple *a, Tuple *b);
-tagARC *FgAddArc(tagFUNC *func, tagBLOCK *src, tagBLOCK *dst);
-void PtInlDeleteBlockStartEnd(tagBLOCK *block);
-
-void __fastcall PtInlDupInlineeBlock(tagFUNC *func, tagBLOCK *block);
-

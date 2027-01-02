@@ -12,7 +12,6 @@ extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
 CHECKED_READ(kind)
-CHECKED_READ(shared)
 CHECKED_READ(mark)
 CHECKED_READ(line)
 
@@ -47,9 +46,6 @@ struct tagCALLGRAPHNODE {
 };
 
 enum { SYMBOL_NOTHROW = 0x800 };
-
-#pragma pack(push, 1)
-#pragma pack(pop)
 
 struct SymbolValue {
     char field_0[4];

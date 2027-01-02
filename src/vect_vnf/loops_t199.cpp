@@ -3,11 +3,6 @@
 #include "vnf.h"
 #include "context.h"
 
-// Is the loop triangular?
-bool __fastcall VNF_IsTriangularLoop(Tuple *t);
-
-void __fastcall VNF_RemoveAllDoLoops(tagFUNC *func);
-
 // @ 0x101639a0 exact
 void __fastcall VNF_WalkLoopsHelper(tagFUNC *func, Tuple *t, VNFWalkCallback callback)
 {
@@ -18,4 +13,3 @@ void __fastcall VNF_WalkLoopsHelper(tagFUNC *func, Tuple *t, VNFWalkCallback cal
     }
 }
 
-void __fastcall VNF_RepairDoLoops(tagFUNC *func);

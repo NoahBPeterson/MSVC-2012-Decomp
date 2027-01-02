@@ -6,8 +6,6 @@
 
 enum { OP_MOV = 0x13b, OP_REG = 0x4fb, OP_INDIR = 0x4fe, OP_SEGOFF = 0x504, FIRST_REG = 1, PART_OF_ADDRESS = 0x80 };
 
-CHECKED_READ(sym)
-
 static __forceinline unsigned char KindOf(Tuple *t)
 {
     unsigned char kind = t->kind;

@@ -8,11 +8,7 @@
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
-// Warning passes (warn.obj): give a function whose end can be reached without a return value a "return 0".
-struct tagSYM;
 struct tagBV;
-#pragma pack(push, 1)
-#pragma pack(pop)
 extern TupleType g_103f9838, g_103f983c;                // void, and the int a return 0 gets
 
 enum { OP_GOTO = 0x547, OP_RETURN = 0x528 };
@@ -37,7 +33,6 @@ __declspec(noinline) Tuple *Tuple::FindPrevInstrBB(Tuple *t)
     return 0;
 }
 
-CHECKED_READ(line)
 static __forceinline unsigned KindOf(tagSYMBOL *symbol)
 {
     unsigned bits = symbol->bits;

@@ -10,11 +10,6 @@
 enum tagMEMPOOL { MEMPOOL_8 = 8, MEMPOOL_12 = 12 };
 char *getmem(unsigned pool, unsigned bytes);
 
-struct VectorPools {
-    tagSBV *first[47];
-    tagSBV *last[47];
-    tagBV *vectors[47];
-};
 struct tagPASBVPAIR {
     unsigned index;                 // 0x00
     tagBV *data;                    // 0x04

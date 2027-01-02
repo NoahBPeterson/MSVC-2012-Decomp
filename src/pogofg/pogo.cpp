@@ -12,26 +12,12 @@
 // is left `open` with a note naming what still differs.
 #include "pogo_types.h"
 
-void __fastcall PogoFgGatherSwitchCounts(tagBLOCK *, Tuple *, tagPROBEINFO *);
-void __fastcall PogoFgGatherBranchCounts(tagBLOCK *, Tuple *, tagPROBEINFO *);
 void __fastcall PogoFgGatherCallIntrinCounts(tagBLOCK *, Tuple *, tagPROBEINFO *);
 int  __fastcall PogoFgFixInfiniteLoops(tagBLOCK *, tagBLOCK *);
 void __fastcall PogoFgCreateScaledZeroCounts(tagFUNC *, tagBLOCK *, tagBLOCK *, __int64);
-void __fastcall PogoFgCreateZeroCountProbabilities(tagFUNC *, tagBLOCK *, tagBLOCK *, __int64);
 
 int __fastcall PogoFgFixInfiniteLoops(tagBLOCK *blk, tagBLOCK *last);
-int __fastcall PogoFgSimulateSEHFlow(tagFUNC *func);
 void __fastcall PogoFgGatherCallIntrinCounts(tagBLOCK *blk, Tuple *t, tagPROBEINFO *probe);
-void __fastcall PogoFgThresholdComputation(tagFUNC *func);
-
-void __fastcall PogoFgCheckCountsAux(tagFUNC *func, int arg);
-int __fastcall PogoFgGatherCounts(tagFUNC *func);
 
 void __fastcall PogoFgCreateScaledZeroCounts(tagFUNC *func, tagBLOCK *b2, tagBLOCK *b3, __int64 scale);
-
-int __fastcall PogoFgCheckZeroTripTestsAndCalls(tagFUNC *func, int arg);
-
-void __fastcall PogoFgGenProbabilities(tagFUNC *func);
-
-void __fastcall PogoFgScaleRegion(tagFUNC *func, tagBLOCK *b2, tagBLOCK *b3);
 

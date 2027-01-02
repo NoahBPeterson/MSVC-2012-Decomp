@@ -2,7 +2,6 @@
 #include "func.h"
 #include "module.h"
 #include "context.h"
-struct tagBLOCK;
 void FgBuildFlowGraphMinimal(tagFUNC *, bool);
 void FgFreeExistingGraph(tagFUNC *);
 class ValidateNoWorkerWrite;

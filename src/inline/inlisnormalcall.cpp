@@ -4,8 +4,6 @@
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
-struct tagBLOCK;
-struct tagPROBEINFO;
 struct tagSYMLINK {
     int field_0;
     tagSYMBOL *symbol;
@@ -13,10 +11,6 @@ struct tagSYMLINK {
     void *field_c;
     int field_10;
 };
-struct tagMOD;
-struct initil;
-#pragma pack(push, 1)
-#pragma pack(pop)
 // Whether the leaf's kind is one of the kinds in the mask.
 static __forceinline int In(unsigned kind, int kinds)
 {

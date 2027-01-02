@@ -4,7 +4,6 @@
 #include "accessors.h"
 #include "context.h"
 CHECKED_READ(kind)
-struct tagBLOCK;
 enum tagMEMPOOL { MP_HEAP = 0 };
 class TupleType {
 public:

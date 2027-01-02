@@ -7,7 +7,6 @@
 #include "tuple.h"
 struct tagCILMETASCOPE;
 struct tagFUNC;
-struct tagMOD;
 struct tagSYMBOL;
 enum tagMEMPOOL { MP_DEFAULT };
 typedef void (__fastcall *InsertFn)(Tuple *, Tuple *);

@@ -2,8 +2,6 @@
 // Writes the saved def-range record for the separated code of the function, with its relocation.
 struct tagSYM;
 struct tagSYMBOL;
-struct tagBLOCK;
-struct tagPROBEINFO;
 #include "fesymbol.h"
 #include "func.h"
 #include "symbol.h"

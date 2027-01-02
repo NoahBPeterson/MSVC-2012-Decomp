@@ -1,12 +1,4 @@
 #include "context.h"
-struct _eh_info {
-    _eh_info *hashNext;
-    int field_4;
-    _eh_info *stackNext;
-    int field_c;
-    unsigned flags;
-    int state, previous;
-};
 
 // @ 0x100c5630 exact
 void init_ehinfo()

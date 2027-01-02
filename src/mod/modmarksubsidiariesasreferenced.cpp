@@ -1,13 +1,10 @@
 // Marks the subsidiary symbols of a symbol as referenced when they belong to the current module.
 #include "fesymbol.h"
 #include "context.h"
-struct tagMOD;
 struct tagSUBS {
     tagSYMBOL *first;
     tagSYMBOL *sym;
 };
-#pragma pack(push, 1)
-#pragma pack(pop)
 int ModMarkSymAsReferenced(tagSYMBOL *sym, int flags);
 void ModAddNotReadyList(tagSYMBOL *sym);
 static __forceinline int MarkInModule(tagSYMBOL *s)

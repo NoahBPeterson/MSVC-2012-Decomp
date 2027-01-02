@@ -4,8 +4,6 @@
 // then reads that element. Reconstructed from the 2012 listing only (no 2005/2008 source exists).
 #include "symbol.h"
 #include "tuple.h"
-struct tagBLOCK;
-struct tagPROBEINFO;
 enum ISA_AVAILABILITY { ISA_NONE };
 class VectorOpcodeTable {
 public:

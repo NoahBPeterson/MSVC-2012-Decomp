@@ -2,8 +2,6 @@
 #include "msil.h"
 #include "context.h"
 
-struct s_realt { double value; };
-
 // @ 0x10200650 exact
 Tuple *__fastcall MSILReadU4(tagCILMETASCOPE *scope, unsigned char **pp, unsigned int *counter)
 {
@@ -77,5 +75,3 @@ Tuple *__fastcall MSILReadU2(tagCILMETASCOPE *scope, unsigned char **pp, unsigne
     return t;
 }
 
-extern s_realt *__fastcall FMr4_rt(s_realt *, float *);
-extern s_realt *__fastcall FMr8_rt(s_realt *, double *);

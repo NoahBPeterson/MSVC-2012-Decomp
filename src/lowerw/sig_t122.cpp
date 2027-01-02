@@ -1,8 +1,5 @@
 // Reading element types out of a signature.
 #include "fleet/lowerw_s007.h"
-unsigned char *WvmCorsigSkipCMod(tagCORSIG *sig);
-
-int WvmSigIsET(tagCORSIG *sig, CorElementType type);
 
 // @ 0x101b0f30 forced 0,2,3/1
 int __fastcall WvmCorsigCompressedDataSize(unsigned char *p)

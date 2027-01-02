@@ -5,41 +5,17 @@
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
-struct tagLABELOFFSETLIST;
 
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
 enum TyBaseType { TYBT_UNKNOWN = 0 };
 enum TyFEAlign { TYFEA_DEFAULT = 0 };
 enum { KIND_MEMREF = 2, KIND_INSTR = 6, KIND_EH_MARKER = 0x16 };
 
-
-
-
 // Read again for every use, as the original does.
 static __forceinline Tuple *DefOf(tagSYM *sym)
 {
     return *(Tuple *volatile *)&sym->def;
 }
-
-struct Block {
-    char field_0[0x1c];
-    Tuple *first, *last;
-};
-#pragma pack(push, 1)
-#pragma pack(pop)
-
-struct RVAMapStruct;
-struct RVAMapElem {
-    RVAMapElem *next;
-    unsigned long rva;
-    RVAMapStruct *section;
-    int field_c;
-    int token;
-};
-extern RVAMapElem *g_103fa174;                      // the tokens with an RVA, by RVA
-extern RVAMapElem *g_103fa178;                      // the last of them
-extern TupleType g_103fa180;
-extern TupleType g_103fa184;
 
 struct tagCOMEHMARKER {
     unsigned start;
@@ -49,10 +25,7 @@ struct tagCOMEHMARKER {
 };
 
 TupleType p2type(unsigned base, unsigned long size, unsigned short, unsigned short);
-char *getmem(unsigned, unsigned);
-RVAMapStruct *MSILGetRvaMapElem(unsigned long);
 Tuple *RdrAddCvts(Tuple **, TupleType, Tuple **);
-Tuple *MSILLoweredBranch(unsigned long, Tuple *, Tuple *, unsigned, tagLABELOFFSETLIST *);
 
 // Whether the operand is a register or a memory reference.
 static __forceinline int HasSym(Tuple *leaf)

@@ -5,7 +5,6 @@
 #include "tuple.h"
 #include "context.h"
 #pragma pack(push, 1)
-struct tagBLOCK;
 
 extern const unsigned long TupCCChain[];
 

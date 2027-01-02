@@ -3,15 +3,10 @@
 #include "module.h"
 #include "fesymbol.h"
 #include "context.h"
-class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 struct PooledMemoryAllocatorFreelist;
 enum tagMEMPOOL;
-extern "C" void __fastcall DbgEmitStringTable(tagMOD *mod);
-extern "C" void __fastcall DbgEmitBuildInfo(tagMOD *mod);
 extern "C" tagSYMBOL *__fastcall DbgGetDebugSSectionForSymbol(tagSYMBOL *sym, int);
-void walk_syms_with_context(int all, void *context, void (*visit)(void *, tagSYMBOL *));
-void freemem(tagMEMPOOL pool);
 __declspec(noreturn) void assert(const unsigned short *file, int line);
 // The functions of this file; none of them has a public name.
 void sub_1005ee40(void *context, tagSYMBOL *sym);
@@ -130,9 +125,6 @@ public:
 };
 
 }
-
-#pragma pack(push, 1)
-#pragma pack(pop)
 
 // The mask in a local keeps the original's `and`.
 inline int Bit41(tagSYMBOL *sym)

@@ -5,7 +5,6 @@
 #include "accessors.h"
 
 struct tagFUNC;
-struct tagSYMBOL;
 
 
 

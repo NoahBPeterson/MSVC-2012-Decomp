@@ -5,18 +5,12 @@
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
-struct tagBV;
 struct tagFUNC;
 
 // A symbol keeps a list of definitions of its operands (+0x1c).
 struct DepList {
     char pad_0[0xc];
     Tuple *first;
-};
-
-struct AssignNode {
-    AssignNode *next;
-    tagSYM *sym;
 };
 
 struct KillNode {
@@ -30,19 +24,10 @@ struct tagHASHENTRY {
     tagSYM *sym;
 };
 
-extern const unsigned long g_100168f4[];
-extern const unsigned long g_10016904[];
-extern const unsigned long g_10016914[];
-extern const unsigned long g_1001691c[];
-extern const unsigned long g_1001692c[];
-extern const unsigned long g_10016934[];
-
 void __declspec(noreturn) __fastcall assert(const unsigned short *text, int line);
 void __fastcall HshInsertKill(tagSYM *sym, tagSYM *kill);
 void __fastcall HshMarkFreeSyms(tagFUNC *func);
 void __fastcall HshFreeSymsAndLeafTuples();
-unsigned char __fastcall SbvTestAndSetBit(tagBV *bv, unsigned bit);
-void __fastcall SbvSetBit(tagBV *bv, unsigned bit);
 enum tagMEMPOOL { MEMPOOL_HASH = 13 };
 void __fastcall freemem(tagMEMPOOL pool);
 tagSYM *__fastcall HshEnterAssertion(unsigned long key, TupleType type, Tuple *a, Tuple *b);
@@ -61,8 +46,6 @@ void __fastcall HshAddToKillList(tagSYM *sym, tagSYM *kill)
     }
     HshInsertKill(sym, kill);
 }
-
-void __fastcall HshRemoveFromAssignList(tagSYM *sym, tagSYM *kill);
 
 // @ 0x101adca0 forced 0,3,4,8,9,10,11,6,7,5,2,1; frame align pad; counts entry=1000 bi@21.0=0:0:0 fill; speed off
 unsigned char __fastcall HshDependsOn(Tuple *a, Tuple *b)
@@ -83,15 +66,7 @@ unsigned char __fastcall HshDependsOn(Tuple *a, Tuple *b)
     return 0;
 }
 
-unsigned __fastcall HshGetLeafVal(Tuple *t);
-
 void __cdecl HshMakeSrcList(unsigned count, ...);
-
-unsigned long __fastcall HshGetAssertionOpcode(unsigned char kind);
-
-const unsigned long *__fastcall HshGetTrueAssertionOpcodeTable(unsigned long opcode);
-
-const unsigned long *__fastcall HshGetFalseAssertionOpcodeTable(unsigned long opcode);
 
 // Superseded by src/hash/hshenter.cpp (open 90%).
 tagSYM *__fastcall HshEnter(unsigned long key, TupleType type, Tuple *a, Tuple *b)

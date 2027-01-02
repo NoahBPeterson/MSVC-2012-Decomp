@@ -6,11 +6,6 @@
 CHECKED_READ(sym)
 
 struct tagSYM;
-struct tagIMMEDHASH {
-    tagIMMEDHASH *next;                             // 0x0
-    tagSYM *sym;                                    // 0x4
-    char pad_8[0x20];                               // 0x8
-};
 
 // The flags at +0x3b are read as an unaligned dword.
 class Tuple;

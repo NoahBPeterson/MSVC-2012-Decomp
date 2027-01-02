@@ -6,10 +6,6 @@
 #include "context.h"
 
 struct TupleList { Tuple *first; };
-struct Entry {
-    char field_0[0x1c];
-    Tuple *first;
-};
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;

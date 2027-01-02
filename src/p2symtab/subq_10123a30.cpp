@@ -9,10 +9,7 @@ extern "C" long __cdecl _InterlockedIncrement(volatile long *);
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
-struct tagMOD;
 struct tagFUNC;
-#pragma pack(push, 1)
-#pragma pack(pop)
 struct tagSYMTAB { tagSYMBOL *buckets[0x400]; };
 struct AssociatedSymbol {
     AssociatedSymbol *next;

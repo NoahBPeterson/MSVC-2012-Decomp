@@ -3,7 +3,6 @@
 #include "context.h"
 struct tagSYM;
 struct tagBV;
-struct tagBLOCK;
 
 enum tagMEMPOOL { MP_HEAP = 0 };
 

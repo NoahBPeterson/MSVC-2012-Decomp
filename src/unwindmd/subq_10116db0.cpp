@@ -10,7 +10,6 @@ struct tagUWLIST;
 struct tagFUNCLOC;
 struct tagWRAPLST;
 struct tagSEGDSCR;
-struct initil;
 class Tuple;
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
@@ -46,8 +45,6 @@ struct tagWRAPRGN {
 
 
 #pragma pack(push, 1)
-#pragma pack(push, 1)
-#pragma pack(pop)
 
 struct tagSYMTAB { int field_0; };
 extern tagSYMTAB Symtab0;

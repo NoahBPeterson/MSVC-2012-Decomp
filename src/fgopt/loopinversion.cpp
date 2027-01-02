@@ -10,8 +10,6 @@
 struct tagFGDAGGRAPH;
 struct tagDAGNODE;
 struct tagSYMBOL;
-struct tagFLOWGRAPH;
-struct tagBLOCK;
 
 // A node of the fg DAG (offsets read off the code here and of FgDagUseTailNode/FgDagRemoveFromReadyList).
 struct tagDAGNODE {
@@ -37,15 +35,7 @@ struct tagFGDAGGRAPH : tagDAGGRAPH {
     unsigned char field_3c;    // 0x3c
 };
 
-
 // The tuple a symbol points at from +0x37 (packed: it sits unaligned).
-#pragma pack(push, 1)
-#pragma pack(pop)
-
-struct SymInfo {
-    char pad_0[0x10];
-    int field_10;              // 0x10
-};
 
 // A record of the branch list hung off that tuple: next at +4, the branch tuple at +0x10.
 struct BranchRecord {
@@ -128,12 +118,6 @@ static __forceinline Tuple *NextOf(Tuple *t)
     return t->next;
 }
 
-static __forceinline unsigned short LineOf(Tuple *t)
-{
-    unsigned short v = t->line;
-    __assume(t != 0);
-    return v;
-}
 // @ 0x100b48c0 forced 0,1,61,62/2,3,4,5,6,7,8,9,10,11,12,13,14,17,15,16,18,19,20,21,22~,24,25,23,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60; prio n2 first; reg n2 ebx; reg p edx; reg moved edx; reg atom2 ecx; reg limit ecx; reg done eax
 int __fastcall FgTryLoopInversion(tagFUNC *func, Tuple *t, tagFGDAGGRAPH *g1, tagFGDAGGRAPH *g2, int *flag)
 {

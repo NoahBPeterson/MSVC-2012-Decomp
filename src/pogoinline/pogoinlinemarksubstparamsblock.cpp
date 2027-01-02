@@ -6,41 +6,7 @@
 #include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
-struct tagPROBEINFO;
-struct BlockNumbers;
 typedef unsigned long BVWORD;
-struct tagPROBEINFO;
-struct BlockNumbers {
-    int field_0;
-    int field_4;
-    unsigned first;
-    char field_c[8];
-    unsigned char number;
-};
-struct tagEDGE;
-struct tagCALLGRAPHNODE;
-#pragma pack(push, 1)
-#pragma pack(pop)
-struct BlockEnd {
-    char field_0[8];
-    BlockNumbers *numbers;
-    char field_c[0xc];
-    int kind;
-};
-struct tagEDGE {
-    tagEDGE *next;
-    int field_4;
-    int field_8;
-    tagBLOCK *to;
-    int field_10;
-    int field_14;
-    __int64 count;
-};
-struct tagBLOCKLIST {
-    tagBLOCK *block;
-    tagBLOCKLIST *next;
-    int weight;
-};
 static __forceinline const TupleType &PointerType()
 {
     CContext *types = &tlsContext;

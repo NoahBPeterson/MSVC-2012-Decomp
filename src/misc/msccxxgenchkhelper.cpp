@@ -1,9 +1,6 @@
 // Builds the null check around a C++ pointer conversion and gives the branch that skips it.
 #include "tuple.h"
-struct tagSYM;
 struct tagSYMBOL;
-struct tagBLOCK;
-struct tagPROBEINFO;
 struct tagFUNC;
 tagSYMBOL *funcnewlabel(tagFUNC *);
 // @ 0x1008b990 forced 0,1,3/2

@@ -3,8 +3,6 @@
 #include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
-struct tagBLOCK;
-struct tagPROBEINFO;
 struct tagSYMLINK {
     int field_0;
     tagSYMBOL *symbol;
@@ -12,10 +10,6 @@ struct tagSYMLINK {
     void *field_c;
     int field_10;
 };
-struct tagMOD;
-struct initil;
-#pragma pack(push, 1)
-#pragma pack(pop)
 struct tagFUNCINFO {
     char field_0[0xf3];
     unsigned char directParams;

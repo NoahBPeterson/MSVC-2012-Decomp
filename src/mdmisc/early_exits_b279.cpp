@@ -8,16 +8,6 @@
 #include "tuple.h"
 #include "context.h"
 
-extern TupleType g_103fa808;                // the type of a 64-bit integer
-extern TupleType g_103fa80c;                // the type of a code address
-extern TupleType g_103fa810;                // the type of the condition codes
-struct EntryBlock {
-    char field_0[0x1c];
-    Tuple *first;
-};
-#pragma pack(push, 1)
-#pragma pack(pop)
-
 extern TupleType g_103e7364;                // the type of the condition codes in a leaf
 extern const unsigned long RegAttrib[];
 tagSYM *MscGetCorrespondingXMMRegister(tagSYM *, int);

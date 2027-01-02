@@ -14,8 +14,6 @@ extern "C" void _ReadWriteBarrier();
 
 CHECKED_READ(line)
 
-struct tagSYMBOL;
-struct tagPROBEINFO;
 
 
 

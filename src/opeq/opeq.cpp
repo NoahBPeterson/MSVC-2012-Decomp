@@ -31,7 +31,6 @@ int RealLess(const s_realt *a, const s_realt *b)
 
 CHECKED_READ(kind)
 CHECKED_READ(def)
-CHECKED_READ(sym)
 
 static __forceinline int IsReg(const Tuple *t)
 {

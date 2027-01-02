@@ -8,7 +8,6 @@
 #include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
-struct tagSYMBOL;
 
 enum { };            // Tuple::flags
 

@@ -3,14 +3,6 @@
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYM;
-struct tagPROBEINFO;
-struct tagEDGE {
-    tagEDGE *next;
-    tagEDGE *next_in;
-    int field_8;
-    struct tagBLOCK *block;
-};
 
 int PogoAllowZeroTripTest(Tuple *);
 // @ 0x100483b0 forced 0,3,11,12,4,6,8,10,14,15,16,5,13/1,2,7,9

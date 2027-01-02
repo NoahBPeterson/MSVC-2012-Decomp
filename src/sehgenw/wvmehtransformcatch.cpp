@@ -4,11 +4,7 @@
 #include "context.h"
 #include "tuple.h"
 CHECKED_READ(line)
-// Wraps a managed catch handler in a try with a fault handler, so that its states nest properly.
-struct tagSYM;
 struct tagSYMBOL;
-struct tagBLOCK;
-struct tagPROBEINFO;
 struct EhLink { int state; tagSYMBOL *sym; int field_8[3]; int depth; unsigned char flags; char field_19[3]; };
 extern TupleType g_103fa150;
 char *getmem(unsigned pool, unsigned size);

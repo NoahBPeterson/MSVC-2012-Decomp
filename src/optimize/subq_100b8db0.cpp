@@ -2,8 +2,6 @@
 // OptBuildTree: the expression that computes an operand's temporary becomes the operand itself (optimize.obj).
 struct tagSYM;
 
-enum TyBaseType { TY_FLOAT = 2 };
-
 class TupleType {
 public:
     unsigned bits;

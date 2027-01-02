@@ -2,10 +2,6 @@
 // build: ltcg
 #include "fesymbol.h"
 
-struct tagSCOPE;
-#pragma pack(push, 1)
-#pragma pack(pop)
-
 enum tagSSR_TYPE { SSR_OTHER = 0 };
 
 // Stand-in for the not yet matched SsrGetKind (0x10116a20). The whole-program link

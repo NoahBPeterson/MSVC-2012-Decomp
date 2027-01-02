@@ -1,13 +1,4 @@
 // Hoists the parts of a tree that have side effects; returns whether the tree itself can go.
-struct tagBLOCK;
-struct tagPROBEINFO;
-struct tagSYMLINK {
-    int field_0;
-    int field_4;
-    int field_8;
-    void *field_c;
-    int field_10;
-};
 // Whether the leaf's kind is one of the kinds in the mask.
 static __forceinline int In(unsigned kind, int kinds)
 {
@@ -19,7 +10,6 @@ static __forceinline int In(unsigned kind, int kinds)
 #include "symbol.h"
 #include "accessors.h"
 CHECKED_READ(def)
-CHECKED_READ(src)
 // Whether the leaf is a temporary that has a single definition.
 static __forceinline bool HasDef(Tuple *leaf) { return (1 << leaf->kind & 6) && Read_def(leaf->sym); }
 Tuple *SduRemoveNoEffect(Tuple *, int);

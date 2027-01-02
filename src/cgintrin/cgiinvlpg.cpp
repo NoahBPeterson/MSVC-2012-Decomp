@@ -1,8 +1,5 @@
 // Expands invlpg: the address goes into a register and the instruction gets a byte operand through it.
 #include "tuple.h"
-struct tagSYM;
-struct tagBLOCK;
-struct tagPROBEINFO;
 extern TupleType g_103fa5cc;
 Tuple *LoMakeTmpVarReg(TupleType);
 // @ 0x1024b150 exact

@@ -3,13 +3,6 @@
 #include "fesymbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYM;
-struct tagBLOCK;
-struct tagPROBEINFO;
-struct tagMOD;
-struct initil;
-#pragma pack(push, 1)
-#pragma pack(pop)
 class BottomUpInformation { public: bool get_ipIsNoThrow(); };
 struct tagFUNCINFO { char field_0[0x50]; BottomUpInformation bui; };
 struct InlineInfo { char field_0[8]; unsigned flags; int field_c; unsigned char state; };

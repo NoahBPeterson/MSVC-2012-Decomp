@@ -32,35 +32,7 @@ struct _eh_info {
     unsigned flags;             // 0x10
 };
 
-unsigned long __fastcall MapOpcode(unsigned long op);
-int __fastcall MscMovableInRange(Tuple *t, Tuple *range, Tuple *other);
-
-class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
-extern AccessControlled<int, ValidateNoWorkerWrite> UseNewColor, UseLinScan, FWvmSafe;
-extern volatile long AbortInProgress;
-extern "C" void __fastcall ExitPass(unsigned long);
-
-void __fastcall LinScanRegAlloc(tagFUNC *);
-void __fastcall StkSetStackAlignment(tagFUNC *);
-void __fastcall MdmSetFramePointerRegs(tagFUNC *);
-void __fastcall RgnMdInitializeUWHelper(tagFUNC *);
-void __fastcall MdmInitParamShadowUsage(tagFUNC *);
-void __fastcall MdmCalculateFrameInfo(tagFUNC *);
-void __fastcall MdmInsertEntryExit(tagFUNC *);
-void __fastcall NColor(tagFUNC *);
-void __fastcall RegSimpleAssignBody(tagFUNC *);
-
-// The stack packer's object. Only the fields the caller sets before StkStackAlloc are named.
-class StackPack {
-    char field_0[0x20];
-    void *elements;            // 0x20
-    int field_24;              // 0x24
-    char field_28[0xc];
-protected:
-    void StkStackAlloc(tagFUNC *);
-    friend void __fastcall dop2_CodegenUpdate(tagFUNC *);
-};
 
 // The synchronous EH cleanup: takes a tuple out of the cleanup list and unlinks its list entry.
 // @ 0x10098b90 forced 0,1,2,3,4,5,6,7,8,9,10,11,13,14,15,17,18,16,19,12,20/21,22,23; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; speed off; frame align pad; prio _next$1 first; counts entry=1000 fill L15#1=30/1 L19#1=3/1 L27#1=100/10 L3#1=100/3 L5#1=10/1000 bi@13.0=0:0:0

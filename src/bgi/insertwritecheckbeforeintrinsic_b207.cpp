@@ -17,7 +17,6 @@ __declspec(noinline) int IsTemp(tagSYM *sym)
 }
 
 CHECKED_READ(def)
-CHECKED_READ(sym)
 static __forceinline int NeedsNoCheck(int number)
 {
     return number == 0x2b7 || number == 0x2b6 || (number >= 0x401 && (number <= 0x404 ||

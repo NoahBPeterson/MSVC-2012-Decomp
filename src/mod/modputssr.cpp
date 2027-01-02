@@ -2,12 +2,7 @@
 #include "module.h"
 #include "fesymbol.h"
 #include "context.h"
-#pragma pack(push, 1)
-struct tagGLOBALREF;
-#pragma pack(pop)
-struct tagGLOBALREF { tagSYMBOL *definition; };
 struct tagSSRMAP;
-struct tagPCHFILELIST;
 #include <string.h>
 #pragma intrinsic(memset)
 struct tagSSRMAP {

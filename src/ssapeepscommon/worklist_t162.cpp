@@ -3,26 +3,6 @@
 #include "symbol.h"
 #include "context.h"
 
-struct tagPPSSAWORKLIST {
-    Tuple *items[100];
-    int visited;
-    int count;
-};
-
-int PpSsaWLItemIsInList(tagPPSSAWORKLIST *list, Tuple *item);
-
-// A duplicate succeeds even when the work list is full.
-int PpSsaWLAddToUnvisitedNoDup(tagPPSSAWORKLIST *list, Tuple *item);
-
-int PpSsaWLAllVisited(tagPPSSAWORKLIST *list);
-
-struct SsaDefUses {
-    unsigned count;
-    unsigned capacity;
-    void *list;
-};
-extern const unsigned long RegAttrib[];
-
 namespace PpSsaFoldMemOpEqNS {
 
 bool IsLoad(Tuple *);

@@ -6,8 +6,6 @@
 #include "symbol.h"
 #include "tuple.h"
 enum BASE_TYPE_ID_TYPE { BT_INVALID };
-struct tagBLOCK;
-struct tagPROBEINFO;
 extern TupleType g_103fa598;             // the default type of the shader's words
 struct SymbolInfo {
     char field_0[0x20];

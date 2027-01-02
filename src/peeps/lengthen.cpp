@@ -2,11 +2,8 @@
 #include "symbol.h"
 #include "tuple.h"
 enum TyBaseType { TY_NONE };
-enum TyFEAlign { ALIGN_NONE };
 
 
-#pragma pack(push, 4)
-#pragma pack(pop)
 
 tagSYM *SymMakeEquiv(tagSYM *, TupleType, unsigned long, long);
 

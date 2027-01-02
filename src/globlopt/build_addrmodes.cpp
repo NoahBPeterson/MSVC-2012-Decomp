@@ -15,7 +15,6 @@ enum TyFEAlign { TY_ALIGN_0 = 0 };
 
 #include "accessors.h"
 
-CHECKED_READ(src)
 CHECKED_READ(def)
 
 class TupleType {

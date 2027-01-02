@@ -15,7 +15,6 @@ struct LoopEntry {
     char field_0[8];
     BlockEdge *edge;                                // 0x08
 };
-struct SymInfo { char field_0[0x10]; int field_10; };
 
 int LurCanonicalBottomTestedWithAnalysis(tagLOOP *, Tuple *, unsigned char, LUR_ANALYSIS_RESULT *);
 Tuple *LurDeriveTestFromSsa(Tuple *);

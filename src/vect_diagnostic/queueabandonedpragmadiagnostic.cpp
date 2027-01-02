@@ -10,7 +10,6 @@
 
 unsigned short *__fastcall __NMSG_TEXT(unsigned);
 
-extern "C" int __cdecl __vsnwprintf_s(unsigned short *, unsigned, unsigned, const unsigned short *, ...);
 template <class T> void __fastcall std_insert(void *, T **);
 
 class VectorizerDiagnosticManager {

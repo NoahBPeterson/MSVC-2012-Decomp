@@ -9,12 +9,6 @@
 // Reads through these accessors are not merged with one another, as in the original.
 CHECKED_READ(next)
 CHECKED_READ(proAnchor)
-struct FuncNode {
-    char pad_0[0x1c];
-    Tuple *first;
-    Tuple *last;
-};
-struct FuncLists { FuncNode *head, *tail; };
 
 __declspec(noreturn) void assert(const unsigned short *, int);
 

@@ -4,7 +4,6 @@
 #include "tuple.h"
 #include "block.h"
 
-struct tagSYMBOL;
 
 
 struct tagBV;

@@ -4,23 +4,10 @@
 #include "tuple.h"
 #include "context.h"
 
-struct tagFUNC;
-
-struct SpecNode {
-    char field_0[8];
-    int opcode;                 // 0x8
-    char field_c[0xc];
-    SpecNode *field_18;         // 0x18
-};
-
 int __fastcall InlMightInlineEntry(tagSYMBOL *, tagSYMBOL *);
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<unsigned, ValidateNoWorkerWrite> LTCGSpeculativeInliningMaxCalleeInstructions;
-
-
-#pragma pack(push, 1)
-#pragma pack(pop)
 
 // Whether the callee is small and simple enough. An inline function of its own: with these tests written out in the
 // caller, the compiler keeps the symbol in eax instead of esi.
@@ -50,4 +37,3 @@ int __fastcall LTCGShouldSpeculativeInline(tagCALLGRAPHNODE *node)
     return IsCheapToInline(node);
 }
 
-void __fastcall LTCGInsertVCallCheck(tagFUNC *func, Tuple *t, tagSYMBOL *sym, int, int);

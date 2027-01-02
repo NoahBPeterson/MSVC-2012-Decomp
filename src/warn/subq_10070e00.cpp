@@ -24,11 +24,6 @@ struct SymbolMeta {
     unsigned long token;                    // 0x10
 };
 
-struct tagLABEL {
-    unsigned char field_0[0x28];
-    struct tagGRAPHNODE *block;             // 0x28
-};
-
 struct tagGRAPHEDGE {
     tagGRAPHEDGE *nextSucc;                 // 0x00
     tagGRAPHEDGE *nextPred;                 // 0x04

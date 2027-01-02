@@ -10,10 +10,6 @@ struct s_realt;
 
 typedef void (__fastcall *InsertFn)(Tuple *, Tuple *);
 
-struct tagSYMOWNER {
-    char field_0[0x10];
-    void *nextEquiv;                                // +0x10
-};
 
 
 

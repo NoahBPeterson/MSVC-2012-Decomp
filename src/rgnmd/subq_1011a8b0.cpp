@@ -59,7 +59,6 @@ void __fastcall MdmEnsureNotIllegalEnd(tagFUNC *);
 int __fastcall SehShouldMaterializeTuple(Tuple *);
 
 static __forceinline CContext *State() { CContext *s = &tlsContext; __assume(s != 0); return s; }
-static __forceinline unsigned long OpcodeOf(const Tuple *t) { __assume(t != 0); return t->opcode; }
 
 // The registers of the unlinking depend on these accessors.
 static __forceinline Tuple *PrevOf(Tuple *t) { __assume(t != 0); return t->prev; }

@@ -4,7 +4,6 @@
 #include "context.h"
 
 struct tagSYMBOL;
-struct tagSYMTAB;
 
 // A symbol, 0x64 bytes.
 

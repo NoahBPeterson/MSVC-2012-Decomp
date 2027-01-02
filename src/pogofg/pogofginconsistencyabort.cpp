@@ -6,19 +6,10 @@
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYM;
-struct tagPROBEINFO;
-struct tagARC;
 struct tagFUNCINFO {
     char field_0[0xfc];
     unsigned flags;
 };
-struct tagINFO {
-    char field_0[0x50];
-    BottomUpInformation bottomUp;
-};
-#pragma pack(push, 1)
-#pragma pack(pop)
 #define IS_CBRANCH_OP(op) \
     ((op) == 0x54d || ((op) > 0x5bb && (op) < 0x71d && (op) != 0x627 && (op) != 0x63f && \
                         (op) != 0x6ae && (op) != 0x6af))

@@ -12,7 +12,6 @@
 
 
 
-struct ListEnds { char field_0[0x1c]; Tuple *first; Tuple *last; };
 
 // The code that runs when an exception leaves the statement: an instruction list of its own.
 struct ExceptInfo { Tuple *list; int field_4; unsigned flags; };

@@ -5,7 +5,6 @@
 #include "tuple.h"
 #include "containers_b215.h"
 
-struct tagSYMBOL;
 struct tagLOCBLK;
 struct ptrInfo;
 

@@ -3,7 +3,6 @@
 // range becomes one assignment per element (reader.obj).
 #include "symbol.h"
 #include "tuple.h"
-struct tagBLOCK;
 
 
 struct s_realt {

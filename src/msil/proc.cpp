@@ -28,7 +28,6 @@ struct Scope {
 };
 struct Options { char pad[0x398]; unsigned char flags; };
 enum TyBaseType { TY_INT = 1 };
-enum TyFEAlign { TY_DEFAULT = 0 };
 static __forceinline unsigned short SizeOfType(const TupleType *type)
 {
     unsigned short size = type->bits & 0xfff;

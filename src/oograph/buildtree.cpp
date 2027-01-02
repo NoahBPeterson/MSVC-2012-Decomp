@@ -32,10 +32,6 @@ struct tagGRAPH {
     char field_0[0x34];
     tagOONODE *root;
 };
-struct tagOOHASH {
-    tagOONODE *buckets[1000];
-    tagGRAPH *graph;
-};
 
 tagGRAPHNODE *GrAllocNode(tagGRAPH *graph);
 tagGRAPHNODE *GrInsertNode(tagGRAPH *graph, tagGRAPHNODE *node);

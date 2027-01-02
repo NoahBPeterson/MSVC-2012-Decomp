@@ -3,8 +3,6 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagBLOCK;
-struct tagPROBEINFO;
 struct tagCORSIG;
 struct tagCORSIGBUILDER;
 enum OMPHELPER_ENUM { OMPHELPER_1 = 1, OMPHELPER_5 = 5, OMPHELPER_23 = 0x23 };

@@ -21,7 +21,6 @@ private:
     T value;
 };
 
-
 void RefOptimizeLifetimes(tagFUNC *);
 void GlobalOptimize(tagFUNC *);
 int SymGarbageCollection(tagFUNC *);
@@ -48,13 +47,6 @@ void AddrModes(tagFUNC *);
 unsigned FgDoEarlyLateFlowOptsOnce(tagFUNC *);
 void MscBuildQuestion(tagFUNC *);
 void RdrConstantVectorInitToIntrin(Tuple *, Tuple **);
-
-static __forceinline Tuple *NextOf(Tuple *t)
-{
-    Tuple *next = t->next;
-    __assume(t != 0);
-    return next;
-}
 
 // The barriers below keep the line offset's store in front of what follows it, as the original has it.
 #define CHK() do { if (AbortInProgress) ExitPass(0x80); tlsContext.line = 0; } while (0)

@@ -4,7 +4,6 @@
 
 struct tagSYMBOL;
 enum TyBaseType { IntegerType = 1, UnsignedType = 2 };
-enum TyFEAlign { DefaultAlign = 0 };
 #include "tuple.h"
 
 enum { KIND_CONST = 7 };                           // Tuple::kind

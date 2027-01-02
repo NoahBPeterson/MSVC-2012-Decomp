@@ -19,7 +19,6 @@ template<class T, class Policy> class AccessControlled { public: T value; };
 
 
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
-extern TupleType g_103f9864;
 extern TupleType g_103f9868;
 
 int WpaTDLeafHasMemRefAlignInfo(Tuple *, unsigned char *);

@@ -8,11 +8,6 @@
 #include "bitvector.h"
 #include "context.h"
 struct tagSYM;
-struct tagPROBEINFO;
-struct initil;
-#pragma pack(push, 1)
-#pragma pack(pop)
-struct tagNATURALLOOP;
 enum tagMEMPOOL;
 tagBV *BvAllocPbv(tagMEMPOOL);
 tagBV *FbvInit(tagBV *, tagMEMPOOL, unsigned long);

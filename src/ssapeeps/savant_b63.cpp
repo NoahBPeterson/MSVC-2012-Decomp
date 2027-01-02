@@ -32,8 +32,6 @@ void __fastcall SsaRemoveAllUses(Tuple *t);
 
 // Loads that the original repeats at every use.
 static __forceinline Tuple *NextOf(Tuple *t) { __assume(t != 0); return t->next; }
-static __forceinline Tuple *SrcOf(Tuple *t) { __assume(t != 0); return t->src; }
-static __forceinline Tuple *DstOf(Tuple *t) { __assume(t != 0); return t->dst; }
 static __forceinline unsigned char KindOf(Tuple *t) { __assume(t != 0); return t->kind; }
 static __forceinline unsigned SizeOf(Tuple *t) { __assume(t != 0); return (unsigned short)t->type.bits & 0xfff; }
 // An integer constant holds its value where other operands have the register and the symbol.
@@ -44,7 +42,6 @@ static __forceinline unsigned UseCount(unsigned n) { SsaDefUses *all = AllUses()
 static __forceinline SsaUse *UseList(unsigned n) { return AllUses()[n].list; }
 // all[n].count, with the offset in front: the original's address has its registers in that order.
 static __forceinline unsigned UseCountIn(SsaDefUses *all, unsigned n) { return *(unsigned *)(n * sizeof(SsaDefUses) + (char *)all); }
-static __forceinline SsaUse *UseListIn(SsaDefUses *all, unsigned n) { return all[n].list; }
 static __forceinline unsigned DefNumber(Tuple *def) { return (unsigned)def->field_14 >> 2; }
 
 static __forceinline int IsRegOrSym(Tuple *t)

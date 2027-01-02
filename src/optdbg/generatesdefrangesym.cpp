@@ -9,7 +9,6 @@
 #include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
-struct tagMOD;
 struct InlinedFrame;
 class Tuple;
 

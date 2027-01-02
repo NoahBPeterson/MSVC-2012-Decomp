@@ -7,13 +7,6 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagPROBEINFO;
-#pragma pack(push, 1)
-#pragma pack(pop)
-struct tagCORSIG {
-    unsigned length;
-    unsigned char bytes[1];
-};
 // Whether the leaf's kind is one of the kinds in the mask.
 static __forceinline int In(unsigned kind, int kinds)
 {

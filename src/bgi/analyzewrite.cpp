@@ -5,8 +5,6 @@
 #include "tuple.h"
 #include "context.h"
 struct tagSYMBOL;
-struct tagBLOCK;
-struct tagPROBEINFO;
 static __forceinline int In(unsigned kind, int kinds)
 {
     int found = 1 << kind & kinds;

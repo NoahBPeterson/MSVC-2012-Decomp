@@ -33,7 +33,6 @@ struct tagPAS {
     tagSYM *sym;
 };
 
-
 // A back-end symbol, 0x64 bytes (its layout is in src/interf/sympoints.cpp).
 struct tagSYM {
     unsigned field_0;       // 0x0: bitset of the tuple kinds that use it
@@ -151,7 +150,6 @@ CHECKED_READ(tls_ec48)
 CHECKED_READ(fieldsCapacity)
 CHECKED_READ(setsCapacity)
 CHECKED_READ(pasMap)
-CHECKED_READ(sets)
 
 static __forceinline tagBV *setOf(tagBV **sets, unsigned index)
 {
@@ -451,56 +449,5 @@ unsigned __fastcall AllocateSymAliasInfoStructs(int mergeAliases)
 
 // ---- ComputeAddressTaken ----
 
-
 class ValidateNoWorkerWrite;
-struct tagCALLGRAPHNODE;
-extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
-extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg, FWvmSafe;
-extern const unsigned long SymExtractOpcode[];
 
-// A record reached through a tuple pointer, only partly known.
-struct Record {
-    void *field_0;           // 0x0
-    char pad_4[0xc];
-    void *field_10;          // 0x10
-    char pad_14[8];
-    union { void *field_1c; unsigned field_1cU; };  // 0x1c
-    unsigned field_20;       // 0x20
-    char pad_24[0xc];
-    void *field_30;          // 0x30
-    char pad_34[3];
-    unsigned char field_37;  // 0x37
-};
-
-struct SymList {            // the list at thread offset 0xebe8
-    SymList *next;          // 0x0
-    tagSYM *field_4;        // 0x4
-};
-
-struct SymAddrInfo {        // what a symbol's field 0x58 points to
-    char pad_0[4];
-    tagSYMBOL *field_4;     // 0x4
-    char pad_8[0x82];
-    unsigned char field_8a; // 0x8a
-};
-
-int __fastcall FoundTooManyUsedUnaliasedGlobals(tagFUNC *, unsigned, unsigned);
-int __fastcall IsReadDeterministic(tagSYMBOL *);
-void __fastcall AddRestrictUserVar(tagSYM *);
-int __fastcall WpaSymIsUserRestrict(tagSYM *);
-int __fastcall WpaSymCanBeRestrict(tagSYM *);
-int __fastcall SSGetIsWpaNoRestrict(tagSYMBOL *);
-void __fastcall AddUsedUnaliasedGlobal(tagSYM *);
-void __fastcall ProcessEhAliasing(Tuple *, tagSYM *, tagFUNC *, int, int, int);
-void __fastcall ProcessAsmAliasing(Tuple *);
-int __fastcall MscCorObjectAccessIntrin(unsigned);
-void __fastcall ItfManagedStoreObjectFieldOffset(Tuple *);
-void __fastcall set_ipIsNoThrow(char *);
-void __fastcall FlagNakedAsmParams();
-int __fastcall get_kind(Tuple *);
-tagSYM *__fastcall get_sym(Tuple *);
-void __fastcall sub_1015d690(Tuple *);
-Tuple *__fastcall sub_10069360(Tuple *, Tuple *);
-tagSYM *__fastcall SymMakeEquiv(tagSYM *, tagSYM *, unsigned, unsigned);
-Tuple *__fastcall FindMemRef(Tuple *, Tuple **);
-void __fastcall SetManagedInfoFromTuple(Tuple *);

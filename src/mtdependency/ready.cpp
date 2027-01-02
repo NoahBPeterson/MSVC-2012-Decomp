@@ -2,8 +2,6 @@
 #include "fesymbol.h"
 #include <intrin.h>
 
-#pragma pack(push, 1)
-#pragma pack(pop)
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 template<class T> class WorkQueueBase {
@@ -14,7 +12,6 @@ class WorkQueue : public WorkQueueBase<tagSYMBOL *> {};
 extern "C" __declspec(dllimport) long __stdcall InterlockedDecrement(volatile long *);
 extern AccessControlled<WorkQueue *, ValidateNoWorkerWrite> g_WorkQueue;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
-void assert(const unsigned short *, int);
 
 class MTDependencyGraph {
     int field_0;

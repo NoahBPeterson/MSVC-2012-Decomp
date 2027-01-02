@@ -9,12 +9,6 @@
 #include "context.h"
 enum tagMEMPOOL { POOL_5 = 5, POOL_9 = 9 };
 tagBV *BvAllocPbv(tagMEMPOOL);
-static __forceinline tagBV *NewSet()
-{
-    tagBV *set = BvAllocPbv(POOL_9);
-    set->pool = 9;
-    return set;
-}
 struct tagBLOCKLIST;
 struct tagCALLGRAPHNODE {
     char field_0[0x40];

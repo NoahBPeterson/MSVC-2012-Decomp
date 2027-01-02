@@ -12,7 +12,6 @@
 struct tagSYMTAB;
 struct tagCILMETASCOPE;
 struct tagSYMBOL;
-class Tuple;
 struct tagCORSIG {
     unsigned length;                                  // of the bytes that follow
 };

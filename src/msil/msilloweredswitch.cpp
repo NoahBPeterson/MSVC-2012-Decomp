@@ -1,10 +1,5 @@
 // Lowers a switch: a switch on the value, then one numbered branch per target.
 #include "tuple.h"
-struct tagSYM;
-struct tagBLOCK;
-struct tagPROBEINFO;
-enum TyBaseType { TYBT_NONE };
-enum TyFEAlign { TYFEA_NONE };
 struct tagFUNC;
 struct tagLABELOFFSETLIST;
 extern TupleType g_103fa180;

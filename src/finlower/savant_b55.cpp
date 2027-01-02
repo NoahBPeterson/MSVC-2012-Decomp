@@ -5,7 +5,6 @@
 #include "context.h"
 
 
-enum { KIND_SYM = 0xc };
 
 extern const __int64 Opcode_dope[];
 

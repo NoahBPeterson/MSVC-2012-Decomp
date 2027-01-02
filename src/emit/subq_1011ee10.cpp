@@ -14,14 +14,8 @@ public:
     __forceinline operator T() const { return value; }
 };
 
-struct tagSYMTAB;
-
 enum { SYMBOL_MANAGED = 0x200000, SYMBOL_NO_TOKEN = 0x400000 };
 enum { SEGMENT_ABSOLUTE = 0x14 };
-
-#pragma pack(push, 1)
-#pragma pack(pop)
-
 
 enum {
     INIT_SYMBOL = 0,

@@ -6,7 +6,6 @@
 #include "accessors.h"
 #include "context.h"
 CHECKED_READ(line)
-struct tagPROBEINFO;
 
 Tuple *OptInstrExpr(Tuple *);
 unsigned char GoptLocalForwardCopyPropagation(Tuple *);

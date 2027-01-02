@@ -1,6 +1,5 @@
 #include "tuple.h"
 enum TyBaseType { IntegerType = 1 };
-enum TyFEAlign { DefaultAlign = 0 };
 extern TupleType g_103fa5e8;
 Tuple *LoForceOprToType(Tuple *, TupleType, Tuple *);
 unsigned MscGetSrcPasIndex(Tuple *);

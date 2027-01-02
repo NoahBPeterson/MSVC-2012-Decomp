@@ -3,9 +3,7 @@
 #include "tuple.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
-struct tagSYM;
 struct tagSYMBOL;
-struct tagBLOCK;
 struct tagSEGDSCR;
 struct tagFUNCLOC {
     Tuple *tuple;

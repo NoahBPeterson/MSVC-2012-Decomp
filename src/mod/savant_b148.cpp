@@ -12,10 +12,6 @@ template <class T, class V> class AccessControlled { public: T value; };
 struct tagSSRMAP;
 struct tagCALLGRAPHNODE;
 
-#pragma pack(push, 1)
-#pragma pack(pop)
-
-
 // The compiler's thread block, as far as these functions read it.
 struct TlsBlock {
     char pad_0[0xe4];
@@ -25,19 +21,6 @@ struct TlsBlock {
     void *field_854;              // 0x854
     char pad_858[0xdccc - 0x858];
     tagFUNC *field_dccc;          // 0xdccc
-};
-
-// What a push-state tuple points at (Tuple::field_3c).
-struct tagPUSHSTATE {
-    char field_0[8];
-    unsigned int flags_8;         // 0x08
-    char field_c[4];
-    unsigned char flags_10;       // 0x10
-};
-
-struct tagBUINFO {
-    char pad_0[0x50];
-    BottomUpInformation info;     // 0x50
 };
 
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;

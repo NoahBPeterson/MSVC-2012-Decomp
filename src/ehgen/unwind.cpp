@@ -1,7 +1,6 @@
 // Exception-handling code generation.
 #include "tuple.h"
 
-struct tagBLOCK;
 
 
 extern TupleType g_103fa630;

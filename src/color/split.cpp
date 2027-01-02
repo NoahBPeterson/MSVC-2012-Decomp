@@ -35,17 +35,12 @@ struct tagCOBLOCKLIST {
 void __declspec(noreturn) __fastcall assert(const unsigned short *text, int line);
 
 void __fastcall SbvFree(tagBV *bv);
-void __fastcall SbvSetBit(tagBV *bv, unsigned long bit);
-void __fastcall SbvClrBit(tagBV *bv, unsigned long bit);
 unsigned char __fastcall SbvTestBit(tagBV *bv, unsigned long bit);
 unsigned long __fastcall SbvNext(tagBV *bv);
 unsigned char __fastcall SbvAnyCommon(tagBV *a, tagBV *b);
-void __fastcall SbvCopy(tagBV *to, tagBV *from);
 void __fastcall SbvMinus(tagBV *to, tagBV *from);
-tagBV *__fastcall SbvCreateFrom(tagBV *from);
 tagSYM *__fastcall ColGetGlobreg(unsigned long regno);
 tagCOBLOCKLIST *__fastcall ColGetNewBlockList();
-Tuple *__fastcall ColMakeSplitPointOne(Tuple *t, unsigned long reg);
 int __fastcall CreateGenAndKill(tagCOBLOCKLIST *first, tagBV *split);
 void __fastcall ComputeNewLiveness(tagCOBLOCKLIST *first, tagCOBLOCKLIST *last, int extra);
 void __fastcall NewLiveRanges(tagSYM *list);

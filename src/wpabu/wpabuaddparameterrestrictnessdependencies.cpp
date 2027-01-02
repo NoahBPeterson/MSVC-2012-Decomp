@@ -5,14 +5,9 @@
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
-struct tagPROBEINFO;
 #pragma pack(push, 1)
 struct tagCALLGRAPHNODE;
 #pragma pack(pop)
-struct tagVAR {
-    int field_0;
-    tagSYMBOL *symbol;
-};
 namespace InterProceduralRestrictAnalysis {
 class RestrictnessNode {
 public:

@@ -5,11 +5,8 @@
 #include "tuple.h"
 #include "context.h"
 #include "fesymbol.h"
-struct tagSYM;
 struct tagSYMBOL;
-struct tagPROBEINFO;
 #include "accessors.h"
-CHECKED_READ(kindBits)
 static __forceinline int Bit(unsigned flags, int at)
 {
     int found = flags >> at & 1;

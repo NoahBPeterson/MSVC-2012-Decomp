@@ -8,8 +8,6 @@
 // Writes the macros through which the shader reads, writes and updates its buffers.
 enum BASE_TYPE_ID_TYPE { BT_INVALID };
 struct ptrInfo;
-struct tagBLOCK;
-struct tagPROBEINFO;
 struct ptrInfo {
     int isBuffer;
     int isWritten;
@@ -27,11 +25,6 @@ template<> void TupleVector::push_back(Tuple *const &);
 typedef std::map<unsigned, long, std::less<unsigned>, UTCPoolAllocator<8, std::pair<unsigned, long> > > BufferMap;
 typedef std::_Tree<std::_Tmap_traits<unsigned, long, std::less<unsigned>, UTCPoolAllocator<8, std::pair<unsigned, long> >, false> > BufferTree;
 template<> BufferTree::iterator BufferTree::find(const unsigned &);
-struct tagSBVNEXTPOS {
-    tagBV *words;
-    unsigned long number;
-    unsigned long bits;
-};
 struct callStubInfo {
     char field_0[0x20];
     int namedBuffers;

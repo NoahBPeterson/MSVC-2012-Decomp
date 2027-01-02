@@ -2,10 +2,6 @@
 #include "tuple.h"
 #include "symbol.h"
 #include "context.h"
-#pragma pack(push, 1)
-// The record a branch target operand names: the label stands unaligned at 0x37.
-struct BranchTarget { char pad[0x37]; Tuple *label; };
-#pragma pack(pop)
 
 
 extern const unsigned long TupCCChain[];

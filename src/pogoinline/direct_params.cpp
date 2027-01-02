@@ -13,8 +13,6 @@ void PogoInlineMarkDataAddrParam(tagCALLGRAPHNODE *, unsigned long, unsigned lon
 enum { KIND_REGISTER = 1, KIND_VARIABLE = 2, KIND_DATAADDR = 3 };
 CHECKED_READ(definition)
 CHECKED_READ(kind)
-CHECKED_READ(sym)
-CHECKED_READ(node)
 
 static __forceinline bool IsRegisterOrVariable(Tuple *t)
 {

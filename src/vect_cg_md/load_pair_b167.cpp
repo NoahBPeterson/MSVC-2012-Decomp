@@ -6,9 +6,6 @@
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
-struct tagSYM;
-struct tagBLOCK;
-struct tagPROBEINFO;
 typedef std::vector<Tuple *, UTCPoolAllocator<8, Tuple *> > TupleVector;
 TupleType VECT_CgVectorizeType(TupleType type, int width, TupleType *scalar);
 unsigned ItfNewPAS(unsigned, long, unsigned);

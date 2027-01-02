@@ -2,13 +2,7 @@
 #include "tuple.h"
 #include "context.h"
 struct tagSYM;
-struct tagBLOCK;
-struct tagPROBEINFO;
 enum TyBaseType { TY_2 = 2 };
-enum TyFEAlign { ALIGN_NONE };
-struct REGTEMP {
-    char field_0[0x64];
-};
 static __forceinline unsigned short SizeOf(Tuple *t)
 {
     return t->type.bits & 0xfff;

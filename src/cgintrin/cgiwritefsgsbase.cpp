@@ -1,8 +1,5 @@
 // Expands the write of the FS or GS base into a move to that segment base register.
 #include "tuple.h"
-struct tagSYM;
-struct tagBLOCK;
-struct tagPROBEINFO;
 extern TupleType g_103fa5c8;
 // @ 0x1024ff40 exact
 Tuple *CgiWriteFSGSBase(Tuple *t, Tuple **args)

@@ -12,8 +12,6 @@ extern "C" void _ReadWriteBarrier();
 CHECKED_READ(kind)
 CHECKED_READ(reg)
 CHECKED_READ(dst)
-CHECKED_READ(ssaBits)
-CHECKED_READ(uses)
 
 extern const unsigned long RegAttrib[];
 

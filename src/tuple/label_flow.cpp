@@ -3,9 +3,6 @@
 #include "tuple.h"
 #include "context.h"
 
-#pragma pack(push, 1)
-#pragma pack(pop)
-
 __declspec(noreturn) void assert(const unsigned short *, int);
 void EhFreeLabel(tagSYMBOL *);
 void free_seh_label(tagFUNC *, tagSYMBOL *);
@@ -46,16 +43,6 @@ Tuple *Tuple::FindOrMakeAnAdjacentLabel(Tuple *t)
     }
     return label;
 }
-
-// Branch-list entries use the type and field_14 slots for the branch and
-// the tail pointer. Only the head carries the tail.
-struct BranchRef {
-    void *vtable;
-    BranchRef *next;
-    char field_8[8];
-    Tuple *branch;
-    BranchRef *tail;
-};
 
 // @ 0x10048ab0 forced 0,2,3,4,5,6,7,1; frame align pad; conv ?MakeLabelRef@Tuple@@SIPAV1@PAV1@H@Z dead=1
 void Tuple::ReplaceBranchTarget(Tuple *branch, Tuple *target, int index)

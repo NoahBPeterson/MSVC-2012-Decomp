@@ -1,7 +1,6 @@
 // Writes the two relocations of a 48-bit far offset, or hands them to the metadata fixups.
 #include "context.h"
 #include "fesymbol.h"
-struct tagMOD;
 struct tagSYMEXTRA {
     int field_0[3];
     long field_c;

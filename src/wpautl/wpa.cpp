@@ -3,24 +3,14 @@
 #include "context.h"
 struct tagSYMBOL;
 struct tagFLOWGRAPH;
-struct Tuple;
-struct tagWPARANGEDESC;
 
 
-extern int NoCodeGenPass;
-extern int CGnodes;
 
 void __fastcall FgFreeExistingGraph(tagFUNC *);
 void __fastcall FgBuildFlowGraphMinimal(tagFUNC *, bool);
 int __fastcall FgNumberBlocksHelper(tagFLOWGRAPH *, tagSYMBOL *, int);
 void __fastcall WrnPrepareFlowGraph(tagFUNC *);
 void __fastcall WrnRemoveWarnPragmas(tagFUNC *);
-int __fastcall WpaTupIsCtorCall(Tuple *);
-tagSYMBOL *__fastcall GetCallFeSym(Tuple *);
-int __fastcall WpaWpaParamIsRestrict(tagSYMBOL *, bool);
-void *__fastcall get_ipNotGlobalParamsBv(tagSYMBOL *);
-int __fastcall SbvTestBit(void *, unsigned long);
-int __fastcall WpaNormalizeRange(tagWPARANGEDESC *, tagWPARANGEDESC *);
 
 // Run the flow-graph part of the warning pass for its effect on the function, without the warnings. Forced: the
 // whole-program link knows that FgBuildFlowGraphMinimal does not read its second argument.

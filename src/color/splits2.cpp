@@ -128,7 +128,6 @@ tagSYM *ColGetGlobreg(unsigned long);
 tagDEFLIST *ColGetNewDefList();
 void ColFreeDefLists(tagDEFLIST *);
 tagSYM *SpillPseudo(tagFUNC *, GLOBREGLASS_ENUM, Tuple *, tagBV *);
-Tuple *GrgChangeRegToImmed(Tuple *, Tuple *, tagSYM *);
 Tuple *ColMakeSplitPoint(Tuple *, tagBV *, tagBV *, tagBV *);
 void assert(const unsigned short *, int);
 
@@ -146,13 +145,6 @@ static __forceinline tagBV *NewSet()
     tagBV *bv = BvAllocPbv(MEMPOOL_9);
     bv->pool = 9;
     return bv;
-}
-static __forceinline void AddDef(tagDEFLIST *&list, Tuple *t)
-{
-    tagDEFLIST *node = ColGetNewDefList();
-    node->next = list;
-    node->instr = t;
-    list = node;
 }
 
 // Fields read through accessors that say something about the value. The compiler does not merge such a read with
@@ -200,7 +192,6 @@ static __forceinline unsigned long NumberOf(tagSYM *reg)
     return reg->number;
 }
 static __forceinline bool IsPhysreg(Tuple *opr) { return KindOf(opr) == 1 && opr->reg->kind == 1; }
-static __forceinline bool IsGlobreg(Tuple *opr) { return KindOf(opr) == 1 && opr->reg->kind == 2; }
 static __forceinline bool IsPseudo(Tuple *opr) { return KindOf(opr) == 1 && opr->reg->kind == 3; }
 // Not 0 for the integer types. Returned by value: that keeps the `and`.
 static __forceinline int IsIntType(unsigned baseType)
@@ -600,7 +591,7 @@ static __forceinline bool JoinNeighbour(tagBLOCK *block, tagDEFLIST *groups, int
     return false;
 }
 
-// @ 0x101b9970 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,21,22,23,24,25,26,27,28,29,20,30,31,32,33,34,35,36,37,38,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,39,40,41,42,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86; corder _regs$1$13733 < _block$1$13744 < _block$1$13754 < _count$1$13739 < _groups$1$13737 < _bv$1$13758
+// @ 0x101b9970 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,21,22,23,24,25,26,27,28,29,20,30,31,32,33,34,35,36,37,38,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,39,40,41,42,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86; corder _regs$1$13721 < _block$1$13732 < _block$1$13742 < _count$1$13727 < _groups$1$13725 < _bv$1$13746
 void __fastcall InsertAdditionalSplits(tagFUNC *func, tagBV *regs, tagBV *available)
 {
     tagDEFLIST *groups = 0;

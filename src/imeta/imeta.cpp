@@ -517,7 +517,6 @@ unsigned long IMetaAddNewMemberDef(tagCILMETASCOPE *scope, char *name, unsigned 
 struct HINSTANCE__;
 extern "C" __declspec(dllimport) void *__stdcall GetProcAddress(void *, const char *);
 extern "C" __declspec(dllimport) unsigned long __stdcall GetLastError();
-extern int GetMSCOREE(void **);
 
 namespace LegacyActivationShim { namespace Util {
 

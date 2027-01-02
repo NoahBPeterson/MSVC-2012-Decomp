@@ -1,8 +1,5 @@
 // Stores the elements of a vector to separate addresses, with the code that fits the vector's type.
 #include "tuple.h"
-struct tagSYM;
-struct tagBLOCK;
-struct tagPROBEINFO;
 extern const TupleType g_103fa87c;
 extern TupleType g_103fa894;
 void VECT_CgMdStoreNoncontiguous_f32x2(Tuple *, Tuple **, Tuple *);

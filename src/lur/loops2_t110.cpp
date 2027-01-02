@@ -19,8 +19,3 @@ int __fastcall LurLoopWithOneBackEdge(tagLOOP *loop)
     return 0;
 }
 
-int __fastcall LurBlockDominatesAllExits(tagBLOCK *block, tagLOOP *loop);
-
-Tuple *__fastcall LurExitLabel(tagBLOCK *block);
-
-Tuple *__fastcall LurFindInsertionPoint(tagLOOP *loop);

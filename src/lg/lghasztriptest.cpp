@@ -7,8 +7,6 @@
 #include "tuple.h"
 #include "context.h"
 #include "symbol.h"
-struct tagARC;
-struct tagGRAPH;
 #pragma pack(push, 1)
 struct tagLABELINFO {
     char field_0[0x28];

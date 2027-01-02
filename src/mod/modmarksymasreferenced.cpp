@@ -3,8 +3,6 @@
 #include "context.h"
 #include "fesymbol.h"
 struct tagGLOBALREF { tagSYMBOL *definition; };
-struct tagSSRMAP;
-struct tagPCHFILELIST;
 int to_be_emitted(tagSYMBOL *, int);
 int SSMarkIsInstantiate(tagSYMBOL *);
 void ModMarkExtEntryReferenced(tagSYMBOL *, int);

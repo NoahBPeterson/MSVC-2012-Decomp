@@ -1,9 +1,6 @@
 // Makes a switch from a list of cases and gives it a value probe.
 #include "tuple.h"
 #include "context.h"
-struct tagSYM;
-struct tagBLOCK;
-struct tagPROBEINFO;
 struct VALUECASE { VALUECASE *next; VALUECASE *prev; __int64 low; __int64 high; Tuple *target; char field_1c[0x2c]; };
 
 struct casenode_st { casenode_st *next; int field_4; __int64 low; __int64 high; Tuple *target; };

@@ -1,7 +1,6 @@
 // The SSA peephole that turns a VINSERT128 of a value into its own upper half into a broadcast from memory.
 #include "context.h"
 enum TyBaseType { TY_NONE };
-enum TyFEAlign { TY_ALIGN };
 // The original leaves it to the compiler whether this TupleType constructor is put in line.
 #define TUPLETYPE_MAKE
 #include "symbol.h"

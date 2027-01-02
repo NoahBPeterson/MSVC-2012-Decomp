@@ -5,7 +5,6 @@
 
 CHECKED_READ(dst)
 CHECKED_READ(src)
-CHECKED_READ(next)
 
 struct Chaintbl {
     int chains;

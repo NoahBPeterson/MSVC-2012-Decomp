@@ -2,7 +2,6 @@
 #include "fesymbol.h"
 #include "callgraph.h"
 #include "context.h"
-struct tagMOD;
 
 class ValidateNoWorkerWrite {};
 template <class T, class V> class AccessControlled {
@@ -13,8 +12,6 @@ public:
     __forceinline T *address() { return &value; }
 };
 
-#pragma pack(push, 1)
-#pragma pack(pop)
 enum { INLINE_NEVER = 2 };           // tagSYMBOL::inlining
 enum { INLINE_ASKED = 0x60, INLINE_ALWAYS_BIT = 0x20, NOT_PROBED = 0x100, NO_CODE = 0x800 };           // in tagSYMBOL::flags
 struct tagCALLGRAPHEDGE {
@@ -22,8 +19,6 @@ struct tagCALLGRAPHEDGE {
     char field_4[8];
     tagCALLGRAPHNODE *callee;                           // 0xc
 };
-#pragma pack(push, 1)
-#pragma pack(pop)
 enum { NODE_INTERNAL_COPY = 0x1000 };                   // in tagCALLGRAPHNODE::flags
 
 enum { PROFILE_INSTRUMENT = 1, PROFILE_OPTIMIZE = 2 };  // PogoMasterFlag

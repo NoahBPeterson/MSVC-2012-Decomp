@@ -7,10 +7,6 @@ struct tagPAS {
     tagPAS *next;
     tagSYM *sym;
 };
-struct Symbol {
-    char pad_0[0x20];
-    unsigned flags;
-};
 struct Extended {
     unsigned index;
     char pad_4[0xc];

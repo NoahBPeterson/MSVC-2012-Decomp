@@ -2,10 +2,6 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagBLOCK;
-union tagYMMVALTYPE { unsigned words[8]; };
-enum TyBaseType { TY_NONE };
-enum TyFEAlign { TY_ALIGN };
 #include "accessors.h"
 CHECKED_READ(kind)
 extern const unsigned long RegAttrib[];

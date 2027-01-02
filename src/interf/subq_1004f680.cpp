@@ -23,14 +23,10 @@ enum tagMEMPOOL { MEMPOOL_FUNC = 0, MEMPOOL_SUMMARY = 5, MEMPOOL_LOCAL = 9 };
 struct tagSYM;
 struct tagOOHASH;
 
-
 struct tagCALLGRAPHNODE {
     char field_0[0x50];
     BottomUpInformation bottomUp;   // 0x50
 };
-
-#pragma pack(push, 1)
-#pragma pack(pop)
 
 // One of the memory locations that a pointer may lead to.
 struct PasEntry {
@@ -43,9 +39,6 @@ struct PointsTo {
     int field_4;
     PasEntry *entries;              // 0x08
 };
-
-
-struct ParamInfo;
 
 struct Definition {                 // 0x18 bytes
     char field_0[8];

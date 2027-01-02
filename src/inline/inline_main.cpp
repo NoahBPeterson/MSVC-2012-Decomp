@@ -25,20 +25,10 @@ extern "C" __declspec(dllimport) int __cdecl printf(const char *, ...);
 enum tagMEMPOOL { MP_8 = 8 };
 void freemem(tagMEMPOOL);
 
-
 struct tagCALLGRAPHNODE {
     char pad_0[0x50];
     BottomUpInformation bui;                        // 0x50
 };
-
-
-struct BlockHead {
-    char pad_0[0x1c];
-    Tuple *firstTuple;                              // 0x1c
-    Tuple *lastTuple;                               // 0x20
-};
-
-
 
 struct Symbol {
     char pad_0[8];
@@ -60,8 +50,6 @@ struct tagBESYMTAB {
     char pad_0[0x10];
     SymBlock *blocks;                               // 0x10
 };
-
-struct tagINL_WARNING;
 
 int InDPStubProcessing();
 long DoInline(tagFUNC *, int, long, int, unsigned __int64);

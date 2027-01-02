@@ -5,13 +5,7 @@
 
 enum SR_Action { SR_None = 0 };
 
-
 extern const unsigned long RegAttrib[];
-
-static __forceinline __int64 IntegerValue(Tuple *t)
-{
-    return (__int64)(((unsigned __int64)(unsigned)t->field_2c << 32) | (unsigned)t->field_28);
-}
 
 // As an inline function the range test is one subtraction and one compare; written in place it is two compares.
 static __forceinline bool IsShift(unsigned opcode)

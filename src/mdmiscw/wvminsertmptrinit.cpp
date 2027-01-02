@@ -7,9 +7,6 @@
 #include "tuple.h"
 #include "context.h"
 struct s_realt;
-struct tagPROBEINFO;
-#pragma pack(push, 1)
-#pragma pack(pop)
 struct tagCORSIG {
     unsigned length;
     unsigned char bytes[1];

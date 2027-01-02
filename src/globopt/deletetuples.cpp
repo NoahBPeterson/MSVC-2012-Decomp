@@ -6,8 +6,6 @@
 #include "accessors.h"
 #include "context.h"
 
-CHECKED_READ(kind)
-CHECKED_READ(src)
 CHECKED_READ(sym)
 
 struct SymType {

@@ -8,48 +8,8 @@
 #include "tuple.h"
 #include "context.h"
 
-struct tagLOOP;
-struct tagNATURALLOOP;
-struct tagINSTR;
-
 // A block of the flow graph.  The members overlap between the passes that see
 // it: in fgweight +8 is the incoming arc list, in warn the instruction list.
-
-
-
-struct tagINSTR {
-    char field_0[4];            // 0x00
-    tagINSTR *next;             // 0x04
-    tagBLOCK *block;            // 0x08
-    tagBLOCK *field_c;          // 0x0c
-    unsigned char flags;        // 0x10
-};
-
-struct LoopBlock {
-    tagBLOCK *block;            // 0x00
-    LoopBlock *next;            // 0x04
-};
-
-struct tagNATURALLOOP {
-    char field_0[8];            // 0x00
-    tagNATURALLOOP *next;       // 0x08
-    LoopBlock *blocks;          // 0x0c
-    char field_10[4];           // 0x10
-    tagBLOCK *field_14;         // 0x14
-    char field_18[0x24];        // 0x18
-    tagBV *field_3c;            // 0x3c
-};
-
-enum tagMEMPOOL { MEMPOOL_9 = 9 };
-
-tagBV *BvAllocPbv(tagMEMPOOL pool);
-void SbvCopy(tagBV *to, tagBV *from);
-void SbvFreeList(tagBV *bv);
-void SbvOr(tagBV *to, tagBV *with);
-void SbvAnd(tagBV *to, tagBV *with);
-unsigned char SbvCmp(tagBV *a, tagBV *b);
-void SbvFree(tagBV *bv);
-int LpIsParentLoop(tagNATURALLOOP *inner, tagNATURALLOOP *outer);
 
 // cgintrin.obj helpers (lower.obj and tuple.obj).
 Tuple *LoMakeTmpVarReg(TupleType type);

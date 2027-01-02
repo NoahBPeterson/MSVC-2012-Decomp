@@ -6,9 +6,6 @@
 
 // ---- dbg.obj ----
 
-#pragma pack(push, 1)
-#pragma pack(pop)
-
 namespace DebugInfoClasses {
 
 template<int N>
@@ -48,7 +45,6 @@ struct DebugState {
     char field_74[0x70];                // 0x74
     unsigned long field_e4;             // 0xe4
 };
-
 
 long __fastcall MdmCvFrameProcFlags();
 
@@ -220,35 +216,5 @@ int __fastcall ModSymbolsNotCompatible(tagSYMBOL *a, tagSYMBOL *b)
 
 // ---- reader.obj ----
 
-struct tagLISTHOLDER {
-    int field_0;
-    Tuple *list;                    // +4
-};
-
-struct tagTUPSTACK {
-    tagTUPSTACK *next;              // +0
-    tagLISTHOLDER *held;            // +4
-    Tuple *top;                     // +8
-};
-
-class ValidateNoWorkerWrite;
 template<class T, class V> struct AccessControlled { T value; };
-extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
-
-struct InitType {
-    void sub_1007da70(int, int, tagTUPSTACK *);
-};
-
-int __fastcall sub_100a2480(Tuple *a, Tuple *b);                        // CmpLeafs
-Tuple *__cdecl sub_100cec10(TupleType type, Tuple *a, Tuple *b, int c, int d);
-Tuple *__fastcall sub_10093630(unsigned long opcode, Tuple *a, TupleType type);
-Tuple *__fastcall sub_100dacf0(Tuple *t, int pool);
-Tuple *__fastcall sub_10113740(tagTUPSTACK **s);
-void __fastcall sub_100aa660(Tuple *t);
-void __fastcall sub_1008ca20(tagTUPSTACK **s, Tuple *t);
-tagSYM *__fastcall sub_10148340(tagSYM *a, unsigned short b, unsigned long c, long d);
-Tuple *__fastcall sub_100cf500(unsigned long opcode, tagSYM *a, unsigned long type);
-void __fastcall sub_100db620(Tuple *t, Tuple *where, Tuple *value);
-Tuple *__cdecl sub_100ae7a0(TupleType type, __int64 value);
-int __fastcall sub_101d56a0(Tuple *t, unsigned char b, Tuple *c);
 

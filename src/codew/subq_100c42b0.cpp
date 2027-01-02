@@ -5,7 +5,6 @@
 #include "wvm_opcodes.h"
 #include "context.h"
 
-struct tagSYMBOL;
 struct DATABUF;
 
 struct tagSYM {
@@ -76,7 +75,6 @@ void assert(const unsigned short *file, int line);
 CHECKED_READ(next)
 CHECKED_READ(src)
 CHECKED_READ(kind)
-CHECKED_READ(intValue)
 
 // The body stands here so that the link passes the arguments in registers; its marker is in fmath/fmrt_r4.cpp.
 extern "C" __declspec(noinline) int __cdecl _FMrt_r4(const s_realt *src, float *out)

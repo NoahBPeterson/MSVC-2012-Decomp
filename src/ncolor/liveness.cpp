@@ -17,7 +17,6 @@ struct tagHOTZONE {
     char pad[0x14];
     __int64 count;                               // 0x18, as in NColBuildHotZones
 };
-struct Loop { char pad[0x14]; tagBLOCK *first; };
 struct BlockData {
     tagBV *in, *out;
     char pad[8];

@@ -5,9 +5,6 @@
 #include "bitvector.h"
 #include "context.h"
 enum tagMEMPOOL { POOL_NONE };
-struct tagSYM;
-struct tagPROBEINFO;
-struct FLOWARC { FLOWARC *next; int field_4[2]; tagBLOCK *block; };
 
 char *getmem(unsigned, unsigned);
 tagBV *BvAllocPbv(tagMEMPOOL);

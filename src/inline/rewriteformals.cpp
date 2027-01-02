@@ -1,22 +1,6 @@
 // Replaces the formal parameters in a list of instructions, and in the lists that these hold.
-struct tagBLOCK;
-struct tagPROBEINFO;
-struct tagSYMLINK {
-    int field_0;
-    int field_4;
-    int field_8;
-    void *field_c;
-    int field_10;
-};
 // Whether the leaf's kind is one of the kinds in the mask.
 static __forceinline int In(unsigned kind, int kinds)
-{
-    int found = 1 << kind & kinds;
-    if (found)
-        found = 1;
-    return found;
-}
-static __forceinline int Among(signed char kind, int kinds)
 {
     int found = 1 << kind & kinds;
     if (found)
@@ -26,8 +10,6 @@ static __forceinline int Among(signed char kind, int kinds)
 #include "symbol.h"
 #include "accessors.h"
 #include "func.h"
-CHECKED_READ(def)
-CHECKED_READ(next)
 
 struct tagFUNCBODY { char field_0[0x1c]; Tuple *list; };
 struct tagFUNCSYM { char field_0[0x34]; tagFUNC *func; };

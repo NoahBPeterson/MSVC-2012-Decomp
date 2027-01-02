@@ -11,13 +11,7 @@ extern "C" void _ReadWriteBarrier(void);
 enum tagMEMPOOL { PoolZero };
 struct tagSYMBOL;
 struct tagCALLGRAPHNODE;
-struct tagPOGOVALUEPROBE;
-struct casenode_st;
 
-struct tagFUNCSYM {
-    char field_0[0x58];
-    tagCALLGRAPHNODE *node;                         // 0x58
-};
 
 
 

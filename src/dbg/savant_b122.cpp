@@ -7,7 +7,6 @@
 #include "buffer.h"
 #include "context.h"
 
-
 class IdScopeManager {
 public:
     void Emit();
@@ -132,37 +131,5 @@ extern "C" void __fastcall DbgEmitStringTable(DebugState *state)
 // PogoInlinePruneBadPICallSites (pogoinline.obj)
 // ---------------------------------------------------------------------------
 
-struct tagBV;
-class ValidateNoWorkerWrite {};
 template<class T, class V> struct AccessControlled { T value; };
 
-#pragma pack(push, 1)
-struct tagPOGODATASET {
-    tagPOGODATASET *next;                    // +0
-    char field_4[4];
-    int field_8;                            // +8
-    char field_c[0x34];
-    tagBV *field_40;                        // +0x40
-};
-
-
-
-#pragma pack(pop)
-
-struct tagCALLGRAPHEDGE;
-struct tagCALLGRAPHCALLSITE {
-    int field_0;
-    int field_4;
-    unsigned long count;                    // +8
-};
-
-struct FBVNEXTPOS { int field_0, field_4, field_8, field_c; };
-
-extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
-
-unsigned long __fastcall FbvNextEx(tagBV *, FBVNEXTPOS *);
-tagCALLGRAPHEDGE *__fastcall PogoCgFindCallGraphCallee(tagCALLGRAPHNODE *, tagSYMBOL *);
-tagCALLGRAPHCALLSITE *__fastcall PogoCgFindCallGraphCallSite(tagCALLGRAPHEDGE *, unsigned);
-tagPOGODATASET *__fastcall PogoPrepLocateDataSet(tagCALLGRAPHNODE *, unsigned long);
-void __fastcall PogoInlineUndoPartialInlineDS(tagCALLGRAPHNODE *, tagPOGODATASET *);
-void __fastcall SbvFreeList(tagBV *);

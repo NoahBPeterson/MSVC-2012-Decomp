@@ -54,9 +54,6 @@ struct tagWPARANGEPARAMINFO {
     tagWPARANGEDESC *range;     // 0x04
 };
 
-
-
-
 tagWPARANGEPARAMINFO *WpaEntryRangeParamInfo(tagSYMBOL *);
 int WpaWpaParamHasRange(unsigned param, tagSYMBOL *sym, unsigned char *index);
 void WpaClearRangeParamInfo(unsigned char param, tagWPARANGEPARAMINFO *ranges);
@@ -139,7 +136,6 @@ extern AccessControlled<void (__fastcall *)(unsigned long, tagSYMBOL *, unsigned
                          ValidateNoWorkerWrite> obj_fixTokenOffset;
 
 extern "C" unsigned long __readfsdword(unsigned long);
-extern "C" int _tls_index;
 
 namespace DebugInfoClasses {
 
@@ -223,39 +219,5 @@ unsigned long DebugSSectionWriter::EmitSection()
 // p2symtab.obj: the symbol of a C++/CLI method, from its metadata signature.
 // ---------------------------------------------------------------------------
 
-struct tagSYM;
-struct tagCILMETASCOPE {
-    int field_0;
-};
-
-// The signature of a COR method: a count and that many bytes.
-struct tagCORSIG {
-    unsigned count;             // 0x00
-    char data[];                // 0x04
-};
-
-// What getmem puts behind tagSYMBOL::field_54.
-struct CorMethodInfo {
-    char field_0[0x10];
-    unsigned method;            // 0x10
-    unsigned char field_14;     // 0x14
-};
-
-// The compiler's global state, at TLS 0x850.
-struct tagGLOBALSTATE {
-    char field_0[0x2f4];
-    tagCILMETASCOPE scope;      // 0x2f4
-};
-
-class NoValidation;
-extern AccessControlled<int, NoValidation> IsCorModule;
 extern "C" unsigned long __readfsdword(unsigned long);
-extern int tls_index;
-
-char *IMetaMakePrettyName(const unsigned short *, const unsigned short *);
-tagSYMBOL *libentry(const char *, int, unsigned long);
-void IMetaGetSystemMethod(tagCILMETASCOPE *, const unsigned short *, const unsigned short *, void *, int, unsigned *);
-char *getmem(unsigned pool, unsigned size);
-unsigned WvmWriteSig(unsigned char *buf, unsigned long size, tagSYM *sym);
-void assert(const unsigned short *expr, int line);
 

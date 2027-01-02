@@ -31,8 +31,6 @@ struct tagCALLGRAPHNODE {
 };
 
 // The front end's symbol.
-#pragma pack(push, 1)
-#pragma pack(pop)
 
 struct tagSYMLIST {
     tagSYMLIST *next;
@@ -56,7 +54,6 @@ struct AliasIndex {
 
 CHECKED_READ(intrinsic)
 CHECKED_READ(symbol)
-CHECKED_READ(root)
 CHECKED_READ(field_25)
 static __forceinline unsigned KindOf(tagSYM *sym)
 {
@@ -502,11 +499,6 @@ static __forceinline void ClearSymbolMarks(tagBLOCK *first, tagBLOCK *last)
     }
 }
 
-static __forceinline int IsInLoop(tagBLOCK *block)
-{
-    return block->loop != 0;
-}
-
 static __forceinline bool ClosesLoop(tagBLOCK *block)
 {
     for (tagARC *arc = block->outgoing; arc; arc = arc->nextOut)
@@ -718,7 +710,6 @@ void GdfRemoveDeadStores(tagBLOCK *first, tagBLOCK *last)
 CHECKED_READ(next)
 CHECKED_READ(dst)
 CHECKED_READ(kind)
-CHECKED_READ(live)
 CHECKED_READ(def)
 
 CHECKED_READ(src)
@@ -789,7 +780,6 @@ template<int At> static __forceinline bool IsUnusedInLine(Tuple *leaf, tagBV *li
 }
 
 CHECKED_READ(offset)
-CHECKED_READ(size)
 
 template<int At> static __forceinline bool IsUnusedTest(tagSYM *sym, tagSYM *part, tagBV *live, tagBV *dead)
 {

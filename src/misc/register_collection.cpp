@@ -6,22 +6,8 @@
 #include "flowblocks.h"
 #include "bottomup.h"
 
-enum tagMEMPOOL { RegPool = 5 };
-tagBV *BvAllocPbv(tagMEMPOOL);
 void SbvOr(tagBV *, tagBV *);
-void SbvFree(tagBV *);
 void SbvSetBit(tagBV *, unsigned long);
-
-struct SymbolDetails {
-    char field_0[0x62];
-    unsigned char field_62;
-};
-#pragma pack(push, 1)
-#pragma pack(pop)
-struct RegisterInfo {
-    char field_0[0x20];
-    unsigned long number;
-};
 
 // @ 0x1016d9d0 forced 0,2,3,4,5,6,8,9,10,7,1
 int MscParamIsDead(Tuple *call, int index)
@@ -74,4 +60,3 @@ void MscCollectRegsKilledByInstr(Tuple *instr, tagFUNC *func, tagBV *regs, int *
     }
 }
 
-tagBV *MscCollectUsedRegs(tagFUNC *func, int *status);

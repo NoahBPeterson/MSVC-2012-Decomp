@@ -12,7 +12,6 @@ void IMetaEncodeULong(tagCORSIGBUILDER *, unsigned long);
 void IMetaEncodeElementType(tagCORSIGBUILDER *, CorElementType);
 void IMetaEncodeToken(tagCORSIGBUILDER *, unsigned);
 void IMetaEncodeCorsig(tagCORSIGBUILDER *, tagCORSIG *);
-unsigned IMetaGetMSCorLibScope(tagCILMETASCOPE *);
 unsigned long IMetaDefineMemberRef(tagCILMETASCOPE *, char *name, unsigned char *sig, unsigned long, unsigned parent);
 tagCORSIGBUILDER *IMetaGetNewCorsigBuilder(unsigned long, int);
 unsigned IMetaGetTypeRefToken(tagCILMETASCOPE *, unsigned *token, const unsigned short *name, int);

@@ -3,11 +3,6 @@
 #include "symbol.h"
 #include "tuple.h"
 
-struct SymbolInfo {
-    unsigned field_0;
-    tagSYMBOL *symbol;
-};
-
 // Keep the wpautl callee visible: LTCG can leave number in edx across it.
 __declspec(noinline) int WpaSymIsGlobal(tagSYM *sym)
 {

@@ -1,8 +1,5 @@
 // Expands llwpcb: the control block address goes into a temporary, and the instruction reads and writes all memory.
 #include "tuple.h"
-struct tagSYM;
-struct tagBLOCK;
-struct tagPROBEINFO;
 extern TupleType g_103fa5bc;
 extern TupleType g_103fa5ec;
 unsigned long LoMOVorLEA(Tuple *);

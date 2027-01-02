@@ -1,9 +1,6 @@
 // Turns the profile of a switch into the cases to test early, and logs them.
 #include "tuple.h"
 #include "context.h"
-struct tagSYM;
-struct tagBLOCK;
-struct tagPROBEINFO;
 struct _iobuf;
 template<class T, class V> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;

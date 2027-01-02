@@ -5,8 +5,6 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagBLOCK;
-struct tagPROBEINFO;
 namespace CPPCollectionClasses {
 template<int Pool> class PooledMemoryAllocator {};
 template<class T, unsigned N, class A> class Array {
@@ -61,12 +59,6 @@ protected:
 template<int Pool, class T> class UTCPoolAllocator {};
 struct tagLOCBLK;
 struct InlinedFrame;
-#pragma pack(push, 1)
-#pragma pack(pop)
-class IdScopeManager {
-public:
-    unsigned long EncodeIdCrossScope(tagMOD *mod, bool, unsigned long id);
-};
 namespace OptDbg { struct InlineSite; }
 struct tagLOCSYM {
     tagLOCSYM *next;

@@ -4,7 +4,6 @@
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
-struct tagSYM;
 extern int g_dummy;
 // Stand-in: the link sees that the real test leaves ecx alone.
 __declspec(noinline) bool VECT_CgMdTranslationRequired(Tuple *t) { Tuple *s = t->src; t->src = t->dst; t->dst = s; return g_dummy != 0; }

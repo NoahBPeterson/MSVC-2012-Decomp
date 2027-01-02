@@ -10,7 +10,6 @@
 #include "context.h"
 
 struct tagSYMBOL;
-struct tagSYMTAB;
 struct tagCALLGRAPHNODE;
 class ValidateNoWorkerWrite;
 
@@ -19,25 +18,12 @@ public:
     T value;
 };
 
-
-
 // The symbol behind a register, variable or address operand.
 
-enum tagMEMPOOL { MEMPOOL_ZERO = 0 };
-
-tagSYM *__fastcall SymMakeEquiv(tagSYM *, TupleType, unsigned long, long);
-tagSYMBOL *__fastcall newnametab(tagSYMTAB *, unsigned int, long, unsigned short, tagMEMPOOL, int,
-                                unsigned long, unsigned char);
 unsigned long __fastcall MapOpcode(unsigned long);
 
 extern TupleType g_103ea4b4;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
-
-// The compiler's per-thread state, from the start of the variable (thread offset 8).
-struct tagSYMTAB {
-    char field_0[0x18];                             // 0x00
-    tagSYMTAB *field_18;                            // 0x18
-};
 
 // ---- reader.obj ----
 

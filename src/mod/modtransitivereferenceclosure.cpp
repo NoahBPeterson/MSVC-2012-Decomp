@@ -2,9 +2,6 @@
 #include "module.h"
 #include "context.h"
 #include "fesymbol.h"
-struct tagGLOBALREF { tagSYMBOL *definition; };
-struct tagSSRMAP;
-struct tagPCHFILELIST;
 struct tagSYMKEYLIST {
     tagSYMKEYLIST *next;
     unsigned long key;

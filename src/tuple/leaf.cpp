@@ -1,7 +1,6 @@
 // build: ltcg
 // Turning a leaf into an extract.
 #include "tuple.h"
-struct tagSYM;
 
 
 // Kinds 1 and 2, the registers. Returning the mask itself keeps the original's `and` (docs/codegen.md).

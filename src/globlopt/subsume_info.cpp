@@ -11,7 +11,6 @@ CHECKED_READ(src)
 
 enum tagMEMPOOL { MP_HEAP = 0 };
 
-struct tagSYM;
 
 
 // The uses of a symbol that add to or subtract from it.

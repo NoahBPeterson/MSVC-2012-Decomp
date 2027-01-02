@@ -3,7 +3,6 @@
 #include "context.h"
 extern "C" unsigned __cdecl strlen(const char *);
 extern tagSYMTAB Symtab0;
-tagSYMBOL *symtablook(tagSYMTAB *, unsigned long);
 tagSYMBOL *newnametabwithname(char *, tagSYMTAB *, unsigned, long, unsigned short,
                               tagMEMPOOL, int, unsigned long, unsigned char, int);
 class ValidateNoWorkerWrite;

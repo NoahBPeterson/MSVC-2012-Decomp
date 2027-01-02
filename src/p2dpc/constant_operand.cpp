@@ -1,7 +1,6 @@
 // build: /Zc:wchar_t-
 // The value of an operand that is a constant, or a symbol whose definition copies one.
 #include "tuple.h"
-struct tagSYM;
 __declspec(noreturn) void assert(const unsigned short *, int);
 #define P2DPC L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\p2dpc.cpp"
 

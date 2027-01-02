@@ -14,13 +14,7 @@ struct casenode_st {
     int rest[11];           // +1c .. +47
 };
 
-struct tagPROBEINFO;
-
-// The original rechecks the switch mode for each parameter lookup.
-extern const unsigned Switch_Parameters[][4];
-
 long __fastcall SwSplit(casenode_st *, long, long, unsigned __int64);
-long __fastcall SwJumpTableSplit(casenode_st *, long, long, unsigned __int64);
 casenode_st *__fastcall SwCaseIndex(casenode_st *, long);
 
 // @ 0x10167470 forced conv ?SwSplit@@YIJPAUcasenode_st@@JJ_K@Z dead=2,3; reg node edi; reg indexOut esi

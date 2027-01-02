@@ -4,17 +4,12 @@
 #include "tuple.h"
 #include "context.h"
 
-struct tagFUNC;
-
 struct SpecNode {
     char field_0[8];
     int opcode;                 // 0x8
     char field_c[0xc];
     SpecNode *field_18;         // 0x18
 };
-
-int __fastcall InlMightInlineEntry(tagSYMBOL *, tagSYMBOL *);
-extern unsigned LTCGSpeculativeInliningMaxCalleeInstructions;
 
 // @ 0x101c1120 exact
 int __fastcall LTCGCanSpeculativelyInline(Tuple *t)
@@ -29,6 +24,3 @@ int __fastcall LTCGCanSpeculativelyInline(Tuple *t)
     return 1;
 }
 
-
-#pragma pack(push, 1)
-#pragma pack(pop)

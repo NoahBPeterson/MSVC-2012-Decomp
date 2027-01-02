@@ -14,11 +14,6 @@ template <class T, class V> class AccessControlled { public: T value; };
 struct tagCALLGRAPHNODE;
 class MTDependencyGraph { public: char field_0[8]; bool field_8; };
 
-#pragma pack(push, 1)
-#pragma pack(pop)
-
-
-
 // The front-end symbol map entry.
 struct MapEntry {
     MapEntry *next;          // 0x00
@@ -38,7 +33,6 @@ static __forceinline CContext *State()
     __assume(state != 0);
     return state;
 }
-
 
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 extern AccessControlled<MTDependencyGraph *, ValidateNoWorkerWrite> g_MTDependencyGraph;
@@ -100,23 +94,11 @@ static __forceinline tagSYMBOL *SymbolOf(tagFUNC *func)
     __assume(sym != 0);
     return sym;
 }
-static __forceinline tagFUNC *CurrentFunc(CContext *state)
-{
-    tagFUNC *func = state->tls_dcd0;
-    __assume(func != 0);
-    return func;
-}
 static __forceinline unsigned KindOf(tagSYMBOL *sym)
 {
     unsigned kind = sym->kind;
     __assume(kind < 0x100);
     return kind;
-}
-static __forceinline unsigned HasFlag(tagSYMBOL *sym, unsigned flag)
-{
-    unsigned bit = sym->flags & flag;
-    __assume(bit == 0 || bit == flag);
-    return bit;
 }
 static __forceinline unsigned HasInfo(tagSYMBOL *sym)
 {
@@ -193,12 +175,6 @@ __forceinline bool FunctionInfo::CanReadRealValue()
 __forceinline bool FunctionInfo::get_ipIsNoReturn()
 {
     return CanReadRealValue() ? IsNoReturn() : false;
-}
-
-static __forceinline int AlignPad(int size, int align)
-{
-    int r = size % align;
-    return r == 0 ? 0 : align - r;
 }
 
 // The barriers make the flags be read from memory each time, as the original does.

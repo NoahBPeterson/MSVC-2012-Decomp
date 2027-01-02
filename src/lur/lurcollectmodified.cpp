@@ -4,22 +4,7 @@
 #include "symbol.h"
 #include "tuple.h"
 enum tagMEMPOOL;
-struct tagPROBEINFO;
-struct tagSYMLINK {
-    int field_0;
-    int field_4;
-    int field_8;
-    void *field_c;
-    int field_10;
-};
-struct tagEDGE;
-struct tagEDGE {
-    int field_0;
-    int field_4;
-    tagBLOCK *block;
-};
 struct tagTUPLIST;
-struct tagSEC;
 struct tagTUPLIST {
     tagTUPLIST *next;
     Tuple *tuple;

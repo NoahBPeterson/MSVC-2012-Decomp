@@ -15,10 +15,6 @@ enum tagMEMPOOL { POOL_0 = 0, MEMPOOL_9 = 9 };
 tagBV *BvAllocPbv(tagMEMPOOL);
 void SbvFree(tagBV *);
 tagSBV *SbvAlloc(tagBV *);
-void SbvCopy(tagBV *, tagBV *);
-void SbvSetBit(tagBV *, unsigned long);
-unsigned char SbvTestBit(tagBV *, unsigned long);
-char *getmem(unsigned pool, unsigned size);
 
 
 struct SymInfo {

@@ -3,12 +3,7 @@
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
-struct tagSYM;
 struct tagPROBEINFO;
-struct tagMOD;
-struct initil;
-#pragma pack(push, 1)
-#pragma pack(pop)
 enum _pogo_probe_type { PROBE_ENTRY = 0xb };
 struct tagPROBEINFO {
     char field_0[0x1c];

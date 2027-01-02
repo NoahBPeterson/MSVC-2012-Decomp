@@ -2,15 +2,6 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
-struct tagSYMBOL;
-struct tagBLOCK;
-struct tagSYMLINK {
-    int field_0;
-    int field_4;
-    int field_8;
-    void *field_c;
-    int field_10;
-};
 static __forceinline Tuple *Read_next(Tuple *leaf) { return *(Tuple *volatile *)&leaf->next; }
 CHECKED_READ(sym)
 CHECKED_READ(def)

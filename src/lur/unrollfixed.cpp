@@ -15,7 +15,6 @@
 CHECKED_READ(prev)
 CHECKED_READ(last)
 
-struct tagFUNC;
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
 
 enum { KIND_BRANCH = 0x11, KIND_INTRINSIC = 0x12 };  // Tuple::kind

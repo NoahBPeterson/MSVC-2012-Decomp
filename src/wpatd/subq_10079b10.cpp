@@ -7,14 +7,7 @@
 #include "block.h"
 #include "tuple.h"
 
-struct tagSYMBOL;
-
 enum TyBaseType { TY_BLOCK = 6 };
-enum TyFEAlign { TY_ALIGN_DEFAULT = 0 };
-
-
-
-
 
 extern TupleType g_103f9864;
 

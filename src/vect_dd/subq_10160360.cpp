@@ -10,12 +10,10 @@
 #include "symbol.h"
 
 CHECKED_READ(next)
-CHECKED_READ(kind)
 CHECKED_READ(definition)
 
 enum tagMEMPOOL { DefaultPool = 0 };
 struct tagBLOCK;
-struct tagSYM;
 struct VectRecord;
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)

@@ -9,7 +9,6 @@
 #include "context.h"
 
 enum TyBaseType { TY_BLOCK = 6 };
-enum TyFEAlign { TY_ALIGN_DEFAULT = 0 };
 
 // The barrier keeps the caller's later reads of the link and of the kinds, as in the original.
 static __forceinline unsigned char TupleKind(const Tuple *t)

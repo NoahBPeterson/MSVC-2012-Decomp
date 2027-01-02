@@ -369,14 +369,6 @@ template<int Site> static __forceinline void MakeInteger(TupleType &type)
         type.SetSizeAndBase(TupleType::Of(TY_INT, type.Size()));
 }
 
-static __forceinline void SetIntegerFlag(tagSYM *sym)
-{
-    if (sym->field_38 & 1)
-        sym->field_b &= ~0x20;
-    else
-        sym->field_b |= 0x20;
-}
-
 // The symbol of an operand whose type became an integer type: a pointer symbol changes its type too, any other symbol of
 // another type gets an equivalent symbol of the new type.
 template<int Site> static __forceinline void RetypeSymbol(Tuple *operand)

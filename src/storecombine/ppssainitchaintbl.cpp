@@ -6,10 +6,6 @@
 #include "context.h"
 enum TyBaseType { TyInt = 2 };
 enum TyFEAlign { TyAlignDefault = 0 };
-union tagYMMVALTYPE {
-    unsigned char bytes[32];
-    __int64 quads[4];
-};
 // A table of store chains: rows of stores to combine, one column per element.
 struct Chaintbl {
     int rows;
@@ -26,32 +22,12 @@ struct Chaintbl {
     Tuple *packed[10];              // 0x10c
     Tuple *result;                  // 0x134
 };
-struct SsaUse {
-    Tuple **slot;
-    Tuple *use;
-};
-struct SsaDefUses {
-    unsigned count;
-    unsigned capacity;
-    SsaUse *list;
-};
-extern const unsigned long RegAttrib[];
 static __forceinline int In(unsigned kind, int kinds)
 {
     int found = 1 << kind & kinds;
     if (found)
         found = 1;
     return found;
-}
-static __forceinline bool IsKind(unsigned char kind, int wanted) { return kind == wanted; }
-static __forceinline int IsPhysReg(Tuple *t) { return IsKind(t->kind, 1) && t->reg && t->reg->kind == 1; }
-static __forceinline Tuple *SsaDef(Tuple *t)
-{
-    if (!In(t->kind, 6) && !In(t->kind, 0x60))
-        return 0;
-    if (IsPhysReg(t) && RegAttrib[t->reg->number] & 4)
-        return 0;
-    return t->def;
 }
 int PpSsaIsIntConst(Tuple *, __int64 *);
 extern TupleType g_103fa2f4;

@@ -1,8 +1,5 @@
 // Whether a loop with this instruction may still be unrolled.
 #include "tuple.h"
-struct tagSYM;
-struct tagBLOCK;
-struct tagPROBEINFO;
 struct tagLOOP;
 static __forceinline bool IsOneOf(unsigned short number)
 {

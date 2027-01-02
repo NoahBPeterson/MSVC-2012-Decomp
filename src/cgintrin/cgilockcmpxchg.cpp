@@ -6,8 +6,6 @@
 #include "context.h"
 CHECKED_READ(kind)
 enum tagMEMPOOL { POOL_0 };
-struct tagBLOCK;
-struct tagPROBEINFO;
 struct MemFlags {
     unsigned scale : 4;
     unsigned : 4;

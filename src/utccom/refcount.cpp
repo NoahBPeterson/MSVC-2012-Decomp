@@ -1,7 +1,6 @@
 // AddRef, Release and vtable-forwarding methods (utccom.obj).
 #include "utccom.h"
 extern "C" __declspec(dllimport) long __stdcall InterlockedIncrement(long volatile *);
-extern "C" long __stdcall InterlockedDecrement(long volatile *);
 
 // The other interfaces count the references to their object in the same way. The linker keeps one copy of all those
 // whose member stands at the same distance from the count: 1019a1a0, 101ae280, 102241d0 and 102241f0.

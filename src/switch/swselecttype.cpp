@@ -3,11 +3,7 @@
 #include "func.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYM;
-struct tagBLOCK;
-struct tagPROBEINFO;
 #include "accessors.h"
-CHECKED_READ(size)
 // Per goal: the most cases for a linear search, field 1, the density, field 3.
 extern const unsigned Switch_Parameters[][4];
 // The switch limits for the current optimization goal.

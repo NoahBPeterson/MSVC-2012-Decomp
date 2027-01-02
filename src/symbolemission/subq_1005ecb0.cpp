@@ -3,14 +3,10 @@
 #include "fesymbol.h"
 struct tagSYMLIST;
 
-#pragma pack(push, 1)
-#pragma pack(pop)
-
 struct tagSYMLIST {
     tagSYMLIST *next;
     tagSYMBOL *symbol;
 };
-
 
 class SymbolEmission {
     static void EmitGlobalSymbol(void *, tagSYMBOL *);
@@ -60,13 +56,6 @@ static __forceinline unsigned External(tagSYMBOL *sym)
 static __forceinline unsigned Discarded(tagSYMBOL *sym)
 {
     unsigned v = sym->discarded;
-    __assume(sym != 0);
-    return v;
-}
-
-static __forceinline unsigned Keep(tagSYMBOL *sym)
-{
-    unsigned v = sym->keep;
     __assume(sym != 0);
     return v;
 }

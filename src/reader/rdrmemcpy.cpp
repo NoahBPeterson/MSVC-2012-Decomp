@@ -2,8 +2,6 @@
 // Copies a block with the memcpy intrinsic: aligns both addresses, adds the size, and puts the call on the stack.
 #include "tuple.h"
 #include "context.h"
-struct tagSYM;
-struct tagBLOCK;
 struct tagTUPSTACK {
     tagTUPSTACK *next;
     Tuple *list;
@@ -58,10 +56,6 @@ Tuple *RdrExtract(tagTUPSTACK *, TupleType, unsigned long, unsigned short, unsig
 Tuple *MscProcessIntrinsic(tagFUNC *, Tuple *);
 // The alignment that a power-of-two code stands for.
 static __forceinline int Alignment(unsigned char code) { return (int)(1i64 << (unsigned char)(code - 1)); }
-static __forceinline void Append(tagTUPSTACK **stack, TupleType type, Tuple *value)
-{
-    (*stack)->tail = Tuple::MakeTmpUnary(0x50d, type, value, Tuple::InsertListAfter, (*stack)->tail);
-}
 // @ 0x10177970 forced frame align pad; conv ?MakeIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@1111GP6IX11@Z1@Z dead=0
 void RdrMemcpy(tagTUPSTACK **stack, tagNODE *node)
 {

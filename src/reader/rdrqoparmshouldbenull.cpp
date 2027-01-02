@@ -3,11 +3,6 @@
 #include "accessors.h"
 CHECKED_READ(field_2c)
 CHECKED_READ(info)
-CHECKED_READ(sym)
-// Whether the arm of a conditional expression on top of the reader stack is the null a no-return call leaves, and drops it if so.
-struct tagSYM;
-struct tagBLOCK;
-struct tagPROBEINFO;
 struct tagTUPSTACK {
     tagTUPSTACK *next;
     Tuple *head;
@@ -17,10 +12,6 @@ struct tagTUPSTACK {
     tagTUPSTACK *prelist;
     tagTUPSTACK *postlist;
 };
-struct tagMOD;
-struct initil;
-#pragma pack(push, 1)
-#pragma pack(pop)
 static __forceinline int Bit(unsigned flags, int at)
 {
     int found = flags >> at & 1;

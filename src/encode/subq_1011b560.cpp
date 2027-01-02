@@ -4,7 +4,6 @@
 class Tuple;
 
 class ValidateNoWorkerWrite;
-class ValidateReadOnly;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 class SymbolEmission {
@@ -53,10 +52,6 @@ public:
         int alignment;
     };
     tagSYMBOL *symbol;              // 0x2c
-};
-struct Block {
-    char field_0[0x1c];
-    Tuple *first;                   // 0x1c
 };
 struct DATABUF {
     char field_0[8];

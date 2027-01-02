@@ -202,15 +202,6 @@ static __forceinline __int64 ReadInt64(tagILMAP *map)
     ((char *)&value)[7] = cread(map);
     return value;
 }
-static __forceinline void SkipTypeIndex(tagILMAP *map)
-{
-    char *p = map->cursor;
-    char c;
-    do {
-        c = *p++;
-        map->cursor = p;
-    } while (c < 0);
-}
 static __forceinline tagSYMBOL *LookUp(tagSYMTAB *table, unsigned long key)
 {
     return symtablook(tlsContext.module, table, key);

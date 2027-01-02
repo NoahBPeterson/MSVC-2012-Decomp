@@ -20,7 +20,6 @@ struct initil {
 
 
 
-enum { KIND_INTCONST = 7 };
 
 
 // Its body stands in sym/setdef.cpp. It is here because the linked callers keep the tuple in edx over the call.

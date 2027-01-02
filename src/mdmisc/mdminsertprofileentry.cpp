@@ -3,13 +3,6 @@
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYM;
-struct tagBLOCK;
-struct tagPROBEINFO;
-struct EntryBlock {
-    char field_0[0x1c];
-    Tuple *first;
-};
 static __forceinline unsigned short &Line(Tuple *t)
 {
     return *(unsigned short *)&t->line;

@@ -6,7 +6,6 @@
 
 struct tagSYMBOL;
 struct tagSYM;
-struct tagSYMTAB;
 enum tagMEMPOOL { POOL_0 };
 
 class TupleType {

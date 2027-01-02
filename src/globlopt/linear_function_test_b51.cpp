@@ -10,8 +10,6 @@
 #include "symbol.h"
 struct tagSYM;
 
-
-
 struct tagGOPTLIST;
 
 // A value the loop optimiser has hashed.
@@ -22,25 +20,6 @@ struct HashedValue {
     Tuple *operands;                // 0x0c
 };
 
-struct BlockList {
-    int field_0;
-    BlockList *next;                // 0x04
-    tagBLOCK *block;                // 0x08
-};
-
-
-
-
-void SbvAnd(tagBV *to, tagBV *from);
-void SbvOr(tagBV *to, tagBV *from);
-void SbvMinus(tagBV *to, tagBV *from);
-void SbvSetBit(tagBV *bv, unsigned long bit);
-void GoptOptimizeBlock(tagBLOCK *block, tagFUNC *func);
-unsigned char LoptIsInductionVariable(Tuple *leaf);
-unsigned char LoptIsRegionConstant(Tuple *leaf);
-void LoptDeadStores(tagLOOP *loop, int);
-tagBLOCK *LoptGetLastBlock(tagLOOP *loop);
-void LoptNestedInit(tagLOOP *loop, int);
 tagGOPTLIST *LoptFindCandidates(tagLOOP *loop, int);
 Tuple *LoptGetCandidate();
 void LoptLFTRCmp(Tuple *t, tagLOOP *loop, tagFUNC *func);

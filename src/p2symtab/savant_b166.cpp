@@ -3,44 +3,13 @@
 #include "func.h"
 #include "block.h"
 #include "context.h"
-#pragma pack(push, 1)
-#pragma pack(pop)
 
-struct tagSYMTAB {
-    tagSYMBOL *buckets[0x400];
-};
-
-struct tagGLOBALSTATE {
-    char field_0[0x398];
-    unsigned char flags_398;    // 0x398
-};
-
-// An entry of the import alias list.
-struct import_st {
-    import_st *next;            // 0x00
-    tagSYMBOL *importsym;       // 0x04
-    tagSYMBOL *sym;             // 0x08
-};
-
-enum tagMEMPOOL { MEMPOOL_ZERO = 0 };
-
-tagSYMBOL *__fastcall dupsym(tagSYMBOL *, tagMEMPOOL);
-unsigned long __fastcall newkey();
-unsigned long __fastcall SSSetKey(tagSYMBOL *, unsigned long);
-tagSYMBOL *__fastcall putsym(tagSYMTAB *, tagSYMBOL *);
-void __fastcall SsrChangeAlignment(tagSYMBOL *, unsigned char);
 template <class T> T *__fastcall MscListNew(int, T **);
-
-extern tagSYMTAB Symtab0;
-extern import_st *g_103ea490;
 
 // ---------------------------------------------------------------------------
 // encode.obj: re-encoding the condition codes of a flow graph's instructions.
 #include "tuple.h"
 #include "sym.h"
-
-
-
 
 // A symbol's flags word, 0x47 bytes into it.
 #pragma pack(push, 1)
@@ -128,8 +97,3 @@ void __fastcall EncCondCodes(tagFUNC *func)
     }
 }
 
-// ---------------------------------------------------------------------------
-// mod.obj: merging a level-2 symbol into the symbol it resolves to.
-unsigned short __fastcall InterlockedSaturatedAdd16(volatile unsigned short *, unsigned short);
-void __fastcall ModAddCorSig(tagSYMBOL *);
-char *__fastcall getmem(unsigned pool, unsigned size);

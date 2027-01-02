@@ -5,7 +5,6 @@
 #include "tuple.h"
 #include "symbol.h"
 enum TyBaseType { TY_BASE_1 = 1 };
-enum TyFEAlign { TY_ALIGN_DEFAULT = 0 };
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
 
 struct tagSYMLINK { char field_0[0x10]; int field_10; };

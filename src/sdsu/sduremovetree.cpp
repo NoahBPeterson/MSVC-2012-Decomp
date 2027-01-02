@@ -1,8 +1,6 @@
 // Unlinks and frees an expression tree together with the single definitions its operands come from.
 #include "symbol.h"
 #include "tuple.h"
-struct tagBLOCK;
-struct tagPROBEINFO;
 static __forceinline bool HasDef(Tuple *leaf)
 {
     return (1 << leaf->kind & 6) && leaf->sym->def;

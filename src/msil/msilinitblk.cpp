@@ -1,12 +1,6 @@
 #include "tuple.h"
 #include "accessors.h"
 CHECKED_READ(dst)
-// Lowers initblk: an intrinsic that fills a block of memory, with the pending alignment prefix as its last operand.
-struct tagSYM;
-struct tagBLOCK;
-struct tagPROBEINFO;
-enum TyBaseType { TYBT_NONE };
-enum TyFEAlign { TYFEA_NONE };
 Tuple *MSILUntangleExprs(Tuple *, Tuple *);
 extern TupleType g_103fa180;
 extern TupleType g_103fa184;

@@ -62,10 +62,6 @@ int FuncHasScopeExitFlow(tagFUNC *func)
     return 0;
 }
 
-#pragma pack(push, 1)
-#pragma pack(pop)
-Tuple *SehGetScopeGotoLabel(Tuple *, Tuple *, int, void (*)(Tuple *));
-
 // @ 0x101b4420 forced 0,9,10,1,12,13/2,3,4,5,6,7,11,8
 int SehShouldMaterializeTuple(Tuple *t)
 {

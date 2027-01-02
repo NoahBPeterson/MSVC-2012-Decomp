@@ -42,7 +42,6 @@ static __forceinline _eh_info *CurrentInfo()
     return state->ehState;
 }
 static __forceinline _eh_info *InfoOf(Tuple *t) { __assume(t != 0); return ((EHPUSH *)t->field_3c)->info; }
-static __forceinline Tuple *SrcOf(Tuple *t) { __assume(t != 0); return t->src; }
 static __forceinline Tuple *DstOf(Tuple *t) { __assume(t != 0); return t->dst; }
 static __forceinline tagSYM *SymOf(Tuple *t) { __assume(t != 0); return t->sym; }
 static __forceinline Tuple *DefOf(tagSYM *s) { __assume(s != 0); return s->def; }

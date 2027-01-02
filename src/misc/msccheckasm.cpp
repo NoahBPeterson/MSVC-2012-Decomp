@@ -13,10 +13,6 @@ struct tagSEGINFO {
     char field_0[8];
     unsigned char kind;
 };
-static __forceinline bool IsKind(unsigned char kind, int wanted)
-{
-    return kind == wanted;
-}
 CHECKED_READ(kind)
 // @ 0x101d5590 exact
 int MscCheckAsm(tagFUNC *f)

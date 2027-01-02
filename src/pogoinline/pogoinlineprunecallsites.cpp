@@ -6,27 +6,6 @@
 #include "bitvector.h"
 
 typedef unsigned long BVWORD;
-struct BlockNumbers {
-    int field_0;
-    int field_4;
-    unsigned first;
-    char field_c[8];
-    unsigned char number;
-};
-#pragma pack(push, 1)
-#pragma pack(pop)
-struct tagPOGODATASET {
-    tagPOGODATASET *next;
-    tagCALLGRAPHNODE *node;
-    unsigned long id;
-    char field_c[0x10];
-    __int64 *counts;
-    char field_20[0x20];
-    tagBV *partial;
-    int field_44;
-    tagBV *params;
-    int *remainders;
-};
 struct tagCALLGRAPHCALLSITE {
     tagCALLGRAPHCALLSITE *next;
     int field_4;
@@ -38,8 +17,6 @@ struct tagCALLGRAPHEDGE {
     char field_4[0xc];
     tagCALLGRAPHCALLSITE *sites;
 };
-#pragma pack(push, 1)
-#pragma pack(pop)
 static __forceinline int Bit(unsigned flags, int at)
 {
     int found = flags >> at & 1;

@@ -11,7 +11,6 @@
 struct SymFlags { unsigned char low : 7, tracked : 1; };
 
 
-struct tagBODY { char field_0[0x1c]; Tuple *first; };
 struct tagTUPLIST { tagTUPLIST *next; Tuple *tuple; };
 struct tagSYMLIST;
 

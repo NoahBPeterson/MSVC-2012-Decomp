@@ -2,15 +2,6 @@
 #include "symbol.h"
 #include "tuple.h"
 struct tagSYMBOL;
-struct tagBLOCK;
-struct tagPROBEINFO;
-struct tagSYMLINK {
-    int field_0;
-    int field_4;
-    int field_8;
-    void *field_c;
-    int field_10;
-};
 enum OMPHELPER_ENUM { OMPH_MIN = 0 };
 struct tagBLKNEST { char field_0[0x14]; Tuple *end; };
 tagSYMBOL *__fastcall OmpLibHelper(OMPHELPER_ENUM, unsigned long);

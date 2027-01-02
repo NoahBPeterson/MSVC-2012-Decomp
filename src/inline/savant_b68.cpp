@@ -16,20 +16,9 @@ extern "C" void _ReadWriteBarrier();
 enum tagMEMPOOL { MEMPOOL_ZERO = 0 };
 
 struct tagSYMBOL;
-struct tagGRAPHNODE;
-
-
 
 // A backend symbol: the offset-0 type is the one of the value, +0xc the symbol it belongs to,
 // +0x10 the next of that chain, +0x18 the tuple that defines it.
-
-
-// The block marker's real class; its vtable carries the public name the original stores.
-class BlockTuple : public Tuple {
-    virtual int virtual_function_to_aid_debuggability();
-public:
-    BlockTuple() : Tuple(0x19) { opcode = 0x591; line = 0; }
-};
 
 // One entry of the argument map: a list link, the formal's definition, its symbol and a copy.
 struct tagARGMAP {
@@ -39,46 +28,7 @@ struct tagARGMAP {
     Tuple *field_c;                                  // 0xc
 };
 
-
-
-
 // The branch target a branch operand keeps, packed.
-#pragma pack(push, 1)
-struct BranchTarget68 {
-    char pad_0[0x37];
-    Tuple *target;
-};
-struct BranchInfo68 {
-    char pad_0[0x24];
-    BranchTarget68 *field_24;
-};
-#pragma pack(pop)
-
-extern TupleType g_103e7370, g_103e736c, g_103e7368;
-extern unsigned char g_10108d8f[];
-extern unsigned char g_10109304[];
-extern unsigned char g_1010935c[];
-
-struct FgThread68 {
-    char field_0[0x7cc];
-    Tuple *freeTuples;                               // 0x7cc
-    char pad_7d0[0xdc44 - 0x7d0];
-    int field_dc44;                                  // 0xdc44
-    char pad_dc48[4];
-    int field_dc4c;                                  // 0xdc4c
-    char pad_dc50[0xdd08 - 0xdc50];
-    int field_dd08;                                  // 0xdd08
-    char pad_dd0c[0xdd20 - 0xdd0c];
-    int field_dd20;                                  // 0xdd20
-    char pad_dd24[4];
-    int field_dd28;                                  // 0xdd28
-    char pad_dd2c[0x1073c - 0xdd2c];
-    int pogoMode;                                    // 0x1073c
-    char pad_10740[0x10748 - 0x10740];
-    int field_10748;                                 // 0x10748
-    char pad_1074c[0x1159c - 0x1074c];
-    unsigned char field_1159c;                        // 0x1159c
-};
 
 char *__fastcall getmem(unsigned pool, unsigned size);
 tagSYM *__fastcall SSGetBESym(tagSYMBOL *sym);
@@ -88,11 +38,6 @@ int __fastcall TreeKilledBetween(Tuple *a, Tuple *b, Tuple *c);
 Tuple *__fastcall SduTreeRoot(Tuple *t);
 void __fastcall SduHoistTuple(Tuple *t);
 Tuple *__fastcall SduMoveExpr(Tuple *t);
-int __fastcall ItfPartialInterf(Tuple *a, Tuple *b);
-int __fastcall PogoBiasedBranch(Tuple *t, int n);
-tagGRAPHNODE *__fastcall GrAllocNode(tagFLOWGRAPH *graph);
-int __fastcall EhFirstCatch(Tuple *t);
-void __fastcall PogoFgSplitBlock(tagBLOCK *a, tagBLOCK *b, Tuple *t);
 
 // Is the operand a register or variable (kind 1 or 2)? The mask is changed in place and returned by value: that keeps
 // the original's `and eax, 6`, and a local for it would take a stack slot of its own.

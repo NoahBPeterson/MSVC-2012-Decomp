@@ -8,7 +8,6 @@
 #include "func.h"
 #include "symbol.h"
 struct tagSYMBOL;
-struct tagBLOCK;
 struct tagREGION;
 struct tagFUNC;
 

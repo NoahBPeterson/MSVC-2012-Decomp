@@ -11,10 +11,6 @@ struct tagBV;
 // ---------------------------------------------------------------------------------------------------------------
 // Types shared by the two functions.
 
-enum TyBaseType { TYBASE_0 = 0, TYBASE_2 = 2 };
-enum TyFEAlign { TYFE_0 = 0 };
-enum tagMEMPOOL { MEMPOOL_0 = 0 };
-
 union BitWord { unsigned __int64 bits; struct { unsigned low; unsigned high; }; };
 struct tagBV { BitWord *words; };
 
@@ -31,19 +27,13 @@ int __fastcall PpCanPropagateForwardStep(Tuple *t, tagBLOCK *block);
 Tuple *__fastcall PpSsaFindDef(Tuple *use, Tuple **definition);
 int __fastcall ItfPartialInterf(Tuple *a, Tuple *b);
 Tuple *__fastcall ItfDefInRange(Tuple *a, Tuple *b, Tuple *c);
-void __fastcall SsaRemoveAllUses(Tuple *t);
-void __fastcall SsaAddAllUses(Tuple *t);
 
 static __forceinline unsigned OpcodeOf(Tuple *t) { __assume(t != 0); return t->opcode; }
-static __forceinline Tuple *PrevOf(Tuple *t) { __assume(t != 0); return t->prev; }
 static __forceinline bool IsCallBoundary(Tuple *t) { return OpcodeOf(t) == 0x529 || OpcodeOf(t) == 0x52a; }
 static __forceinline const TupleType &TypeOf(Tuple *t) { __assume(t != 0); return t->type; }
 static __forceinline tagSYM *RegOf(Tuple *t) { __assume(t != 0); return t->reg; }
-static __forceinline Tuple *SrcOf(Tuple *t) { __assume(t != 0); return t->src; }
-static __forceinline Tuple *DstOf(Tuple *t) { __assume(t != 0); return t->dst; }
 static __forceinline Tuple *NextOf(Tuple *t) { __assume(t != 0); return t->next; }
 static __forceinline unsigned char KindOf(Tuple *t) { __assume(t != 0); return t->kind; }
-static __forceinline bool IsRealReg(Tuple *t) { return t->kind == 1 && t->reg && t->reg->kind == 1; }
 
 // Whether the tuple is a register operand (or directly reads/writes one).
 static __forceinline bool IsRenameReg(Tuple *t)

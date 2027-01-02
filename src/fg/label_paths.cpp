@@ -1,16 +1,5 @@
 #include "tuple.h"
 
-#pragma pack(push, 1)
-struct LabelInfo {
-    char field_0[0x37];
-    class Tuple *target;
-    int field_3b;
-    int references;
-    int field_43;
-    unsigned short flags;
-};
-#pragma pack(pop)
-
 static __forceinline bool isBranch(Tuple *t)
 {
     if (t->kind != 0x11 || t->field_3c)

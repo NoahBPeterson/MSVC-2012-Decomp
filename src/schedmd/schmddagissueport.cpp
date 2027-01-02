@@ -17,14 +17,6 @@ struct tagDAGNODE {
 // The thread-local decoder and the instruction port table.
 struct OpInfo { int field_0, field_4, ports; };
 
-static __forceinline OpInfo *table()
-{
-    // Keep the decoder base separate from the table field, as in fuid.cpp.
-    CContext *state = &tlsContext;
-    __assume(state != 0);
-    return ((OpInfo *&)state->opInfo);
-}
-
 static __forceinline int ports(unsigned opcode)
 {
     CContext *state = &tlsContext;

@@ -4,7 +4,6 @@
 #include "wvm_opcodes.h"
 #include "context.h"
 
-struct tagCORSIG;
 struct tagLABELOFFSETLIST;
 struct tagCILMETASCOPE;
 

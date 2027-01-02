@@ -1,10 +1,7 @@
 // Creates the two locals that bracket alloca blocks and initializes them at the function's entry.
 #include "func.h"
 #include "tuple.h"
-struct tagSYM;
 struct tagSYMBOL;
-struct tagBLOCK;
-struct tagPROBEINFO;
 enum tagMEMPOOL { POOL_0 };
 struct tagSYMTAB;
 Tuple *FirstInstruction(tagFUNC *);

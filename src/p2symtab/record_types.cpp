@@ -1,6 +1,4 @@
 // build: /Zc:wchar_t-
-struct tagILMAP;
-unsigned primtype_read(tagILMAP *);
 __declspec(noreturn) void assert(const unsigned short *, int);
 enum tagSSR_TYPE { SSR_UNKNOWN = 0 };
 

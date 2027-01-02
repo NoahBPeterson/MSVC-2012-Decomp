@@ -18,12 +18,6 @@ CHECKED_READ(next)
 CHECKED_READ(symbol)
 CHECKED_READ(reg)
 
-struct FuncNode {
-    char pad_0[0x1c];
-    Tuple *first, *last;
-};
-struct FuncLists { FuncNode *head, *tail; };
-
 // The three list operations stand in this file because the scan relies on the
 // registers they leave alone.
 __declspec(noinline) void Tuple::Unlink(Tuple *t)
