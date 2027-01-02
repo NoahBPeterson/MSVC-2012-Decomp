@@ -1,7 +1,8 @@
 // build: /O2 ltcg
 // Points-to analysis helpers.
 #include <cstdarg>
-#include "fleet/tuple_s015.h"
+#include "tuple.h"
+#include "symbol.h"
 extern "C" __declspec(dllimport) int __cdecl vsprintf_s(char *, unsigned int, const char *, ...);
 
 // @ 0x10229470 exact
@@ -13,15 +14,6 @@ int __cdecl sub_10229470(char (&buf)[0x40], const char *fmt, ...)
     va_end(args);
     return r;
 }
-
-struct tagSYM {
-    char pad[0x18];
-    int field_18;
-    char pad2[0x20];
-    unsigned int field_3c;
-    int field_40;
-    int field_44;
-};
 
 class PointsToAnalysis {
 public:
@@ -45,7 +37,7 @@ void __fastcall PointsToAnalysis::SetAddrOf(tagSYM *sym, AddrOf *list, AddrOf va
         sym->field_40 = value.field_0;
         sym->field_44 = value.field_4;
     } else {
-        unsigned index = sym->field_3c;
+        unsigned index = sym->index_3c;
         list[index - 1] = value;
     }
 }
@@ -70,7 +62,7 @@ PointsToAnalysis::AddrOf::AddrOf() : field_0(0), field_4(0)
 // @ 0x1022d2a0 exact
 PointsToAnalysis::AddrOf __fastcall PointsToAnalysis::FindSymToAddrOf(AddrOf const *list, tagSYM *sym)
 {
-    return list[sym->field_3c - 1];
+    return list[sym->index_3c - 1];
 }
 
 // @ 0x10233c10 forced 0,1,2,3; reg _result$2 esi; speed off

@@ -3,41 +3,9 @@
 // pulled out through the shift, and pushed back down when nothing came of it.
 #include "accessors.h"
 #include "context.h"
+#include "tuple.h"
 
 CHECKED_READ(next)
-
-class TupleType {
-public:
-    unsigned bits;                  // bits 12..16: the base type (2: unsigned integer)
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                    // +0x04
-    unsigned long opcode;           // +0x08
-    unsigned char kind;             // +0x0c: 7 for an integer constant
-    char field_d[3];
-    TupleType type;                 // +0x10
-    char field_14[0x10];
-    unsigned char field_24;         // +0x24 of an instruction
-    char field_25[3];
-    __int64 ival;                   // +0x28 of an integer constant
-    Tuple *src;                     // +0x30
-
-    static Tuple *UnlinkSrc(Tuple *t, Tuple *src);
-    static Tuple *AppendSrc(Tuple *t, Tuple *src);
-    static Tuple *MakeTmpBinary(unsigned long opcode, TupleType type, Tuple *a, Tuple *b,
-                                void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-    static void DetachInstrMemRefRegs(Tuple *t);
-    static __int64 FixIval(__int64 value, TupleType type);
-    static void Free(Tuple *t);
-    // Accessors, inline as in the original (as src/optimize/tdcanon.cpp has them): read through get_ival, a shift
-    // count's high half is stored, and the constants are read again after the FixIval call, as in the original.
-    unsigned char get_kind() { return kind; }
-    __int64 get_ival() { return ival; }
-};
 
 unsigned long MapOpcode(unsigned long opcode);
 Tuple *OptPeeps(Tuple *t, Tuple *parent);
@@ -53,7 +21,7 @@ enum {
     OPSHR = 0x537,
 };
 
-#define IS_LEAF(t) ((1 << (t)->get_kind()) & 0xffe)   // kinds 1 to 11
+#define IS_LEAF(t) ((1 << KindOf(t)) & 0xffe)   // kinds 1 to 11
 
 // The thread's state, reached through its address (docs/codegen.md, "Thread-local state").
 static inline CContext *State()
@@ -63,6 +31,22 @@ static inline CContext *State()
     return state;
 }
 #define TREE_CHANGED State()->changed
+
+// Accessors, inline as in the original (as src/optimize/tdcanon.cpp has them): the ones in tuple.h are not inline. Read
+// through IvalOf; a shift count's high half is stored, and the constants are read again after the FixIval call, as in
+// the original.
+static __forceinline unsigned char KindOf(Tuple *t)
+{
+    return t->kind;
+}
+static __forceinline __int64 IvalOf(Tuple *t)
+{
+    return t->ival;
+}
+unsigned char Tuple::get_kind()
+{
+    return kind;
+}
 
 static __forceinline int LeafMask(unsigned char kind)
 {
@@ -79,15 +63,15 @@ static __forceinline int LeafMask(unsigned char kind)
 static __forceinline int MergeMasks(Tuple *expr, Tuple *a, Tuple *b)
 {
     for (Tuple *ca = a->src; ca; ca = ca->next) {
-        if (ca->get_kind() != 7)
+        if (KindOf(ca) != 7)
             continue;
         for (Tuple *cb = b->src; cb; cb = cb->next) {
-            if (cb->get_kind() != 7)
+            if (KindOf(cb) != 7)
                 continue;
-            if ((ca->get_ival() ^ cb->get_ival()) != Tuple::FixIval(-1, expr->type))
+            if ((IvalOf(ca) ^ IvalOf(cb)) != Tuple::FixIval(-1, expr->type))
                 continue;
             int swap, pure;
-            if ((unsigned __int64)ca->get_ival() < (unsigned __int64)cb->get_ival()) {
+            if ((unsigned __int64)IvalOf(ca) < (unsigned __int64)IvalOf(cb)) {
                 swap = 1;
                 pure = OptIsPureTree(b);
             } else {
@@ -113,20 +97,20 @@ static __forceinline int MergeMasks(Tuple *expr, Tuple *a, Tuple *b)
             }
             Tuple::Free(ca);
             Tuple *t = Tuple::MakeTmpBinary(OPXOR, expr->type, x, y, 0, 0);
-            if (!LeafMask(t->get_kind())) {
+            if (!LeafMask(KindOf(t))) {
                 Tuple::DetachInstrMemRefRegs(t);
-                t->field_24 = 2;
+                t->field_24_byte = 2;
             }
             t = Tuple::MakeTmpBinary(OPAND, expr->type, t, cb, 0, 0);
-            if (!LeafMask(t->get_kind())) {
+            if (!LeafMask(KindOf(t))) {
                 Tuple::DetachInstrMemRefRegs(t);
-                t->field_24 = 2;
+                t->field_24_byte = 2;
             }
             Tuple *copy = OptDupPureTree(x);
             t = Tuple::MakeTmpBinary(OPXOR, expr->type, t, copy, 0, 0);
             if (!IS_LEAF(t)) {
                 Tuple::DetachInstrMemRefRegs(t);
-                t->field_24 = 2;
+                t->field_24_byte = 2;
             }
             Tuple::AppendSrc(expr, t);
             return 1;
@@ -136,7 +120,7 @@ static __forceinline int MergeMasks(Tuple *expr, Tuple *a, Tuple *b)
 }
 
 // The second argument (the parent) is not read.
-// @ 0x100af650 forced 0,31,33,35,36,1,2,3,4,5,6,7,8,9,10,11,12,13,29,30,14,15,16,18,19,20,22,23,24,25,26,27,28,32,34,17,21; frame align pad; corder _expr$1$4193 < _a$1$4194; corder _swap$1$4202 < _pulledB$1$4197; order 8 2 < 1
+// @ 0x100af650 forced 0,31,33,35,36,1,2,3,4,5,6,7,8,9,10,11,12,13,29,30,14,15,16,18,19,20,22,23,24,25,26,27,28,32,34,17,21; frame align pad; corder _expr$1$9630 < _a$1$9631; corder _swap$1$9639 < _pulledB$1$9634; order 8 2 < 1
 int FactXor(Tuple *expr, Tuple *)
 {
     Tuple *a = expr->src;
@@ -164,20 +148,20 @@ int FactPullMaskUp(Tuple *expr, __int64 *mask)
         return 0;
     Tuple *inner = expr->src;
     Tuple *count = inner->next;
-    if (count->get_kind() != 7 || inner->opcode != OPAND)
+    if (KindOf(count) != 7 || inner->opcode != OPAND)
         return 0;
     if (inner->src->next->next)
         return 0;
     Tuple *constant = Read_next(inner->src);
-    if (constant->get_kind() != 7)
+    if (KindOf(constant) != 7)
         return 0;
-    *mask = constant->get_ival();
+    *mask = IvalOf(constant);
     Tuple::UnlinkSrc(expr, count);
     Tuple::UnlinkSrc(inner, constant);
     if (expr->opcode == OPSHL)
-        constant->ival = Tuple::FixIval(constant->get_ival() << count->get_ival(), expr->type);
+        constant->ival = Tuple::FixIval(IvalOf(constant) << IvalOf(count), expr->type);
     else
-        constant->ival = Tuple::FixIval(constant->get_ival() >> count->get_ival(), expr->type);
+        constant->ival = Tuple::FixIval(IvalOf(constant) >> IvalOf(count), expr->type);
     Tuple::AppendSrc(expr, constant);
     Tuple::AppendSrc(inner, count);
     inner->opcode = MapOpcode(expr->opcode);

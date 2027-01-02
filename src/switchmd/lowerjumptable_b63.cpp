@@ -5,16 +5,10 @@
 #include "block.h"
 #include "accessors.h"
 #include "context.h"
+#include "tuple.h"
 
-class Tuple;
 struct tagSYM;
 struct tagSYMBOL;
-
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
 #pragma pack(push, 1)
 struct LabelInfo {
@@ -32,53 +26,6 @@ struct CaseNode {
     int last;                                       // 0x14
     Tuple *label;                                   // 0x18
 };
-
-class Tuple {
-public:
-    void *vtable;                                   // 0x00
-    Tuple *next;                                    // 0x04
-    int opcode;                                     // 0x08
-    unsigned char kind;                             // 0x0c
-    unsigned char field_d[3];
-    TupleType type;                                 // 0x10
-    int field_14;                                   // 0x14
-    Tuple *prev;                                    // 0x18
-    int field_1c;                                   // 0x1c
-    unsigned short line;                            // 0x20
-    unsigned short field_22;                        // 0x22
-    unsigned short tableIndex;                      // 0x24, of a label: its place in the jump table
-    unsigned short field_26;                        // 0x26
-    Tuple *field_28;                                // 0x28, links the branch and the switch it came from
-    LabelInfo *info;                                // 0x2c, of a label
-    Tuple *src;                                     // 0x30
-    Tuple *dst;                                     // 0x34
-    int field_38;                                   // 0x38
-    Tuple *defaultLabel;                            // 0x3c, of a switch, as is all that follows
-    CaseNode *cases;                                // 0x40
-    Tuple *indexTable;                              // 0x44, 0 when the label table is indexed directly
-    Tuple *labelTable;                              // 0x48
-    int field_4c;                                   // 0x4c
-    unsigned char switchFlags;                      // 0x50; bit 1: there is no default
-
-    static Tuple *__fastcall FindNextOpcode(Tuple *, unsigned long);
-    static Tuple *__fastcall MakeDataAddr(unsigned long, tagSYM *);
-    static Tuple *__fastcall MakeBranch(unsigned long, unsigned char, Tuple *, Tuple *, Tuple *,
-                                        void (__fastcall *)(Tuple *, Tuple *), Tuple *);
-    static void __fastcall InsertBefore(Tuple *, Tuple *);
-    static Tuple *__fastcall AddToBranchList(Tuple *label, Tuple *branch);
-    static int __fastcall IsInBranchList(Tuple *label, Tuple *branch);
-    static void __fastcall RemoveFromBranchList(Tuple *label, Tuple *branch);
-    static Tuple *__fastcall MakeLabelRef(Tuple *label, int);
-    static Tuple *__fastcall MakeIntConst(TupleType, __int64);
-    static Tuple *__fastcall MakeUnaryNoDst(unsigned long, TupleType, Tuple *,
-                                            void (__fastcall *)(Tuple *, Tuple *), Tuple *);
-    static Tuple *__fastcall AppendSrc(Tuple *, Tuple *);
-    static void __fastcall Unlink(Tuple *);
-    static void __fastcall RemoveSwitch(Tuple *);
-};
-
-
-
 
 extern TupleType g_103fa86c;
 extern TupleType g_103fa868;
@@ -158,8 +105,8 @@ static __forceinline bool IsUpToLast(int index, CaseNode *node)
 // @ 0x101023f0 forced 0,1,2,3,5,7,8,9,10,11,12,13,14,15,16,17,18,25,26,27,28,29,68,74,75,19,21,23,24,6,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,54,55,56,58,59,60,61,62,63,64,65,66,67,52,53,22/4,57,20,69,70,71,72,73; frame align on; conv ?MakeLabelRef@Tuple@@SIPAV1@PAV1@H@Z dead=1; reg t1039 ecx; reg t1040 ecx; prio t1039 first; cjoin _func$1 _index$1
 void __fastcall SwMdLowerJumpTable(Tuple *t, tagFUNC *func)
 {
-    for (CaseNode *node = t->cases; node != 0; node = node->next)
-        node->label->info->flags |= 1;
+    for (CaseNode *node = (CaseNode *)t->cases; node != 0; node = node->next)
+        ((LabelInfo *)node->label->indirectSym_ptr)->flags |= 1;
 
     Tuple *where = 0;
     if (((unsigned &)tlsContext.separated) > 0)
@@ -177,12 +124,12 @@ void __fastcall SwMdLowerJumpTable(Tuple *t, tagFUNC *func)
         Tuple *table = t->labelTable;
         Tuple::InsertBefore(where, table);
         Tuple::AddToBranchList(table, branch);
-        for (CaseNode *node = t->cases; node != 0; node = node->next)
+        for (CaseNode *node = (CaseNode *)t->cases; node != 0; node = node->next)
             AddBranch(node->label, branch);
         SetLineFrom(func, where);
 
         int index = 0;
-        for (CaseNode *entry = t->cases; entry != 0; entry = entry->next) {
+        for (CaseNode *entry = (CaseNode *)t->cases; entry != 0; entry = entry->next) {
             while (IsBefore(index, entry)) {
                 int number = index++;
                 if (t->switchFlags & 2) {
@@ -204,21 +151,21 @@ void __fastcall SwMdLowerJumpTable(Tuple *t, tagFUNC *func)
         Tuple::InsertBefore(where, table);
         Tuple::AddToBranchList(table, branch);
         Tuple::AddToBranchList(t->defaultLabel, branch);
-        for (CaseNode *node = t->cases; node != 0; node = node->next)
+        for (CaseNode *node = (CaseNode *)t->cases; node != 0; node = node->next)
             AddBranch(node->label, branch);
 
         // Number the labels that differ; a negative number is one that is not in the table yet.
-        for (CaseNode *node = t->cases; node != 0; node = node->next)
+        for (CaseNode *node = (CaseNode *)t->cases; node != 0; node = node->next)
             node->label->tableIndex = 0;
         int labels = 0;
-        for (CaseNode *node = t->cases; node != 0; node = node->next) {
+        for (CaseNode *node = (CaseNode *)t->cases; node != 0; node = node->next) {
             if (Read_tableIndex(node->label) == 0)
                 node->label->tableIndex = (unsigned short)-++labels;
         }
         SetLineFrom(func, where);
 
         int contiguous = 1;
-        for (CaseNode *node = t->cases; node != 0; node = node->next) {
+        for (CaseNode *node = (CaseNode *)t->cases; node != 0; node = node->next) {
             Tuple *label = node->label;
             if ((short)Read_tableIndex(label) < 0) {
                 label->tableIndex = (unsigned short)(0xffff - Read_tableIndex(label));
@@ -238,7 +185,7 @@ void __fastcall SwMdLowerJumpTable(Tuple *t, tagFUNC *func)
         Tuple::InsertBefore(where, indexTable);
         Tuple::AddToBranchList(indexTable, branch);
         int i = 0;
-        for (CaseNode *node = t->cases; node != 0; node = node->next) {
+        for (CaseNode *node = (CaseNode *)t->cases; node != 0; node = node->next) {
             while (IsBefore(i, node)) {
                 ++i;
                 EmitIndex(labels, where);
@@ -252,11 +199,11 @@ void __fastcall SwMdLowerJumpTable(Tuple *t, tagFUNC *func)
     }
 
     if (tlsContext.profileMode == 2 && (tlsContext.module->flags_u8 & 0x20)) {
-        Tuple *link = t->field_28;
-        branch->field_28 = link;
-        link->field_28 = t;
+        Tuple *link = t->branches;
+        branch->branches = link;
+        link->branches = t;
         Tuple::Unlink(t);
-        for (CaseNode *node = t->cases; node != 0; node = node->next)
+        for (CaseNode *node = (CaseNode *)t->cases; node != 0; node = node->next)
             Tuple::RemoveFromBranchList(node->label, (Tuple *)node);        // the original passes the case, not t
         Tuple::RemoveFromBranchList(t->defaultLabel, t);
     } else {

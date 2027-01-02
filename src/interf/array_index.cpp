@@ -2,14 +2,11 @@
 // Associate a small array index with an equivalent reaching definition set.
 #include "bitvector.h"
 #include "context.h"
+#include "symbol.h"
 struct tagBLOCK;
 struct IndexInfo {
     char pad_0[0x24];
     unsigned char index;
-};
-struct tagSYM {
-    char pad_0[0x18];
-    IndexInfo *info;
 };
 struct tagPASRDLIST {
     tagPASRDLIST *next;
@@ -56,7 +53,7 @@ void __fastcall ComputeArrayIndexValue(tagSYM *sym, unsigned pas, tagBV *bv, tag
 {
     tagBV *defs = 0;
     if (GetIndexDefs(sym, bv, &defs) <= 0) {
-        sym->info->index = 0;
+        ((IndexInfo *)sym->aliasInfo)->index = 0;
         if (defs)
             SbvFree(defs);
         return;
@@ -78,5 +75,5 @@ void __fastcall ComputeArrayIndexValue(tagSYM *sym, unsigned pas, tagBV *bv, tag
     } else {
         index = 0;
     }
-    sym->info->index = index;
+    ((IndexInfo *)sym->aliasInfo)->index = index;
 }

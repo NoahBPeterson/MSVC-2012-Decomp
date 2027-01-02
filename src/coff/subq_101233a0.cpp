@@ -2,6 +2,7 @@
 // The segment that belongs to another one, such as the exception data of a COMDAT function (coff.obj).
 #include "module.h"
 #include "context.h"
+#include "fesymbol.h"
 extern "C" __declspec(dllimport) unsigned long __stdcall GetCurrentThreadId();
 extern "C" __declspec(dllimport) void __stdcall AcquireSRWLockExclusive(void **);
 extern "C" __declspec(dllimport) void __stdcall ReleaseSRWLockExclusive(void **);
@@ -46,78 +47,13 @@ struct initil {
     char field_0[0x10];
     unsigned long owner;        // 0x10
 };
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    tagSYMBOL *next;            // 0x00
-    const char *name;           // 0x04
-    tagMOD *module;             // 0x08
-    char field_c[0x14];
-    unsigned long flags;        // 0x20
-    char field_24[4];
-    unsigned long key;          // 0x28
-    char field_2c[8];
-    unsigned char kind;         // 0x34
-    unsigned char field_35;
-    unsigned char : 4;          // 0x36
-    unsigned char field_36_4 : 1;
-    unsigned char permanent : 1;
-    unsigned char : 2;
-    union {                     // 0x37
-        initil *init;
-        tagSYMBOL *nextSegment;
-    };
-    union {                     // 0x3b
-        const char *className;  // of a segment
-        struct {
-            unsigned long : 5;
-            unsigned long ssrKind : 4;
-            unsigned long field_3b_9 : 1;
-            unsigned long : 22;
-        };
-        struct {
-            char field_3b[2];
-            unsigned short field_3d_0 : 1; // 0x3d
-            unsigned short : 15;
-        };
-    };
-    union {                     // 0x3f
-        int field_3f;
-        struct {
-            unsigned char : 5;
-            unsigned char field_3f_5 : 1;
-            unsigned char : 2;
-        };
-    };
-    unsigned long alignment;    // 0x43
-    char field_47[4];
-    unsigned char segmentKind;  // 0x4b
-    unsigned char sectionType;  // 0x4c
-    unsigned char field_4d_0 : 1; // 0x4d
-    unsigned char : 7;
-    char field_4e[4];
-    unsigned long attributes;   // 0x52
-    tagSYMBOL *field_56;        // 0x56
-    union {
-        struct {
-            tagSYMBOL *field_5a; // 0x5a
-            tagSYMBOL *base;    // 0x5e
-        };
-        struct {
-            char field_5a_[2];
-            unsigned long field_5c; // 0x5c
-        };
-    };
-    unsigned char association;  // 0x62
-
-    // With the assertions after the reads, the fields are taken out before they are tested, and the tests of the kind are
-    // not joined into one: the original tests it again on the path where it is known to be 4.
-    __forceinline unsigned getKind() { unsigned value = kind; __assume(this != 0); return value; }
-    __forceinline unsigned getSsrKind() { unsigned v = ssrKind; __assume(this != 0); return v; }
-    __forceinline unsigned getBit3b9() { unsigned v = field_3b_9; __assume(this != 0); return v; }
-    __forceinline unsigned getBit3d0() { unsigned v = field_3d_0; __assume(this != 0); return v; }
-    __forceinline unsigned getBit3f5() { unsigned v = field_3f_5; __assume(this != 0); return v; }
-};
-#pragma pack(pop)
+// With the assertions after the reads, the fields are taken out before they are tested, and the tests of the kind are
+// not joined into one: the original tests it again on the path where it is known to be 4.
+static __forceinline unsigned getKind(tagSYMBOL *sym) { unsigned value = sym->kind; __assume(sym != 0); return value; }
+static __forceinline unsigned getSsrKind(tagSYMBOL *sym) { unsigned v = sym->ssrKind; __assume(sym != 0); return v; }
+static __forceinline unsigned getBit3b9(tagSYMBOL *sym) { unsigned v = sym->field_3b_9; __assume(sym != 0); return v; }
+static __forceinline unsigned getBit3d0(tagSYMBOL *sym) { unsigned v = sym->field_3d_0; __assume(sym != 0); return v; }
+static __forceinline unsigned getBit3f5(tagSYMBOL *sym) { unsigned v = sym->field_3f_5; __assume(sym != 0); return v; }
 struct tagSYMTAB {
     tagSYMBOL *buckets[0x400];
 };
@@ -205,14 +141,14 @@ static __forceinline void FixAddressTaken(tagSYMBOL *sym)
         sym->flags = flags | 0x2000;
         return;
     }
-    if (sym->getKind() != 1 && sym->getKind() != 4)
+    if (getKind(sym) != 1 && getKind(sym) != 4)
         return;
-    if (sym->getKind() == 1 && (sym->getBit3f5() || (flags & 0x400))) {
+    if (getKind(sym) == 1 && (getBit3f5(sym) || (flags & 0x400))) {
         sym->flags = flags | 0x2000;
         return;
     }
-    if (sym->getKind() == 4) {
-        if (sym->getBit3d0()) {
+    if (getKind(sym) == 4) {
+        if (getBit3d0(sym)) {
             tagSYMBOL *found = symlook(sym->field_5c, sym->module);
             if (found)
                 found->flags |= 0x2000;
@@ -225,17 +161,17 @@ static __forceinline void FixAddressTaken(tagSYMBOL *sym)
         sym->flags = flags | 0x2000;
         return;
     }
-    if (sym->getBit3b9()) {
+    if (getBit3b9(sym)) {
         sym->flags |= 0x2000;
         return;
     }
     if (Ltcg.value && !Fcvtcil.value)
         return;
-    if (sym->getKind() == 1 && sym->getSsrKind() != 4) {
+    if (getKind(sym) == 1 && getSsrKind(sym) != 4) {
         sym->flags |= 0x2000;
         return;
     }
-    if (sym->getKind() == 4 && sym->getSsrKind() != 3)
+    if (getKind(sym) == 4 && getSsrKind(sym) != 3)
         sym->flags |= 0x2000;
 }
 
@@ -293,8 +229,8 @@ tagSYMBOL *new_assocseg(tagSYMBOL *base, tagSYMBOL *seg, int association)
 {
     unsigned char type = seg->sectionType;
     unsigned long key = NewKey();
-    const char *className = seg->className;
-    const char *name = seg->name;
+    char *className = seg->className;
+    char *name = seg->name;
     tagSYMBOL *sym = NewSegment();
     SetKey(sym, key);
     sym->name = name;
@@ -306,14 +242,14 @@ tagSYMBOL *new_assocseg(tagSYMBOL *base, tagSYMBOL *seg, int association)
     if (association == 5)
         base->field_4d_0 = 1;
     else if (association != 8)
-        sym->attributes = base->attributes;
+        sym->attributes_52 = base->attributes_52;
     unsigned long attributes;
     SsrMapSectionAttributes(sym, 0, &attributes);
-    sym->attributes = attributes;
+    sym->attributes_52 = attributes;
     _ReadWriteBarrier();        // the original stores the attributes before it reads the type
     if (!IsDebugType(sym->sectionType))
-        sym->alignment = seg->alignment;
-    sym->attributes = seg->attributes;
+        sym->alignment_u = seg->alignment_u;
+    sym->attributes_52 = seg->attributes_52;
     if (seg->sectionType == 1)
         sym->name = ".data";
     else if (seg->sectionType == 7)

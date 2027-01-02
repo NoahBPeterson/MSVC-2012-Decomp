@@ -1,31 +1,14 @@
 // Lowering: build the remainder of a division.
 #include "context.h"
-class TupleType {
-public:
-    unsigned bits;                 // bits 0..11: the size in bytes, bits 12..16: the base type
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned short Size() const { unsigned short s = bits; __assume(this != 0); return s & 0xfff; }
-};
+#include "tuple.h"
+#include "symbol.h"
 
-struct tagSYM { char field_0[0x64]; };
-
-class Tuple {
-public:
-    void *vtable;                  // 0x00
-    Tuple *next;                   // 0x04
-    int opcode;                    // 0x08
-    unsigned char kind;            // 0x0c
-    char field_d[3];
-    TupleType type;                // 0x10
-    char field_14[8];
-    unsigned operandFlags;         // 0x1c
-    char field_20[0x10];
-    Tuple *src;                    // 0x30
-    Tuple *dst;                    // 0x34
-
-    static Tuple *MakeReg(unsigned long opcode, TupleType type, tagSYM *sym, tagSYM *reg);
-};
+static __forceinline unsigned short TypeSize(const TupleType &type)
+{
+    unsigned short s = type.bits;
+    __assume(&type != 0);
+    return s & 0xfff;
+}
 
 int LoDivBody(Tuple *t, Tuple **out);
 tagSYM *RegGetSubReg(tagSYM *reg, int bits, int offset);
@@ -47,10 +30,10 @@ Tuple *LoRem(Tuple *t)
 
     // The remainder is left in edx, for a byte in ah.
     tagSYM *reg;
-    if (type.Size() == 1)
+    if (TypeSize(type) == 1)
         reg = &Registers()[49];
     else
-        reg = RegGetSubReg(&Registers()[1], type.Size() * 8, 0);
+        reg = RegGetSubReg(&Registers()[1], TypeSize(type) * 8, 0);
     Tuple *dst = Tuple::MakeReg(0x4fb, type, reg, reg);
     dst->next = t->dst;
     t->dst = dst;

@@ -2,6 +2,7 @@
 // OptDoubleConstCanMakeSingle from optimize.obj: can the double constant of a tuple be narrowed
 // to a single-precision float without loss?
 #include "pool.h"
+#include "tuple.h"
 #include <float.h>
 
 extern "C" {
@@ -14,12 +15,6 @@ struct s_realt {
     double value;
     short field_8;
     short precision;                // 0x0a
-};
-
-class Tuple {
-public:
-    char field_0[0x24];
-    s_realt real;
 };
 #pragma pack(pop)
 
@@ -56,10 +51,10 @@ __declspec(noinline) int __cdecl _FMr8_rt(const double *src, s_realt *out)
 // @ 0x100f70c0 forced 0,1,2,4,5,3; frame align pad
 unsigned char __fastcall OptDoubleConstCanMakeSingle(Tuple *t, s_realt *out)
 {
-    if (t->real.value > -FLT_MAX && t->real.value < FLT_MAX) {
+    if (t->Real()->value > -FLT_MAX && t->Real()->value < FLT_MAX) {
         s_realt narrowed;
         s_realt roundtrip;
-        s_realt original = t->real;
+        s_realt original = *t->Real();
         {
             float single;
             _FMrt_r4(&original, &single);

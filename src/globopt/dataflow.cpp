@@ -4,6 +4,7 @@
 #include "bitvector.h"
 #include "flowblocks.h"
 #include "context.h"
+#include "symbol.h"
 
 #pragma pack(push, 4)
 struct tagSBVNEXTPOS {
@@ -17,11 +18,6 @@ struct Expression {
     unsigned long opcode;
     int field_8;
     Tuple *operands;
-};
-struct tagSYM {
-    char field_0[0x1c];
-    Expression *expression;
-    unsigned long index;
 };
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
@@ -63,7 +59,7 @@ void GoptUpdateDataFlow(tagLOOP *loop, tagFUNC *fn)
     tagSBVNEXTPOS pos;
     for (unsigned long key = SbvNextEx(loop->first->prev->availOut, &pos);
          key != ~0UL; key = SbvNextEx(0, &pos)) {
-        Expression *expr = SymKeyToSym(key)->expression;
+        Expression *expr = (Expression *)SymKeyToSym(key)->field_1c_p;
         if (expr->opcode != 0x510 && !Tuple::IsOpcodeAssertion(expr->opcode))
             continue;
         bool keep = true;

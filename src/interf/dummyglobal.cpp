@@ -1,11 +1,7 @@
 // The dummy global reference built for a restrict-qualified symbol.
 #include "tuple.h"
 #include "context.h"
-
-struct tagSYM {
-    int field_0;        // the type bits of the reference
-    char pad_4[0x7c];
-};
+#include "symbol.h"
 
 struct DefNode {
     DefNode *next;
@@ -18,7 +14,7 @@ char *getmem(unsigned pool, unsigned size);
 void __fastcall CreateDummyGlobalRef(tagSYM *sym, Tuple *where)
 {
     TupleType ty;
-    ty.bits = sym->field_0;
+    ty.bits = sym->type.bits;              // the type bits of the reference
     Tuple *addr = Tuple::MakeIndir(0x504, ty, 0, 0, 0, 0, 0, 0xff);
     Tuple *use = Tuple::MakeUnary(0x510, ty, addr,
         Tuple::MakeSym(0x4fd, ty, sym), Tuple::InsertBefore, where);

@@ -2,51 +2,12 @@
 // Subsumption and recalculation in the old register allocator.
 #include "block.h"
 #include "bitvector.h"
+#include "symbol.h"
 
 struct tagFUNC;
 struct tagDEFLIST;
 enum tagMEMPOOL { Permanent = 0, Scratch = 9 };
-class Tuple;
 
-// The original color_main subset stops before the pseudo's saved use.
-struct tagSYM {
-    char pad_0[8];
-    unsigned char kind, flags;
-    char pad_a[2];
-    tagSYM *root, *nextEquiv, *phys;
-    Tuple *def;
-    char pad_1c[4];
-    unsigned long bit;
-    int size;
-    char pad_28[4];
-    tagBLOCK *first, *last;
-    char pad_34[0xc];
-    Tuple *recalc;
-    char pad_44[0x18];
-    Tuple *useInstr, *use;
-};
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind, flags;
-    char pad_e[2];
-    unsigned type;
-    char pad_14[4];
-    Tuple *prev;
-    unsigned operandFlags;
-    unsigned short line, field_22;
-    union { tagSYM *sym; unsigned char splitFlags; };
-    union { tagSYM *reg; tagBV *split; };
-    char pad_2c[4];
-    Tuple *src, *dst;
-    static Tuple *FindUseSym(Tuple *, tagSYM *, Tuple **);
-    static Tuple *Copy(Tuple *, tagMEMPOOL);
-    static void InsertBefore(Tuple *, Tuple *);
-    static void Remove(Tuple *, int);
-    static void Free(Tuple *);
-};
 struct tagDEFLIST {
     tagDEFLIST *next;
     Tuple *tuple;
@@ -227,7 +188,7 @@ static __forceinline void TransferLastUse(tagDEFLIST *def, Tuple *t, Tuple *src,
         if (last->operandFlags & LastUse) {
             for (tagDEFLIST *p = def->next; p; p = p->next) {
                 if (p->tuple == q && SymbolKind(q->dst) && SymOf(q->dst)->def) {
-                    if (!(RegOf(q->dst)->use->operandFlags & LastUse))
+                    if (!(RegOf(q->dst)->use_60->operandFlags & LastUse))
                         p->tuple = 0;
                     break;
                 }
@@ -273,7 +234,7 @@ void __fastcall SubsumePseudos(tagFUNC *, tagDEFLIST *deflist)
             continue;
         if (t->opcode == 0x159 || t->opcode == 0x154 || t->opcode == 0x151 ||
             t->opcode == 0x33e || t->opcode == 0x342 || t->opcode == 0x33c) {
-            int width = (unsigned short)other->type & 0xfff;
+            int width = other->type.Size();
             if (pseudo->size > width || pseudo->root->size > width)
                 continue;
         }
@@ -281,8 +242,8 @@ void __fastcall SubsumePseudos(tagFUNC *, tagDEFLIST *deflist)
             pseudo->def = 0;
         else
             SymSetSyDef(pseudo, 0);
-        pseudo->useInstr = 0;
-        pseudo->use = 0;
+        pseudo->candidate_5c = 0;
+        pseudo->use_60 = 0;
 
         Tuple *finalUse = ReplaceUses(t, pseudo, reg, sym, backward);
         if (!(other->operandFlags & LastUse))
@@ -309,13 +270,13 @@ enum {
 
 static __forceinline void RecalcBlockFlags(tagSYM *sym)
 {
-    tagBLOCK *b = sym->first;
-    if (b != sym->last) {
+    tagBLOCK *b = sym->firstBlock;
+    if (b != sym->lastBlock) {
         for (;; b = b->next) {
             b->flags &= ~(AtEntry | Appears | HasSplit);
             for (Tuple *t = b->first; t != b->last; t = t->next) {
                 if (!(t->flags & 1)) {
-                    if (t->kind == 0x1b && SbvTestBit(t->split, sym->bit)) {
+                    if (t->kind == 0x1b && SbvTestBit(t->splitSet, sym->bit)) {
                         b->flags &= ~Appears;
                         b->flags |= HasSplit;
                     }
@@ -330,7 +291,7 @@ static __forceinline void RecalcBlockFlags(tagSYM *sym)
                 b->flags |= AtExit;
             else
                 b->flags &= ~AtExit;
-            if (b == sym->last)
+            if (b == sym->lastBlock)
                 break;
         }
 
@@ -338,7 +299,7 @@ static __forceinline void RecalcBlockFlags(tagSYM *sym)
         int changed;
         do {
             changed = 0;
-            for (b = sym->first->next; ; b = b->next) {
+            for (b = sym->firstBlock->next; ; b = b->next) {
                 if (!(b->flags & AtEntry)) {
                     tagARC *pred;
                     for (pred = b->pred; pred; pred = pred->nextPred)
@@ -352,7 +313,7 @@ static __forceinline void RecalcBlockFlags(tagSYM *sym)
                         }
                     }
                 }
-                if (b == sym->last)
+                if (b == sym->lastBlock)
                     break;
             }
         } while (changed);
@@ -405,12 +366,12 @@ void __fastcall TryToRecalc(tagSYM *sym)
     tagDEFLIST *places = 0;
     tagBLOCK *extend = 0;
     tagBLOCK *b;
-    for (b = sym->first; ; b = b->next) {
+    for (b = sym->firstBlock; ; b = b->next) {
         unsigned available = b->flags & AtEntry;
         int live = SbvTestBit(b->liveIn, sym->bit);
         for (Tuple *t = b->first; t != b->last; t = t->next) {
             if (!(t->flags & 1)) {
-                if (KindOf(t) == 0x1b && SbvTestBit(t->split, sym->bit))
+                if (KindOf(t) == 0x1b && SbvTestBit(t->splitSet, sym->bit))
                     available = 0;
                 continue;
             }
@@ -472,7 +433,7 @@ void __fastcall TryToRecalc(tagSYM *sym)
                     live = available = 0;
             }
         }
-        if (b == sym->last)
+        if (b == sym->lastBlock)
             break;
     }
 

@@ -6,14 +6,11 @@ enum tagMEMPOOL { MEMPOOL_DEFAULT };
 #include "loop.h"
 #include "block.h"
 #include "tuple.h"
+#include "symbol.h"
 struct tagBV;
 struct GoptList {
     GoptList *next;
     void *data;
-};
-struct tagSYM {
-    char field_0[0x5c];
-    GoptList *defs;                                 // 0x5c
 };
 
 
@@ -63,7 +60,7 @@ static __forceinline unsigned char MayWrap(tagLOOP *loop, Tuple *iv, Tuple *cmp,
 Tuple *__fastcall LoptFinishLoopCount(tagLOOP *loop, Tuple *iv, Tuple *cmp, Tuple *limit, Tuple *branch,
                                       unsigned char *mayWrap)
 {
-    GoptList *defs = iv->sym->defs;
+    GoptList *defs = (GoptList *)iv->sym->defs;
     Tuple *def;
     Tuple *incr;
     Tuple *s;

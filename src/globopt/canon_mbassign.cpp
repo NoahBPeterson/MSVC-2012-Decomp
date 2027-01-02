@@ -5,47 +5,16 @@
 #include "context.h"
 
 class Tuple;
+#include "symbol.h"
+#include "tuple.h"
 
-struct tagSYM {
-    unsigned char field_0[0x18];
-    Tuple *def;                     // 0x18: its only definition, or none
-    CHECKED_READ(def)
-};
+// Reads the definition of a symbol again at each use, as the original does.
+CHECKED_READ(def)
 
-class TupleType {
-public:
-    unsigned bits;                  // bits 0 to 11: the size, 12 to 16: what kind of type it is
-    __forceinline TupleType(unsigned b) : bits(b) {}
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned short Size() const { return (unsigned short)bits & 0xfff; }
-    TupleType AsUnsigned() const
-    {
-        return TupleType((bits & ~0x1f000) | 0x2000);
-    }
-};
-
-class Tuple {
-public:
-    void *vtable;                   // 0x00
-    Tuple *next;                    // 0x04
-    unsigned long opcode;           // 0x08
-    unsigned char kind;             // 0x0c
-    unsigned char field_d[3];
-    TupleType type;                 // 0x10
-    unsigned char field_14[0x24 - 0x14];
-    tagSYM *sym;                    // 0x24
-    unsigned char field_28[8];
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-
-    CHECKED_READ(sym)
-
-    static int HasVolatile(Tuple *t);
-    static void SetKind(Tuple *t, unsigned char kind);
-    static Tuple *ChangeLeafType(Tuple *t, TupleType type);
-    static Tuple *FindUse(Tuple *t, Tuple **leaf);
-    static Tuple *ChangeToReg(Tuple *t, tagSYM *sym);
-};
+static __forceinline TupleType AsUnsigned(const TupleType &type)
+{
+    return TupleType((type.bits & ~0x1f000) | 0x2000);
+}
 
 unsigned long MapOpcode(unsigned long opcode);
 
@@ -88,31 +57,31 @@ void GoptCanonMbAssign(Tuple *t)
         int isVolatile = Tuple::HasVolatile(t);
         if (!isVolatile) {
             Tuple *src = t->src;
-            if (IsSymOrReg(src) && tagSYM::Read_def(src->sym) && tagSYM::Read_def(src->sym)->opcode == 0x527)
-                GoptCanonMbAssign(tagSYM::Read_def(src->sym));
+            if (IsSymOrReg(src) && Read_def(src->sym) && Read_def(src->sym)->opcode_u32 == 0x527)
+                GoptCanonMbAssign(Read_def(src->sym));
         }
         Tuple::SetKind(t, 0xc);
-        t->opcode = MapOpcode((isVolatile != 0) + 0x510);
+        t->opcode_u32 = MapOpcode((isVolatile != 0) + 0x510);
         unsigned short bits = (unsigned short)t->type.bits;
         int size = bits & 0xfff;
         if (size > 0 && (size == 8 || size <= 2 || size == 4) && !(InDPStubProcessing() && (unsigned short)(bits & 0xfff) == 8) && !IsWvm()) {
-            Tuple::ChangeLeafType(t->dst, TupleType(t->dst->type.AsUnsigned()));
+            Tuple::ChangeLeafType(t->dst, TupleType(AsUnsigned(t->dst->type)));
             Tuple *dst = t->dst;
-            if (IsSymOrReg(dst) && tagSYM::Read_def(dst->sym))
+            if (IsSymOrReg(dst) && Read_def(dst->sym))
                 Tuple::ChangeToReg(dst, dst->sym);
-            Tuple::ChangeLeafType(t->src, TupleType(t->src->type.AsUnsigned()));
+            Tuple::ChangeLeafType(t->src, TupleType(AsUnsigned(t->src->type)));
             Tuple *src = t->src;
-            if (IsSymOrReg(src) && tagSYM::Read_def(src->sym))
+            if (IsSymOrReg(src) && Read_def(src->sym))
                 Tuple::ChangeToReg(src, src->sym);
-            t->type = t->type.AsUnsigned();
+            t->type = AsUnsigned(t->type);
         }
         if (isVolatile)
             return;
         Tuple *dst = t->dst;
-        if (!IsSymOrReg(dst) || !tagSYM::Read_def(dst->sym))
+        if (!IsSymOrReg(dst) || !Read_def(dst->sym))
             return;
         t = Tuple::FindUse(t, 0);
-        if (t->opcode != 0x527)
+        if (t->opcode_u32 != 0x527)
             return;
     }
 }

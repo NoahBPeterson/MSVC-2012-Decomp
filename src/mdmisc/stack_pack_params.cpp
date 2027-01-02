@@ -5,6 +5,7 @@
 #include "block.h"
 #include "tuple.h"
 #include "func.h"
+#include "symbol.h"
 
 struct tagBV;
 unsigned char __fastcall FbvTestBit(tagBV *bv, unsigned long bit);
@@ -22,12 +23,6 @@ struct Symbol {
     unsigned char pad_b[0x34 - 0xb];
     Symbol *field_34;              // 0x34: the next parameter of the chain
 };
-
-struct tagSYM {
-    unsigned char pad_0[0xc];
-    Symbol *field_c;               // 0x0c
-};
-
 
 struct BlockSet {
     unsigned char pad_0[0x9c];
@@ -55,7 +50,7 @@ void __fastcall MdmFlagUnsafeForStackPackParams(tagFUNC *func)
     if (!params)
         return;
     do {
-        Symbol *sym = params->sym->field_c;
+        Symbol *sym = (Symbol *)params->sym->symbol_c;
         sym->field_34 = head;
         params = params->next;
         head = sym;
@@ -69,7 +64,7 @@ void __fastcall MdmFlagUnsafeForStackPackParams(tagFUNC *func)
                 for (Tuple *leaf = i->src; leaf; leaf = leaf->next) {
                     if (leaf->kind != 2)             // a symbol leaf
                         continue;
-                    Symbol *sym = leaf->sym->field_c;
+                    Symbol *sym = (Symbol *)leaf->sym->symbol_c;
                     if (sym->field_8 != 5)
                         continue;
                     Symbol *prev = 0;

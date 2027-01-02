@@ -1,40 +1,7 @@
 // Integer arithmetic on constants, for the constant folder (optimize.obj). OptConstFold passes an operator tuple, the
 // type of its result and its one or two integer constants; the result goes into the first constant, which is then
 // converted to that type.
-class TupleType {
-public:
-    unsigned bits;                  // bits 0..11 the size in bytes, 12..16 the base type (1 signed, 2 unsigned)
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-};
-
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                    // +0x04
-    unsigned long opcode;           // +0x08
-    unsigned char kind;             // +0x0c: 7 for an integer constant
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;        // +0x0f: low 5 bits: a branch's condition code, or a constant's tag
-    TupleType type;                 // +0x10
-    int field_14;
-    int field_18;
-    unsigned operandFlags;          // +0x1c
-    unsigned short line;
-    unsigned short field_22;
-    int field_24;
-    __int64 ival;                   // +0x28: an integer constant's value
-    Tuple *src;                     // +0x30
-    Tuple *dst;                     // +0x34
-
-    // The value is read and written through inline accessors. The reads need the getter for the original's code: read
-    // directly, `a->ival + b` stored back into a->ival becomes read-modify-write instructions (`add [m], reg`) and
-    // the multiply takes its operands the other way round; through the getter each fold computes in registers and
-    // stores with an instruction of its own, which the original shares between the folds.
-    __int64 get_ival() { return ival; }
-    void set_ival(__int64 value) { ival = value; }
-};
+#include "tuple.h"
 
 // Operator opcodes, 17.00 numbering (0x51c and 0x51d named by their place in the older compilers' order).
 enum {
@@ -70,6 +37,13 @@ enum { TY_UNSIGNED = 2 };
 
 Tuple *__fastcall const_cvt(Tuple *c, TupleType type, Tuple *t);
 
+// The value is read and written through inline accessors. The reads need the getter for the original's code: read
+// directly, `a->ival + b` stored back into a->ival becomes read-modify-write instructions (`add [m], reg`) and
+// the multiply takes its operands the other way round; through the getter each fold computes in registers and
+// stores with an instruction of its own, which the original shares between the folds.
+static __forceinline __int64 get_ival(Tuple *t) { return t->ival; }
+static __forceinline void set_ival(Tuple *t, __int64 value) { t->ival = value; }
+
 // A constant whose tag (the low 5 bits at +0x0f) is 0x1e or 0x1f is not a plain number and is never folded; what
 // the two tags stand for is not known.
 static inline bool HasTag(Tuple *c, unsigned tag)
@@ -94,9 +68,9 @@ Tuple *__fastcall OptApplyIntArith(Tuple *t, TupleType type, Tuple *a, Tuple *b)
     if (b) {
         if (b->kind != 7)
             return 0;
-        bval = b->get_ival();
+        bval = get_ival(b);
     }
-    switch (t->opcode) {
+    switch (t->opcode_u32) {
     case OPARG:
     case OPASSIGN:
     case OPLOAD:
@@ -111,58 +85,58 @@ Tuple *__fastcall OptApplyIntArith(Tuple *t, TupleType type, Tuple *a, Tuple *b)
     case OPINTRINSIC:
         return 0;
     case OPNOT:
-        a->set_ival(~a->get_ival());
+        set_ival(a,~get_ival(a));
         break;
     case OPNEG:
-        a->set_ival(-a->get_ival());
+        set_ival(a,-get_ival(a));
         break;
     case OPADD:
-        a->set_ival(a->get_ival() + bval);
+        set_ival(a,get_ival(a) + bval);
         break;
     case OPSUB:
-        a->set_ival(a->get_ival() - bval);
+        set_ival(a,get_ival(a) - bval);
         break;
     case OPMUL:
-        a->set_ival(a->get_ival() * bval);
+        set_ival(a,get_ival(a) * bval);
         break;
     case OPSHL:
-        a->set_ival(a->get_ival() << bval);
+        set_ival(a,get_ival(a) << bval);
         break;
     case OPAND:
-        a->set_ival(a->get_ival() & bval);
+        set_ival(a,get_ival(a) & bval);
         break;
     case OPOR:
-        a->set_ival(a->get_ival() | bval);
+        set_ival(a,get_ival(a) | bval);
         break;
     case OPXOR:
-        a->set_ival(a->get_ival() ^ bval);
+        set_ival(a,get_ival(a) ^ bval);
         break;
     case OPDIV:
         // Division and remainder by zero are left for the program to raise.
         if (bval == 0)
             return 0;
         if (base == TY_UNSIGNED)
-            a->set_ival((unsigned __int64)a->get_ival() / bval);
+            set_ival(a,(unsigned __int64)get_ival(a) / bval);
         else
-            a->set_ival(a->get_ival() / bval);
+            set_ival(a,get_ival(a) / bval);
         break;
     case OPREM:
         if (bval == 0)
             return 0;
         if (base == TY_UNSIGNED)
-            a->set_ival((unsigned __int64)a->get_ival() % bval);
+            set_ival(a,(unsigned __int64)get_ival(a) % bval);
         else
-            a->set_ival(a->get_ival() % bval);
+            set_ival(a,get_ival(a) % bval);
         break;
     case OPSHR:
         if (base == TY_UNSIGNED)
-            a->set_ival((unsigned __int64)a->get_ival() >> bval);
+            set_ival(a,(unsigned __int64)get_ival(a) >> bval);
         else
-            a->set_ival(a->get_ival() >> bval);
+            set_ival(a,get_ival(a) >> bval);
         break;
     case OPRNGCHECK:
         // A range check folds to its index when the index is below the limit (a signed compare).
-        if (a->get_ival() >= bval)
+        if (get_ival(a) >= bval)
             return 0;
         break;
     }

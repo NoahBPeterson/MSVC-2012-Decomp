@@ -1,23 +1,12 @@
 // build: ltcg /Ob1
-class TupleType { public: unsigned bits; };
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    unsigned opcode;
-    char field_c[4];
-    TupleType type;
-    char field_14[0x1c];
-    Tuple *src;
-    static Tuple *FindUse(Tuple *, Tuple **);
-};
+#include "tuple.h"
 
 int SzoRemoveOpImp(Tuple *, int, TupleType *);
 
 // Keep the use and operand live across the shift test.
 __declspec(noinline) int SmdOpcodeIsShift(Tuple *t)
 {
-    switch (t->opcode) {
+    switch (t->opcode_u32) {
     case 0x21a:
     case 0x288:
     case 0x28a:
@@ -30,16 +19,17 @@ __declspec(noinline) int SmdOpcodeIsShift(Tuple *t)
 int SmdRemoveOpCausesPartialRegStall(Tuple *t)
 {
     // The two out parameters share a stack word; only the size survives FindUse.
-    union { TupleType type; Tuple *operand; };
-    if (SzoRemoveOpImp(t, 0, &type))
+    // TupleType has a copy constructor, which a union member may not have: the word is kept as an unsigned.
+    union { unsigned typeBits; Tuple *operand; };
+    if (SzoRemoveOpImp(t, 0, (TupleType *)&typeBits))
         return 0;
-    unsigned short size = type.bits & 0xfff;
+    unsigned short size = typeBits & 0xfff;
     if (size >= 4)
         return 0;
     Tuple *use = Tuple::FindUse(t, &operand);
     if (!use)
         return 0;
-    if ((use->opcode == 0x537 || use->opcode == 0x530 || SmdOpcodeIsShift(use)) &&
+    if ((use->opcode_u32 == 0x537 || use->opcode_u32 == 0x530 || SmdOpcodeIsShift(use)) &&
         operand == use->src->next)
         return 0;
     unsigned short useSize = 0xfff;

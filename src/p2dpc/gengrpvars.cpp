@@ -1,14 +1,8 @@
 #include "context.h"
+#include "symbol.h"
 struct SymInfo {
     unsigned field_0;
     unsigned char *name;
-};
-struct tagSYM {
-    unsigned type;
-    SymInfo *info;
-    unsigned char kind;
-    tagSYM *base;
-    char pad[0x54];
 };
 struct SymChunk {
     SymChunk *next;
@@ -46,7 +40,7 @@ void DPCCodeEmitter::GenGroupVarsDecl()
             GenGroupVarStorageClass();
             GenDeclFromBaseSym(s);
             if (IsDPDebugInfoGenerationEnabled())
-                mapping->AddGroupSharedVarMapping(s->info->name, s);
+                mapping->AddGroupSharedVarMapping(((SymInfo *)s->info_4)->name, s);
         }
     }
 }

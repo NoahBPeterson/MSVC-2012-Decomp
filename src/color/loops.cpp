@@ -1,6 +1,7 @@
 // Loop hoisting and block-splitting helpers.
 #include "loop.h"
 #include "tuple.h"
+#include "symbol.h"
 #include "bitvector.h"
 #include "context.h"
 #include "block.h"
@@ -12,29 +13,6 @@ struct tagFUNC;
 struct tagBLOCK;
 enum tagMEMPOOL { Permanent };
 struct RegInfo { unsigned long bit; };
-struct tagSYM {
-    char pad[4];
-    tagSYM *base;
-    unsigned char kind;
-    char pad_9[3];
-    tagSYM *root;
-    char pad_10[4];
-    union {
-        tagSYM *field_14;
-        tagSYM *assigned;
-        unsigned mask;
-    };
-    tagSYM *nextList;
-    char pad_1c[4];
-    unsigned long bit;
-    tagBV *components;
-    char pad_28[4];
-    tagBLOCK *first, *last;
-    char pad_34[4];
-    RegInfo *reg;
-    char pad_3c[0xc];
-    unsigned order;
-};
 struct tagARC {
     tagARC *nextSucc, *nextPred;
     tagBLOCK *from, *to;
@@ -63,7 +41,7 @@ int __fastcall HoistOutOfLoop(tagLOOP *loop, Tuple *t, tagSYM *sym, tagFUNC *fun
 {
     tagSYM *reg = t->src->reg;
     if (loop->parent) {
-        unsigned long bit = sym->reg->bit;
+        unsigned long bit = ((RegInfo *)sym->field_38_p)->bit;
         for (tagLOOP *parent = loop->parent; parent; parent = parent->parent) {
             if (SbvTestBit(parent->field_38, bit))
                 break;
@@ -98,7 +76,7 @@ int __fastcall HoistOutOfLoop(tagLOOP *loop, Tuple *t, tagSYM *sym, tagFUNC *fun
             while (!(first->flags & 1) && first->kind != 0x18 && first != to->last)
                 first = first->next;
             Tuple::InsertBefore(first, Tuple::Copy(t, Permanent));
-            SbvSetBit(to->field_40, reg->field_14->bit);
+            SbvSetBit(to->field_40, reg->field_14_sym->bit);
         }
     }
     return 1;
@@ -141,7 +119,7 @@ void __fastcall NewLiveRanges(tagSYM *sym)
         if (!mask)
             break;
         tagCOMPONENT *list = 0;
-        for (tagBLOCK *b = sym->first; ; b = b->next) {
+        for (tagBLOCK *b = sym->firstBlock; ; b = b->next) {
             if (!(b->flags & 1))
                 continue;
             // Initializing these before the masks keeps liveOut in edx.
@@ -186,7 +164,7 @@ void __fastcall NewLiveRanges(tagSYM *sym)
                     out = NewComponent(list);
             }
             b->out_3c_u = (unsigned)out;
-            if (b == sym->last)
+            if (b == sym->lastBlock)
                 break;
         }
 
@@ -195,7 +173,7 @@ void __fastcall NewLiveRanges(tagSYM *sym)
             continue;
         for (tagCOMPONENT *c = list; c; c = c->next) {
             if (!c->parent) {
-                tagSYM *reg = GrgNewGlobreg(sym->base);
+                tagSYM *reg = GrgNewGlobreg(sym->base_4);
                 reg->order = sym->order;
                 c->bit = reg->bit;
                 reg->nextList = sym;
@@ -219,7 +197,7 @@ void __fastcall NewLiveRanges(tagSYM *sym)
         tail->next = tlsContext.components;
         tlsContext.components = list;
 
-        for (tagBLOCK *b = sym->first; ; b = b->next) {
+        for (tagBLOCK *b = sym->firstBlock; ; b = b->next) {
             if (b->in_38_u) {
                 SbvSetBit(b->field_48, ((tagCOMPONENT *)b->in_38_u)->bit);
                 SbvSetBit(b->ranges, ((tagCOMPONENT *)b->in_38_u)->bit);
@@ -230,7 +208,7 @@ void __fastcall NewLiveRanges(tagSYM *sym)
                 SbvSetBit(b->ranges, ((tagCOMPONENT *)b->out_3c_u)->bit);
                 b->out_3c_u = 0;
             }
-            if (b == sym->last)
+            if (b == sym->lastBlock)
                 break;
         }
     }

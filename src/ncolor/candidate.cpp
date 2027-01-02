@@ -1,16 +1,12 @@
 // build: /GS
 // Allocating one value: can its definition be repeated at the uses, then a register for region after region.
-#include "fleet/tuple_s003.h"
+#include "symbol.h"
 #include <malloc.h>
 #include "context.h"
 
 struct tagBV;
 struct tagNCOLPHYSREGAVAILS;
 
-struct tagSYM {
-    char pad_0[0x20];
-    unsigned index;                                 // 0x20
-};
 struct tagNCOLTUPNUMLIST {
     tagNCOLTUPNUMLIST *next;
     unsigned position;                              // 0x4

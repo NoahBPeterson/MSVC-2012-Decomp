@@ -2,53 +2,11 @@
 // becomes the float intrinsic on the floats.
 // build: ltcg
 #include "accessors.h"
+#include "symbol.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
-class Tuple;
-
-class TupleType {
-public:
-    unsigned bits;
-};
 extern TupleType g_103e81fc;                              // the single-precision type
-
-struct OptSym {
-    TupleType type;                                     // 0x00
-    char field_4[0x14];
-    Tuple *def;                                         // 0x18
-    char field_1c[8];
-    int width;                                          // 0x24
-};
-
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                                        // 0x04
-    int opcode;                                         // 0x08
-    unsigned char kind;                                 // 0x0c
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;                                     // 0x10
-    int field_14;
-    Tuple *prev;                                        // 0x18
-    int field_1c;
-    unsigned short line;                                // 0x20
-    unsigned short field_22;
-    OptSym *sym;                                        // 0x24
-    int field_28;
-    int field_2c;
-    Tuple *src;                                         // 0x30
-    Tuple *dst;                                         // 0x34
-    char field_38[0x10];
-    unsigned short intrinsic;                           // 0x48
-
-    static Tuple *FindUse(Tuple *t, Tuple **out);
-    static Tuple *ReplaceSrc(Tuple *t, Tuple *old, Tuple *replacement);
-    static void Remove(Tuple *t, int);
-    static void Free(Tuple *t);
-};
 
 unsigned short OptDemotedIntrinsicNum(Tuple *t);
 unsigned long MapOpcode(unsigned long opcode);
@@ -102,7 +60,7 @@ void OptEliminateFloatIntrinCvts(Tuple *t)
     result->type = g_103e81fc;
     _ReadWriteBarrier();                                // the original reads the type again for every store
     result->sym->type = g_103e81fc;
-    result->sym->width = 4;
+    result->sym->size = 4;
     Tuple *user = use;
     _ReadWriteBarrier();                                // the original reads `use` before the type
     user->type = g_103e81fc;
@@ -119,10 +77,10 @@ void OptEliminateFloatIntrinCvts(Tuple *t)
         _ReadWriteBarrier();
         dst->type = g_103e81fc;
         _ReadWriteBarrier();
-        OptSym *sym = leaf->sym;
+        tagSYM *sym = leaf->sym;
         leaf->type = g_103e81fc;
         _ReadWriteBarrier();
         sym->type = g_103e81fc;
-        leaf->sym->width = 4;
+        leaf->sym->size = 4;
     }
 }

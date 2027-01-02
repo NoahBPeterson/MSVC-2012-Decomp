@@ -1,20 +1,7 @@
 // Says whether a call gets the result of _mballoc as an argument.
 #include "tuple.h"
+#include "symbol.h"
 struct tagSYMBOL;
-struct tagSYM {
-    char field_0[8];
-    unsigned char storage;
-    unsigned char field_9;
-    char field_a[2];
-    Tuple *uses;
-    char field_10[8];
-    Tuple *volatile def;
-    char field_1c[0x1c];
-    unsigned flags;
-    int field_3c;
-    unsigned defs;
-    unsigned refs;
-};
 static __forceinline int In(unsigned kind, int kinds)
 {
     int found = 1 << kind & kinds;
@@ -37,9 +24,9 @@ int HasMballocArg(Tuple *t)
         if (!In(arg->kind, 6))
             continue;
         tagSYM *sym = arg->sym;
-        if (!sym->def)
+        if (!*(Tuple *volatile *)&sym->def)
             continue;
-        Tuple *def = sym->def;
+        Tuple *def = *(Tuple *volatile *)&sym->def;
         if (def->opcode != 0x524)
             continue;
         Tuple *src = SrcOf(def);

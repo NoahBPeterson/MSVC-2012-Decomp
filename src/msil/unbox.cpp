@@ -4,6 +4,7 @@
 #include "module.h"
 #include <new>
 #include "context.h"
+#include "fesymbol.h"
 
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
 enum TyBaseType { TYBT_INT = 1, TYBT_UINT = 2, TYBT_FLOAT = 5, TYBT_STRUCT = 6, TYBT_BLOCK = 7, TYBT_GCREF = 0xc };
@@ -33,18 +34,6 @@ public:
 private:
     void Init(TyBaseType base, unsigned short size, TyFEAlign align);
 };
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x3b];
-    unsigned type;                                    // bits 0..4: the base type
-    unsigned Base() const
-    {
-        unsigned base = type & 0x1f;
-        __assume(base <= 0x1f);                       // true of five bits; it keeps the callers' compares 32 bits wide
-        return base;
-    }
-};
-#pragma pack(pop)
 struct SymOwner {
     int field_0;
     tagSYMBOL *symbol;
@@ -130,6 +119,14 @@ public:
     char field_40;
     unsigned char field_41;
 };
+
+// The base type of a symbol: bits 0..4 of the word at 0x3b.
+static __forceinline unsigned SymBaseType(tagSYMBOL *sym)
+{
+    unsigned base = sym->type_3b & 0x1f;
+    __assume(base <= 0x1f);                           // true of five bits; it keeps the callers' compares 32 bits wide
+    return base;
+}
 
 #define OBJECT_TYPE (((TupleType &)tlsContext.pointerType))  // the type of an object reference
 // The same, seen from the state that starts at +8 there.
@@ -284,7 +281,7 @@ Tuple *MSILAddrToIndir(Tuple *address, TupleType type, unsigned char *align, int
         Tuple::ChangeToExtract(target);
         target->type = type;
         target->sym = SymMakeEquiv(target->sym, type, type.Size(), 0);
-        if (target->sym->owner->symbol->Base() == TYBT_GCREF) {
+        if (SymBaseType(target->sym->owner->symbol) == TYBT_GCREF) {
             target->set_isGcPtrRef(1);
             target->sym->gcFlags |= 0x40;
         }

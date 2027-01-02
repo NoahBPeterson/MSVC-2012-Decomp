@@ -1,48 +1,10 @@
 // Sends a branch or a switch case that leaves a scope through a new case of the scope's exit switches.
 #include "fesymbol.h"
 #include "context.h"
+#include "tuple.h"
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    tagBLOCK *block;
-    unsigned short line;
-    short field_22;
-    union { tagSYM *sym; unsigned char size; tagSYMBOL *symbol; };
-    union { int field_28; tagSYM *reg; tagBLOCK *start; tagPROBEINFO *probe; };
-    union { int field_2c; tagSYM *indirect; tagSYMBOL *label; };
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-    struct EhLink *link;
-    struct CaseNode *cases;
-    int field_44;
-    unsigned short intrinNum;
-    static void InsertAfter(Tuple *, Tuple *);
-    static void InsertBefore(Tuple *, Tuple *);
-    static Tuple *MakeExcept(unsigned long, TupleType);
-    static Tuple *MakeLabel(tagSYMBOL *);
-    static Tuple *MakeCaseListNext(Tuple *, Tuple *, long, long, Tuple *);
-    static void ReplaceBranchTarget(Tuple *, Tuple *, int);
-    static void ReplaceSwitchCaseTarget(Tuple *, Tuple *, int);
-};
 #pragma pack(push, 1)
 #pragma pack(pop)
 struct CaseNode { int field_0; CaseNode *next; int field_8[2]; int value; int field_14; Tuple *target; };
@@ -68,20 +30,20 @@ void ExceptInsertScopeExit(Tuple *branch, Tuple *caseTuple, Tuple *exitSwitch, T
         label->label->flags_47 |= 8;
     }
     Tuple *target = caseTuple ? caseTuple->prev : branch->src->symbol->label;
-    CaseNode *found = exitSwitch->cases;
+    CaseNode *found = (CaseNode *)exitSwitch->cases;
     while (found && found->target != target)
         found = found->next;
     int value;
     if (found) {
         value = found->value;
         if (outerSwitch)
-            for (CaseNode *c = outerSwitch->cases; c; c = c->next)
+            for (CaseNode *c = (CaseNode *)outerSwitch->cases; c; c = c->next)
                 ;
     } else {
-        value = exitSwitch->cases ? exitSwitch->cases->value + 1 : 0;
-        Tuple::MakeCaseListNext(exitSwitch, target, tlsContext.level, value, (Tuple *)exitSwitch->cases);
+        value = exitSwitch->cases ? ((CaseNode *)exitSwitch->cases)->value + 1 : 0;
+        Tuple::MakeCaseListNext(exitSwitch, target, tlsContext.level, value, exitSwitch->cases);
         if (outerSwitch)
-            Tuple::MakeCaseListNext(outerSwitch, target, tlsContext.level, value, (Tuple *)outerSwitch->cases);
+            Tuple::MakeCaseListNext(outerSwitch, target, tlsContext.level, value, outerSwitch->cases);
     }
     if (branch->kind == 0x11) {
         Tuple::ReplaceBranchTarget(branch, label, 0);
@@ -89,7 +51,7 @@ void ExceptInsertScopeExit(Tuple *branch, Tuple *caseTuple, Tuple *exitSwitch, T
         branch->flags |= 8;
         Tuple *except = Tuple::MakeExcept(0x578, g_103fa150);
         Tuple::InsertBefore(branch, except);
-        except->link = (struct EhLink *)value;
+        except->field_3c_ptr = (void *)value;
     } else {
         caseTuple->field_14 = value;
         Tuple::ReplaceSwitchCaseTarget(caseTuple, label, 0);

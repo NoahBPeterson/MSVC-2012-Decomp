@@ -1,56 +1,15 @@
 // Lowers the string intrinsics, the memory comparison and va_start.
 #include "context.h"
 #include "func.h"
+#include "symbol.h"
 struct tagFUNC;
-struct tagSYM;
-class Tuple;
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-
-// Tuple::kind
-enum { KIND_REG = 2, KIND_VAR = 3, KIND_ADDRESS = 6, KIND_CONST = 7, KIND_ENTRY = 0x17 };
+// Tuple::kind: the values this file uses, where tuple.h has KIND_REG = 1
+enum { KIND_REG_OPERAND = 2, KIND_VAR = 3, KIND_ADDRESS = 6, KIND_CONST = 7, KIND_ENTRY = 0x17 };
 typedef void (*Insertion)(Tuple *, Tuple *);
-
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                                   // 0x04
-    int opcode;
-    unsigned char kind;                            // 0x0c
-    char field_d[3];
-    TupleType type;                                // 0x10
-    char field_14[8];
-    Tuple *first;                                  // 0x1c
-    char field_20[4];
-    tagSYM *sym;                                   // 0x24
-    char field_28[4];
-    Tuple *parameters;                             // 0x2c
-    Tuple *src;                                    // 0x30
-    Tuple *dst;                                    // 0x34
-    char field_38[0x10];
-    unsigned short intrinNum;                      // 0x48
-
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static Tuple *AppendSrc(Tuple *, Tuple *);
-    static Tuple *ChangeToSym(Tuple *);
-    static Tuple *MakeDataAddr(unsigned long, tagSYM *);
-    static Tuple *MakeTmpUnary(unsigned long, TupleType, Tuple *, Insertion, Tuple *where);
-    static void Remove(Tuple *, int);
-    static Tuple *ReplaceSrc(Tuple *, Tuple *old, Tuple *replacement);
-};
 
 struct SymbolInfo {
     char field_0[0x10];
     int field_10;
-};
-struct tagSYM {
-    char field_0[0xc];
-    SymbolInfo *info;                              // 0x0c
-    char field_10[8];
-    Tuple *definition;                             // 0x18
 };
 struct FunctionTuples {
     struct { char field_0[0x1c]; Tuple *first; } *body;
@@ -102,7 +61,7 @@ static __forceinline int HasSymbol(Tuple *t)
 static __forceinline void ForgetDefinition(Tuple *dst)
 {
     if (HasSymbol(dst) && dst->sym->definition) {
-        if (dst->sym->info->field_10 == 0)
+        if (((SymbolInfo *)dst->sym->info_c)->field_10 == 0)
             dst->sym->definition = 0;
         else
             SymSetSyDef(dst->sym, 0);
@@ -179,7 +138,7 @@ Tuple *CgiIntrin(tagFUNC *func, Tuple *instr)
         Tuple *address;
         if (last->kind == KIND_VAR)
             address = Tuple::MakeTmpUnary(0x50d, g_103fa5bc, last, Tuple::InsertBefore, definition);
-        else if (last->kind == KIND_REG)
+        else if (last->kind == KIND_REG_OPERAND)
             address = Tuple::MakeTmpUnary(0x50d, g_103fa5bc, Tuple::MakeDataAddr(0x4fc, last->sym),
                                           Tuple::InsertBefore, definition);
         else

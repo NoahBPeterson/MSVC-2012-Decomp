@@ -1,60 +1,12 @@
+#include "symbol.h"
+
 enum ISA_AVAILABILITY { ISA_NONE = 0 };
 enum TyBaseType { VectorFloat = 12, VectorDouble, VectorInteger };
 enum TyFEAlign { DefaultAlign = 0 };
-class TupleType {
-    void Init(TyBaseType, unsigned short, TyFEAlign);
-public:
-    __forceinline void Init(TyBaseType base, unsigned short size) { Init(base, size, DefaultAlign); }
-    unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned Kind() const { return (bits >> 12) & 0x1f; }
-    unsigned short Size() const { return (unsigned short)bits & 0xfff; }
-    static bool EquivType(const TupleType &, const TupleType &);
-};
-class Tuple;
+// The vector code's own view of a symbol's owner link; the shared header does not give its members yet.
 struct tagSYMLINK {
     char field_0[0x10];
     int field_10;
-};
-struct tagSYM {
-    char field_0[0xc];
-    tagSYMLINK *owner;              // 0x0c
-    char field_10[8];
-    Tuple *def;                     // 0x18
-};
-class Tuple {
-public:
-    void *vtable;                   // 0
-    Tuple *next;                    // 4
-    unsigned long opcode;           // 8
-    unsigned char kind;             // c
-    unsigned char flags;            // d
-    unsigned char field_e;
-    unsigned char field_f;
-    TupleType type;                 // 0x10
-    int field_14;                   // 0x14
-    Tuple *prev;                    // 0x18
-    unsigned field_1c;
-    unsigned short line;            // 0x20
-    unsigned short field_22;
-    union { tagSYM *sym; bool field_24; };  // 0x24
-    tagSYM *reg;                    // 0x28
-    tagSYM *indirect;               // 0x2c
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-    char field_38[0x10];
-    unsigned short intrinNum;       // 0x48
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static Tuple *MakeTmpUnary(unsigned long opcode, TupleType type, Tuple *t,
-                               void (__fastcall *fn)(Tuple *, Tuple *), Tuple *extra);
-    static Tuple *MakeIntrinsicNoDst(unsigned short number, TupleType type,
-                                     void (__fastcall *fn)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *MakeTmpReg(TupleType type);
-    static Tuple *AppendDst(Tuple *a, Tuple *b);
-    static Tuple *AppendSrc(Tuple *t, Tuple *a);
-    static Tuple *UnlinkDst(Tuple *t, Tuple *dst);
-    static void Remove(Tuple *t, int how);
 };
 Tuple *__fastcall VECT_CgGetVectorSource(Tuple *);
 TupleType __fastcall VECT_CgVectorizeType(TupleType, int, TupleType *);
@@ -92,7 +44,7 @@ static __forceinline void setDefinition(tagSYM *sym, Tuple *def)
 
 static __forceinline bool isVector(const TupleType &type, unsigned kind)
 {
-    return type.Kind() == kind && type.Size() <= 16;
+    return type.BaseType() == kind && type.Size() <= 16;
 }
 
 // Replaces an operation by the vector intrinsic for it: the sources and the result go through temporaries.
@@ -100,7 +52,7 @@ static __forceinline bool isVector(const TupleType &type, unsigned kind)
 void __fastcall VECT_GenOpIntrinsic(Tuple *t, int width, ISA_AVAILABILITY isa)
 {
     Tuple *first = 0, *second = 0;
-    unsigned short number = vectorOpcodeTable.match(t->opcode, t->type, width, isa);
+    unsigned short number = vectorOpcodeTable.match(t->opcode_u32, t->type, width, isa);
     TupleType type;
     {
         TupleType result = VECT_CgVectorizeType(t->type, width, 0);
@@ -158,5 +110,5 @@ void __fastcall VECT_GenOpIntrinsic(Tuple *t, int width, ISA_AVAILABILITY isa)
         break;
     }
     if (!removed)
-        t->field_24 = true;
+        t->field_24_bool = true;
 }

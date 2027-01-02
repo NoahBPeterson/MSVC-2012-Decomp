@@ -3,19 +3,7 @@
 #include "block.h"
 #include "context.h"
 #include "loop.h"
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                                // +4
-    char pad_8[0x10 - 8];
-    Tuple *branch;                              // +0x10: of a label reference, the branch
-    char pad_14[0x18 - 0x14];
-    Tuple *prev;                                // +0x18
-    char pad_1c[0x30 - 0x1c];
-    Tuple *refs;                                // +0x30: of a label, the first reference to it
-    char pad_34[4];
-    __int64 *value;                             // +0x38
-};
+#include "tuple.h"
 struct tagARC {
     void *next;
     Tuple *tuple;                               // +4
@@ -41,12 +29,12 @@ void __fastcall PogoPlaceScaleProbes(Tuple *, Tuple *);
 tagPROBELABELINFO *__fastcall PogoSetLabelInfo(Tuple *t, __int64 value);
 tagPROBEINFO *__fastcall PogoSetBranchInfo(Tuple *t, POGOBRANCHTYPE type, unsigned int extra);
 
-// @ 0x10213500 forced shrinkwrap off; reg t164 edx; reg t92 ecx; reg t95 ecx; reg t135 eax
+// @ 0x10213500 forced shrinkwrap off; reg t172 edx; reg t95 ecx; reg t134 ecx; reg t137 eax
 void __fastcall PogoLurGuardAndPeel(tagLOOP *loop, int count, Tuple *label)
 {
     if (count) {
         tlsContext.tls_108a0 = count;
-        tlsContext.tls_1089c = ((tagLOOPEND *)loop->field_14)->field_1c->tuple->value;
+        tlsContext.tls_1089c = (__int64 *)((tagLOOPEND *)loop->field_14)->field_1c->tuple->displacement;
         PogoPlaceLoopScaleProbes(loop);
         return;
     }
@@ -56,7 +44,7 @@ void __fastcall PogoLurGuardAndPeel(tagLOOP *loop, int count, Tuple *label)
     } else {
         tagPROBELABELINFO *info = PogoSetLabelInfo(label, *tlsContext.tls_1089c / 100000000 / tlsContext.tls_108a0 * 100000000);
         *tlsContext.tls_1089c -= tlsContext.tls_108a0 * info->value;
-        Tuple *branch = label->refs->branch;
+        Tuple *branch = (Tuple *)(unsigned long)label->refs->type;
         tagPROBEINFO *probe = PogoSetBranchInfo(branch, PBT_3, 0);
         probe->count = loop->field_c->count;
         probe->flags |= 0x10;

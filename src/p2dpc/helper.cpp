@@ -1,5 +1,5 @@
 // Helper functions of the DPC emitter.
-#include "fleet/tuple_s015.h"
+#include "symbol.h"
 #include "pool.h"
 #include <map>
 
@@ -42,11 +42,6 @@ const char *folder_encoder_details::EncodedFileInfo::GetFileName()
 }
 
 // The symbol named by an array-use tuple; the name it points to sits at +0xc.
-struct tagSYM {
-    char pad[0xc];
-    Tuple *name;
-};
-
 class DPCCodeEmitter {
 protected:
     void GenArrayUse(Tuple *t, unsigned int index, int size);
@@ -57,5 +52,5 @@ protected:
 void DPCCodeEmitter::GenArrayUse(Tuple *t, unsigned int index, int size)
 {
     tagSYM *sym = (tagSYM *)t->field_24;
-    this->GenArrayUse((tagSYM *)sym->name, index, size);
+    this->GenArrayUse((tagSYM *)sym->name_tuple, index, size);
 }

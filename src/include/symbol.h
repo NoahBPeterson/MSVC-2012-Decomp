@@ -35,6 +35,11 @@ struct tagSYM {
             union { unsigned char field_b, flags_b, flags_b_b, flags_a_b_b, fl7; char field_b_c; };
         };
         struct { char pad_a_[2]; short field_a_s; };
+        // the bytes at 0x9, 0xa and 0xb as single bits
+        struct { unsigned char : 8; unsigned char : 1; unsigned char fl5_1 : 1; unsigned char : 5; unsigned char addressTaken : 1;
+            unsigned char : 2; unsigned char flag_a_2 : 1; unsigned char field_a_3 : 1; unsigned char : 2; unsigned char isGcRef : 1;
+            unsigned char fl6_7 : 1; unsigned char : 4; unsigned char alignmentChanged : 1; unsigned char field_b_5 : 1;
+            unsigned char : 1; unsigned char isReadOnly : 1; };
     };
     union {
         tagSYM *base, *root, *first, *owner_sym, *equiv, *home, *parent, *aliases, *widest, *sym_sym, *overlaps, *representative,
@@ -102,6 +107,7 @@ struct tagSYM {
     };
     union {
         int field_30, alignment_int;
+        struct { unsigned char : 8; unsigned char isRefPtr : 1; };    // at 0x31
         tagBLOCK *lastBlock, *last_30;
         tagSYM *symListEnd, *regTable;
         struct {
@@ -193,6 +199,11 @@ struct tagSYM {
         struct { char to_37_symbol_37[3]; tagSYMBOL *symbol_37; };
         struct { char to_3b_level[7]; union { int level, state; }; };
         struct { char to_3b_field_3b_u[7]; unsigned field_3b_u; };
+        struct { char to_3a_bits[6]; unsigned short flag_3a_0 : 1; unsigned short isInductionVariable : 1; unsigned short field_3a_2 : 1;
+            unsigned short : 4; unsigned short flag_3a_7 : 1; };
+        struct { char to_44_bits[0x10]; unsigned char manyDefs : 1; unsigned char manyUses : 1; };
+        struct { char to_4d_read[0x19]; unsigned char read; unsigned char written; };
+        struct { char to_60_bits[0x2c]; unsigned short intrinMoved : 1; unsigned short intrinVaries : 1; };
 #pragma pack(pop)
     };
 };

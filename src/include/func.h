@@ -86,9 +86,14 @@ struct tagFUNC {
     };
     union { int alignment, stackAlignment, stackAlign, dynamicSize, maxAlignment; };  // 0x4c
     union { int frameOffset; unsigned frameRegOffset; };  // 0x50
-    int field_54;                                              // 0x54
+    union { int field_54; struct { char _at55_paramAdjustment[1]; signed char paramAdjustment; }; };  // 0x54
     union { unsigned frameReg, number, frameRegister_58, reserved; };  // 0x58
-    union { unsigned char flags_5c, flags_5c_u8, frameFlags, flags5c; unsigned flags_5c_u; };  // 0x5c
+    union {  // 0x5c
+        unsigned char flags_5c, flags_5c_u8, frameFlags, flags5c;
+        unsigned flags_5c_u;
+        struct { unsigned char ownAlignment : 1; };
+        struct { unsigned char dynamic_5c : 1; };
+    };
     int field_60;                                              // 0x60
     union { int uses, pushCount; unsigned refs; };  // 0x64
     union { tagSYMBOL *cookie, *arrayPadSym; tagCOOKIE *cookie_cookie; };  // 0x68
@@ -111,14 +116,20 @@ struct tagFUNC {
     int dummyParams;                                           // 0x90
     int field_94;                                              // 0x94
     int pushedRegs;                                            // 0x98
-    union { unsigned char shadowFree; struct { char _at9c_homeCount[1]; unsigned char homeCount; }; };  // 0x9c
-    int field_a0;                                              // 0xa0
-    union {  // 0xa4
-        int localsOffset, argumentBytes, argSize, alignment_a4, outArgs, argumentSize, outArgBytes;
-        unsigned argumentArea;
+    union {  // 0x9c to 0xaf
+        struct {
+            union { unsigned char shadowFree; struct { char _at9c_homeCount[1]; unsigned char homeCount; }; };  // 0x9c
+            int field_a0;                                              // 0xa0
+            union {  // 0xa4
+                int localsOffset, argumentBytes, argSize, alignment_a4, outArgs, argumentSize, outArgBytes;
+                unsigned argumentArea;
+            };
+            union { int frameBytes, outgoingSize; };  // 0xa8
+            union { int savedRegs; unsigned savedEarly, savedRegs_u; Tuple *shrinkWrap; };  // 0xac
+        };
+        struct { char _at9e_homes[2]; unsigned char homes[0x12]; };    // as many as the function has registers to save
+        struct { char _ata2_field_a2[6]; unsigned char field_a2; };
     };
-    union { int frameBytes, outgoingSize; };  // 0xa8
-    union { int savedRegs; unsigned savedEarly, savedRegs_u; Tuple *shrinkWrap; };  // 0xac
     unsigned savedAtEntry;                                     // 0xb0
     int notWrapped;                                            // 0xb4
     union { int frameBias, frameOffset_b8; };  // 0xb8
@@ -179,6 +190,7 @@ struct tagFUNC {
         struct { unsigned e8_0_e8 : 2; unsigned : 1; unsigned e8_3_e8 : 11; unsigned : 1; unsigned e8_15_e8 : 16; };
         struct { unsigned flags_0 : 4; unsigned e8_4 : 10; unsigned : 7; unsigned ignoresReturnUdt : 1; };
         struct { unsigned field_e8_0 : 21; };
+        struct { unsigned : 16; unsigned bit16 : 1; };
     };
     tagSYMBOL *coldSymbol;                                     // 0xec
     unsigned coldStart;                                        // 0xf0
@@ -186,6 +198,6 @@ struct tagFUNC {
     tagSEPBLOCK *sepBlocks;                                    // 0xf8
     union { tagBLOCK *separated; int flags_fc; };  // 0xfc
     int field_100;                                             // 0x100
-    int field_104;                                             // 0x104
+    union { int field_104; void *debugSections; };  // 0x104
     int field_108;                                             // 0x108
 };

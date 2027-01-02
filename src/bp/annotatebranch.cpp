@@ -1,4 +1,5 @@
 #include "block.h"
+#include "tuple.h"
 struct tagARC {
     tagARC *next;
     int field_4;
@@ -13,11 +14,6 @@ struct BranchInfo {
     __int64 fallThrough;
     char field_30[0x20];
 };
-class Tuple {
-public:
-    char field_0[0x28];
-    BranchInfo *info;
-};
 char *getmem(unsigned pool, unsigned size);
 
 // Writes the counts of the two ways out of a block to its branch.
@@ -26,8 +22,8 @@ void BpAnnotateBranchTuple(Tuple *t, tagBLOCK *block)
 {
     tagBLOCK *next = block->next;
     if (!t->info)
-        t->info = (BranchInfo *)getmem(0, sizeof(BranchInfo));
-    BranchInfo *info = t->info;
+        t->info = (tagSWITCHINFO *)getmem(0, sizeof(BranchInfo));
+    BranchInfo *info = (BranchInfo *)t->info;
     for (tagARC *e = block->succs; e; e = e->next)
         if (e->to == next)
             info->fallThrough = e->count;

@@ -1,35 +1,6 @@
 // build: ltcg /Ob1
 #include "real_constant.h"
-
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-struct tagSYM {
-    TupleType type;
-    char pad_4[8];
-    tagSYM *base;                        // 0xc
-    char pad_10[0x18];
-    int offset;                          // 0x28
-    char pad_2c[0xc];
-    unsigned field_38;                   // 0x38
-};
-#pragma pack(push, 4)
-class Tuple {
-public:
-    char pad[0xc];
-    unsigned char kind;
-    char pad_d[3];
-    TupleType type;
-    char pad_14[0x10];
-    union {
-        tagSYM *sym;                     // 0x24
-        s_realt real;
-        struct { int field_24; __int64 integer; };
-    };
-};
-#pragma pack(pop)
+#include "symbol.h"
 
 int __cdecl _FMcheck(double *, short, int);
 extern "C" int __cdecl _FMrt_r4(const s_realt *src, float *out)
@@ -108,7 +79,7 @@ void DPCCodeEmitter::GenVar(Tuple *t, int declare, int, int alternate, int scale
     }
     case 3:
         if (alternate) {
-            buf.Format("%d", t->sym->base->field_38);
+            buf.Format("%d", t->sym->base->value_38);
         } else {
             unsigned offset = t->sym->offset;
             if (scale && offset)
@@ -127,11 +98,11 @@ void DPCCodeEmitter::GenVar(Tuple *t, int declare, int, int alternate, int scale
         buf.Append("(");
         if (((unsigned short)t->type.bits & 0xfff) != 4) {
             RealBits wide;
-            wide.value = t->real.value;
+            wide.value = ((const s_realt *)t->real)->value;
             buf.Format("asdouble((uint)0x%x, (uint)0x%x)", wide.bits);
         } else {
             RealBits single;
-            _FMrt_r4(&t->real, &single.single);
+            _FMrt_r4((const s_realt *)t->real, &single.single);
             buf.Format("asfloat(0x%x)", single.singleBits);
         }
         buf.Append(")");

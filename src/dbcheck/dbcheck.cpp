@@ -1,17 +1,12 @@
 // build: ltcg
 // The debug checker's temporary expression list, indexed by the source symbol.
 #include "tuple.h"
+#include "symbol.h"
 #include "context.h"
 
 struct SymInfo {
     unsigned char pad[0x20];
     unsigned int field_20;
-};
-struct tagSYM {
-    unsigned char pad_c[0xc];
-    SymInfo *field_c;
-    unsigned char pad_18[0x18 - 0x10];
-    void *field_18;
 };
 struct symlist {
     symlist *next;
@@ -53,7 +48,7 @@ template <class T> __declspec(noinline) T *__fastcall MscListNew(int pool, T **f
 // @ 0x101bde30 exact
 int __fastcall addtmp(symtable *table, tagSYM *sym)
 {
-    unsigned short index = sym->field_c->field_20 & 0x3fc;
+    unsigned short index = ((SymInfo *)sym->info_c_p)->field_20 & 0x3fc;
     symlist *tmp = DbTmpNew();
     tmp->sym = sym;
     tmp->next = table->buckets[index];
@@ -74,19 +69,19 @@ int __fastcall removetmp(symtable *table, tagSYM *sym)
 {
     if (table->count == 0)
         return 0;
-    SymInfo *info = sym->field_c;
+    SymInfo *info = (SymInfo *)sym->info_c_p;
     unsigned index = info->field_20 & 0x3fc;
     symlist *p = table->buckets[index];
     if (p == 0)
         return 0;
-    if (p->sym->field_c == info && p->sym->field_18 == sym->field_18) {
+    if (p->sym->info_c_p == info && p->sym->field_18_p == sym->field_18_p) {
         table->buckets[index] = p->next;
         MscListFree(p, &tlsContext.freeTemporaries);
         --table->count;
         return 1;
     }
     for (; p->next; p = p->next) {
-        if (p->next->sym->field_c == info && p->next->sym->field_18 == sym->field_18) {
+        if (p->next->sym->info_c_p == info && p->next->sym->field_18_p == sym->field_18_p) {
             symlist *n = p->next;
             p->next = n->next;
             MscListFree(n, &tlsContext.freeTemporaries);
@@ -115,13 +110,13 @@ static __forceinline int CheckRange(Tuple *first, Tuple *last)
     for (; first != last->next; first = first->next) {
         if (first->flags & TUPLE_IS_INSTR) {
             for (Tuple *leaf = first->src; leaf; leaf = leaf->next) {
-                if (IsSymLeaf(leaf) && leaf->sym->field_18) {
+                if (IsSymLeaf(leaf) && leaf->sym->field_18_p) {
                     if (!removetmp(state->temporaries, leaf->sym))
                         return 0;
                 }
             }
             for (Tuple *leaf = first->dst; leaf; leaf = leaf->next) {
-                if (((1 << leaf->kind) & 6) && leaf->sym->field_18)
+                if (((1 << leaf->kind) & 6) && leaf->sym->field_18_p)
                     addtmp(state->temporaries, leaf->sym);
             }
             if (!((1 << first->kind) & 0xa0000))

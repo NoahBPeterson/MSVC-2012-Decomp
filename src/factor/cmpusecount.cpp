@@ -1,12 +1,9 @@
+#include "tuple.h"
+
 struct FactorInfo {
     char field_0[8];
     int uses;
     int cost;
-};
-class Tuple {
-public:
-    char field_0[0x14];
-    FactorInfo *info;
 };
 Tuple *FactGetFactor(Tuple *t);
 
@@ -16,8 +13,8 @@ int FactCmpUseCount(Tuple *a, Tuple *b)
 {
     Tuple *x = FactGetFactor(a);
     Tuple *y = FactGetFactor(b);
-    int first = (x->info->uses - 1) * x->info->cost;
-    int second = (y->info->uses - 1) * x->info->cost;
+    int first = (((FactorInfo *)x->field_14)->uses - 1) * ((FactorInfo *)x->field_14)->cost;
+    int second = (((FactorInfo *)y->field_14)->uses - 1) * ((FactorInfo *)x->field_14)->cost;
     if (first > second)
         return -1;
     return first != second;

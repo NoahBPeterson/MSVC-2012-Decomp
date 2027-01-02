@@ -1,61 +1,10 @@
 // Generation of the trip count for a vectorised loop: (last - first + step) / step, or a question that gives zero for
 // a loop that does not run.
 #include "context.h"
+#include "symbol.h"
 struct tagSYMBOL;
 struct tagPROBEINFO;
 struct LoopRecord;
-
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    static bool EquivType(const TupleType &a, const TupleType &b);
-};
-
-struct tagSYM;
-
-class Tuple {
-public:
-    typedef void (__fastcall *Insert)(Tuple *, Tuple *);
-
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;    // 0xf
-    TupleType type;             // 0x10
-    int field_14;
-    Tuple *prev;                // 0x18
-    unsigned operandFlags;      // 0x1c
-    int field_20;
-    tagSYM *sym;                // 0x24
-    tagPROBEINFO *probe;        // 0x28: a branch's
-    int field_2c;
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-    LoopRecord *loopInfo;       // 0x3c: a loop tuple's
-
-    static Tuple *MakeIntConst(TupleType type, __int64 value);
-    static Tuple *UseLeaf(Tuple *t);
-    static Tuple *ChangeLeafType(Tuple *t, TupleType type);
-    static Tuple *MakeTmpVar(TupleType type);
-    static Tuple *MakeTmpBinary(unsigned long op, TupleType type, Tuple *a, Tuple *b, Insert insert, Tuple *where);
-    static Tuple *MakeBinary(unsigned long op, TupleType type, Tuple *dst, Tuple *a, Tuple *b, Insert insert, Tuple *where);
-    static Tuple *MakeUnary(unsigned long op, TupleType type, Tuple *dst, Tuple *a, Insert insert, Tuple *where);
-    static Tuple *MakeTmpUnary(unsigned long op, TupleType type, Tuple *a, Insert insert, Tuple *where);
-    static Tuple *MakeTmpCompare(unsigned long op, TupleType type, Tuple *a, Tuple *b, Insert insert, Tuple *where);
-    static Tuple *MakeTmpQuestion(unsigned long op, TupleType type, Tuple *a, Tuple *b, Tuple *cond,
-                                  unsigned char condition, Insert insert, Tuple *where);
-    static Tuple *MakeLabel(tagSYMBOL *sym);
-    static Tuple *MakeBranch(unsigned long op, unsigned char condition, Tuple *label, Tuple *src, Tuple *setter,
-                             Insert insert, Tuple *where);
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static void Free(Tuple *t);
-    static void Remove(Tuple *t, int how);
-};
 
 struct tagPROBEINFO {
     char field_0[0x15];
@@ -121,7 +70,7 @@ Tuple *__fastcall VNF_GenerateTripCount(Tuple *loop, Tuple *first, Tuple *last, 
             __assume(state != 0);
             if (state->profileMode == 2) {
                 branch->probe = (tagPROBEINFO *)getmem(0, sizeof(tagPROBEINFO));
-                *branch->probe = *loop->loopInfo->probe;
+                *branch->probe = *((LoopRecord *)loop->field_3c)->probe;
                 branch->probe->condition = branch->condition & 0x1f;
             }
         }

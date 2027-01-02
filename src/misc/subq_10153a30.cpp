@@ -2,19 +2,8 @@
 // The 2005 compiler has it as CgiCheckForLargeTypeCoverage.
 #include "module.h"
 #include "fesymbol.h"
+#include "symbol.h"
 #include "context.h"
-struct tagSYM {
-    unsigned type;                                  // 0x00: bits 0..11 the size, 12..16 the base type
-    tagSYMBOL *symbol;                              // 0x04
-    char field_8[4];
-    tagSYM *base;                                   // 0x0c
-    tagSYM *equivNext;                              // 0x10
-    char field_14[0x10];
-    int size;                                       // 0x24
-    int offset;                                     // 0x28
-    char field_2c[4];
-    unsigned char alignCode;                        // 0x30
-};
 
 struct tagBV;
 enum tagMEMPOOL {};
@@ -23,8 +12,8 @@ void FbvSetBit(tagBV *bv, unsigned long bit);
 unsigned char FbvTestBit(tagBV *bv, unsigned long bit);
 void BvFreePbv(tagBV *bv);
 
-static __forceinline unsigned BaseType(tagSYM *s) { return (s->type >> 12) & 0x1f; }
-static __forceinline unsigned short TypeSize(tagSYM *s) { return (unsigned short)s->type & 0xfff; }
+static __forceinline unsigned BaseType(tagSYM *s) { return (s->type.bits >> 12) & 0x1f; }
+static __forceinline unsigned short TypeSize(tagSYM *s) { return (unsigned short)s->type.bits & 0xfff; }
 
 // @ 0x10153a30 forced 0,2,4,5,6,7,12,13,14,22,23,8,10,11,27,33,34,35,36,15,16,17,18,19,20,21,28,29,30,31,9,24,25,26,32,1,3; frame align pad; swap 76; prio _base$1 20; reg _allFloat$1 eax
 // Returns 8 when the parts cover it, the whole size when one part is a vector of that size, 16 when the module
@@ -69,7 +58,7 @@ int __fastcall MscCheckForLargeTypeCoverage(tagSYM *base, int *allFloat)
                     FbvSetBit(covered, bit);
             }
         }
-        s = s->equivNext;
+        s = s->nextEquiv;
     } while (s);
     if (parts > 0) {
         for (int bit = 0; bit < base->size; bit++) {

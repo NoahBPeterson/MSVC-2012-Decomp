@@ -6,23 +6,11 @@
 #include "func.h"
 #include "block.h"
 #include "context.h"
+#include "symbol.h"
 struct tagSYM;
 struct tagWVMOVERLAY;
 struct tagTUPLE;
 
-struct tagSYM {
-    unsigned ty;                              // 0x00
-    char field_4[5];
-    unsigned char flags_9;                    // 0x09 (fl5)
-    char field_a[2];
-    tagSYM *parent;                           // 0x0c
-    char field_10[0x24];
-    tagSYM *nextLocal;                        // 0x34
-    char field_38[4];
-    int candidate;                            // 0x3c (SYM_WB)
-    char field_40[4];
-    int ord;                                  // 0x44 (SYM_ORD)
-};
 struct tagTUPLE {
     char field_0[4];
     tagTUPLE *next;                           // 0x04
@@ -65,11 +53,11 @@ tagSYM *__fastcall WvmStackPack(tagFUNC *f, tagSYM *locals, tagWVMOVERLAY **over
         tagTUPLE *p;
 
         for (s = locals; s != 0; s = s->nextLocal) {
-            if ((s->flags_9 & 2) == 0 && ((1u << ((s->ty >> 12) & 0x1f)) & 0x1e) != 0) {
+            if ((s->flags & 2) == 0 && ((1u << (((unsigned)s->type >> 12) & 0x1f)) & 0x1e) != 0) {
                 nlocals++;
-                s->candidate = nlocals;
+                s->candidate_3c = nlocals;
             } else {
-                s->candidate = 0;
+                s->candidate_3c = 0;
             }
         }
         p = (tagTUPLE *)f->graph->first->first;
@@ -78,7 +66,7 @@ tagSYM *__fastcall WvmStackPack(tagFUNC *f, tagSYM *locals, tagWVMOVERLAY **over
         p = p->parameters;
         nparams = 0;
         for (; p != 0; p = p->next) {
-            if ((p->sym->flags_9 & 2) == 0 && ((1u << ((p->sym->ty >> 12) & 0x1f)) & 0x1e) != 0)
+            if ((p->sym->flags & 2) == 0 && ((1u << (((unsigned)p->sym->type >> 12) & 0x1f)) & 0x1e) != 0)
                 nparams++;
         }
         if ((unsigned)(nlocals + nparams) > 0x32) {

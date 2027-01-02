@@ -1,6 +1,7 @@
 // NumCanSubstituteActualAddresses: how many of the `n` formals of an inlinee can still be replaced by the address
 // of their actual argument. A formal whose use doesn't allow it loses its actual (`Formal::actual` is cleared).
 #include "tuple.h"
+#include "symbol.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -8,13 +9,6 @@ extern "C" void _ReadWriteBarrier();
 struct Formal {
     char pad_0[0x34];
     Tuple *actual;                                   // 0x34
-};
-
-struct tagSYM {
-    char pad_0[8];
-    unsigned char kind;                              // 0x8
-    char pad_9[3];
-    Formal *base;                                    // 0xc
 };
 
 
@@ -31,9 +25,9 @@ static __forceinline int MaskKind(const Tuple *t, unsigned mask)
 }
 
 static __forceinline unsigned char KindOf(const Tuple *t) { unsigned char k = t->kind; __assume(t != 0); return k; }
-static __forceinline Tuple *ActualOf(const tagSYM *s) { return s->base->actual; }
+static __forceinline Tuple *ActualOf(const tagSYM *s) { return ((Formal *)s->base)->actual; }
 // The barrier makes the compiler read `base` again for the store, as the original does.
-static __forceinline void ClearActual(tagSYM *s) { _ReadWriteBarrier(); s->base->actual = 0; }
+static __forceinline void ClearActual(tagSYM *s) { _ReadWriteBarrier(); ((Formal *)s->base)->actual = 0; }
 
 // @ 0x1017c9f0 forced 0,1,2,3,31,4,8,10,19,25,30,32,33,39,40,41,42,34,38,26,27,28,29,9,20,21,22,23,35,36,37,5,6,7,11,12,15/13,14,16,17,18,24; spill k0; reg label ecx; reg var ebx; reg target edx; reg dst ecx
 int __fastcall NumCanSubstituteActualAddresses(Tuple *t, int n)
@@ -44,23 +38,23 @@ int __fastcall NumCanSubstituteActualAddresses(Tuple *t, int n)
         for (Tuple *src = t->src; src; src = src->next) {
             if (src->kind == 3) {
                 tagSYM *label = src->sym;
-                if (label->kind == 5 && label->base->actual) {
-                    label->base->actual = 0;
+                if (label->kind == 5 && ((Formal *)label->base)->actual) {
+                    ((Formal *)label->base)->actual = 0;
                     --n;
                 }
             }
             if ((MaskKind(src, 0x1e) || MaskKind(src, 0x60)) && (src->operandFlags & 0x100)) {
                 tagSYM *var;
                 if (src->kind == 2 && (var = src->sym)->kind == 5) {
-                    if (var->base->actual) {
-                        var->base->actual = 0;
+                    if (((Formal *)var->base)->actual) {
+                        ((Formal *)var->base)->actual = 0;
                         --n;
                     }
                 } else if (src->kind == 6) {
                     Tuple *addr = src->src;
-                    if (addr->sym->kind == 5 && addr->sym->base->actual) {
+                    if (addr->sym->kind == 5 && ((Formal *)addr->sym->base)->actual) {
                         _ReadWriteBarrier();
-                        addr->sym->base->actual = 0;
+                        ((Formal *)addr->sym->base)->actual = 0;
                         --n;
                     }
                 }
@@ -86,8 +80,8 @@ int __fastcall NumCanSubstituteActualAddresses(Tuple *t, int n)
         for (Tuple *dst = t->dst; dst; dst = dst->next) {
             if (dst->kind == 2) {
                 tagSYM *target = dst->sym;
-                if (target->kind == 5 && target->base->actual) {
-                    target->base->actual = 0;
+                if (target->kind == 5 && ((Formal *)target->base)->actual) {
+                    ((Formal *)target->base)->actual = 0;
                     --n;
                 }
             }

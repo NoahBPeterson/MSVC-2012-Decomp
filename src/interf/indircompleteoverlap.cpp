@@ -1,44 +1,13 @@
 // Checks whether one indirect memory access completely overlaps another.
-struct tagSYM;
+#include "symbol.h"
 
 struct tagSYMBASE {
     char pad_00[0x08];
     unsigned char byte_08; // 0x08
 };
 
-class TupleType {
-public:
-    unsigned bits;
-};
-
-class Tuple {
-public:
-    char pad_00[0x04];
-    Tuple *next;           // 0x04
-    int opcode;            // 0x08
-    unsigned char kind;    // 0x0c
-    char pad_0d[0x03];
-    TupleType type;        // 0x10
-    char pad_14[0x10];
-    tagSYM *sym;           // 0x24
-    union {
-        long imm;          // 0x28
-        tagSYMBASE *reg;   // 0x28
-    };
-    char pad_2c[0x04];
-    Tuple *src;            // 0x30
-    Tuple *dst;            // 0x34
-    long offset;           // 0x38
-    // __assume: tested in memory, not against the register that holds 0
-    Tuple *Dst() { Tuple *d = dst; __assume(d != (Tuple *)1); return d; }
-};
-
-struct tagSYM {
-    char pad_00[0x09];
-    unsigned char flags_9; // 0x09
-    char pad_0a[0x0e];
-    Tuple *value;          // 0x18
-};
+// __assume: tested in memory, not against the register that holds 0
+static __forceinline Tuple *Dst(Tuple *t) { Tuple *d = t->dst; __assume(d != (Tuple *)1); return d; }
 
 static __forceinline bool WalkAddSub(Tuple *def, tagSYM **outSym, long *outOff)
 {
@@ -54,11 +23,11 @@ static __forceinline bool WalkAddSub(Tuple *def, tagSYM **outSym, long *outOff)
             *outSym = p->sym;
         } else if (k == 7) {
             if (op == 0x52c) {
-                *outOff += p->imm;
+                *outOff += p->field_28;
             } else {
                 if (p == first)
                     return false;
-                *outOff -= p->imm;
+                *outOff -= p->field_28;
             }
         } else {
             return false;
@@ -83,7 +52,7 @@ static __forceinline unsigned SizeOf(const Tuple *t)
 // @ 0x101cc630 forced copyprop L27#28 off; cse L15#5 off; copyprop L15#25 off; cse L27#5 off; reg _t2$1 ebx
 int __fastcall IndirCompleteOverlap(Tuple *t1, Tuple *t2)
 {
-    if (t1->Dst() || t2->Dst())
+    if (Dst(t1) || Dst(t2))
         return 0;
 
     Tuple *b1 = t1->src;
@@ -93,28 +62,28 @@ int __fastcall IndirCompleteOverlap(Tuple *t1, Tuple *t2)
     tagSYM *s2;
     unsigned char k1 = b1->kind;
     int m1 = RegisterMask(k1); s2 = 0;
-    if (m1 && b1->sym->value
-        && !(k1 == 1 && b1->reg && b1->reg->byte_08 == 1)) {
+    if (m1 && b1->sym->value_18
+        && !(k1 == 1 && b1->reg && ((tagSYMBASE *)b1->reg)->byte_08 == 1)) {
         s1 = 0;
-        if (!WalkAddSub(b1->sym->value, &s1, &off1))
+        if (!WalkAddSub(b1->sym->value_18, &s1, &off1))
             return 0;
     } else {
         s1 = b1->sym;
     }
 
-    if (!(s1->flags_9 & 8))
+    if (!(s1->flags & 8))
         return 0;
 
     Tuple *b2 = t2->src;
     unsigned char k2 = b2->kind;
-    if (RegisterMask(k2) && b2->sym->value) {
-        if (!WalkAddSub(b2->sym->value, &s2, &off2))
+    if (RegisterMask(k2) && b2->sym->value_18) {
+        if (!WalkAddSub(b2->sym->value_18, &s2, &off2))
             return 0;
     } else {
         s2 = b2->sym;
     }
 
-    if (!(s2->flags_9 & 8))
+    if (!(s2->flags & 8))
         return 0;
 
     unsigned int sz1 = SizeOf(t1);

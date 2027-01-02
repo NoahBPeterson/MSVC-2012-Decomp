@@ -5,18 +5,9 @@
 #include "accessors.h"
 // Finds the use of a tuple's value, looking through copies, and hands out the operand that uses it.
 #include "flowblocks.h"
+#include "symbol.h"
 #pragma pack(push, 1)
 #pragma pack(pop)
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;
-    char field_9[0xf];
-    Tuple *def;
-    char field_1c[0x20];
-    Tuple *use;
-    int field_40;
-    unsigned char manyDefs : 1;
-};
 
 inline int hasSymbol(Tuple *t)
 {

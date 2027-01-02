@@ -31,7 +31,14 @@ struct tagBLOCK {
     };
     union { tagBLOCK *nextDFO, *post_next; };  // 0x10
     union { tagBLOCK *dfoNext, *nextDfo, *orderNext; };  // 0x14
-    union { unsigned flags; int flags_int, segment; unsigned char flags_u8, lowFlags, flags0; };  // 0x18
+    union {  // 0x18
+        unsigned flags;
+        int flags_int, segment;
+        unsigned char flags_u8, lowFlags, flags0;
+        struct { unsigned reachedOut : 1; unsigned reachedIn : 1; };
+        struct { unsigned inInlinee : 1; };
+        struct { unsigned reached : 2; };
+    };
     union {  // 0x1c
         Tuple *first, *marker, *firstTuple, *head, *begin, *start, *stop, *tuples, *firstTup;
         tagBLOCK *first_block;
@@ -43,6 +50,7 @@ struct tagBLOCK {
         tagBV *liveGen, *uses, *live_24, *used_bv, *field_24;
         tagTRACE *trace;
         tagREGION *entry;
+        void *probes;
     };
     union {  // 0x28
         int killed;

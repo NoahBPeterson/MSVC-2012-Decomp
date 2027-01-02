@@ -1,19 +1,7 @@
 // The set of values whose variables overlap one another: what a new definition does to it.
 #include "tuple.h"
+#include "symbol.h"
 #include "context.h"
-struct tagSYM {
-    unsigned size12 : 12;           // 0x00: the size in bytes
-    unsigned base : 5;              //       the base type
-    unsigned field_2 : 15;
-    int field_4;
-    unsigned char kind;             // 0x08: 1 a register
-    char field_9[3];
-    tagSYM *owner;                  // 0x0c: the whole variable or register this one is a part of
-    char field_10[0x10];
-    unsigned number;                // 0x20
-    int size;                       // 0x24, in bits
-    int offset;                     // 0x28, in bits
-};
 struct tagBLOCK;
 struct tagOPTRENAME {
     int state;
@@ -56,8 +44,8 @@ static __forceinline tagSYM *ScalarSym(Tuple *t)
 // whole's size returned from the first arm for the bytes: a local for either one gets another register.
 static __forceinline int EndOf(tagSYM *sym)
 {
-    if (sym->offset + sym->size >= sym->owner->size)
-        return sym->owner->size;
+    if (sym->offset + sym->size >= sym->owner_sym->size)
+        return sym->owner_sym->size;
     return sym->offset + sym->size;
 }
 
@@ -66,7 +54,7 @@ static __forceinline bool Covers(tagSYM *a, tagSYM *b)
     if (a->offset <= b->offset && EndOf(a) >= EndOf(b))
         return true;
     // A write of a 32-bit register clears the rest of the 64-bit one.
-    return a->number <= 0x20 && a->number >= 0x11 && a->owner == b;
+    return a->number <= 0x20 && a->number >= 0x11 && a->owner_sym == b;
 }
 
 // The same with the two bounds of the number tested in the other order, as the original does for a value further down.
@@ -74,7 +62,7 @@ static __forceinline bool CoversPart(tagSYM *a, tagSYM *b)
 {
     if (a->offset <= b->offset && EndOf(a) >= EndOf(b))
         return true;
-    return a->number >= 0x11 && a->number <= 0x20 && a->owner == b;
+    return a->number >= 0x11 && a->number <= 0x20 && a->owner_sym == b;
 }
 
 static __forceinline bool Overlap(tagSYM *a, tagSYM *b)
@@ -87,13 +75,13 @@ static __forceinline int WritesWhole(tagSYM *sym)
 {
     if (sym->kind != 1)
         return 0;
-    unsigned base = sym->base;
-    if ((1 << base & 0x1e) && (unsigned short)sym->size12 >= 4)
+    unsigned base = sym->type.BaseType();
+    if ((1 << base & 0x1e) && (unsigned short)sym->type.Size() >= 4)
         return 1;
     if (base == 5)
         return 1;
-    if (base == 12 && (unsigned short)sym->size12 <= 16 || base == 13 && (unsigned short)sym->size12 <= 16
-        || base == 14 && (unsigned short)sym->size12 <= 16)
+    if (base == 12 && (unsigned short)sym->type.Size() <= 16 || base == 13 && (unsigned short)sym->type.Size() <= 16
+        || base == 14 && (unsigned short)sym->type.Size() <= 16)
         if (sym->size == 0x80)
             return 1;
     return 0;
@@ -105,7 +93,7 @@ tagOPTRENAME *SsaOptMaintainAssociateSet(Tuple *leaf, Tuple *t, int hash, tagOPT
 {
     tagOPTRENAME *last = 0;
     tagSYM *sym = ScalarSym(leaf);
-    if (sym->owner == sym || WritesWhole(sym) || sym->owner->size <= sym->size || !set) {
+    if (sym->owner_sym == sym || WritesWhole(sym) || sym->owner_sym->size <= sym->size || !set) {
         // Nothing overlaps the symbol, or its write is a write of everything it is a part of.
         def->associate = 0;
         def->covered = 0;

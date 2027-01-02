@@ -3,57 +3,9 @@
 // RdrOpPushState (reader.obj): an IL push-state node becomes a PUSHSTATE tuple plus its aux
 // block, and the reader's tuple stack is popped for it.
 #include "context.h"
+#include "symbol.h"
 
 enum tagMEMPOOL { POOL_0 };
-class Tuple;
-class TupleType {
-public:
-    unsigned bits;
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-};
-
-struct tagSYM {
-    char field_0[0xc];
-    tagSYM *root;                                       // 0x0c
-    tagSYM *nextEquiv;                                  // 0x10
-    int field_14;
-    Tuple *definition;                                  // 0x18
-    char field_1c[8];
-    int size;                                           // 0x24
-    int offset;                                         // 0x28
-};
-
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                                        // 0x04
-    int opcode;
-    unsigned char kind;                                 // 0x0c
-    unsigned char flags;                                // 0x0d
-    unsigned char field_e, condition;
-    TupleType type;                                     // 0x10
-    int field_14;
-    Tuple *prev;                                        // 0x18
-    unsigned operandFlags;                              // 0x1c
-    unsigned short line, field_22;
-    tagSYM *sym;                                        // 0x24
-    int field_28, field_2c;                             // of a constant: its value
-    Tuple *src;                                         // 0x30
-    Tuple *dst;                                         // 0x34
-    int field_38;
-    struct PushStateInfo *info;                         // 0x3c
-
-    static Tuple *MakeExcept(unsigned long code, TupleType type);
-    static Tuple *MakeBlock();
-    static void Free(Tuple *t);
-    static void FreeList(Tuple *t);
-    static Tuple *Copy(Tuple *t, tagMEMPOOL pool);
-    static Tuple *AppendSrc(Tuple *t, Tuple *a, Tuple *b);
-    static Tuple *AppendSrc(Tuple *a, Tuple *b);
-    static Tuple *MakeTmpReg(TupleType type);
-    static void InsertListAfter(Tuple *where, Tuple *list);
-    static void InsertListAfter(Tuple *where, Tuple *list, Tuple *tail);
-};
 
 struct tagNODE {
     char pad_0[0x2c];
@@ -111,7 +63,7 @@ __declspec(noinline) void SymSetSyDef(tagSYM *sym, Tuple *def)
 static __forceinline PushStateInfo *Info(Tuple *t)
 {
     __assume(t != 0);
-    return t->info;
+    return (PushStateInfo *)t->field_3c;
 }
 
 static __forceinline int IsSymLeaf(Tuple *t)
@@ -163,7 +115,7 @@ void __fastcall RdrOpPushState(tagTUPSTACK **stack, tagNODE *node)
     tagTUPSTACK *rest = *stack;
     tagTUPSTACK *top = rest;
     Tuple *instr = Tuple::MakeExcept(0x579, g_103ea4bc);
-    instr->info = (PushStateInfo *)getmem(0, sizeof(PushStateInfo) + 8);
+    instr->field_3c = (int)getmem(0, sizeof(PushStateInfo) + 8);
     Info(instr)->kind = node->field_2c;
 
     Tuple *head = Tuple::MakeBlock();

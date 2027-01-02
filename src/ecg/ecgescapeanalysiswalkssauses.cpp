@@ -3,6 +3,7 @@
 // that pointers among them let escape.
 #include "pool.h"
 #include "context.h"
+#include "symbol.h"
 
 struct tagFUNC;
 struct tagRICHTYPE {
@@ -15,30 +16,11 @@ struct tagRICHTYPE {
 struct tagBV;
 enum tagMEMPOOL { POOL_FUNC = 8 };
 class Tuple;
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;
-    char field_9[0x17];
-    int number;
-};
 // What SSA form knows of one definition.
 struct SsaDef {
     char field_0[0x14];
     unsigned field_14;      // its number, above two flags
     Tuple *instruction;     // the instruction it stands in
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind, flags;
-    char field_e[0xa];
-    SsaDef *definition;
-    char field_1c[0xc];
-    tagSYM *reg;
-    char field_2c[4];
-    Tuple *results;
 };
 
 extern const unsigned long RegAttrib[];
@@ -174,7 +156,7 @@ void ECGEscapeAnalysisWalkSSAUses(tagFUNC *, TupleList work, tagBV *types)
         return;
     tagBV *seen = FbvCreate(POOL_FUNC, DefinitionCount() + 1);
     for (TupleList::iterator i = work.begin(); i != work.end(); ++i)
-        FbvSetBit(seen, (*i)->definition->field_14 >> 2);
+        FbvSetBit(seen, ((SsaDef *)(*i)->definition)->field_14 >> 2);
     while (!work.empty()) {
         Tuple *t = work.front();
         work.pop_front();
@@ -183,16 +165,16 @@ void ECGEscapeAnalysisWalkSSAUses(tagFUNC *, TupleList work, tagBV *types)
             ECGInvasionAnalysisGetEscapingTypeClosure(type, types, 1);
             continue;
         }
-        Tuple *instruction = t->definition->instruction;
+        Tuple *instruction = ((SsaDef *)t->definition)->instruction;
         if (!instruction || !(instruction->flags & 1) || !sub_1018abd0(instruction))
             continue;
         for (Tuple *result = instruction->results; result; result = result->next) {
             if (!(1 << result->kind & 0x66))
                 continue;
-            if (result->kind == 1 && result->reg && result->reg->kind == 1 && (RegAttrib[result->reg->number] & 4))
+            if (result->kind == 1 && result->reg && result->reg->kind == 1 && (RegAttrib[result->reg->number_int] & 4))
                 continue;
             if (result->definition) {
-                unsigned number = result->definition->field_14 >> 2;
+                unsigned number = ((SsaDef *)result->definition)->field_14 >> 2;
                 if (number && !FbvTestAndSetBit(seen, number))
                     work.push_back(result);
             }

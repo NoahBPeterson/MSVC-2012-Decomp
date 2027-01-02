@@ -1,6 +1,7 @@
 // build: ltcg
 #include "module.h"
 #include "fesymbol.h"
+#include "symbol.h"
 #include "func.h"
 #include "bitvector.h"
 #include <intrin.h>
@@ -8,22 +9,6 @@
 #pragma intrinsic(_ReadWriteBarrier)
 // Stack slot colors hold two sparse sets: the symbols that use the slot
 // and all the symbols that interfere with any of those members.
-
-struct tagSYM {
-    unsigned type;
-    tagSYMBOL *symbol;
-    unsigned char kind, flags, flagsA, field_b;
-    tagSYM *equiv, *nextEquiv;
-    char field_14[0x10];
-    int size;
-    int field_28;
-    int offset;
-    unsigned char alignment;
-    char field_31[3];
-    tagSYM *next, *prev;
-    int uses, index;
-    char field_44[0x20];
-};
 
 
 struct Overlay;
@@ -118,7 +103,7 @@ __declspec(noinline) unsigned char StackPack::StkGSBufferLevel(tagSYMBOL *sym)
     if (!(sym->flags & 0x4000000))
         return 1;
     for (tagSYM *p = SSGetBESym(sym); p; p = p->nextEquiv)
-        if (p->flagsA & 8)
+        if (p->flags_a & 8)
             return 2;
     return 3;
 }
@@ -126,7 +111,7 @@ __declspec(noinline) unsigned char StackPack::StkGSBufferLevel(tagSYMBOL *sym)
 // @ 0x10052ec0 forced 0,1,2,3,7,8,28,29,30,32,36,37,38,42,43,4,6,5,9,11,12,13,14,18,19,21,25,27,39,40,41,33,34,15,16,17,22,23,10,26,20,24,31,35; cse L20#15 off; order 12 2 < 1; order 5 8 < 7; swap 196
 __declspec(noinline) int StackPack::colorElemental(tagSYM *sym, int total, int first)
 {
-    int index = sym->index;
+    int index = sym->field_40;
     // Search backwards, stopping at the preassigned temporary prefix.
     int i = colorCount - 1;
     if (i >= first) {
@@ -139,7 +124,7 @@ __declspec(noinline) int StackPack::colorElemental(tagSYM *sym, int total, int f
                 tagBV *members = colors[i].members;
                 SbvSetBit(members, index);
                 SbvOr(colors[i].conflicts, interference[index]);
-                colors[i].uses += sym->uses;
+                colors[i].uses += sym->uses_3c_int;
                 if (sym->size > colors[i].size) {
                     total += ((sym->size + 15) & ~15) - colors[i].size;
                     colors[i].size = sym->size;
@@ -164,7 +149,7 @@ __declspec(noinline) int StackPack::colorElemental(tagSYM *sym, int total, int f
     node->bits |= BIT_masks[index & 63];
     colors[colorCount].size = sym->size;
     colors[colorCount].alignment = StackAlignment(sym);
-    colors[colorCount].uses = sym->uses;
+    colors[colorCount].uses = sym->uses_3c_int;
     // Commit the color fields before reloading the current function.
     _ReadWriteBarrier();
     ++colorCount;
@@ -202,7 +187,7 @@ __forceinline int StackPack::ReuseColor(tagSYM *sym, int index, int reusable)
                 continue;
             SbvSetBit(colors[i].members, index);
             SbvOr(colors[i].conflicts, interference[index]);
-            colors[i].uses += sym->uses;
+            colors[i].uses += sym->uses_3c_int;
             return i;
         }
     }
@@ -217,11 +202,11 @@ void StackPack::ColorStackElements(tagFUNC *func, tagBV *)
     colors = (StackColor *)getmem(8, elementCount * sizeof(StackColor));
 
     // Existing temporaries occupy a prefix whose offsets are already fixed.
-    for (tagSYM *temp = head; temp; temp = temp->next) {
+    for (tagSYM *temp = head; temp; temp = temp->next_34) {
         if (temp->kind != 5)
             continue;
-        int index = temp->index;
-        if (temp->flagsA & 4)
+        int index = temp->field_40;
+        if (temp->flags_a & 4)
             SbvSetAll(interference[index], bitCount);
         colors[colorCount].conflicts = NewSet();
         colors[colorCount].members = NewSet();
@@ -231,7 +216,7 @@ void StackPack::ColorStackElements(tagFUNC *func, tagBV *)
         node->bits |= BIT_masks[index & 63];
         tagSYMBOL *symbol = temp->symbol;
         colors[colorCount].size = (symbol->size + 3) & ~3;
-        colors[colorCount].uses = temp->uses;
+        colors[colorCount].uses = temp->uses_3c_int;
         int offset = symbol->offset;
         colors[colorCount].offset = offset;
         ++colorCount;
@@ -243,11 +228,11 @@ void StackPack::ColorStackElements(tagFUNC *func, tagBV *)
     // Reuse a fixed slot only if the symbol fits at its existing alignment.
     int reusable = func->shadowFree ? tempsFound : 0;
     reusable = tlsContext.tls_116b8 ? 0 : reusable;
-    for (tagSYM *sym = head; sym; sym = sym->next) {
+    for (tagSYM *sym = head; sym; sym = sym->next_34) {
         if (sym->kind == 5)
             continue;
-        int element = sym->index;
-        if (sym->flagsA & 4)
+        int element = sym->field_40;
+        if (sym->flags_a & 4)
             SbvSetAll(interference[element], bitCount);
         if (ReuseColor(sym, element, reusable) >= reusable)
             total = colorElemental(sym, total, tempCount);
@@ -276,7 +261,7 @@ void StackPack::ColorStackElements(tagFUNC *func, tagBV *)
                 object->flags |= 0x800;
                 object->offset = offset;
             } else {
-                used->offset = offset;
+                used->stackOffset = offset;
             }
             used->flags |= 0x20;
             SlotMember *member = (SlotMember *)getmem(0, sizeof(SlotMember));

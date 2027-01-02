@@ -2,6 +2,7 @@
 // Creating the global registers: rebuild the per-symbol data and the lists of new globals.
 #include <stddef.h>
 #include "context.h"
+#include "symbol.h"
 
 struct tagBV {
     void *head;                                 // 0x00
@@ -25,17 +26,6 @@ struct LifetimeNode {
 struct SymCandInfo {
     char pad_0[0xc];
     LifetimeNode *lifetimes;                    // 0x0c
-};
-
-struct tagSYM {
-    void *field_0;
-    unsigned *typePtr;                          // 0x04
-    unsigned char kind;                         // 0x08
-    char pad_9[0x17];
-    unsigned long bit;                          // 0x20
-    char pad_24[0x14];
-    void *info;                                 // 0x38
-    char pad_3c[0x28];                          // sizeof(tagSYM) == 0x64
 };
 
 struct ImmedHashNode {
@@ -97,7 +87,7 @@ void __fastcall CreateGlobregs(tagSYM **result)
             SymGrInfo *grInfo = (SymGrInfo *)sym->info;
             if (grInfo->field_14 < 1) {
                 tagSYM *glob = grInfo->globreg;
-                int cls = RegClass[(*glob->typePtr >> 12) & 0x1f];
+                int cls = RegClass[(*(unsigned *)glob->name_4 >> 12) & 0x1f];
                 grInfo->globreg = 0;
                 ColRemoveGlobregFromHashTable(glob, 0);
                 SbvClrBit(tlsContext.globregsOfClass[cls], glob->bit);

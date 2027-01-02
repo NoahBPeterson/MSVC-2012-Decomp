@@ -1,4 +1,5 @@
 // build: ltcg /Ob1
+#include "tuple.h"
 struct s_realt {
     double value;
     short field_8, precision;
@@ -17,19 +18,6 @@ struct tagWPARANGEDESC {
     tagWPACONSTINFO low, high;
     unsigned char flags;
 };
-#pragma pack(push, 4)
-class Tuple {
-public:
-    char field_0[0x24];
-    union {
-        s_realt real;
-        struct {
-            int field_24;
-            __int64 integer;
-        };
-    };
-};
-#pragma pack(pop)
 
 // fmath.obj's comparison (0x1014e140), here as in constant_equality.cpp: the link sees that it leaves ecx alone.
 // mask: 1 equal, 2 greater, 4 less.
@@ -55,7 +43,7 @@ unsigned char WpaEqualCondition(tagWPARANGEDESC *range, Tuple *low, Tuple *high,
     if (range->low.kind == 1)
         return range->low.integer == low->integer && range->high.integer == high->integer && range->flags == flags;
     if (range->low.kind == 2) {
-        if (!_FMcompare(1, range->low.real, &low->real) || !_FMcompare(1, range->high.real, &high->real))
+        if (!_FMcompare(1, range->low.real, (s_realt *)low->real) || !_FMcompare(1, range->high.real, (s_realt *)high->real))
             return 0;
         if (range->flags == flags)
             return 1;

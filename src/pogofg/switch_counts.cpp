@@ -1,6 +1,7 @@
 // The counts of a profiled switch, put on its block and the arcs to its cases.
 #include "block.h"
 #include "context.h"
+#include "tuple.h"
 
 // An arc of the flow graph.
 struct tagARC {
@@ -28,16 +29,6 @@ struct SwitchCase {
     __int64 *count;                      // 0x20
 };
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;                          // 8
-    char pad_c[0x30];
-    Label *defaultLabel;                 // 0x3c
-    SwitchCase *cases;                   // 0x40
-};
-
 // What the probe of a switch carries.
 struct tagPROBEINFO {
     char pad_0[0x1c];
@@ -63,7 +54,7 @@ void __fastcall PogoFgGatherSwitchCounts(tagBLOCK *block, Tuple *t, tagPROBEINFO
         t = probe->switchTuple;
     if (probe->kind != 4) {
         if (t->defaultLabel) {
-            tagARC *arc = FIND(block, t->defaultLabel);
+            tagARC *arc = FIND(block, (Label *)t->defaultLabel);
             if (arc) {
                 arc->count = probe->defaultCount;
                 arc->counted = 1;
@@ -84,7 +75,7 @@ void __fastcall PogoFgGatherSwitchCounts(tagBLOCK *block, Tuple *t, tagPROBEINFO
             tlsContext.badCounts = 1;
         }
     }
-    for (SwitchCase *c = t->cases; c; c = c->next) {
+    for (SwitchCase *c = (SwitchCase *)t->cases; c; c = c->next) {
         tagARC *arc = FIND(block, c->label);
         if (!arc->counted) {
             arc->count = 0;

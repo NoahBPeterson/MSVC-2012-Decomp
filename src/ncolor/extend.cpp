@@ -1,20 +1,12 @@
 // build: ltcg
 // Can the previous assignment extend to this tuple?
 #include "block.h"
-#include "fleet/tuple_s003.h"
+#include "symbol.h"
 #include "context.h"
 
 struct tagNCOLTUPRGN {
     tagNCOLTUPRGN *next, *prev;
     unsigned start, end;
-};
-struct tagSYM {
-    unsigned short type;
-    char pad_2[0xa];
-    tagSYM *home;
-    char pad_10[0x14];
-    int size;
-    int offset;
 };
 struct tagNCOLREGION {
     tagNCOLREGION *next;
@@ -62,7 +54,7 @@ int NColCanExtendAlreadyProcessed(unsigned pos, tagNCOLLIFETIME *life, Tuple *tu
     tagSYM *reg = prior->reg;
     if (!reg)
         return 0;
-    if (((unsigned short)tuple->type.bits ^ reg->type) & 0xfff)
+    if (((unsigned short)tuple->type.bits ^ (unsigned short)reg->type.bits) & 0xfff)
         return 0;
     if (tlsContext.blocks[tlsContext.blockOf[start]]->loop != tlsContext.blocks[tlsContext.blockOf[pos]]->loop)
         return 0;

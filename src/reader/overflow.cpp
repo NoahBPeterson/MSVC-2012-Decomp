@@ -1,52 +1,13 @@
 // The front end's check of `new T[n]` for overflow: a size that overflows becomes -1, so that the allocation fails.
 
+#include "symbol.h"
+
 struct tagNODE;
-class Tuple;
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
 
 enum { TYPE_INT = 1, TYPE_UINT = 2, TYPE_LAST_INTEGER = 4 };
-class TupleType {
-public:
-    unsigned bits;                                   // bits 0..11: the size in bytes, 12..16: the base type
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned short Size() const { return (unsigned short)bits & 0xfff; }
-};
-struct tagSYM {
-    char field_0[0x18];
-    Tuple *definer;                                  // +0x18
-};
-enum { KIND_SYM = 1, KIND_REG = 2, KIND_LAST_LEAF = 11 };
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    unsigned long opcode;                            // +8
-    unsigned char kind;                              // +0xc
-    char field_d[3];
-    TupleType type;                                  // +0x10
-    char field_14[8];
-    unsigned field_1c_0 : 14;
-    unsigned field_1c_14 : 4;
-    unsigned field_1c_18 : 14;
-    char field_20[4];
-    tagSYM *sym;                                     // +0x24
-    union {
-        unsigned __int64 ival;                       // +0x28
-        struct {
-            char field_28[8];
-            Tuple *src;                              // +0x30
-            Tuple *dst;                              // +0x34
-        };
-    };
-
-    static Tuple *Copy(Tuple *t, tagMEMPOOL pool);
-    static __int64 FixIval(__int64 value, TupleType type);
-    static void Free(Tuple *t);
-    static Tuple *MakeIntConst(TupleType type, __int64 value);
-    static Tuple *MakeTmpVar(TupleType type);
-    static Tuple *ReplaceDst(Tuple *t, Tuple *old, Tuple *replacement);
-    static Tuple *UnlinkSrc(Tuple *t, Tuple *src);
-};
+// This file's own kind numbers. Its register kind is 2; the header's KIND_REG is another value.
+enum { KIND_SYM = 1, KIND_REG_OVF = 2, KIND_LAST_LEAF = 11 };
 struct tagTUPSTACK {
     tagTUPSTACK *next;
     Tuple *head, *tail;
@@ -62,7 +23,7 @@ Tuple *RdrTupStackPop(tagTUPSTACK **stack);
 void RdrTupStackPush(tagTUPSTACK **stack, Tuple *t);
 
 #include "accessors.h"
-CHECKED_READ(definer)
+CHECKED_READ(definition)
 CHECKED_READ(src)
 
 // The assertion stands between the test's mask and its use, which keeps them two instructions as in the original.
@@ -74,7 +35,7 @@ static __forceinline int IsLeaf(Tuple *t)
 }
 static __forceinline int IsSymOrReg(Tuple *t)
 {
-    int set = (1 << t->kind) & (1 << KIND_SYM | 1 << KIND_REG);
+    int set = (1 << t->kind) & (1 << KIND_SYM | 1 << KIND_REG_OVF);
     __assume(t != 0);
     return set;
 }
@@ -100,7 +61,7 @@ static __forceinline unsigned short SizeOf(Tuple *t)
 // For a symbol that is known to have one. The assertion on the value is invented; it keeps the symbol's register.
 static __forceinline Tuple *DefinerOf(tagSYM *sym)
 {
-    Tuple *definer = sym->definer;
+    Tuple *definer = sym->definition;
     __assume(definer != 0);
     return definer;
 }
@@ -123,26 +84,26 @@ void RdrOverflowcheck(tagTUPSTACK **stack)
         Tuple::Free(failed);
         return;
     }
-    unsigned long opcode = instr->opcode;
+    unsigned long opcode = instr->opcode_u32;
     Tuple *value = instr->src;
     Tuple *amount = value->next;
-    if (IsSymOrReg(value) && Read_definer(value->sym) && DefinerOf(value->sym)->opcode == OP_CONVERT) {
+    if (IsSymOrReg(value) && Read_definition(value->sym) && DefinerOf(value->sym)->opcode_u32 == OP_CONVERT) {
         Tuple *def = DefinerOf(value->sym);
         if (IsInteger(Read_src(def)) && IsUnsigned(Read_src(def)) && SizeOf(Read_src(def)) < type.Size() &&
-            amount->ival < 1ui64 << ((type.Size() - SizeOf(Read_src(def))) * 8)) {
+            amount->val64 < 1ui64 << ((type.Size() - SizeOf(Read_src(def))) * 8)) {
             Tuple::Free(failed);
             return;
         }
     }
     Tuple::UnlinkSrc(instr, amount);
-    instr->opcode = MapOpcode(OP_MAX);
+    instr->opcode_u32 = MapOpcode(OP_MAX);
     Tuple *count = Tuple::MakeTmpVar(type);
     Tuple::ReplaceDst(instr, instr->dst, count);
     unsigned __int64 limit = Tuple::FixIval(-1, type);
     if (opcode == OP_MUL)
-        limit /= amount->ival;
+        limit /= amount->val64;
     else
-        limit -= amount->ival;
+        limit -= amount->val64;
     RdrTupStackPush(stack, Tuple::Copy(count, MEMPOOL_DEFAULT));
     SwapTopTwo(stack);
     RdrTupStackPush(stack, Tuple::MakeIntConst(type, limit));

@@ -4,6 +4,7 @@
 #include "block.h"
 #include "bitvector.h"
 #include "tuple.h"
+#include "symbol.h"
 #include "accessors.h"
 // Inlined operations on the sparse bit vectors from bitvect/storage.h.
 #include <intrin.h>
@@ -42,19 +43,6 @@ struct tagLSRAINTERVAL {
     int count, capacity;
     Point *refs;
     char pad_28[8];
-};
-struct tagSYM {
-    char pad_0[8];
-    unsigned char kind;
-    tagSYM *base;
-    char pad_10[0x10];
-    unsigned long number;
-    char pad_24[0x10];
-    tagSYM *next;
-    unsigned index;
-    tagLSRAINTERVAL *interval;
-    tagSYM *nextGlobal;
-    char pad_44[0x20];
 };
 
 char *getmem(unsigned pool, unsigned bytes);
@@ -257,7 +245,7 @@ void LsraBuildLocalIntervals(tagFUNC *func)
                     }
                     if (Read_reg(dst) && (RegAttrib[Read_reg(dst)->number] & 2))
                         continue;
-                    tagLSRAINTERVAL *iv = sym->base->interval;
+                    tagLSRAINTERVAL *iv = (tagLSRAINTERVAL *)sym->base->value_3c;
                     if (Read_reg(dst)) {
                         iv->regId = Read_reg(dst)->base->number;
                         iv->assigned = 1;
@@ -286,7 +274,7 @@ void LsraBuildLocalIntervals(tagFUNC *func)
                     continue;
                 if (Read_reg(src) && (RegAttrib[Read_reg(src)->number] & 2))
                     continue;
-                tagLSRAINTERVAL *iv = src->sym->base->interval;
+                tagLSRAINTERVAL *iv = (tagLSRAINTERVAL *)src->sym->base->value_3c;
                 if (!iv->end.kind || iv->end.number < pos) {
                     iv->end.number = pos;
                     iv->end.kind = 1;
@@ -304,11 +292,11 @@ void LsraBuildLocalIntervals(tagFUNC *func)
     // Publish just the symbols whose endpoints belong to different blocks.
     tlsContext.globalCount = 0;
     tagSYM *globals = 0;
-    for (tagSYM *sym = ((tagSYM * &)tlsContext.tls_ed48); sym; sym = sym->next) {
-        Point start = sym->interval->start;
-        Point end = sym->interval->end;
+    for (tagSYM *sym = ((tagSYM * &)tlsContext.tls_ed48); sym; sym = sym->next_34) {
+        Point start = ((tagLSRAINTERVAL *)sym->value_3c)->start;
+        Point end = ((tagLSRAINTERVAL *)sym->value_3c)->end;
         if (tlsContext.blockByPosition[start.number] != tlsContext.blockByPosition[end.number]) {
-            sym->index = tlsContext.globalCount++;
+            sym->index_38 = tlsContext.globalCount++;
             sym->nextGlobal = globals;
             globals = sym;
         }
@@ -316,6 +304,6 @@ void LsraBuildLocalIntervals(tagFUNC *func)
     if (globals) {
         ((tagSYM ** &)tlsContext.tls_ed54) = (tagSYM **)getmem(8, tlsContext.globalCount * sizeof(tagSYM *));
         for (; globals; globals = globals->nextGlobal)
-            ((tagSYM ** &)tlsContext.tls_ed54)[globals->index] = globals;
+            ((tagSYM ** &)tlsContext.tls_ed54)[globals->index_38] = globals;
     }
 }

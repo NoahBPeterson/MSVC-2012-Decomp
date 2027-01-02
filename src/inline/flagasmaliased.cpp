@@ -1,20 +1,12 @@
 // build: ltcg
-#include "fleet/tuple_s012.h"
-
-struct tagSYM {
-    char pad_0[9];
-    unsigned char flags9;
-    char pad_a[2];
-    tagSYM *def;
-    tagSYM *next;
-};
+#include "symbol.h"
 
 __declspec(noinline) void __fastcall SymSetAddrTaken(tagSYM *s)
 {
-    if (s->flags9 & 2)
+    if (s->flags & 2)
         return;
-    for (tagSYM *p = s->def; p; p = p->next)
-        p->flags9 |= 2;
+    for (tagSYM *p = s->root; p; p = p->next)
+        p->flags |= 2;
 }
 
 // @ 0x101c9b00 forced 0,1,2,3,4,6,7,5,8,9,10,11,12,13,14,15; reg _s$1 esi

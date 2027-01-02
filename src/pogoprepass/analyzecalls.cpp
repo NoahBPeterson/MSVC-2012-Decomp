@@ -2,6 +2,7 @@
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
+#include "tuple.h"
 struct tagBV;
 struct tagCALLGRAPHNODE;
 class Tuple;
@@ -39,18 +40,6 @@ struct RegionLabel {
     Tuple *label;                                       // 0x00
     char field_4[0xc];
     Region *region;                                     // 0x10
-};
-class Tuple {
-public:
-    int field_0;
-    Tuple *next;                                        // 0x04
-    int opcode;                                         // 0x08
-    unsigned char kind;                                 // 0x0c
-    char field_d[0x28 - 0xd];
-    tagPROBEINFO *probe;                                // 0x28
-    char field_2c[0x3c - 0x2c];
-    RegionLabel *region;                                // 0x3c
-    static tagSYMBOL *GetCallFeSym(Tuple *);
 };
 
 enum tagMEMPOOL { MP_POGO = 0x14 };
@@ -148,7 +137,7 @@ void PogoPrepAnalyzeCallSites(tagFUNC *func)
                         tries--;
                     break;
                 case 0x57e:
-                    if (t->region->label != t->region->region->first)
+                    if (((RegionLabel *)t->field_3c_ptr)->label != ((RegionLabel *)t->field_3c_ptr)->region->first)
                         break;
                     // fall through
                 case 0x56f:

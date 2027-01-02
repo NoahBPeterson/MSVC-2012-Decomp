@@ -1,16 +1,11 @@
 // Emits an assignment fetching a compute thread or group ID component.
 #include "pool.h"
+#include "tuple.h"
 #include <vector>
 
 struct SrcPair {
     int pad_00;
     void *second; // 0x04
-};
-
-class Tuple {
-public:
-    char pad_00[0x30];
-    SrcPair *srcs; // 0x30
 };
 
 struct callStubInfo {
@@ -43,7 +38,7 @@ protected:
 void DPCCodeEmitter::GenGetPhysicalId(Tuple *t)
 {
     void *first = t->srcs;
-    void *second = t->srcs->second;
+    void *second = ((SrcPair *)t->srcs)->second;
     int idKind = sub_10234380(t, (Tuple *)first, 0);
     int comp = sub_10234380(t, (Tuple *)second, 0);
     GenLvalue(t);

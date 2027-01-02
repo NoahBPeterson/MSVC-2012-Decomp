@@ -4,6 +4,7 @@
 #include "func.h"
 #include "bitvector.h"
 #include "tuple.h"
+#include "symbol.h"
 #include "accessors.h"
 #include "context.h"
 // Inlined operations on the sparse bit vectors from bitvect/storage.h.
@@ -27,18 +28,6 @@ struct tagLSRAINTERVAL {
     char pad_14[0x1c];
 };
 
-struct tagSYM {
-    char pad_0[8];
-    unsigned char kind;
-    char pad_9[3];
-    tagSYM *base;
-    char pad_10[0x10];
-    unsigned long number;
-    char pad_24[0x10];
-    tagSYM *next;
-    unsigned index;
-    tagLSRAINTERVAL *interval;
-};
 
 #pragma pack(push, 4)
 struct tagSBVNEXTPOS {
@@ -220,7 +209,7 @@ void LsraInitialize(tagFUNC *func)
                     tagSYM *base = sym->base;
                     if (!testAndSet(seen, base->number)) {
                         ++tlsContext.symbolCount;
-                        base->next = ((tagSYM * &)tlsContext.tls_ed48);
+                        base->next_34 = ((tagSYM * &)tlsContext.tls_ed48);
                         ((tagSYM * &)tlsContext.tls_ed48) = base;
                     }
                 }
@@ -237,13 +226,13 @@ void LsraInitialize(tagFUNC *func)
     seen->nextFree = ((VectorPools &)State()->pools).vectors[pool];
     ((VectorPools &)State()->pools).vectors[pool] = seen;
 
-    for (tagSYM *sym = ((tagSYM * &)tlsContext.tls_ed48); sym; sym = sym->next) {
-        sym->index = 0;
+    for (tagSYM *sym = ((tagSYM * &)tlsContext.tls_ed48); sym; sym = sym->next_34) {
+        sym->index_38 = 0;
         tagLSRAINTERVAL *iv = (tagLSRAINTERVAL *)getmem(8, sizeof(tagLSRAINTERVAL));
         iv->sym = sym;
         iv->start = Point();
         iv->end = Point();
-        sym->interval = iv;
+        sym->value_3c = (Tuple *)iv;
     }
     if ((int)tlsContext.instructionCount > 0) {
         tlsContext.tls_ed3c = (Tuple **)getmem(8, tlsContext.instructionCount * sizeof(Tuple *));

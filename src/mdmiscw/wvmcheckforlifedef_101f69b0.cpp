@@ -1,23 +1,11 @@
 #include "tuple.h"
 #include "ip-analysis.h"
 #include "context.h"
+#include "symbol.h"
 
 struct WvmLifetime {
     WvmLifetime *next;
     tagBV *defs;
-};
-
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;
-    unsigned char flags;
-    char field_a[2];
-    tagSYM *equiv;
-    tagSYM *nextEquiv;
-    char field_14[0xc];
-    unsigned long bitNumber;
-    char field_24[0x14];
-    WvmLifetime *lifetimes;
 };
 
 unsigned char SbvTestBit(tagBV *, unsigned long);
@@ -59,6 +47,6 @@ void WvmCheckForLifeDef(Tuple *def, Tuple *instr)
 
     WvmLifetime *life = (WvmLifetime *)getmem(8, sizeof(WvmLifetime));
     life->defs = defs;
-    life->next = sym->lifetimes;
-    sym->lifetimes = life;
+    life->next = (WvmLifetime *)sym->field_38_p;
+    sym->field_38_p = life;
 }

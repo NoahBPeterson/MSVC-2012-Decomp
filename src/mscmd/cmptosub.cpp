@@ -1,53 +1,6 @@
 // Says whether a compare can be replaced by the flags of a subtraction.
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) { bits = other.bits; }
-};
-class Tuple;
-struct tagSYMBOL;
-struct tagSYM {
-    char field_0[8];
-    unsigned char storage;
-    unsigned char field_9;
-    char field_a[2];
-    Tuple *uses;
-    char field_10[8];
-    Tuple *def;
-    char field_1c[0x1c];
-    unsigned flags;
-    int field_3c;
-    unsigned defs;
-    unsigned refs;
-};
-class Tuple {
-public:
-    int field_0;
-    Tuple *volatile next;
-    int opcode;
-    unsigned char kind;
-    unsigned char marks;
-    char field_e[2];
-    TupleType type;
-    char field_14[4];
-    Tuple *prev;
-    unsigned flags;
-    int field_20;
-    tagSYM *sym;
-    union {
-        __int64 value;
-        struct {
-            tagSYM *reg;
-            int field_2c;
-        };
-    };
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-    Tuple *loop;
-    char field_40[8];
-    unsigned short id;
-};
+#include "symbol.h"
+#include "tuple.h"
 int MscCmpToSubLegalSrc(Tuple *t, unsigned char condition, Tuple *sub);
 static __forceinline int In(unsigned kind, int kinds)
 {
@@ -58,6 +11,8 @@ static __forceinline int In(unsigned kind, int kinds)
 }
 static __forceinline int IsKind(unsigned char kind, int wanted) { return kind == wanted; }
 static __forceinline int GetSize(Tuple *t) { return *(unsigned short *)&t->type & 0xfff; }
+// The original reads the next tuple through a volatile pointer: each read is a load.
+static __forceinline Tuple *NextOf(Tuple *t) { Tuple *volatile &next = t->next; return next; }
 // @ 0x101d56a0 exact
 int MscCmpToSubIsLegal(Tuple *t, unsigned char condition, Tuple *sub)
 {
@@ -68,12 +23,12 @@ int MscCmpToSubIsLegal(Tuple *t, unsigned char condition, Tuple *sub)
     if (GetSize(t) != 8 && GetSize(t) != 4)
         return 0;
     Tuple *src = t->src;
-    if (src->kind == 7 && IsKind(src->next->kind, 7))
+    if (src->kind == 7 && IsKind(NextOf(src)->kind, 7))
         return 0;
     if (src->kind == 7 && !src->value)
         return 0;
-    if (IsKind(src->next->kind, 7)) {
-        Tuple *second = src->next;
+    if (IsKind(NextOf(src)->kind, 7)) {
+        Tuple *second = NextOf(src);
         if (!second->value)
             return 0;
     }

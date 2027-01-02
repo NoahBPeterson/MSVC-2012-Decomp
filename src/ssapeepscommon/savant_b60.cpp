@@ -1,8 +1,8 @@
 // PpCanPropagateForward (ssapeepscommon.obj) and SsaLoptRenameRval (ssa_alias.obj).
 #include "block.h"
 #include "context.h"
+#include "symbol.h"
 
-struct TupleType;
 class Tuple;
 struct tagSYM;
 struct tagBV;
@@ -14,35 +14,6 @@ enum TyBaseType { TYBASE_0 = 0, TYBASE_2 = 2 };
 enum TyFEAlign { TYFE_0 = 0 };
 enum tagMEMPOOL { MEMPOOL_0 = 0 };
 
-class TupleType {
-public:
-    union {
-        struct { unsigned short type; unsigned short field_2; };   // 0x00: low 12 bits: size, bits 12-16: base type
-        unsigned bits;
-    };
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    __forceinline TupleType(TyBaseType base, unsigned short size, TyFEAlign align) { Init(base, size, align); }
-    void Init(TyBaseType base, unsigned short size, TyFEAlign align);
-    static bool __fastcall EquivType(const TupleType &a, const TupleType &b);
-};
-
-struct tagSYM {
-    char pad_0[8];
-    unsigned char kind;                                 // 0x08
-    unsigned char field_9;                              // 0x09
-    unsigned char field_a;                              // 0x0a
-    char pad_b;
-    tagSYM *field_c;                                    // 0x0c
-    union { int field_10; tagSYM *next; };              // 0x10
-    char pad_14[0x20 - 0x14];
-    unsigned field_20;                                  // 0x20
-    int field_24;                                       // 0x24
-    int field_28;                                       // 0x28
-    char pad_2c[0x44 - 0x2c];
-    unsigned char field_44;                             // 0x44
-};
-
 union BitWord { unsigned __int64 bits; struct { unsigned low; unsigned high; }; };
 struct tagBV { BitWord *words; };
 
@@ -52,34 +23,6 @@ struct tagARC {
     tagBLOCK *child;                                    // 0x08
 };
 
-
-class Tuple {
-public:
-    void *vtable;                                       // 0x00
-    Tuple *next;                                        // 0x04
-    unsigned opcode;                                    // 0x08
-    unsigned char kind;                                 // 0x0c
-    unsigned char flags;                                // 0x0d
-    unsigned char field_e;                              // 0x0e
-    unsigned char condition;                            // 0x0f
-    TupleType type;                                     // 0x10
-    unsigned field_14;                                  // 0x14
-    union { Tuple *prev; unsigned field_18; };           // 0x18
-    int field_1c;                                       // 0x1c
-    unsigned field_20;                                  // 0x20
-    union { void *field_24; tagSYM *inlineOp; tagSYM *sym; };  // 0x24
-    union { __int64 value; struct { int valueLow; int valueHigh; }; struct { tagSYM *reg; union { tagBLOCK *block; int field_2c; }; }; };  // 0x28
-    Tuple *src;                                         // 0x30
-    Tuple *dst;                                         // 0x34
-
-    Tuple *get_dst();
-    Tuple *get_src();
-    void set_ssa_DefNo(unsigned value);
-    static Tuple *Copy(Tuple *t, tagMEMPOOL pool);
-    static Tuple *PrependSrc(Tuple *t, Tuple *src);
-    static Tuple *MakeIntConst(TupleType type, __int64 value);
-    static void Free(Tuple *t);
-};
 
 extern const unsigned long long BIT_masks[];
 extern const TupleType g_103e7370;
@@ -135,9 +78,9 @@ static __forceinline bool IsShortVector(const TupleType &type)
 {
     return TupleType::EquivType(type, g_103e7370) || TupleType::EquivType(type, g_103e736c) ||
         TupleType::EquivType(type, g_103e7368) ||
-        (((type.bits >> 12) & 0x1f) == 0xc && (type.type & 0xfff) <= 16) ||
-        (((type.bits >> 12) & 0x1f) == 0xd && (type.type & 0xfff) <= 16) ||
-        (((type.bits >> 12) & 0x1f) == 0xe && (type.type & 0xfff) <= 16);
+        (((type.bits >> 12) & 0x1f) == 0xc && type.Size() <= 16) ||
+        (((type.bits >> 12) & 0x1f) == 0xd && type.Size() <= 16) ||
+        (((type.bits >> 12) & 0x1f) == 0xe && type.Size() <= 16);
 }
 
 // @ 0x100dcb00 forced 0,2,3,4,16,17,18,19,49,50,51,52,53,62,63,71,72,73,86,87,88,89,91,90,97,101,102,106,107,103,104,108,109,92,96,93,95,64,65,66,67,68,69,70,54,60,61,55,58,56,57,59,105,1,48~,94,28,29,30,31,33,35,36,37,38,39,40,42,44,47/5,6,7,8,9,10,11,12,13,14,15,20,21,22,23,24,25,26,27,32,34,41,43,45,46,74,75,76,77,78,79,80,81,82,83,84,85,98,99,100; lines docs/forced/100dcb00.txt
@@ -151,7 +94,7 @@ int __fastcall PpCanPropagateForward(Tuple *t1, Tuple *t2, Tuple *t3)
         unsigned base = (t1->type.bits >> 12) & 0x1f;
         if (base == 6 || base == 7)
             return 0;
-        if (t1->sym->field_c->field_10 != 0)
+        if (t1->sym->owner_sym->field_10 != 0)
             return 0;
         if (t1->sym->kind == 1)
             return 0;
@@ -160,20 +103,20 @@ int __fastcall PpCanPropagateForward(Tuple *t1, Tuple *t2, Tuple *t3)
             return 0;
         if (def->sym->kind == 1)
             return 0;
-        if (t2->block != t3->block)
+        if (t2->blk != t3->blk)
             return 0;
         return !ItfDefInRange(t2, t3->prev, t1);
     }
 
     // A move or conversion from a register to a register or memory operand.
     bool isRegisterStore = false;
-    switch (t2->opcode) {
+    switch ((unsigned)t2->opcode) {
     case 0x151: case 0x33c:
         if (!IsShortVector(TypeOf(t2->src)) || !IsShortVector(TypeOf(t2->dst)))
             break;
         // fall through
     case 0x154: case 0x159: case 0x33e: case 0x342:
-        if ((t2->type.type & 0xfff) >= 16)
+        if (t2->type.Size() >= 16)
             break;
         // fall through
     case 0x13b: case 0x13c: case 0x13d: case 0x142: case 0x143: case 0x15e: case 0x15f:
@@ -198,13 +141,13 @@ int __fastcall PpCanPropagateForward(Tuple *t1, Tuple *t2, Tuple *t3)
         from = t2;
     }
 
-    tagBLOCK *const &target = t3->block;
-    if (t2->block == target && !IsCallBoundary(t3)) {
+    tagBLOCK *const &target = t3->blk;
+    if (t2->blk == target && !IsCallBoundary(t3)) {
         if (from != t3 && OpcodeOf(t3) != 0x51b)
             t3 = t3->prev;
         return !PpSsaDefInRange(from, t3, t1);
     }
-    if (PpSsaDefInRange(from, t2->block->last, t1))
+    if (PpSsaDefInRange(from, t2->blk->last, t1))
         return 0;
     if (OpcodeOf(t3) != 0x51b && !(tlsContext.tls_11cc4 == 0 && IsRenameReg(t1)))
         t3 = t3->prev;
@@ -213,18 +156,18 @@ int __fastcall PpCanPropagateForward(Tuple *t1, Tuple *t2, Tuple *t3)
 
     // Clear the visit marks of the blocks the walk may enter.
     if (tlsContext.tls_11cc4 != 0) {
-        for (tagBLOCK *b = t2->block->next; b; b = b->next)
+        for (tagBLOCK *b = t2->blk->next; b; b = b->next)
             b->flags_int &= ~0x100000;
-        for (tagBLOCK *later = t2->block->prev; later; later = later->prev) {
-            unsigned bit = t2->block->bitNumber;
+        for (tagBLOCK *later = t2->blk->prev; later; later = later->prev) {
+            unsigned bit = t2->blk->bitNumber;
             if (later->dom->words[bit >> 6].bits & BIT_masks[bit & 63])
                 later->flags_int &= ~0x100000;
         }
     } else {
-        for (tagBLOCK *b = t2->block->next; b; b = b->next)
+        for (tagBLOCK *b = t2->blk->next; b; b = b->next)
             b->flags_int &= ~0x100000;
     }
-    t2->block->flags_int |= 0x100000;
+    t2->blk->flags_int |= 0x100000;
     for (tagARC *arc = target->arcs_8; arc; arc = arc->next) {
         if (arc->child->flags_int & 0x100000)
             continue;
@@ -285,30 +228,30 @@ static __forceinline int IsIndirect(Tuple *t)
 static __forceinline bool UnaliasedRval(Tuple *leaf)
 {
     if (NoCodeGenPass)
-        return leaf->kind == 1 || (leaf->kind == 2 && (leaf->sym->field_44 & 4));
+        return leaf->kind == 1 || (leaf->kind == 2 && (leaf->sym->flags_44 & 4));
     if (leaf->kind == 1)
         return true;
     if (leaf->kind != 2)
         return false;
     tagSYM *s = leaf->sym;
-    return !s->field_c->next &&
+    return !s->owner_sym->next &&
         (s->kind == 4 || s->kind == 3 || s->kind == 5 || s->kind == 6) &&
-        !((s->field_9 & 2) && (s->field_a & 0x80));
+        !((s->flags & 2) && (s->field_a & 0x80));
 }
 
 // The same test as UnaliasedRval; the original compares the kinds in another order here.
 static __forceinline bool UnaliasedLeaf(Tuple *leaf)
 {
     if (NoCodeGenPass)
-        return leaf->kind == 1 || (leaf->kind == 2 && (leaf->sym->field_44 & 4));
+        return leaf->kind == 1 || (leaf->kind == 2 && (leaf->sym->flags_44 & 4));
     if (leaf->kind == 1)
         return true;
     if (leaf->kind != 2)
         return false;
     tagSYM *s = leaf->sym;
-    return !s->field_c->next &&
+    return !s->owner_sym->next &&
         (s->kind == 4 || s->kind == 5 || s->kind == 3 || s->kind == 6) &&
-        !((s->field_9 & 2) && (s->field_a & 0x80));
+        !((s->flags & 2) && (s->field_a & 0x80));
 }
 
 static __forceinline bool Dominates(tagBLOCK *def, tagBLOCK *block)
@@ -319,24 +262,24 @@ static __forceinline bool Dominates(tagBLOCK *def, tagBLOCK *block)
 
 // Recover the index of a covering definition by owner bucket, keying on the
 // owner itself when the associate set is active.
-static __forceinline tagSYM *OwnerOf(tagSYM *part) { __assume(part != 0); return part->field_c; }
+static __forceinline tagSYM *OwnerOf(tagSYM *part) { __assume(part != 0); return part->owner_sym; }
 static __forceinline tagSYM *SymOf(SymHshEntry *entry) { __assume(entry != 0); return entry->sym; }
 static __forceinline int RenameHash(tagSYM *part)
 {
-    unsigned bucket = part->field_c->field_20 % 0xd3;
+    unsigned bucket = part->owner_sym->number % 0xd3;
     for (SymHshEntry *entry = tlsContext.tls_11490[bucket]; entry; entry = entry->next) {
         int byOwner = tlsContext.renamesParts;
         tagSYM *owner = SymOf(entry);
         if (byOwner) {
-            if (OwnerOf(part)->field_20 != owner->field_20 || part->field_c->kind != entry->sym->kind)
+            if (OwnerOf(part)->number != owner->number || part->owner_sym->kind != entry->sym->kind)
                 continue;
-        } else if (part->field_20 != SymOf(entry)->field_20 || part->kind != SymOf(entry)->kind)
+        } else if (part->number != SymOf(entry)->number || part->kind != SymOf(entry)->kind)
             continue;
         return entry->hash;
     }
     SymHshEntry *entry = (SymHshEntry *)getmem(0x17, sizeof(SymHshEntry));
     entry->hash = ++tlsContext.lastSymbol;
-    entry->sym = tlsContext.renamesParts ? part->field_c : part;
+    entry->sym = tlsContext.renamesParts ? part->owner_sym : part;
     entry->next = tlsContext.tls_11490[bucket];
     tlsContext.tls_11490[bucket] = entry;
     return tlsContext.lastSymbol;
@@ -344,7 +287,7 @@ static __forceinline int RenameHash(tagSYM *part)
 
 static __forceinline unsigned NumberOf(tagSYM *s)
 {
-    unsigned number = s->field_20;
+    unsigned number = s->number;
     __assume(s != 0);
     return number;
 }
@@ -359,10 +302,10 @@ void __fastcall SsaLoptRenameRval(Tuple *t1, Tuple *t2, tagBLOCK *block, SSACLAS
         push = 1;
     else
         push = 0;
-    if (t1->field_18 != 0 || (t1->field_14 & 3) != 0)
+    if (t1->field_18 != 0 || (t1->field_14_u32 & 3) != 0)
         return;
 
-    switch (t2->opcode) {
+    switch ((unsigned)t2->opcode) {
     case 0x16d:
         if (KindOf(NextOf(t2->src)) != 7 || t1 != t2->src)
             break;
@@ -409,10 +352,10 @@ void __fastcall SsaLoptRenameRval(Tuple *t1, Tuple *t2, tagBLOCK *block, SSACLAS
     ren = table[hash];
     if (ren && ren->state != 3) {
         Tuple *def = ren->field_8;
-        if ((def->field_14 & 3) == 2 && def->prev->opcode == 0x529 && push)
+        if ((def->field_14_u32 & 3) == 2 && def->prev->opcode == 0x529 && push)
             SsaOptPushDefRename(t2, SSA_CONTEXT_ONE, t1, hash, block);
         if (!Dominates(ren->owner, block)) {
-            if ((t1->field_14 & 3) != 1)
+            if ((t1->field_14_u32 & 3) != 1)
                 SsaOptPushDefRename(t2, SSA_CONTEXT_ONE, t1, hash, block);
             return;
         }
@@ -430,11 +373,11 @@ void __fastcall SsaLoptRenameRval(Tuple *t1, Tuple *t2, tagBLOCK *block, SSACLAS
             sym = t1->sym;
         else
             sym = t1->reg ? t1->reg : t1->sym;
-        for (tagSYM *part = sym->field_c; part; part = part->next) {
-            if (part->field_28 > sym->field_28)
+        for (tagSYM *part = sym->owner_sym; part; part = part->next) {
+            if (part->size_28 > sym->size_28)
                 continue;
-            int partEnd = part->field_24 + part->field_28;
-            int symEnd = sym->field_24 + sym->field_28;
+            int partEnd = part->offset_24 + part->size_28;
+            int symEnd = sym->offset_24 + sym->size_28;
             if (partEnd < symEnd)
                 continue;
             int index = RenameHash(part);

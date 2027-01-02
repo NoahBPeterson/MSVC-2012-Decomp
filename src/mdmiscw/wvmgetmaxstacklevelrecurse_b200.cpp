@@ -4,49 +4,13 @@
 #include "fesymbol.h"
 #include "context.h"
 #include "func.h"
-struct tagSYM;
+#include "tuple.h"
+#include "symbol.h"
 struct tagREGION;
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
 struct LabelInfo;
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    unsigned opcode;
-    unsigned char kind;                             // 0x0c
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *target;                                  // 0x18: of a switch case, its label
-    void *block;
-    int line;
-    union {                                         // 0x24
-        tagSYM *sym;
-        struct { unsigned char visited, level; };
-    };
-    Tuple *evaluated;                               // 0x28: of a block, what it leaves on the stack
-    LabelInfo *labelInfo;                           // 0x2c
-    Tuple *src;                                     // 0x30
-    Tuple *dst;
-    int field_38;
-    Tuple *condSetters;                             // 0x3c
-    Tuple *cases;                                   // 0x40
-
-    static int HasBranchLabel(Tuple *t);
-    static Tuple *FindPrev(Tuple *t, unsigned char kind);
-};
-
 #pragma pack(push, 1)
-struct tagSYM { char field_0[0x37]; Tuple *label; };
 struct LabelInfo { char field_0[0x3b]; int level; };        // the stack level at the label
 #pragma pack(pop)
 
@@ -87,12 +51,12 @@ int WvmGetMaxStackLevelRecurse(Tuple *t, int level)
     tagFUNC *func = tlsContext.func;
     int deepest = level;
     for (; t; t = t->next) {
-        if (IS_MSIL(t->opcode)) {
-            t->level = (unsigned char)level;
+        if (IS_MSIL(t->opcode_u32)) {
+            t->field_25 = (unsigned char)level;
             level = WvmGetStackLevelAfterInstruction(t, level);
             deepest = MAX(deepest, level);
         } else {
-            switch (t->opcode) {
+            switch (t->opcode_u32) {
             case 0x549: case 0x54d: case 0x54e: case 0x551: case 0x56d: case 0x56e: case 0x56f:
             case 0x571: case 0x572: case 0x573: case 0x574: case 0x578: case 0x579: case 0x57a:
             case 0x57d: case 0x57e: case 0x57f: case 0x581: case 0x586: case 0x589: case 0x58b:
@@ -118,24 +82,24 @@ int WvmGetMaxStackLevelRecurse(Tuple *t, int level)
         if (kind == 0x1a) {
             if (IsVisited(t))
                 return deepest;
-            t->labelInfo->level = level;
+            ((LabelInfo *)t->indirectSym_ptr)->level = level;
         } else if (kind == 0x11) {
             if (!Tuple::HasBranchLabel(t))
                 assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\mdmiscw.c", 0x45b);
             Tuple *label = t->src->sym->label;
             if (IsVisited(label)) {
-                if (t->opcode == 0x6ae) {
+                if (t->opcode_u32 == 0x6ae) {
                     if (tlsContext.tls_12850) {
-                        if (label->labelInfo->level != 0)
+                        if (((LabelInfo *)label->indirectSym_ptr)->level != 0)
                             assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\mdmiscw.c", 0x466);
                         return deepest;
                     }
                     level = 0;
                 }
-                if (label->labelInfo->level != level)
+                if (((LabelInfo *)label->indirectSym_ptr)->level != level)
                     assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\mdmiscw.c", 0x46f);
             } else {
-                if (t->opcode == 0x6ae) {
+                if (t->opcode_u32 == 0x6ae) {
                     if (tlsContext.tls_12850) {
                         t->visited = 1;
                         return deepest;
@@ -145,15 +109,15 @@ int WvmGetMaxStackLevelRecurse(Tuple *t, int level)
                 int depth = WvmGetMaxStackLevelRecurse(label, level);
                 deepest = MAX(deepest, depth);
             }
-            if (t->kind == 0x11 && !t->condSetters && IsUnconditional(t->opcode)) {
+            if (t->kind == 0x11 && !t->condSetters && IsUnconditional(t->opcode_u32)) {
                 t->visited = 1;
                 return deepest;
             }
         } else if (kind == 0x13) {
             for (Tuple *c = t->cases; c; c = c->next) {
-                Tuple *label = c->target;
+                Tuple *label = c->caseTarget;
                 if (IsVisited(label)) {
-                    if (label->labelInfo->level != level)
+                    if (((LabelInfo *)label->indirectSym_ptr)->level != level)
                         assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\mdmiscw.c", 0x49e);
                 } else {
                     int depth = WvmGetMaxStackLevelRecurse(label, level);
@@ -162,23 +126,23 @@ int WvmGetMaxStackLevelRecurse(Tuple *t, int level)
             }
         } else if (kind == 0xf) {
             if (tlsContext.module->flags_388 & 4) {
-                if (level != 0 && (t->opcode != 0x6ac || level != 1))
+                if (level != 0 && (t->opcode_u32 != 0x6ac || level != 1))
                     fatal(0x160, SSGetUnameW(func->symbol), tlsContext.module->name_4_unsignedshort);
             } else {
-                if (level != 0 && (t->opcode != 0x6ac || level != 1))
+                if (level != 0 && (t->opcode_u32 != 0x6ac || level != 1))
                     assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\mdmiscw.c", 0x4bf);
             }
             t->visited = 1;
             return deepest;
-        } else if (t->opcode == 0x675) {
+        } else if (t->opcode_u32 == 0x675) {
             if (level != 0 && !(tlsContext.module->flags_388 & 4))
                 assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\mdmiscw.c", 0x4c8);
             t->visited = 1;
             return deepest;
-        } else if (t->opcode == 0x5a1) {
+        } else if (t->opcode_u32 == 0x5a1) {
             if (level != 0)
                 assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\mdmiscw.c", 0x4d0);
-        } else if (t->opcode == 0x593) {
+        } else if (t->opcode_u32 == 0x593) {
             Tuple *value = Tuple::FindPrev(t, 0x19)->evaluated;
             if (!value || (value->opcode && tlsContext.optimizing)) {
                 if (tlsContext.module->flags_388 & 4)

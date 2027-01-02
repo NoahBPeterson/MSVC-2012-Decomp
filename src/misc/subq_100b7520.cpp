@@ -6,45 +6,15 @@
 #include "module.h"
 #include "bottomup.h"
 #include "context.h"
+#define TUPLETYPE_COPY __forceinline
+#include "tuple.h"
+#include "fesymbol.h"
+#include "symbol.h"
 enum TyBaseType { TyUInt = 2, TyBlock = 6, TyMultiByte = 7 };
 enum TyFEAlign { TyAlignDefault = 0 };
 enum tagMEMPOOL { POOL_0 };
 
-class TupleType {
-public:
-    unsigned bits;                                  // bits 0..11: the size, 12..16: the base type
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    __forceinline TupleType(TyBaseType base, unsigned short size) { Init(base, size, TyAlignDefault); }
-    __forceinline unsigned Base() const { return (bits >> 12) & 0x1f; }
-    __forceinline unsigned short Size() const { return (unsigned short)bits & 0xfff; }
-private:
-    void Init(TyBaseType base, unsigned short size, TyFEAlign align);
-};
-
-// Reads a member through a reference, so that equal reads stay apart (docs/codegen.md, *Reading fields*).
-#define REF_READ(type, name, field) \
-    __forceinline type name() { type &value = field; __assume(&value != 0); return value; }
-
-class Tuple;
-struct tagSYMBOL;
-struct tagRICHTYPE;
 #pragma pack(push, 1)
-struct tagSYM {
-    TupleType type;                                 // 0x00
-    tagSYMBOL *symbol;                              // 0x04
-    unsigned char storage;                          // 0x08
-    unsigned char field_9;
-    unsigned char : 2;                              // 0x0a
-    unsigned char flag_a_2 : 1;
-    unsigned char : 5;
-    unsigned char field_b;
-    tagSYM *base;                                   // 0x0c
-    char field_10[8];
-    Tuple *definition;                              // 0x18
-
-    REF_READ(tagSYMBOL *, Symbol, symbol)
-    REF_READ(Tuple *, Definition, definition)
-};
 struct CallNode {
     char field_0[0x50];
     BottomUpInformation info;                       // 0x50
@@ -52,118 +22,27 @@ struct CallNode {
 struct SymMetadata {
     char field_0[0x14];
     unsigned char kind;                             // 0x14
-
-    __forceinline unsigned char Kind() { unsigned char value = kind; __assume(this != 0); return value; }
-};
-struct tagSYMBOL {
-    char field_0[0x20];
-    union {
-        unsigned flags;                             // 0x20
-        struct {
-            unsigned : 11;
-            unsigned noReturn : 1;
-            unsigned : 20;
-        };
-    };
-    char field_24[0xc];
-    tagRICHTYPE *richType;                          // 0x30
-    unsigned char kind;                             // 0x34
-    char field_35[6];
-    unsigned flags_3b;                              // 0x3b
-    char field_3f[0x15];
-    SymMetadata *metadata;                          // 0x54
-    CallNode *node;                                 // 0x58
-
-    __forceinline CallNode *Node() { CallNode *value = node; __assume(this != 0); return value; }
-    __forceinline unsigned char Convention() { unsigned value = flags; return value & 0x1c; }
-
-    // The bit in a local: a value, not a test of the member.
-    __forceinline unsigned Flag(int bit) { unsigned value = (flags_3b >> bit) & 1; return value; }
 };
 #pragma pack(pop)
 
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                                    // 0x04
-    unsigned long opcode;                           // 0x08
-    unsigned char kind;                             // 0x0c
-    unsigned char flags;
-    char field_e[2];
-    TupleType type;                                 // 0x10
-    int field_14;
-    Tuple *prev;                                    // 0x18
-    int field_1c[2];
-    union { tagSYM *sym; tagSYMBOL *symbol; };      // 0x24
-    union { __int64 value; tagSYM *reg; };          // 0x28
-    Tuple *src;                                     // 0x30
-    Tuple *dst;                                     // 0x34
-    int field_38;
-    tagSYMBOL *helper;                              // 0x3c: the function to call, chosen by the front end
-    unsigned char field_40;
-    unsigned char : 2;                              // 0x41
-    unsigned char flag_41_2 : 1;
-    unsigned char flag_41_3 : 1;
-    unsigned char : 4;
-    char field_42[6];
-    unsigned short intrinNum;                       // 0x48
-
-    REF_READ(Tuple *, Next, next)
-    REF_READ(tagSYM *, Sym, sym)
-    // The value in a local of its own: each use has its copy.
-    __forceinline unsigned char Kind() { unsigned char value = kind; __assume(this != 0); return value; }
-    __forceinline unsigned short IntrinNum() { unsigned short value = intrinNum; __assume(this != 0); return value; }
-
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static void InsertAfter(Tuple *where, Tuple *t);
-    static void InsertListAfter(Tuple *where, Tuple *list);
-    static void InsertListAfter(Tuple *where, Tuple *list, Tuple *tail);
-    static Tuple *AppendSrc(Tuple *t, Tuple *src);
-    static Tuple *ReplaceSrc(Tuple *t, Tuple *old, Tuple *with);
-    static Tuple *ReplaceDst(Tuple *t, Tuple *old, Tuple *with);
-    static Tuple *UnlinkSrc(Tuple *t, Tuple *src);
-    static Tuple *UnlinkDst(Tuple *t, Tuple *dst);
-    static void RemoveSrc(Tuple *t, Tuple *src);
-    static void RemoveDst(Tuple *t, Tuple *dst);
-    static void Remove(Tuple *t, int);
-    static void RemoveEx(Tuple *t);
-    static void Unlink(Tuple *t);
-    static void Free(Tuple *t);
-    static Tuple *Copy(Tuple *t, tagMEMPOOL pool);
-    static Tuple *ReverseList(Tuple *list);
-    static Tuple *ChangeToSym(Tuple *leaf);
-    static Tuple *ChangeToCall(Tuple *t, unsigned long opcode, Tuple *callee, unsigned char convention);
-    static Tuple *MakeBlock();
-    static Tuple *MakeCodeAddr(unsigned long opcode, tagSYMBOL *symbol);
-    static Tuple *MakeExcept(unsigned long opcode, TupleType type);
-    static Tuple *MakeIntConst(TupleType type, __int64 value);
-    static Tuple *MakeSym(unsigned long opcode, TupleType type, tagSYM *sym);
-    static Tuple *MakeIndir(unsigned long opcode, TupleType type, tagSYM *sym, long offset, Tuple *base, Tuple *index,
-                            unsigned int symbolTag, unsigned char alignment);
-    static Tuple *MakeTmpReg(TupleType type);
-    static Tuple *MakeTmpVar(TupleType type);
-    static Tuple *MakeCall(unsigned long opcode, TupleType type, Tuple *dst, Tuple *callee, unsigned char convention,
-                           void (*insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *MakeUnary(unsigned long opcode, TupleType type, Tuple *dst, Tuple *src,
-                            void (*insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *MakeMbUnary(unsigned long opcode, TupleType type, Tuple *dst, Tuple *src, Tuple *size,
-                              void (*insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *MakeTmpUnary(unsigned long opcode, TupleType type, Tuple *src,
-                               void (*insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *MakeTmpMbUnary(unsigned long opcode, TupleType type, Tuple *src, Tuple *size,
-                                 void (*insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *MakeTmpBinary(unsigned long opcode, TupleType type, Tuple *src1, Tuple *src2,
-                                void (*insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *MakeTmpIntrinsic(unsigned long opcode, TupleType type, Tuple *src1, Tuple *src2, Tuple *src3,
-                                   Tuple *src4, unsigned short number, void (*insert)(Tuple *, Tuple *), Tuple *where);
-};
-
 // Tuple::kind
-enum { KIND_VAR = 1, KIND_ADDRESS = 3, KIND_CODE_ADDRESS = 4, KIND_INT = 7, KIND_PAS = 0xb };
+enum { KIND_VAR = 1, KIND_ADDRESS = 3, KIND_CODE_ADDRESS = 4, KIND_INT = 7 };
 enum { OP_ADDRESS = 0x4fc, OP_INDIR = 0x4fe, OP_CODE_ADDRESS = 0x505, OP_ARGUMENT = 0x50d, OP_ASSIGN = 0x510,
        OP_BLOCK_ARGUMENT = 0x524, OP_BLOCK_ASSIGN = 0x525, OP_SUB = 0x52d, OP_CALL = 0x545, OP_THROW = 0x584,
        OP_RETHROW = 0x585 };
+
+// Reads of members through a reference, so that equal reads stay apart (docs/codegen.md, *Reading fields*).
+static __forceinline Tuple *NextOf(Tuple *t) { Tuple *&value = t->next; __assume(&value != 0); return value; }
+static __forceinline tagSYM *SymOf(Tuple *t) { tagSYM *&value = t->sym; __assume(&value != 0); return value; }
+static __forceinline unsigned short IntrinNumOf(Tuple *t) { unsigned short value = t->intrinNum; __assume(t != 0); return value; }
+static __forceinline tagSYMBOL *SymbolOf(tagSYM *sym) { tagSYMBOL *&value = sym->symbol; __assume(&value != 0); return value; }
+static __forceinline Tuple *DefinitionOf(tagSYM *sym) { Tuple *&value = sym->definition; __assume(&value != 0); return value; }
+static __forceinline CallNode *NodeOf(tagSYMBOL *symbol) { CallNode *value = (CallNode *)symbol->node; __assume(symbol != 0); return value; }
+static __forceinline unsigned char ConventionOf(tagSYMBOL *symbol) { unsigned value = symbol->flags; return value & 0x1c; }
+// The bit in a local: a value, not a test of the member.
+static __forceinline unsigned FlagOf(tagSYMBOL *symbol, int bit) { unsigned value = (symbol->flags_3b >> bit) & 1; return value; }
+static __forceinline unsigned char MetadataKind(SymMetadata *metadata) { unsigned char value = metadata->kind; __assume(metadata != 0); return value; }
 
 // Bodies of callees that the whole-program link looks into. Unlink leaves ecx alone; nobody reads Remove's second
 // argument and Init's third. They stand as in tuple/splice.cpp, tuple/list_edits.cpp and tupleType/init.cpp.
@@ -361,7 +240,7 @@ Tuple *MscProcessIntrinsic(tagFUNC *func, Tuple *t)
         Tuple *args = t->src;
         Tuple *size = args->next->next->sym->definition->src;
         if (IsConstant(size) && size->value != 0 && (unsigned __int64)size->value < 0x1000) {
-            Tuple *dstAlign = args->Next()->Next()->Next();
+            Tuple *dstAlign = NextOf(NextOf(NextOf(args)));
             Tuple *srcAlign;
             if (dstAlign) {
                 if (dstAlign->kind == KIND_PAS) {
@@ -406,8 +285,8 @@ Tuple *MscProcessIntrinsic(tagFUNC *func, Tuple *t)
     case 0xde: {                                    // the second argument becomes the variable's address
         Tuple *definition = t->src->next->sym->definition;
         Tuple *src = definition->src;
-        if (src->kind == KIND_VAR && src->reg && src->sym->storage == 3 && src->sym->Definition()) {
-            Tuple *load = src->sym->Definition();
+        if (src->kind == KIND_VAR && src->reg && src->sym->storage == 3 && DefinitionOf(src->sym)) {
+            Tuple *load = DefinitionOf(src->sym);
             tagSYM *sym = load->src->sym;
             Tuple::ReplaceSrc(definition, src, Tuple::MakeSym(OP_ADDRESS, sym->type, sym));
             Tuple::Remove(load, 1);
@@ -432,8 +311,8 @@ Tuple *MscProcessIntrinsic(tagFUNC *func, Tuple *t)
         Tuple *src = type->sym->definition->src;
         if (src->kind == KIND_ADDRESS) {
             src->sym->base->flag_a_2 |= (FuncOf(State()) ? FuncOf(State()) : func)->flag_e4_23;
-            if (WpaBUPass && TypeSystem::DoTypeOptimizations() && src->sym->base->Symbol()) {
-                tagRICHTYPE *richType = src->sym->base->Symbol()->richType;
+            if (WpaBUPass && TypeSystem::DoTypeOptimizations() && SymbolOf(src->sym->base)) {
+                tagRICHTYPE *richType = SymbolOf(src->sym->base)->richType;
                 if (richType)
                     ECGAddThrowType(func, richType);
             }
@@ -448,7 +327,7 @@ Tuple *MscProcessIntrinsic(tagFUNC *func, Tuple *t)
         if (!HelperChosen())
             thrower = libentry("_CxxThrowException", 0, 0x80);
         if (thrower->noReturn ||
-            (thrower->kind == 4 && thrower->Flag(15) && thrower->Node()->info.get_ipIsNoThrow()))
+            (thrower->kind == 4 && FlagOf(thrower, 15) && NodeOf(thrower)->info.get_ipIsNoThrow()))
             thrower->noReturn = 0;
         Tuple *callee = Tuple::MakeCodeAddr(OP_CODE_ADDRESS, thrower);
         result = Tuple::MakeCall(OP_CALL, t->type, 0, callee, 0x10, Tuple::InsertBefore, t);
@@ -501,13 +380,13 @@ Tuple *MscProcessIntrinsic(tagFUNC *func, Tuple *t)
     case 0x17d:
     case 0x224:
     case 0x225: {
-        bool isFirst = t->IntrinNum() == 0x178 || t->IntrinNum() == 0x17d;
+        bool isFirst = IntrinNumOf(t) == 0x178 || IntrinNumOf(t) == 0x17d;
         Tuple *definition = t->src->sym->definition;
         tagSYMBOL *callee = definition->src->symbol;
         Tuple::RemoveSrc(t, t->src);
         Tuple::Remove(definition, 1);
         bool byMetadata = false;
-        if (t->IntrinNum() == 0x17d || t->IntrinNum() == 0x224 || t->IntrinNum() == 0x225) {
+        if (IntrinNumOf(t) == 0x17d || IntrinNumOf(t) == 0x224 || IntrinNumOf(t) == 0x225) {
             t->src = Tuple::ReverseList(t->src);
             Tuple *block = Tuple::MakeBlock();
             t->next = block;
@@ -521,20 +400,20 @@ Tuple *MscProcessIntrinsic(tagFUNC *func, Tuple *t)
             t->next = 0;
             end->prev = 0;
             Tuple::Free(end);
-            if (t->IntrinNum() != 0x17d && callee->metadata->Kind() == 2)
+            if (IntrinNumOf(t) != 0x17d && MetadataKind((SymMetadata *)callee->field_54) == 2)
                 byMetadata = true;
         }
-        if (t->IntrinNum() == 0x178) {
+        if (IntrinNumOf(t) == 0x178) {
             Tuple *first = t->src;
-            if (first && first->Next()) {
-                Tuple *src = first->Sym()->Definition()->src;
-                Tuple *second = first->Next()->sym->definition;
-                if (second->src->Kind() == KIND_CODE_ADDRESS && second->src->symbol->metadata->Kind() == 2 &&
+            if (first && NextOf(first)) {
+                Tuple *src = DefinitionOf(SymOf(first))->src;
+                Tuple *second = NextOf(first)->sym->definition;
+                if (second->src->Kind() == KIND_CODE_ADDRESS && MetadataKind((SymMetadata *)second->src->symbol->field_54) == 2 &&
                     src->Kind() != KIND_INT) {
                     Tuple *delegate = second->dst;
                     TupleType type = src->type;
                     if (src->Kind() != 2 || (IsRegister(src) && src->sym->definition)) {
-                        Tuple *where = first->Sym()->Definition();
+                        Tuple *where = DefinitionOf(SymOf(first));
                         Tuple *copy;
                         if ((type.bits & 0x1f000) == TyMultiByte << 12)
                             copy = Tuple::MakeTmpMbUnary(OP_BLOCK_ASSIGN, type, src, Tuple::MakeIntConst(g_103e8168, 0),
@@ -559,7 +438,7 @@ Tuple *MscProcessIntrinsic(tagFUNC *func, Tuple *t)
                 }
             }
         }
-        result = Tuple::ChangeToCall(t, OP_CALL, Tuple::MakeCodeAddr(OP_CODE_ADDRESS, callee), callee->Convention());
+        result = Tuple::ChangeToCall(t, OP_CALL, Tuple::MakeCodeAddr(OP_CODE_ADDRESS, callee), ConventionOf(callee));
         if (isFirst) {
             result->flag_41_3 = 1;
             State().tls_12418 |= 0x2000;
@@ -571,14 +450,14 @@ Tuple *MscProcessIntrinsic(tagFUNC *func, Tuple *t)
     case 0x21b: {                                   // a block read through a pointer, into a variable of its own
         if (State().module->flag_398_0)
             break;
-        if (!func->symbol->Flag(20))
+        if (!FlagOf(func->symbol, 20))
             break;
         Tuple *definition = t->src->sym->definition;
         Tuple *definition2 = t->src->next->sym->definition;
         Tuple *src = definition->src;
         Tuple *copy;
-        if (IsRegister(src) && src->Sym()->Definition() && (src->type.Base() == TyBlock || src->type.Base() == TyMultiByte)) {
-            copy = src->Sym()->Definition();
+        if (IsRegister(src) && DefinitionOf(SymOf(src)) && (src->type.Base() == TyBlock || src->type.Base() == TyMultiByte)) {
+            copy = DefinitionOf(SymOf(src));
         } else {
             if (src->type.Base() != TyBlock && src->type.Base() != TyMultiByte) {
                 Tuple *address = Tuple::MakeTmpUnary(OP_ASSIGN, src->type, src, Tuple::InsertBefore, t);
@@ -643,18 +522,18 @@ Tuple *MscProcessIntrinsic(tagFUNC *func, Tuple *t)
         Tuple *object = definition->src;
         Tuple::UnlinkSrc(definition, object);
         Tuple *leaf = t->src;
-        Tuple *source = leaf->Next()->sym->definition;
-        leaf = leaf->Next();
-        Tuple *target = leaf->Next()->sym->definition;
-        leaf = leaf->Next();
-        Tuple *offsetDefinition = leaf->Next()->sym->definition;
+        Tuple *source = NextOf(leaf)->sym->definition;
+        leaf = NextOf(leaf);
+        Tuple *target = NextOf(leaf)->sym->definition;
+        leaf = NextOf(leaf);
+        Tuple *offsetDefinition = NextOf(leaf)->sym->definition;
         int tableOffset = offsetDefinition->src->value;
-        leaf = leaf->Next();
-        Tuple *sizeDefinition = leaf->Next()->sym->definition;
+        leaf = NextOf(leaf);
+        Tuple *sizeDefinition = NextOf(leaf)->sym->definition;
         unsigned char alignment = AlignmentCode(sizeDefinition->src->value);
-        leaf = leaf->Next();
-        Tuple *entryDefinition = leaf->Next()->sym->definition;
-        leaf = leaf->Next();
+        leaf = NextOf(leaf);
+        Tuple *entryDefinition = NextOf(leaf)->sym->definition;
+        leaf = NextOf(leaf);
         int entry = entryDefinition->src->value;
         Tuple::UnlinkSrc(t, leaf);
         Tuple::Remove(entryDefinition, 1);
@@ -736,14 +615,14 @@ Tuple *MscProcessIntrinsic(tagFUNC *func, Tuple *t)
         Tuple *object = definition->src;
         Tuple::UnlinkSrc(definition, object);
         Tuple *leaf = t->src;
-        Tuple *offsetDefinition = leaf->Next()->sym->definition;
+        Tuple *offsetDefinition = NextOf(leaf)->sym->definition;
         int tableOffset = offsetDefinition->src->value;
-        leaf = leaf->Next();
-        Tuple *sizeDefinition = leaf->Next()->sym->definition;
+        leaf = NextOf(leaf);
+        Tuple *sizeDefinition = NextOf(leaf)->sym->definition;
         unsigned char alignment = AlignmentCode(sizeDefinition->src->value);
-        leaf = leaf->Next();
-        Tuple *entryDefinition = leaf->Next()->sym->definition;
-        leaf = leaf->Next();
+        leaf = NextOf(leaf);
+        Tuple *entryDefinition = NextOf(leaf)->sym->definition;
+        leaf = NextOf(leaf);
         int entry = entryDefinition->src->value;
         Tuple::UnlinkSrc(t, leaf);
         Tuple::Remove(entryDefinition, 1);

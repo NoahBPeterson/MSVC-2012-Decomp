@@ -4,6 +4,7 @@
 //
 // The steps on the sparse bit vectors are the library's (src/bitvect), which the original has in line here. They are
 // templates over the pass (0: kill and live, 1: the same for aliases) only to give the two copies their own counts.
+#include "symbol.h"
 #include "bitvector.h"
 #include "context.h"
 
@@ -15,17 +16,6 @@ struct SymbolInfo {
 struct SymList {
     int field_0;
     unsigned opcode;
-};
-struct tagSYM {
-    char pad_0[4];
-    SymbolInfo *info;
-    int field_8;
-    tagSYM *base;
-    tagSYM *next;
-    char pad_14[8];
-    SymList *list;
-    unsigned index;
-    int size, offset;
 };
 
 void GdfKillSymList(tagSYM *);
@@ -138,7 +128,7 @@ static __forceinline void ClearBit(tagBV *v, unsigned index)
 
 static __forceinline bool IgnoreBase(tagSYM *base)
 {
-    return base->base->info && base->info && (base->info->flags & 0x400);
+    return base->base->symbol && base->symbol && (((SymbolInfo *)base->symbol)->flags & 0x400);
 }
 
 // @ 0x10179400 forced 0,1,2,3,4,5,6,7,8,9,10,42,43,44,45,46,29,30,31,32,33,34,35,36,11,12,47,66,51,65,48,52,49,58,13,14,20,21,22,23,24,15,16,17,18,19,25,26,27,28,40,41,37,38,39,50,53,54,55,56,57,64,59,60,61,62,63/67; frame align on; prio _s$1 0; prio _first$1 1; prio _sym$1 2; prio _node$1#1 28; prio _link$1#2 42; prio s345 58; prio _pool$1#2 60; counts entry=100000 fill L3#1=99955/45 L5#1=99991/2735 @11=2 @12=99991 L6#1=225/102501 L6#2=100749/1752 L14#1=2037/97956 L14#2=97956/0; lines docs/forced/10179400.txt
@@ -156,6 +146,6 @@ void GdfKillSym(tagSYM *sym)
         SetBit<1>(tlsContext.aliasKill, index);
         ClearBit<1>(tlsContext.aliasLive, index);
     }
-    if (sym->list && sym->list->opcode == 0x4fe)
+    if (sym->field_1c_p && ((SymList *)sym->field_1c_p)->opcode == 0x4fe)
         GdfKillSymList(sym);
 }

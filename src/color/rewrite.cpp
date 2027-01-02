@@ -5,43 +5,11 @@
 #include "block.h"
 #include "bitvector.h"
 #include "context.h"
+#include "symbol.h"
+#include "tuple.h"
 enum tagMEMPOOL { MEMPOOL_9 = 9 };
 struct RegInfo { unsigned long bit; };
-struct tagSYM {
-    int field_0;
-    tagSYM *variable;                    // 0x04
-    unsigned char kind, flags;           // 0x08, 0x09  flag 2: the globreg is split
-    char pad_a[0xa];
-    tagSYM *real;                        // 0x14
-    tagSYM *original;                    // 0x18  of a globreg made by a split: the one it was split from
-    int field_1c;
-    unsigned long number;                // 0x20
-    tagBV *splits;                       // 0x24  of a split globreg: the numbers of its pieces
-    char pad_28[0x10];
-    RegInfo *reg;                        // 0x38
-    char pad_3c[0xc];
-    int field_48;                        // 0x48
-};
 struct tagGLOBLIST { tagGLOBLIST *next; tagSYM *sym; };
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    unsigned opcode;
-    unsigned char kind, flags;
-    char pad_e[2];
-    unsigned type;
-    int field_14;                        // 0x14
-    Tuple *prev;
-    unsigned flags2;
-    unsigned short line, field_22;       // 0x20, 0x22
-    tagSYM *sym, *reg;
-    tagGLOBLIST *splits;                 // 0x2c  of a split point (kind 0x1b): the globregs to split
-    Tuple *src, *dst;
-    static void Free(Tuple *);
-    static void Remove(Tuple *, int);
-    __forceinline unsigned short Size() const { return type & 0xfff; }
-};
 struct tagCOBLOCKLIST { tagCOBLOCKLIST *next, *prev; tagBLOCK *block; };
 // The thread's state starts at offset 8 of its block. The standalone link shows offsets in the block, so the block is
 // laid out here as in the original. The offsets below count from the start of the block.
@@ -74,6 +42,12 @@ __declspec(noinline) void Tuple::Remove(Tuple *t, int)
     Free(t);
 }
 
+// The size of the tuple's type, in bytes (the file's former member Tuple::Size).
+static __forceinline unsigned short TupleSize(Tuple *t)
+{
+    return t->type.bits & 0xfff;
+}
+
 // Read through a pointer to the state (docs/codegen.md, Thread-local state).
 static __forceinline int FavorSpeed()
 {
@@ -97,10 +71,10 @@ void __fastcall RewriteAsReal(tagFUNC *func)
         for (Tuple *t = b->first; t != b->last; t = next) {
             next = t->next;
             if (t->flags & 1) {
-                if (t->opcode == 0x519) {
+                if (t->opcode_u32 == 0x519) {
                     tagSYM *sym = t->dst->sym;
                     tagLOOP *loop = b->loop;
-                    if (loop && sym->reg && !SbvTestBit(loop->field_38, sym->reg->bit) &&
+                    if (loop && (RegInfo *)sym->id_38 && !SbvTestBit(loop->field_38, ((RegInfo *)sym->id_38)->bit) &&
                         (FavorSpeed() || (loop->exits && !loop->exits->next)) &&
                         !(t->dst->flags2 & 0x2000) && HoistOutOfLoop(loop, t, t->dst->sym, func)) {
                         Tuple::Remove(t, 0);
@@ -110,17 +84,17 @@ void __fastcall RewriteAsReal(tagFUNC *func)
                 for (int pass = 0; pass < 2; ++pass) {
                     for (Tuple *p = pass == 0 ? t->dst : t->src; p; p = p->next) {
                         if (p->kind == 1 && p->reg->kind == 2) {
-                            int size = (unsigned short)p->type & 0xfff;
+                            int size = (unsigned short)p->type.bits & 0xfff;
                             p->reg = RegGetSubReg(p->reg->real, size * 8, 0);
                         }
                     }
                 }
                 // No load or store of a globreg may be left.
-                if (t->opcode == 0x518) {
+                if (t->opcode_u32 == 0x518) {
                     SetLine(func, t);
                     assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\colormd.c", 0x78);
                 }
-                if (t->opcode == 0x519) {
+                if (t->opcode_u32 == 0x519) {
                     SetLine(func, t);
                     assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\colormd.c", 0x80);
                 }
@@ -229,7 +203,7 @@ void __fastcall RewriteSplitGlobregs(tagFUNC *func, tagCOBLOCKLIST *list, tagBV 
                             SbvSetBit(live, piece->number);
                     }
                     src->reg = piece;
-                    if (CmdInsertEnter(src->sym, piece, t)->Size() == 1)
+                    if (TupleSize(CmdInsertEnter(src->sym, piece, t)) == 1)
                         piece->flags |= 0x80;
                 } else {
                     src->reg = ColGetGlobreg(bit);

@@ -4,6 +4,7 @@
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -30,20 +31,6 @@ struct tagFGDAGGRAPH {
     unsigned char field_3c;    // 0x3c
 };
 
-
-// The tuple a symbol points at from +0x37 (packed: it sits unaligned).
-#pragma pack(push, 1)
-struct tagSYM {
-    char pad_0[8];
-    unsigned char field_8;     // 0x08
-    char pad_9[3];
-    struct SymInfo *field_c;   // 0x0c
-    char pad_10[8];
-    Tuple *field_18;           // 0x18
-    char pad_1c[0x37 - 0x1c];
-    Tuple *field_37;           // 0x37
-};
-#pragma pack(pop)
 
 struct SymInfo {
     char pad_0[0x10];
@@ -147,7 +134,7 @@ static __forceinline tagSYM *SymOf(Tuple *t)
 
 static __forceinline Tuple *DefOf(Tuple *t)
 {
-    Tuple *def = *(Tuple *volatile *)&t->sym->field_18;
+    Tuple *def = *(Tuple *volatile *)&t->sym->def;
     return def;
 }
 
@@ -162,8 +149,8 @@ static __forceinline unsigned char KindOf(Tuple *t)
 static __forceinline int IsConstArgument(Tuple *t)
 {
     tagSYM *sym;
-    if (KindMask(t->kind) && *(Tuple *volatile *)&(sym = t->sym)->field_18) {
-        unsigned op = (*(Tuple *volatile *)&sym->field_18)->opcode;
+    if (KindMask(t->kind) && *(Tuple *volatile *)&(sym = t->sym)->def) {
+        unsigned op = (*(Tuple *volatile *)&sym->def)->opcode;
         if (op == 0x50d || op == 0x524)
             return 1;
     }
@@ -184,7 +171,7 @@ int __fastcall InlineeIsTooBig(tagFUNC *func, Tuple *t1, Tuple *t2)
     int regCount = 0;
     Tuple *src = t1->src;
     for (Tuple *s = src->next; s; s = s->next) {
-        if (KindMask(s->kind) && s->sym->field_18 != 0)
+        if (KindMask(s->kind) && s->sym->def != 0)
             ++regCount;
     }
     int volume = InliningVolume.value;
@@ -209,8 +196,8 @@ int __fastcall InlineeIsTooBig(tagFUNC *func, Tuple *t1, Tuple *t2)
                 Tuple *x = t->src;
                 Tuple *y;
                 tagSYM *sym;
-                if (x->kind == 2 && SymOf(x)->field_8 == 5 && KindOf(x->next) == 7
-                    && (y = t->next)->opcode == 0x546 && (sym = SymOf(x))->field_c->field_10 == 0) {
+                if (x->kind == 2 && SymOf(x)->kind == 5 && KindOf(x->next) == 7
+                    && (y = t->next)->opcode == 0x546 && ((SymInfo *)(sym = SymOf(x))->base)->field_10 == 0) {
                     Tuple *u = src->next;
                     if (func->hiddenParam_int)
                         u = u->next;
@@ -233,7 +220,7 @@ int __fastcall InlineeIsTooBig(tagFUNC *func, Tuple *t1, Tuple *t2)
                                 unsigned char cond = y->condition;
                                 if (GoptIntCmpEval(*(__int64 *)&z->field_28, b, isInt,
                                                    *(unsigned short *)&type->bits & 0xfff, (unsigned char)(cond & 0x1f))) {
-                                    Tuple *q = FindFrom(y, y->src->sym->field_37);
+                                    Tuple *q = FindFrom(y, y->src->sym->target);
                                     if (q)
                                         t = q;
                                 }

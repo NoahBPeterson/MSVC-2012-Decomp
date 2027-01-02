@@ -2,6 +2,7 @@
 // Look for a value that a copy can propagate into an operand (globopt.obj).
 #include "fesymbol.h"
 #include "tuple.h"
+#include "symbol.h"
 #include "bitvector.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
@@ -17,24 +18,6 @@ struct tagHSHENTRY {
     int opcode;                                     // 0x04
     void *field_8;
     Tuple *target;                                  // 0x0c
-};
-
-
-struct tagSYM {
-    TupleType type;                                 // 0x00
-    tagSYMBOL *symbol;                              // 0x04
-    unsigned char storage;                          // 0x08
-    char field_9[3];
-    tagSYM *root;                                   // 0x0c
-    tagSYM *nextEquiv;                              // 0x10
-    char field_14[4];
-    Tuple *definition;                              // 0x18
-    tagHSHENTRY *value;                             // 0x1c
-    unsigned long number;                           // 0x20
-    int size;                                       // 0x24
-    int offset;                                     // 0x28
-    char field_2c[0x18];
-    tagGOPTLIST *copies;                            // 0x44
 };
 
 
@@ -156,7 +139,7 @@ Tuple *__fastcall GoptFindCopyValue(Tuple *a, Tuple *b)
             tagSYM *copySym = n->sym;
             if (!IsAvail(copySym))
                 continue;
-            Tuple *val = copySym->value->target->next;
+            Tuple *val = ((tagHSHENTRY *)copySym->value_1c)->target->next;
             if (Tuple::QuerySideEffectHelper(val, 1))
                 return 0;
             if (val->kind == 2) {

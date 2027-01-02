@@ -6,6 +6,7 @@
 #include "block.h"
 #include "accessors.h"
 #include "context.h"
+#include "tuple.h"
 
 enum tagMEMPOOL;
 class Tuple;
@@ -17,35 +18,6 @@ struct tagCALLGRAPHNODE {
 #pragma pack(push, 1)
 #pragma pack(pop)
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-enum { TUPLE_IS_INSTR = 1 };    // in Tuple::flags
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                                        // 0x4
-    int opcode;                                         // 0x8
-    unsigned char kind;                                 // 0xc
-    unsigned char flags;
-    char field_e[0xa];
-    Tuple *prev;                                        // 0x18
-    char field_1c[8];
-    tagSYMBOL *sym;                                     // 0x24
-    char field_28[8];
-    Tuple *src;                                         // 0x30
-    Tuple *dst;
-
-    static Tuple *Copy(Tuple *t, tagMEMPOOL pool);
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static Tuple *MakeCodeAddr(unsigned long opcode, tagSYMBOL *sym);
-    static Tuple *MakeIntrinsic(unsigned long opcode, TupleType type, Tuple *dst, Tuple *a, Tuple *b, Tuple *c, Tuple *d,
-                                unsigned short number, void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *MakeTmpUnary(unsigned long opcode, TupleType type, Tuple *src,
-                               void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-};
 extern TupleType g_103fa348;                            // the type of a pointer
 extern TupleType g_103fa34c;                            // the type of the probe intrinsics
 
@@ -55,7 +27,7 @@ CHECKED_READ(definition)
 CHECKED_READ(dst)
 CHECKED_READ(node)
 CHECKED_READ(src)
-CHECKED_READ(sym)
+CHECKED_READ(symbol)
 
 // Whether a leaf names a symbol; the mask stays in a local, as c2 keeps the `and`.
 static __forceinline int NamesSymbol(Tuple *t)
@@ -69,7 +41,7 @@ static __forceinline int NamesSymbol(Tuple *t)
 // Whether a leaf is a symbol with one definition.
 static __forceinline int HasDefinition(Tuple *t)
 {
-    return NamesSymbol(t) && Read_definition(Read_sym(t));
+    return NamesSymbol(t) && Read_definition(Read_symbol(t));
 }
 
 static __forceinline int HasInfo(tagSYMBOL *sym)
@@ -82,11 +54,11 @@ static __forceinline int HasInfo(tagSYMBOL *sym)
 static __forceinline int NeverReturns(Tuple *call)
 {
     Tuple *callee = Read_src(call);
-    if (callee->kind == 4 && Read_sym(callee)) {
-        tagSYMBOL *sym = Read_sym(callee);
+    if (callee->kind == 4 && Read_symbol(callee)) {
+        tagSYMBOL *sym = Read_symbol(callee);
         if (sym->flags_u8 & 0x80)
             return 1;
-        if (sym->storage == 4 && HasInfo(sym) && Read_node(Read_sym(callee))->bottomUp.get_ipIsNoReturn())
+        if (sym->storage == 4 && HasInfo(sym) && Read_node(Read_symbol(callee))->bottomUp.get_ipIsNoReturn())
             return 1;
     }
     return 0;
@@ -121,10 +93,10 @@ void CapInsertProbes(tagFUNC *func)
             continue;
         Tuple *callee = t->src;
         if (HasDefinition(callee))
-            CapChangeSDSUtoSDMU(Read_definition(Read_sym(callee)));
+            CapChangeSDSUtoSDMU(Read_definition(Read_symbol(callee)));
         else if (callee->kind == 6 && (!Read_src(callee) || HasDefinition(Read_src(callee))) &&
                  (!Read_dst(callee) || HasDefinition(Read_dst(callee))))
-            CapChangeSDSUtoSDMU(Read_definition(Read_sym(Read_src(callee))));
+            CapChangeSDSUtoSDMU(Read_definition(Read_symbol(Read_src(callee))));
         Tuple *self = Tuple::MakeCodeAddr(0x505, func->sym);
         Tuple *address = Tuple::Copy(t->src, (tagMEMPOOL)0);
         Tuple *target = Tuple::MakeTmpUnary(0x50d, pointer, address, Tuple::InsertBefore, t);

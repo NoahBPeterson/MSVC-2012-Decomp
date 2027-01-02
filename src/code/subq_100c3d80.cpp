@@ -2,39 +2,16 @@
 // get_local_base_reg: the base register symbol and displacement of a local-variable operand.
 #include "func.h"
 #include "context.h"
+#include "tuple.h"
+#include "symbol.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 struct tagSYM;
 class Tuple;
 
-class Tuple {
-public:
-    void *vtable;              // 0
-    Tuple *next;               // 4
-    int opcode;                // 8
-    char pad_c[0x18];
-    tagSYM *sym;               // 24
-    char pad_28[4];
-    tagSYM *indirectSym;       // 2c
-    char pad_30[8];
-    int field_38;              // 38
-    char pad_3c[6];
-    unsigned char field_42;    // 42
-};
-
-struct tagSYM {
-    char field_0[8];
-    unsigned char field_8;     // 8
-    char field_9[3];
-    Tuple *field_c;            // c
-    char field_10[0x18];
-    int offset;                // 28
-    char field_2c[0x64 - 0x2c];
-};
-
 
 // The barrier keeps a value the compiler would otherwise fold into the test, as the original has it.
-static __forceinline int flag7(Tuple *t) { int v = t->field_42 >> 7; _ReadWriteBarrier(); return v; }
+static __forceinline int flag7(Tuple *t) { int v = (unsigned char)t->field_42[0] >> 7; _ReadWriteBarrier(); return v; }
 static __forceinline bool IsByte(int v) { return v >= -128 && v <= 127; }
 
 // Accessors with their assertion: each use reads the field again, as in the original.
@@ -55,7 +32,7 @@ tagSYM *__fastcall get_local_base_reg(Tuple *t, long *out)
     disp += base->offset;
 
     tagSYM *reg;
-    if (base->field_8 == 5 || base->field_c->next && flag7(base->field_c->next))
+    if (base->kind == 5 || base->uses_c->next && flag7(base->uses_c->next))
         reg = FuncOf(&tlsContext)->paramBase;
     else
         reg = FuncOf(&tlsContext)->frameRegister;

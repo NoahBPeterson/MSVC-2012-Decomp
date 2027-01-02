@@ -2,34 +2,12 @@
 // the compiler's register/block choices still differ from the original.
 #include "loop.h"
 #include "context.h"
+#include "tuple.h"
 
-class TupleType { public: unsigned bits; TupleType() : bits(0) {} TupleType(const TupleType &o) : bits(o.bits) {} };
 struct tagSYM;
 struct tagFUNC;
 struct tagBLOCK;
 struct tagGOPTLIST;
-
-class Tuple {
-public:
-    void *vtable;         // 0x0
-    Tuple *next;          // 0x4
-    int opcode;           // 0x8
-    unsigned char kind;   // 0xc
-    unsigned char flags;  // 0xd
-    char pad_e[2];        // 0xe
-    unsigned short type;  // 0x10
-    char pad_12[6];       // 0x12
-    Tuple *field_18;      // 0x18
-    char pad_1c[8];       // 0x1c
-    Tuple *field_24;      // 0x24
-    char pad_28[8];       // 0x28
-    Tuple *src;           // 0x30
-    Tuple *dst;           // 0x34
-    static Tuple *__fastcall MakeBlock();
-    static void __fastcall Free(Tuple *t);
-    static Tuple *__fastcall FindSrcSym(Tuple *t, tagSYM *sym);
-    static Tuple *__fastcall FindDstSym(Tuple *t, tagSYM *sym);
-};
 
 void __fastcall GoptSimpleConstantFoldBlock(tagBLOCK *blk, tagFUNC *fn);
 void __fastcall GoptRehashLexicalBlock(tagBLOCK *blk, unsigned char a, unsigned char b);
@@ -65,7 +43,7 @@ int __fastcall LoptHasMoreUses(Tuple *t, Tuple *b)
 {
     if (LoptIsLoopLiveOut(t))
         return 1;
-    LoopRange *p = (LoopRange *)t->field_24;
+    LoopRange *p = (LoopRange *)t->field_24_tuple;
     for (LoopRange *q = p->first; q; q = q->next) {
         if (p != q && (p->offset >= q->size + q->offset || q->offset >= p->size + p->offset))
             continue;
@@ -83,11 +61,11 @@ struct LengthenedSym { char pad_0[0x60]; LengthenedLink *defs; };
 // @ 0x101a9ce0 forced 0~,5,7,8,1,2,4~,3,6
 unsigned char __fastcall LoptIsLengthened(Tuple *t)
 {
-    LengthenedSym *sym = (LengthenedSym *)t->field_24;
+    LengthenedSym *sym = (LengthenedSym *)t->field_24_tuple;
     for (LengthenedLink *l = sym->defs; l; l = l->next) {
         Tuple *def = l->tuple;
         if (def->opcode == 0x514) {
-            if ((def->dst->type & 0xfff) > (def->src->type & 0xfff))
+            if ((def->dst->type.ShortSize() > def->src->type.ShortSize()))
                 return 1;
         }
     }
@@ -111,5 +89,5 @@ unsigned char __fastcall LoptCombineInterf(Tuple *a, Tuple *b, Tuple *c)
     Tuple *start = first->next->next;
     if (start == last)
         return 0;
-    return ItfUseOrDefInRange(start, last->field_18, a) != 0;
+    return ItfUseOrDefInRange(start, last->prev, a) != 0;
 }

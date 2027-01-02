@@ -4,6 +4,7 @@
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
+#include "symbol.h"
 #include "context.h"
 
 // The data handed to a SymWalk callback: 0x14 bytes.
@@ -13,22 +14,6 @@ struct tagSYMWALKDATA {
     void *field_8;          // +8
     int field_c;            // +0xc
     int field_10;           // +0x10: the argument the walk was started with
-};
-
-// The parts of a back-end symbol this walk reads (src/include/sym.h has the rest).
-struct tagSYM {
-    TupleType type;         // +0x00
-    tagSYMBOL *symbol;      // +0x04
-    unsigned char field_8;  // +8: its kind
-    char field_9;
-    unsigned char mark;     // +0xa: the bits a walk sets
-    char field_b[0x18 - 0xb];
-    Tuple *field_18;        // +0x18: a definition tuple
-    char field_1c[4];
-    tagSYM *field_20;       // +0x20
-    tagSYM *field_24;       // +0x24
-    tagSYM *field_28;       // +0x28
-    tagSYM *field_2c;       // +0x2c
 };
 
 struct tagTUPLELINK {
@@ -103,7 +88,7 @@ void __fastcall SymWalkTuples(Tuple *t, void (__fastcall *cb)(tagSYMWALKDATA *),
             data->field_4 = t;
             data->slot = (tagSYM **)&t->sym;
             Visit(cb, data);
-            if (t->reg && t->reg->field_8 != 2) {
+            if (t->reg && t->reg->kind != 2) {
                 data->slot = (tagSYM **)&t->reg;
                 Visit(cb, data);
             }
@@ -152,15 +137,15 @@ void __fastcall SymWalkTuples(Tuple *t, void (__fastcall *cb)(tagSYMWALKDATA *),
                       t->opcode != 0x627 && t->opcode != 0x63f &&
                       t->opcode != 0x6ae && t->opcode != 0x6af))) {
                     tagSYM *s = t->reg;
-                    if (s && s->field_28) {
-                        a = s->field_20;
-                        b = s->field_24;
+                    if (s && s->field_28_sym) {
+                        a = (tagSYM *)s->number_int;
+                        b = s->field_24_sym;
                     }
                 } else if (t->kind == 0x0e || t->kind == 0x12) {
                     tagSYM *s = t->reg;
-                    if (s && s->field_20) {
-                        a = s->field_28;
-                        b = s->field_2c;
+                    if (s && (tagSYM *)s->number_int) {
+                        a = s->field_28_sym;
+                        b = s->field_2c_sym;
                     }
                 }
                 if (a) {

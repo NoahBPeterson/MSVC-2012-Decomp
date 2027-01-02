@@ -1,11 +1,6 @@
 // build: ltcg
 // HLSL size queries of the DPC code emitter.
-#include "fleet/tuple_s015.h"
-
-struct tagSYM {
-    char field_0[0x24];
-    int field_24;                                   // HLSL array size
-};
+#include "symbol.h"
 
 class DPCCodeEmitter {
 protected:
@@ -19,7 +14,7 @@ protected:
 // @ 0x10234330 forced counts entry=1 fill; speed off
 unsigned int __fastcall DPCCodeEmitter::GetSymHLSLArraySize(tagSYM *sym)
 {
-    return (sym->field_24 + 3) / 4;
+    return (sym->size + 3) / 4;
 }
 
 // @ 0x10234340 exact

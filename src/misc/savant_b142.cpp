@@ -3,6 +3,8 @@
 #include "func.h"
 #include "fesymbol.h"
 #include "block.h"
+#include "tuple.h"
+#include "symbol.h"
 #include "context.h"
 
 // An entry of the EH cleanup list.
@@ -29,47 +31,6 @@ struct _eh_info {
     _eh_info *field_c;            // 0x0c
     unsigned flags;             // 0x10
 };
-
-class TupleType {
-public:
-    unsigned bits;
-    int IsCompatibleWith(TupleType other) const;
-};
-
-class Tuple {
-public:
-    void *vtable;              // 0x00
-    Tuple *next;               // 0x04
-    int opcode;                // 0x08
-    unsigned char kind;        // 0x0c
-    unsigned char flags;       // 0x0d
-    unsigned char field_e;     // 0x0e
-    unsigned char condition;   // 0x0f
-    TupleType type;            // 0x10
-    int field_14;              // 0x14
-    Tuple *prev;               // 0x18  (ud_link)
-    void *block;               // 0x1c
-    unsigned short line;       // 0x20
-    unsigned short field_22;   // 0x22
-    struct tagSYM *sym;        // 0x24
-    struct tagSYM *reg;        // 0x28
-    void *field_2c;            // 0x2c
-    Tuple *src;                // 0x30
-    Tuple *dst;                // 0x34
-    int field_38;              // 0x38
-    EhState *eh;               // 0x3c  (cond setter list, inline list or EH state)
-    static Tuple *FindUse(Tuple *t, Tuple **out);
-    static Tuple *ReplaceSrcMemOpt(Tuple *instr, Tuple *use, Tuple *mem);
-    static Tuple *ReplaceDstMemOpt(Tuple *instr, Tuple *use, Tuple *mem);
-    static void Remove(Tuple *t, int how);
-    static void Unlink(Tuple *t);
-    static void InsertBefore(Tuple *where, Tuple *t);
-};
-struct tagSYM {
-    char field_0[0x18];
-    Tuple *def;                // 0x18
-};
-enum { TUPLE_IS_INSTR = 1 };
 
 unsigned long __fastcall MapOpcode(unsigned long op);
 int __fastcall MscMovableInRange(Tuple *t, Tuple *range, Tuple *other);
@@ -111,8 +72,8 @@ void __fastcall EhSyncCleanDtor(Tuple *t, _eh_info *info, _eh_list *list)
     if (t->opcode == 0x57b) {
         if (!(info->flags & 0x400))
             return;
-        EhNode *node = t->eh->field_10;
-        while (info != (_eh_info *)node->tuple->eh->first) {
+        EhNode *node = ((EhState *)t->eh)->field_10;
+        while (info != (_eh_info *)((EhState *)node->tuple->eh)->first) {
             prev = node;
             node = node->next;
         }
@@ -121,26 +82,26 @@ void __fastcall EhSyncCleanDtor(Tuple *t, _eh_info *info, _eh_list *list)
         if (prev)
             prev->next = next;
         else
-            t->eh->field_10 = next;
-        if (t->eh->field_10) {
+            ((EhState *)t->eh)->field_10 = next;
+        if (((EhState *)t->eh)->field_10) {
             Tuple::Unlink(t);
-            Tuple::InsertBefore(t->eh->field_10->tuple, t);
+            Tuple::InsertBefore(((EhState *)t->eh)->field_10->tuple, t);
         }
     }
     if (info->flags & 0x400) {
-        t->eh->count--;
+        ((EhState *)t->eh)->count--;
         if (list) {
             if (list->prev) {
                 list->prev->next = list->next;
                 if (list->next)
                     list->next->prev = list->prev;
                 else
-                    t->eh->first->owner = list->prev;
+                    ((EhState *)t->eh)->first->owner = list->prev;
             } else {
-                t->eh->first = list->next;
+                ((EhState *)t->eh)->first = list->next;
                 if (list->next) {
                     list->next->prev = 0;
-                    t->eh->first->owner = list->owner;
+                    ((EhState *)t->eh)->first->owner = list->owner;
                 }
             }
         }

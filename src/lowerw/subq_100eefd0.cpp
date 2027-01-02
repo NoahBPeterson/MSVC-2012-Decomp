@@ -4,90 +4,24 @@
 #include "accessors.h"
 #include "context.h"
 #include "fesymbol.h"
+#include "symbol.h"
+
+#include "tuple.h"
 
 enum TyBaseType { TBT_INT = 2 };
 enum TyFEAlign { TFA_DEFAULT = 0 };
 enum tagMEMPOOL { FunctionPool = 0 };
-enum { KIND_PAS = 0x0b, KIND_INTRINSIC = 0x12 };        // Tuple::kind
+enum { KIND_INTRINSIC = 0x12 };                         // Tuple::kind (KIND_PAS is in tuple.h)
 enum { OPERAND_VOLATILE = 0x100 };                      // Tuple::operandFlags
 
 struct tagCORSIG;
 struct tagCALLSIGNATURE;
-struct tagSYM;
-struct tagSYMBOL;
-
-class TupleType {
-public:
-    unsigned bits;                          // bits 0..11: the size, 12..16: the base type
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    __forceinline TupleType(TyBaseType base, unsigned short size, TyFEAlign align) { Init(base, size, align); }
-    unsigned Size() const { return bits & 0xfff; }
-    TyBaseType BaseType() const { return (TyBaseType)((bits >> 12) & 0x1f); }
-private:
-    void Init(TyBaseType base, unsigned short size, TyFEAlign align);
-};
-
-class Tuple {
-public:
-    typedef void Insert(Tuple *where, Tuple *t);
-
-    void *vtable;
-    Tuple *next;
-    unsigned long opcode;
-    unsigned char kind;
-    unsigned char flags;
-    char field_e;
-    unsigned char condition;
-    TupleType type;                         // +0x10
-    char field_14[4];
-    Tuple *prev;                            // +0x18
-    unsigned operandFlags;
-    unsigned short line;
-    char field_22[2];
-    union { tagSYM *sym; tagSYMBOL *symbol; };      // +0x24
-    __int64 constant;                       // +0x28
-    Tuple *src, *dst;                       // +0x30
-    char field_38[4];
-    unsigned char alignment;                // +0x3c: the logarithm plus one
-    char field_3d[5];
-    unsigned char isVolatile;               // +0x42, of an intrinsic
-    char field_43[5];
-    unsigned short intrinNum;               // +0x48
-
-    static Tuple *AppendSrc(Tuple *, Tuple *);
-    static Tuple *ChangeLeafType(Tuple *, TupleType);
-    static void ChangeToExtract(Tuple *);
-    static Tuple *Copy(Tuple *, tagMEMPOOL);
-    static void Free(Tuple *);
-    static tagCALLSIGNATURE *GetCallSignature(Tuple *);
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static Tuple *MakeCall(unsigned long, TupleType, Tuple *dst, Tuple *address, unsigned char, Insert *, Tuple *where);
-    static Tuple *MakeCodeAddr(unsigned long, tagSYMBOL *);
-    static Tuple *MakeIntConst(TupleType, __int64);
-    static Tuple *MakeTmpUnary(unsigned long, TupleType, Tuple *, Insert *, Tuple *where);
-    static Tuple *MakeUserVar(tagSYMBOL *);
-    static void Remove(Tuple *, int);
-    static void SetKind(Tuple *, unsigned char);
-    static Tuple *UnlinkSrc(Tuple *, Tuple *);
-    void set_isGcPtrRef(unsigned char);
-};
 
 struct FuncInfo {
     char field_0[4];
     tagSYMBOL *descriptor;
 };
 
-struct tagSYM {
-    union { char field_0[4]; };             // of a variable's own symbol: its TupleType
-    tagSYMBOL *symbol;
-    char field_8[4];
-    tagSYM *base;                           // +0xc
-    char field_10[8];
-    Tuple *definition;                      // +0x18
-    char field_1c[0x14];
-    unsigned char alignment;                // +0x30: the logarithm plus one
-    const TupleType &type() const { return *(const TupleType *)field_0; }
-};
 CHECKED_READ(constant)
 CHECKED_READ(definition)
 CHECKED_READ(intrinNum)
@@ -181,7 +115,7 @@ static __forceinline unsigned char IsVolatile(Tuple *t, Tuple *leaf)
 {
     if (leaf->operandFlags & OPERAND_VOLATILE)
         return 1;
-    return t->isVolatile;
+    return (unsigned char)t->field_42[0];
 }
 
 static __forceinline Tuple *SkipCopy(Tuple *leaf)
@@ -272,7 +206,7 @@ void WvmLoIntrin(tagFUNC *func, Tuple *t)
         if (alignment >= other)
             alignment = other;
         WvmMakeUnaligned(g_103fa128, alignment);
-        if ((t->src->operandFlags & OPERAND_VOLATILE) || (t->src->next->operandFlags & OPERAND_VOLATILE) || t->isVolatile)
+        if ((t->src->operandFlags & OPERAND_VOLATILE) || (t->src->next->operandFlags & OPERAND_VOLATILE) || (unsigned char)t->field_42[0])
             WvmMakeInstr(0x6aa, g_103f99c4);
         WvmMakeInstr(0x60b, t->type);
         return;
@@ -297,7 +231,7 @@ void WvmLoIntrin(tagFUNC *func, Tuple *t)
             alignment = AlignmentOf(leaf);
         }
         WvmMakeUnaligned(g_103fa128, alignment);
-        if ((t->src->operandFlags & OPERAND_VOLATILE) || t->isVolatile)
+        if ((t->src->operandFlags & OPERAND_VOLATILE) || (unsigned char)t->field_42[0])
             WvmMakeInstr(0x6aa, g_103f99c4);
         WvmMakeInstr(0x60c, t->type);
         return;
@@ -413,7 +347,7 @@ void WvmLoIntrin(tagFUNC *func, Tuple *t)
                     CContext *state = &tlsContext;
                     __assume(state != 0);
                     Tuple *last = state->insertPlace->prev;
-                    last->opcode = MapOpcode(0x683);
+                    last->opcode_u32 = MapOpcode(0x683);
                     break;
                 }
             }
@@ -425,9 +359,9 @@ void WvmLoIntrin(tagFUNC *func, Tuple *t)
                 same = 1;
             tagSYM *base = address->sym->base;
             TupleType own = t->type;
-            TupleType whole = base->type();
-            TupleType variable(whole.BaseType(), whole.Size(), TFA_DEFAULT);
-            TupleType type(own.BaseType(), own.Size(), TFA_DEFAULT);
+            TupleType whole = base->type;
+            TupleType variable((TyBaseType)whole.BaseType(), whole.Size(), TFA_DEFAULT);
+            TupleType type((TyBaseType)own.BaseType(), own.Size(), TFA_DEFAULT);
             if (same && (variable.bits == type.bits || WvmTypeIsSmallMbEquivBase(type, base))) {
                 Tuple::ChangeToExtract(address);
                 Tuple::ChangeLeafType(address, type);
@@ -447,7 +381,7 @@ void WvmLoIntrin(tagFUNC *func, Tuple *t)
         Tuple *from = DefinedBy(t->src->next);
         Tuple *to = DefinedBy(t->src);
         if (from->kind == 3 && !WvmSymRequiresIndir(from->sym)) {
-            TupleType type = from->sym->type();
+            TupleType type = from->sym->type;
             if (to->kind == 3 && !WvmSymRequiresIndir(to->sym)) {
                 tagSYMBOL *a = from->sym->base->symbol;
                 tagSYMBOL *b = to->sym->base->symbol;
@@ -458,7 +392,7 @@ void WvmLoIntrin(tagFUNC *func, Tuple *t)
                     WvmLoLoadSym(from);
                     Tuple::ChangeToExtract(to);
                     Tuple::ChangeLeafType(to, type);
-                    if ((to->operandFlags & OPERAND_VOLATILE) || t->isVolatile)
+                    if ((to->operandFlags & OPERAND_VOLATILE) || (unsigned char)t->field_42[0])
                         WvmMakeInstr(0x6aa, g_103f99c4);
                     WvmLoStoreSym(to);
                     return;

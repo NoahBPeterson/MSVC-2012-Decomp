@@ -4,76 +4,14 @@
 
 #include "accessors.h"
 #include "context.h"
+#include "symbol.h"
 
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
 
-class Tuple;
 struct tagBV;
-
-class TupleType {
-public:
-    unsigned bits;                                  // 0x10: low 12 bits are the operand size
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    __forceinline unsigned short Size() const { return (unsigned short)bits & 0xfff; }
-};
-
-struct tagSYM {
-    void *field_0;                                  // 0x00
-    char pad_4[4];
-    unsigned char kind;                            // 0x08
-    char pad_9[3];
-    tagSYM *base;                                   // 0x0c
-    char pad_10[0x10];
-    unsigned number;                                // 0x20
-    int size;                                       // 0x24
-    int offset;                                     // 0x28
-    char pad_2c[0x38];
-};
 
 struct SsaUse { Tuple **operand; Tuple *use; };
 struct SsaDefUses { unsigned count; unsigned capacity; SsaUse *list; };
-
-class Tuple {
-public:
-    void *vtable;                                   // 0x00
-    Tuple *next;                                    // 0x04
-    unsigned opcode;                                // 0x08
-    unsigned char kind;                             // 0x0c
-    unsigned char flags;                            // 0x0d
-    unsigned char field_e;                          // 0x0e
-    unsigned char condition;                        // 0x0f
-    TupleType type;                                 // 0x10
-    unsigned field_14;                              // 0x14
-    union { Tuple *prev; Tuple *udLink; };           // 0x18
-    unsigned scale : 4;                             // 0x1c: of an address, the shift of its second register
-    unsigned operandFlags : 28;
-    unsigned short line;                            // 0x20
-    unsigned short field_22;                        // 0x22
-    union { tagBV *regs; tagSYM *sym; };             // 0x24
-    union {
-        struct {
-            union { int field_28; tagSYM *reg; };
-            union { void *block; tagSYM *indirectSym; };
-        };
-        __int64 value;                              // 0x28
-    };
-    Tuple *src;                                     // 0x30
-    Tuple *dst;                                     // 0x34
-    long offset;                                    // 0x38
-
-    static Tuple *FindDstRegInterf(Tuple *, tagSYM *);
-    static Tuple *MakeEa(unsigned long, TupleType, tagSYM *, long, Tuple *, Tuple *);
-    static Tuple *Copy(Tuple *, tagMEMPOOL);
-    static Tuple *MakeIntConst(TupleType, __int64);
-    static Tuple *ReplaceSrc(Tuple *, Tuple *, Tuple *);
-    static Tuple *UnlinkSrc(Tuple *, Tuple *);
-    static void RemoveSrc(Tuple *, Tuple *);
-    static Tuple *PrependSrc(Tuple *, Tuple *);
-    static Tuple *AppendSrc(Tuple *, Tuple *);
-    static void RemoveDst(Tuple *, Tuple *);
-    static Tuple *ReplaceDst(Tuple *, Tuple *, Tuple *);
-    void set_ssa_DefNo(unsigned);
-};
 
 extern const unsigned long RegAttrib[];
 __declspec(noreturn) void assert(const unsigned short *, int);
@@ -93,7 +31,7 @@ CHECKED_READ(next)
 CHECKED_READ(src)
 CHECKED_READ(dst)
 CHECKED_READ(registers)
-CHECKED_READ(block)
+CHECKED_READ(blk)
 
 // Tuple::opcode
 enum {
@@ -102,7 +40,7 @@ enum {
 };
 
 // Tuple::kind and tagSYM::kind
-enum { KIND_REG = 1, KIND_EA = 5, KIND_CONST = 7 };
+enum { KIND_EA = 5, KIND_CONST = 7 };
 
 enum { REG_ESP = 5, REG_FLAGS = 353 };
 
@@ -143,7 +81,7 @@ static __forceinline bool IsConst(Tuple *t) { return Read_kind(t) == KIND_CONST;
 
 static __forceinline unsigned UseCount(Tuple *def)
 {
-    unsigned number = def->field_14 >> 2;
+    unsigned number = def->field_14_u32 >> 2;
     return Read_uses(&tlsContext)[number].count;
 }
 
@@ -270,7 +208,7 @@ int __fastcall PpSsaRetargetAddImmed(Tuple *t, Tuple **out)
         return 0;
     }
 
-    unsigned resultNumber = dst->field_14 >> 2;
+    unsigned resultNumber = dst->field_14_u32 >> 2;
     if (Read_uses(&tlsContext)[resultNumber].count != 1)
         return 0;
     if (!isAddress && UseCount(Tuple::FindDstRegInterf(t, &tlsContext.registers[REG_FLAGS])) != 0)
@@ -309,7 +247,7 @@ int __fastcall PpSsaRetargetAddImmed(Tuple *t, Tuple **out)
         return 0;
     if (t->type.Size() < use->type.Size())
         return 0;
-    if (!use->block || use->block != t->block)
+    if (!use->blk || use->blk != t->blk)
         return 0;
 
     if (isAddress) {
@@ -323,7 +261,7 @@ int __fastcall PpSsaRetargetAddImmed(Tuple *t, Tuple **out)
             if (UseCount(def) != 1)
                 return 0;
             Tuple *before = def->prev;
-            if (!before || !(before->flags & 1) || before->block != Read_block(use))
+            if (!before || !(before->flags & 1) || before->blk != Read_blk(use))
                 return 0;
         }
         if (ItfUseOrDefInRange(t, use->prev, other))
@@ -379,7 +317,7 @@ int __fastcall PpSsaRetargetAddImmed(Tuple *t, Tuple **out)
             sum->src->prev = dst;
         } else if (scale && other != use->src->src) {
             // The other operand is the scaled one: `t` becomes an address computation.
-            unsigned number = dst->field_14 >> 2;
+            unsigned number = dst->field_14_u32 >> 2;
             Tuple::ReplaceDst(t, dst, other);
             Tuple *result = t->dst;
             Tuple::RemoveDst(t, result->next);
@@ -396,7 +334,7 @@ int __fastcall PpSsaRetargetAddImmed(Tuple *t, Tuple **out)
             SetDef(result, number, t);
             sum->src->prev = result;
         } else {
-            unsigned number = dst->field_14 >> 2;
+            unsigned number = dst->field_14_u32 >> 2;
             Tuple::ReplaceDst(t, dst, other);
             Tuple *result = t->dst;
             Tuple::UnlinkSrc(t, src);
@@ -448,7 +386,7 @@ int __fastcall PpSsaRetargetAddImmed(Tuple *t, Tuple **out)
             Tuple::ReplaceSrc(t, t->src, address);
         }
     } else {
-        unsigned number = dst->field_14 >> 2;
+        unsigned number = dst->field_14_u32 >> 2;
         Tuple::ReplaceDst(t, t->dst, other);
         Tuple *result = t->dst;
         Tuple::UnlinkSrc(t, src);

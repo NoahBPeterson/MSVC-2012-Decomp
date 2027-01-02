@@ -1,15 +1,6 @@
 // build: ltcg
+#include "symbol.h"
 struct SymInfo { char pad[0x20]; unsigned flags; };
-struct tagSYM {
-    unsigned type;
-    SymInfo *info;
-    unsigned field_8;
-    tagSYM *base;
-    char field_10[0x10];
-    unsigned key;
-    char field_24[0x2c];
-    unsigned char flags;
-};
 struct ptrInfo {
     int buffer, writable;
     unsigned index;
@@ -25,7 +16,7 @@ callStubInfo *sub_102342d0();
 // Keep the predicate visible to LTCG: it preserves the symbol in ecx for UseArray.
 __declspec(noinline) int sub_102348a0(tagSYM *s)
 {
-    SymInfo *info = s->base->info;
+    SymInfo *info = (SymInfo *)s->base->info_4;
     return info ? info->flags & 0x10000000 : 0;
 }
 
@@ -59,7 +50,7 @@ int DPCCodeEmitter::GenMemResourceNameToTmp(unsigned id, const ptrInfo &p)
     } else {
         tagSYM *s = p.sym;
         SprintfToTmpBuffer("%s%d", "v", s->key);
-        if (!sub_102348a0(s) && (s->flags & 5))
+        if (!sub_102348a0(s) && (s->flags_50 & 5))
             tagged = 1;
         array = UseArray(s);
     }

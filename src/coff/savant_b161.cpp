@@ -5,6 +5,8 @@
 #include "context.h"
 #include "access.h"
 #include "module.h"
+#include "tuple.h"
+#include "symbol.h"
 
 CHECKED_READ(field_62)
 CHECKED_READ(field_362)
@@ -155,28 +157,6 @@ long coff_sectid(tagSYMBOL *sym)
 
 enum tagMEMPOOL { MEMPOOL_0 = 0 };
 struct ScopeExit;
-struct tagSYM;
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;              // 0x04
-    int opcode;               // 0x08
-    unsigned char kind;       // 0x0c
-    char field_d[0x17];
-    tagSYM *sym;              // 0x24
-    char field_28[8];
-    Tuple *src;               // 0x30
-    char field_34[0xc];
-    ScopeExit *exits;         // 0x40: of a scope-exit switch
-    static Tuple *Copy(Tuple *t, tagMEMPOOL pool);
-    static void InsertBefore(Tuple *where, Tuple *t);
-};
-#pragma pack(push, 1)
-struct tagSYM {
-    char field_0[0x37];
-    Tuple *target;            // 0x37: of a label
-};
-#pragma pack(pop)
 
 // One scope exit of a scope-exit switch (opcode 0x551): the level it belongs
 // to, the level enclosing it, and the label the walk goes on from.
@@ -234,7 +214,7 @@ Tuple *SehGetScopeGotoLabel(Tuple *branch, Tuple *label, int level, void (__fast
             if (branch)
                 Tuple::InsertBefore(branch, Tuple::Copy(label, MEMPOOL_0));
         }
-        ScopeExit *exit = t->exits;
+        ScopeExit *exit = (ScopeExit *)t->field_40;          // of a scope-exit switch
         while (exit->level != level)
             exit = exit->next;
         level = exit->enclosingLevel;

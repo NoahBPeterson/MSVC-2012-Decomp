@@ -14,6 +14,7 @@ unsigned char SbvTestBit(tagBV *, unsigned long);
 unsigned long SbvNext(tagBV *);
 
 #include "tuple.h"
+#include "symbol.h"
 
 
 struct tagPAS { tagPAS *next; tagSYM *sym; };
@@ -23,20 +24,6 @@ struct tagGRINFO {
     tagBV *aliases;
     int useCount, field_c;
     Tuple *firstUse;
-};
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind, flags, flags_a, field_b;
-    tagSYM *equiv, *nextEquiv;
-    char field_14[12];
-    unsigned long number;
-    long size, offset;
-    tagBLOCK *firstBlock, *lastBlock;
-    int field_34;
-    union { tagGRINFO *regInfo; tagPAS *members; };
-    tagSYM *parent;
-    char field_40[8];
-    int position;
 };
 
 static __forceinline void setLine(tagFUNC *func, Tuple *instr)
@@ -78,10 +65,10 @@ static __forceinline bool contains(tagBV *set, unsigned long bit)
 static __forceinline bool holds(tagBV *set, tagSYM *sym)
 {
     tagSBV *node = set->head;
-    unsigned long base = sym->regInfo->id & ~63UL;
+    unsigned long base = ((tagGRINFO *)sym->members)->id & ~63UL;
     while (node && node->firstBit < base)
         node = node->next;
-    return node && node->firstBit == base && (node->bits & BIT_masks[sym->regInfo->id & 63]) != 0;
+    return node && node->firstBit == base && (node->bits & BIT_masks[((tagGRINFO *)sym->members)->id & 63]) != 0;
 }
 
 static __forceinline void clearBit(tagBV *set, unsigned long bit)
@@ -156,8 +143,8 @@ static __forceinline void killAliases(tagBV *set, unsigned index)
             }
             aliased = pas->sym;
         }
-        if (aliased->regInfo && aliased->regInfo->aliases)
-            subtract(set, aliased->regInfo->aliases);
+        if (((tagGRINFO *)aliased->members) && ((tagGRINFO *)aliased->members)->aliases)
+            subtract(set, ((tagGRINFO *)aliased->members)->aliases);
         pas = pas->next;
         if (!pas && group) {
             pas = group->next;
@@ -176,8 +163,8 @@ static __forceinline void killOverlaps(tagBV *available, tagSYM *written, tagSYM
 {
     for (; member; member = member->nextEquiv) {
         if (written != member && written->offset < member->offset + member->size &&
-            member->offset < written->offset + written->size && member->regInfo && member->regInfo->id)
-            SbvClrBit(available, member->regInfo->id);
+            member->offset < written->offset + written->size && ((tagGRINFO *)member->members) && ((tagGRINFO *)member->members)->id)
+            SbvClrBit(available, ((tagGRINFO *)member->members)->id);
     }
 }
 
@@ -209,11 +196,11 @@ void Enterloads(tagFUNC *func)
                 if (src->kind != KIND_REG || src->reg != &(*(tagSYM *)tlsContext.noreg))
                     continue;
                 tagSYM *read = src->sym;
-                if (read->parent)
-                    read = read->parent;
-                unsigned long id = read->regInfo->id;
+                if (read->parent_3c)
+                    read = read->parent_3c;
+                unsigned long id = ((tagGRINFO *)read->members)->id;
                 if (contains(available, id)) {
-                    clearBit(pending, read->regInfo->id);
+                    clearBit(pending, ((tagGRINFO *)read->members)->id);
                     continue;
                 }
                 if (SbvTestBit(pending, id)) {
@@ -222,11 +209,11 @@ void Enterloads(tagFUNC *func)
                 } else {
                     SbvSetBit(pending, id);
                 }
-                SbvClrBit(pending, read->regInfo->id);
-                SbvSetBit(available, read->regInfo->id);
+                SbvClrBit(pending, ((tagGRINFO *)read->members)->id);
+                SbvSetBit(available, ((tagGRINFO *)read->members)->id);
                 Tuple *enter = CmdInsertEnter(read, &(*(tagSYM *)tlsContext.noreg), t);
                 ExtractSubreg(enter, available, pending);
-                read->regInfo->firstUse = enter;
+                ((tagGRINFO *)read->members)->firstUse = enter;
             }
 
             for (Tuple *dst = t->dst; dst; dst = dst->next) {
@@ -238,19 +225,19 @@ void Enterloads(tagFUNC *func)
                     if (dst->reg != &(*(tagSYM *)tlsContext.noreg))
                         continue;
                     written = dst->sym;
-                    if (written->parent)
-                        written = written->parent;
+                    if (written->parent_3c)
+                        written = written->parent_3c;
                     if (holds(pending, written)) {
                         UndoRegCandidate(func, written, t);
                         setLine(func, t);
                     } else if (!(dst->operandFlags & 15)) {
-                        setBit(pending, written->regInfo->id);
+                        setBit(pending, ((tagGRINFO *)written->members)->id);
                     }
-                    setBit(available, written->regInfo->id);
-                    written->regInfo->firstUse = t;
+                    setBit(available, ((tagGRINFO *)written->members)->id);
+                    ((tagGRINFO *)written->members)->firstUse = t;
                     if (t->opcode == 0x518)
                         continue;
-                    ++written->regInfo->useCount;
+                    ++((tagGRINFO *)written->members)->useCount;
                     if (!hasOverlaps(written))
                         continue;
                     member = written->equiv;
@@ -258,8 +245,8 @@ void Enterloads(tagFUNC *func)
                 }
                 case 2:
                     written = dst->sym;
-                    if (written->regInfo && written->regInfo->id)
-                        SbvClrBit(available, written->regInfo->id);
+                    if (((tagGRINFO *)written->members) && ((tagGRINFO *)written->members)->id)
+                        SbvClrBit(available, ((tagGRINFO *)written->members)->id);
                     if (!hasOverlaps(written))
                         continue;
                     member = written->equiv;

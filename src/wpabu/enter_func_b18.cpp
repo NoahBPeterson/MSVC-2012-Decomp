@@ -3,6 +3,7 @@
 #include "func.h"
 #include "block.h"
 #include "context.h"
+#include "symbol.h"
 class Tuple;
 struct Entry {
     char field_0[0x1c];
@@ -15,20 +16,6 @@ void __fastcall WpaBUEnterTupList(Tuple *, WPA_PHASE);
 int __fastcall WpaSymCanBeRestrict(struct tagSYM *);
 int __fastcall WpaSymCanBeGlobConst(struct tagSYM *);
 char *__fastcall getmem(unsigned, unsigned);
-
-// A back-end symbol record, 0x64 bytes. Only the fields this pass touches are named.
-struct tagSYM {
-    char field_0[8];
-    unsigned char field_8;             // 0x08
-    char field_9[3];
-    struct SymUse *field_c;            // 0x0c
-    char field_10[0x28];
-    unsigned long field_38;            // 0x38
-    unsigned long field_3c;            // 0x3c
-    unsigned long field_40;            // 0x40
-    unsigned char field_44;            // 0x44
-    char field_45[0x1f];
-};
 
 // The symbol a use record points to.
 #pragma pack(push, 1)
@@ -84,7 +71,7 @@ static __forceinline unsigned SsrKind(tagSYMBOL *sym)
 
 static __forceinline tagSYMBOL *SymOf(tagSYM *entry)
 {
-    tagSYMBOL *sym = entry->field_c->sym;
+    tagSYMBOL *sym = ((SymUse *)entry->symbol_c)->sym;
     __assume(entry != 0);
     return sym;
 }
@@ -124,13 +111,13 @@ void __fastcall WpaBUEnterFunc(tagFUNC *func, WPA_PHASE phase)
     CContext *state = &tlsContext;
     for (SymChunk *chunk = state->symtab->head; chunk; chunk = chunk->next) {
         for (tagSYM *entry = chunk->symbols; entry < chunk->end; entry++) {
-            if (entry->field_8 == 0x10)
+            if (entry->kind == 0x10)
                 continue;
-            SymUse *use = entry->field_c;
-            entry->field_38 = 0;
-            entry->field_3c = 0;
-            entry->field_44 &= 0xfc;
-            entry->field_40 = 0;
+            SymUse *use = (SymUse *)entry->symbol_c;
+            entry->key_38 = 0;
+            entry->index_3c = 0;
+            entry->flags_44 &= 0xfc;
+            entry->field_40_u = 0;
             tagSYMBOL *sym = use->sym;
             if (!sym)
                 continue;

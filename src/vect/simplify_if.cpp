@@ -7,6 +7,8 @@
 #include "block.h"
 #include "accessors.h"
 #include "context.h"
+#include "symbol.h"
+#include "tuple.h"
 
 struct tagFUNC;
 struct tagSYMBOL;
@@ -15,26 +17,6 @@ class Tuple;
 enum TyBaseType { TYPE_INT = 2 };
 enum TyFEAlign { ALIGN_DEFAULT = 0xfff };
 enum tagMEMPOOL { POOL_FUNCTION = 0 };
-
-class TupleType {
-public:
-    unsigned bits;                                  // bits 0..11: the size
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    TupleType(TyBaseType base, unsigned short size, TyFEAlign align) { Init(base, size, align); }
-private:
-    void Init(TyBaseType base, unsigned short size, TyFEAlign align);
-};
-
-struct tagSYM {
-    char field_0[8];
-    unsigned char storage;                          // 0x08
-    char field_9[3];
-    tagSYM *base;                                   // 0x0c
-    char field_10[8];
-    void *field_18;                                 // 0x18
-    char field_1c[4];
-    int number;                                     // 0x20
-};
 
 #pragma pack(push, 1)
 struct BranchTarget {
@@ -80,48 +62,6 @@ struct LoopInfo {
 
 typedef void (__fastcall *InsertFn)(Tuple *, Tuple *);
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;                        // 0x0f
-    TupleType type;                                 // 0x10
-    int field_14;
-    union { Tuple *prev; Tuple *ud_link; };         // 0x18
-    unsigned operandFlags;                          // 0x1c
-    int line;                                       // 0x20
-    union { tagSYM *sym; BranchTarget *target; };   // 0x24
-    union { tagBLOCK *labelBlock; ProbeData *probe; };  // 0x28
-    tagBLOCK *block;                                // 0x2c
-    Tuple *src;                                     // 0x30
-    Tuple *dst;                                     // 0x34
-    int field_38;
-    union { LoopInfo *loop; SetterRef *setters; };  // 0x3c
-
-    static Tuple *FindNextInstr(Tuple *t);
-    static Tuple *FindNextLabelOrInstr(Tuple *t);
-    static int CmpLeafs(Tuple *a, Tuple *b);
-    static Tuple *Copy(Tuple *t, tagMEMPOOL pool);
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static void RemoveBranch(Tuple *t);
-    static void Unlink(Tuple *t);
-    static Tuple *ReplaceSrc(Tuple *t, Tuple *old, Tuple *now);
-    static Tuple *ChangeLeafType(Tuple *t, TupleType type);
-    static Tuple *MakeIntConst(TupleType type, __int64 value);
-    static Tuple *MakeTmpVar(TupleType type);
-    static Tuple *MakeBinary(unsigned long op, TupleType type, Tuple *dst, Tuple *a, Tuple *b, InsertFn insert,
-                             Tuple *where);
-    static Tuple *MakeTmpBinary(unsigned long op, TupleType type, Tuple *a, Tuple *b, InsertFn insert, Tuple *where);
-    static Tuple *MakeTmpCompare(unsigned long op, TupleType type, Tuple *a, Tuple *b, InsertFn insert, Tuple *where);
-    static Tuple *MakeBranch(unsigned long op, unsigned char cond, Tuple *label, Tuple *dst, Tuple *setter,
-                             InsertFn insert, Tuple *where);
-};
-
-
 struct tagARC {
     tagARC *nextOut;
     tagARC *nextIn;
@@ -154,7 +94,7 @@ __declspec(noinline) void TupleType::Init(TyBaseType base, unsigned short size, 
 // Another caller, with other arguments: without one the link passes no constants.
 unsigned OtherType(TyBaseType base, unsigned short bytes, TyFEAlign align) { return TupleType(base, bytes, align).bits; }
 
-#define IS_CONDBR(t) ((t)->setters || (t)->opcode == 0x54d || \
+#define IS_CONDBR(t) ((t)->condSetter || (t)->opcode == 0x54d || \
     ((unsigned)(t)->opcode > 0x5bb && (unsigned)(t)->opcode < 0x71d && (t)->opcode != 0x627 && (t)->opcode != 0x63f && \
      (t)->opcode != 0x6ae && (t)->opcode != 0x6af))
 
@@ -164,7 +104,7 @@ CHECKED_READ(src)
 CHECKED_READ(sym)
 CHECKED_READ(loop)
 CHECKED_READ(iv)
-CHECKED_READ(field_18)
+CHECKED_READ(field_18_p)
 
 static __forceinline unsigned char KindOf(Tuple *t)
 {
@@ -203,21 +143,21 @@ static __forceinline unsigned char LoadKind(Tuple *t)
 }
 
 // Whether the leaf is a counter that a loop defines.
-#define IS_LOOP_IV(t) (SymMask(t) && !(SymMask(t) && Read_field_18(Read_sym(t))) && Read_ud_link(t) && \
+#define IS_LOOP_IV(t) (SymMask(t) && !(SymMask(t) && Read_field_18_p(Read_sym(t))) && Read_ud_link(t) && \
     Read_ud_link(Read_ud_link(t)) && KindOf(Read_ud_link(Read_ud_link(t))) == 0x1f && \
-    Read_ud_link(t) == Read_iv(Read_loop(Read_ud_link(Read_ud_link(t)))))
+    Read_ud_link(t) == Read_iv((LoopInfo *)Read_loop(Read_ud_link(Read_ud_link(t)))))
 
 // @ 0x101afdf0 forced 0,1,2,10,11,12,13,14,15,16,17,18,19,28,29,30,31,32,33,34,35,36,39,40,41,42,43,44,45,46,48,49,50,51,52,54,55,56,57,58,47,53/3,4,5,6,7,8,9,20,21,22,23,24,25,26,27,37,38
 void VECT_SimplifyLoopBodyIf(tagFUNC *, Tuple *loop, Tuple *step, Tuple *exit)
 {
-    LoopInfo *info = loop->loop;
+    LoopInfo *info = ((LoopInfo *)loop->loop);
     Tuple *first = Tuple::FindNextInstr(info->firstMarker);
     if (!first)
         return;
-    Tuple *branch = first->block->last->prev;
+    Tuple *branch = first->blk->last->prev;
     if (LoadKind(branch) != 0x11 || !IS_CONDBR(branch) || (branch->flags & 8))
         return;
-    Tuple *compare = branch->setters->instr;
+    Tuple *compare = ((SetterRef *)branch->condSetter)->instr;
     unsigned char loopCondition = ConditionOf(info);
     unsigned char condition = branch->condition & 0x1f;
     if (loopCondition != 5)
@@ -238,11 +178,11 @@ void VECT_SimplifyLoopBodyIf(tagFUNC *, Tuple *loop, Tuple *step, Tuple *exit)
     } else {
         return;
     }
-    if (info->iv->sym->base->number != sym->base->number)
+    if (info->iv->sym->base->number_int != sym->base->number_int)
         return;
     if (Tuple::CmpLeafs(other, info->upper))
         return;
-    Tuple *label = branch->src->target->label;
+    Tuple *label = ((BranchTarget *)branch->src->sym)->label;
     if (FgInArcCount(label->labelBlock) > 2)
         return;
     if (Tuple::FindNextLabelOrInstr(label))
@@ -252,39 +192,39 @@ void VECT_SimplifyLoopBodyIf(tagFUNC *, Tuple *loop, Tuple *step, Tuple *exit)
     if (step->kind != 2)
         return;
 
-    Tuple *test = loop->loop->entryTest;
+    Tuple *test = ((LoopInfo *)loop->loop)->entryTest;
     Tuple *where = test->next;
     Tuple *count = test->dst;
-    loop->loop->entryTest = Tuple::MakeBinary(0x52d, count->type, count, count,
-        Tuple::Copy(loop->loop->limit, POOL_FUNCTION), Tuple::InsertBefore, where);
+    ((LoopInfo *)loop->loop)->entryTest = Tuple::MakeBinary(0x52d, count->type, count, count,
+        Tuple::Copy(((LoopInfo *)loop->loop)->limit, POOL_FUNCTION), Tuple::InsertBefore, where);
 
     Tuple *after = exit->prev->prev;
-    TupleType made(TYPE_INT, loop->loop->type.bits & 0xfff, ALIGN_DEFAULT);
+    TupleType made(TYPE_INT, ((LoopInfo *)loop->loop)->type.bits & 0xfff, ALIGN_DEFAULT);
     TupleType type = made;
-    Tuple *bound = Tuple::ChangeLeafType(Tuple::Copy(loop->loop->bound, POOL_FUNCTION), type);
-    Tuple *lower = Tuple::ChangeLeafType(Tuple::Copy(loop->loop->lower, POOL_FUNCTION), type);
+    Tuple *bound = Tuple::ChangeLeafType(Tuple::Copy(((LoopInfo *)loop->loop)->bound, POOL_FUNCTION), type);
+    Tuple *lower = Tuple::ChangeLeafType(Tuple::Copy(((LoopInfo *)loop->loop)->lower, POOL_FUNCTION), type);
     Tuple *sum = Tuple::MakeTmpBinary(0x52e, type, lower, Tuple::MakeIntConst(type, 2), Tuple::InsertBefore, where);
     Tuple *setter = Tuple::MakeTmpCompare(0x53d, type, bound, sum->dst, Tuple::InsertBefore, where);
-    VNF_CopyDebugTagsAndRegion(setter, loop->loop->origin);
+    VNF_CopyDebugTagsAndRegion(setter, ((LoopInfo *)loop->loop)->origin);
     Tuple *skip = Tuple::MakeBranch(0x546, 3, after, setter->dst, setter, Tuple::InsertBefore, where);
     skip->src->next->operandFlags |= 0x4000;
-    VNF_CopyDebugTagsAndRegion(skip, loop->loop->origin);
+    VNF_CopyDebugTagsAndRegion(skip, ((LoopInfo *)loop->loop)->origin);
 
     CContext *state = &tlsContext;
     __assume(state != 0);
-    if (state->profileMode == 2 && loop->loop->probe) {
-        skip->probe = (ProbeData *)getmem(0, sizeof(ProbeData));
-        *skip->probe = *loop->loop->probe;
-        ProbeData *probe = skip->probe;
+    if (state->profileMode == 2 && ((LoopInfo *)loop->loop)->probe) {
+        skip->probe = (tagPROBEINFO *)getmem(0, sizeof(ProbeData));
+        *(ProbeData *)skip->probe = *((LoopInfo *)loop->loop)->probe;
+        ProbeData *probe = (ProbeData *)skip->probe;
         probe->condition = skip->condition & 0x1f;
     }
     Tuple::RemoveBranch(branch);
     Tuple::Unlink(compare);
 
-    Tuple *iv = loop->loop->iv;
+    Tuple *iv = ((LoopInfo *)loop->loop)->iv;
     Tuple *tmp = Tuple::MakeTmpVar(iv->type);
-    tagBLOCK *end = loop->loop->endMarker->labelBlock;
-    tagBLOCK *block = loop->loop->firstMarker->labelBlock;
+    tagBLOCK *end = ((LoopInfo *)loop->loop)->endMarker->labelBlock;
+    tagBLOCK *block = ((LoopInfo *)loop->loop)->firstMarker->labelBlock;
     while (block != end) {
         for (Tuple *ins = block->marker->next; ins != block->last; ins = ins->next) {
             if (!(ins->flags & 1))
@@ -313,7 +253,7 @@ void VECT_SimplifyLoopBodyIf(tagFUNC *, Tuple *loop, Tuple *step, Tuple *exit)
         else
             block = block->next;
     }
-    LoopInfo *result = loop->loop;
+    LoopInfo *result = ((LoopInfo *)loop->loop);
     result->iv = Tuple::Copy(tmp, POOL_FUNCTION);
     loop->dst = Tuple::Copy(tmp, POOL_FUNCTION);
 }

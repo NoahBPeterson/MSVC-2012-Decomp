@@ -5,6 +5,7 @@
 #include "tuple.h"
 #include "accessors.h"
 #include "loop.h"
+#include "symbol.h"
 
 CHECKED_READ(src)
 
@@ -17,11 +18,6 @@ struct tagSYM;
 struct AddSubUse {
     int field_0;
     Tuple *add;                                    // +4
-};
-
-struct tagSYM {
-    char pad_0[0x5c];
-    AddSubUse *uses;                               // +0x5c
 };
 
 struct LoopBlock {
@@ -63,7 +59,7 @@ void LoptSaveSubsumeInductionVariableInfo(tagLOOP *loop)
             continue;
         if (!LoptIsInductionVariable(t->dst))
             continue;
-        AddSubUse *use = t->dst->sym->uses;
+        AddSubUse *use = (AddSubUse *)t->dst->sym->uses_5c_p;
         if (!use || use->field_0 != 0)
             continue;
         Tuple *add = use->add;

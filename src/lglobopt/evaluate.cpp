@@ -5,45 +5,9 @@
 #include "fesymbol.h"
 #include "bitvector.h"
 #include "context.h"
+#include "symbol.h"
+#include "tuple.h"
 enum tagMEMPOOL { POOL_1 = 1 };
-struct tagSYM {
-    char pad[0x20];
-    unsigned number;                         // 0x20
-    char pad_24[0x40];
-};
-class TupleType {
-public:
-    unsigned bits;
-    __forceinline TupleType(const TupleType &t) : bits(t.bits) {}
-    unsigned short Size() const { return SizeOf(bits); }
-    unsigned Kind() const { return KindOf(bits); }
-    static unsigned short SizeOf(unsigned bits) { return bits & 0xfff; }
-    static unsigned KindOf(unsigned bits) { return (bits >> 12) & 31; }
-    static bool EquivType(const TupleType &, const TupleType &);
-};
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    unsigned long opcode;
-    unsigned char kind, flags;
-    char pad_e[2];
-    TupleType type;
-    int field_14;                            // 0x14
-    Tuple *prev;
-    char pad_1c[12];
-    tagSYM *sym;                             // 0x28
-    Tuple *field_2c;                         // 0x2c
-    Tuple *src, *dst;
-    static void Remove(Tuple *, int);
-    static void Free(Tuple *);
-    static void InsertBefore(Tuple *, Tuple *);
-    static Tuple *MakeInstr(unsigned long, TupleType, void (__fastcall *)(Tuple *, Tuple *), Tuple *);
-    static Tuple *MakeReg(unsigned long, TupleType, tagSYM *, tagSYM *);
-    static Tuple *MakeRegSet(tagBV *);
-    static Tuple *AppendSrc(Tuple *, Tuple *);
-    static Tuple *AppendDst(Tuple *, Tuple *);
-};
 struct tagBlkInfo { char pad[0xc]; int hasXmmDef; };
 
 // LTCG drops the unused removal mode.
@@ -58,9 +22,9 @@ static __forceinline bool WideReg(Tuple *op)
 {
     if (op->kind != 1)
         return false;
-    tagSYM *sym = op->sym;
+    tagSYM *sym = op->sym28;
     return ((sym->number >= 0x70 && sym->number <= 0x7f) ||
-            (sym->number >= 0x90 && sym->number <= 0x15f)) && op->type.Size() > 16;
+            (sym->number >= 0x90 && sym->number <= 0x15f)) && op->type.size() > 16;
 }
 
 extern const TupleType g_103fa2c0;
@@ -126,9 +90,9 @@ static __forceinline bool WideType(const TupleType &type, const TupleType &a,
                                    const TupleType &b, const TupleType &c)
 {
     return (TupleType::EquivType(type, a) || TupleType::EquivType(type, b) ||
-            TupleType::EquivType(type, c) || (type.Kind() == 12 && type.Size() <= 16) ||
-            (type.Kind() == 13 && type.Size() <= 16) || (type.Kind() == 14 && type.Size() <= 16))
-           && type.Size() > 16;
+            TupleType::EquivType(type, c) || (type.BaseType() == 12 && type.size() <= 16) ||
+            (type.BaseType() == 13 && type.size() <= 16) || (type.BaseType() == 14 && type.size() <= 16))
+           && type.size() > 16;
 }
 
 // The return type of the function being compiled. WideType written out: the original reads the packed word once,
@@ -141,10 +105,10 @@ static __forceinline bool WideReturn()
     bool same = TupleType::EquivType(type, g_103fa2b4);
     unsigned bits = type.bits;
     return (same || TupleType::EquivType(type, g_103fa2b0) || TupleType::EquivType(type, g_103fa2ac) ||
-            (TupleType::KindOf(bits) == 12 && TupleType::SizeOf(bits) <= 16) ||
-            (TupleType::KindOf(bits) == 13 && TupleType::SizeOf(bits) <= 16) ||
-            (TupleType::KindOf(bits) == 14 && TupleType::SizeOf(bits) <= 16))
-           && TupleType::SizeOf(bits) > 16;
+            (TupleType(bits).BaseType() == 12 && TupleType(bits).size() <= 16) ||
+            (TupleType(bits).BaseType() == 13 && TupleType(bits).size() <= 16) ||
+            (TupleType(bits).BaseType() == 14 && TupleType(bits).size() <= 16))
+           && TupleType(bits).size() > 16;
 }
 
 static __forceinline bool WideResult(Tuple *t)
@@ -163,7 +127,7 @@ int LgoEvaluateUpperBits(tagBLOCK *blk, tagBlkInfo *info, int dirty)
     Tuple *end = blk->last;
     for (Tuple *t = blk->first->next, *next; t != end; t = next) {
         next = t->next;
-        switch (t->opcode) {
+        switch (t->opcode_u32) {
         case 0x18:
             pending = 0;
             if (dirty) {
@@ -211,7 +175,7 @@ int LgoEvaluateUpperBits(tagBLOCK *blk, tagBlkInfo *info, int dirty)
             }
             continue;
         case 0x592:
-            for (Tuple *op = t->field_2c; op; op = op->next)
+            for (Tuple *op = t->args; op; op = op->next)
                 if (WideReg(op)) {
                     dirty = 1;
                     break;

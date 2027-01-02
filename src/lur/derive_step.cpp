@@ -1,16 +1,6 @@
 // The step of an induction variable (lur.obj), from the cycle of its definitions.
 #include "context.h"
-class Tuple {
-public:
-    void *vtable;                   // 0x00
-    Tuple *next;                    // 0x04
-    unsigned volatile opcode;       // 0x08: volatile, because the original reads it again for every comparison
-    unsigned char kind;             // 0x0c
-    unsigned char field_d[3];
-    unsigned char field_10[0x30 - 0x10];
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-};
+#include "tuple.h"
 
 struct tagCONS_CELL {
     Tuple *tuple;                   // 0x00
@@ -30,6 +20,12 @@ static __forceinline unsigned char KindOf(Tuple *t)
     return kind;
 }
 
+// The opcode is volatile: the original reads it again for every comparison.
+static __forceinline int OpcodeOf(const Tuple *t)
+{
+    return *(volatile int *)&t->opcode;
+}
+
 // The step of the induction variable whose cycle of definitions is given: the constant, and its value in *step.
 // @ 0x10089be0 forced 0,1,2,5,6,10,7,9,11,12,20,21,3,4,22,23,24,25,26,31,13,14,15,16,19,8~,17,18,27,28,29,30; frame align pad
 Tuple *LurDeriveStep(tagCONS_CELL *cycle, __int64 *step)
@@ -43,21 +39,21 @@ Tuple *LurDeriveStep(tagCONS_CELL *cycle, __int64 *step)
         __assume(state != 0);       // keeps the state's address in a register, as in the original
         unsigned char mayConvert = state->allowConversion;
         for (; cycle; cycle = cycle->next) {
-            if (mayConvert && cycle->tuple->opcode == 0x514 && !cycle->next)
+            if (mayConvert && OpcodeOf(cycle->tuple) == 0x514 && !cycle->next)
                 break;
             Tuple *t = cycle->tuple;
-            if (t->opcode != 0x510 && t->opcode != 0x529 && t->opcode != 0x52c && t->opcode != 0x52d)
+            if (OpcodeOf(t) != 0x510 && OpcodeOf(t) != 0x529 && OpcodeOf(t) != 0x52c && OpcodeOf(t) != 0x52d)
                 return 0;
-            if (t->opcode == 0x529) {
+            if (OpcodeOf(t) == 0x529) {
                 if (++phis > 2)
                     return 0;
             }
-            if (t->opcode == 0x52c || t->opcode == 0x52d) {
+            if (OpcodeOf(t) == 0x52c || OpcodeOf(t) == 0x52d) {
                 if (increment || (increment = t, !LurAdmissibleConstIvInc(t))) {
                     *step = 0;
                     return 0;
                 }
-                if (t->opcode == 0x52c) {
+                if (OpcodeOf(t) == 0x52c) {
                     *step += LurObtainConstIvInc(t, &constant);
                 } else {
                     if (KindOf(t->src->next) != 7)
@@ -71,7 +67,7 @@ Tuple *LurDeriveStep(tagCONS_CELL *cycle, __int64 *step)
         *step = 0;
         return 0;
     }
-    if (increment->opcode == 0x52c)
+    if (OpcodeOf(increment) == 0x52c)
         return constant;
     return LurNegate(constant);
 }

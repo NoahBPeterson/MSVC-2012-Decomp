@@ -13,17 +13,12 @@ template<> bool operator==<char, char_traits<char>, allocator<char> >(const stri
 #include <regex>
 #include <vector>
 #include "pool.h"
+#include "tuple.h"
 
 struct tagSYM;
-struct Tuple {
-    char field_0[0x20];
-    unsigned short line;                            // 0x20
-    char field_22[0x26];
-    unsigned short intrinNum;                       // 0x48
+// The assertion after the read keeps the load a load of its own.
+static __forceinline unsigned short get_line(Tuple *t) { unsigned short n = t->line; __assume(t != 0); return n; }
 
-    // The assertion after the read keeps the load a load of its own.
-    __forceinline unsigned short get_line() { unsigned short n = line; __assume(this != 0); return n; }
-};
 typedef std::vector<Tuple *, UTCPoolAllocator<8, Tuple *> > TupleVector;
 struct callStubInfo {
     char field_0[0x20];
@@ -65,9 +60,9 @@ static __forceinline void Unexpected()
 // Makes the line of the tuple that wrote this line of the shader the current one.
 static __forceinline void SetLine(tagFUNC *func, Tuple *t)
 {
-    tlsContext.line = t->get_line();
-    if (t->get_line())
-        tlsContext.sourceLine = t->get_line() + func->baseLine;
+    tlsContext.line = get_line(t);
+    if (get_line(t))
+        tlsContext.sourceLine = get_line(t) + func->baseLine;
 }
 
 static __forceinline Tuple *TupleOfLine(unsigned line) { return (*sub_102342d0()->emittedTuples)[line]; }
@@ -144,7 +139,7 @@ int sub_1022fb00(tagFUNC *func, const char *messages)
                 break;
             case 4000:
             case 4575:
-                if (!sub_102342d0()->aliased || t->get_line())
+                if (!sub_102342d0()->aliased || get_line(t))
                     error(0x61c, GetDPCallSiteInfoStr());
                 reported = 1;
                 break;

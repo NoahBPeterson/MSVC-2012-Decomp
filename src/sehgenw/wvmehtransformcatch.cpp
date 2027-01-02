@@ -2,48 +2,13 @@
 #include "func.h"
 #include "accessors.h"
 #include "context.h"
+#include "tuple.h"
 CHECKED_READ(line)
 // Wraps a managed catch handler in a try with a fault handler, so that its states nest properly.
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
 struct tagPROBEINFO;
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    tagBLOCK *block;
-    unsigned short line;
-    short field_22;
-    union { tagSYM *sym; unsigned char size; unsigned char done; };
-    union { int field_28; tagSYM *reg; tagBLOCK *start; tagPROBEINFO *probe; };
-    union { int field_2c; tagSYM *indirect; };
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-    struct EhLink *link;
-    int field_40;
-    int field_44;
-    unsigned short intrinNum;
-    static void InsertAfter(Tuple *, Tuple *);
-    static void InsertBefore(Tuple *, Tuple *);
-    static Tuple *MakeExcept(unsigned long, TupleType);
-    static Tuple *FindPrevInstr(Tuple *);
-};
 struct EhLink { int state; tagSYMBOL *sym; int field_8[3]; int depth; unsigned char flags; char field_19[3]; };
 extern TupleType g_103fa150;
 char *getmem(unsigned pool, unsigned size);
@@ -53,14 +18,14 @@ static __forceinline Tuple *MakeEh(unsigned long opcode)
 {
     Tuple *t = Tuple::MakeExcept(opcode, g_103fa150);
     t->done = 1;
-    t->link = (EhLink *)getmem(0, sizeof(EhLink));
-    t->link->flags |= 1;
+    t->field_3c = (int)getmem(0, sizeof(EhLink));
+    ((EhLink *)t->field_3c)->flags |= 1;
     return t;
 }
 // @ 0x100c4df0 forced 0,9,1,2,3,4,5,6,7/8; frame align pad
 void WvmEHTransformCatch(Tuple *handler, Tuple *unused, Tuple *end, int depth)
 {
-    if (!WvmEHIsUnmanaged(handler->link->sym))
+    if (!WvmEHIsUnmanaged(((EhLink *)handler->field_3c)->sym))
         return;
     unsigned short line = handler->line;
     tlsContext.line = line;
@@ -74,12 +39,12 @@ void WvmEHTransformCatch(Tuple *handler, Tuple *unused, Tuple *end, int depth)
         tlsContext.sourceLine = Read_line(last) + tlsContext.func->firstLine;
     Tuple *catchTuple = Tuple::MakeExcept(0x57e, g_103fa150);
     catchTuple->done = 1;
-    catchTuple->link = (EhLink *)getmem(0, sizeof(EhLink));
-    catchTuple->link->sym = 0;
-    catchTuple->link->state = -1;
-    handler->link->depth = depth;
-    catchTuple->link->depth = depth;
-    catchTuple->link->flags |= 1;
+    catchTuple->field_3c = (int)getmem(0, sizeof(EhLink));
+    ((EhLink *)catchTuple->field_3c)->sym = 0;
+    ((EhLink *)catchTuple->field_3c)->state = -1;
+    ((EhLink *)handler->field_3c)->depth = depth;
+    ((EhLink *)catchTuple->field_3c)->depth = depth;
+    ((EhLink *)catchTuple->field_3c)->flags |= 1;
     Tuple::InsertBefore(end, catchTuple);
     Tuple::InsertBefore(end, MakeEh(0x57f));
     Tuple::InsertBefore(end, MakeEh(0x586));

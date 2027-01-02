@@ -2,6 +2,7 @@
 // exception and argument instructions, and the zero or the initialiser of a constant global.
 #include "func.h"
 #include "tuple.h"
+#include "symbol.h"
 #include "accessors.h"
 #include "context.h"
 
@@ -26,16 +27,6 @@ struct SymInfo {
 struct SymBase {
     void *field_0;
     SymInfo *info;                  // 0x04
-};
-
-struct tagSYM {
-    TupleType type;                 // 0x00
-    void *field_4;
-    unsigned char kind;             // 0x08
-    unsigned char field_9[3];
-    SymBase *base;                  // 0x0c
-    unsigned char field_10[0x24 - 0x10];
-    int size;                       // 0x24
 };
 
 struct CodeList {
@@ -67,7 +58,7 @@ extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 // The __assume keeps the class a value of its own: without it c2 tests the bits in place.
 static __forceinline unsigned StorageClass(tagSYM *sym)
 {
-    unsigned storage = (sym->base->info->bits_3f >> 1) & 7;
+    unsigned storage = (((SymBase *)sym->base)->info->bits_3f >> 1) & 7;
     __assume(storage < 8);
     return storage;
 }

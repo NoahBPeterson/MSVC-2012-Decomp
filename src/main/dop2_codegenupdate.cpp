@@ -1,18 +1,9 @@
 // Runs register allocation, frame layout and stack allocation for a function, stopping when the compile is aborted.
 #include "fesymbol.h"
+#include "func.h"
 #include "context.h"
 struct tagSYM;
 struct tagBV;
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    char field_4[0x48];
-    int alignment;
-    char field_50[0xc];
-    unsigned char ownAlignment : 1;
-    unsigned char field_5c_1 : 7;
-    char field_5d[0x87];
-    unsigned flags;
-};
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> UseNewColor;

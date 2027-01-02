@@ -1,6 +1,8 @@
 // More final-lowering helpers (finlower.obj).
 #include "func.h"
-#include "fleet/tuple_t138.h"
+#include "symbol.h"
+
+enum TyFEAlign { TY_ALIGN_DEFAULT = 0 };
 #include "accessors.h"
 #include "context.h"
 
@@ -8,7 +10,6 @@ CHECKED_READ(field_38)
 
 CHECKED_READ(dst)
 
-struct tagSYM { char pad[8]; unsigned char field_8; char pad9[3]; tagSYM *field_c; char pad10[8]; int field_18; char pad1c[8]; int size; union { int offset; tagSYM *field_28; }; char pad2c[0x38]; };
 // The machine's registers as symbols: the condition codes and one part of them (the part that inc and dec set, it seems).
 struct RegisterSyms { char pad[0x89e4]; tagSYM flags; tagSYM flagsPart; };
 
@@ -76,7 +77,7 @@ Tuple *__fastcall ArgumentIsSameSlotParameter(tagFUNC *func, Tuple *arg)
     if (p && (((unsigned short)p->type.bits ^ (unsigned short)arg->type.bits) & 0xfff) == 0 &&
         (p->opcode == 0x13b || p->opcode == 0x154 || p->opcode == 0x159)) {
         Tuple *home = p->src;
-        if (home->kind == 2 && home->sym->field_8 == 5 &&
+        if (home->kind == 2 && home->sym->storage == 5 &&
             GetArgAreaOffset(func, home) == arg->dst->field_38)
             return p;
     }
@@ -90,7 +91,7 @@ int __fastcall LoFinalAddSubToIncDecWithLiveCCIsOk(Tuple *t, tagSYM *sym)
     if (!dst || !((1 << dst->kind) & 6))
         return 0;
     tagSYM *part = dst->sym;
-    if (!part->field_18 || part->field_c != sym->field_c)
+    if (!part->field_18 || part->root != sym->root)
         return 0;
     Tuple *leaf;
     Tuple *use = Tuple::FindUseSym(t, part, &leaf);
@@ -112,9 +113,9 @@ void __fastcall LoFinalXorRegReg(Tuple *t, int setCC)
 {
     t->opcode = MapOpcode(0x2b5);
     Tuple *dst = t->dst;
-    if (LeafMask(dst) && dst->sym->field_8 == 3 && dst->kind == KIND_REG &&
-        dst->reg && dst->reg->field_8 == 1 && !dst->reg->field_28 &&
-        dst->type.Size() == (unsigned)dst->sym->field_c->size && dst->type.Size() < 4) {
+    if (LeafMask(dst) && dst->sym->storage == 3 && dst->kind == KIND_REG &&
+        dst->reg && dst->reg->storage == 1 && !dst->reg->field_28_sym &&
+        dst->type.Size() == (unsigned)dst->sym->root->size && dst->type.Size() < 4) {
         // The upper part of the register is cleared as well, which costs nothing.
         TupleType whole((TyBaseType)dst->type.BaseType(), 4, TY_ALIGN_DEFAULT);
         t->type = whole;

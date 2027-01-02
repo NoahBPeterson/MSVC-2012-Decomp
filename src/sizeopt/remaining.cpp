@@ -1,28 +1,16 @@
 // build: ltcg
 // Other sizeopt.obj routines.
 #include "context.h"
+#include "tuple.h"
+#include "symbol.h"
 struct tagPOGOVALUEPROBE;
 struct tagPROBEINFO;
-class Tuple;
 
 struct casenode_st {
     casenode_st *next;
     int field_4;
     __int64 low;                            // +08: the first value of the case
     __int64 high;                           // +10: the last value of the case
-};
-
-struct tagSYM {
-    int field_0;
-    int field_4;
-    int field_8;
-    tagSYM *root;                           // +0c
-    tagSYM *nextEquiv;                      // +10
-    int field_14;
-    Tuple *def;                             // +18
-    char field_1c[8];
-    long size;                              // +24
-    long offset;                            // +28
 };
 
 struct SwitchInfo {
@@ -34,47 +22,6 @@ struct SwitchInfo {
 struct tagPOGOVALUEPROBE {
     int field_0;
     Tuple *assign;
-};
-
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-
-typedef void(__fastcall *Insertion)(Tuple *, Tuple *);
-
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    void *block;
-    unsigned short line;
-    unsigned short field_22;
-    tagSYM *sym;
-    SwitchInfo *info;
-    int field_2c;
-    Tuple *src;
-    Tuple *dst;
-
-    static void __fastcall InsertBefore(Tuple *, Tuple *);
-    static Tuple *MakeTmpVar(TupleType);
-    static Tuple *MakeTmpUnary(unsigned long, TupleType, Tuple *, Insertion, Tuple *);
-    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *, Tuple *, Insertion, Tuple *);
-    static Tuple *MakeIntConst(TupleType, __int64);
-    static Tuple *MakeTmpCompare(unsigned long, TupleType, Tuple *, Tuple *, Insertion, Tuple *);
-    static Tuple *MakeBranch(unsigned long, unsigned char, Tuple *, Tuple *, Tuple *, Insertion, Tuple *);
-    static Tuple *FindPrevOpcode(Tuple *, unsigned long);
-    static Tuple *ReplaceSrc(Tuple *, Tuple *, Tuple *);
-    static Tuple *ChangeLeafType(Tuple *, TupleType);
 };
 
 extern TupleType g_103f3380;                // the unsigned type of a switch on 64 bits
@@ -129,7 +76,7 @@ int __fastcall SzoInt64Switch(casenode_st *node, Tuple *instr, Tuple *label, __i
     Tuple *assign = Tuple::MakeUnary(0x510, value->type, value, instr->src, Tuple::InsertBefore, convert);
     if (tlsContext.profileMode == 1) {
         Tuple *sw = Tuple::FindPrevOpcode(instr, 0x58f);
-        tagPOGOVALUEPROBE *probe = PogoSwLookupSwitch(sw->info->id);
+        tagPOGOVALUEPROBE *probe = PogoSwLookupSwitch(((SwitchInfo *)sw->info)->id);
         Tuple::ReplaceSrc(sw, sw->src, value);
         probe->assign = assign;
     }

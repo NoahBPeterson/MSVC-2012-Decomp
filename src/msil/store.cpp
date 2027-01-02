@@ -5,6 +5,7 @@
 #include <string.h>
 #include "context.h"
 #include "fesymbol.h"
+#include "symbol.h"
 #pragma function(memcpy)
 
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
@@ -23,17 +24,6 @@ struct SymOwner {
     int field_0;
     tagSYMBOL *symbol;
 };
-struct tagSYM {
-    TupleType type;
-    tagSYMBOL *symbol;
-    char field_8[2];
-    unsigned char gcFlags;
-    char field_b;
-    SymOwner *owner;
-    char field_10[8];
-    Tuple *definer;                                   // the instruction that sets a temporary
-};
-
 // What the functions here read in the thread's block, seen from the state that starts at +8 there.
 static __forceinline CContext *GetThreadState()
 {
@@ -124,7 +114,7 @@ Tuple *MSILStoreSym(Tuple *value, Tuple *target, Tuple *where)
     TupleType type = value->type;
     Tuple::ChangeToExtract(target);
     target->type = target->sym->type;
-    unsigned targetBase = target->sym->owner->symbol->type_3b & 0x1f;
+    unsigned targetBase = ((SymOwner *)target->sym->owner)->symbol->type_3b & 0x1f;
     __assume(targetBase <= 0x1f);
     if (targetBase == TYBT_GCREF) {
         target->set_isGcPtrRef(1);
@@ -195,7 +185,7 @@ Tuple *MSILStoreStaticField(tagCILMETASCOPE *scope, Tuple *top, Tuple *field, Tu
 {
     Tuple *below = top->link;
     Tuple *value = top;
-    tagSYMBOL *symbol = field->sym->owner->symbol;
+    tagSYMBOL *symbol = ((SymOwner *)field->sym->owner)->symbol;
     Tuple *last;
     unsigned base, size;
     IMetaGetFieldInfo(scope, symbol->token, &base, &size, 0, 0);
@@ -264,7 +254,7 @@ static __forceinline void KeepSignature(Tuple *field, tagCORSIG *signature)
 // @ 0x101fec70 forced conv ?p2type@@YI?AVTupleType@@IKGG@Z dead=3,4; reg _symbol$1 eax
 Tuple *MSILLoadStaticField(tagCILMETASCOPE *scope, Tuple *stack, Tuple *field)
 {
-    tagSYMBOL *symbol = field->sym->owner->symbol;
+    tagSYMBOL *symbol = ((SymOwner *)field->sym->owner)->symbol;
     unsigned base, size;
     tagCORSIG *signature;
     IMetaGetFieldInfo(scope, symbol->token, &base, &size, &signature, 0);

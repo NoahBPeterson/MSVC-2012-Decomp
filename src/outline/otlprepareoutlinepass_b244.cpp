@@ -2,7 +2,8 @@
 // Records the nesting of the blocks of a function before parts of it are outlined.
 #include "block.h"
 #include "func.h"
-#include "fleet/tuple_s062.h"
+#include "symbol.h"
+#include "tuple.h"
 #include <string.h>
 #include "context.h"
 #pragma intrinsic(memset)
@@ -15,14 +16,6 @@ struct tagMOD;
 
 char *__fastcall getmem(unsigned pool, unsigned size);
 
-// One entry of the per-thread symbol table.
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;                 // +8
-    char field_9[0x38 - 9];
-    unsigned char nestDepth;            // +0x38: the block nesting depth of a local
-    char field_39[0x64 - 0x39];
-};
 struct SymChunk {
     SymChunk *next;
     tagSYM *end;

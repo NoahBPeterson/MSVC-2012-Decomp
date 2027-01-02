@@ -7,6 +7,8 @@
 #include "block.h"
 #include "context.h"
 #include "fesymbol.h"
+#include "symbol.h"
+#include "tuple.h"
 struct tagMOD;
 struct InlinedFrame;
 class Tuple;
@@ -55,12 +57,6 @@ public:
 };
 }
 
-struct tagSYM {
-    int field_0;
-    tagSYMBOL *symbol;
-    char field_8[0x38];
-    void *info;                                     // 0x40: the ranges where the debugger finds it
-};
 struct tagLOCSYM {
     tagLOCSYM *next;
     tagSYMBOL *symbol;
@@ -83,20 +79,6 @@ struct tagLOCBLK {
 struct SegmentInfo {
     char field_0[0x4c];
     unsigned char kind;                             // 0x4c
-};
-class Tuple {
-public:
-    int field_0;
-    Tuple *next;                                    // 0x4
-    unsigned opcode;                                // 0x8
-    char field_c;
-    unsigned char flags;                            // 0xd: bit 0 for a machine instruction
-    char field_e[0x12];
-    unsigned short line;                            // 0x20
-    char field_22[2];
-    unsigned char size;                             // 0x24: of the encoded instruction
-    char field_25[3];
-    SegmentInfo *segment;                           // 0x28
 };
 struct tagLINERANGE {
     tagLINERANGE *next;
@@ -228,7 +210,7 @@ public:
 // The assertion keeps the read apart from the test of it.
 static __forceinline void *InfoOf(const tagSYM *sym)
 {
-    void *info = sym->info;
+    void *info = sym->info_40;
     __assume(sym != 0);
     return info;
 }
@@ -245,7 +227,7 @@ static __forceinline bool IsTracked(tagSYMBOL *symbol)
 // The assertion keeps the kind a value of its own, loaded before the comparison.
 static __forceinline unsigned char SegmentKind(const Tuple *t)
 {
-    unsigned char kind = t->segment->kind;
+    unsigned char kind = ((SegmentInfo *)t->segment)->kind;
     __assume(t != 0);
     return kind;
 }
@@ -281,7 +263,7 @@ void CDbgInfoGenerator::CollectBinaryAnnotation()
 
     int offset = 0;
     for (Tuple *t = func->graph->entry->first->next; t; t = t->next) {
-        if (t->opcode == 0x59f && SegmentKind(t) == 0x20)
+        if (t->opcode_u32 == 0x59f && SegmentKind(t) == 0x20)
             for (int i = count - 1; i >= 0; --i)
                 emitters[i]->VisitingSegmentStart(offset, func->coldSymbol, 0);
         if (t->flags & 1) {

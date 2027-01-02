@@ -2,21 +2,12 @@
 // leaves (8 - the size) * 8 bits, an instruction of opcode 0x531 with a constant for its second source adds
 // them to the constant's own high zeros, and one of opcode 0x537 with a register or constant destination leaves
 // the difference between the destination's byte at +0x39 and the constant.
-#include "fleet/tuple_s012.h"
+#include "tuple.h"
+#include "symbol.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
 extern int __fastcall SzoLeafHiZero(Tuple *);
-
-struct tagSYM {
-    char pad_0[0x18];
-    void *field_18;                                // 0x18: the instruction that defines the symbol
-    char pad_1c[0x28 - 0x1c];
-    int field_28;                                  // 0x28, 0x2c: a 64-bit value
-    int field_2c;
-    char pad_30[0x39 - 0x30];
-    unsigned char field_39;                        // what it counts is not known
-};
 
 enum { OPCODE_CONVERT = 0x514, OPCODE_0x531 = 0x531, OPCODE_0x537 = 0x537, KIND_CONST_INT = 7 };
 
@@ -53,12 +44,12 @@ int __fastcall SzoInstrSrc1HiGarb(Tuple *t)
         return SzoLeafHiZero(src->next) + (8 - (low & 0xfff)) * 8;
     case OPCODE_0x537: {
         Tuple *dst = t->dst;
-        if (!regKindMask(dst) || !((tagSYM *)dst->field_24)->field_18)
+        if (!regKindMask(dst) || !dst->sym->definition_p)
             return 0;
         _ReadWriteBarrier();
         Tuple *amount = src->next;
         if (*(long long *)&amount->field_28 >= 0) {
-            tagSYM *sym = (tagSYM *)dst->field_24;
+            tagSYM *sym = dst->sym;
             int count = amount->field_28;
             _ReadWriteBarrier();
             if (sym->field_39 > count) {

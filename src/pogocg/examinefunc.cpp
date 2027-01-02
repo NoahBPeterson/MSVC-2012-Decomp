@@ -6,6 +6,7 @@
 #include "accessors.h"
 #include "context.h"
 #include "fesymbol.h"
+#include "tuple.h"
 
 #pragma pack(push, 1)
 #pragma pack(pop)
@@ -17,40 +18,12 @@ struct tagSYMEXT {
     unsigned char byte_62;      // 0x62
 };
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) { bits = other.bits; }
-};
-
 #pragma pack(push, 1)
 struct tagTUPSYM {
     char pad_00[0x37];
     class Tuple *label_37;      // 0x37
 };
 #pragma pack(pop)
-
-class Tuple {
-public:
-    char pad_00[0x04];
-    Tuple *next;                // 0x04
-    unsigned long opcode;       // 0x08
-    unsigned char kind;         // 0x0c
-    unsigned char flags_d;      // 0x0d
-    unsigned char pad_e;        // 0x0e
-    unsigned char type_f;       // 0x0f
-    char pad_10[0x14];
-    tagTUPSYM *sym;             // 0x24
-    __int64 imm;                // 0x28
-    Tuple *src;                 // 0x30
-    char pad_34[0x08];
-    Tuple *dst_3c;              // 0x3c
-    char pad_40[0x08];
-    unsigned short intrinNum;   // 0x48
-    static int __fastcall HasBranchLabel(Tuple *t);
-    static Tuple *__fastcall FindNextLabelOrInstr(Tuple *t);
-    static tagSYMBOL *__fastcall GetCallFeSym(Tuple *t);
-};
 
 
 
@@ -88,7 +61,7 @@ extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 // The bodies of these five are matched in other files; the linker needs to see here which registers they leave alone.
 __declspec(noinline) int __fastcall PogoMdValueProfileOpcode(Tuple *t)
 {
-    unsigned op = t->opcode;
+    unsigned op = t->opcode_u32;
     return op >= 0x534 && op <= 0x536;
 }
 __declspec(noinline) int __fastcall PogoMdIntrinIsCall(unsigned short op)
@@ -131,7 +104,7 @@ static __forceinline bool IsNonFlowCondBranch(Tuple *t, unsigned char kind)
 {
     if (kind != 0x11 || Read_dst_3c(t) != 0)
         return false;
-    unsigned long op = t->opcode;
+    unsigned long op = t->opcode_u32;
     if (op == 0x54d)
         return false;
     if (op <= 0x5bb) return true;
@@ -182,7 +155,7 @@ static __forceinline bool IsUncounted(Tuple *t)
 {
     if (t->kind == 0x14)
         return true;
-    switch (t->opcode) {
+    switch (t->opcode_u32) {
     case 0x514:
     case 0x54d:
     case 0x54e:
@@ -194,7 +167,7 @@ static __forceinline bool IsUncounted(Tuple *t)
             do {
                 label = Tuple::FindNextLabelOrInstr(label);
             } while (label && Read_kind(label) == 0x14);
-            if (label && Read_kind(label) == 0x1a && t->src->sym->label_37 == label)
+            if (label && Read_kind(label) == 0x1a && ((tagTUPSYM *)t->src->sym)->label_37 == label)
                 return true;
         }
         break;
@@ -213,7 +186,7 @@ static __forceinline bool IsUncounted(Tuple *t)
     return false;
 }
 
-// @ 0x10208930 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22~,24,25,26,23,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122; conv ?p2type@@YI?AVTupleType@@IKGG@Z dead=3,4; conv ?CgInstrCountAfterInlining@@YIIIPAUtagSYMBOL@@I@Z dead=2; prio _t$1 first; reg _t$1 ebx; prio s1269 first; reg _intrin$1#1 edi; reg _intrin$1#2 edx; reg _intrin$1#3 edx; reg s1252 edx; spill _kind$1; ftail L22#3 off; reg t1052 eax; corder _isRedirector$ < _hasFlowOrProfile$; csplit $T10741; corder tv1232 < $T10741 < _canClassify$ < _next$
+// @ 0x10208930 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22~,24,25,26,23,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122; conv ?p2type@@YI?AVTupleType@@IKGG@Z dead=3,4; conv ?CgInstrCountAfterInlining@@YIIIPAUtagSYMBOL@@I@Z dead=2; prio _t$1 first; reg _t$1 ebx; prio s1269 first; reg _intrin$1#1 edi; reg _intrin$1#2 edx; reg _intrin$1#3 edx; reg s1252 edx; spill _kind$1; ftail L22#3 off; reg t1052 eax; corder _isRedirector$ < _hasFlowOrProfile$; csplit $T16349; corder tv1232 < $T16349 < _canClassify$ < _next$
 void __fastcall PogoCgExamineFunc(tagFUNC *func, tagCALLGRAPHNODE *node)
 {
     tagSYMBOL *sym = func->sym;
@@ -266,12 +239,12 @@ void __fastcall PogoCgExamineFunc(tagFUNC *func, tagCALLGRAPHNODE *node)
             if (kind == 0x12 && (intrin = IntrinOf(t), PogoMdIntrinIsCall(intrin) || CgiIntrinProducesFlow(intrin))) {
                 callCount++;
             } else {
-                if (t->opcode == 0x549)
+                if (t->opcode_u32 == 0x549)
                     assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\pogocg.c", 0x2f2);
                 if (IsNonFlowCondBranch(t, kind))
                     continue;
                 if (redirectState != 4) {
-                    unsigned long op = t->opcode;
+                    unsigned long op = t->opcode_u32;
                     if (op == 0x50d || op == 0x524) {
                         retCount++;
                         if (redirectState != 0)

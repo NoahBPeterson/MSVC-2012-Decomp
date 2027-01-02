@@ -5,6 +5,7 @@
 #include "bitvector.h"
 #include <string.h>
 #include "tuple.h"
+#include "symbol.h"
 #include "context.h"
 
 enum tagMEMPOOL { Temp = 9 };
@@ -21,24 +22,6 @@ struct tagFBVNEXTPOS {
     tagBV *vector;
 };
 #pragma pack(pop)
-
-struct tagSYM {
-    char pad_0[8];
-    unsigned char kind;
-    signed char flags;                  // signed: 0x80 is then not kept as a constant that wants a register
-    char pad_a[2];
-    tagSYM *base, *nextAlias;
-    char pad_14[4];
-    int field_18;
-    char pad_1c[4];
-    unsigned long number;
-    int size, offset;
-    char pad_2c[8];
-    tagSYM *preferred;
-    char pad_38[4];
-    int field_3c;
-    char pad_40[0x24];
-};
 
 extern const unsigned long RegAttrib[];
 
@@ -155,7 +138,7 @@ static __forceinline void byteOperand(Tuple *operand)
         SbvSetBit(tlsContext.conflicts[7], regOf(operand)->number);
         SbvSetBit(tlsContext.conflicts[8], regOf(operand)->number);
         SbvSetBit(tlsContext.conflicts[6], regOf(operand)->number);
-        regOf(operand)->flags |= 0x80;
+        regOf(operand)->field_9_c |= 0x80;
     }
 }
 
@@ -164,7 +147,7 @@ static __forceinline void byteSymbol(tagSYM *s)
     SbvSetBit(tlsContext.conflicts[7], s->number);
     SbvSetBit(tlsContext.conflicts[8], s->number);
     SbvSetBit(tlsContext.conflicts[6], s->number);
-    s->flags |= 0x80;
+    s->field_9_c |= 0x80;
 }
 
 // @ 0x101e3040 forced frame align pad

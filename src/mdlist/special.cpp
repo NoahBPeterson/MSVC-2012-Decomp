@@ -1,5 +1,6 @@
 // Instructions that the listing prints in a form of their own.
-#include "fleet/tuple_s065.h"
+#include "tuple.h"
+#include "symbol.h"
 #include "context.h"
 
 void __fastcall MdPrintOpcode(Tuple *t);
@@ -9,11 +10,6 @@ int __cdecl LiPrint(const char *fmt, ...);
 extern const char *const RegName[];
 extern const __int64 Opcode_dope[];
 extern const char Opcode_oprnum[];
-
-struct tagSYM {
-    char field_0[0x20];
-    int reg;
-};
 
 // The thread's block: the listing column is at 0x98a0.
 #pragma pack(push, 1)
@@ -60,7 +56,7 @@ unsigned char __fastcall MdPrintSpecial(Tuple *t)
         return 0;
     case 0xf6:
         MdPrintOpcode(t);
-        tlsContext.column += LiPrint("%s, ", RegName[Sym(t->dst)->reg]);
+        tlsContext.column += LiPrint("%s, ", RegName[Sym(t->dst)->reg_int]);
         MdPrintOperand(t, t->src, Size(t));
         tlsContext.column += LiPrint(", ");
         MdPrintOperand(t, t->src->next, Size(t));
@@ -81,7 +77,7 @@ unsigned char __fastcall MdPrintSpecial(Tuple *t)
         break;
     case 0x4e1:
         MdPrintOpcode(t);
-        tlsContext.column += LiPrint("%s, %s, ", RegName[Sym(t->dst)->reg], RegName[Sym(t->dst->next)->reg]);
+        tlsContext.column += LiPrint("%s, %s, ", RegName[Sym(t->dst)->reg_int], RegName[Sym(t->dst->next)->reg_int]);
         MdPrintOperand(t, t->src, Size(t));
         break;
     case 0x289:

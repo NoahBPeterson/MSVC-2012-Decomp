@@ -1,17 +1,7 @@
 struct tagBV;
+#include "symbol.h"
 unsigned char SbvTestBit(tagBV *bv, unsigned long bit);         // 0x100d3900
 void SbvSetBit(tagBV *bv, unsigned long bit);                   // 0x10055950
-
-struct tagSYM {
-    char pad_0[0xc];
-    tagSYM *base;                                      // 0xc
-    char pad_10[0x10];
-    unsigned long key;                                 // 0x20
-    char pad_24[0x1c];
-    tagBV *deps;                                       // 0x40
-    char pad_44[8];
-    unsigned char access, read, written;               // 0x4c..0x4e
-};
 
 class PointsToAnalysis {
     int TrackMultiDep(tagSYM *a, tagSYM *b);

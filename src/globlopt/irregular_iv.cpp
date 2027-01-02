@@ -2,15 +2,11 @@
 // also has an increment of another shape: a candidate that is not a subtract, or one whose operands do not match the
 // add's?
 #include "tuple.h"
+#include "symbol.h"
 
 struct AddSubUse {
     AddSubUse *next;                // the list of the symbol's adds and subtracts
     Tuple *add;                     // +4
-};
-
-struct tagSYM {
-    char field_0[0x5c];
-    AddSubUse *uses;                // +0x5c
 };
 
 struct AddSubHead {
@@ -28,7 +24,7 @@ struct LeafFields {
 int LoptIsIrregularIV(tagSYM *sym)
 {
     int irregular = 0, regular = 0;
-    for (AddSubUse *use = sym->uses; use; use = use->next) {
+    for (AddSubUse *use = (AddSubUse *)sym->uses_5c; use; use = use->next) {
         Tuple *add = use->add;
         if (add->opcode == 0x510) {
             Tuple *cand = ((AddSubHead *)add)->candidate;

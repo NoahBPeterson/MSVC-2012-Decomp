@@ -1,32 +1,19 @@
 // Late size optimisation: recognising "high bits are zero" tests on leaves.
-#include "fleet/tuple_s012.h"
+#include "symbol.h"
 
 // The colouring state of a symbol, as sizeopt.obj sees it.
 extern int __fastcall SzoHiZeros(Tuple *);
 
-struct tagSYM {
-    char filler_0[0xc];             // 0x0
-    tagSYM *field_c;                // 0xc  next symbol on the list
-    tagSYM *field_10;               // 0x10 next on the walk list
-    char filler_14[4];              // 0x14..0x17
-    int field_18;                   // 0x18
-    char filler_1c[8];              // 0x1c..0x23
-    int field_24;                   // 0x24
-    char filler_28[0xc];            // 0x28..0x33
-    tagSYM *field_34;               // 0x34
-    unsigned char field_38;         // 0x38 the high-zero count
-};
-
 // @ 0x101aa670 exact
 int __fastcall SzoFindHighZero(tagSYM *sym, unsigned int high)
 {
-    tagSYM *p = sym->field_c;
+    tagSYM *p = sym->symbol_c;
     while (p) {
-        if (p->field_24 == 4) {
-            if (p->field_38 >= high)
+        if (p->size == 4) {
+            if (p->depth >= high)
                 return 1;
         }
-        p = p->field_10;
+        p = p->next;
     }
     return 0;
 }
@@ -42,8 +29,8 @@ int __fastcall SzoLeafHiZero(Tuple *t)
             return 0;
         return SzoHiZeros(t);
     }
-    tagSYM *sym = (tagSYM *)t->field_24;
-    return sym->field_18 ? sym->field_38 : 0;
+    tagSYM *sym = (tagSYM *)t->sym;
+    return sym->field_18 ? sym->depth : 0;
 }
 
 // @ 0x10141ec0 exact
@@ -52,13 +39,13 @@ int __fastcall SzoBaseLeafHiZeros(Tuple *t)
     unsigned char kind = t->kind;
     if ((unsigned char)(kind - 1) > 1)
         return 0;
-    tagSYM *sym = (tagSYM *)t->field_24;
+    tagSYM *sym = (tagSYM *)t->sym;
     if (!sym->field_18)
         return -1;
-    tagSYM *base = (tagSYM *)sym->field_c;
+    tagSYM *base = (tagSYM *)sym->symbol_c;
     tagSYM *p = (tagSYM *)base->field_18;
-    tagSYM *q = p->field_34;
-    if (q->field_24 != (int)base)
+    tagSYM *q = p->link_34;
+    if (q->size != (int)base)
         return 0;
-    return base->field_38;
+    return base->depth;
 }

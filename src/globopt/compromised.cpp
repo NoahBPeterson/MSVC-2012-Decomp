@@ -1,5 +1,6 @@
 // Whether the value of an expression can no longer be trusted.
 #include "tuple.h"
+#include "symbol.h"
 #include "context.h"
 
 struct tagBV;
@@ -11,13 +12,6 @@ struct ValueUse {
 struct HashNode {
     HashNode *next;
     unsigned opcode;             // 4
-};
-struct tagSYM {
-    char pad_0[0x1c];
-    HashNode *node;              // 0x1c
-    unsigned id;                 // 0x20
-    char pad_24[0x20];
-    ValueUse *uses;              // 0x44
 };
 unsigned char __fastcall SbvTestBit(tagBV *bv, unsigned long bit);
 // The state is asked for anew at each use, as an accessor would.
@@ -36,10 +30,10 @@ bool __fastcall GoptIsCompromisedExpression(Tuple *t)
     tagSYM *sym = t->dst->sym;
     if (!State()->sharesCse)
         return false;
-    HashNode *node = sym->node;
+    HashNode *node = (HashNode *)sym->node;
     if (!node)
         return false;
-    ValueUse *use = sym->uses;
+    ValueUse *use = (ValueUse *)sym->uses_44;
     if (!use)
         return false;
     if (!use->next && (node->opcode == 0x510 || node->opcode == 0x51a))

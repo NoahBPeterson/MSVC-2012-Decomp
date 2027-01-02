@@ -4,6 +4,8 @@
 #include "fesymbol.h"
 #include "func.h"
 #include "context.h"
+#include "tuple.h"
+#include "symbol.h"
 struct tagFUNC;
 struct tagSYM;
 struct tagSYMTAB;
@@ -17,35 +19,6 @@ struct tagSYMLIST {
 struct DebugScope {
     int level;
     tagSYMLIST *symbols;                // +4
-};
-
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    unsigned long opcode;
-    unsigned char kind, flags, field_e, condition;
-    unsigned type;                      // +0x10: bits 12..16 are the base type
-    int field_14;
-    Tuple *prev;
-    int field_1c;
-    unsigned short line, field_22;
-    int field_24;
-    tagSYMLIST *symbols;                // +0x28: what a block-begin tuple declares
-    union { DebugScope *scope; tagSYMBOL *symbol; };    // +0x2c
-    Tuple *src;
-    Tuple *dst;                         // +0x34
-    int field_38;
-    union { Tuple *list; Tuple **lists; };              // +0x3c
-    char field_40[8];
-    unsigned short intrinNum;           // +0x48
-    char field_4a[6];
-    unsigned char field_50;             // +0x50
-
-    static Tuple *FindPrevLabelOrInstrBB(Tuple *);
-    static Tuple *MakeLabel(tagSYMBOL *);
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static void ReplaceBranchTarget(Tuple *branch, Tuple *label, int);
 };
 
 struct FlowBlock { char field_0[0x1c]; Tuple *first; Tuple *last; };
@@ -62,11 +35,6 @@ struct OutlinedProc {
 };
 #pragma pack(push, 1)
 #pragma pack(pop)
-struct tagSYM {
-    char field_0[0x39];
-    unsigned char field_39;             // +0x39: used outside the outlined range
-    unsigned char field_3a;             // +0x3a
-};
 
 // The part of the thread's state that starts at 8.
 // The state of the thread, defined here so that this file's own link puts it at 0 as in the original.
@@ -90,7 +58,7 @@ static __forceinline tagMOD *Module()
 static __forceinline Tuple **ListsOf(Tuple *t)
 {
     __assume(t != 0);
-    return t->lists;
+    return (Tuple **)t->condSetterList;
 }
 
 static __forceinline unsigned char KindOf(Tuple *t)
@@ -154,12 +122,12 @@ int OtlScanTuplist(tagFUNC *func, tagFUNC *from, Tuple *t, unsigned long mask, i
     unsigned attributes = sym->attributes_5c;
     int found = 0;
     for (; t; t = t->next) {
-        switch (t->opcode) {
+        switch (t->opcode_u32) {
         case 0x555:
-            found |= OtlScanTuplist(func, 0, t->list, mask, depth + 1);
+            found |= OtlScanTuplist(func, 0, t->condSetterList, mask, depth + 1);
             break;
         case 0x58d:
-            found |= OtlScanTuplist(func, from, t->list, mask, depth + 1);
+            found |= OtlScanTuplist(func, from, t->condSetterList, mask, depth + 1);
             break;
         case 0x556:
             found |= OtlScanTuplist(func, from, ListsOf(t)[9], mask);
@@ -190,7 +158,7 @@ int OtlScanTuplist(tagFUNC *func, tagFUNC *from, Tuple *t, unsigned long mask, i
             }
             break;
         case 0x550:
-            if (!(t->field_50 & 1)) {
+            if (!(t->switchFlags & 1)) {
                 func->flags |= 0x8000;
                 found = 1;
             }
@@ -226,7 +194,7 @@ int OtlScanTuplist(tagFUNC *func, tagFUNC *from, Tuple *t, unsigned long mask, i
                     tagSYMBOL *s = l->symbol;
                     if (SSGetBESym(s)) {
                         tagSYM *be = SSGetBESym(s);
-                        if (!be->field_39 && !be->field_3a) {
+                        if (!be->field_39 && !be->flags3a) {
                             OtlCopyUnsharedSymbol(be, from, func, func->symbol->outlined->symbolTable);
                             SymFree(be);
                         }
@@ -235,16 +203,16 @@ int OtlScanTuplist(tagFUNC *func, tagFUNC *from, Tuple *t, unsigned long mask, i
                         MoveToScope(s, from, func);
                     symmove(s, from->symbols, func->symbols);
                 }
-                if (t->scope)
-                    for (tagSYMLIST *m = t->scope->symbols; m; m = m->next)
+                if (t->indirectSym_ptr)
+                    for (tagSYMLIST *m = ((DebugScope *)t->indirectSym_ptr)->symbols; m; m = m->next)
                         if (symtablook(from->symbols, HashOf(m->symbol)))
                             symmove(m->symbol, from->symbols, func->symbols);
             }
             break;
         case 0x590:
             if (from) {
-                symmove(t->symbol, from->symbols, func->symbols);
-                MoveToScope(t->symbol, from, func);
+                symmove(t->labelSymbol, from->symbols, func->symbols);
+                MoveToScope(t->labelSymbol, from, func);
             }
             break;
         case 0x583:
@@ -262,7 +230,7 @@ int OtlScanTuplist(tagFUNC *func, tagFUNC *from, Tuple *t, unsigned long mask, i
             break;
         }
         if (t->flags & 1) {
-            if (!nested && (t->type & 0x1f000) == 0x5000 && t->opcode != 0x512) {
+            if (!nested && (t->type.bits & 0x1f000) == 0x5000 && t->opcode_u32 != 0x512) {
                 sym->outlined->field_41 = 1;
                 found = 1;
             }

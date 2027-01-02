@@ -2,56 +2,17 @@
 // The comparisons whose outcome is known although the operands are not both constants.
 
 #include "module.h"
+#include "tuple.h"
+#include "symbol.h"
 #include "accessors.h"
 #include "context.h"
 
 CHECKED_READ(kind)
 CHECKED_READ(next)
 
-class TupleType {
-public:
-    unsigned bits;                  // 0..11: size, 12..16: base type
-};
-struct tagSYM {
-    char pad_0[8];
-    unsigned char storage;          // +8
-    char pad_9[3];
-    tagSYM *root;                   // +0xc
-    char pad_10[0x14];
-    int size;                       // +0x24
-    int offset;                     // +0x28
-};
 struct s_realt {
     double value;
 };
-#pragma pack(push, 4)
-class Tuple {
-public:
-    char pad_0[4];
-    Tuple *next;                    // +4
-    char pad_8[4];
-    unsigned char kind;             // +0xc
-    char pad_d[2];
-    unsigned char condition;        // +0xf, bits 0 to 4
-    TupleType type;                 // +0x10
-    char pad_14[0x10];
-    union {
-        tagSYM *sym;                // +0x24
-        char real[1];               // +0x24, of a constant of kind 8
-        struct {
-            char pad_24[4];
-            __int64 value;          // +0x28, of a constant of kind 7
-        } constant;
-    };
-    Tuple *src;                     // +0x30
-    Tuple *dst;                     // +0x34
-    char pad_38[4];
-    unsigned char intrinCondition;  // +0x3c
-
-    static int __fastcall CmpLeafs(Tuple *a, Tuple *b);
-    static Tuple *__fastcall FindUseSym(Tuple *t, tagSYM *sym, Tuple **use);
-};
-#pragma pack(pop)
 
 
 static __forceinline CContext *State()
@@ -85,7 +46,7 @@ static __forceinline const s_realt *Real(const Tuple *t)
 
 static __forceinline bool IsZero(const Tuple *t)
 {
-    return t->kind == 7 && t->constant.value == 0;
+    return t->kind == 7 && t->value == 0;
 }
 
 static __forceinline bool IsNumber(const Tuple *t)

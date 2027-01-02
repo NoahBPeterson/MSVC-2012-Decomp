@@ -5,6 +5,7 @@
 // over the calls of both.
 #include "symbol.h"
 #include "tuple.h"
+#include "func.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -41,40 +42,6 @@ struct FuncSymbol {
 };
 #pragma pack(pop)
 
-struct tagFUNC {
-    FuncSymbol *symbol;
-    int field_4;
-    BlockList *blocks;                              // 8
-    char field_c[0x20];
-    ArgInfo *args;                                  // 0x2c
-    char field_30[0x2c];
-    unsigned char field_5c;                         // 0x5c
-    char field_5d[0x13];
-    int frameSize;                                  // 0x70
-    tagSYM *field_74;                               // 0x74
-    tagSYM *field_78;                               // 0x78
-    tagSYM *field_7c;                               // 0x7c
-    tagSYM *field_80;                               // 0x80
-    tagSYM *field_84;                               // 0x84
-    int field_88;
-    int field_8c;                                   // 0x8c
-    int field_90;
-    int field_94;                                   // 0x94
-    char field_98[5];
-    unsigned char homeCount;                        // 0x9d
-    unsigned char homes[4];                         // 0x9e: parameters that keep a home location
-    unsigned char field_a2;                         // 0xa2
-    char field_a3;
-    int argSize;                                    // 0xa4
-    int field_a8;                                   // 0xa8
-    Tuple *shrinkWrap;                              // 0xac
-    int field_b0[2];
-    int field_b8;                                   // 0xb8
-    char field_bc[0x28];
-    unsigned flags;                                 // 0xe4
-    unsigned flags2;                                // 0xe8
-};
-
 extern const unsigned long RegAttrib[];
 
 void MdmRecalcArgSizeAndRegUsage(tagFUNC *func);
@@ -91,7 +58,7 @@ int MdmUsesOneParamHomeLocation(tagFUNC *func, tagSYM *sym, int n);
 __declspec(noinline) int MdmRegArgInfoUpdate(tagFUNC *func)
 {
     unsigned flags = func->flags;
-    return (flags & 0x4a00000) || !(flags & 0x80000) || func->args->state == 7;
+    return (flags & 0x4a00000) || !(flags & 0x80000) || ((ArgInfo *)func->regions_2c)->state == 7;
 }
 
 __declspec(noinline) int MdmCanShrinkWrap(tagFUNC *func)
@@ -99,7 +66,7 @@ __declspec(noinline) int MdmCanShrinkWrap(tagFUNC *func)
     if (!tlsContext.optimizing)
         return 0;
     if (FWvmSafe.value || !tlsContext.favorSpeed || (func->flags & 0x4000000) || (func->flags2 & 0x60100)
-        || (func->flags & 0xa81800) || (func->field_5c & 1) || tlsContext.profileMode == 1
+        || (func->flags & 0xa81800) || (func->flags_5c & 1) || tlsContext.profileMode == 1
         || (func->flags2 & 0x2000000))
         return 0;
     return 1;
@@ -111,19 +78,19 @@ static __forceinline int IndexOf(tagSYM *reg) { __assume(reg != 0); return reg->
 static __forceinline int Again(int &field) { _ReadWriteBarrier(); return field; }
 static __forceinline void Use(int reg) { tlsContext.registers[reg].flags |= 0x10; }
 
-// @ 0x1006c4c0 forced 0,1,2,3,4,7,8,9,10,11,12,13,14,30,31,15,16,18,19,20,21,22,23,24,25,26,27,28,32,33,29,36,37,38,46,47,48,49,50,51,52,53,54,55,69,70,40,41,43,44,56,57,39,58,59,60,61,62,63,64,68,71,72,73,74,75,76,42,34,35,17,5,6,66,67,45,65/77,78,79,80,81,82,83,84; speed off; shrinkwrap off; spill k0x595; reg _count$1 ebx; prio _count$1 first; counts entry=1000 L11#1=1/0 L28#1=1/0 L39#1=1/0 L73#1=1/0 L17#1=1/99 L17#2=99/1 L41#1=9/1 L45#1=9/1 L51#1=9/1 L53#1=9/1 L60#1=9/1 L67#1=9/1 L99#1=1/99 L99#2=99/1 L3#1=1/9 L5#1=1/9 L5#2=1/9 L8#1=1/9 @259=1 @260=99 fill; cjoin _size$10209 _index$1$10562; csplit _c$10218; csplit _d$10219; swap 394
+// @ 0x1006c4c0 forced 0,1,2,3,4,7,8,9,10,11,12,13,14,30,31,15,16,18,19,20,21,22,23,24,25,26,27,28,32,33,29,36,37,38,46,47,48,49,50,51,52,53,54,55,69,70,40,41,43,44,56,57,39,58,59,60,61,62,63,64,68,71,72,73,74,75,76,42,34,35,17,5,6,66,67,45,65/77,78,79,80,81,82,83,84; speed off; shrinkwrap off; spill k0x595; reg _count$1 ebx; prio _count$1 first; counts entry=1000 L11#1=1/0 L28#1=1/0 L39#1=1/0 L73#1=1/0 L17#1=1/99 L17#2=99/1 L41#1=9/1 L45#1=9/1 L51#1=9/1 L53#1=9/1 L60#1=9/1 L67#1=9/1 L99#1=1/99 L99#2=99/1 L3#1=1/9 L5#1=1/9 L5#2=1/9 L8#1=1/9 @259=1 @260=99 fill; cjoin _size$11206 _index$1$11575; csplit _c$11215; csplit _d$11216; swap 394
 void __fastcall MdmCalculateFrameInfo(tagFUNC *func)
 {
     int saved = 0;
     if (MdmRegArgInfoUpdate(func))
         MdmRecalcArgSizeAndRegUsage(func);
-    if (func->args && func->args->regs) {
-        unsigned long *regs = func->args->regs;
+    if (((ArgInfo *)func->regions_2c) && ((ArgInfo *)func->regions_2c)->regs) {
+        unsigned long *regs = ((ArgInfo *)func->regions_2c)->regs;
         MdmRegArgInfoClear();
         for (int i = 0; regs[i]; i++)
             Registers()->registers[regs[i]].flags |= 0x10;
     }
-    if (tlsContext.profileMode == 1 && !(func->symbol->flags & 0x800)) {
+    if (tlsContext.profileMode == 1 && !(((FuncSymbol *)func->symbol)->flags & 0x800)) {
         Use(12);
         Use(11);
         Use(13);
@@ -148,19 +115,19 @@ void __fastcall MdmCalculateFrameInfo(tagFUNC *func)
             func->argSize += 0x10;
         }
     }
-    Use(func->field_7c->index_int);
-    Use(func->field_74->index_int);
-    Use(func->field_78->index_int);
+    Use(func->reg7c->index_int);
+    Use(func->reg74->index_int);
+    Use(func->reg78->index_int);
     if (func->flags2 & 0x4000000)
         Use(6);
     if (func->flags & 0x80000) {
-        Use(func->field_80->index_int);
-        Use(func->field_84->index_int);
+        Use(func->base->index_int);
+        Use(func->secondBase->index_int);
     }
     if (tlsContext.optimizing && !FWvmSafe.value && !tlsContext.tls_116b8 && !(func->flags & 0x80000))
         MdmAdjustRegParams(func);
 
-    Tuple *t = func->blocks->first->tuples->next;
+    Tuple *t = ((BlockList *)func->blocks)->first->tuples->next;
     while (t && t->kind != 0x16)
         t = t->next;
     while (t->opcode != 0x595 && Again(t->opcode) != 0x596)
@@ -179,12 +146,12 @@ void __fastcall MdmCalculateFrameInfo(tagFUNC *func)
 
     int count = 0;
 
-    if (tlsContext.optimizing && !FWvmSafe.value && !(func->flags & 0x80000) && !(func->symbol->field_20 & 0x40)) {
+    if (tlsContext.optimizing && !FWvmSafe.value && !(func->flags & 0x80000) &&!(((FuncSymbol *)func->symbol)->field_20 & 0x40)) {
         int index = 0;
-        Tuple *param = Tuple::FindNext(func->blocks->first->tuples, 0x17)->parameters;
+        Tuple *param = Tuple::FindNext(((BlockList *)func->blocks)->first->tuples, 0x17)->parameters;
         count = 0;
         while (param) {
-            if (!(tlsContext.tls_116b8 && index < func->field_8c)
+            if (!(tlsContext.tls_116b8 && index < func->paramCount)
                 && !(index < 4 - func->field_94 && MdmUsesOneParamHomeLocation(func, param->sym, index)))
                 func->homes[count++] = (unsigned char)index;
             index++;
@@ -210,13 +177,13 @@ void __fastcall MdmCalculateFrameInfo(tagFUNC *func)
     int frameSize = MdmEstimateFrameInfo(func, count, saved, &a, &b, &c, &d);
     func->field_a2 = (unsigned char)b;
     func->argSize = c;
-    func->field_b8 = d;
+    func->frameOffset_b8 = d;
     if ((func->flags & 0x1000) || (func->flags2 & 0x100))
         LoPatchAlloca(func);
-    func->frameSize = frameSize;
-    func->field_a8 = a;
-    if (func->args && func->args->regs)
-        MdmRegArgInfoSave(func->args->regs);
+    func->frameSize_int = frameSize;
+    func->frameBytes = a;
+    if (((ArgInfo *)func->regions_2c) && ((ArgInfo *)func->regions_2c)->regs)
+        MdmRegArgInfoSave(((ArgInfo *)func->regions_2c)->regs);
     }
 }
 

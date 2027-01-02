@@ -2,20 +2,7 @@
 // tag of the tuple, and its register is narrowed to the alias that holds the symbol.
 // A file of its own: the original calls GetNormalizedSym, which is defined with the other generator methods.
 #include "tuple.h"
-struct tagSYM {
-    unsigned short number;                          // 0x0: the low 12 bits are the register number
-    char field_2[6];
-    unsigned char kind;                             // 0x8
-    char field_9[3];
-    tagSYM *aliases;                                // 0xc: the first alias of a register
-    tagSYM *nextAlias;                              // 0x10
-    char field_14[4];
-    int field_18;
-    char field_1c[4];
-    unsigned attrib;                                // 0x20: index into RegAttrib
-    int offset;                                     // 0x24; for a symbol, its register
-    int size;                                       // 0x28
-};
+#include "symbol.h"
 int __fastcall MscIsTupCopy(Tuple *t, int);
 extern const unsigned long RegAttrib[];            // one attribute byte every 4 bytes
 
@@ -35,7 +22,7 @@ protected:
     void ExposeImplicitDefinition(Tuple *t);
 };
 
-// @ 0x101dbd50 forced conv ?MscIsTupCopy@@YIHPAVTuple@@H@Z dead=1; spill _whole$1; slot _number$1$8145 8; slot tv464 -4
+// @ 0x101dbd50 forced conv ?MscIsTupCopy@@YIHPAVTuple@@H@Z dead=1; spill _whole$1; slot _number$1$9096 8; slot tv464 -4
 void CDbgInfoGenerator::ExposeImplicitDefinition(Tuple *t)
 {
     if (!Tuple::GetSymbolTag(t))
@@ -66,20 +53,20 @@ void CDbgInfoGenerator::ExposeImplicitDefinition(Tuple *t)
     dst = t->dst;
     if (dst->kind != 1)
         return;
-    int number = dst->sym->offset;
+    int number = dst->sym->offset_24;
     tagSYM *whole = dst->reg;
-    int regNumber = whole->number & 0xfff;
+    int regNumber = (unsigned short)whole->type & 0xfff;
     if (number == regNumber)
         return;
     for (tagSYM *alias = whole->aliases; alias; alias = alias->nextAlias) {
-        if ((alias->number & 0xfff) != number)
+        if (((unsigned short)alias->type & 0xfff) != number)
             continue;
         if (number > regNumber) {
-            if (alias->size <= whole->size && alias->offset + alias->size >= whole->offset + whole->size) {
+            if (alias->size_28 <= whole->size_28 && alias->offset_24 + alias->size_28 >= whole->offset_24 + whole->size_28) {
                 dst->reg = alias;
                 return;
             }
-        } else if (alias->size == whole->size) {
+        } else if (alias->size_28 == whole->size_28) {
             dst->reg = alias;
             return;
         }

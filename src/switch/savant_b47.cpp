@@ -1,46 +1,9 @@
 // LurProcessIndirInterf, from lur.obj.
 #include "accessors.h"
+#include "symbol.h"
 
 class Tuple;
 struct tagLOOP;
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;             // 0x8
-    char field_9[0xf];
-    Tuple *definition;              // 0x18: the one instruction that sets it
-};
-class TupleType {
-public:
-    unsigned short bits;            // bits 0..11: the size
-    unsigned short high;
-    __forceinline unsigned short Size() const { return bits & 0xfff; }
-};
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;                     // 0x8
-    unsigned char kind;             // 0xc
-    unsigned char flags;            // 0xd
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;                 // 0x10
-    int field_14;
-    Tuple *prev;                    // 0x18
-    int field_1c;
-    int field_20;
-    tagSYM *sym;                    // 0x24
-    union {
-        __int64 value;              // 0x28: of a constant
-        struct {
-            unsigned pas;           // 0x28: of a memory operand
-            tagLOOP *loop;          // 0x2c: of an instruction
-        };
-    };
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-    static int CmpLeafs(Tuple *a, Tuple *b);
-};
 
 int LurHasUnknownLeaf(Tuple *t, tagLOOP *loop);
 Tuple *DisamCalcBinary(Tuple *a, Tuple *b, unsigned long op, tagLOOP *loop);
@@ -111,8 +74,8 @@ void LurProcessIndirInterf(unsigned, Tuple *memory, Tuple *other, Tuple *user, T
     }
     tagLOOP *saved;
     if (IsVariable(a) && Read_definition(a->sym)) {
-        saved = Read_definition(a->sym)->loop;
-        Read_definition(a->sym)->loop = 0;
+        saved = (tagLOOP *)Read_definition(a->sym)->indirectSym_ptr;
+        Read_definition(a->sym)->indirectSym_ptr = 0;
     } else
         saved = loop;
     Tuple *distance = DisamCalcBinary(a, b, 0x52d, loop);
@@ -125,5 +88,5 @@ void LurProcessIndirInterf(unsigned, Tuple *memory, Tuple *other, Tuple *user, T
     else if (!(distance && IsConstant(distance->src) && distance->src->value == 0))
         ItfUpdatePasIndex(memory, ItfNewValuePas(memory->pas));
     if (IsVariable(a) && Read_definition(a->sym))
-        Read_definition(a->sym)->loop = saved;
+        Read_definition(a->sym)->indirectSym_ptr = saved;
 }

@@ -1,8 +1,5 @@
-class Tuple {
-public:
-    char field_0[0x4a];
-    char field_4a;
-};
+#include "tuple.h"
+
 unsigned MscGetDstPasIndex(Tuple *t);
 unsigned MscGetSrcPasIndex(Tuple *t);
 int ItfPasInterf(unsigned a, unsigned b);
@@ -13,7 +10,7 @@ int ItfPasInterferenceOffset(unsigned a, unsigned b, int, int, long *offset);
 int CgiBlkMovToCallLegal(Tuple *t, Tuple **const)
 {
     long offset;
-    if (t->field_4a)
+    if (t->field_4a_u8)
         return 0;
     unsigned dst = MscGetDstPasIndex(t);
     unsigned src = MscGetSrcPasIndex(t);

@@ -6,35 +6,7 @@
 #include "func.h"
 #include <intrin.h>
 #include "accessors.h"
-
-class Tuple;
-
-struct tagSYM {
-    int field_0;
-    tagSYMBOL *symbol;                              // 0x4
-    int field_8;
-    tagSYM *base;                                   // 0xc
-    int field_10;
-    int field_14;
-    Tuple *definition;                              // 0x18
-};
-
-class Tuple {
-public:
-    void *vtable;                                   // 0
-    Tuple *next;                                    // 4
-    int opcode;                                     // 8
-    unsigned char kind;                             // 0xc
-    char pad_d[0x24 - 0xd];
-    union { int field_24; tagSYMBOL *symbol; tagSYM *sym; }; // 0x24
-    unsigned field_28;                              // 0x28
-    char pad_2c[0x30 - 0x2c];
-    Tuple *src;                                     // 0x30
-    char pad_34[0x48 - 0x34];
-    unsigned short field_48;                        // 0x48
-
-    __forceinline unsigned short get_number() const { unsigned short number = field_48; __assume(this != 0); return number; }
-};
+#include "symbol.h"
 
 
 #pragma pack(push, 1)
@@ -151,6 +123,12 @@ static __forceinline unsigned char HasSummary(ThreadState *state, tagSYMBOL *cal
         return (node->flags_fc >> 8) & 1;
     return 0;
 }
+static __forceinline unsigned short GetNumber(const Tuple *t)
+{
+    unsigned short number = t->field_48;
+    __assume(t != 0);
+    return number;
+}
 // Whether an argument is the result of intrinsic 0x21e or 0x608, seen through a conversion.
 static __forceinline int TakesIntrinsicResult(Tuple *call)
 {
@@ -160,7 +138,7 @@ static __forceinline int TakesIntrinsicResult(Tuple *call)
             if ((value->opcode == 0x50d || value->opcode == 0x524) && KindMask(Read_src(value)) &&
                 Read_definition(Read_src(value)->sym)) {
                 Tuple *source = Read_definition(Read_src(value)->sym);
-                if (source->kind == 0x12 && (source->get_number() == 0x21e || source->get_number() == 0x608))
+                if (source->kind == 0x12 && (GetNumber(source) == 0x21e || GetNumber(source) == 0x608))
                     return 1;
             }
         }

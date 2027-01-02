@@ -1,3 +1,5 @@
+#include "tuple.h"
+
 #pragma pack(push, 1)
 struct LabelInfo {
     char field_0[0x37];
@@ -9,33 +11,11 @@ struct LabelInfo {
 };
 #pragma pack(pop)
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    unsigned opcode;
-    unsigned char kind;
-    char field_d[3];
-    Tuple *instruction;
-    char field_14[0x10];
-    LabelInfo *symbol;
-    int field_28;
-    LabelInfo *label;
-    Tuple *src;
-    char field_34[8];
-    int field_3c;
-
-    static int HasBranchLabel(Tuple *);
-    static void ReplaceBranchTarget(Tuple *, Tuple *, int);
-    static void ReplaceJumpTableTarget(Tuple *, Tuple *, Tuple *);
-    static Tuple *FindPrevLabelOrInstrBB(Tuple *);
-};
-
 static __forceinline bool isBranch(Tuple *t)
 {
     if (t->kind != 0x11 || t->field_3c)
         return false;
-    unsigned op = t->opcode;
+    unsigned op = t->opcode_u32;
     return op != 0x54d && (op <= 0x5bb || op == 0x627 || op >= 0x71d ||
         op == 0x63f || op == 0x6ae || op == 0x6af);
 }
@@ -47,7 +27,7 @@ void FgTransferLabelRefsNoRemove(Tuple *from, Tuple *to)
         Tuple *t = from->src;
         if (!t)
             return;
-        t = t->instruction;
+        t = (Tuple *)t->type.bits;
         if (!isBranch(t) || Tuple::HasBranchLabel(t))
             Tuple::ReplaceBranchTarget(t, to, 0);
         else

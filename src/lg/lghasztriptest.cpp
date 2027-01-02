@@ -5,6 +5,7 @@
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
+#include "symbol.h"
 struct tagARC;
 struct tagARC {
     tagARC *next;
@@ -23,10 +24,6 @@ struct tagGRAPH;
 struct tagLABELINFO {
     char field_0[0x28];
     tagBLOCK *block;
-};
-struct tagSYM {
-    char field_0[0x37];
-    tagLABELINFO *label;
 };
 #pragma pack(pop)
 enum POGOBRANCHSTATUS { POGO_NONE };
@@ -60,7 +57,7 @@ int LgHasZtripTest(tagLOOP *loop, tagBLOCK *block)
         return 0;
     if (tlsContext.profileMode == 2 && t->opcode != 0x54d && PogoBranchStatusIsUncond(PogoGetBranchStatus((tagPROBEINFO *)t->field_28)))
         return 0;
-    tagLOOP *target = t->src->sym->label->block->loop;
+    tagLOOP *target = ((tagLABELINFO *)t->src->sym->label)->block->loop;
     if (LgIsParentLoop(target, loop))
         return 0;
     if (!loop->parent || target == loop->parent)

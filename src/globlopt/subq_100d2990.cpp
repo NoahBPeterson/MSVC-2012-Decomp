@@ -10,6 +10,8 @@
 #include "bitvector.h"
 #include "accessors.h"
 #include "context.h"
+#include "tuple.h"
+#include "symbol.h"
 
 enum tagMEMPOOL { POOL_LOPT = 9 };
 extern const BitWord BIT_masks[];
@@ -17,56 +19,6 @@ extern const BitWord BIT_masks[];
 struct tagSYM;
 struct tagPAS { tagPAS *next; tagSYM *sym; };
 struct tagSBVNEXTPOS { void *node; unsigned bits[2]; };
-
-class Tuple {
-public:
-    void *vtable;                  // 0x00
-    Tuple *next;                   // 0x04
-    int opcode;                    // 0x08
-    unsigned char kind;            // 0x0c
-    unsigned char flags;           // 0x0d
-    unsigned char field_e;         // 0x0e
-    unsigned char condition;       // 0x0f
-    unsigned type;                 // 0x10
-    int field_14;                  // 0x14
-    Tuple *prev;                   // 0x18
-    void *field_1c;                // 0x1c
-    unsigned short line;           // 0x20
-    unsigned short field_22;       // 0x22
-    union { int field_24; tagSYM *sym; };            // 0x24
-    union { int field_28; tagSYM *reg; };            // 0x28
-    union { int field_2c; tagSYM *indirectSym; Tuple *parameters; };  // 0x2c
-    Tuple *src;                    // 0x30
-    Tuple *dst;                    // 0x34
-
-    static unsigned char QuerySideEffectHelper(Tuple *t, unsigned char how);
-    static unsigned char QuerySideEffectDst(Tuple *t);
-};
-
-class TupleType {
-public:
-    unsigned bits;
-    int CanEnreg() const;
-};
-
-struct tagSYM {
-    TupleType type;                 // 0x00
-    void *field_4;                  // 0x04
-    unsigned char kind;             // 0x08
-    unsigned char field_9;          // 0x09
-    unsigned char field_a;          // 0x0a
-    unsigned char field_b;          // 0x0b
-    tagSYM *base;                   // 0x0c equivalence-class root
-    tagSYM *equivNext;              // 0x10 next member of the base's chain
-    void *field_14;                 // 0x14
-    void *field_18;                 // 0x18
-    void *field_1c;                 // 0x1c
-    unsigned key;                   // 0x20
-    int size;                       // 0x24
-    int offset;                     // 0x28
-    char field_2c[0xc];             // 0x2c
-    void *field_38;                 // 0x38 a SK_12's nested pas list
-};
 
 
 
@@ -162,14 +114,14 @@ template<int At> static __forceinline void MarkPas(tagPAS *pas)
         tagSYM *s = pas->sym;
         if (s->kind == 0xc) {
             outer = pas;
-            pas = (tagPAS *)s->field_38;
+            pas = (tagPAS *)s->field_38_p;
             if (!pas) {
                 pas = outer->next;      // an empty set: the original leaves `outer` as it is
                 continue;
             }
             s = pas->sym;
         }
-        for (tagSYM *m = s->base; m; m = m->equivNext)
+        for (tagSYM *m = s->base; m; m = m->nextEquiv)
             SetBit<At>(State()->tls_dd9c, m->key);
         pas = pas->next;
         if (!pas && outer) {
@@ -201,7 +153,7 @@ void __fastcall LoptFindNonInductionVariables(tagLOOP *loop)
                 } else if (use->kind == 0xb) {
                     pas = use->field_24;
                 } else {
-                    if (KindIn(use, 6) && !use->sym->field_18) {
+                    if (KindIn(use, 6) && !use->sym->field_18_p) {
                         unsigned k = use->sym->key;
                         SetBit<0>(State()->tls_ddbc, k);
                         if (Tuple::QuerySideEffectHelper(use, 1))
@@ -215,7 +167,7 @@ void __fastcall LoptFindNonInductionVariables(tagLOOP *loop)
             for (Tuple *def = t->dst; def; def = def->next) {
                 unsigned pas;
                 if (KindIn(def, 6)) {
-                    if (!def->sym->field_18) {
+                    if (!def->sym->field_18_p) {
                         unsigned k = def->sym->key;
                         SetBit<1>(seen, k);
                         if (Tuple::QuerySideEffectDst(def))
@@ -237,7 +189,7 @@ void __fastcall LoptFindNonInductionVariables(tagLOOP *loop)
             // Block moves and opcode 0x524: the memory symbols they touch.
             tagSYM **ps = syms;
             if (t->opcode == 0x510 &&
-                (((t->type >> 12) & 0x1f) == 6 || ((t->type >> 12) & 0x1f) == 7)) {
+                (((t->type.bits >> 12) & 0x1f) == 6 || ((t->type.bits >> 12) & 0x1f) == 7)) {
                 if (t->src->kind == 2)
                     *ps++ = t->src->sym;
                 if (t->dst->kind == 2)
@@ -248,7 +200,7 @@ void __fastcall LoptFindNonInductionVariables(tagLOOP *loop)
             }
             *ps = 0;
             for (ps = syms; tagSYM *s = *ps; ps++) {
-                for (tagSYM *m = s->base; m; m = m->equivNext) {
+                for (tagSYM *m = s->base; m; m = m->nextEquiv) {
                     if (m == s || SymOverlap<0>(m, s)) {
                         unsigned key = m->key;
                         SbvSetBit(State()->tls_dd9c, key);
@@ -271,7 +223,7 @@ void __fastcall LoptFindNonInductionVariables(tagLOOP *loop)
     for (unsigned k = SbvNextEx(State()->tls_ddbc, &it); k != (unsigned)-1; k = SbvNextEx(0, &it)) {
         tagSYM *s = SymKeyToSym(k);
         tagSYM *base = s->base;
-        for (tagSYM *m = base; m; m = m->equivNext) {
+        for (tagSYM *m = base; m; m = m->nextEquiv) {
             if ((SbvTestBit(State()->tls_ddbc, m->key) || SbvTestBit(seen, m->key))
                 && (s == m || SymOverlap<1>(s, m)) && s->offset != m->offset) {
                 SbvSetBit(State()->tls_dd9c, k);
@@ -279,7 +231,7 @@ void __fastcall LoptFindNonInductionVariables(tagLOOP *loop)
                 if (m->type.CanEnreg()) {
                     SbvSetBit(State()->tls_dd9c, m->key);
                     SbvSetBit(State()->cantCopyProp, m->key);
-                    for (tagSYM *n = base; n; n = n->equivNext) {
+                    for (tagSYM *n = base; n; n = n->nextEquiv) {
                         if ((m == n || SymOverlap<2>(m, n)) && n->type.CanEnreg()) {
                             SbvSetBit(State()->tls_dd9c, n->key);
                             SbvSetBit(State()->cantCopyProp, n->key);

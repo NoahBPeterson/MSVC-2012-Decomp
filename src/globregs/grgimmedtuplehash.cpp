@@ -1,5 +1,6 @@
 // Immediate-value hash table of the global-register pass.
 #include "accessors.h"
+#include "tuple.h"
 #include "context.h"
 
 CHECKED_READ(sym)
@@ -27,16 +28,6 @@ struct HashSym {
     unsigned short word_60;                         // 0x60
 };
 #pragma pack(pop)
-class Tuple {
-public:
-    void *vtable;                                   // 0x0
-    Tuple *next;                                    // 0x4
-    int opcode;                                     // 0x8
-    unsigned char kind;                             // 0xc
-    char pad_d[0x17];
-    HashSym *sym;                                   // 0x24
-    unsigned int field_28;                          // 0x28
-};
 // @ 0x10188db0 forced 0,1,4,5,15,6,7,9,8,10,11,12,13,14,2,3; spill s19
 unsigned __fastcall GrgImmedTupleHash(Tuple *t, tagSYM *)
 {
@@ -44,20 +35,20 @@ unsigned __fastcall GrgImmedTupleHash(Tuple *t, tagSYM *)
     if (t) {
         unsigned char kind = t->kind;
         if (kind == 1) {
-            Tuple *ref = Read_sym(t)->field_2c;
+            Tuple *ref = ((HashSym *)Read_sym(t))->field_2c;
             if (ref)
                 t = ref;
         }
         // Kinds 3 and 1 load the same field via distinct branches.
         kind = t->kind;
         if (kind == 7)
-            v = t->field_28;
+            v = (unsigned)t->field_28;
         else if (kind == 3)
-            v = Read_sym(t)->field_20;
+            v = ((HashSym *)Read_sym(t))->field_20;
         else if (kind == 1)
-            v = Read_sym(t)->field_20;
-        else if (Read_sym(t)->byte_34 == 4 && (Read_sym(t)->bits_3b & 0x8000))
-            v = Read_sym(t)->word_60;
+            v = ((HashSym *)Read_sym(t))->field_20;
+        else if (((HashSym *)Read_sym(t))->byte_34 == 4 && (((HashSym *)Read_sym(t))->bits_3b & 0x8000))
+            v = ((HashSym *)Read_sym(t))->word_60;
         else
             v = 0;
     } else {

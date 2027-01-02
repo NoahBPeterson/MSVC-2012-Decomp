@@ -1,6 +1,5 @@
 #include "block.h"
-class Tuple { public: char pad[0x38]; };
-
+#include "tuple.h"
 
 Tuple *__fastcall PpSsaDefInRange(Tuple *a, Tuple *b, Tuple *c);
 int __fastcall PpCanPropagateForwardStep(Tuple *t, tagBLOCK *block);

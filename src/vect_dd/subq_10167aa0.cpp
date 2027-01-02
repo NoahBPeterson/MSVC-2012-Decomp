@@ -4,6 +4,7 @@
 // groups that must not overlap. False (with a diagnostic) when a group cannot be checked.
 #include "bitvector.h"
 #include "pool.h"
+#include "symbol.h"
 #include <list>
 #include <map>
 #include <utility>
@@ -13,26 +14,12 @@ struct Subscript;
 enum tagMEMPOOL { DependencePool = 8 };
 enum LUR_ANALYSIS_RESULT { LUR_OK = 0 };
 
-struct tagSYM {
-    char field_0[0x20];
-    int number;                     // 0x20
-};
 struct tagDDSortedReferences;
-class Tuple;
 struct LoopInfo {
     char field_0[0x70];
     Tuple *parent;                  // 0x70
     char field_74[0x30];
     tagDDSortedReferences *references;  // 0xa4
-};
-class Tuple {
-public:
-    char field_0[0xc];
-    unsigned char kind;             // 0x0c
-    char field_d[0x17];
-    tagSYM *sym;                    // 0x24
-    char field_28[0x14];
-    LoopInfo *loop;                 // 0x3c
 };
 struct Coefficient {
     char field_0[0xc];
@@ -157,7 +144,7 @@ bool VECT_ScalarIsInvariantUserVar(Tuple *, Tuple *);
 static __forceinline LoopInfo *infoOf(Tuple *loop)
 {
     __assume(loop != 0);
-    return loop->loop;
+    return (LoopInfo *)loop->loop;
 }
 
 // Two returns, here and in `exists`: with one, c2 turns the loop round and tests at its end.
@@ -221,7 +208,7 @@ __forceinline bool DataDependence::addSubscript(Tuple *t, tagDDSortedReferences 
         if (coefficient->base || base) {
             if (!coefficient->base || !base)
                 return refuse(t, 0x64);
-            if (coefficient->base->sym->number != base->sym->number || coefficient->level != level)
+            if (coefficient->base->sym->number_int != base->sym->number_int || coefficient->level != level)
                 return refuse(t, 0x63);
         }
     }
@@ -256,7 +243,7 @@ bool DataDependence::DD_RuntimeChecks(Tuple *t, DDRuntimeChecks *checks)
                 written = true;
             if (references[i].base->kind == 2)
                 indirect = true;
-            SbvSetBit(bases, references[i].base->sym->number);
+            SbvSetBit(bases, references[i].base->sym->number_int);
         }
     }
     if (!written || !indirect || SbvCount(bases) <= 1)

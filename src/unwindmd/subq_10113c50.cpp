@@ -2,9 +2,9 @@
 #include "fesymbol.h"
 #include "block.h"
 #include "tuple.h"
+#include "func.h"
 #include "context.h"
 
-struct tagFLOWGRAPH { tagBLOCK *first; };
 struct tagREGION {
     int field_0;
     int kind;                       // 0x04
@@ -33,21 +33,6 @@ struct tagWRAPRGN;
 struct tagWRAPLST {
     tagWRAPLST *next;
     tagWRAPRGN *region;
-};
-struct tagFUNC {
-    tagSYMBOL *symbol;              // 0x00
-    int field_4;
-    tagFLOWGRAPH *graph;            // 0x08
-    char field_c[0x20];
-    tagREGION *region;              // 0x2c
-    int field_30;
-    Boundary *boundaries;           // 0x34
-    char field_38[0xa2 - 0x38];
-    unsigned char field_a2;
-    char field_a3[0xbc - 0xa3];
-    tagWRAPLST *regions;            // 0xbc
-    char field_c0[0x24];
-    unsigned flags;                 // 0xe4
 };
 struct tagSEGDSCR {
     tagFUNC *func;
@@ -147,7 +132,7 @@ void UWBuildUnwindInfo(tagFUNC *func)
     int type, state;
     int words;          // not set here when the function has a type: every segment sets it then
     tlsContext.func = func;
-    tagWRAPLST **link = &func->regions;
+    tagWRAPLST **link = &func->regions_bc;
     unsigned char handlerFlags = RgnMdFindChildFlags(func->region, 0);
     RgnMdDetermineEHType(func, handlerFlags, &type, &state);
     if (type)
@@ -175,7 +160,7 @@ void UWBuildUnwindInfo(tagFUNC *func)
         if (symbol == seg->func->symbol || HasOwnUnwindInfo(symbol)) {
             if (type) {
                 scopes = 0;
-                for (Boundary *b = func->boundaries; b; b = b->next)
+                for (Boundary *b = (Boundary *)func->field_34; b; b = b->next)
                     scopes++;
                 if (scopes) {
                     words = scopes * 4 + 2;
@@ -200,7 +185,7 @@ void UWBuildUnwindInfo(tagFUNC *func)
             region->id = NextRegionId();
             if (more)
                 UWBuildUnwindCodes(func, region, seg, first);
-            if (!func->regions && !more)
+            if (!func->regions_bc && !more)
                 continue;
         }
         tagWRAPLST **tail = link;

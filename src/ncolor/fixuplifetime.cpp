@@ -6,6 +6,7 @@
 #include <malloc.h>
 #include "accessors.h"
 #include "context.h"
+#include "symbol.h"
 CHECKED_READ(flags)
 CHECKED_READ(kind)
 CHECKED_READ(loads)
@@ -23,10 +24,6 @@ extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
 enum tagMEMPOOL { MP_0 = 0, MP_8 = 8 };
 tagBV *BvAllocPbv(tagMEMPOOL);
-
-struct tagSYM {
-    unsigned type;
-};
 
 struct tagNCOLTUPNUMLIST {
     tagNCOLTUPNUMLIST *next;
@@ -96,7 +93,7 @@ void NColCalcFixupCodeForLifetime(tagNCOLLIFETIME *life)
         int recalc = 0;
         int reload = 0;
         int uncolored = 0;
-        unsigned type = (Read_sym(life)->type >> 12) & 31;
+        unsigned type = (Read_sym(life)->type.bits >> 12) & 31;
         int integer;
         if (((1u << type) & 0x1e) || type == 6 || type == 7)
             integer = 1;

@@ -1,6 +1,7 @@
 // build: ltcg
 // Turns a multiply by a constant into a cheaper shift/lea/add sequence.
 #include "context.h"
+#include "symbol.h"
 struct msnode {
     msnode *from;        // 0x00
     int field_4;         // 0x04
@@ -12,57 +13,9 @@ struct msnode {
 
 class Tuple;
 
-struct tagSYM {
-    int field_0;
-    int field_4;
-    unsigned char kind;  // 0x08
-    char field_9[0x0f];
-    Tuple *def;          // 0x18
-};
-
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                 // 0x04
-    int opcode;                  // 0x08
-    unsigned char kind;          // 0x0c
-    char field_d[3];
-    TupleType type;              // 0x10
-    int field_14;
-    Tuple *prev;                 // 0x18
-    unsigned operandFlags;       // 0x1c
-    int field_20;
-    tagSYM *sym;                 // 0x24
-    union {
-        tagSYM *reg;             // 0x28, a register operand
-        __int64 value;           // 0x28, an integer constant
-    };
-    Tuple *src;                  // 0x30
-    Tuple *dst;                  // 0x34
-
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static Tuple *MakeTmpUnary(unsigned long opcode, TupleType type, Tuple *src,
-                               void (*insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *MakeTmpBinary(unsigned long opcode, TupleType type, Tuple *a, Tuple *b,
-                                void (*insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *MakeIntConst(TupleType type, __int64 value);
-    static Tuple *Volatilize(Tuple *t, int mode);
-    static Tuple *ReplaceSrc(Tuple *t, Tuple *old, Tuple *leaf);
-    static void RemoveSrc(Tuple *t, Tuple *src);
-    static void CopyDebugTags(Tuple *to, Tuple *from);
-    unsigned __int64 Value() const { return value; }
-};
-
 extern TupleType g_103e81bc;
 
 enum {
-    KIND_REG = 1,
     OPERAND_VOLATILE = 0x100,
     OPASSIGN = 0x510,
     NOT_CHEAPER = 0x7fffffff,
@@ -128,11 +81,13 @@ static __forceinline void CopyOperand(Tuple *t)
     Tuple::ReplaceSrc(t, t->src, copy->dst);
 }
 
+static __forceinline unsigned __int64 Value(const Tuple *t) { return t->value; }
+
 // @ 0x10195730 forced 0,3,4,17,18,19,20,21,22,23,24,28,30,25,27,5,29,6,7,8,9,10,11,13,14,15,16,1,2/12,26; recalc k0 on; reg t373 edx; reg t319 ecx; reg t380 eax
 int __fastcall MsGenMulShift(Tuple *t)
 {
-    __int64 m = t->src->next->Value();
-    if ((t->src->next->Value() & 0xffffffff00000000ui64) != 0 && (m & (m - 1)) != 0)
+    __int64 m = Value(t->src->next);
+    if ((Value(t->src->next) & 0xffffffff00000000ui64) != 0 && (m & (m - 1)) != 0)
         m = (int)m;
     if (m == 0)
         return NOT_CHEAPER;

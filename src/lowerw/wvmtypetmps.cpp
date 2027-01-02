@@ -5,6 +5,7 @@
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
+#include "symbol.h"
 struct tagSYM;
 struct tagPROBEINFO;
 // Whether the leaf's kind is one of the kinds in the mask.
@@ -34,18 +35,6 @@ struct tagVAR {
     int field_0;
     tagSYMBOL *symbol;
 };
-struct tagSYM {
-    int field_0;
-    tagSYMBOL *symbol;
-    unsigned char kind;
-    unsigned char field_9;
-    unsigned char visited;
-    unsigned char field_b;
-    tagVAR *owner;
-    int field_10;
-    int field_14;
-    Tuple *def;
-};
 static __forceinline bool IsKind(Tuple *t, unsigned char kind)
 {
     unsigned char copy = t->kind;
@@ -70,7 +59,7 @@ void WvmTypeTmps(tagFUNC *func)
             if (!IsKind(dst, 2) || (In(dst->kind, 6) && dst->sym->def))
                 continue;
             tagSYM *sym = dst->sym;
-            tagSYMBOL *symbol = sym->owner->symbol;
+            tagSYMBOL *symbol = ((tagVAR *)sym->owner)->symbol;
             if (!(InSigned((signed char)dst->kind, 6) && sym->kind == 3) && !(symbol && symbol->field_35 == 0x26))
                 continue;
             if (symbol && symbol->flags & 0x2000000 && !(sym->visited & 2))

@@ -2,6 +2,8 @@
 #include "block.h"
 #include "accessors.h"
 #include "context.h"
+#include "tuple.h"
+#include "symbol.h"
 CHECKED_READ(dst)
 CHECKED_READ(kind)
 CHECKED_READ(next)
@@ -12,27 +14,7 @@ CHECKED_READ(first)
 enum tagMEMPOOL { MP_DEFAULT = 0 };
 struct tagFUNC;
 struct tagNCOLTUPRGN;
-struct tagSYM;
 struct BlockRef { int field_0; tagBLOCK *block; };
-enum { KIND_REG = 1, KIND_LABEL = 0x1a, TUPLE_IS_INSTR = 1 };
-class Tuple {
-public:
-    int field_0;
-    Tuple *next;
-    unsigned opcode;
-    unsigned char kind, flags;
-    char pad_e[0xa];
-    Tuple *prev;
-    char pad_1c[8];
-    tagSYM *sym;
-    union { tagSYM *reg; BlockRef *blockRef; };
-    int field_2c;
-    Tuple *src, *dst;
-    static void UnlinkList(Tuple *, Tuple *);
-    static void Unlink(Tuple *);
-    static Tuple *Copy(Tuple *, tagMEMPOOL);
-    static void InsertBefore(Tuple *, Tuple *);
-};
 struct tagARC {
     tagARC *next, *nextPred;
     int field_8;
@@ -42,10 +24,6 @@ struct BlockData {
     char pad_0[0x24];
     unsigned firstPosition;
     char pad_28[0xc];
-};
-struct tagSYM {
-    char pad_0[8];
-    unsigned char kind;
 };
 struct tagNCOLTRANSFERSPILL {
     tagNCOLTRANSFERSPILL *next;
@@ -140,7 +118,7 @@ void NColAdjustTransferSpills(tagFUNC *func)
         Tuple *end = boundary->next;
         while (end->flags & TUPLE_IS_INSTR)
             end = end->next;
-        tagBLOCK *from = end->blockRef->block;
+        tagBLOCK *from = ((BlockRef *)end->reg)->block;
         for (tagARC *arc = from->succ; arc; arc = arc->next) {
             tagBLOCK *to = arc->target;
             int number = to->number;

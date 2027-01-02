@@ -6,6 +6,7 @@
 // instrkills.cpp, and src/tuple/queries.cpp, findfirstuse.cpp and def_lookup.cpp). They only count when complete.
 #include "block.h"
 #include "context.h"
+#include "symbol.h"
 struct tagFUNC;
 struct tagBV;
 struct tagSYMBOL;
@@ -47,18 +48,6 @@ struct tagPARAMCMPLIST {
     tagPARAMCMP cmp;                           // 0x18
 };
 #pragma pack(pop)
-struct tagSYM {
-    char pad[8];
-    unsigned char kind;
-    char pad_9[3];
-    tagSYM *root;
-    char pad_10[8];
-    Tuple *def;
-    char pad_1c[8];
-    int size, offset;                          // 0x24, 0x28
-    char pad_2c[0xc];
-    unsigned flags;                            // 0x38
-};
 struct Profile {
     int field_0, kind, id;
     char pad_c[8];
@@ -74,41 +63,6 @@ struct CaseRange {
     char pad[8];
     unsigned low, high;
     Tuple *target;
-};
-class Tuple {
-public:
-    Tuple *prev, *next;
-    unsigned opcode;
-    unsigned char kind, flags, field_e, condition;
-    unsigned type;
-    char pad_14[0x10];
-    union { tagSYM *sym; LabelInfo *labelInfo; };
-    union { tagBLOCK *block; Profile *profile; int value; __int64 value64; };
-    Tuple *src, *dst;                          // 0x30, 0x34
-    int offset;
-    union { Tuple *fallback; unsigned char cc; };
-    CaseRange *cases;
-    static int QueryCallSideEffect(Tuple *);
-    static int GetParameterNumber(Tuple *, Tuple *);
-    static int GetParameterNumberFromSym(Tuple *, tagSYM *);
-    static Tuple *FindUse(Tuple *, Tuple **);
-    static Tuple *FindDef(Tuple *, Tuple *, Tuple **);
-    static Tuple *FindPrev(Tuple *, unsigned char);
-    static Tuple *FindPrevInstr(Tuple *);
-    static Tuple *FindDefSym(Tuple *, tagSYM *, Tuple **);
-    static Tuple *FindDstSym(Tuple *, tagSYM *);
-    static Tuple *FindDefSymBBLimited(Tuple *, tagSYM *, Tuple **, int);
-    static int HasFallThrough(Tuple *);
-
-    // The mask goes through a local, and the assertion stands before it: that keeps the original's `and eax, 6`.
-    __forceinline int IsKind(unsigned mask) const
-    {
-        unsigned char k = kind;
-        __assume(this != 0);
-        int bit = (1 << k) & mask;
-        return bit;
-    }
-    __forceinline int HasSym() const { return IsKind(6); }
 };
 struct InlineFunc {
     char pad[0x58];
@@ -142,7 +96,7 @@ CMPARR *InlNewParamCmpTable(tagPARAMCMPLIST *, unsigned short);
 // The matched body, from src/tuple/queries.cpp: the caller keeps the kind in dl over the call.
 __declspec(noinline) Tuple *Tuple::FindPrev(Tuple *t, unsigned char kind)
 {
-    while ((t = t->prev) != 0 && t->kind != kind)
+    while ((t = t->leaf) != 0 && t->kind != kind)
         ;
     return t;
 }
@@ -169,7 +123,7 @@ __declspec(noinline) int InlParamBasedLeafHelper(Tuple *leaf, Tuple *where, tagS
             def = Tuple::FindDefSymBBLimited(where, sym, 0, 0);
         if (!def)
             return 0;
-        switch (def->opcode) {
+        switch (def->opcode_u32) {
         case 0x510: case 0x515: case 0x516: {
             int based;
             return InlParamBasedLeafHelper(def->src, def, formal, &based);
@@ -249,7 +203,7 @@ __forceinline Tuple *Tuple::FindDstSym(Tuple *t, tagSYM *sym)
 }
 __forceinline Tuple *Tuple::FindDefSym(Tuple *t, tagSYM *sym, Tuple **out)
 {
-    for (t = t->prev; t; t = t->prev) {
+    for (t = t->leaf; t; t = t->leaf) {
         if (!(t->flags & 1))
             continue;
         Tuple *dst = FindDstSym(t, sym);
@@ -320,22 +274,24 @@ static __forceinline int IsIntegral(unsigned type)
     return 0;
 }
 
+static __forceinline int HasSym(const Tuple *t) { return t->IsKind(6); }
+
 static __forceinline int IsFormal(const Tuple *t)
 {
-    return t->HasSym() && t->sym->kind == 5;
+    return HasSym(t) && t->sym->kind == 5;
 }
 
 // The assertions make c2 read these again at each use, as the original does. BlockOf needs none.
 static __forceinline Tuple *DefOf(const tagSYM *sym) { __assume(sym != 0); return sym->def; }
 static __forceinline Tuple *NextOf(const Tuple *t) { __assume(t != 0); return t->next; }
-static __forceinline tagBLOCK *BlockOf(const Tuple *label) { return label->block; }
+static __forceinline tagBLOCK *BlockOf(const Tuple *label) { return label->blockOf; }
 
 // The address a store goes through; `indexed` is set when it is a formal plus a constant.
 static __forceinline Tuple *StoreAddress(Tuple *addr, int &indexed)
 {
-    if (addr && addr->HasSym() && addr->sym->def) {
+    if (addr && HasSym(addr) && addr->sym->def) {
         Tuple *def = DefOf(addr->sym);
-        if (def->opcode == 0x52c && def->src->IsKind(0x1e) && KindOf(def->src->next) == 7) {
+        if (def->opcode_u32 == 0x52c && def->src->IsKind(0x1e) && KindOf(def->src->next) == 7) {
             indexed = 1;
             addr = def->src;
         } else {
@@ -385,27 +341,27 @@ unsigned InlCollectBlockCmpInfo(tagFUNC *func, tagBLOCK *root, Tuple *params,
                         continue;
                     // One pass: `break` leaves out the count of calls through a formal.
                     do {
-                        if (t->opcode == 0x53d) {
+                        if (t->opcode_u32 == 0x53d) {
                             tagSYM *sym = 0;
                             int invert;
                             int swapped;
                             Tuple *other;
-                            if (t->src->HasSym() && InlParamBasedSrc(t->src, t, &sym, &invert)) {
+                            if (HasSym(t->src) && InlParamBasedSrc(t->src, t, &sym, &invert)) {
                                 other = t->src->next;
                                 swapped = 0;
                             } else {
-                                if (!NextOf(t->src)->HasSym() || !InlParamBasedSrc(NextOf(t->src), t, &sym, &invert))
+                                if (!HasSym(NextOf(t->src)) || !InlParamBasedSrc(NextOf(t->src), t, &sym, &invert))
                                     break;
                                 other = t->src;
                                 swapped = 1;
                             }
-                            if (sym->root->flags & 1)
+                            if (sym->root->flags_38 & 1)
                                 break;
                             int literal;
                             if (KindOf(other) == 7 && FitsInt(other)) {
                                 literal = 1;
                             } else {
-                                if (!IsFormal(other) || (other->sym->root->flags & 1))
+                                if (!IsFormal(other) || (other->sym->root->flags_38 & 1))
                                     break;
                                 literal = 0;
                             }
@@ -418,7 +374,7 @@ unsigned InlCollectBlockCmpInfo(tagFUNC *func, tagBLOCK *root, Tuple *params,
                             entry = NewComparison();
                             entry->next = list;
                             entry->cmp.parameter = (unsigned char)param;
-                            entry->cmp.integral = IsIntegral(t->type);
+                            entry->cmp.integral = IsIntegral((unsigned)t->type);
                             list = entry;
                             if (literal) {
                                 entry->cmp.value = other->value;
@@ -427,18 +383,18 @@ unsigned InlCollectBlockCmpInfo(tagFUNC *func, tagBLOCK *root, Tuple *params,
                                 entry->cmp.other = (unsigned char)Tuple::GetParameterNumber(params, other);
                             }
                             if (use->kind == 0x10) {
-                                entry->cmp.condition = use->cc;
+                                entry->cmp.condition = use->conditionCode;
                                 entry->cmp.otherCost = entry->cmp.takenCost = ((unsigned short &)ThreadState()->selectCost);
                             } else {
                                 entry->cmp.condition = use->condition & 31;
-                                entry->label = use->src->labelInfo->label;
+                                entry->label = ((LabelInfo *)use->src->sym)->label;
                                 if (tlsContext.profileMode == 1) {
-                                    Profile *p = use->profile;
+                                    Profile *p = (Profile *)use->profile;
                                     entry->cmp.field_7 = p->id;
                                     entry->cmp.field_b = p->index;
                                     p->flags |= 0x800;
                                 }
-                                tagBLOCK *target = entry->label->block;
+                                tagBLOCK *target = entry->label->blockOf;
                                 if (target->number <= block->number) {
                                     entry->cmp.backward = 1;
                                     entry->cmp.otherCost = entry->cmp.takenCost = ((unsigned short &)tlsContext.branchCost);
@@ -471,10 +427,10 @@ unsigned InlCollectBlockCmpInfo(tagFUNC *func, tagBLOCK *root, Tuple *params,
                             }
                             if (swapped)
                                 entry->cmp.condition = TupCCInverse[entry->cmp.condition];
-                        } else if (t->opcode != 0x550) {
+                        } else if (t->opcode_u32 != 0x550) {
                             Tuple *dst = t->dst;
                             if (dst && IsFormal(dst))
-                                dst->sym->root->flags |= 1;
+                                dst->sym->root->flags_38 |= 1;
                         } else {
                             Tuple *src = t->src;
                             int offset = 0;
@@ -483,13 +439,13 @@ unsigned InlCollectBlockCmpInfo(tagFUNC *func, tagBLOCK *root, Tuple *params,
                                 Tuple *p = t;
                                 do {
                                     p = Tuple::FindPrev(p, 0x14);
-                                } while (p && (p->kind != 0x14 || p->opcode != 0x58f ||
-                                               (p->profile->kind != 9 && p->profile->kind != 5)));
-                                profile = p->profile;
+                                } while (p && (p->kind != 0x14 || p->opcode_u32 != 0x58f ||
+                                               (((Profile *)p->profile)->kind != 9 && ((Profile *)p->profile)->kind != 5)));
+                                profile = (Profile *)p->profile;
                                 if (profile->kind == 9 && (profile->marks & 1))
                                     break;
                             }
-                            if (src->HasSym() && src->sym->kind == 3 && !src->sym->def) {
+                            if (HasSym(src) && src->sym->kind == 3 && !src->sym->def) {
                                 Tuple *defOperand;
                                 Tuple *addr = Tuple::FindDef(t, src, &defOperand)->src;
                                 if (addr && addr->kind == 5) {
@@ -509,7 +465,7 @@ unsigned InlCollectBlockCmpInfo(tagFUNC *func, tagBLOCK *root, Tuple *params,
                                 tagPARAMCMPLIST *current;
                                 tagPARAMCMPLIST *last = 0;
                                 unsigned n;
-                                for (CaseRange *range = t->cases; range; range = range->next) {
+                                for (CaseRange *range = (CaseRange *)t->cases; range; range = range->next) {
                                     unsigned value = range->low;
                                     int adjusted = (int)value - offset;
                                     for (;;) {
@@ -584,7 +540,7 @@ unsigned InlCollectBlockCmpInfo(tagFUNC *func, tagBLOCK *root, Tuple *params,
                         return 0;
                     }
                     Tuple *dst = t->dst, *src = t->src;
-                    if (t->opcode == 0x510)
+                    if (t->opcode_u32 == 0x510)
                         CountStore(dst, src, params);
                 }
             }

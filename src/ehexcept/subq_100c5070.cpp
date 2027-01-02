@@ -6,24 +6,14 @@
 #include <string.h>
 #include <intrin.h>
 #include "context.h"
+#include "symbol.h"
 #pragma intrinsic(strlen)
 
-class Tuple;
 struct tagSYMLIST;
 struct _eh_info;
 
 #pragma pack(push, 1)
 #pragma pack(pop)
-struct tagSYM {
-    char field_0[0x18];
-    Tuple *def;                     // +0x18
-};
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-};
 struct _catch_info {
     _catch_info *next;
     int field_4;
@@ -51,35 +41,6 @@ struct EHAUX {
     _eh_try_info *tryInfo;          // +0x10
     int field_14;
     int field_18;
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    unsigned long opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    void *block;
-    unsigned short line;            // +0x20
-    unsigned short field_22;
-    union { tagSYM *sym; tagSYMBOL *symbol; int value; };
-    int field_28;
-    tagSYMBOL *label;               // +0x2c
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-    EHAUX *aux;                     // +0x3c
-    int field_40;
-    int field_44;
-    unsigned short intrinNum;       // +0x48
-    static void Remove(Tuple *, int);
-    static void InsertBefore(Tuple *, Tuple *);
-    static Tuple *MakeExcept(unsigned long, TupleType);
 };
 extern TupleType g_103fa54c;                        // the type of an int
 
@@ -132,7 +93,7 @@ void preprocess_EH(tagFUNC *func, int again)
                 int i = 0;
                 for (Tuple *src = t->src; src; src = src->next) {
                     Tuple *def = src->sym->def;
-                    State()->cxxEhTokens[i++] = def->src->value;
+                    State()->cxxEhTokens[i++] = def->src->field_24;
                     Tuple::Remove(def, 0);
                 }
                 Tuple::Remove(t, 0);
@@ -146,17 +107,17 @@ void preprocess_EH(tagFUNC *func, int again)
                 if (tlsContext.openTries && tlsContext.openTries->lastCatch)
                     tlsContext.openTries->lastCatch->nested = 1;
                 _eh_try_info *info = new_ehtry();
-                t->aux->tryInfo = info;
+                ((EHAUX *)t->field_3c_ptr)->tryInfo = info;
                 info->start = t;
                 info->stackNext = tlsContext.openTries;
                 tlsContext.openTries = info;
                 break;
             }
             case 0x57e: {
-                EHAUX *aux = t->aux;
+                EHAUX *aux = (EHAUX *)t->field_3c_ptr;
                 _eh_try_info *info = tlsContext.openTries;
                 aux->handler = new_catch(t, info, aux->catchFlags, aux->field_4, (tagSYMBOL *)aux->handler);
-                t->aux->tryInfo = info;
+                ((EHAUX *)t->field_3c_ptr)->tryInfo = info;
                 break;
             }
             case 0x57f: {
@@ -165,12 +126,12 @@ void preprocess_EH(tagFUNC *func, int again)
                 if (finally) {
                     unsigned long opcode = finally->isFault ? 0x58c : 0x587;
                     Tuple *end = Tuple::MakeExcept(opcode, g_103fa54c);
-                    end->aux = (EHAUX *)getmem(0, sizeof(EHAUX));
-                    end->aux->tryInfo = info;
-                    end->aux->finally = info->finally;
+                    end->field_3c_ptr = getmem(0, sizeof(EHAUX));
+                    ((EHAUX *)end->field_3c_ptr)->tryInfo = info;
+                    ((EHAUX *)end->field_3c_ptr)->finally = info->finally;
                     Tuple::InsertBefore(t, end);
                 }
-                t->aux->tryInfo = info;
+                ((EHAUX *)t->field_3c_ptr)->tryInfo = info;
                 if (!tlsContext.tls_db38) {
                     tlsContext.tls_db20 = info;
                     _ReadWriteBarrier();    // keeps this store here; the original does not share it with the else
@@ -185,12 +146,12 @@ void preprocess_EH(tagFUNC *func, int again)
             case 0x586:
             case 0x58b: {
                 _eh_try_info *info = tlsContext.openTries;
-                EHAUX *aux = t->aux;
+                EHAUX *aux = (EHAUX *)t->field_3c_ptr;
                 aux->finally = new_finally();
-                info->finally = t->aux->finally;
-                t->aux->finally->isFault = t->opcode == 0x58b;
+                info->finally = ((EHAUX *)t->field_3c_ptr)->finally;
+                ((EHAUX *)t->field_3c_ptr)->finally->isFault = t->opcode == 0x58b;
                 info->inFinally = 1;
-                t->aux->tryInfo = info;
+                ((EHAUX *)t->field_3c_ptr)->tryInfo = info;
                 break;
             }
             }

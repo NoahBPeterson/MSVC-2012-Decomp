@@ -2,6 +2,7 @@
 // Listing one instruction: its bytes, its text and, after a branch, how often the profile saw it taken.
 #include "module.h"
 #include "context.h"
+#include "tuple.h"
 struct tagFUNC;
 struct tagSYMBOL;
 struct DATABUF;
@@ -13,18 +14,6 @@ struct BranchCounts {
     char field_17[9];
     unsigned __int64 taken;                     // +0x20
     unsigned __int64 notTaken;                  // +0x28
-};
-
-class Tuple {
-public:
-    int field_0;
-    Tuple *next;                                // +4
-    unsigned opcode;                            // +8
-    unsigned char kind;                         // +0xc
-    char field_d[0x1b];
-    BranchCounts *counts;                       // +0x28
-    char field_2c[0x10];
-    void *condition;                            // +0x3c
 };
 
 struct tagListFuncTable {
@@ -63,21 +52,21 @@ static __forceinline int Decode(tagFUNC *f, Tuple *t, char *buffer, long *offset
 static __forceinline int IsBranch(Tuple *t)
 {
     return t->kind == 0x11
-        && (t->condition || t->opcode == 0x54d
-            || t->opcode > 0x5bb && t->opcode < 0x71d && t->opcode != 0x627 && t->opcode != 0x63f
-               && t->opcode != 0x6ae && t->opcode != 0x6af);
+        && (t->field_3c_ptr || t->opcode_u32 == 0x54d
+            || t->opcode_u32 > 0x5bb && t->opcode_u32 < 0x71d && t->opcode_u32 != 0x627 && t->opcode_u32 != 0x63f
+               && t->opcode_u32 != 0x6ae && t->opcode_u32 != 0x6af);
 }
 
 // Is t listed as one with the instruction after it? (Opcode_dope 0x100; that these are prefixes is a guess.) The test
 // has to be a helper: written in the loop's condition, the compiler copies it to the loop's end.
-static __forceinline int IsPrefix(Tuple *t) { return (Opcode_dope[t->opcode] & 0x100) != 0; }
+static __forceinline int IsPrefix(Tuple *t) { return (Opcode_dope[t->opcode_u32] & 0x100) != 0; }
 
 // @ 0x101cfb10 forced conv ?decode@@YIHPAUtagFUNC@@PAVTuple@@PADJHPAUtagSYMBOL@@PAUDATABUF@@@Z dead=0; conv ?WvmMdPrintInstr@@YIHPAVTuple@@PAJ@Z dead=1; conv ?LiMdPrintValidInstr@@YIHPAVTuple@@0PAD@Z dead=2; frame align pad
 Tuple *LiPrintInstr(tagFUNC *f, Tuple *t, long *offset)
 {
     char buffer[0x40];
     Tuple *last = t;
-    switch (t->opcode) {
+    switch (t->opcode_u32) {
     case 0x517:
     case 0x54e:
     case 0x58f:
@@ -107,7 +96,7 @@ Tuple *LiPrintInstr(tagFUNC *f, Tuple *t, long *offset)
     State()->tls_98a4->text(t, buffer, length);
     NewLine();
     if (State()->profileMode == 2 && IsBranch(t)) {
-        BranchCounts *counts = t->counts;
+        BranchCounts *counts = (BranchCounts *)t->field_28;
         if (counts && (counts->flags & 0x10)) {
             unsigned __int64 total = counts->taken + counts->notTaken;
             LiStartComment();

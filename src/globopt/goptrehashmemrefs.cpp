@@ -1,6 +1,7 @@
 // Enters the memory references of an instruction in the hash table again.
 // Whether the leaf's kind is one of the kinds in the mask.
 #include "tuple.h"
+#include "symbol.h"
 #include "context.h"
 static __forceinline int In(unsigned kind, int kinds)
 {
@@ -12,23 +13,6 @@ static __forceinline int In(unsigned kind, int kinds)
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;
-    char field_9[3];
-    tagSYM *owner;
-    tagSYM *next;
-    char field_14[4];
-    Tuple *def;
-    Tuple *use;
-    unsigned number;
-    int size;
-    int offset;
-    char field_2c[0x10];
-    struct KILL *kills;
-    char field_40[8];
-    int field_48;
-};
 
 struct KILL { KILL *next; int field_4; tagSYM *sym; };
 class IndirMap { public: void AddIndir(Tuple *); };
@@ -47,7 +31,7 @@ static __forceinline tagSYM *EnterReference(Tuple *leaf)
 }
 static __forceinline void AddToKillList(tagSYM *base, tagSYM *sym)
 {
-    for (KILL *kill = base->kills; kill; kill = kill->next)
+    for (KILL *kill = (KILL *)base->uses_3c; kill; kill = kill->next)
         if (kill->sym == sym)
             return;
     HshInsertKill(base, sym);

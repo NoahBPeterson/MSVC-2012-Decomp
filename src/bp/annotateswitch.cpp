@@ -1,5 +1,6 @@
 #include "block.h"
 class Tuple;
+#include "tuple.h"
 struct tagARC {
     tagARC *next;
     int field_4;
@@ -28,17 +29,6 @@ struct Case {
     int field_1c;
     CaseInfo *info;
 };
-class Tuple {
-public:
-    char field_0[0x28];
-    union {
-        tagBLOCK *block;
-        SwitchInfo *info;
-    };
-    char field_2c[0x10];
-    Tuple *defaultLabel;
-    Case *cases;
-};
 char *getmem(unsigned pool, unsigned size);
 
 // Copies the profile counts of a switch's edges to the switch and its cases.
@@ -47,17 +37,17 @@ void BpAnnotateSwitchTuple(Tuple *t, tagBLOCK *block)
 {
     if (t->defaultLabel) {
         for (tagARC *e = block->succs; e; e = e->next)
-            if (e->to == t->defaultLabel->block) {
+            if (e->to == t->defaultLabel->labelBlock) {
                 if (!t->info)
-                    t->info = (SwitchInfo *)getmem(0, sizeof(SwitchInfo));
-                SwitchInfo *info = t->info;
+                    t->info = (tagSWITCHINFO *)getmem(0, sizeof(SwitchInfo));
+                SwitchInfo *info = (SwitchInfo *)t->info;
                 info->count = e->count;
                 info->probability = e->probability;
             }
     }
-    for (Case *c = t->cases; c; c = c->next)
+    for (Case *c = (Case *)t->cases; c; c = c->next)
         for (tagARC *e = block->succs; e; e = e->next)
-            if (e->to == c->label->block) {
+            if (e->to == c->label->labelBlock) {
                 if (!c->info)
                     c->info = (CaseInfo *)getmem(0, sizeof(CaseInfo));
                 CaseInfo *info = c->info;

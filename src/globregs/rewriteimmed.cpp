@@ -1,6 +1,7 @@
 // build: ltcg
 // Turn an immediate operand into a reference to a global register (globregs.obj).
 #include "tuple.h"
+#include "symbol.h"
 #include "accessors.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
@@ -8,9 +9,14 @@ extern "C" void _ReadWriteBarrier();
 
 CHECKED_READ(kind)
 CHECKED_READ(immediate)
-CHECKED_READ(value)
 
-struct tagSYM;
+// The same helper as CHECKED_READ(value) would write, for the member at 0x2c of tagSYM.
+template<class T> static __forceinline auto Read_value(T *p) -> decltype(p->value_2c)
+{
+    __assume(p != 0);
+    return p->value_2c;
+}
+
 enum tagMEMPOOL { DEFAULT_POOL = 0 };
 
 
@@ -27,23 +33,6 @@ struct ImmedInfo {
     char pad_10[8];
 };
 
-struct tagSYM {
-    TupleType type;
-    char pad_4[4];
-    unsigned char kind;
-    unsigned char flags;
-    char pad_a[2];
-    tagSYM *base;
-    char pad_10[0x14];
-    int size;                                // 0x24
-    char pad_28[4];
-    Tuple *value;                            // 0x2c
-    unsigned char alignment;
-    char pad_31[7];
-    ImmedInfo *info;                         // 0x38
-    char pad_3c[0x28];
-};
-
 struct tagIMMEDHASH {
     tagIMMEDHASH *next;
     tagSYM *sym;
@@ -55,8 +44,8 @@ __declspec(noinline) unsigned GrgImmedTupleHash(Tuple *t, tagSYM *)
 {
     unsigned v = 0;
     if (t) {
-        if (t->get_kind() == 1 && t->sym->value)
-            t = t->sym->value;
+        if (t->get_kind() == 1 && t->sym->value_2c)
+            t = t->sym->value_2c;
         if (t->get_kind() == 7) v = (unsigned)t->immediate;
         else v = t->sym->alignment;
     }
@@ -96,7 +85,7 @@ Tuple *GrgRewriteImmedAsReg(Tuple *instr, Tuple *src, unsigned long *count)
     for (; entry; entry = entry->next) {
         unsigned char kind = Read_kind(src);
         sym = entry->sym;
-        value = sym->value;
+        value = sym->value_2c;
         if (Read_kind(value) != kind)
             continue;
         unsigned char srcKind = src->get_kind();
@@ -122,16 +111,16 @@ Tuple *GrgRewriteImmedAsReg(Tuple *instr, Tuple *src, unsigned long *count)
         sym = (tagSYM *)getmem(DEFAULT_POOL, sizeof(tagSYM));
         sym->kind = 13;
         sym->type = src->type;
-        sym->value = Tuple::Copy(src, DEFAULT_POOL);
+        sym->value_2c = Tuple::Copy(src, DEFAULT_POOL);
         sym->base = sym;
         sym->size = 8;
         ImmedInfo *info = (ImmedInfo *)getmem(15, sizeof(ImmedInfo));
         unsigned long index = *count;
         sym->info = info;
-        sym->info->index = index++;
+        ((ImmedInfo *)sym->info)->index = index++;
         *count = index;
         GrgAddToImmedHashTable(sym, hash);
-        sym->info->globreg = GrgNewGlobreg(sym);
+        ((ImmedInfo *)sym->info)->globreg = GrgNewGlobreg(sym);
         // Reading the size in the condition preserves the separate mask test.
         unsigned char align = sym->type.size() ? EncodeAlignment(sym->type.size() * 2 - 1) : EncodeAlignment(8);
         sym->alignment = MscRestrictAlign(sym->type, align);

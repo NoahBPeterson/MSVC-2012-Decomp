@@ -3,6 +3,7 @@
 // to the tuple: the operands of a memory reference, the operands of an instruction, the cases of a switch.
 #include "fesymbol.h"
 #include "context.h"
+#include "tuple.h"
 
 enum tagMEMPOOL { MP_HEAP = 0 };
 class Tuple;
@@ -17,42 +18,6 @@ struct LoopInfo {
     char field_30[0x54 - 0x30];
     Tuple *maps[3];                             // 54
     char field_60[0xe8 - 0x60];
-};
-
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                                // 04
-    unsigned long opcode;                       // 08
-    unsigned char kind, flags;                  // 0c
-    unsigned char heap : 1;                     // 0e
-    unsigned char field_e : 7;
-    unsigned char condition;
-    long high, low;                             // 10, 14: a case
-    Tuple *prev;                                // 18: the target of a case
-    unsigned operandFlags;                      // 1c
-    unsigned short line, field_22;
-    tagSYMBOL *symbol;                          // 24
-    unsigned field_28, field_2c;
-    Tuple *src, *dst;                           // 30, 34
-    unsigned field_38;
-    union {                                     // 3c
-        Tuple *list;
-        Tuple *target;
-        LoopInfo *loop;
-        unsigned char scale;
-    };
-    Tuple *cases;                               // 40
-
-    static Tuple *Copy(Tuple *t, tagMEMPOOL pool);
-    static Tuple *CopyUniqueList(Tuple *t, Tuple **map);
-    static void AppendSrcInstrMemRefRegs(Tuple *t);
-    static int HasBranchLabel(Tuple *t);
-    static Tuple *AddToBranchList(Tuple *label, Tuple *branch);
-    static Tuple *CopyCondSetterList(Tuple *t);
-    static Tuple *MakeCaseListNext(Tuple *owner, Tuple *target, long low, long high, Tuple *next);
-protected:
-    static Tuple *Alloc(unsigned char kind, tagMEMPOOL pool);
 };
 
 extern const int TupKindSize[];
@@ -75,10 +40,10 @@ extern "C" void _ReadWriteBarrier();
 
 static __forceinline void CopyLoopList(Tuple *t, Tuple *copy, int which)
 {
-    LoopInfo *from = t->loop;
+    LoopInfo *from = (LoopInfo *)t->condSetterList;
     if (from->lists[which]) {
         _ReadWriteBarrier();                    // the original reads the list twice
-        LoopInfo *to = copy->loop;
+        LoopInfo *to = (LoopInfo *)copy->condSetterList;
         to->lists[which] = Tuple::CopyUniqueList(from->lists[which], &to->maps[which]);
     }
 }
@@ -119,13 +84,13 @@ Tuple *Tuple::Copy(Tuple *t, tagMEMPOOL pool)
             copy->dst->operandFlags |= 0x40;
             copy->dst->operandFlags |= 0x80;
         }
-        unsigned char scale = t->scale;
+        unsigned char scale = t->field_3c_u8;
         copy->operandFlags &= ~0x40;
-        copy->scale = scale;
+        copy->field_3c_u8 = scale;
         break; }
     case 12: case 13: case 14: case 15: case 16: case 17: case 18: case 19: case 20: case 21: case 31: {
         if (t->kind == 0x1f) {
-            copy->loop = (LoopInfo *)getmem(MP_HEAP, sizeof(LoopInfo));
+            copy->condSetterList = (Tuple *)getmem(MP_HEAP, sizeof(LoopInfo));
             Vectorize_ShallowCopyDoLoop(t, copy);
             CopyLoopList(t, copy, 0);
             CopyLoopList(t, copy, 1);
@@ -133,7 +98,7 @@ Tuple *Tuple::Copy(Tuple *t, tagMEMPOOL pool)
         } else if (t->kind == 0x15) {
             copy->list = CopyUniqueList(t->list, 0);
         } else if (t->kind == 0x14) {
-            switch (t->opcode) {
+            switch (t->opcode_u32) {
             case 0x579:
                 EhCopyOPPUSHSTATE(t, copy);
                 break;
@@ -142,7 +107,7 @@ Tuple *Tuple::Copy(Tuple *t, tagMEMPOOL pool)
                     copy->list = CopyUniqueList(t->list, 0);
                 break;
             }
-        } else if (t->opcode == 0x549) {
+        } else if (t->opcode_u32 == 0x549) {
             SehCopyOPFINALLYCALL(t, copy);
         }
 
@@ -190,7 +155,7 @@ Tuple *Tuple::Copy(Tuple *t, tagMEMPOOL pool)
             Tuple *last = 0;
             Tuple *first = 0;
             for (Tuple *item = copy->cases; item; item = item->next) {
-                Tuple *added = MakeCaseListNext(copy, item->prev, item->low, item->high, 0);
+                Tuple *added = MakeCaseListNext(copy, item->prev, item->field_14, (long)item->type, 0);
                 if (first)
                     last->next = added;
                 else

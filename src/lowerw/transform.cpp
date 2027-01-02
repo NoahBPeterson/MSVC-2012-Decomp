@@ -2,20 +2,11 @@
 #include "module.h"
 #include "fesymbol.h"
 #include "tuple.h"
+#include "symbol.h"
 #include "context.h"
 struct tagCORSIG;
 struct tagCILMETASCOPE;
 
-
-struct tagSYM {
-    unsigned type;                          // bits 0..11: the size
-    tagSYMBOL *symbol;
-    unsigned char storage;
-    char field_9[3];
-    tagSYM *base;
-    char field_10[8];
-    Tuple *definition;
-};
 
 #pragma pack(push, 1)
 #pragma pack(pop)
@@ -32,7 +23,7 @@ void WvmPromoteStructTemp(Tuple *t, tagCORSIG *sig)
         SymPromoteTmpvar(t->sym, 1);
     tagSYM *base = t->sym->base;
     tagSYMBOL *symbol = base->symbol;
-    unsigned type = base->type;
+    unsigned type = (unsigned)base->type;
     if (!(symbol->flags & 0x2000000) || !symbol->signature) {
         if (!sig) {
             sig = (tagCORSIG *)getmem(0, 9);

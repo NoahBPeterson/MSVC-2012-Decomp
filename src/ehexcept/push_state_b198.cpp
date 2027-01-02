@@ -5,9 +5,9 @@
 #include "block.h"
 #include "accessors.h"
 #include "context.h"
+#include "symbol.h"
 
 class Tuple;
-struct tagSYM;
 struct tagSYMTAB;
 
 class ValidateNoWorkerWrite;
@@ -31,77 +31,8 @@ struct SymUses {
     char field_0[4];
     void *others;               // 04
 };
-struct tagSYM {
-    char field_0[4];
-    char *name;                 // 04
-    char field_8[2];
-    unsigned char field_a;
-    unsigned char field_b;
-    SymUses *uses;              // 0c
-    char field_10[8];
-    Tuple *def;                 // 18
-};
 
 enum tagMEMPOOL { POOL_FUNCTION = 0 };
-
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() : bits(0) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-
-struct ExceptData;
-
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                // 04
-    unsigned long opcode;       // 08
-    unsigned char kind;         // 0c
-    unsigned char flags;        // 0d
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;             // 10
-    int field_14;
-    union { Tuple *prev; Tuple *def; };     // 18
-    int field_1c;
-    unsigned short line;        // 20
-    unsigned short field_22;
-    tagSYM *sym;                // 24
-    int field_28;
-    SymbolInfo *label;          // 2c
-    Tuple *src;                 // 30
-    Tuple *dst;                 // 34
-    int field_38;
-    ExceptData *except;         // 3c
-
-    typedef void (__fastcall *Insert)(Tuple *, Tuple *);
-    static Tuple *CopyUniqueList(Tuple *, Tuple **);
-    static Tuple *MakeExcept(unsigned long, TupleType);
-    static void InsertListAfter(Tuple *, Tuple *, Tuple *);
-    static Tuple *MakeLabel(tagSYMBOL *);
-    static int QueryCallSideEffect(Tuple *);
-    static tagSYMBOL *GetCallFeSym(Tuple *);
-    static void Remove(Tuple *, int);
-    static Tuple *MakeSym(unsigned long, TupleType, tagSYM *);
-    static Tuple *MakeIntConst(TupleType, __int64);
-    static Tuple *MakeTmpBinary(unsigned long, TupleType, Tuple *, Tuple *, Insert, Tuple *);
-    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *, Tuple *, Insert, Tuple *);
-    static void InsertBefore(Tuple *, Tuple *);
-    static void InsertAfter(Tuple *, Tuple *);
-    static Tuple *MakeTmpCompare(unsigned long, TupleType, Tuple *, Tuple *, Insert, Tuple *);
-    static Tuple *MakeBranch(unsigned long, unsigned char, Tuple *, Tuple *, Tuple *, Insert, Tuple *);
-    static Tuple *MakeBinary(unsigned long, TupleType, Tuple *, Tuple *, Tuple *, Insert, Tuple *);
-    static void FreeList(Tuple *);
-    static Tuple *Copy(Tuple *, tagMEMPOOL);
-    static Tuple *MakeCodeAddr(unsigned long, tagSYMBOL *);
-    static Tuple *ReplaceSrc(Tuple *, Tuple *, Tuple *);
-    static Tuple *MakeTmpUnary(unsigned long, TupleType, Tuple *, Insert, Tuple *);
-    static Tuple *InsertBeforeSrc(Tuple *, Tuple *, Tuple *);
-    static Tuple *FindUse(Tuple *, Tuple **);
-    static void RemoveDst(Tuple *, Tuple *);
-};
 
 struct _eh_info {
     _eh_info *hashNext, *next, *stackNext, *original;
@@ -225,7 +156,7 @@ static __forceinline void CallThroughHelper(Tuple *list)
             }
         }
         Tuple *target = Tuple::Copy(callee, POOL_FUNCTION);
-        char *name = cxx_undname_aux(callee->sym->name, 0, 1);
+        char *name = cxx_undname_aux(static_cast<char *>(callee->sym->name_4), 0, 1);
         if (memcmp(name, "operator delete", 0x10) == 0)
             return;
         if (memcmp(name, "operator delete[]", 0x12) == 0)
@@ -256,9 +187,9 @@ static __forceinline void CallThroughHelper(Tuple *list)
 // @ 0x100bd110 forced 0,1,2,3,15,16,17,19,20,21,23,39,43,44,45,46,47,70,71,72,78,79,4,8,9,10,11,12,13,14,80,81,82,83,87,89,93,94,5,6,7,24,25,26,29,34,37,38,22,90,91,92,84,85,86,18,40,42,73,74,75,77,28,41,88,76,30,27,48,49,50,51,52,53,54,55,59,60,61,62,63,69,64/31,32,33,35,36,56,57,58,65,66,67,68; frame align on; conv ?EhRemoveTuples@@YIXPAUtagFUNC@@K@Z dead=1; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; conv ?RgnMakeFuncletEntry@@YIPAUtagSYMBOL@@PADPAU1@H@Z dead=2; reg _next$1 ecx; reg t1444 eax; reg t1466 eax; reg t1467 eax; reg t1469 eax; reg s1796 ecx; reg _first$1 ecx; reg k1#7 ecx; copyprop L66#1 off; reg k0#4 eax; reg k0#5 eax; reg k0#6 eax
 int canon_OPPUSHSTATE(tagFUNC *func, Tuple *t, int unshared)
 {
-    Tuple *list = t->except->tuples;
-    t->except->tuples = 0;
-    unsigned kind = Read_flags(t->except) & EXCEPT_KIND;
+    Tuple *list = ((ExceptData *)t->except)->tuples;
+    ((ExceptData *)t->except)->tuples = 0;
+    unsigned kind = Read_flags((ExceptData *)t->except) & EXCEPT_KIND;
     int conditional;
     if (list) {
         for (Tuple *p = list; p; p = p->next)
@@ -273,14 +204,14 @@ int canon_OPPUSHSTATE(tagFUNC *func, Tuple *t, int unshared)
             }
             if (tlsContext.optimizing && !FWvmSafe.value && !(NoCodeGenPass.value && tlsContext.profileMode) && kind != 2 &&
                 !Tuple::QueryCallSideEffect(p))
-                t->except->flags |= EXCEPT_DISCARD;
+                ((ExceptData *)t->except)->flags |= EXCEPT_DISCARD;
         }
     }
 
-    int discard = Read_flags(t->except) & EXCEPT_DISCARD;
-    conditional = (kind == 4 && !discard) || (Read_flags(t->except) & EXCEPT_FLAG);
+    int discard = Read_flags((ExceptData *)t->except) & EXCEPT_DISCARD;
+    conditional = (kind == 4 && !discard) || (Read_flags((ExceptData *)t->except) & EXCEPT_FLAG);
 
-    if (Read_flags(t->except) & EXCEPT_SEPARATOR) {
+    if (Read_flags((ExceptData *)t->except) & EXCEPT_SEPARATOR) {
         ehstate_push(new_ehinfo(7, 0, 0));
         Tuple::Remove(t, 0);
         return tlsContext.managed == 0;
@@ -305,7 +236,7 @@ int canon_OPPUSHSTATE(tagFUNC *func, Tuple *t, int unshared)
             break;
         }
         Tuple *result = t->dst;
-        if (result && Is(result, 2) && !result->sym->uses->others && !Tuple::FindUse(t, 0))
+        if (result && Is(result, 2) && !((SymUses *)result->sym->uses_c)->others && !Tuple::FindUse(t, 0))
             Tuple::RemoveDst(t, result);
         if (tlsContext.profileMode && !(func->symbol->field_ae & 0x800))
             t->opcode = MapOpcode(0x4f6);
@@ -317,7 +248,7 @@ int canon_OPPUSHSTATE(tagFUNC *func, Tuple *t, int unshared)
     if (kind == 4 && SharedState()) {
         info = SharedState();
         info->handler->refs++;
-        t->except->tuples = 0;
+        ((ExceptData *)t->except)->tuples = 0;
     } else {
         if (kind != 4) {
             info = new_ehinfo(kind, conditional, discard);
@@ -336,14 +267,14 @@ int canon_OPPUSHSTATE(tagFUNC *func, Tuple *t, int unshared)
         Tuple *end = Tuple::MakeExcept(0x580, g_103fa54c);
         Tuple::InsertListAfter(last, end, 0);
         Tuple *entry = Tuple::MakeLabel(newlabel());
-        entry->label->storage = 0x54;
-        entry->label->flags |= 1;
+        ((SymbolInfo *)entry->label)->storage = 0x54;
+        ((SymbolInfo *)entry->label)->flags |= 1;
         Tuple::InsertListAfter(entry, copy, 0);
 
         unsigned size = strlen(tlsContext.func->symbol->name) + 0x1d;
         char *name = getmem(4, size);
         sprintf_s(name, size, "__unwindfunclet$%s$%d", tlsContext.func->symbol->name, tlsContext.funcletCount++);
-        entry->label->name = name;
+        ((SymbolInfo *)entry->label)->name = name;
         name = RgnMakeScopedName(tlsContext.func->symbol->name, "dtor", tlsContext.dtorCount++);
         tagSYMBOL *symbol = symadd(RgnMakeFuncletEntry(name, Read_func(&tlsContext)->symbol->parent_c, 0), 0);
         tagFUNC *funclet = EhMakeFunclet(symbol, Read_func(&tlsContext)->symtab);
@@ -374,7 +305,7 @@ int canon_OPPUSHSTATE(tagFUNC *func, Tuple *t, int unshared)
         }
 
         list = 0;
-        info->label = entry->label;
+        info->label = (SymbolInfo *)entry->label;
         Tuple *stop = funclet->blocks->last->last;
         for (Tuple *p = funclet->blocks->first->first; p != stop; p = p->next)
             p->line = 0;
@@ -392,7 +323,7 @@ int canon_OPPUSHSTATE(tagFUNC *func, Tuple *t, int unshared)
     }
     if (list)
         Tuple::FreeList(list);
-    t->except->info = info;
+    ((ExceptData *)t->except)->info = info;
     if (t->dst && IsSymbolOperand(t->dst) && t->dst->sym->def)
         SduHoistTuple(t);
     return 1;

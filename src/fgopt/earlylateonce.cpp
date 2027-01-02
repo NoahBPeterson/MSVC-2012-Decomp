@@ -5,38 +5,11 @@
 #include "bottomup.h"
 #include "block.h"
 #include "context.h"
+#include "symbol.h"
 class Tuple;
 struct tagCALLGRAPHNODE { char field_0[0x50]; BottomUpInformation bottomUp; };
 #pragma pack(push, 1)
 #pragma pack(pop)
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;                    // 0x04
-    unsigned opcode;                // 0x08
-    unsigned char kind;             // 0x0c
-    unsigned char flags;            // 0x0d
-    unsigned char field_e;
-    unsigned char condition;
-    Tuple *user;                    // 0x10
-    int field_14;
-    Tuple *prev;                    // 0x18
-    tagBLOCK *block;                // 0x1c
-    int line;
-    tagSYMBOL *sym;                 // 0x24
-    int field_28;
-    tagSYMBOL *labelSym;            // 0x2c
-    Tuple *src;                     // 0x30, for a label the list of its references
-    Tuple *dst;                     // 0x34
-    int field_38;
-    Tuple *condSetterList;          // 0x3c
-    static int HasBranchLabel(Tuple *);
-    static Tuple *FindNextInstr(Tuple *);
-    static Tuple *FindPrevInstr(Tuple *);
-    static void MoveBefore(Tuple *, Tuple *);
-    static void RemoveBranch(Tuple *);
-    static tagSYMBOL *GetCallFeSym(Tuple *);
-};
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
@@ -49,7 +22,7 @@ int FgRemoveChainCondUncondBranches(Tuple *);
 int FgFixInvertedBranches(Tuple *);
 #include "accessors.h"
 CHECKED_READ(node)
-CHECKED_READ(sym)
+CHECKED_READ(symbol)
 
 static __forceinline CContext *State()
 {
@@ -63,14 +36,14 @@ static __forceinline bool IsBranchOpcode(unsigned op)
 }
 static __forceinline Tuple *TargetLabel(Tuple *jump)
 {
-    return Read_sym(jump->src)->label;
+    return Read_symbol(jump->src)->label;
 }
 // A plain jump: no condition, and an opcode that only transfers control.
 static __forceinline bool IsJump(Tuple *t)
 {
     if (t->condSetterList)
         return false;
-    unsigned op = t->opcode;
+    unsigned op = t->opcode_u32;
     return op != 0x54d && (op <= 0x5bb || IsBranchOpcode(op));
 }
 static __forceinline unsigned HasInfo(tagSYMBOL *sym)
@@ -110,7 +83,7 @@ unsigned FgDoEarlyLateFlowOptsOnce(tagFUNC *func)
                     if (jump && jump->kind == 0x11 && IsJump(jump) && Tuple::HasBranchLabel(jump)
                         && TargetLabel(jump) != label && !(jump->flags & 8)) {
                         // Past every reference that may move; what is left is one that may not.
-                        while (refs && !(refs->user->flags & 8))
+                        while (refs && !(((Tuple *)(unsigned long)refs->type)->flags & 8))
                             refs = refs->next;
                         if (!refs) {
                             if (NonBranch(label->labelSym)) {

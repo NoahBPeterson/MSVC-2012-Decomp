@@ -5,6 +5,7 @@
 #include "fesymbol.h"
 #include "block.h"
 #include "context.h"
+#include "tuple.h"
 struct tagSYM;
 struct tagPROBEINFO;
 struct tagCALLGRAPHNODE;
@@ -14,9 +15,7 @@ enum {
     KIND_BRANCH = 0x11,
     KIND_INTRINSIC = 0x12,
     KIND_PRAGMA = 0x14,
-    KIND_LABEL = 0x1a
 };
-enum { TUPLE_IS_INSTR = 1 };
 enum {
     OP_ASSIGN = 0x50d,
     OP_VALUE_FIRST = 0x534,     // the operations whose value is profiled: divisions and remainders
@@ -36,36 +35,6 @@ enum { INTRIN_B94 = 0xb94 };
 enum _pogo_probe_type { PROBE_EXCEPT = 4, PROBE_INFO_BRANCH = 0x13, PROBE_INFO_REGION = 0x17 };
 enum POGOBRANCHTYPE { PBT_0 = 0 };
 enum POGOBRANCHSTATUS { PBS_NONE = 0 };
-
-struct TupleType {
-    unsigned size : 12;
-    unsigned base : 5;
-    unsigned : 15;
-};
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                                        // 0x4
-    unsigned opcode;                                    // 0x8
-    unsigned char kind;                                 // 0xc
-    unsigned char flags;                                // 0xd
-    unsigned short field_e;
-    TupleType type;                                     // 0x10
-    int field_14[3];
-    unsigned short line;                                // 0x20
-    unsigned short field_22;
-    int field_24;
-    tagPROBEINFO *probe;                                // 0x28
-    int field_2c[4];
-    Tuple *condition;                                   // 0x3c
-    int field_40[2];
-    unsigned short intrinsic;                           // 0x48
-
-    static tagSYMBOL *GetCallFeSym(Tuple *);
-    static void InsertAfter(Tuple *where, Tuple *);
-    static void InsertBefore(Tuple *where, Tuple *);
-    static Tuple *MakeProbeWithInfo(tagPROBEINFO *);
-};
 
 struct tagPOGOCALLSITE {
     int field_0[6];
@@ -205,7 +174,7 @@ static __forceinline void SetLine(tagFUNC *func, Tuple *t)
 }
 static __forceinline int HasScalarBase(Tuple *t)
 {
-    int mask = (1 << t->type.base) & 0x1e;
+    int mask = (1 << t->type.Base()) & 0x1e;
     if (!mask)
         return 0;
     return mask;
@@ -223,7 +192,7 @@ static __forceinline int IsUnconditionalOp(unsigned op)
 static __forceinline int IsRealBranch(Tuple *t)
 {
     unsigned op;
-    return t->condition || (op = t->opcode) == OP_BRANCH || (op > 0x5bb && !IsUnconditionalOp(op));
+    return t->condSetter || (op = t->opcode) == OP_BRANCH || (op > 0x5bb && !IsUnconditionalOp(op));
 }
 static __forceinline Tuple *MakeExceptProbe()
 {
@@ -257,7 +226,7 @@ void PogoAnnotateTuples(tagFUNC *func)
         } else if (t->opcode == OP_SWITCH) {
             PogoSwMarkSwitch(t);
         } else if (t->opcode != OP_ASSIGN && PogoMdValueProfileOpcode(t)) {
-            if (HasScalarBase(t) && (unsigned short)t->type.size <= 8) {
+            if (HasScalarBase(t) && (unsigned short)t->type.ShortSize() <= 8) {
                 PogoSetValueInfo(t, PogoAllocValueIDs(2));
                 PogoAddValueProbe(t, t->probe->id);
             }

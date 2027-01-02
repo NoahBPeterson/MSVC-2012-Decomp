@@ -1,15 +1,12 @@
 // Checks whether a function entry tuple has a hidden __$ReturnUdt parameter.
 #include <string.h>
 #pragma intrinsic(strlen)
+#include "symbol.h"
+#include "tuple.h"
 
 struct NameRef {
     int pad_00;
     const char *text; // 0x04
-};
-
-struct tagSYM {
-    int pad_00;
-    NameRef *name;    // 0x04
 };
 
 struct SymWrap {
@@ -29,19 +26,13 @@ struct ParamList {
     SymWrap *wrap;    // 0x24
 };
 
-class Tuple {
-public:
-    char pad_00[0x2c];
-    ParamList *params; // 0x2c
-};
-
 // @ 0x10095c30 forced 0,1,2,3,8,9,10,12,13,4,5,6,7,11
 tagSYM *__fastcall EntryHasReturnUDT(Tuple *entry)
 {
-    ParamList *p = entry->params;
+    ParamList *p = (ParamList *)entry->params;
     for (int i = 0; i < 2; i++) {
         if (p) {
-            const char *name = p->wrap->sym->name->text;
+            const char *name = ((NameRef *)p->wrap->sym->name_4)->text;
             if (name) {
                 const char *hit = strstr("__$ReturnUdt", name);
                 if (hit && hit - "__$ReturnUdt" <= 1 && strlen(name) >= 0xb)

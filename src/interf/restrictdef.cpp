@@ -1,13 +1,7 @@
 // A definition of a restrict-qualified user variable.
 #include "tuple.h"
+#include "symbol.h"
 #include "context.h"
-
-// The symbol as this code reads it: the type bits at 0, and the pointer at 0x38 that is set on a restrict variable.
-struct tagSYM {
-    int type_bits;
-    char pad_4[0x34];
-    void *field_38;
-};
 
 char *getmem(unsigned pool, unsigned size);
 tagSYM *GetDerefSym(tagSYM *sym, long a);
@@ -20,9 +14,9 @@ struct DefNode {
 // @ 0x101a2570 exact
 void CreateRestrictUserVarDef(tagSYM *sym, Tuple *where)
 {
-    if (sym->field_38) {
+    if (sym->field_38_p) {
         TupleType type;
-        type.bits = sym->type_bits;
+        type.bits = sym->type.bits;
         tagSYM *deref = GetDerefSym(sym, (long)where);
         Tuple *addr = Tuple::MakeDataAddr(0x4fd, deref);
         Tuple *use = Tuple::MakeUnary(0x510, type, Tuple::MakeSym(0x4fd, type, sym), addr, Tuple::InsertAfter, where);

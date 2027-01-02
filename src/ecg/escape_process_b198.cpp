@@ -2,6 +2,7 @@
 // Escape analysis of one function: finds the values that reach code the analysis cannot see and records the class
 // types that get out through them, until nothing changes.
 #include "fesymbol.h"
+#include "symbol.h"
 #include "func.h"
 #include "block.h"
 #include "bitvector.h"
@@ -30,44 +31,10 @@ struct Binding {
     unsigned char kind;
     unsigned char field_9;
 };
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;
-    char field_9[3];
-    Binding *binding;
-    char field_10[0x10];
-    int number;
-};
 // What SSA form knows of one definition.
 struct SsaDef {
     char field_0[0x14];
     unsigned number;                            // above two flags
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind, flags;
-    char field_e[6];
-    unsigned number;                            // of the definition, above two flags
-    SsaDef *definition;
-    char field_1c[8];
-    union {
-        tagSYM *sym;
-        struct { char field_24; unsigned char field_25; };
-    };
-    tagSYM *reg;
-    char field_2c[4];
-    Tuple *src, *dst;                           // an address has its base and its index here
-    char field_38[0xb];
-    unsigned char callFlags;
-    char field_44[8];
-    unsigned short site;
-    static tagSYMBOL *GetCallFeSym(Tuple *);
-    static tagSYM *GetSymRef(Tuple *);
-    unsigned char get_kind();
-    tagSYM *get_reg();
 };
 // The two accessors stand here with their bodies: the link has to see that they leave ecx alone (one of the calls in
 // IsTrackedBase relies on it).
@@ -246,7 +213,7 @@ static __forceinline int KindMask(const Tuple *t, int kinds)
 
 static __forceinline SsaDef *DefinitionOf(const Tuple *t)
 {
-    SsaDef *const &definition = t->definition;
+    SsaDef *const &definition = (SsaDef *const &)t->definition;
     return definition;
 }
 
@@ -328,7 +295,7 @@ void ECGEscapeAnalysisProcessFunction(tagFUNC *func)
                 if (t->kind == 0xe) {
                     if (ECGInvasionAnalysisIsInvadingCall(t, scratch) || IsTargetInvading(t, invading)) {
                         if (dst && IsTracked(dst))
-                            number = dst->number >> 2;
+                            number = dst->ssaBits >> 2;
                         for (Tuple *argument = t->src->next; argument; argument = argument->next) {
                             tagRICHTYPE *argumentType = ECGGetTupleType(argument);
                             if (argumentType)
@@ -341,7 +308,7 @@ void ECGEscapeAnalysisProcessFunction(tagFUNC *func)
                             int index = 1;
                             for (Tuple *argument = t->src->next; argument; argument = argument->next, index++) {
                                 if (IsTracked(argument) && argument->definition
-                                    && FbvTestBit(outParameters, NumberOf(argument->definition)))
+                                    && FbvTestBit(outParameters, NumberOf((SsaDef *)argument->definition)))
                                     ECGAddExternalOutParameter(callee, index, func->symbol->node, t->site);
                             }
                         }
@@ -358,7 +325,7 @@ void ECGEscapeAnalysisProcessFunction(tagFUNC *func)
                     if (!base)
                         base = dst->dst;
                     if (sym) {
-                        Binding *binding = sym->binding;
+                        Binding *binding = (Binding *)sym->base;
                         tagSYMBOL *symbol = binding->symbol;
                         if (symbol && binding->kind == 5 && symbol->type
                             && TypeSystem::IsPointerToPointerToVoid(symbol->type)) {
@@ -366,10 +333,10 @@ void ECGEscapeAnalysisProcessFunction(tagFUNC *func)
                             Tuple *item;
                             for (Tuple *src = t->src; (item = src) != 0; src = src->next) {
                                 if (base && outParameters && IsTrackedBase(base) && base->definition && IsTracked(src)
-                                    && src->definition && FbvTestBit(outParameters, NumberOf(base->definition)))
+                                    && src->definition && FbvTestBit(outParameters, NumberOf((SsaDef *)base->definition)))
                                     escaping.push_back(item);
                                 if (IsTracked(src) && src->definition && thisClass
-                                    && FbvTestBit(thisValues, NumberOf(src->definition)))
+                                    && FbvTestBit(thisValues, NumberOf((SsaDef *)src->definition)))
                                     break;
                             }
                         }
@@ -384,16 +351,16 @@ void ECGEscapeAnalysisProcessFunction(tagFUNC *func)
                         if (!IsTracked(src))
                             continue;
                         if (src->definition) {
-                            unsigned used = NumberOf(src->definition);
+                            unsigned used = NumberOf((SsaDef *)src->definition);
                             if (TestBit(invading, used))
-                                number = dst->number >> 2;
+                                number = dst->ssaBits >> 2;
                             if (thisValues && FbvTestBit(thisValues, used))
-                                FbvSetBit(thisValues, dst->number >> 2);
+                                FbvSetBit(thisValues, dst->ssaBits >> 2);
                             if (isCopy && FbvTestBit(outParameters, used))
-                                FbvSetBit(outParameters, dst->number >> 2);
+                                FbvSetBit(outParameters, dst->ssaBits >> 2);
                         }
-                        if (thisClass && src->kind == 2 && src->sym && (src->sym->binding->field_9 & 1))
-                            FbvSetBit(thisValues, dst->number >> 2);
+                        if (thisClass && src->kind == 2 && src->sym && (((Binding *)src->sym->base)->field_9 & 1))
+                            FbvSetBit(thisValues, dst->ssaBits >> 2);
                     }
                 }
                 if (number) {

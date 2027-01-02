@@ -6,16 +6,9 @@ struct s_realt {
     unsigned field_8;               // 0x08
 };
 
-class Tuple {
-public:
-    char field_0[0x10];
-    unsigned typeWord;              // 0x10: the TupleType word
-    char field_14[0x10];            // 0x14..0x23
-    s_realt realValue;              // 0x24: the 12-byte real constant
-};
+#include "tuple.h"
 
 unsigned char __fastcall OptDoubleConstCanMakeSingle(Tuple *t, s_realt *real);
-class TupleType { public: unsigned bits; };
 extern TupleType g_103e81fc;         // the TupleType word of the single-precision type
 
 // When the double constant fits a single, store the rounded real and the single type in the tuple.
@@ -29,7 +22,7 @@ int __fastcall OptDoubleConstMakeSingle(Tuple *t)
     s_realt real;
     if (!OptDoubleConstCanMakeSingle(t, &real))
         return 0;
-    t->realValue = real;
-    t->typeWord = g_103e81fc.bits;
+    *(s_realt *)&t->sym = real;
+    t->type = g_103e81fc;
     return 1;
 }

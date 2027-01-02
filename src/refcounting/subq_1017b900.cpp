@@ -4,6 +4,8 @@
 #include "accessors.h"
 #include <map>
 #include "context.h"
+#include "tuple.h"
+#include "symbol.h"
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -13,43 +15,6 @@ enum tagMEMPOOL { LifetimePool = 8 };
 tagBV *BvAllocPbv(tagMEMPOOL);
 void SbvSetBit(tagBV *, unsigned long);
 
-class Tuple {
-public:
-    void *field_0;                // 0x00
-    Tuple *next;                  // 0x04
-    int opcode;                   // 0x08
-    unsigned char kind;           // 0x0c
-    unsigned char flags;          // 0x0d
-    unsigned char field_e;
-    unsigned char condition;
-    unsigned typeBits;            // 0x10
-    unsigned ssaBits;             // 0x14: the number of an SSA leaf's record, times 4
-    Tuple *ud_link;               // 0x18: an operand's definition, a definition's instruction
-    int field_1c;
-    int line;                     // 0x20
-    union {
-        tagSYM *sym;              // 0x24: of a leaf
-        struct {
-            unsigned short field_24;
-            unsigned char instrFlags;  // 0x26: of an instruction
-            unsigned char field_27;
-        };
-    };
-    int field_28;
-    struct RegionInfo *region;    // 0x2c
-    Tuple *src;                   // 0x30
-    Tuple *dst;                   // 0x34
-};
-
-struct tagSYM {
-    int field_0;
-    void *symbol;
-    unsigned char kind;
-    unsigned char field_9, field_a, field_b;
-    void *owner;
-    int field_10;
-    int lifetime;                 // 0x14
-};
 struct RegionInfo {
     char field_0[0xac];
     int field_ac;                 // 0xac
@@ -164,7 +129,7 @@ bool RefCountingOpt::MergeLifetimesByExtension(Tuple *node)
         } else if (instr->opcode == 0x529)
             return false;
     }
-    if (node->region->field_ac != defInstr->region->field_ac)
+    if (((RegionInfo *)node->field_2c)->field_ac != ((RegionInfo *)defInstr->field_2c)->field_ac)
         return false;
     if (node->opcode == 0x522) {
         LifetimeLink *release = dstInfo->field_c;

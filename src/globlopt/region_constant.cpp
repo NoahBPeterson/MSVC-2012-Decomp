@@ -4,24 +4,12 @@
 #include "accessors.h"
 #include "context.h"
 #include "loop.h"
+#include "symbol.h"
 
 struct tagBV;
-struct tagSYM;
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0, MEMPOOL_GOPT = 9 };
 
 
-
-struct SymBase {
-    unsigned char field_0[0x10];
-    void *definition;               // 0x10
-};
-
-struct tagSYM {
-    unsigned char field_0[0xc];
-    SymBase *base;                  // 0x0c
-    unsigned char field_10[8];
-    Tuple *definition;              // 0x18
-};
 
 struct LoopRegion {
     char field_0[0x50];
@@ -82,7 +70,7 @@ Tuple *LoptCalcRegionConstantValue(Tuple *t, tagLOOP *loop)
     SbvFree(tlsContext.available);
 
     Tuple *last = end->prev;
-    if (Read_sym(last->dst)->base->definition)
+    if (Read_sym(last->dst)->base->others)
         SymSetSyDef(last->dst->sym, 0);
     else
         last->dst->sym->definition = 0;

@@ -1,29 +1,5 @@
-class TupleType {
-public:
-    union {
-        unsigned bits;
-        unsigned short size : 12;
-        struct {
-            unsigned : 12;
-            unsigned base : 5;
-        };
-    };
-    TupleType(const TupleType &t) : bits(t.bits) { }
-    static bool EquivType(const TupleType &a, const TupleType &b);
-};
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                                   // 0x04
-    unsigned long opcode;
-    unsigned field_c;
-    TupleType type;                                // 0x10
-    char field_14[0x1c];
-    Tuple *src;                                    // 0x30
-    Tuple *dst;                                    // 0x34
-    char field_38[0x10];
-    unsigned short intrinNum;                      // 0x48
-};
+#include "tuple.h"
+
 struct tagINTRINOPCODEMAP {
     unsigned opcode;
     unsigned flags;                 // 0x400: the operands change places; 0x2c800: info is a type
@@ -52,10 +28,10 @@ static __forceinline unsigned MergeSourceType(unsigned result, const Tuple *src)
     unsigned srcBits = p->bits, base = (srcBits >> 12) & 0x1f;
     if (!(base == 0xf || TupleType::EquivType(*p, g_103e7370)
           || TupleType::EquivType(*p, g_103e736c) || TupleType::EquivType(*p, g_103e7368)
-          || (base == 0xc && p->size <= 16) || (base == 0xd && p->size <= 16))) {
+          || (base == 0xc && p->Size() <= 16) || (base == 0xd && p->Size() <= 16))) {
         if (base != 0xe)
             return result;
-        if (p->size > 16)
+        if (p->Size() > 16)
             return result;
     }
     if (result == g_103fa5ec.bits)

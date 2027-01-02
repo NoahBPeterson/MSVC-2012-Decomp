@@ -4,6 +4,7 @@
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
+#include "symbol.h"
 #include "context.h"
 
 class ValidateNoWorkerWrite;
@@ -19,10 +20,6 @@ struct tagSYMENTRY {
     unsigned char field_44;                         // 0x44
 };
 struct tagCALLGRAPHNODE;
-
-// The WPA view of a symbol: the same record.
-struct tagSYM : tagSYMBOL {
-};
 
 struct tagBV;
 
@@ -88,17 +85,17 @@ Tuple *__fastcall EhFuncletTuples(Tuple *t);
 // leave alone, so their bodies have to be here.
 static __forceinline int IsSafe(tagSYM *sym)
 {
-    tagSYMBOL *base = ((tagSYMENTRY *)sym->segment)->field_4;
+    tagSYMBOL *base = ((tagSYMENTRY *)sym->sym)->field_4;
     return base && base->kind == 1 && (base->attributes & 0x1e0) != 0x40 && !(base->flags_20 & 0x2000);
 }
 static __forceinline int IsGlobal(tagSYM *sym)
 {
-    tagSYMBOL *base = ((tagSYMENTRY *)sym->segment)->field_4;
+    tagSYMBOL *base = ((tagSYMENTRY *)sym->sym)->field_4;
     return base && (base->field_36 & 0x20);
 }
 static __forceinline int IsSafeGlobal(tagSYM *sym)
 {
-    tagSYMBOL *base = ((tagSYMENTRY *)sym->segment)->field_4;
+    tagSYMBOL *base = ((tagSYMENTRY *)sym->sym)->field_4;
     return base && base->kind == 1 && (base->attributes & 0x1e0) != 0x40 && !(base->flags_20 & 0x2000)
            && (base->field_36 & 0x20);
 }
@@ -165,7 +162,7 @@ void __fastcall WpaBUCollectTupUnaliasedGlobals(tagSYMBOL *func, Tuple *t, tagBV
         if (src->kind == 2) {
             tagSYM *sym = src->sym;
             if (WpaSymIsSafe(sym) && WpaSymIsGlobal(sym) && bv2)
-                SbvSetBit(bv2, ((tagSYMENTRY *)sym->segment)->field_4->id);
+                SbvSetBit(bv2, ((tagSYMENTRY *)sym->sym)->field_4->id);
         }
         return;
     }
@@ -186,7 +183,7 @@ void __fastcall WpaBUCollectTupUnaliasedGlobals(tagSYMBOL *func, Tuple *t, tagBV
                 if (IsSafeGlobal(sym)) {
                     if (op->operandFlags & 0x100)
                         WpaSetSymIsNotGlobConst(sym);
-                    unsigned id = ((tagSYMENTRY *)sym->segment)->field_4->id;
+                    unsigned id = ((tagSYMENTRY *)sym->sym)->field_4->id;
                     tagBV *bv = i == 0 ? bv1 : bv2;
                     if (bv)
                         SbvSetBit(bv, id);
@@ -200,7 +197,7 @@ void __fastcall WpaBUCollectTupUnaliasedGlobals(tagSYMBOL *func, Tuple *t, tagBV
                 if (WpaSymIsSafe(sym) && WpaSymIsGlobal(sym)) {
                     if (op->operandFlags & 0x100)
                         WpaSetSymIsNotGlobConst(sym);
-                    unsigned id = ((tagSYMENTRY *)sym->segment)->field_4->id;
+                    unsigned id = ((tagSYMENTRY *)sym->sym)->field_4->id;
                     if (bv1)
                         SbvSetBit(bv1, id);
                     if (bv2)
@@ -213,14 +210,14 @@ void __fastcall WpaBUCollectTupUnaliasedGlobals(tagSYMBOL *func, Tuple *t, tagBV
                         WpaNoteStore(func, sym, id);
                 }
                 if (op->opcode == 0x4fd) {
-                    tagSYMBOL *base = ((tagSYMENTRY *)op->sym->segment)->field_4;
+                    tagSYMBOL *base = ((tagSYMENTRY *)op->sym->sym)->field_4;
                     if (is_entrypoint_helper(base, 1))
                         WpaAddEntryPoint(base);
                 }
                 break;
             }
             case 4: {
-                tagSYMBOL *base = op->sym;
+                tagSYMBOL *base = (tagSYMBOL *)op->sym;
                 if (is_entrypoint_helper(base, 1))
                     WpaAddEntryPoint(base);
                 break;
@@ -361,7 +358,7 @@ void WpaBottomUpProcessFunc(tagFUNC *func)
         if (t->flags & 1) {
             Tuple *dst = t->dst;
             if (dst && hasSymbol(dst)) {
-                tagSYMENTRY *sym = (tagSYMENTRY *)dst->sym->segment;
+                tagSYMENTRY *sym = (tagSYMENTRY *)dst->sym->sym;
                 if (sym->field_4 && sym->kind == 5)
                     sym->field_44 |= 8;
             }

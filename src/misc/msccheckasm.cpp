@@ -3,6 +3,7 @@
 #include "func.h"
 #include "block.h"
 #include "accessors.h"
+#include "tuple.h"
 CHECKED_READ(next)
 struct tagSWITCHINFO {
     char field_0[0x47];
@@ -11,28 +12,6 @@ struct tagSWITCHINFO {
 struct tagSEGINFO {
     char field_0[8];
     unsigned char kind;
-};
-class Tuple;
-#pragma pack(push, 1)
-#pragma pack(pop)
-class Tuple {
-public:
-    int field_0;
-    Tuple *next;
-    unsigned long opcode;
-    unsigned char kind;
-    unsigned char flags;
-    char field_e[2];
-    Tuple *target;
-    char field_14[0x10];
-    tagSYMBOL *symbol;
-    int field_28;
-    union { tagSWITCHINFO *info; tagSEGINFO *seg; };
-    Tuple *src;
-    int field_34;
-    int field_38;
-    Tuple *list;
-    static int HasBranchLabel(Tuple *);
 };
 static __forceinline bool IsKind(unsigned char kind, int wanted)
 {
@@ -44,7 +23,7 @@ int MscCheckAsm(tagFUNC *f)
 {
     int result = 0;
     for (Tuple *t = f->blocks_block[0]->first; t; t = t->next) {
-        if (Read_kind(t) != 0x15 || t->opcode != 0x555)
+        if (Read_kind(t) != 0x15 || t->opcode_u32 != 0x555)
             continue;
         for (Tuple *u = t->list; u; u = u->next) {
             if (u->kind == 0x11) {
@@ -67,14 +46,14 @@ int MscCheckAsm(tagFUNC *f)
                 for (Tuple *c = u->src; c; c = c->next) {
                     Tuple *l;
                     for (l = t->list; l; l = l->next)
-                        if (l == c->target)
+                        if (l == (Tuple *)c->type.bits)
                             break;
                     if (!l) {
                         result = 1;
                         break;
                     }
                 }
-                if (u->info->flags & 1) {
+                if (((tagSWITCHINFO *)u->indirectSym)->flags & 1) {
                     result = 1;
                     break;
                 }

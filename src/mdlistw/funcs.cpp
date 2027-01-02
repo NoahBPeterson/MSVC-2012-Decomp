@@ -3,31 +3,16 @@
 #include "fesymbol.h"
 #include "func.h"
 #include "context.h"
+#include "tuple.h"
+#include "symbol.h"
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
-class TupleType {
-public:
-    unsigned bits;                                  // bits 12..16: the base type
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
 #pragma pack(push, 1)
 #pragma pack(pop)
 struct tagCALLSIGNATURE;
 struct SignatureRef { int field_0; tagCALLSIGNATURE *signature; };
-class Tuple {
-public:
-    char field_0[0x30];
-    SignatureRef *src;                              // 0x30
-    static Tuple *FindNext(Tuple *t, unsigned char kind);
-};
-struct tagSYM {
-    int field_0;
-    tagSYMBOL *symbol;                              // 0x04
-    unsigned char kind;                             // 0x08
-    char field_9[0x5b];
-};
 struct SymChunk { SymChunk *next; tagSYM *end; int field_8; tagSYM syms[1]; };
 struct tagBESYMTAB { char field_0[0x10]; SymChunk *chunks; };
 
@@ -99,7 +84,7 @@ void __fastcall WvmMdFuncBegin(tagFUNC *func)
     tlsContext.column += LiPrint(".proc.def");
     LiSetColumn(0x18);
     if (entry->src)
-        WvmMdPrintCallsig(entry->src->signature);
+        WvmMdPrintCallsig(((SignatureRef *)entry->src)->signature);
     else
         tlsContext.column += LiPrint("<signature unknown>");
     NEW_LINE();

@@ -1,21 +1,7 @@
 // Allocate or recycle a symbol and add its bit to the register class's sparse set.
 #include "bitvector.h"
 #include "context.h"
-struct tagSYM {
-    unsigned type;                          // 0x00
-    tagSYM *source;                         // 0x04
-    unsigned char kind;
-    unsigned char flags;
-    char pad_a[2];
-    tagSYM *representative;                 // 0x0c
-    char pad_10[0x10];
-    unsigned number;                        // 0x20
-    char pad_24[0x10];
-    tagSYM *next;                           // 0x34
-    char pad_38[4];
-    tagSYM *canonical;                      // 0x3c
-    char pad_40[0x24];
-};
+#include "symbol.h"
 extern const int RegClass[];
 extern const unsigned __int64 BIT_masks[64];
 
@@ -57,7 +43,7 @@ tagSYM *__fastcall GrgNewGlobreg(tagSYM *sym)
     tagSYM *node;
     if (tlsContext.freeGlobreg != 0) {
         node = tlsContext.freeGlobreg;
-        tlsContext.freeGlobreg = node->next;
+        tlsContext.freeGlobreg = node->next_34;
     } else {
         node = (tagSYM *)getmem(0xf, sizeof(tagSYM));
         node->number = tlsContext.counter;
@@ -69,11 +55,11 @@ tagSYM *__fastcall GrgNewGlobreg(tagSYM *sym)
     node->kind = 2;
 
     unsigned number = node->number;
-    tagBV *set = tlsContext.globregsOfClass[RegClass[(sym->type >> 12) & 31]];
+    tagBV *set = tlsContext.globregsOfClass[RegClass[(sym->type.bits >> 12) & 31]];
     SetBit(set, number);
 
     unsigned bucket = node->number & 1023;
-    node->next = tlsContext.globregs[bucket];
+    node->next_34 = tlsContext.globregs[bucket];
     tlsContext.globregs[bucket] = node;
     return node;
 }

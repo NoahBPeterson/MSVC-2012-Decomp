@@ -2,44 +2,14 @@
 #include "block.h"
 #include "accessors.h"
 #include "context.h"
+#include "tuple.h"
 
-struct tagREGION;
-enum tagMEMPOOL;
-class Tuple;
 struct PragmaInfo { int field_0; int code; };
 #pragma pack(push, 1)
 // The record a branch target operand names: the label stands unaligned at 0x37.
 struct BranchTarget { char field_0[0x37]; Tuple *label; };
 #pragma pack(pop)
 
-class Tuple {
-public:
-    void *vtable;                  // 0x00
-    Tuple *next;                   // 0x04
-    unsigned opcode;               // 0x08
-    unsigned char kind;            // 0x0c
-    unsigned char flags;           // 0x0d
-    char field_e[0x18 - 0xe];
-    Tuple *prev;                   // 0x18
-    tagBLOCK *block;               // 0x1c
-    int field_20;                  // 0x20
-    BranchTarget *target;          // 0x24
-    PragmaInfo *pragma;            // 0x28
-    int field_2c;                  // 0x2c
-    Tuple *src;                    // 0x30
-    Tuple *dst;                    // 0x34
-    int field_38;                  // 0x38
-    int field_3c;                  // 0x3c: set on a branch that tests a condition
-
-    static Tuple *FindNextInstr(Tuple *);
-    static Tuple *MakeBranch(unsigned long, unsigned char, Tuple *, Tuple *, Tuple *,
-                             void (__fastcall *)(Tuple *, Tuple *), Tuple *);
-    static tagREGION *GetRegion(Tuple *);
-    void set_region(tagREGION *);
-    static void Remove(Tuple *, int);
-    static Tuple *Copy(Tuple *, tagMEMPOOL);
-    static void InsertBefore(Tuple *, Tuple *);
-};
 void PogoTupCondToUncondBranch(Tuple *, int);
 void FgRemoveBranch(Tuple *);
 
@@ -47,7 +17,7 @@ CHECKED_READ(opcode)
 
 static __forceinline Tuple *TargetOf(Tuple *branch)
 {
-    return branch->src->target->label;
+    return ((BranchTarget *)branch->src->sym24)->label;
 }
 
 // Tuple::FindNextInstr's body.
@@ -76,10 +46,10 @@ int FgAdjustJumpToExitGoto(Tuple *t)
 {
     Tuple *exit = NextInstr(TargetOf(t));
     // Step over the profile marker in front of the goto.
-    if (exit && exit->kind == 0x14 && exit->opcode == 0x58f && exit->pragma->code == 5)
+    if (exit && exit->kind == 0x14 && exit->opcode_u32 == 0x58f && ((PragmaInfo *)exit->sym28)->code == 5)
         exit = Tuple::FindNextInstr(exit);
     if (exit && (Read_opcode(exit) == 0x54e || Read_opcode(exit) == 0x54c)) {
-        if (t->kind == 0x11 && (t->field_3c != 0 || !IsOtherBranch(t->opcode))) {
+        if (t->kind == 0x11 && (t->field_3c != 0 || !IsOtherBranch(t->opcode_u32))) {
             if (tlsContext.profileMode)
                 PogoTupCondToUncondBranch(t, 0);
             FgRemoveBranch(t);

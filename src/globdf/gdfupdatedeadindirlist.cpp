@@ -1,21 +1,8 @@
 // Takes the indirect variables that may have been used off the list of dead ones.
 #include "fesymbol.h"
 #include "context.h"
-struct tagSYM;
+#include "symbol.h"
 struct INDIRADDRESS { char field_0[0xc]; tagSYM *base; };
-struct tagSYM {
-    int field_0;
-    tagSYMBOL *symbol;              // 0x04
-    int field_8;
-    tagSYM *first;                  // 0x0c
-    tagSYM *next;                   // 0x10
-    int field_14[2];
-    INDIRADDRESS *address;          // 0x1c
-    int field_20[3];
-    tagSYM *nextDead;               // 0x2c
-    char field_30[9];
-    unsigned char isDead;           // 0x39
-};
 void GdfMarkNonDeadIndirs(tagSYM *sym);
 int ItfPasInterf(unsigned a, unsigned b);
 // Drops from the dead indirection list every entry the symbol or the alias set keeps alive.
@@ -46,7 +33,7 @@ void GdfUpdateDeadIndirList(tagSYM *sym, unsigned pas)
         tagSYM *kept = 0;
         while (tagSYM *indir = tlsContext.deadIndirs) {
             tlsContext.deadIndirs = tlsContext.deadIndirs->nextDead;
-            if (ItfPasInterf(pas, indir->address->base->symbol->pas))
+            if (ItfPasInterf(pas, ((INDIRADDRESS *)indir->field_1c_p)->base->symbol->pas))
                 indir->isDead = 0;
             else {
                 indir->nextDead = kept;
