@@ -1,10 +1,7 @@
 // build: ltcg /Ob1
 // Creates the initializer section that holds the addresses of the wrapped functions.
+#include "symlist.h"
 #include "fesymbol.h"
-struct tagSYMLIST {
-    tagSYMLIST *next;
-    tagSYMBOL *sym;
-};
 struct _tag_NSYMLIST {
     unsigned count;
     tagSYMLIST *head;
@@ -57,7 +54,7 @@ void CreateFunctionInitializers(_tag_NSYMLIST *list)
         init->field_10 = sym->field_28_int;
         initil **at = &init->next;
         for (tagSYMLIST *l = list->head; l; l = l->next)
-            at = InitCreateSymbolicSubrec(at, l->sym, 0, 8, (INIT_TYPE)2);
+            at = InitCreateSymbolicSubrec(at, l->symbol, 0, 8, (INIT_TYPE)2);
         put_init(init, sym);
         putsym(&Symtab0, sym, (PutSymFlags)0);
         SSMarkWasUsed(sym);

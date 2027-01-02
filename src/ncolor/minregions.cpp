@@ -1,5 +1,6 @@
 // build: ltcg
 // Build the minimal tuple regions from the appearances and the live block boundaries.
+#include "ncolranges.h"
 #include "accessors.h"
 #include "context.h"
 CHECKED_READ(appears)
@@ -11,14 +12,6 @@ struct tagNCOLRANGE {
     unsigned firstAppear, lastAppear;
     unsigned weight;
     int stopsInside;
-};
-struct tagNCOLTUPNUMLIST {
-    tagNCOLTUPNUMLIST *next;
-    unsigned position;
-};
-struct tagNCOLTUPRGN {
-    tagNCOLTUPRGN *next, *prev;
-    unsigned start, end;
 };
 struct tagNCOLLIFETIME {
     char pad[0x1c];

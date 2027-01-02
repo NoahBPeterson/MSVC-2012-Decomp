@@ -93,8 +93,8 @@ void __fastcall GoptBuildConservativeReaching(tagLOOP *loop)
                 break;
             }
 
-            node->low |= (unsigned)BIT_masks[bit & 63];
-            node->high |= ((const unsigned *)&BIT_masks[bit & 63])[1];
+            node->bitsLo |= (unsigned)BIT_masks[bit & 63];
+            node->bitsHi |= ((const unsigned *)&BIT_masks[bit & 63])[1];
         }
     }
 }

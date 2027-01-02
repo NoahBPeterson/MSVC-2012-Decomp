@@ -82,7 +82,7 @@ p2dpc/genarrayuse.cpp  ?GenArrayUse@DPCCodeEmitter@@IAEXPAUtagSYM@@IH@Z  1022d34
 p2dpc/helper.cpp  ?GenArrayUse@DPCCodeEmitter@@IAEXPAVTuple@@IH@Z  1022d3c0  frame align pad
 p2dpc/assignop.cpp  ?GenAssignmentOperator@DPCCodeEmitter@@IAEHPAVTuple@@@Z  1022d3e0  frame align pad
 p2dpc/base_reinterp.cpp  ?GenBaseTypeReinterpreter@DPCCodeEmitter@@IAEXW4BASE_TYPE_ID_TYPE@@@Z  1022d470  0,3,5,7,6,4,1,2,8; headmerge L4#1 off
-p2dpc/genblock.cpp  ?GenBlock@DPCCodeEmitter@@IAEXPAUtagBLOCK@@@Z  1022d4b0  reg _k$1 dl; prio _cf$1 126; reg _left$1 ecx; prio _cmp$1 last; reg _cmp$1 edx; reg _compared$1 eax; prio t2038 first; prio t2016 last; prio s2280 last; spill s2293; cjoin _n$1$12539 _kind$1$12543; corder _cmp$1$12537 < _t$1$12552; slot _cmp$1$12537 -28; slot _mode$1$12560 -20; slot _dst$1 -20; prio _kind$1 last
+p2dpc/genblock.cpp  ?GenBlock@DPCCodeEmitter@@IAEXPAUtagBLOCK@@@Z  1022d4b0  reg _k$1 dl; prio _cf$1 126; reg _left$1 ecx; prio _cmp$1 last; reg _cmp$1 edx; reg _compared$1 eax; prio t2038 first; prio t2016 last; prio s2280 last; spill s2293; cjoin _n$1$12566 _kind$1$12570; corder _cmp$1$12564 < _t$1$12579; slot _cmp$1$12564 -28; slot _mode$1$12587 -20; slot _dst$1 -20; prio _kind$1 last
 p2dpc/genbufferdecl.cpp  ?GenBufferDecl@HLSLEmitter@@AAEXXZ  1022e290  frame align on
 p2dpc/hlsl_emitter.cpp  ?GenBufferInterfaceClasses@HLSLEmitter@@AAEXXZ  1022e420  frame align pad
 p2dpc/genbuffermemopmacros.cpp  ?GenBufferMemOpMacros@DPCCodeEmitter@@IAEXXZ  1022ea50  frame align on

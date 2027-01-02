@@ -1,6 +1,7 @@
 // build: ltcg
 // What a call may read and write (interf.obj): ItfBuildCallInterf works out the summary of the call, and
 // ItfBuildOneSideCallInterf adds the symbol sets for one side of it.
+#include "symlist.h"
 #include "fesymbol.h"
 #include "bottomup.h"
 #include "func.h"
@@ -26,17 +27,10 @@ struct tagSSRTREE;
 
 enum { SymOperand = 1, IndirOperand = 2, AddressOperand = 3, CallTuple = 0xe, IndirectCallTuple = 0x12 };
 
-struct tagPAS {
-    tagPAS *next;
-    tagSYM *sym;
-};
-
 struct tagCALLGRAPHNODE {
     char field_0[0x50];
     BottomUpInformation summary;
 };
-#pragma pack(push, 1)
-#pragma pack(pop)
 
 struct VectorPools {
     tagSBV *first[47], *last[47];

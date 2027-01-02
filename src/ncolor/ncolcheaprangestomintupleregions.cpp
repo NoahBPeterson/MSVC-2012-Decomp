@@ -1,7 +1,4 @@
-struct tagNCOLTUPRGN {
-    tagNCOLTUPRGN *next, *prev;
-    unsigned start, end;
-};
+#include "ncolranges.h"
 struct tagNCOLRANGE {
     char pad_0[8];
     unsigned start, end;

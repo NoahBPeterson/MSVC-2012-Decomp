@@ -71,7 +71,7 @@ reg ?GdfUpdateGenKillForAvail@@YIXPAVTuple@@@Z _dst$1#2 edx
 reg ?GdfUpdateGenKillForAvail@@YIXPAVTuple@@@Z t4175#22 edx
 reg ?GdfUpdateGenKillForAvail@@YIXPAVTuple@@@Z _link$1#14 eax
 # The two walks of GdfKillAssigns keep the set and the link in swapped places of the frame.
-slot ?GdfUpdateGenKillForAvail@@YIXPAVTuple@@@Z _link$1$19051 -32
-slot ?GdfUpdateGenKillForAvail@@YIXPAVTuple@@@Z _link$1$19068 -32
-slot ?GdfUpdateGenKillForAvail@@YIXPAVTuple@@@Z $T19050 -36
-slot ?GdfUpdateGenKillForAvail@@YIXPAVTuple@@@Z $T19067 -36
+slot ?GdfUpdateGenKillForAvail@@YIXPAVTuple@@@Z _link$1$19078 -32
+slot ?GdfUpdateGenKillForAvail@@YIXPAVTuple@@@Z _link$1$19095 -32
+slot ?GdfUpdateGenKillForAvail@@YIXPAVTuple@@@Z $T19077 -36
+slot ?GdfUpdateGenKillForAvail@@YIXPAVTuple@@@Z $T19094 -36

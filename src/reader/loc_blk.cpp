@@ -1,10 +1,10 @@
 // build: ltcg
+#include "symlist.h"
 #include "block.h"
 #include "fesymbol.h"
 #include "tuple.h"
 #include "context.h"
 #include "func.h"
-struct tagSYMLIST { tagSYMLIST *next; tagSYMBOL *symbol; };
 struct LocalBlock {
     int field_0;
     tagSYMLIST *symbols;

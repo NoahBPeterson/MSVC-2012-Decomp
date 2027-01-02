@@ -2,6 +2,7 @@
 // Types and routines shared by the new register allocator's source files. The offsets are read off the code of
 // 17.00.61030; a function that shows a new one should say so.
 #pragma once
+#include "sbv.h"
 #include "block.h"
 #include "tuple.h"
 
@@ -12,11 +13,6 @@ struct tagBV {
 };
 
 // The cursor SbvNextEx advances.
-struct tagSBVNEXTPOS {
-    void *node;                                     // 0x0
-    unsigned bits0;                                 // 0x4
-    unsigned bits1;                                 // 0x8
-};
 
 enum tagMEMPOOL { MP_8 = 8, MP_9 = 9, MP_16 = 16, MP_64 = 64 };
 

@@ -1,5 +1,6 @@
 // build: /O2
 // Register availability lists and their per-block starting cursors.
+#include "ncolranges.h"
 #include "context.h"
 extern "C" void *__cdecl memset(void *, int, unsigned);
 char *getmem(unsigned, unsigned);
@@ -13,10 +14,6 @@ public:
     static pool *GetPool();
 };
 
-struct tagNCOLTUPRGN {
-    tagNCOLTUPRGN *next, *prev;
-    unsigned start, end;
-};
 enum { registerCount = 364 };
 typedef tagNCOLTUPRGN *AvailabilityRow[registerCount];
 

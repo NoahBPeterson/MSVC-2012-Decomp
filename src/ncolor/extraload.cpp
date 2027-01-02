@@ -1,6 +1,7 @@
 // build: /GS
 // Reload a lifetime at a transfer point. When every reaching definition
 // can be recomputed, keep a copy of the defining instruction on the load.
+#include "ncolranges.h"
 #include "tuple.h"
 #include <malloc.h>
 #include "context.h"
@@ -12,15 +13,6 @@ struct tagSYM {
 enum tagMEMPOOL { MP_DEFAULT = 0 };
 
 
-struct tagNCOLTUPRGN {
-    tagNCOLTUPRGN *next;
-    unsigned field_4;
-    unsigned start, end;
-};
-struct tagNCOLTUPNUMLIST {
-    tagNCOLTUPNUMLIST *next;
-    unsigned position;
-};
 struct tagNCOLLOAD {
     tagNCOLLOAD *next;
     int field_4;

@@ -1,3 +1,4 @@
+#include "ncolranges.h"
 #include "block.h"
 #include "fleet/ncolor_s003.h"
 #include "context.h"
@@ -30,13 +31,6 @@ struct BlockData {
     char field_28[12];
 };
 
-struct tagNCOLTUPRGN {
-    tagNCOLTUPRGN *next;
-    int field_4;
-    unsigned start;
-    unsigned end;
-};
-
 tagNCOLTUPRGN *NColFindFirstOverlappingAvailRegion(tagSYM *, unsigned, unsigned);
 
 // @ 0x100c8ec0 exact
@@ -56,11 +50,6 @@ int NColUsesOnlyConsts(Tuple *t)
     }
     return t->opcode != 0x577;
 }
-
-struct tagNCOLTUPNUMLIST {
-    tagNCOLTUPNUMLIST *next;
-    unsigned position;
-};
 
 char *getmem(unsigned pool, unsigned size);
 

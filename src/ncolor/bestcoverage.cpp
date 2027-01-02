@@ -1,5 +1,6 @@
 // build: ltcg /GS /O2
 // Which register covers the most of a region when none is free over all of it.
+#include "ncolranges.h"
 #include "arc.h"
 #include "block.h"
 #include "symbol.h"
@@ -22,16 +23,6 @@ public:
 };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
-struct tagNCOLTUPNUMLIST {
-    tagNCOLTUPNUMLIST *next;
-    unsigned position;                              // 0x4
-};
-struct tagNCOLTUPRGN {
-    tagNCOLTUPRGN *next;
-    tagNCOLTUPRGN *prev;
-    unsigned start;                                 // 0x8
-    unsigned end;                                   // 0xc
-};
 struct tagNCOLREGION {
     char pad_0[0x10];
     tagNCOLTUPRGN *ranges;                          // 0x10

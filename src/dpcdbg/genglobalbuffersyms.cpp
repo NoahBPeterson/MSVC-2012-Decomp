@@ -57,7 +57,12 @@ template<class K, class V, class Less, class A> class map : public _Tree<_Tmap_t
 struct tagLOCBLK;
 struct tagBV;
 // No pointer in it: /GS then counts it as a buffer and puts it above the ptrInfo, as in the original.
-struct tagSBVNEXTPOS { unsigned state[3]; };
+// sbv.h has this struct for everybody else. Here the two words have to be an array: the function has a stack cookie, and
+// c2 puts a local with an array in it next to the cookie.
+struct tagSBVNEXTPOS {
+    void *node;
+    unsigned remaining[2];
+};
 unsigned long SbvNextEx(tagBV *, tagSBVNEXTPOS *);
 tagSYM *SymKeyToSym(unsigned long);
 struct callStubInfo { char field_0[0x60]; tagBV *globals; };

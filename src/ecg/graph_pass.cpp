@@ -1,13 +1,10 @@
+#include "symlist.h"
 #include "invasion.h"
 #include "context.h"
 
 struct tagCALLGRAPHNODELIST {
     tagCALLGRAPHNODELIST *next;
     tagCALLGRAPHNODE *node;
-};
-struct tagSYMLIST {
-    tagSYMLIST *next;
-    tagSYMBOL *symbol;
 };
 extern AccessControlled<tagCALLGRAPHNODELIST *, ValidateNoWorkerWrite> CGEntryPoints;
 extern AccessControlled<int, ValidateNoWorkerWrite> ECGBuilt;

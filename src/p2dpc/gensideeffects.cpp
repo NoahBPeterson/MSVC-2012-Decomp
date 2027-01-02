@@ -2,11 +2,9 @@
 // Writes the block that repeats a kernel's side effects: the stores of the
 // symbols that have them, and one store of the running sum to the first
 // writable buffer or texture.
+#include "sbv.h"
 #include "symbol.h"
 struct tagBV;
-struct tagSBVNEXTPOS {
-    int field_0[3];
-};
 class Tuple;
 enum BASE_TYPE_ID_TYPE { BT_UNKNOWN, BT_DOUBLE = 5 };
 struct ptrInfo {

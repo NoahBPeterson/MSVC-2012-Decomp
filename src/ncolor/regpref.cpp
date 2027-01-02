@@ -1,9 +1,6 @@
+#include "ncolranges.h"
 #include "symbol.h"
 #include "context.h"
-struct tagNCOLTUPRGN {
-    tagNCOLTUPRGN *next, *prev;
-    unsigned start, field_c;
-};
 struct tagNCOLLIFETIME {
     char pad_0[0x38];
     tagSYM *reg;
@@ -17,7 +14,7 @@ void NColAddRegPrefRange(tagNCOLLIFETIME *life, unsigned start, unsigned value)
     tagSYM *reg = life->reg;
     tagNCOLTUPRGN *n = (tagNCOLTUPRGN *)getmem(8, sizeof(tagNCOLTUPRGN));
     life->pref = n;
-    n->field_c = value;
+    n->end = value;
     n->start = start;
     tagNCOLTUPRGN *cur = tlsContext.tls_f6a0[reg->number];
     if (!cur) {

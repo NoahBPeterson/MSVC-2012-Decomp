@@ -2,6 +2,7 @@
 // GdfMarkRegionConstantsLoop (globdf.obj): for one loop, collect the syms and
 // PASes the loop may write, then mark the source operands whose value cannot
 // change inside it (four passes over the loop body).
+#include "symlist.h"
 #include "loop.h"
 #include "block.h"
 #include "symbol.h"
@@ -13,10 +14,6 @@ struct tagPAS;                      // an entry of a points-at set
 
 
 
-struct tagPAS {
-    tagPAS *next;                 // 0x00
-    tagSYM *sym;                   // 0x04
-};
 
 
 // One read of the altered variables goes through the state's address.
@@ -219,7 +216,7 @@ static __forceinline int PasAltered(PasWalk &walk)
     return 0;
 }
 
-// @ 0x10099830 forced 0,1,2,3,5,6,7,8,9,10,40,48,39,49,50,51,52,53,54,55,56,57,58,59,60,61,62,41,42,43,46,47,44,45,11,12,14,15,36,37,38,16,20,21,22,25,28,26,27,30,32,33,34,35,23,24~,17,19,13,63,64,105,106,107,108,109,110,111,65,68,66,67,70,71,73,74,103,104,75,76,80,81,82,85,83,87,88,90,91,92,93,94,95,96,97,98,99,100,101,102,84,77,79,86,89,126,127,128,112,113,125,114,115,116,117,118,119,122,120,124,121,123,4,129,29,31,69,72,18,78; shrinkwrap off; prio _flags$1 64; reg _kind$1 cl; prio _state$1 last; prio __tls_index$1 64; reg __tls_array$1#2 edx; reg t1330 eax; slot _b$1$12585 -8; slot _t$1$12586 -16
+// @ 0x10099830 forced 0,1,2,3,5,6,7,8,9,10,40,48,39,49,50,51,52,53,54,55,56,57,58,59,60,61,62,41,42,43,46,47,44,45,11,12,14,15,36,37,38,16,20,21,22,25,28,26,27,30,32,33,34,35,23,24~,17,19,13,63,64,105,106,107,108,109,110,111,65,68,66,67,70,71,73,74,103,104,75,76,80,81,82,85,83,87,88,90,91,92,93,94,95,96,97,98,99,100,101,102,84,77,79,86,89,126,127,128,112,113,125,114,115,116,117,118,119,122,120,124,121,123,4,129,29,31,69,72,18,78; shrinkwrap off; prio _flags$1 64; reg _kind$1 cl; prio _state$1 last; prio __tls_index$1 64; reg __tls_array$1#2 edx; reg t1330 eax; slot _b$1$12630 -8; slot _t$1$12631 -16
 void __fastcall GdfMarkRegionConstantsLoop(tagLOOP *loop)
 {
     for (tagLOOP *inner = loop->child; inner; inner = inner->next)

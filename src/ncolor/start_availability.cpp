@@ -1,5 +1,7 @@
 // build: ltcg
 // Begin available ranges for registers left after removing conflicts.
+#include "sbv.h"
+#include "ncolranges.h"
 #include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
@@ -11,13 +13,6 @@ CHECKED_READ(index)
 #include <intrin.h>
 #pragma intrinsic(_BitScanForward)
 
-
-#pragma pack(push, 4)
-struct tagSBVNEXTPOS {
-    tagSBV *node;
-    BitWord remaining;
-};
-#pragma pack(pop)
 extern const BitWord BIT_clear_masks[];
 // SbvNextEx (src/bitvect/iterate.cpp) as the whole program's build sees it: it does not keep `pos`.
 __declspec(noinline) unsigned long SbvNextEx(tagBV *bv, tagSBVNEXTPOS *pos)
@@ -178,11 +173,6 @@ struct pool {
 class MEMALLO {
 public:
     static pool *GetPool();
-};
-
-struct tagNCOLTUPRGN {
-    tagNCOLTUPRGN *next, *prev;
-    unsigned start, end;
 };
 
 // The original reads the thread state again where one plain access would be read once. Reached through a checked pointer

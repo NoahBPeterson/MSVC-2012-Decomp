@@ -1,5 +1,6 @@
 // WpaBUCollectTupUnaliasedGlobals (wpabu.obj): what a tuple does to the globals nobody aliases, for the bottom-up pass.
 // build: ltcg
+#include "symlist.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
@@ -54,11 +55,6 @@ struct tagCALLGRAPHNODE {
     unsigned field_fc_10 : 22;
 };
 #pragma pack(pop)
-
-struct tagSYMLIST {
-    tagSYMLIST *next;           // 0x00
-    tagSYMBOL *symbol;          // 0x04
-};
 
 struct tagSSRTREE {
     char field_0[4];

@@ -1,6 +1,7 @@
 // build: ltcg
 // fgopt.obj: a function's call of itself in tail position becomes a jump to its entry. Built at link time: the
 // original knows that get_kind leaves ecx alone, and which arguments Remove and PogoFgHandleTRE do not read.
+#include "symlist.h"
 #include "arc.h"
 #include "func.h"
 #include "block.h"
@@ -40,10 +41,6 @@ struct tagPASEntry {
     unsigned char kind;            // 0x08
     char pad_9[0x38 - 9];
     tagPAS *field_38;              // 0x38
-};
-struct tagPAS {
-    tagPAS *next;                  // 0x00
-    tagPASEntry *entry;            // 0x04
 };
 
 #pragma pack(pop)
@@ -177,7 +174,7 @@ unsigned char FgConvertTailRecursionToLoop(tagFUNC *f, tagBLOCK *b, Tuple *call)
                 tagPAS *pas = ItfGetPas(arg->field_24);
                 tagPAS *outer = 0;
                 while (pas) {
-                    tagPASEntry *entry = pas->entry;
+                    tagPASEntry *entry = (tagPASEntry *)pas->sym;
                     if (entry->kind == 0xc) {
                         outer = pas;
                         pas = entry->field_38;
@@ -185,7 +182,7 @@ unsigned char FgConvertTailRecursionToLoop(tagFUNC *f, tagBLOCK *b, Tuple *call)
                             pas = outer->next;
                             continue;
                         }
-                        entry = pas->entry;
+                        entry = (tagPASEntry *)pas->sym;
                     }
                     unsigned char kind = KindOf(entry);
                     if (kind == 4 || kind == 5)

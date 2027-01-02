@@ -1,12 +1,9 @@
 // Adds the symbols a list of instructions reads and writes to the points-to sets of an inline assembly block.
+#include "symlist.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
 
-struct tagPAS {
-    tagPAS *next;
-    tagSYM *sym;
-};
 enum tagMEMPOOL { POOL_1 = 1, POOL_5 = 5, POOL_8 = 8 };
 tagPAS *AddToPas(tagPAS *list, tagSYM *sym, int);
 tagBV *BvAllocPbv(tagMEMPOOL pool);

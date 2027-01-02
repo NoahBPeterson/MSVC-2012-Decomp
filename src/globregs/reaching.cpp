@@ -1,6 +1,7 @@
 // build: ltcg
 // A reverse pass over each block, with register candidates represented
 // by a distinguished placeholder symbol until assignment.
+#include "symlist.h"
 #include "func.h"
 #include "block.h"
 #include "bitvector.h"
@@ -18,7 +19,6 @@ extern const BitWord BIT_masks[];
 extern const BitWord BIT_clear_masks[];
 
 struct tagSYM;
-struct tagPAS { tagPAS *next; tagSYM *sym; };
 struct tagGRINFO {
     unsigned id;
     tagBV *aliases;

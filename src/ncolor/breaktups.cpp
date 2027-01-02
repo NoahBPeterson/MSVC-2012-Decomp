@@ -1,5 +1,6 @@
 // build: ltcg
 // Split a tuple interval where adjacent blocks have no connecting edge.
+#include "ncolranges.h"
 #include "context.h"
 struct tagBLOCK;
 #include "block.h"
@@ -12,10 +13,6 @@ struct BlockData {
     char pad_0[0x24];
     unsigned start;
     char pad_28[0xc];
-};
-struct tagNCOLTUPRGN {
-    tagNCOLTUPRGN *next, *prev;
-    unsigned start, end;
 };
 char *getmem(unsigned, unsigned);
 

@@ -4,17 +4,12 @@
 // region stay in ecx over the call of NColTupInRegion, as in the original: the linker sees the callee's
 // body in this file and that it leaves ecx alone. (Without /LTCG the build keeps the region in esi and
 // pushes edi as well.)
+#include "ncolranges.h"
 #include "fleet/ncolor_s003.h"
 
 struct tagNCOLTUPNUMLIST;
 
 // A run of tups in one region, chained off tagNCOLREGION::field_10 (the shared header types that field int).
-struct tagNCOLTUPRGN {
-    tagNCOLTUPRGN *next;                            // 0x0
-    int field_4;
-    unsigned start;                                 // 0x8: first tup of the range
-    unsigned end;                                   // 0xc: last tup of the range, inclusive
-};
 
 // A region on a lifetime's list: its first field links the list.
 struct LifeRegion {

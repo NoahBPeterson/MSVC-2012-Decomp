@@ -1,17 +1,12 @@
 // The start of the global optimiser's expression hash (hash.obj).
+#include "symlist.h"
+#include "sbv.h"
 #include "bitvector.h"
 #include "context.h"
 
 enum tagMEMPOOL { MEMPOOL_HASH = 13 };
 
 // Sparse vectors, as in src/bitvect/storage.h.
-#pragma pack(push, 4)
-
-struct tagSBVNEXTPOS {
-    tagSBV *node;                       // 0x00
-    BitWord remaining;                  // 0x04
-};
-#pragma pack(pop)
 
 // The free nodes and vectors of each pool.
 struct VectorPools {
@@ -49,11 +44,6 @@ struct HashSym {
     unsigned number;                    // 0x20  its bit in the sets
     char pad_24[0x14];
     tagPAS *members;                   // 0x38  of a symbol of kind 12
-};
-
-struct tagPAS {
-    tagPAS *next;                      // 0x00
-    HashSym *sym;                       // 0x04
 };
 
 struct SymListRef {
@@ -194,7 +184,7 @@ void __fastcall HshInit()
         tagPAS *node = tlsContext.pasLists[list];
         tagPAS *outer = 0;                 // the node whose members are being read
         while (node) {
-            HashSym *sym = node->sym;
+            HashSym *sym = (HashSym *)node->sym;
             if (sym->kind == 12) {
                 outer = node;
                 node = sym->members;
@@ -202,7 +192,7 @@ void __fastcall HshInit()
                     node = outer->next;
                     continue;
                 }
-                sym = node->sym;
+                sym = (HashSym *)node->sym;
             }
             if (!IsPart(sym)) {
                 SetBit(tlsContext.tls_e29c[index], sym->number);

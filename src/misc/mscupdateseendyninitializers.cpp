@@ -1,12 +1,9 @@
 // build: ltcg /Ob1
 // Adds a function that is a dynamic initialiser to the list of those seen.
+#include "symlist.h"
 #include "func.h"
 #include "fesymbol.h"
 #include "context.h"
-struct tagSYMLIST {
-    tagSYMLIST *next;
-    tagSYMBOL *sym;
-};
 class rwlock { public: void Release() throw(); void AcquireExclusive() throw(); };
 class AutoWriteLock {
     rwlock *lock;
@@ -26,7 +23,7 @@ int is_entrypoint_helper(tagSYMBOL *, int) throw();
 template <class N> N *MscListNew(int pool, N **freeList) throw();
 static __forceinline void Push(tagSYMLIST *entry, tagSYMBOL *sym, tagSYMLIST *&head)
 {
-    entry->sym = sym;
+    entry->symbol = sym;
     entry->next = head;
     head = entry;
 }

@@ -1,12 +1,6 @@
 // Inserting a tup range into a lifetime's sorted range list.
+#include "ncolranges.h"
 #include "pool.h"
-
-struct tagNCOLTUPRGN {
-    tagNCOLTUPRGN *next;                            // 0x0
-    tagNCOLTUPRGN *prev;                            // 0x4
-    unsigned start;                                 // 0x8
-    unsigned end;                                   // 0xc
-};
 
 struct tagNCOLLIFETIME {
     char field_0[0x10];

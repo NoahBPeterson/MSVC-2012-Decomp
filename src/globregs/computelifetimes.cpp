@@ -1,6 +1,7 @@
 // build: /O2
 // Number lifetimes while walking the block list and the tuples in reverse.
 // The register pass uses both candidate numbers and lifetime numbers here.
+#include "symlist.h"
 #include "arc.h"
 #include "bitvector.h"
 #include "tuple.h"
@@ -30,11 +31,6 @@ struct Candidate {
     union { Lifetime *groups; tagSYM *reg; };
     tagSYM *prev;
     int current;
-};
-
-struct tagPAS {
-    tagPAS *next;
-    tagSYM *sym;
 };
 
 struct SymbolPage {

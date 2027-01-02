@@ -1,6 +1,7 @@
 // build: ltcg /Ob1
 // The parameters of a call that are constant (wpatd.obj): the first call of a function lists them in its call graph
 // entry, and every later call strikes out the ones it passes another value for.
+#include "sbv.h"
 #include "callgraph.h"
 #include "fesymbol.h"
 #include "func.h"
@@ -22,15 +23,6 @@ struct tagCONSTPARAMINFO {
     char field_1[7];
     tagWPACONSTINFO value;
 };
-#pragma pack(push, 1)
-#pragma pack(pop)
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    unsigned __int64 bits;                              // 4
-    tagSBV *next;                                       // c
-};
-#pragma pack(pop)
 struct tagBV {
     tagSBV *head;                                       // by firstBit
     char pool;

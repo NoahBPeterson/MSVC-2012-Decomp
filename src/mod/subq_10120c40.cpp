@@ -1,5 +1,6 @@
 // build: /O2
 // ModPutL2Ssr: gives a symbol its key in the L2 symbol table, unless the table has the symbol already.
+#include "symlist.h"
 #include "fesymbol.h"
 #include <string.h>
 #include "context.h"
@@ -12,13 +13,6 @@ struct initil {
     unsigned long owner;                // 0x10
 };
 
-#pragma pack(push, 1)
-#pragma pack(pop)
-
-struct tagSYMLIST {
-    tagSYMLIST *next;
-    tagSYMBOL *symbol;
-};
 struct tagHASHBUCKET {
     tagHASHBUCKET *next;
     unsigned long hash;

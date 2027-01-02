@@ -1,5 +1,6 @@
 // mdmisc.obj and switch.obj reconstructions: the entry/exit lowering of a function,
 // and choosing how a switch is emitted.
+#include "symlist.h"
 #include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -7,11 +8,6 @@
 #include "func.h"
 
 // A register or stack symbol of the current function, 0x64 bytes each.
-
-struct tagSYMLIST {
-    tagSYMLIST *next;
-    tagSYM *sym;
-};
 
 // An entry of the physical-register table.
 struct RegEntry {

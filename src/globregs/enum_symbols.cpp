@@ -177,8 +177,8 @@ int __fastcall EnumerateSymbols(unsigned long next)
                             }
                             tagSBV *node = SbvGetOrAddNode(members, next);
                             unsigned bit = next & 63;
-                            node->low |= (unsigned)BIT_masks[bit];
-                            node->high |= BIT_halves[bit][1];
+                            node->bitsLo |= (unsigned)BIT_masks[bit];
+                            node->bitsHi |= BIT_halves[bit][1];
                         }
                         Number(s, next);
                     }

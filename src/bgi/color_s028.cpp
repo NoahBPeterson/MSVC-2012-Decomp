@@ -1,9 +1,9 @@
 // Local memory colouring in bgi.obj.
+#include "symlist.h"
 #include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 struct tagFUNC;
-struct tagSYMLIST { tagSYMLIST *next; tagSYMBOL *sym; };
 struct _tag_NSYMLIST { unsigned count; tagSYMLIST *head; };
 enum MemoryType { MT_UNKNOWN, MT_ONE };
 extern TupleType g_103e79ac;
@@ -25,5 +25,5 @@ void ColorLocal(tagFUNC *func, tagSYMBOL *sym, int, unsigned __int64 value, Tupl
 void ColorLocals(tagFUNC *func, _tag_NSYMLIST *list, Tuple *t)
 {
     for (tagSYMLIST *p = list->head; p; p = p->next)
-        ColorLocal(func, p->sym, 0, 0, t);
+        ColorLocal(func, p->symbol, 0, 0, t);
 }

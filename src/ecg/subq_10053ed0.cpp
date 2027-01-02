@@ -1,6 +1,7 @@
 // GetLiveAndDeadCallTargetSet from ecg.obj: adds the virtual call targets of one symbol to the
 // live and dead sets and records the calls that can reach them.
 // build: ltcg /Ob1 /EHs-c-
+#include "sbv.h"
 #include "fesymbol.h"
 #include "bitvector.h"
 #include "pool.h"
@@ -8,7 +9,6 @@
 struct tagCALLGRAPHNODE;
 struct tagRICHTYPE;
 struct VirtualCall;
-struct tagSBVNEXTPOS { unsigned state[3]; };
 
 
 namespace std { template <class T, class A> class vector; }

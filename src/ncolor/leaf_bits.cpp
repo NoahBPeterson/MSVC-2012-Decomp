@@ -1,9 +1,6 @@
+#include "symlist.h"
 #include "symbol.h"
 #include "tuple.h"
-struct tagPAS {
-    tagPAS *next;
-    tagSYM *sym;
-};
 tagPAS *ItfGetPas(unsigned);
 
 unsigned NColDdsGetSymBits(tagSYM *);

@@ -1,11 +1,8 @@
 // Check the incoming edges of the blocks after the range's entry block.
+#include "ncolranges.h"
 #include "arc.h"
 #include "block.h"
 #include "context.h"
-struct tagNCOLTUPRGN {
-    tagNCOLTUPRGN *next, *prev;
-    unsigned start, end;
-};
 struct BlockData {
     char pad[0x24];
     unsigned start;

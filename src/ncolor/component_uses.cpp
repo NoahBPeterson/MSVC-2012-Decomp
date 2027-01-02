@@ -1,18 +1,11 @@
 // build: ltcg
 // Register uses introduced by folding a load's component operands.
+#include "ncolranges.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
 enum tagMEMPOOL { MP_8 = 8 };
-struct tagNCOLTUPNUMLIST {
-    tagNCOLTUPNUMLIST *next;
-    unsigned position;
-};
-struct tagNCOLTUPRGN {
-    tagNCOLTUPRGN *next, *prev;
-    unsigned start, end;
-};
 struct tagNCOLREGION {
     tagNCOLREGION *next;
     char pad_4[0xc];

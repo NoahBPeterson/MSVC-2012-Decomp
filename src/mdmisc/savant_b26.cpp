@@ -1,5 +1,6 @@
 // build: /O2
 // Whether anything still reads or writes the home location of a register parameter.
+#include "symlist.h"
 #include "context.h"
 #include "func.h"
 struct tagSYM;
@@ -54,10 +55,6 @@ struct tagSYM {
     tagSYM *full;
     char field_10[0x10];
     int number;
-};
-struct tagSYMLIST {
-    tagSYMLIST *next;
-    tagSYM *sym;
 };
 
 tagSYMLIST *StkGetOverlayedSyms(tagSYM *sym);

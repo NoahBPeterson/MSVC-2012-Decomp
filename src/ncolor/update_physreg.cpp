@@ -1,5 +1,6 @@
 // build: ltcg /O2
 // Remove a region from the free intervals of every overlapping physical register.
+#include "ncolranges.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
@@ -7,12 +8,6 @@
 
 CHECKED_READ(sym)
 
-struct tagNCOLTUPRGN {
-    tagNCOLTUPRGN *next;
-    tagNCOLTUPRGN *prev;
-    unsigned start;
-    unsigned end;
-};
 struct NColLoad {
     NColLoad *next;
     char pad_4[0x10];

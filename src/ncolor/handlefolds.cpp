@@ -1,21 +1,12 @@
 // build: ltcg
 // Handling the fold candidates of a lifetime.
+#include "ncolranges.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
 
-struct tagNCOLTUPRGN {
-    tagNCOLTUPRGN *next;
-    int field_4;
-    unsigned start;                                 // 0x8
-    unsigned end;                                   // 0xc
-};
 
-struct tagNCOLTUPNUMLIST {
-    tagNCOLTUPNUMLIST *next;
-    unsigned position;                              // 0x4
-};
 
 struct tagNCOLREGION {
     tagNCOLREGION *next;

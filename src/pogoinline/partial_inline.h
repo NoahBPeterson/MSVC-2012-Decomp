@@ -1,6 +1,7 @@
 // The structures that the partial inliner and the inline decisions of pogoinline.obj read. Offsets are read off the code
 // of 17.00.61030.
 #pragma once
+#include "sbv.h"
 #include "arc.h"
 #include "fesymbol.h"
 #include "func.h"
@@ -24,7 +25,6 @@ struct tagBV {
     void *words;
     unsigned char pool;
 };
-struct tagSBVNEXTPOS { int field_0[3]; };
 
 
 struct SymbolOwner {

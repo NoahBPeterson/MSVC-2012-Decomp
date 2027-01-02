@@ -1,4 +1,5 @@
 // Small helpers of interface sets: freeing bit-vector pairs, merging sets, nested scope lists.
+#include "symlist.h"
 #include "fesymbol.h"
 #include "internal.h"
 
@@ -6,11 +7,6 @@ struct tagPASBVPAIR {
     unsigned field_0;
     tagBV *field_4;
     tagPASBVPAIR *next;
-};
-
-struct tagPAS {
-    tagPAS *next;
-    tagSYM *sym;
 };
 
 // The symbols a nested scope declares.

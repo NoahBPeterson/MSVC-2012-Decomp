@@ -1,4 +1,5 @@
 // Mark referenced symbols live and remove the whole alias chain from the kill set.
+#include "symlist.h"
 #include "symbol.h"
 #include "fesymbol.h"
 #include "bitvector.h"
@@ -17,10 +18,6 @@ static __forceinline bool IgnoreBase(tagSYM *base)
     return base->base->info_4 && base->info_4 && (base->info_4->flags & 0x400);
 }
 
-struct tagPAS {
-    tagPAS *next;
-    tagSYM *symbol;
-};
 struct AliasIndex {
     unsigned index;
     char pad_4[12];
@@ -84,7 +81,7 @@ void GdfSetAliasSymsLive(unsigned index, tagBV *live, tagBV *kill)
     tagPAS *alias = tlsContext.pasLists[index];
     tagPAS *parent = 0;
     while (alias) {
-        tagSYM *symbol = alias->symbol;
+        tagSYM *symbol = alias->sym;
         if (symbol->kind == 0xc) {
             parent = alias;
             alias = symbol->children;
@@ -93,7 +90,7 @@ void GdfSetAliasSymsLive(unsigned index, tagBV *live, tagBV *kill)
                 alias = parent->next;
                 continue;
             }
-            symbol = alias->symbol;
+            symbol = alias->sym;
         }
 
         if (!IgnoreBase(symbol->base)) {

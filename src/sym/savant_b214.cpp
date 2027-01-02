@@ -1,5 +1,6 @@
 // Batch 214: RdrShortCircuit (reader.obj), MscAllocateSegments (misc.obj) and SymMakeEquiv (sym.obj),
 // each written from its disassembly with the types it uses.
+#include "symlist.h"
 #include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -15,10 +16,6 @@ enum { };
 
 // ---- MscAllocateSegments - misc.obj ----
 // The segments waiting for their symbols to be placed, and the flags the allocator reads.
-struct tagSYMLIST {
-    tagSYMLIST *next;                               // +0
-    tagSYMBOL *symbol;                              // +4
-};
 class ValidateNoWorkerWrite;
 template <class T, class Policy> class AccessControlled {
 public:

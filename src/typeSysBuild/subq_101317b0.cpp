@@ -3,6 +3,7 @@
 // @ 0x101317b0 forced 0,1,2,3,4,5,16,6,15,7,8,69,9,10,11,12,13,14,17,18,45,19,20,21,47,22,77,81,46,23,26,27,28,29,30,31,32,33,34,55,56,57,58,59,83,61,62,75,36,37,38,39,40,54,42,51,24,25,41,43,44,85,35,63,64,65,66,67,68,48,49,50,52,53,84,60,82,78,74,73,79,80/70,86,87,88,91,71,72,90,76,89,92,93; lines docs/forced/101317b0.txt
 // TypeSystem::TransitiveClosure::ComputeTransitiveClosureCore from typeSysBuild.obj: from the type indices of a set,
 // finds every primitive type they reach, by walking the records with a work list.
+#include "sbv.h"
 #include "bitvector.h"
 #include "pool.h"
 #include <new>
@@ -139,10 +140,6 @@ public:
 
 extern const BitWord BIT_masks[];
 enum tagMEMPOOL { POOL_WPA = 0x26 };
-struct tagSBVNEXTPOS {
-    tagSBV *node;
-    unsigned long bits[2];
-};
 
 unsigned long SbvNextEx(tagBV *, tagSBVNEXTPOS *);
 tagBV *BvAllocPbv(tagMEMPOOL);

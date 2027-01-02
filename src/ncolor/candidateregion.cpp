@@ -2,21 +2,10 @@
 // Deciding what happens to one region of a value's lifetime: it gets a register, is folded into the instructions that
 // use it, is replaced by its memory home, or is split. The costs and benefits count an instruction in a loop of depth n
 // as 4 to the power n.
+#include "ncolranges.h"
 #include "bitvector.h"
 #include "symbol.h"
 #include "context.h"
-
-struct tagNCOLTUPNUMLIST {
-    tagNCOLTUPNUMLIST *next;
-    unsigned position;                              // 0x4
-};
-
-struct tagNCOLTUPRGN {
-    tagNCOLTUPRGN *next;
-    tagNCOLTUPRGN *prev;
-    unsigned start;                                 // 0x8
-    unsigned end;                                   // 0xc
-};
 
 struct NColLoad {
     NColLoad *next;

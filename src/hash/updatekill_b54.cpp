@@ -1,5 +1,6 @@
 // build: ltcg
 // Carries a change of a symbol's kill vector on to everything that depends on the symbol (hash.obj).
+#include "sbv.h"
 #include "bitvector.h"
 #include <intrin.h>
 #include "context.h"
@@ -15,13 +16,6 @@ struct tagPASBVPAIR {
     tagBV *data;                    // 0x04
     tagPASBVPAIR *next;             // 0x08
 };
-
-#pragma pack(push, 4)
-struct tagSBVNEXTPOS {
-    tagSBV *node;
-    BitWord remaining;
-};
-#pragma pack(pop)
 
 struct tagSYM;
 struct Leaf {

@@ -1,4 +1,5 @@
 // Writing the partially inlined functions for a data set.
+#include "sbv.h"
 #include "callgraph.h"
 extern "C" {
     __declspec(dllimport) unsigned __stdcall PogoDbLookupId(const void *key, unsigned flags, unsigned hint);
@@ -8,9 +9,6 @@ extern "C" {
 }
 
 struct tagBV;
-struct tagSBVNEXTPOS {
-    unsigned char field_0[0xc];
-};
 unsigned long __fastcall SbvNextEx(tagBV *bv, tagSBVNEXTPOS *pos);
 
 struct tagPOGODATASET {

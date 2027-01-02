@@ -1,3 +1,4 @@
+#include "sbv.h"
 #include "storage.h"
 #include <intrin.h>
 #include "accessors.h"
@@ -10,10 +11,6 @@ CHECKED_READ(firstBit)
 extern const BitWord BIT_clear_masks[];
 
 #pragma pack(push, 4)
-struct tagSBVNEXTPOS {
-    tagSBV *node;
-    BitWord remaining;
-};
 struct tagFBVNEXTPOS {
     BitWord *word;
     BitWord remaining;

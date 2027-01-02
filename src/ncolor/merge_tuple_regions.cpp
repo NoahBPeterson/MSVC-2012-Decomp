@@ -1,12 +1,9 @@
 // build: ltcg
 // Merge two ordered lists of inclusive ranges. A caller retaining the input
 // list requests copies of the nodes that have to be inserted.
+#include "ncolranges.h"
 #include "context.h"
 #include "block.h"
-struct tagNCOLTUPRGN {
-    tagNCOLTUPRGN *next, *prev;
-    unsigned start, end;
-};
 struct BlockNest {
     BlockNest *next;
     char pad_4[8];

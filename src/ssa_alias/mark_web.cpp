@@ -1,16 +1,9 @@
 // SsaMarkWeb (ssa_alias.obj): follows the operands of a phi to the phis that define them.
+#include "sbv.h"
 #include "alias.h"
 
 typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
-
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;                         // 0x00
-    BitWord bits;                                   // 0x04
-    tagSBV *next;                                   // 0x0c
-};
-#pragma pack(pop)
 
 tagSBV *SbvAlloc(tagBV *bv);
 

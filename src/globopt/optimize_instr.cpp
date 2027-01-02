@@ -1,6 +1,7 @@
 // What the global optimiser does with one instruction of a block: share it, fold it, propagate copies into it, look for
 // an available alias for the pointers it reads through, and record what it makes available (GoptOptimizeInstr).
 // build: ltcg /O2 /Oy- /EHs-c-
+#include "sbv.h"
 #include "pool.h"
 #include <map>
 #include <intrin.h>
@@ -69,18 +70,9 @@ struct tagGOPTLIST {
 };
 
 #pragma pack(push, 4)
-struct tagSBVNODE {
-    unsigned long firstBit;                         // 0x00
-    unsigned __int64 bits;                          // 0x04
-    tagSBVNODE *next;                               // 0x0c
-};
-struct tagSBVNEXTPOS {
-    tagSBVNODE *node;
-    unsigned __int64 remaining;
-};
 #pragma pack(pop)
 struct tagBV {
-    tagSBVNODE *head;
+    tagSBV *head;
 };
 
 typedef std::map<unsigned, tagBV *, std::less<unsigned>,
@@ -147,7 +139,7 @@ static __forceinline unsigned CountHalf(unsigned x)
 __declspec(noinline) unsigned long __fastcall SbvCount(tagBV *bv)
 {
     unsigned long count = 0;
-    for (tagSBVNODE *node = bv->head; node; node = node->next)
+    for (tagSBV *node = bv->head; node; node = node->next)
         count += CountHalf((unsigned)node->bits) + CountHalf((unsigned)(node->bits >> 32));
     return count;
 }
@@ -220,10 +212,10 @@ static __forceinline tagBV *&At(PointerMap *map, unsigned pointer)
     return where.node->equals;
 }
 
-static __forceinline tagSBVNODE *SbvFindNode(tagBV *bv, unsigned long bit)
+static __forceinline tagSBV *SbvFindNode(tagBV *bv, unsigned long bit)
 {
     unsigned long first = bit & ~63UL;
-    for (tagSBVNODE *n = bv->head; n; n = n->next)
+    for (tagSBV *n = bv->head; n; n = n->next)
         if (n->firstBit >= first)
             return n->firstBit == first ? n : 0;
     return 0;
@@ -231,7 +223,7 @@ static __forceinline tagSBVNODE *SbvFindNode(tagBV *bv, unsigned long bit)
 
 static __forceinline int SbvTest(tagBV *bv, unsigned long bit)
 {
-    tagSBVNODE *n = SbvFindNode(bv, bit);
+    tagSBV *n = SbvFindNode(bv, bit);
     if (!n)
         return 0;
     return (n->bits & BIT_masks[bit & 63]) != 0;

@@ -1,11 +1,8 @@
 // build: ltcg
 // The same two-way range walk appears inline in bestcoverage.cpp.
+#include "ncolranges.h"
 #include "symbol.h"
 #include "context.h"
-struct tagNCOLTUPRGN {
-    tagNCOLTUPRGN *next, *prev;
-    unsigned start, end;
-};
 
 enum { NUM_REGS = 0x16c };
 

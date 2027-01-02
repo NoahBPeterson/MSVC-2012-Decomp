@@ -1,19 +1,12 @@
 // build: ltcg
 // Extend a value back through its predecessor blocks to a known appearance.
+#include "ncolranges.h"
 #include "arc.h"
 #include "block.h"
 #include "symbol.h"
 #include "bitvector.h"
 #include "context.h"
 enum tagMEMPOOL { MP_8 = 8 };
-struct tagNCOLTUPNUMLIST {
-    tagNCOLTUPNUMLIST *next;
-    unsigned position;
-};
-struct tagNCOLTUPRGN {
-    tagNCOLTUPRGN *next, *prev;
-    unsigned start, end;
-};
 struct tagNCOLLIFETIME {
     int field_0;
     tagSYM *sym;

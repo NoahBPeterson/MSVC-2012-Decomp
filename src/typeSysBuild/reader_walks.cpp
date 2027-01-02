@@ -1,8 +1,8 @@
+#include "sbv.h"
 #include "type_builder.h"
 #include "type_iterators.h"
 
 struct tagBV;
-struct tagSBVNEXTPOS { int fields[3]; };
 unsigned long SbvNextEx(tagBV *, tagSBVNEXTPOS *);
 enum tagMEMPOOL { Pool36 = 36, Pool37, RecordPool };
 void freemem(tagMEMPOOL);

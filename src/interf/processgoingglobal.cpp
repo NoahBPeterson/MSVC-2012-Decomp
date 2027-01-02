@@ -13,10 +13,6 @@ struct tagINTR_INFO {
 };
 extern const tagINTR_INFO Intrin_attrs[];
 
-struct tagSBVNEXTPOS {
-    void *node;
-    unsigned __int64 bits;
-};
 struct GlobalDef {
     char pad_0[20];
     int global;
@@ -43,7 +39,7 @@ static __forceinline int IsRegOrSym(Tuple *t)
     return mask;
 }
 
-// @ 0x100d0ba0 forced 0,15,16,1,2,6,7,23,24,25,26,27,28,31,32,33,3,4,5,29,30,17,18,8,9,10,19,20,21,22,11,13,14,12; frame align pad; corder _mask$3424 < _cursor$3379
+// @ 0x100d0ba0 forced 0,15,16,1,2,6,7,23,24,25,26,27,28,31,32,33,3,4,5,29,30,17,18,8,9,10,19,20,21,22,11,13,14,12; frame align pad
 void ProcessOprGoingGlobal(Tuple *t, tagBV *bv)
 {
     if (t->operandFlags & 0x80)

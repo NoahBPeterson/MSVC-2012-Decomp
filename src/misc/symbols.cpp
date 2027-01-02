@@ -1,11 +1,7 @@
 // Symbol and instruction-list helpers in misc.obj.
+#include "symlist.h"
 #include "symbol.h"
 #include "func.h"
-
-struct tagSYMLIST {
-    int field_0;
-    tagSYM *sym;
-};
 
 struct FuncTuples { int field_0[7]; Tuple *first; };   // first at 0x1c
 struct FuncHead { FuncTuples *tuples; };

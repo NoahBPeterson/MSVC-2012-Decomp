@@ -1,6 +1,7 @@
 // build: /GS
 // Decide which reloads can recompute their operands. After the decision,
 // clone the selected definitions and find stores for any remaining loads.
+#include "ncolranges.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include <malloc.h>
@@ -25,16 +26,6 @@ extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 enum tagMEMPOOL { MP_0 = 0, MP_8 = 8 };
 tagBV *BvAllocPbv(tagMEMPOOL);
 
-struct tagNCOLTUPNUMLIST {
-    tagNCOLTUPNUMLIST *next;
-    unsigned position;
-};
-struct tagNCOLTUPRGN {
-    tagNCOLTUPRGN *next;
-    tagNCOLTUPRGN *prev;
-    unsigned start;
-    unsigned end;
-};
 struct tagNCOLLOAD {
     tagNCOLLOAD *next;
     int field_4;

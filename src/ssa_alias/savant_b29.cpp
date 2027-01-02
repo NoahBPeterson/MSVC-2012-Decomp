@@ -1,6 +1,7 @@
 // Functions of ssa_alias.obj, sizeopt.obj and ssa_core.obj reconstructed together.
 // Offsets are read off the code of 17.00.61030.
 // build: /O2
+#include "symlist.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -8,10 +9,6 @@
 // Symbols, as these functions see them.
 
 // A node of the PAS list returned by ItfGetPas.
-struct tagPAS {
-    tagPAS *next;               // 0x00
-    tagSYM *sym;                    // 0x04
-};
 
 tagPAS *__fastcall ItfGetPas(unsigned index);
 

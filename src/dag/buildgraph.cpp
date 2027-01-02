@@ -1,5 +1,6 @@
 // build: ltcg
 // Build the instruction scheduling dependency graph (dag.obj).
+#include "sbv.h"
 #include "module.h"
 #include "func.h"
 #include "accessors.h"      // CHECKED_READ
@@ -132,11 +133,6 @@ union BitPair {
     unsigned __int64 whole;
 };
 
-struct tagSBV {
-    unsigned long firstBit;
-    BitPair bits;
-    tagSBV *next;
-};
 #pragma pack(pop)
 
 class TupleType { public: unsigned bits; };
@@ -482,7 +478,7 @@ static __forceinline unsigned long NextBit()
         tlsContext.tls_b9b4 = State()->tls_b9b4->next;
         if (!tlsContext.tls_b9b4)
             return ~0UL;
-        (*(BitPair *)tlsContext.tls_b9b8) = State()->tls_b9b4->bits;
+        (*(BitPair *)tlsContext.tls_b9b8) = (BitPair &)State()->tls_b9b4->bits;
     }
     unsigned long word = (*(BitPair *)tlsContext.tls_b9b8).low;
     unsigned long add;

@@ -1,4 +1,5 @@
 // Writes the declarations at the start of the shader's main function.
+#include "sbv.h"
 #include "loop.h"
 #include "func.h"
 #include "block.h"
@@ -44,9 +45,6 @@ template<int Pool, class T> class UTCPoolAllocator {
 };
 typedef std::vector<Tuple *, UTCPoolAllocator<8, Tuple *> > TupleVector;
 typedef std::_Tree<std::_Tmap_traits<unsigned, long, std::less<unsigned>, UTCPoolAllocator<8, std::pair<unsigned, long> >, false> > BufferMap;
-struct tagSBVNEXTPOS {
-    int field_0[3];
-};
 struct tagSYMWALKDATA;
 struct callStubInfo {
     char field_0[0x24];

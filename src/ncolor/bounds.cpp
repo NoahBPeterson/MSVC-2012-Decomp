@@ -1,9 +1,6 @@
 // Find the first block whose references extend beyond its candidate interval.
+#include "ncolranges.h"
 #include "context.h"
-struct tagNCOLTUPNUMLIST {
-    tagNCOLTUPNUMLIST *next;
-    unsigned position;
-};
 struct tagNCOLREGION {
     char pad_0[0x14];
     tagNCOLTUPNUMLIST *defs, *uses;
@@ -25,7 +22,7 @@ static __forceinline unsigned BlockOf(unsigned position)
     return (*(unsigned *volatile *)&tlsContext.blockOf)[position];
 }
 
-// @ 0x10190e50 forced 0,1,2,3,4,6,7,8,32,33,35,36,37,5,9,10,15,11,16,17,25,18,24,19,26,30,31,12,13,14,27,28,29,20,22,23,21,34; reg _start$1 edx; spill _savedHi$1; spill _i$1; reg t459 edi; reg t457 ecx; reg _savedLo$1#2 edx; slot _interval$1$3800 -12; slot _count$1$3801 -8; order 0 19 < 9; order 0 17 < 11
+// @ 0x10190e50 forced 0,1,2,3,4,6,7,8,32,33,35,36,37,5,9,10,15,11,16,17,25,18,24,19,26,30,31,12,13,14,27,28,29,20,22,23,21,34; reg _start$1 edx; spill _savedHi$1; spill _i$1; reg t459 edi; reg t457 ecx; reg _savedLo$1#2 edx; slot _interval$1$3811 -12; slot _count$1$3812 -8; order 0 19 < 9; order 0 17 < 11
 int NColEstablishBounds(tagNCOLREGION *region, int count, unsigned first, unsigned last,
                         unsigned *outFirst, unsigned *outLast)
 {

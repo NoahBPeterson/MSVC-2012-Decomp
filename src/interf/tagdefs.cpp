@@ -1,14 +1,11 @@
 // Propagate a symbol tag through assignments and their reaching definitions.
+#include "sbv.h"
 #include "symbol.h"
 #include "fesymbol.h"
 #include "tuple.h"
 #include "context.h"
 struct tagBV;
 struct tagSBV;
-struct tagSBVNEXTPOS {
-    tagSBV *node;
-    unsigned low, high;
-};
 struct Definition {
     char pad_0[0x10];
     Tuple *tuple;

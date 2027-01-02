@@ -1,14 +1,9 @@
 // Marks a symbol as used and puts it on the list of those to write out; gives 0 when nothing is to be done.
+#include "symlist.h"
 #include "fesymbol.h"
 #include <intrin.h>
 #include "context.h"
 struct tagMOD;
-#pragma pack(push, 1)
-#pragma pack(pop)
-struct tagSYMLIST {
-    tagSYMLIST *next;
-    tagSYMBOL *sym;
-};
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass, Ltcg;
@@ -26,7 +21,7 @@ static __forceinline void Defer(tagSYMBOL *sym)
 {
     tagSYMLIST *entry = (tagSYMLIST *)getmem(0, sizeof(tagSYMLIST));
     entry->next = 0;
-    entry->sym = sym;
+    entry->symbol = sym;
     if (tlsContext.lastDeferred)
         tlsContext.lastDeferred->next = entry;
     tlsContext.lastDeferred = entry;

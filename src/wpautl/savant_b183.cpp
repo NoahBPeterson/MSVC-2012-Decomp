@@ -1,5 +1,6 @@
 // build: ltcg
 // Whether a symbol is to be written to the object file (emit.obj).
+#include "symlist.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
@@ -10,14 +11,9 @@
 
 struct tagSYMBOL;
 
-
-
 // The symbol tuple behind a user variable: its type at +0 and a flag byte at +0xb.
 
 struct tagMOD;
-
-
-
 
 class ValidateNoWorkerWrite;
 template <class T, class Policy> class AccessControlled {
@@ -42,11 +38,6 @@ __declspec(noinline) unsigned long SSMarkWasUsed(tagSYMBOL *sym)
     return _interlockedbittestandset((long *)&sym->usageFlags, 0) == 0;
 }
 void CgMarkInstantiateAndPropagate(tagSYMBOL *sym, int propagate);
-
-struct tagSYMLIST {
-    tagSYMLIST *next;         // 0x00
-    tagSYMBOL *symbol;         // 0x04
-};
 
 // The members of the symbol that are read here, each with what the original does with it.
 static __forceinline unsigned Kind(const tagSYMBOL *sym) { unsigned k = sym->kind; __assume(k <= 0xff); return k; }

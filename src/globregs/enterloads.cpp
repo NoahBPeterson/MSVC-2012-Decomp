@@ -1,4 +1,5 @@
 // build: /O2 /Oy-
+#include "symlist.h"
 #include "func.h"
 #include "block.h"
 #include "bitvector.h"
@@ -17,7 +18,6 @@ unsigned long SbvNext(tagBV *);
 #include "symbol.h"
 
 
-struct tagPAS { tagPAS *next; tagSYM *sym; };
 tagPAS *ItfGetPas(unsigned);
 struct tagGRINFO {
     unsigned long id;

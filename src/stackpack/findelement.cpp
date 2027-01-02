@@ -1,14 +1,11 @@
 // build: ltcg /Ot
 // Gather the stack symbols referenced by an instruction's source and
 // destination lists, including call aliases and profile operands.
+#include "symlist.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagPAS {
-    tagPAS *next;
-    tagSYM *sym;
-};
 struct ProfileOperands {
     char field_0[0x20];
     Tuple *field_20, *field_24, *field_28, *field_2c;

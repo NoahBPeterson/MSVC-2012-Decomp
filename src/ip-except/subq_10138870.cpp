@@ -2,10 +2,10 @@
 // InterProceduralExceptionOptimization::PropagateThrownTypesVisitor::VisitNodeHelper:
 // propagates the cumulative thrown types of a region node's children and callees.
 // build: ltcg /Ob1 /EHs-c-
+#include "sbv.h"
 #include "callgraph.h"
 #include "bitvector.h"
 #include "exception_solver.h"
-struct tagSBVNEXTPOS { void *node; unsigned bits0; unsigned bits1; };
 void SbvFreeList(tagBV *);
 unsigned long SbvNextEx(tagBV *, tagSBVNEXTPOS *);
 void SbvOr(tagBV *, tagBV *);
@@ -18,8 +18,6 @@ struct ExceptionSummary {
     char field_0[0x10];
     InterProceduralExceptionOptimization::CppEHRegionNode *root;
 };
-#pragma pack(push, 1)
-#pragma pack(pop)
 class CallGraph {
 public:
     int field_0;

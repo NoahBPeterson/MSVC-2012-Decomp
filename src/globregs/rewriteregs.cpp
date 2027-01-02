@@ -1,4 +1,5 @@
 // build: ltcg /O2 /Oy-
+#include "symlist.h"
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
@@ -20,7 +21,6 @@ struct tagSYM;
 enum { KIND_SYM = 2, KIND_INDIRECT = 6, };
 
 
-struct tagPAS { tagPAS *next; tagSYM *sym; };
 tagPAS *ItfGetPas(unsigned);
 struct tagGRINFO {
     unsigned long id;

@@ -1,9 +1,9 @@
 // interf.obj: the simple PAS number of a symbol, following the maps kept for it.
+#include "symlist.h"
 #include "internal.h"
 #include "context.h"
 
 struct PasWord { unsigned lo, hi; };
-struct tagPAS { tagPAS *next; tagSYM *sym; };
 
 int __fastcall ItfIsAggregatePasIndex(unsigned pas);
 unsigned long FbvCount(tagBV *bv);

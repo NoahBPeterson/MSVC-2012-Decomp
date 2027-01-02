@@ -1,4 +1,5 @@
 // Gives the stack variable for a temporary of the given number, making it the first time.
+#include "symlist.h"
 #include "func.h"
 #include "fesymbol.h"
 #include "context.h"
@@ -6,16 +7,10 @@ struct tagMOD;
 struct tagSYMTAB;
 enum tagSSR_TYPE { SSR_NONE, SSR_LOCAL };
 enum PutSymFlags { PUT_NONE };
-#pragma pack(push, 1)
-#pragma pack(pop)
 struct TempEntry {
     TempEntry *next;
     tagSYMBOL *sym;
     unsigned long number;
-};
-struct tagSYMLIST {
-    tagSYMLIST *next;
-    tagSYMBOL *sym;
 };
 char *getmem(unsigned pool, unsigned size);
 tagSYMBOL *symtablook(tagMOD *, tagSYMTAB *, unsigned long);
@@ -59,7 +54,7 @@ tagSYMBOL *do_allotemp(tagFUNC *func, unsigned long number, int type, int size, 
     }
     entry->sym = sym;
     tagSYMLIST *item = (tagSYMLIST *)getmem(0, sizeof(tagSYMLIST));
-    item->sym = sym;
+    item->symbol = sym;
     item->next = ((tagSYMLIST *&)tlsContext.tls_108c0);
     ((tagSYMLIST *&)tlsContext.tls_108c0) = item;
     return sym;

@@ -1,11 +1,8 @@
+#include "sbv.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagSBVNEXTPOS {
-    void *node;
-    unsigned bits0, bits1;
-};
 struct Point {
     unsigned number : 29;
     unsigned flags : 3;

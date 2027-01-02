@@ -1,6 +1,7 @@
 // build: ltcg
 // Functions of ptinl.obj: the shape of a partial inlinee, the redefinition walk of a tuple tree,
 // and the remainder that partial inlining leaves in a function.
+#include "sbv.h"
 #include "bottomup.h"
 #include "fesymbol.h"
 #include "func.h"
@@ -29,11 +30,6 @@ __declspec(noinline) void FgBuildFlowGraphMinimal(tagFUNC *func, bool)
 }
 
 // A symbol of the backend: the fields the redefinition walk reads.
-
-struct tagSBVNEXTPOS {
-    void *node;
-    unsigned bits0, bits1;
-};
 
 unsigned long __fastcall SbvNextEx(tagBV *bv, tagSBVNEXTPOS *pos);
 tagSYM *__fastcall SymKeyToSym(unsigned long key);

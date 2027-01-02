@@ -39,7 +39,7 @@ unsigned __fastcall ItfGenAggregatePasIndex(tagBV *bv, int kind, int *out)
     unsigned bit = entry->index;
     tagSBV *node = SbvGetOrAddNode(tlsContext.tls_ecdc, bit);
     bit &= 63;
-    node->low |= (unsigned)BIT_masks[bit];
-    node->high |= ((const unsigned *)&BIT_masks[bit])[1];
+    node->bitsLo |= (unsigned)BIT_masks[bit];
+    node->bitsHi |= ((const unsigned *)&BIT_masks[bit])[1];
     return entry->index;
 }

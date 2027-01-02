@@ -1,13 +1,10 @@
 // build: ltcg
 // After folding a definition into each use, reinsert the definition's source registers.
+#include "ncolranges.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagNCOLTUPNUMLIST {
-    tagNCOLTUPNUMLIST *next;
-    unsigned position;
-};
 struct tagNCOLREGION {
     char pad_0[0x18];
     tagNCOLTUPNUMLIST *uses;

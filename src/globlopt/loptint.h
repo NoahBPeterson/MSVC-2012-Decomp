@@ -2,6 +2,7 @@
 // Nothing here comes from Microsoft: the layouts are the offsets read off the
 // disassembly of 17.00.61030, and the callees are the public names in that image.
 #pragma once
+#include "sbv.h"
 #include "func.h"
 #include "block.h"
 #include "loop.h"
@@ -14,10 +15,6 @@ struct tagBLOCK;
 struct tagFUNC;
 struct tagLOOP;
 struct tagGOPTLIST;
-struct tagSBVNEXTPOS {           // an iterator over the bits of a sparse bit vector
-    void *node;
-    unsigned bits[2];
-};
 struct IVCombineData;
 
 #pragma pack(push, 1)

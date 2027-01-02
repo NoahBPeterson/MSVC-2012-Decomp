@@ -4,6 +4,7 @@
 // away; every other formal becomes a local variable of the caller, which the assignment sets. The variables kept that
 // way are bracketed by a pair of scope pragmas.
 #define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
+#include "symlist.h"
 #include "module.h"
 #include "fesymbol.h"
 #include "accessors.h"
@@ -19,21 +20,12 @@ struct tagTUPLELIST {
 };
 enum tagMEMPOOL { MEMPOOL_0 = 0 };
 
-
-#pragma pack(push, 1)
-#pragma pack(pop)
-
 // One formal, and what the call passes for it.
 struct tagARGMAP {
     tagARGMAP *next;
     Tuple *assignment;                             // sets the argument's temporary
     tagSYM *formal;
     Tuple *substitute;                             // the expression that replaces the formal, if any
-};
-
-struct tagSYMLIST {
-    tagSYMLIST *next;
-    tagSYMBOL *symbol;
 };
 
 struct FESYMMAP {

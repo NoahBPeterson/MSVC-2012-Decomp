@@ -1,8 +1,5 @@
 // Merge a sorted list of tup numbers into another, copying each node as it is inserted.
-struct tagNCOLTUPNUMLIST {
-    tagNCOLTUPNUMLIST *next;                        // 0x0
-    unsigned num;                                   // 0x4
-};
+#include "ncolranges.h"
 
 char *getmem(unsigned pool, unsigned size);
 
@@ -12,9 +9,9 @@ void NColMergeLists(tagNCOLTUPNUMLIST **head, tagNCOLTUPNUMLIST *b)
     if (!b)
         return;
     while (*head) {
-        if (b->num <= (*head)->num) {
+        if (b->position <= (*head)->position) {
             tagNCOLTUPNUMLIST *n = (tagNCOLTUPNUMLIST *)getmem(8, sizeof(tagNCOLTUPNUMLIST));
-            n->num = b->num;
+            n->position = b->position;
             n->next = *head;
             *head = n;
             b = b->next;
@@ -25,7 +22,7 @@ void NColMergeLists(tagNCOLTUPNUMLIST **head, tagNCOLTUPNUMLIST *b)
     }
     while (b) {
         tagNCOLTUPNUMLIST *n = (tagNCOLTUPNUMLIST *)getmem(8, sizeof(tagNCOLTUPNUMLIST));
-        n->num = b->num;
+        n->position = b->position;
         n->next = *head;
         *head = n;
         head = &n->next;

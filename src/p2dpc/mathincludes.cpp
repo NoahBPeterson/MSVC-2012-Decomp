@@ -1,12 +1,10 @@
 // Emits HLSL #include directives for the DPC math helpers referenced by the current module.
+#include "sbv.h"
 #include "pool.h"
 #include <vector>
 
 class Tuple;
 struct tagBV;
-struct tagSBVNEXTPOS {
-    unsigned fields[3];
-};
 
 struct callStubInfo {
     char field_0[0x50];

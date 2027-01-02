@@ -2,11 +2,8 @@
 // MscMergeSort: bottom-up merge sort of a singly linked list, here for tagSYMLIST. From misc.obj. The original calls
 // CompareSymOrderInternal directly when the comparison is CompareSymListOrder: the profile made that out of the call
 // through the pointer; here it is written out.
+#include "symlist.h"
 struct tagSYMBOL;
-struct tagSYMLIST {
-    tagSYMLIST *next;
-    tagSYMBOL *sym;
-};
 class SymbolEmission {
     template<class T> friend T *MscMergeSort(T *, int (*)(T *, T *), T **);
     static int CompareSymListOrder(tagSYMLIST *, tagSYMLIST *);
@@ -50,7 +47,7 @@ T *MscMergeSort(T *list, int (*compare)(T *, T *), T **last)
                     break;
                 int order;
                 if (compare == SymbolEmission::CompareSymListOrder)
-                    order = SymbolEmission::CompareSymOrderInternal(a->sym, b->sym);
+                    order = SymbolEmission::CompareSymOrderInternal(a->symbol, b->symbol);
                 else
                     order = compare(a, b);
                 if (order <= 0) {

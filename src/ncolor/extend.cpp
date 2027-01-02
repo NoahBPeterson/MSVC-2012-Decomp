@@ -1,13 +1,10 @@
 // build: ltcg
 // Can the previous assignment extend to this tuple?
+#include "ncolranges.h"
 #include "block.h"
 #include "symbol.h"
 #include "context.h"
 
-struct tagNCOLTUPRGN {
-    tagNCOLTUPRGN *next, *prev;
-    unsigned start, end;
-};
 struct tagNCOLREGION {
     tagNCOLREGION *next;
     char pad_4[0xc];

@@ -1,4 +1,5 @@
 // Insert an available window into each overlapping register's list.
+#include "ncolranges.h"
 #include "symbol.h"
 #include "context.h"
 enum { NUM_REGS = 0x16c };
@@ -9,10 +10,6 @@ static __forceinline bool overlaps(tagSYM *a, tagSYM *b)
     return a == b || (a->offset < b->offset + b->size && b->offset < a->offset + a->size);
 }
 
-struct tagNCOLTUPRGN {
-    tagNCOLTUPRGN *next, *prev;
-    unsigned start, end;
-};
 char *getmem(unsigned, unsigned);
 
 // @ 0x100c6d40 forced 0,11,12,13,14,15,16,1,2,3,4,6,8,9,10,17,7,5

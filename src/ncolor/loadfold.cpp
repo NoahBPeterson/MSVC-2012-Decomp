@@ -1,20 +1,11 @@
 // build: ltcg
 // Folding loads and stores for a memory-backed candidate region.
+#include "ncolranges.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
 enum tagMEMPOOL { MP_0 = 0 };
-
-
-
-
-struct tagNCOLTUPRGN {
-    tagNCOLTUPRGN *next;            // 0x0
-    int field_4;
-    unsigned start;                 // 0x8
-    unsigned end;                   // 0xc
-};
 
 struct NCOLUSE {
     NCOLUSE *next;                  // 0x0

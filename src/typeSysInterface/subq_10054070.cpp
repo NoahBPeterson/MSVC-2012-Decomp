@@ -2,19 +2,13 @@
 // TypeSystem::OverriddenOrInheritSet from typeSysInterface.obj.
 // Looks one slot up in a vftable, records which symbols other than `sym` the slot holds, and does the same for the
 // derived vftables.
+#include "sbv.h"
 #include "fesymbol.h"
 
 typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
 
 struct tagBV;
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit; // 0x00
-    BitWord bits;           // 0x04
-    tagSBV *next;           // 0x0c
-};
-#pragma pack(pop)
 tagSBV *SbvGetOrAddNode(tagBV *, unsigned long);
 void SbvSetBit(tagBV *, unsigned long);
 

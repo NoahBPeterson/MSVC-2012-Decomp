@@ -1,12 +1,10 @@
 // Kill lists: the sparse bit vectors that describe what a call or store may clobber.
+#include "sbv.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
 struct tagBV;
-struct tagSBVNEXTPOS {
-    unsigned char bytes[12];
-};
 void __fastcall SbvFreeList(tagBV *bv);
 void __fastcall SbvOr(tagBV *dst, tagBV *src);
 unsigned long __fastcall SbvNextEx(tagBV *bv, tagSBVNEXTPOS *pos);

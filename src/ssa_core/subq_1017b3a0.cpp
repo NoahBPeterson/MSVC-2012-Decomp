@@ -1,4 +1,5 @@
 // Builds the iterated dominance frontier of the blocks in the work list.
+#include "sbv.h"
 #include "arc.h"
 #include "func.h"
 #include "block.h"
@@ -16,18 +17,10 @@ struct VectorPools {
     tagBV *vectors[47];
 };
 
-#pragma pack(push, 4)
-struct tagSBVNEXTPOS {
-    tagSBV *node;
-    BitWord remaining;
-};
-#pragma pack(pop)
-
 struct SSABLKLIST {
     tagBLOCK *block;                // 0x00
     SSABLKLIST *next;               // 0x04
 };
-
 
 extern const BitWord BIT_masks[];
 extern const BitWord BIT_clear_masks[];

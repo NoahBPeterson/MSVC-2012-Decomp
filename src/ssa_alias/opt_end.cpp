@@ -14,7 +14,7 @@ static __forceinline unsigned long FirstBitOf(tagBV *bv, const tagSBVNEXTPOS &cu
             bits = 0;
     } else {
         node = cursor.node;
-        bits = cursor.bits;
+        bits = cursor.remaining;
         if (!bits) {
             if (!node)
                 return ~0UL;

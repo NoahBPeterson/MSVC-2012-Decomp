@@ -1,4 +1,5 @@
 // Gives the set of stack parameters that hold a function's external out parameters.
+#include "sbv.h"
 #include "callgraph.h"
 #include "fesymbol.h"
 #include "func.h"
@@ -9,7 +10,6 @@
 #include "context.h"
 struct tagRICHTYPE;
 enum tagMEMPOOL { POOL_FUNC = 8, POOL_WPA = 0x12 };
-struct tagSBVNEXTPOS { unsigned state[3]; };
 struct TypeModifier {
     unsigned flags;
     TypeModifier *next;

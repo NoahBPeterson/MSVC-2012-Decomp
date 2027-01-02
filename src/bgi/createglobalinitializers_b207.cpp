@@ -48,10 +48,10 @@ void CreateGlobalInitializers(_tag_NSYMLIST *list)
     *(int *)((char *)init + 0x10) = sym->field_28_int;
     initil **at = &init->next;
     for (; l; l = l->next) {
-        l->sym->flags |= 0x100;
-        AddReference(l->sym);
-        int size = SSGetBESym(l->sym) ? SSGetBESym(l->sym)->first->size : l->sym->size;
-        at = InitCreateSymbolicSubrec(at, l->sym, 0, 8, INIT_2);
+        l->symbol->flags |= 0x100;
+        AddReference(l->symbol);
+        int size = SSGetBESym(l->symbol) ? SSGetBESym(l->symbol)->first->size : l->symbol->size;
+        at = InitCreateSymbolicSubrec(at, l->symbol, 0, 8, INIT_2);
         *at = new_init(INIT_1);
         (*at)->count = 1;
         (*at)->field_c = 8;

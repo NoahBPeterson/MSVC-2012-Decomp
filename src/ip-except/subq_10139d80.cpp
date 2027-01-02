@@ -1,10 +1,8 @@
 // build: ltcg /Ob1 /EHs-c-
 // ip-except.obj: the types that a try region's body throws, passed on to its handlers.
+#include "sbv.h"
 #include "exception_solver.h"
 struct tagSYMBOL;
-struct tagSBVNEXTPOS {
-    int field_0, field_4, field_8;
-};
 unsigned long SbvNextEx(tagBV *, tagSBVNEXTPOS *);
 unsigned char SbvCmp(tagBV *, tagBV *);
 void SbvCopy(tagBV *, tagBV *);

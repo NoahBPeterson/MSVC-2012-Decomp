@@ -2,15 +2,12 @@
 // The two symbols that stand around the unsafe locals (bgi.obj). The whole-program link knows that MaxAlignment does not
 // read its argument, and that both callers of CreateGuardSymbol pass a size of 16: it puts the 16 into the function and
 // stops passing it, so the callers push whatever is in ecx.
+#include "symlist.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "symbol.h"
 #include "context.h"
 struct tagSYMTAB;
-struct tagSYMLIST {
-    tagSYMLIST *next;
-    tagSYMBOL *sym;
-};
 struct _tag_NSYMLIST {
     unsigned count;                                 // 0x00
     tagSYMLIST *head;
@@ -31,7 +28,7 @@ __declspec(noinline) int MaxAlignment(_tag_NSYMLIST *)
 {
     int max = 0;
     for (tagSYMLIST *p = ((tagSYMLIST *&)tlsContext.unsafeLocals[1]); p; p = p->next) {
-        int align = 1 << p->sym->alignmentLog2;
+        int align = 1 << p->symbol->alignmentLog2;
         if (max <= align)
             max = align;
     }

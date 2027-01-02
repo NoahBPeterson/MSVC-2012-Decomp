@@ -1,13 +1,10 @@
+#include "symlist.h"
 #include "context.h"
 #pragma once
 #include "fesymbol.h"
 #include "func.h"
 #include "module.h"
 struct tagSYMBOL;
-struct tagSYMLIST {
-    tagSYMLIST *next;
-    tagSYMBOL *symbol;
-};
 struct InitRef {
     char field_0[8];
     unsigned long key;

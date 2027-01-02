@@ -1,6 +1,7 @@
 // build: /GS
 // PtInlUpdateEntryParamList rebuilds the parameter list of a function that will be inlined in part: it drops the
 // parameters no region reads, passes others by address, and adds the variables the inlined part leaves behind.
+#include "sbv.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
@@ -19,7 +20,6 @@ struct tagSYMBOLLIST {
 };
 
 struct tagBV;
-struct tagSBVNEXTPOS { void *node; unsigned field_4, field_8; };
 
 extern const unsigned long SymExtractOpcode[];
 extern TupleType g_103ea4a0;

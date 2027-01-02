@@ -1,4 +1,5 @@
 // Builds the kill lists of every hashed symbol: for each symbol an expression reads, the expressions it kills.
+#include "symlist.h"
 #include "tuple.h"
 #include "symbol.h"
 #include "bitvector.h"
@@ -21,11 +22,6 @@ struct Alias {
     tagPAS *list;                 // 0x38
 };
 
-struct tagPAS {
-    tagPAS *next;                 // 0x00
-    Alias *alias;                 // 0x04
-};
-
 // A symbol and one expression that its definition kills, in the lists of both.
 struct Kill {
     Kill *next;                   // 0x00: the next one of the symbol
@@ -33,7 +29,6 @@ struct Kill {
     tagSYM *expr;                 // 0x08
     tagSYM *sym;                  // 0x0c
 };
-
 
 struct Expr {
     char field_0[0xc];
@@ -159,7 +154,7 @@ static __forceinline void AddAliasesToKillList(tagPAS *pas, tagSYM *expr)
 {
     tagPAS *outer = 0;
     while (pas) {
-        Alias *alias = pas->alias;
+        Alias *alias = (Alias *)pas->sym;
         if (alias->kind == 12) {
             outer = pas;
             pas = alias->list;
@@ -167,7 +162,7 @@ static __forceinline void AddAliasesToKillList(tagPAS *pas, tagSYM *expr)
                 pas = outer->next;
                 continue;
             }
-            alias = pas->alias;
+            alias = (Alias *)pas->sym;
         }
         do {
             HshAddToKillList((tagSYM *)alias, expr);

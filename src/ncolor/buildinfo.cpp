@@ -6,6 +6,7 @@
 // The original was compiled with a recorded profile, and each use of a helper
 // has its own branch counts there. `At` numbers the uses that need counts of
 // their own; it changes nothing in what a helper does.
+#include "sbv.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
@@ -19,13 +20,6 @@
 extern const BitWord BIT_masks[];
 extern const BitWord BIT_clear_masks[];
 extern const unsigned long RegAttrib[];
-
-#pragma pack(push, 4)
-struct tagSBVNEXTPOS {
-    tagSBV *node;
-    BitWord remaining;
-};
-#pragma pack(pop)
 
 struct Edge {
     Edge *nextOut, *nextIn;

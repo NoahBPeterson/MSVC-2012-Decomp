@@ -1,4 +1,5 @@
 // Adjacent-copy recognition and assignment of disjoint duplicate-spill groups.
+#include "symlist.h"
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
@@ -11,10 +12,6 @@ CHECKED_READ(kind)
 struct tagNCOLDDSSYM {
     tagSYM *first, *second, *third;
     tagNCOLDDSSYM *next;
-};
-struct tagPAS {
-    tagPAS *next;
-    tagSYM *sym;
 };
 
 extern const TupleType g_103e7370, g_103e736c, g_103e7368;

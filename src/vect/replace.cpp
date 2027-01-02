@@ -3,6 +3,7 @@
 // Each symbol of the set gets a user variable named after it with "$p" added; the walk over the function then
 // swaps every use of the symbol for that variable (PAR_ReplaceSymsCallback).
 // The string is the compiler's pool string; its members are out of line in the original, so only declared here.
+#include "sbv.h"
 #include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -37,11 +38,6 @@ enum tagMEMPOOL { };
 struct tagSYMTAB;
 struct tagFUNC;
 struct tagSYMWALKDATA;
-struct tagSBVNEXTPOS {
-    void *node;
-    unsigned bits0;
-    unsigned bits1;
-};
 
 tagBV *BvAllocPbv(tagMEMPOOL);
 void SbvSetBit(tagBV *, unsigned long);

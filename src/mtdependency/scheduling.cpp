@@ -1,10 +1,7 @@
 // build: ltcg /Ob1
+#include "symlist.h"
 #include "fesymbol.h"
 #include "context.h"
-struct tagSYMLIST {
-    tagSYMLIST *next;
-    tagSYMBOL *symbol;
-};
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
 template<class T> class WorkQueueBase {

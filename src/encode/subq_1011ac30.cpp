@@ -1,6 +1,7 @@
 // EncEmitFuncDelayedEmit: emits the delayed debug sections of a function and of
 // its funclets, promotes the symbols whose emission was deferred, and rebuilds
 // the EH tables (encode.obj).
+#include "symlist.h"
 #include "context.h"
 #include "func.h"
 struct tagSYMBOL;
@@ -16,10 +17,6 @@ struct tagEHSTATE {
 struct tagEHLIST {
     tagEHSTATE *state;
     tagEHLIST *next;
-};
-struct tagSYMLIST {
-    tagSYMLIST *next;
-    tagSYMBOL *sym;
 };
 
 // A buffer that starts out in the object itself; a larger one comes from a pool.
@@ -105,7 +102,7 @@ void __fastcall EncEmitFuncDelayedEmit(tagFUNC *func)
     tlsContext.func = saved;
     if (SymbolEmission::DeferSymbolEmission.value) {
         for (tagSYMLIST *p = tlsContext.firstDeferred; p; p = p->next)
-            SsrPromote(p->sym, func);
+            SsrPromote(p->symbol, func);
         tlsContext.firstDeferred = 0;
         tlsContext.lastDeferred = 0;
         SymbolEmission::CreateEHTables(func);

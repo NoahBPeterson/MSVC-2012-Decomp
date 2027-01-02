@@ -1,14 +1,11 @@
 // Weight appearances in sorted ranges, keeping the list cursor between ranges.
+#include "ncolranges.h"
 #include "context.h"
 struct tagNCOLRANGE {
     unsigned begin, end;
     unsigned firstAppear, lastAppear;
     unsigned weight;
     int stopsInside;
-};
-struct tagNCOLTUPNUMLIST {
-    tagNCOLTUPNUMLIST *next;
-    unsigned position;
 };
 
 // @ 0x100c8980 forced 0,1,2,3,4,12,13,14,5,6,7,8,10,11,9

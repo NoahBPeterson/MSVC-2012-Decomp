@@ -1,16 +1,11 @@
 // build: /Oi
+#include "symlist.h"
 #include "module.h"
 #include "fesymbol.h"
 #include <string.h>
 #include "context.h"
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
-#pragma pack(push, 1)
-#pragma pack(pop)
-struct tagSYMLIST {
-    tagSYMLIST *next;
-    tagSYMBOL *symbol;
-};
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
 long datalloc(tagSYMBOL *);
 int to_be_emitted(tagSYMBOL *, int);

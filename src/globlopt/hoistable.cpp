@@ -1,4 +1,5 @@
 // Marking the conversions in a loop that can be hoisted out of it (globlopt.obj).
+#include "sbv.h"
 #include "arc.h"
 #include "loop.h"
 #include "block.h"
@@ -7,13 +8,6 @@
 class Tuple;
 
 enum tagMEMPOOL { MEMPOOL_LOPT = 9 };
-
-#pragma pack(push, 4)
-struct tagSBVNEXTPOS {
-    void *node;
-    unsigned __int64 remaining;
-};
-#pragma pack(pop)
 
 class TupleType {
 public:
@@ -50,7 +44,6 @@ public:
     Tuple *src;                             // 0x30
     Tuple *dst;                             // 0x34
 };
-
 
 tagBV *BvAllocPbv(tagMEMPOOL pool);
 void SbvFree(tagBV *bv);

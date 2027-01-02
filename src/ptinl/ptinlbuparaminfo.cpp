@@ -1,4 +1,5 @@
 // Counts how often the inlined part of a function uses its parameters and records what the outlined call must pass.
+#include "sbv.h"
 #include "arc.h"
 #include "callgraph.h"
 #include "fesymbol.h"
@@ -10,11 +11,6 @@
 #include "context.h"
 enum tagMEMPOOL { POOL_9 = 9, POOL_12 = 0x12 };
 struct tagARC;
-struct tagSBVNEXTPOS {
-    int field_0;
-    int field_4;
-    int field_8;
-};
 
 static __forceinline CContext *State()
 {

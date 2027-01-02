@@ -1,5 +1,6 @@
 // MscGlobalCtorPrePass: for a function that initializes this module's globals, makes the call that stands for the
 // effects of all initializers, and remembers the object that the function constructs. From misc.obj.
+#include "symlist.h"
 #include "func.h"
 #include "fesymbol.h"
 #include "block.h"
@@ -30,10 +31,6 @@ struct SymTarget {
 struct SymDef {
     char field_0[4];
     SymTarget *target;       // 0x04
-};
-struct tagSYMLIST {
-    tagSYMLIST *next;        // 0x00
-    tagSYMBOL *sym;          // 0x04
 };
 
 class ValidateNoWorkerWrite;
@@ -77,7 +74,7 @@ void MscGlobalCtorPrePass(tagFUNC *f)
     Tuple *callee = Tuple::MakeCodeAddr(0x505, MscInitializerDummyFuncSymbol.value);
     tlsContext.initializerCall = Tuple::MakeCall(0x545, type, 0, callee, 0, 0, 0);
     while (tagSYMLIST *entry = g_103e8164.value) {
-        MscMergeFuncInterf(MscInitializerDummyFuncSymbol.value, entry->sym);
+        MscMergeFuncInterf(MscInitializerDummyFuncSymbol.value, entry->symbol);
         g_103e8164.value = entry->next;
         entry->next = tlsContext.freeSymLists;
         tlsContext.freeSymLists = entry;

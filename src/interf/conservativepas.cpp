@@ -1,11 +1,6 @@
 // Aggregate points-at indices are conservative if any member is flagged.
+#include "sbv.h"
 #include "context.h"
-struct tagSBV {
-    unsigned base;
-    unsigned low;
-    unsigned high;
-    tagSBV *next;
-};
 struct tagBV;
 struct Aggregate {
     Aggregate *next;
@@ -20,7 +15,7 @@ unsigned long __fastcall SbvNext(tagBV *);
 unsigned char __fastcall SbvTestBit(tagBV *, unsigned long);
 tagSBV *__fastcall SbvGetOrAddNode(tagBV *, unsigned long);
 
-// @ 0x100d1d70 forced 0,1,2,3,4,8,9,10,11,12,17,5,6,7,15,16,19,20,18,13,14; counts entry=1000 fill; speed off; slot tv295 -8; slot _direct$1$3732 -4; reg t295#2 edx
+// @ 0x100d1d70 forced 0,1,2,3,4,8,9,10,11,12,17,5,6,7,15,16,19,20,18,13,14; counts entry=1000 fill; speed off; slot tv295 -8; slot _direct$1$3774 -4; reg t295#2 edx
 void __fastcall ItfComputeConservativeAggregatePasIndices(tagBV *indirect)
 {
     for (Aggregate *p = tlsContext.aggregates; p; p = p->next) {
@@ -36,8 +31,8 @@ void __fastcall ItfComputeConservativeAggregatePasIndices(tagBV *indirect)
                 conservative = 1;
                 tagSBV *node = SbvGetOrAddNode(tlsContext.tls_ec84, bit);
                 bit &= 63;
-                node->low |= (unsigned)BIT_masks[bit];
-                node->high |= ((const unsigned *)&BIT_masks[bit])[1];
+                node->bitsLo |= (unsigned)BIT_masks[bit];
+                node->bitsHi |= ((const unsigned *)&BIT_masks[bit])[1];
             }
             if (direct && conservative)
                 break;

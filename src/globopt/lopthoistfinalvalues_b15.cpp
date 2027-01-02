@@ -1,5 +1,6 @@
 // build: ltcg
 // Moves the final values of induction variables behind the loop: x = init + count * step.
+#include "sbv.h"
 #include "loop.h"
 #include "block.h"
 #include "symbol.h"
@@ -10,10 +11,6 @@ struct tagFUNC;
 struct tagBV;
 
 
-struct tagSBVNEXTPOS {            // an iterator over the bits of a sparse bit vector
-    void *node;
-    unsigned bits[2];
-};
 
 
 struct tagGOPTLIST {

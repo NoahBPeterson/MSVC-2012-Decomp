@@ -1,7 +1,7 @@
 struct tagSYMBOL;
 struct tagBV;
+#include "symlist.h"
 #include "symbol.h"
-struct tagSYMLIST { tagSYMLIST *next; tagSYMBOL *symbol; };
 struct callStubInfo {
     char pad[0x60];
     tagBV *sideEffects;

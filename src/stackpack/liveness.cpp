@@ -1,4 +1,6 @@
 // build: ltcg /O2 /Oy-
+#include "symlist.h"
+#include "sbv.h"
 #include "arc.h"
 #include "func.h"
 #include "block.h"
@@ -11,13 +13,6 @@
 // The reverse pass consumes the same marks and returns the block vectors.
 extern const BitWord BIT_masks[];
 enum tagMEMPOOL { StackPool = 9 };
-
-#pragma pack(push, 4)
-struct tagSBVNEXTPOS {
-    tagSBV *node;
-    BitWord remaining;
-};
-#pragma pack(pop)
 
 // As in BvAllocPbv the pools are addressed relative to the thread state.
 static __forceinline CContext *getState()
@@ -50,10 +45,6 @@ void SbvSetBit(tagBV *, unsigned long);
 unsigned char SbvTestBit(tagBV *, unsigned long);
 unsigned long SbvNextEx(tagBV *, tagSBVNEXTPOS *);
 
-struct tagPAS {
-    tagPAS *next;
-    tagSYM *sym;
-};
 tagPAS *ItfGetPas(unsigned);
 
 enum { FirstRef = 0x20000 };

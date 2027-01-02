@@ -1,5 +1,6 @@
 // build: ltcg
 // Set up linear scan's instruction arrays and one interval for each distinct virtual register.
+#include "sbv.h"
 #include "block.h"
 #include "func.h"
 #include "bitvector.h"
@@ -29,12 +30,6 @@ struct tagLSRAINTERVAL {
 };
 
 
-#pragma pack(push, 4)
-struct tagSBVNEXTPOS {
-    tagSBV *node;
-    BitWord remaining;
-};
-#pragma pack(pop)
 
 extern const BitWord BIT_clear_masks[];
 extern const unsigned long RegAttrib[];

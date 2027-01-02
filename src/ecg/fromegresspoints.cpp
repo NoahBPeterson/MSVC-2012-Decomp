@@ -1,9 +1,7 @@
+#include "sbv.h"
 #include "fesymbol.h"
 struct tagBV;
 struct tagRICHTYPE;
-struct tagSBVNEXTPOS {
-    int fields[3];
-};
 namespace TypeSystem {
 class Builder {
 public:

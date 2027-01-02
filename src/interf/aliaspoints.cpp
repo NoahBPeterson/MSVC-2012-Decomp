@@ -1,5 +1,6 @@
 // build: ltcg
 // Works out which symbols each access through a pointer may reach, for a symbol and for all its aliases (interf.obj).
+#include "symlist.h"
 #include "accessors.h"
 #include "context.h"
 #include "symbol.h"
@@ -8,10 +9,6 @@ struct tagBV;
 
 struct tagSYMBOL;
 struct tagSYM;
-struct tagPAS {
-    tagPAS *next;
-    tagSYM *sym;
-};
 
 struct Access {
     Access *next;

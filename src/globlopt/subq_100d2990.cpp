@@ -5,6 +5,8 @@
 // with side effects, defs in nested loops, block moves, ?: operands, and class
 // members that overlap at different offsets.
 
+#include "symlist.h"
+#include "sbv.h"
 #include "loop.h"
 #include "block.h"
 #include "bitvector.h"
@@ -17,8 +19,6 @@ enum tagMEMPOOL { POOL_LOPT = 9 };
 extern const BitWord BIT_masks[];
 
 struct tagSYM;
-struct tagPAS { tagPAS *next; tagSYM *sym; };
-struct tagSBVNEXTPOS { void *node; unsigned bits[2]; };
 
 
 

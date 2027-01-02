@@ -1,15 +1,13 @@
 // build: ltcg /Zc:wchar_t-
 // SymMakeUserVar (sym.obj): the back-end symbol of a front-end variable.
 #define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
+#include "sbv.h"
 #include "module.h"
 #include "fesymbol.h"
 #include "context.h"
 #include "symbol.h"
 enum TyBaseType { TyStruct6 = 6, TyVector12 = 12, TyVector13 = 13, TyVector14 = 14, TyVector15 = 15 };
 enum TyFEAlign { DefaultAlign = 0 };
-
-#pragma pack(push, 1)
-#pragma pack(pop)
 
 char *getmem(unsigned pool, unsigned bytes);
 
@@ -45,13 +43,6 @@ struct FESYMMAP {
 typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
 struct tagBV;
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    BitWord bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
 struct tagBESYMTAB {
     char field_0[0x48];
     tagBV *staticSyms;

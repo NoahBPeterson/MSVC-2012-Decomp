@@ -1,6 +1,8 @@
 // Vectoriser: after a parallel loop body was split off into a function of its own, give that function its symbols.
 // The iterator comparison has its body here; every other callee is only declared.
 // build: ltcg
+#include "symlist.h"
+#include "sbv.h"
 #include "module.h"
 #include "func.h"
 #include "fesymbol.h"
@@ -49,18 +51,7 @@ struct SymAux {
     void *field_4;
 };
 
-struct tagSBVNEXTPOS {
-    void *node;
-    unsigned bits0;
-    unsigned bits1;
-};
-
 struct tagSYMTAB;
-
-struct tagSYMLIST {
-    tagSYMLIST *next;                                   // 0x00
-    tagSYMBOL *symbol;                                  // 0x04
-};
 
 struct SymListOuter {
     char pad_0[4];

@@ -1,9 +1,9 @@
 // Assigning registers to the destinations of tuples.
+#include "sbv.h"
 #include "regasg.h"
 #include "context.h"
 
 struct tagBV;
-struct tagSBVNEXTPOS { void *node; unsigned bits[2]; };
 unsigned long __fastcall SbvNextEx(tagBV *, tagSBVNEXTPOS *);
 tagSYM *__fastcall RegFindAssignedReg(tagSYM *);
 tagSYM *__fastcall RegAssign(Tuple *, Tuple *);

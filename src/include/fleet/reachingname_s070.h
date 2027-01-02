@@ -2,6 +2,7 @@
 // Reaching-name analysis for debug information (ReachingName.obj).
 // Field offsets and signatures are read off c2.dll 17.00.61030.
 #pragma once
+#include "sbv.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
@@ -43,9 +44,6 @@ struct tagBlockList {
 };
 struct tagPAS;
 struct tagGRAPH;
-struct tagSBVNEXTPOS {
-    unsigned char bytes[12];
-};
 
 enum tagMEMPOOL;
 

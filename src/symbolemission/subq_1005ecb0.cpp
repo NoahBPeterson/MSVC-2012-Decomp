@@ -1,12 +1,8 @@
 // Symbol emission: adds a global symbol to its module's emit list (symbolemission.obj).
+#include "symlist.h"
 #include "module.h"
 #include "fesymbol.h"
 struct tagSYMLIST;
-
-struct tagSYMLIST {
-    tagSYMLIST *next;
-    tagSYMBOL *symbol;
-};
 
 class SymbolEmission {
     static void EmitGlobalSymbol(void *, tagSYMBOL *);

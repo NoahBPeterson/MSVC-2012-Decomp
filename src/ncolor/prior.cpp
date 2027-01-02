@@ -1,11 +1,5 @@
 // Find the range end nearest to a tuple on its lower side.
-
-struct tagNCOLTUPRGN {
-    tagNCOLTUPRGN *next;                            // 0x0
-    tagNCOLTUPRGN *prev;
-    unsigned start;
-    unsigned end;                                   // 0xc: last tup of the range, inclusive
-};
+#include "ncolranges.h"
 
 struct tagNCOLREGION {
     tagNCOLREGION *next;                            // 0x0

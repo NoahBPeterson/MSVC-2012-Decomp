@@ -1,10 +1,7 @@
+#include "symlist.h"
 #include "stacklocals.h"
 #include "context.h"
 
-struct tagSYMLIST {
-    tagSYMLIST *next;
-    tagSYM *sym;
-};
 struct Overlay {
     int offset;
     int field_4;

@@ -1,4 +1,5 @@
 // Finds the variables that exception handlers read and marks their definitions as written to memory.
+#include "symlist.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
@@ -28,10 +29,6 @@ struct tagREGION {
     tagBV *writeThrough;
 };
 struct tagGRAPH;
-struct tagPAS {
-    tagPAS *next;
-    tagSYM *sym;
-};
 void GrInitUnvisited2(tagGRAPH *);
 void SsaDeriveWriteThroughScalarsTD(tagFUNC *);
 unsigned char SbvTestBit(tagBV *, unsigned long);

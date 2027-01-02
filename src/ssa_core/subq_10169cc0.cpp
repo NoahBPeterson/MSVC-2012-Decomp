@@ -104,10 +104,6 @@ static __forceinline SSABLKLIST *NewWorkItem()
 }
 
 // Sparse vector traversal and refill follow SsaConstructIDF.
-struct tagSBVNEXTPOS {
-    tagSBV *node;
-    BitWord remaining;
-};
 
 // The lowest bit of the scan's word, taken out of it.
 static __forceinline unsigned long TakeBit(tagSBVNEXTPOS *pos)

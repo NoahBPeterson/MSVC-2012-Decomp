@@ -1,6 +1,7 @@
 // build: ltcg /O2 /Oy-
 // Value numbering of an assignment: find the hash entry of (ASSIGN, type, destination, source), or make one with a new
 // hash symbol, and record what invalidates it: the symbols' kill lists and the sparse bit vectors built from them.
+#include "sbv.h"
 #include <intrin.h>
 #pragma intrinsic(_BitScanForward)
 
@@ -9,13 +10,6 @@
 
 typedef unsigned __int64 BitWord;
 extern const BitWord BIT_clear_masks[];
-
-#pragma pack(push, 4)
-struct tagSBVNEXTPOS {
-    tagSBV *node;
-    BitWord remaining;
-};
-#pragma pack(pop)
 
 tagBV *BvAllocPbv(tagMEMPOOL pool);
 

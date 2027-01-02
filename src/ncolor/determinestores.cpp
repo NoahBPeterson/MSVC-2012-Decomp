@@ -1,6 +1,7 @@
 // Mark definitions whose values have to be stored before a reload.
 // A block that needs the value on entry propagates that requirement
 // to its predecessors, stopping at the last definition on each path.
+#include "ncolranges.h"
 #include "arc.h"
 #include "block.h"
 #include <string.h>
@@ -15,16 +16,6 @@ public:
 };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
-struct tagNCOLTUPNUMLIST {
-    tagNCOLTUPNUMLIST *next;
-    unsigned position;
-};
-struct tagNCOLTUPRGN {
-    tagNCOLTUPRGN *next;
-    tagNCOLTUPRGN *prev;
-    unsigned start;
-    unsigned end;
-};
 struct tagNCOLLOAD {
     tagNCOLLOAD *next;
     int field_4;

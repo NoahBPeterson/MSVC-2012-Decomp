@@ -1,6 +1,7 @@
 // build: ltcg
 // interf.obj: CSE references for indirect operands, and the setjmp
 // generation/kill and interference passes.
+#include "symlist.h"
 #include "symbol.h"
 #include "block.h"
 #include "bitvector.h"
@@ -10,11 +11,6 @@
 
 struct tagFUNCINTERF;
 struct tagSETJMPLIST;
-
-struct tagPAS {
-    tagPAS *next;                                   // 0x00
-    tagSYM *sym;                                    // 0x04
-};
 
 struct tagSETJMPLIST {
     tagSETJMPLIST *next;                            // 0x00

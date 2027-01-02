@@ -9,6 +9,7 @@
 // and can have their own profile counts.
 // The original copies a TupleType in line.
 #define TUPLETYPE_COPY __forceinline
+#include "symlist.h"
 #include "arc.h"
 #include "symbol.h"         // tagSYM; tuple.h
 #include "loop.h"
@@ -32,10 +33,6 @@ struct tagCALLGRAPHNODE {
 
 // The front end's symbol.
 
-struct tagSYMLIST {
-    tagSYMLIST *next;
-    tagSYM *sym;
-};
 struct tagINDIRADDRESS {
     int field_0, opcode, field_8;
     tagSYM *base;

@@ -1,17 +1,11 @@
 // Update the available expressions for a loop. Large loops use a filtered
 // copy of the predecessor set on each incoming edge.
+#include "sbv.h"
 #include "loop.h"
 #include "bitvector.h"
 #include "flowblocks.h"
 #include "context.h"
 #include "symbol.h"
-
-#pragma pack(push, 4)
-struct tagSBVNEXTPOS {
-    struct tagSBV *node;
-    unsigned __int64 bits;
-};
-#pragma pack(pop)
 
 struct Expression {
     int field_0;

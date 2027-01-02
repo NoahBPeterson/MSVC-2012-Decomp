@@ -1,9 +1,6 @@
+#include "symlist.h"
 #include "fesymbol.h"
 struct tagMOD;
-struct tagSYMLIST {
-    tagSYMLIST *next;
-    tagSYMBOL *sym;
-};
 template <class T> T *MscListNew(int pool, T **freeList);
 
 
@@ -21,7 +18,7 @@ void ModAddToSsrList(tagSYMBOL *sym)
 {
     if (sym->module == g_103e81b4.value && (sym->kind == 4 || sym->kind == 1)) {
         tagSYMLIST *entry = MscListNew(0x11, &g_103e81ac.value);
-        entry->sym = sym;
+        entry->symbol = sym;
         entry->next = g_103e81a8.value;
         g_103e81a8.value = entry;
     }
