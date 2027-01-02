@@ -1,5 +1,6 @@
 // WrnPropagateOneLoop (warn.obj): propagate the reaching address sets of one natural loop.
 // No 2005 source of this function; reconstructed from the listing and the neighbours in src/warn/.
+#include "arc.h"
 #include "block.h"
 #include "bitvector.h"
 
@@ -8,14 +9,6 @@ struct tagNATURALLOOP;
 struct LoopBlock {
     tagBLOCK *block;                                // 0
     LoopBlock *next;                                // 4
-};
-
-struct tagARC {
-    tagARC *nextOut;                                   // 0
-    tagARC *nextIn;                                    // 4
-    tagBLOCK *source;                               // 8
-    tagBLOCK *destination;                          // 0xc
-    unsigned field_10;                              // 0x10
 };
 
 struct tagNATURALLOOP {

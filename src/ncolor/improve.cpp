@@ -1,5 +1,6 @@
 // build: ltcg
 // Trying to improve an allocation by using a gap in a physical register's availability.
+#include "arc.h"
 #include "block.h"
 #include "tuple.h"
 #include "symbol.h"
@@ -35,10 +36,6 @@ struct tagHOTZONE {
     tagHOTZONE *parent;
     char pad_4[8];
     tagBLOCK *first, *last;                         // 0xc, 0x10
-};
-struct tagARC {
-    tagARC *nextOut, *nextIn;
-    tagBLOCK *from, *to;
 };
 struct BlockData {
     char pad_0[0x24];
@@ -96,7 +93,7 @@ __declspec(noinline) void NColAdjustWindow(unsigned *first, unsigned *last, unsi
     while (hi < limit) {
         tagBLOCK *block = blocks[hi];
         tagARC *arc = block->succs;
-        while (arc && !arc->to->preds->nextIn)
+        while (arc && !arc->destination->preds->nextIn)
             arc = arc->nextOut;
         if (arc || FgHasBackArc(block))
             break;
@@ -128,7 +125,7 @@ __declspec(noinline) void NColAdjustWindow(unsigned *first, unsigned *last, unsi
     unsigned lo = blockOf[begin];
     while (lo > lower) {
         tagARC *arc = blocks[lo]->preds;
-        while (arc && !arc->from->succs->nextOut)
+        while (arc && !arc->source->succs->nextOut)
             arc = arc->nextIn;
         if (arc)
             break;

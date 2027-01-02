@@ -1,5 +1,6 @@
 // The parameter sets of a partial inlining (ptinl.obj): of the symbols that live across the cut, the smallest set that
 // has to be passed, and the ones that are better written back.
+#include "arc.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -10,13 +11,6 @@ struct tagFUNC;
 
 struct tagSBVNEXTPOS { int field_0[3]; };
 enum tagMEMPOOL { POOL_9 = 9 };
-
-struct tagARC {
-    int field_0;
-    tagARC *next;                                // 0x04
-    tagBLOCK *block;                                // 0x08
-};
-
 
 struct tagBLOCKLIST {
     tagBLOCK *block;                                // 0x00
@@ -65,8 +59,8 @@ void PtInlGetMinParamSets(tagFUNC *, tagBLOCKLIST *cut, tagBV *addressed, tagBV 
     for (; cut; cut = cut->next) {
         SbvFreeList(scratch);
         tagBLOCK *block = cut->block;
-        for (tagARC *edge = block->incoming; edge; edge = edge->next) {
-            tagBLOCK *successor = edge->block;
+        for (tagARC *edge = block->incoming; edge; edge = edge->nextIn) {
+            tagBLOCK *successor = edge->source;
             if (successor->flags_u8 & 1) {
                 AddCommon(written, successor->field_44, block->field_40, scratch);
                 AddCommon(needed, successor->field_3c, block->field_48, scratch);

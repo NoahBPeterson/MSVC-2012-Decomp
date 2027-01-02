@@ -1,5 +1,6 @@
 // build: ltcg /GS
 // Listing a function: its code line by line, its labels, and what profile-guided optimisation knows about it.
+#include "arc.h"
 #include "module.h"
 #include "block.h"
 #include "fesymbol.h"
@@ -42,13 +43,6 @@ struct BranchCounts {
     char field_17[9];
     unsigned __int64 taken;                     // +0x20
     unsigned __int64 notTaken;                  // +0x28
-};
-
-struct tagARC {
-    tagARC *next;
-    int field_4;
-    int field_8;
-    tagBLOCK *to;                               // +0xc
 };
 
 int __cdecl LiPrint(const char *format, ...);
@@ -234,7 +228,7 @@ static __forceinline void MergeBlocks(tagFUNC *f)
             break;
         tagARC *succ = block->succs;
         tagBLOCK *follower;
-        if (succ && !succ->next && (follower = block->next) == succ->to) {
+        if (succ && !succ->nextOut && (follower = block->next) == succ->destination) {
             if (FallsThrough(block))
                 FgMergeBlock(f, block, follower);
         } else if (!block->preds && KindOf(block->head->next) == 0x18 && !Tuple::FindNextLabelOrInstrBB(block->head)) {

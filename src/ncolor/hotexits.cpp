@@ -1,3 +1,4 @@
+#include "arc.h"
 #include "block.h"
 struct tagBV;
 struct Exit {
@@ -14,11 +15,6 @@ struct tagHOTZONE {
     __int64 count;
     int flagged;
 };
-struct tagARC {
-    tagARC *next;
-    int field_4, field_8;
-    tagBLOCK *target;
-};
 int NColHotZoneIsParent(tagHOTZONE *, tagHOTZONE *);
 char *getmem(unsigned, unsigned);
 unsigned char FbvTestBit(tagBV *, unsigned long);
@@ -29,8 +25,8 @@ void NColFindHotZoneEntryExits(tagHOTZONE *zone)
 {
     for (; zone; zone = zone->next) {
         for (tagBLOCK *b = zone->first; b; b = b->next) {
-            for (tagARC *e = b->successors; e; e = e->next) {
-                tagBLOCK *target = e->target;
+            for (tagARC *e = b->successors; e; e = e->nextOut) {
+                tagBLOCK *target = e->destination;
                 for (tagHOTZONE *z = b->zone; z; z = z->parent) {
                     if (NColHotZoneIsParent(z, target->zone))
                         break;

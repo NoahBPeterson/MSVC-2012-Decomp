@@ -7,6 +7,7 @@
 // operands (or the operands the copy came from), its branch is redirected to the side that is known to be taken.
 // With copy propagation allowed, the successor's compare is rebuilt on fresh operands and folded when
 // propagation turns both sides into constants.
+#include "arc.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
@@ -105,14 +106,6 @@ public:
     static int HasBranchLabel(Tuple *t);
     static void Free(Tuple *t);
 };
-
-struct tagARC {
-    tagARC *nextOut;
-    tagARC *nextIn;
-    struct tagBLOCK *source;
-    struct tagBLOCK *destination;
-};
-
 
 struct tagFLOWGRAPH;
 

@@ -1,10 +1,8 @@
+#include "arc.h"
 #include "loop.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
-struct tagARC {
-    tagARC *nextSucc, *nextPred;
-};
 int LgHasZtripTest(tagLOOP *, tagBLOCK *);
 
 // @ 0x1004a600 exact
@@ -17,9 +15,9 @@ void LgReexamineZtripTestFlags1(tagLOOP *loop)
         return;
     tagBLOCK *b = loop->head->prev;
     int successors = 0, predecessors = 0;
-    for (tagARC *a = b->succs; a; a = a->nextSucc)
+    for (tagARC *a = b->succs; a; a = a->nextOut)
         ++successors;
-    for (tagARC *a = b->preds; a; a = a->nextPred)
+    for (tagARC *a = b->preds; a; a = a->nextIn)
         ++predecessors;
     int label = b->first->kind == KIND_LABEL;
     __assume(label <= 1);

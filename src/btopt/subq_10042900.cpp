@@ -1,5 +1,6 @@
 // build: ltcg
 // For each block of a group of tests, the sets of values that reach it; at the end, the values of the two outcomes.
+#include "arc.h"
 #include "block.h"
 #include <string.h>
 
@@ -37,12 +38,6 @@ public:
     Tuple *dst;
 };
 
-struct tagARC {
-    tagARC *nextOut;
-    tagARC *nextIn;
-    tagBLOCK *source;
-    tagBLOCK *destination;
-};
 struct tagSYM {
     char field_0[8];
     unsigned char kind;

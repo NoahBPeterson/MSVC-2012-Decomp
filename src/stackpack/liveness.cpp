@@ -1,4 +1,5 @@
 // build: ltcg /O2 /Oy-
+#include "arc.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
@@ -77,11 +78,6 @@ static __forceinline tagBV *firstSlots(Tuple *op)
 {
     return (tagBV *)op->ud_link;
 }
-
-struct tagARC {
-    tagARC *nextOut, *nextIn;
-    tagBLOCK *from, *to;
-};
 
 class StackPack {
     char field_0[12];
@@ -427,7 +423,7 @@ void StackPack::ComputeLocalLiveness(tagFUNC *func)
         for (tagBLOCK *b = func->graph->last; b; b = b->prev) {
             recycleWords<false>(temp);
             for (tagARC *a = b->outgoing; a; a = a->nextOut)
-                merge<false>(temp, a->to->liveIn_30);
+                merge<false>(temp, a->destination->liveIn_30);
             tagBV *liveOut = b->liveOut_34;
             if (!SbvCmp(temp, liveOut)) {
                 changed = 1;
@@ -445,7 +441,7 @@ void StackPack::ComputeLocalLiveness(tagFUNC *func)
         for (tagBLOCK *b = func->graph->first; b; b = b->next) {
             recycleWords<true>(temp);
             for (tagARC *a = b->incoming; a; a = a->nextIn)
-                merge<true>(temp, a->from->reachOut);
+                merge<true>(temp, a->source->reachOut);
             tagBV *reachIn = b->reachIn;
             if (!SbvCmp(temp, reachIn)) {
                 changed = 1;

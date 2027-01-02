@@ -1,10 +1,6 @@
+#include "arc.h"
 #include "block.h"
 struct tagBV;
-struct tagARC {
-    tagARC *next;
-    char field_4[8];
-    tagBLOCK *target;
-};
 enum SWLOC_ENUM { SWLOC_UNKNOWN };
 struct tagSHRINKLOC {
     tagSHRINKLOC *next;
@@ -28,8 +24,8 @@ void MscDeriveDomTree(tagBLOCK *block, tagBLOCK **parent, tagBLOCK **path, int d
             }
         }
     }
-    for (tagARC *arc = block->successors; arc; arc = arc->next) {
-        tagBLOCK *child = arc->target;
+    for (tagARC *arc = block->successors; arc; arc = arc->nextOut) {
+        tagBLOCK *child = arc->destination;
         if (!(child->flags & 1)) {
             path[depth] = block;
             MscDeriveDomTree(child, parent, path, depth + 1);
@@ -42,7 +38,7 @@ void MscAddSWLocToList(tagSHRINKLOC **list, int, tagBLOCK *block, tagARC *arc,
                        SWLOC_ENUM, tagBV *excluded)
 {
     tagSHRINKLOC *head = *list;
-    if (excluded && FbvTestBit(excluded, (block ? block : arc->target)->number_u))
+    if (excluded && FbvTestBit(excluded, (block ? block : arc->destination)->number_u))
         return;
     tagSHRINKLOC *loc = (tagSHRINKLOC *)getmem(8, sizeof(tagSHRINKLOC));
     loc->next = head;

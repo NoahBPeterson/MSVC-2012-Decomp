@@ -1,4 +1,5 @@
 // build: /GS
+#include "arc.h"
 #include "block.h"
 #include "tuple.h"
 #include <string.h>
@@ -6,10 +7,6 @@
 
 struct tagFUNC;
 struct tagBV;
-struct tagARC {
-    tagARC *next, *nextPred;
-    tagBLOCK *source, *target;
-};
 struct tagSHRINKLOC {
     tagSHRINKLOC *next;
     tagBLOCK *block;
@@ -125,10 +122,10 @@ void __fastcall MscSWPrepRestoreAirlocks(tagFUNC *f, int *pinned, tagSHRINKLOC *
     for (i = 0; i < cnt; i++) {
         unsigned reg = order[i];
         tagSHRINKLOC *p = restores[reg];
-        tagBLOCK *target = p->arc->target;
+        tagBLOCK *target = p->arc->destination;
         tagBLOCK *airlock = MakeAirlock(f, target, saves, restores, order, i);
         restores[reg]->block = airlock;
-        airlock->spIn |= airlock->outgoing->target->spIn & p->arc->source->spIn;
+        airlock->spIn |= airlock->outgoing->destination->spIn & p->arc->source->spIn;
         airlock->spIn |= RegBit(((RegEntry *&)tlsContext.registers), reg);
     }
 
@@ -137,7 +134,7 @@ void __fastcall MscSWPrepRestoreAirlocks(tagFUNC *f, int *pinned, tagSHRINKLOC *
         tagBLOCK *airlock = p->block;
         do {
             tagARC *arc = p->arc;
-            if (arc->target != airlock) {
+            if (arc->destination != airlock) {
                 FgRedirectTransfer(f, arc, airlock);
                 FgChangeSink(arc, airlock, f);
             }

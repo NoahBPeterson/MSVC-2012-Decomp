@@ -1,15 +1,9 @@
 // build: ltcg
 // Moves blocks that stand between a loop's blocks without belonging to it, such as the target of a break, out of it.
+#include "arc.h"
 #include "loop.h"
 #include "func.h"
 #include "block.h"
-
-struct tagARC {
-    tagARC *nextOutgoing;
-    tagARC *nextIncoming;
-    tagBLOCK *source;
-    tagBLOCK *sink;
-};
 
 int LgIsParentLoop(tagLOOP *, tagLOOP *);
 void FgMoveBlock(tagBLOCK *block, tagBLOCK *successor, tagFUNC *);
@@ -33,9 +27,9 @@ static __forceinline bool ContainsBlock(tagLOOP *loop, tagBLOCK *block)
 static __forceinline int CountArcs(tagBLOCK *block)
 {
     int arcs = 0;
-    for (tagARC *arc = block->incoming; arc; arc = arc->nextIncoming)
+    for (tagARC *arc = block->incoming; arc; arc = arc->nextIn)
         arcs++;
-    for (tagARC *arc = block->outgoing; arc; arc = arc->nextOutgoing)
+    for (tagARC *arc = block->outgoing; arc; arc = arc->nextOut)
         arcs++;
     return arcs;
 }

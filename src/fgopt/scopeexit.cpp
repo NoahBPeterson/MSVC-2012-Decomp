@@ -1,4 +1,5 @@
 // Finds the next place where a jump leaves an exception scope, and the scope it goes to.
+#include "arc.h"
 #include "module.h"
 #include "fesymbol.h"
 #include "func.h"
@@ -9,11 +10,6 @@ class Tuple;
 struct tagGRAPHNODE;
 #pragma pack(push, 1)
 #pragma pack(pop)
-struct tagARC {
-    char field_0[8];
-    tagBLOCK *source;
-    tagBLOCK *sink;
-};
 static __forceinline int In(unsigned kind, int kinds)
 {
     int found = 1 << kind & kinds;

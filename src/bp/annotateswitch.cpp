@@ -1,15 +1,7 @@
+#include "arc.h"
 #include "block.h"
 class Tuple;
 #include "tuple.h"
-struct tagARC {
-    tagARC *next;
-    int field_4;
-    tagBLOCK *from;
-    tagBLOCK *to;
-    char field_10[0x18];
-    int count;
-    int probability;
-};
 struct SwitchInfo {
     char field_0[0x30];
     int count;
@@ -36,22 +28,22 @@ char *getmem(unsigned pool, unsigned size);
 void BpAnnotateSwitchTuple(Tuple *t, tagBLOCK *block)
 {
     if (t->defaultLabel) {
-        for (tagARC *e = block->succs; e; e = e->next)
-            if (e->to == t->defaultLabel->labelBlock) {
+        for (tagARC *e = block->succs; e; e = e->nextOut)
+            if (e->destination == t->defaultLabel->labelBlock) {
                 if (!t->info)
                     t->info = (tagSWITCHINFO *)getmem(0, sizeof(SwitchInfo));
                 SwitchInfo *info = (SwitchInfo *)t->info;
-                info->count = e->count;
-                info->probability = e->probability;
+                info->count = e->probabilityLo;
+                info->probability = e->probabilityHi;
             }
     }
     for (Case *c = (Case *)t->cases; c; c = c->next)
-        for (tagARC *e = block->succs; e; e = e->next)
-            if (e->to == c->label->labelBlock) {
+        for (tagARC *e = block->succs; e; e = e->nextOut)
+            if (e->destination == c->label->labelBlock) {
                 if (!c->info)
                     c->info = (CaseInfo *)getmem(0, sizeof(CaseInfo));
                 CaseInfo *info = c->info;
-                info->count = e->count;
-                info->probability = e->probability;
+                info->count = e->probabilityLo;
+                info->probability = e->probabilityHi;
             }
 }

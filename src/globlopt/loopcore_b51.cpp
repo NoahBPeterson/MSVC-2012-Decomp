@@ -1,4 +1,5 @@
 // The loop optimiser: eliminating induction variables, the variable for a loop's count, and the pass over its blocks.
+#include "arc.h"
 #include "loop.h"
 #include "func.h"
 #include "block.h"
@@ -20,15 +21,6 @@ struct HashedValue {
     TupleType type;                 // 0x08
     Tuple *operands;                // 0x0c
 };
-
-struct tagARC {
-    int field_0;
-    tagARC *next;                // 0x04
-    tagBLOCK *block;                // 0x08
-};
-
-
-
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -116,8 +108,8 @@ void LoptOptimizeBlocks(tagLOOP *loop, tagFUNC *func, int flags)
     tagBLOCK *first = (flags & 1) ? loop->preheader : loop->firstBlock;
     tagBLOCK *last = LoptGetLastBlock(loop);
     if (tlsContext.tls_ddb0->head) {
-        for (tagARC *p = loop->firstBlock->predecessors; p; p = p->next)
-            SbvOr(p->block->available, tlsContext.tls_ddb0);
+        for (tagARC *p = loop->firstBlock->predecessors; p; p = p->nextIn)
+            SbvOr(p->source->available, tlsContext.tls_ddb0);
         LoptNestedInit(loop->inner, 1);
     }
     if (flags & 4) {
@@ -153,8 +145,8 @@ void LoptOptimizeBlocks(tagLOOP *loop, tagFUNC *func, int flags)
         }
     }
     if (tlsContext.tls_ddb0->head) {
-        for (tagARC *p = loop->firstBlock->predecessors; p; p = p->next)
-            SbvMinus(p->block->available, tlsContext.tls_ddb0);
+        for (tagARC *p = loop->firstBlock->predecessors; p; p = p->nextIn)
+            SbvMinus(p->source->available, tlsContext.tls_ddb0);
         LoptNestedInit(loop->inner, 0);
     }
 }

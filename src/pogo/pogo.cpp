@@ -277,11 +277,11 @@ void __fastcall PogoTakenNotTaken(tagBLOCK *block, tagARC **taken, tagARC **notT
 {
     tagARC *arc = block->arc;
     *taken = arc;
-    tagARC *other = arc->field_0;
+    tagARC *other = arc->nextOut;
     if (other) {
         // Read the target before publishing the other arc.
         tagARC **out = notTaken;
-        int target = ((volatile tagARC *)other)->field_c;
+        int target = (int)((volatile tagARC *)other)->destination;
         *out = other;
         if (target != (int)block->next) {
             *taken = other;

@@ -1,4 +1,5 @@
 // Moves the labels of one tuple range next to the matching tuples of another, merging label pairs and recording the merged ones.
+#include "arc.h"
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
@@ -6,18 +7,6 @@
 struct tagSYM;
 struct tagSYMBOL;
 struct tagPROBEINFO;
-struct tagARC {
-    tagARC *nextOut;
-    tagARC *nextIn;
-    tagBLOCK *source;
-    tagBLOCK *destination;
-    int field_10;
-    int field_14;
-    int field_18;
-    int field_1c;
-    unsigned char field_20;
-    int field_24;
-};
 #pragma pack(push, 1)
 struct LabelSym {
     char field_0[0x37];

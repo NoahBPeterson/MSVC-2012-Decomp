@@ -1,10 +1,11 @@
 // build: ltcg
 // Propagate a reaching definition through the blocks in the requested interval.
+#include "arc.h"
 #include "block.h"
 #include "accessors.h"
 #include "context.h"
 CHECKED_READ(defs)
-CHECKED_READ(from)
+CHECKED_READ(source)
 CHECKED_READ(number_u)
 CHECKED_READ(position)
 
@@ -15,10 +16,6 @@ struct tagNCOLTUPNUMLIST {
 struct tagNCOLLIFETIME {
     char pad_0[0x14];
     tagNCOLTUPNUMLIST *defs;
-};
-struct tagARC {
-    tagARC *nextOut, *nextIn;
-    tagBLOCK *from, *to;
 };
 struct tagNCOLMINLIVE {
     unsigned first, last;
@@ -78,7 +75,7 @@ int NColDefReachesPoint(tagNCOLLIFETIME *life, unsigned def, unsigned point,
             if (tlsContext.tls_f68c[i].reachesEntry)
                 continue;
             for (tagARC *a = tlsContext.blocks[i]->preds; a; a = a->nextIn) {
-                unsigned p = Read_number_u(Read_from(a));
+                unsigned p = Read_number_u(Read_source(a));
                 if (p >= firstBlock && p <= lastBlock && tlsContext.tls_f68c[p].reachesExit) {
                     tlsContext.tls_f68c[i].reachesEntry = 1;
                     if (!Def(i)->reachesExit && !(tlsContext.tls_f68c + i)->first) {

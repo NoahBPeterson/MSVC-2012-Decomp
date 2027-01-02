@@ -1,13 +1,8 @@
+#include "arc.h"
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
-
-struct tagARC {
-    tagARC *nextOut, *nextIn;
-    tagBLOCK *source, *destination;
-    unsigned flags;
-};
 
 // @ 0x10101250 forced 0,1,2,3,4,5,6,10,11,12,7,8,9
 void WrnVirtualConstantFoldComparePropagateVisited(tagFUNC *func)

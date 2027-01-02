@@ -1,6 +1,7 @@
 // build: ltcg
 // fgopt.obj: a function's call of itself in tail position becomes a jump to its entry. Built at link time: the
 // original knows that get_kind leaves ecx alone, and which arguments Remove and PogoFgHandleTRE do not read.
+#include "arc.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
@@ -20,14 +21,6 @@ class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
-
-
-
-
-struct tagARC {
-    char pad_0[0x0c];
-    tagBLOCK *target;              // 0x0c
-};
 
 
 
@@ -273,7 +266,7 @@ unsigned char FgConvertTailRecursionToLoop(tagFUNC *f, tagBLOCK *b, Tuple *call)
     // The call becomes a jump back to the entry: drop its edge, make the label and the branch.
     GrDeleteEdge((tagGRAPH *)f->graph, (tagGRAPHEDGE *)b->arc);
     tagBLOCK *entry = f->graph->first;
-    tagBLOCK *succ = entry->arc->target;
+    tagBLOCK *succ = entry->arc->destination;
     Tuple *label = succ->first->next;
     if (label->kind != 0x1a)
         label = FgMakeLabelInBlock(newlabel(), succ);

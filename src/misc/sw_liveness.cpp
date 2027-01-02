@@ -1,18 +1,11 @@
 // build: ltcg
 // Gather the register masks that limit which saves can be shrink-wrapped.
+#include "arc.h"
 #include "loop.h"
 #include "func.h"
 #include "block.h"
 #include "bitvector.h"
 #include "tuple.h"
-
-struct tagARC {
-    tagARC *next;
-    tagARC *nextPred;
-    tagBLOCK *source;
-    tagBLOCK *target;
-};
-
 
 extern const BitWord BIT_masks[];
 
@@ -41,8 +34,8 @@ int MscSWGatherLiveness(tagFUNC *func, Tuple *start, long mask)
                 MdmAddToGenSet(t, d);
             }
             if (t->kind == 0x13) {
-                for (tagARC *edge = block->succs; edge; edge = edge->next)
-                    MdmAddToGenSet(t, edge->target);
+                for (tagARC *edge = block->succs; edge; edge = edge->nextOut)
+                    MdmAddToGenSet(t, edge->destination);
             }
         }
         block->gen_24 &= mask;

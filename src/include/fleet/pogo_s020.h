@@ -1,6 +1,7 @@
 // src/include/pogo.h as fleet session s020 wrote it; its files build with this one
 // Types and names from pogo.obj. The layouts are read off the code of 17.00.61030.
 #pragma once
+#include "arc.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
@@ -128,12 +129,6 @@ struct tagPOGOBRANCHINFO {
 };
 
 
-
-struct tagARC {
-    tagARC *field_0;
-    unsigned char field_4[8];
-    int field_c;
-};
 
 
 struct tagPogoNode {

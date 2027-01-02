@@ -1,5 +1,6 @@
 // Region propagation over the flow graph (rgn.obj).
 // build: /O2
+#include "arc.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
@@ -16,12 +17,6 @@ struct tagREGION {
     tagREGION *parent;      // 0x10
     char field_14[0x14];
     tagREGION *partner;     // 0x28: of a try, its handler
-};
-struct tagARC {
-    tagARC *nextSucc;       // 0x00
-    tagARC *nextPred;       // 0x04
-    tagBLOCK *src;          // 0x08
-    tagBLOCK *dst;          // 0x0c
 };
 #pragma pack(push, 1)
 #pragma pack(pop)
@@ -150,8 +145,8 @@ void RgnPropagateRegionsThruFlowGraph(tagFUNC *f)
                 if (!exit)
                     b->exit = own;
             } else {
-                for (tagARC *e = b->succs; e; e = e->nextSucc) {
-                    tagREGION *next = e->dst->entry;
+                for (tagARC *e = b->succs; e; e = e->nextOut) {
+                    tagREGION *next = e->destination->entry;
                     if (!exit) {
                         exit = next;
                     } else {
@@ -161,8 +156,8 @@ void RgnPropagateRegionsThruFlowGraph(tagFUNC *f)
                             exit = next;
                     }
                 }
-                for (tagARC *e = b->preds; e; e = e->nextPred) {
-                    tagREGION *next = e->src->exit;
+                for (tagARC *e = b->preds; e; e = e->nextIn) {
+                    tagREGION *next = e->source->exit;
                     if (!entry) {
                         entry = next;
                     } else {

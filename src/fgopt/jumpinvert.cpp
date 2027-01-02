@@ -1,5 +1,6 @@
 // build: ltcg
 // Inverting a conditional branch at the end of a block so that the jump behind it goes away.
+#include "arc.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
@@ -7,13 +8,6 @@
 #pragma pack(push, 1)
 struct LABELSYM { char pad_0[0x37]; Tuple *target; };
 #pragma pack(pop)
-struct tagARC {
-    tagARC *nextSucc;           // 0
-    char pad_4[0xc - 4];
-    tagBLOCK *dest;             // c
-    char pad_10[0x18 - 0x10];
-    __int64 count;              // 18: how often the arc was taken
-};
 struct tagFUNC;
 
 void __fastcall FgChangeSink(tagARC *, tagBLOCK *, tagFUNC *);
@@ -39,21 +33,21 @@ tagBLOCK *__fastcall FgJumpInvert(tagBLOCK *block, tagFUNC *func)
     tagBLOCK *jumpBlock = block->next;
     Tuple *jump = Tuple::FindNextInstrBB(jumpBlock->first);
     tagARC *taken = block->succs;
-    if (taken->dest == jumpBlock)
-        taken = taken->nextSucc;
-    tagBLOCK *target = taken->dest;
+    if (taken->destination == jumpBlock)
+        taken = taken->nextOut;
+    tagBLOCK *target = taken->destination;
     Tuple *label = target->first->next;
     Tuple::InvertCBranch(branch);
     Tuple::ReplaceBranchTarget(branch, ((LABELSYM *)jump->src->sym)->target, 0);
     Tuple::ReplaceBranchTarget(jump, label, 0);
     tagARC *jumpArc = jumpBlock->succs;
-    FgChangeSink(taken, jumpArc->dest, func);
+    FgChangeSink(taken, jumpArc->destination, func);
     FgChangeSink(jumpArc, target, func);
     if (tlsContext.profileMode == 2) {
         tagARC *other = block->succs;
         __int64 count = taken->count;
         if (other == taken)
-            other = other->nextSucc;
+            other = other->nextOut;
         taken->count = other->count;
         other->count = count;
     }

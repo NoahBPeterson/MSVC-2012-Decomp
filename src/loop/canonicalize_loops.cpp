@@ -1,4 +1,5 @@
 // build: ltcg
+#include "arc.h"
 #include "block.h"
 #include "func.h"
 #include "bitvector.h"
@@ -9,19 +10,6 @@
 
 struct tagARC;
 struct tagNATURALLOOP;
-
-struct tagARC {
-    tagARC *nextOut;                // 0x00
-    tagARC *nextIn;                 // 0x04
-    tagBLOCK *source;               // 0x08
-    tagBLOCK *destination;          // 0x0c
-    char field_10[8];
-    unsigned __int64 weight;        // 0x18
-    unsigned char field_20;         // 0x20
-};
-
-
-
 
 extern const unsigned __int64 BIT_masks[];
 
@@ -69,13 +57,13 @@ int __fastcall LpCanonicalizeLoops(tagFUNC *func)
                 tagBLOCK *from = entry->source;
                 nextEntry = entry->nextIn;
                 if (from->number != -1 && !FbvTestBit(from->dominators, block->number)) {
-                    if (!entry->field_20)
+                    if (!entry->counted)
                         flag = 0;
-                    weight += entry->weight;
+                    weight += entry->count_u;
                 }
             }
             split->profiled = block->profiled ? flag : 0;
-            split->weight_d0_u64 = weight + arc->weight;
+            split->weight_d0_u64 = weight + arc->count_u;
             FgRedirectTransfer(func, arc, split);
             FgChangeSink(arc, split, func);
             FgAddArc(func, split, header);

@@ -24,10 +24,10 @@ int PogoFgFixInfiniteLoops(tagBLOCK *first, tagBLOCK *last)
         if (block->counted)
             continue;
         tagARC *arc = block->succs;
-        if (arc && !arc->nextSucc && arc->to == block) {
+        if (arc && !arc->nextOut && arc->destination == block) {
             __int64 count = 0;
             tagARC *self = 0;
-            for (arc = block->preds; arc; arc = arc->nextPred) {
+            for (arc = block->preds; arc; arc = arc->nextIn) {
                 if (arc->counted)
                     count += arc->count;
                 else
@@ -43,8 +43,8 @@ int PogoFgFixInfiniteLoops(tagBLOCK *first, tagBLOCK *last)
         if (tlsContext.tls_1075c)
             continue;
         tagARC *back = 0;
-        for (arc = block->preds; arc; arc = arc->nextPred) {
-            if (block->number <= arc->from->number && !arc->counted) {
+        for (arc = block->preds; arc; arc = arc->nextIn) {
+            if (block->number <= arc->source->number && !arc->counted) {
                 if (back)
                     tlsContext.badCounts = 1;
                 back = arc;
@@ -52,7 +52,7 @@ int PogoFgFixInfiniteLoops(tagBLOCK *first, tagBLOCK *last)
         }
         if (!back)
             continue;
-        tagBLOCK *stop = back->from->next;
+        tagBLOCK *stop = back->source->next;
         for (tagBLOCK *inner = block; inner != stop; inner = inner->next) {
             if (!WpaBUPass) {
                 Tuple *branch = inner->last->prev;
@@ -63,7 +63,7 @@ int PogoFgFixInfiniteLoops(tagBLOCK *first, tagBLOCK *last)
                         tlsContext.badCounts = 1;
                 }
             }
-            for (arc = inner->succs; arc; arc = arc->nextSucc) {
+            for (arc = inner->succs; arc; arc = arc->nextOut) {
                 if (!arc->counted) {
                     arc->count = 0;
                     arc->counted = 1;

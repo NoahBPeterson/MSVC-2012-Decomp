@@ -1,15 +1,10 @@
 // Marks the blocks that are entered by an arc from outside their loop and finds the exits of every loop.
+#include "arc.h"
 #include "loop.h"
 #include "block.h"
 #include "func.h"
 #include "context.h"
 struct tagARC;
-struct tagARC {
-    tagARC *next, *nextIncoming;
-    tagBLOCK *from, *to;
-    char field_10[8];
-    unsigned __int64 count;
-};
 struct tagGRAPH {
     tagBLOCK *first;
 };
@@ -22,13 +17,13 @@ void WGIdentifyZeroTripTest(tagARC *, tagLOOP *);
 void WGIdentifyLoops(tagFUNC *func, int zeroTrip)
 {
     for (tagBLOCK *b = ((tagGRAPH *)func->graph)->first; b; b = b->next) {
-        for (tagARC *a = b->outgoing; a; a = a->next) {
-            tagLOOP *from = a->from->loop;
-            tagLOOP *to = a->to->loop;
+        for (tagARC *a = b->outgoing; a; a = a->nextOut) {
+            tagLOOP *from = a->source->loop;
+            tagLOOP *to = a->destination->loop;
             if (from == to)
                 continue;
             if (!from || LgIsParentLoop(to, from) || (to && !LgIsParentLoop(from, to))) {
-                ((unsigned char * volatile&)tlsContext.loopEntries)[a->to->id] = 1;
+                ((unsigned char * volatile&)tlsContext.loopEntries)[a->destination->id] = 1;
                 if (zeroTrip && !(to->flags_4c & 1))
                     WGIdentifyZeroTripTest(a, from);
             }

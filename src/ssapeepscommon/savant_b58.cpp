@@ -1,6 +1,7 @@
 // build: /O2 /GS
 // The removal of dead stores in SSA form. Reconstructed from the disassembly of
 // ssapeepscommon.obj.
+#include "arc.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
@@ -23,13 +24,6 @@ enum { KIND_SYM = 2, KIND_INDIR = 6, KIND_CONST = 7, KIND_REGSET = 0x0a, KIND_CA
 // A set of symbol numbers: a sorted list of 64-bit words, or a flat array.
 
 // An entry of a block's list of predecessors or successors.
-struct tagARC {
-    tagARC *next;                // 0x00
-    char pad_4[8];                  // 0x04
-    tagBLOCK *block;                // 0x0c
-};
-
-
 CHECKED_READ(kind)
 CHECKED_READ(reg)
 CHECKED_READ(blockCount)
@@ -263,12 +257,12 @@ int __fastcall PpSsaStKillDead(tagFUNC *func, tagTUPLIST *list)
             tagARC *edge = block->succs;
             if (edge) {
                 int first = 1;
-                for (; edge; edge = edge->next) {
+                for (; edge; edge = edge->nextOut) {
                     if (first) {
-                        SbvCopy(live, liveIn[edge->block->number_u]);
+                        SbvCopy(live, liveIn[edge->destination->number_u]);
                         first = 0;
                     } else {
-                        SbvOr(live, liveIn[edge->block->number_u]);
+                        SbvOr(live, liveIn[edge->destination->number_u]);
                     }
                 }
             } else {

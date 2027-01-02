@@ -2,6 +2,7 @@
 // Three functions of three object files: p2type (getattr.obj), WriteReloc (coffemit.obj) and
 // PtInlDupInlineeBlock (ptinl.obj). Each declares what it needs locally.
 
+#include "arc.h"
 #include "block.h"
 #include "coffemit.h"
 #include "context.h"
@@ -222,13 +223,6 @@ public:
     static void Remove(Tuple *t, int how);
 };
 
-
-struct tagARC {
-    tagARC *nextOut;       // 0x00
-    tagARC *nextIn;        // 0x04
-    tagBLOCK *source;      // 0x08
-    tagBLOCK *sink;        // 0x0c
-};
 
 struct tagFUNC;
 

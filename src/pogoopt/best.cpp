@@ -1,20 +1,12 @@
 // build: ltcg
 // Growing a trace: the best successor and the best predecessor of a block (pogoopt.obj). The whole-program build
 // is what lets the counts read before the FbvTestBit calls stay good after them, as in the original.
+#include "arc.h"
 #include "block.h"
 #include "bitvector.h"
 
 
 // An arc of the flow graph: on its source's successor list and its target's predecessor list.
-struct tagARC {
-    tagARC *nextSucc;               // 0
-    tagARC *nextPred;               // 4
-    tagBLOCK *src;                  // 8
-    tagBLOCK *dst;                  // c
-    char pad_10[0x18 - 0x10];
-    __int64 count;                  // 18: profile count
-};
-
 enum {
     BLK_USED = 1,                   // already in a trace
     BLK_LOOP_CLOSING = 0x100000,    // set by PogoOptPrepTraceFormation: a block that closes a loop
@@ -45,9 +37,9 @@ tagBLOCK *__fastcall PogoOptFindBestSuccessorFull(tagBLOCK *b, tagBLOCK *first, 
     __int64 count = b->count;
     tagARC *a;
     if (count == 0) {
-        for (a = b->succs; a; a = a->nextSucc) {
-            tagBLOCK *s = a->dst;
-            if (s->count == 0 && s->preds && !s->preds->nextPred && !(s->flags & BLK_USED) &&
+        for (a = b->succs; a; a = a->nextOut) {
+            tagBLOCK *s = a->destination;
+            if (s->count == 0 && s->preds && !s->preds->nextIn && !(s->flags & BLK_USED) &&
                 s->number >= first->number && s->number <= last->number &&
                 (s->number > b->number || (!(s->flags & BLK_LOOP_CLOSING) && !FbvTestBit(b->dom, s->number)))) {
                 if (b->next == s)
@@ -56,11 +48,11 @@ tagBLOCK *__fastcall PogoOptFindBestSuccessorFull(tagBLOCK *b, tagBLOCK *first, 
             }
         }
         if (bestArc)
-            return bestArc->dst;
+            return bestArc->destination;
         return 0;
     }
-    for (a = b->succs; a; a = a->nextSucc) {
-        tagBLOCK *s = a->dst;
+    for (a = b->succs; a; a = a->nextOut) {
+        tagBLOCK *s = a->destination;
         nsucc++;
         int num = s->number;
         if (num <= b->number && ((s->flags & BLK_LOOP_CLOSING) || FbvTestBit(b->dom, num))) {
@@ -73,8 +65,8 @@ tagBLOCK *__fastcall PogoOptFindBestSuccessorFull(tagBLOCK *b, tagBLOCK *first, 
         if (a->count <= 0 || s->count <= 0)
             continue;
         tagARC *best = a;
-        for (tagARC *p = s->preds; p; p = p->nextPred) {
-            tagBLOCK *ps = p->src;
+        for (tagARC *p = s->preds; p; p = p->nextIn) {
+            tagBLOCK *ps = p->source;
             if (!(ps->flags & BLK_USED) && p->count > best->count &&
                 (num > ps->number || !FbvTestBit(ps->dom, num)))
                 best = p;
@@ -87,10 +79,10 @@ tagBLOCK *__fastcall PogoOptFindBestSuccessorFull(tagBLOCK *b, tagBLOCK *first, 
     }
     if (bestArc) {
         if (sawBack || nsucc != 2)
-            return bestArc->dst;
+            return bestArc->destination;
         if (count > 0) {
             if (bestArc->count * 100 / count >= minPct)
-                return bestArc->dst;
+                return bestArc->destination;
         }
     }
     return 0;
@@ -106,9 +98,9 @@ tagBLOCK *__fastcall PogoOptFindBestPredecessorFull(tagBLOCK *b, tagBLOCK *first
     tagARC *a;
     if (b->count == 0) {
         tagARC *found = 0;
-        for (a = b->preds; a; a = a->nextPred) {
-            tagBLOCK *p = a->src;
-            if (p->count == 0 && p->succs && !p->succs->nextSucc && !(p->flags & BLK_USED) &&
+        for (a = b->preds; a; a = a->nextIn) {
+            tagBLOCK *p = a->source;
+            if (p->count == 0 && p->succs && !p->succs->nextOut && !(p->flags & BLK_USED) &&
                 p->number >= first->number && p->number <= last->number &&
                 (b->number > p->number || (!(b->flags & BLK_LOOP_CLOSING) && !FbvTestBit(p->dom, b->number)))) {
                 if (p->next == b)
@@ -117,42 +109,42 @@ tagBLOCK *__fastcall PogoOptFindBestPredecessorFull(tagBLOCK *b, tagBLOCK *first
             }
         }
         if (found)
-            return found->src;
+            return found->source;
         return 0;
     }
     tagARC *bestArc = 0;
-    for (a = b->preds; a; a = a->nextPred) {
-        int num = a->src->number;
-        if (b->number <= num && ((b->flags & BLK_LOOP_CLOSING) || FbvTestBit(a->src->dom, b->number))) {
+    for (a = b->preds; a; a = a->nextIn) {
+        int num = a->source->number;
+        if (b->number <= num && ((b->flags & BLK_LOOP_CLOSING) || FbvTestBit(a->source->dom, b->number))) {
             sawBack = 1;
             continue;
         }
         // the used bit read as a byte: the dword read of the loop-closing test below is then made again, not reused
-        if ((a->src->flags0 & BLK_USED) || num < first->number || num > last->number)
+        if ((a->source->flags0 & BLK_USED) || num < first->number || num > last->number)
             continue;
         __int64 arcCount = a->count;
         if (arcCount <= 0)
             continue;
         tagARC *best = a;
-        for (tagARC *s = a->src->succs; s; s = s->nextSucc) {
-            unsigned flags = s->dst->flags;
+        for (tagARC *s = a->source->succs; s; s = s->nextOut) {
+            unsigned flags = s->destination->flags;
             if (!(flags & BLK_USED) && s->count > best->count &&
-                (s->dst->number > num || (!(flags & BLK_LOOP_CLOSING) && !FbvTestBit(a->src->dom, s->dst->number))))
+                (s->destination->number > num || (!(flags & BLK_LOOP_CLOSING) && !FbvTestBit(a->source->dom, s->destination->number))))
                 best = s;
         }
         if (best != a)
             continue;
-        if (a->src->flags & BLK_LOOP_CLOSING)
-            return a->src;
+        if (a->source->flags & BLK_LOOP_CLOSING)
+            return a->source;
         if (bestArc && arcCount <= bestArc->count)
             continue;
         bestArc = a;
     }
     if (!bestArc)
         return 0;
-    tagBLOCK *p = bestArc->src;
+    tagBLOCK *p = bestArc->source;
     int nsucc = 0;
-    for (tagARC *s = p->succs; s; s = s->nextSucc)
+    for (tagARC *s = p->succs; s; s = s->nextOut)
         nsucc++;
     if (sawBack || nsucc != 2)
         return p;

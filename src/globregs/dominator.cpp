@@ -1,8 +1,8 @@
 // The nearest dominator of a block, as the global-register pass looks for it.
+#include "arc.h"
 #include "block.h"
 
 struct tagBV;
-struct tagARC;
 
 // An operand node: its kind at +0xc, the operand it wraps at +0x18, a record at +0x30 whose field_4 is tested.
 struct DomOperand;
@@ -24,16 +24,6 @@ struct DomInstr {
 };
 
 
-// An arc: its target block at +8, whose +0x9c is a set of block numbers.
-struct DomBlock {
-    char pad_0[0x9c];
-    tagBV *set;                                 // 0x9c
-};
-struct tagARC {
-    char pad_0[8];
-    DomBlock *block;                            // 0x8
-};
-
 void __fastcall FbvAnd(tagBV *a, tagBV *b);
 unsigned long __fastcall FbvNext(tagBV *bv);
 
@@ -41,7 +31,7 @@ unsigned long __fastcall FbvNext(tagBV *bv);
 tagBLOCK *__fastcall GrgFindNearestDominator(tagBV *bv, tagBLOCK *block, tagARC *arc)
 {
     unsigned long last = (unsigned long)-1;
-    FbvAnd(bv, arc->block->set);
+    FbvAnd(bv, arc->source->dominators);
     for (unsigned long n = FbvNext(bv); n != (unsigned long)-1; n = FbvNext(0))
         last = n;
     if ((int)last >= block->number)

@@ -3,6 +3,7 @@
 // nothing changes. Both are backward problems: live is joined with "or" over the successors, dead with "and".
 // The layouts are the field offsets read off c2.dll 17.00.61030; the sparse bit-vector steps that the original has in
 // line are the library's (src/bitvect).
+#include "arc.h"
 #include "block.h"
 #include "loop.h"
 #include "bitvector.h"
@@ -16,13 +17,6 @@ static __forceinline CContext *State()
     __assume(state != 0);
     return state;
 }
-
-struct tagARC {
-    tagARC *nextSucc;                 // 0x00
-    tagARC *nextPred;                 // 0x04
-    struct tagBLOCK *pred;                 // 0x08
-    struct tagBLOCK *succ;                 // 0x0c
-};
 
 struct LoopInfo {
     char field_0[0x4c];
@@ -378,8 +372,8 @@ void __fastcall GdfCalcLiveDead(tagBLOCK *region, tagBLOCK *first)
     for (tagBLOCK *block = first; block != end; block = block->prev) {
         if (!block->loop || (block->loop->flags & 1))
             continue;
-        for (tagARC *edge = block->preds; edge; edge = edge->nextPred) {
-            if (block->number <= edge->pred->number && edge->pred->succs->nextSucc) {
+        for (tagARC *edge = block->preds; edge; edge = edge->nextIn) {
+            if (block->number <= edge->source->number && edge->source->succs->nextOut) {
                 SbvCopy(block->deadIn, State()->tls_dd74);
                 break;
             }
@@ -393,11 +387,11 @@ void __fastcall GdfCalcLiveDead(tagBLOCK *region, tagBLOCK *first)
         for (tagBLOCK *b = first; b != last; b = b->prev) {
             tagARC *out = b->succs;
             if (out && !(b->flags & BLOCK_FIXED)) {
-                tagBLOCK *succ = out->succ;
+                tagBLOCK *succ = out->destination;
                 SbvCopy(b->liveOut_30, succ->liveIn_2c);
                 SbvCopy(b->deadOut, succ->deadIn);
-                for (out = out->nextSucc; out; out = out->nextSucc) {
-                    succ = out->succ;
+                for (out = out->nextOut; out; out = out->nextOut) {
+                    succ = out->destination;
                     SbvOr(b->liveOut_30, succ->liveIn_2c);
                     SbvAnd(b->deadOut, succ->deadIn);
                 }

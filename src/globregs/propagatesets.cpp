@@ -1,5 +1,6 @@
 // The two data-flow sweeps in Globregs. Each visit unions the sets across
 // incident edges. A changed boundary requires recomputing the opposite one.
+#include "arc.h"
 #include "func.h"
 #include "block.h"
 #include "bitvector.h"
@@ -55,16 +56,6 @@ static __forceinline void releaseNodes(tagBV *bv)
 }
 
 void SbvFreeRemaining(tagBV *, tagSBV *);
-
-struct tagARC {
-    tagARC *nextOut;
-    tagARC *nextIn;
-    tagBLOCK *from;
-    tagBLOCK *to;
-};
-
-
-
 
 // SbvAlloc refills the free list in batches of ten and returns the first node.
 static __forceinline tagSBV *newNode(tagBV *bv)
@@ -226,7 +217,7 @@ static __forceinline void transfer(tagBV *dst, tagBV *input, tagBV *kill, tagBV 
     SbvOr(dst, gen);
 }
 
-// @ 0x1016a8c0 forced 0,1,2,3,4,5,6,78,7,8,9,10,18,19,20,21,46,47,48,49,50,51,52,22,23,24,37,38,39,40,41,42,43,44,25,26,27,28,29,30,62,63,64,12,11,13,14,15,16,17,32,53,34,35,36,65,66,54,55,56,57,58,59,60,61,69,31,33,68,67,75,70,71,72,73,74,76/77,79,45,80,81; speed off; prio t965 20; corder _p$1$6450 < _bv$1$6428 < _freeNode$1$6446; slot _link$1$6438 -4; counts entry=10356 fill @3=0 @4=10356 @1=10356 @2=63128 @23=0 @24=13366 @21=13366 @22=89387 @31=0 @32=102753 @29=102753 @30=36066; lines docs/forced/1016a8c0.txt
+// @ 0x1016a8c0 forced 0,1,2,3,4,5,6,78,7,8,9,10,18,19,20,21,46,47,48,49,50,51,52,22,23,24,37,38,39,40,41,42,43,44,25,26,27,28,29,30,62,63,64,12,11,13,14,15,16,17,32,53,34,35,36,65,66,54,55,56,57,58,59,60,61,69,31,33,68,67,75,70,71,72,73,74,76/77,79,45,80,81; speed off; prio t965 20; corder _p$1$6511 < _bv$1$6489 < _freeNode$1$6507; slot _link$1$6499 -4; counts entry=10356 fill @3=0 @4=10356 @1=10356 @2=63128 @23=0 @24=13366 @21=13366 @22=89387 @31=0 @32=102753 @29=102753 @30=36066; lines docs/forced/1016a8c0.txt
 void GrgPropagateSetsBackwards(tagFUNC *func)
 {
     for (tagBLOCK *b = func->fg->last; b; b = b->prev) {
@@ -244,7 +235,7 @@ void GrgPropagateSetsBackwards(tagFUNC *func)
         for (tagBLOCK *b = func->fg->last->prev; b; b = b->prev) {
             releaseNodes(work);
             for (tagARC *e = b->out; e; e = e->nextOut)
-                mergeEdge(work, e->to->liveIn);
+                mergeEdge(work, e->destination->liveIn);
             if (!sameSet(work, b->liveOut)) {
                 SbvCopy(b->liveOut, work);
                 transfer(b->liveIn, work, b->kill, b->use);
@@ -255,7 +246,7 @@ void GrgPropagateSetsBackwards(tagFUNC *func)
     SbvFree(work);
 }
 
-// @ 0x1016afe0 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,57,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,20,58,42,43,44,45,46,47,48,49,50,51,52,53,54,62,55,56,68,71,60,69,59,61,70,63,64,65,66,67/72,73,74; speed off; prio t903 20; prio t904 25; corder _p$1$6192 < _b$1$6173 < _bv$1$6180 < _freeNode$1$6190; slot _link$1$6183 -4; counts entry=5178 fill @1=5178 @2=31549 @17=7353 @18=51970 @27=0 @28=59323 @25=59323 @26=21223 @33=0 @34=59323 @45=40523 @46=18800; lines docs/forced/1016afe0.txt
+// @ 0x1016afe0 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,57,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,20,58,42,43,44,45,46,47,48,49,50,51,52,53,54,62,55,56,68,71,60,69,59,61,70,63,64,65,66,67/72,73,74; speed off; prio t903 20; prio t904 25; corder _p$1$6253 < _b$1$6234 < _bv$1$6241 < _freeNode$1$6251; slot _link$1$6244 -4; counts entry=5178 fill @1=5178 @2=31549 @17=7353 @18=51970 @27=0 @28=59323 @25=59323 @26=21223 @33=0 @34=59323 @45=40523 @46=18800; lines docs/forced/1016afe0.txt
 void GrgPropagateSetsForwards(tagFUNC *func, int restrictToLive)
 {
     for (tagBLOCK *b = func->fg->first; b; b = b->next) {
@@ -270,7 +261,7 @@ void GrgPropagateSetsForwards(tagFUNC *func, int restrictToLive)
         for (tagBLOCK *b = func->fg->first->next; b; b = b->next) {
             releaseNodes(work);
             for (tagARC *e = b->in; e; e = e->nextIn)
-                mergeEdge(work, e->from->reachOut);
+                mergeEdge(work, e->source->reachOut);
             if (restrictToLive)
                 retainLive(work, b->liveIn);
             if (!sameSet(work, b->reachIn)) {

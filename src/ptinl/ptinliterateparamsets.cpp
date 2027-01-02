@@ -1,4 +1,5 @@
 // Solves the four data-flow problems of partial inlining over the blocks until nothing changes.
+#include "arc.h"
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
@@ -9,12 +10,6 @@ struct tagSYM;
 struct tagSYMBOL;
 struct tagPROBEINFO;
 struct tagARC;
-struct tagARC {
-    tagARC *next;
-    tagARC *nextPred;
-    tagBLOCK *from;
-    tagBLOCK *to;
-};
 struct tagSBVNEXTPOS {
     int field_0;
     int field_4;
@@ -51,8 +46,8 @@ void PtInlIterateParamSets(tagFUNC *func)
         for (b = func->graph->last; b; b = b->prev) {
             if (b->flags & 2) {
                 SbvFreeList(set);
-                for (tagARC *arc = b->succs; arc; arc = arc->next)
-                    SbvOr(set, arc->to->live_48);
+                for (tagARC *arc = b->succs; arc; arc = arc->nextOut)
+                    SbvOr(set, arc->destination->live_48);
                 SbvMinus(set, b->kills);
                 SbvOr(set, b->upward);
                 if (!SbvCmp(set, b->live_48)) {
@@ -67,9 +62,9 @@ void PtInlIterateParamSets(tagFUNC *func)
         for (b = func->graph->first; b; b = b->next) {
             if (b->flags & 1) {
                 SbvFreeList(set);
-                for (tagARC *arc = b->preds; arc; arc = arc->nextPred)
-                    if (arc->from->flags & 1)
-                        SbvOr(set, arc->from->reaching);
+                for (tagARC *arc = b->preds; arc; arc = arc->nextIn)
+                    if (arc->source->flags & 1)
+                        SbvOr(set, arc->source->reaching);
                 SbvMinus(set, b->escaped);
                 SbvOr(set, b->inlined);
                 if (!SbvCmp(set, b->reaching)) {
@@ -84,9 +79,9 @@ void PtInlIterateParamSets(tagFUNC *func)
         for (b = func->graph->first; b; b = b->next) {
             if (b->flags & 1) {
                 SbvFreeList(set);
-                for (tagARC *arc = b->preds; arc; arc = arc->nextPred)
-                    if (arc->from->flags & 1)
-                        SbvOr(set, arc->from->escaped);
+                for (tagARC *arc = b->preds; arc; arc = arc->nextIn)
+                    if (arc->source->flags & 1)
+                        SbvOr(set, arc->source->escaped);
                 SbvOr(set, b->escaped);
                 if (!SbvCmp(set, b->escaped)) {
                     SbvCopy(b->escaped, set);
@@ -100,8 +95,8 @@ void PtInlIterateParamSets(tagFUNC *func)
         for (b = func->graph->last; b; b = b->prev) {
             if (b->flags & 2) {
                 SbvFreeList(set);
-                for (tagARC *arc = b->succs; arc; arc = arc->next)
-                    SbvOr(set, arc->to->addressed);
+                for (tagARC *arc = b->succs; arc; arc = arc->nextOut)
+                    SbvOr(set, arc->destination->addressed);
                 SbvOr(set, b->addressed);
                 if (!SbvCmp(set, b->addressed)) {
                     SbvCopy(b->addressed, set);

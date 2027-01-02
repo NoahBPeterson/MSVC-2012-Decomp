@@ -1,17 +1,9 @@
 // Finding the conditional moves whose operands are indirect: a branch around a block that holds nothing but one move.
+#include "arc.h"
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
-
-
-struct tagARC {
-    tagARC *next;                                      // 0x00
-    int field_4[2];                                     // 0x04
-    tagBLOCK *block;                                    // 0x0c
-};
-
-
 
 
 void SsaSearchCmovIndirs(tagFUNC *func, tagBLOCK *block, tagBLOCK *moveBlock, Tuple *branch);
@@ -20,7 +12,7 @@ void SsaVisitExpressionTree(Tuple *t);
 // Whether the flow goes on to one block only, and that is `to`.
 static __forceinline bool OnlyLeadsTo(tagBLOCK *from, tagBLOCK *to)
 {
-    return from->successors && !from->successors->next && from->successors->block == to;
+    return from->successors && !from->successors->nextOut && from->successors->destination == to;
 }
 
 static __forceinline bool IsConditionalBranch(Tuple *t)
@@ -42,15 +34,15 @@ int SsaSearchCmovs(tagFUNC *func)
         if (!IsConditionalBranch(branch))
             continue;
         tagARC *edge = block->successors;
-        if (!edge || !edge->next || edge->next->next)
+        if (!edge || !edge->nextOut || edge->nextOut->nextOut)
             continue;
-        tagBLOCK *moveBlock = edge->block;
-        tagBLOCK *join = edge->next->block;
+        tagBLOCK *moveBlock = edge->destination;
+        tagBLOCK *join = edge->nextOut->destination;
         if (!OnlyLeadsTo(moveBlock, join)) {
             if (!OnlyLeadsTo(join, moveBlock))
                 continue;
             moveBlock = join;
-            join = edge->block;
+            join = edge->destination;
         }
         if (last == moveBlock->first && moveBlock->last == join->first)
             SsaSearchCmovIndirs(func, block, moveBlock, branch);

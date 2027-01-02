@@ -1,5 +1,6 @@
 // fgweight.obj, cgintrin.obj and warn.obj functions: the weighted flow graph, an
 // intrinsic expansion, and forward set propagation.
+#include "arc.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
@@ -10,15 +11,6 @@
 struct tagLOOP;
 struct tagNATURALLOOP;
 struct tagINSTR;
-
-struct tagARC {
-    tagARC *nextOut;            // 0x00
-    tagARC *nextIn;             // 0x04
-    struct tagBLOCK *source;    // 0x08
-    struct tagBLOCK *destination; // 0x0c
-    char field_10[0x14];        // 0x10
-    int id;                     // 0x24
-};
 
 // A block of the flow graph.  The members overlap between the passes that see
 // it: in fgweight +8 is the incoming arc list, in warn the instruction list.
@@ -110,7 +102,7 @@ void __fastcall WGIdentifyBackArcs(tagFUNC *func)
                 if (arc) {
                     do {
                         if (arc->source->number >= block->number) {
-                            tlsContext.backArcs[arc->id] = block->loop;
+                            tlsContext.backArcs[arc->number] = block->loop;
                             tagARC *a = arc;
                             found = 1;
                             while (a->destination->outgoing) {
@@ -118,7 +110,7 @@ void __fastcall WGIdentifyBackArcs(tagFUNC *func)
                                     break;
                                 if (!a->source->incoming || a->source->incoming->nextIn)
                                     break;
-                                tlsContext.backArcs[a->id] = block->loop;
+                                tlsContext.backArcs[a->number] = block->loop;
                                 a = a->destination->outgoing;
                                 if (a == arc)
                                     break;

@@ -1,5 +1,6 @@
 // build: ltcg
 // Merge entering register sets at a join, inserting an airlock on critical edges.
+#include "arc.h"
 #include "block.h"
 #include "bitvector.h"
 #include "tuple.h"
@@ -13,13 +14,6 @@ enum tagMEMPOOL { MP_9 = 9 };
 struct RegInfo {
     unsigned long index;
 };
-struct tagARC {
-    tagARC *nextOut;
-    tagARC *nextIn;
-    tagBLOCK *from;
-    tagBLOCK *to;
-};
-
 tagBV *__fastcall BvAllocPbv(tagMEMPOOL);
 void __fastcall BvFreePbv(tagBV *);
 void __fastcall SbvFree(tagBV *);
@@ -118,10 +112,10 @@ void __fastcall GrgAirlockEnterloads(tagFUNC *func, tagBLOCK *block, int useGlob
     for (; arc; arc = next) {
         next = arc->nextIn;
         SbvCopy(needed, block->liveIn);
-        SbvMinus(needed, arc->from->liveOut);
+        SbvMinus(needed, arc->source->liveOut);
         if (!needed->head)
             continue;
-        tagBLOCK *where = arc->from;
+        tagBLOCK *where = arc->source;
         if (where->outgoing->nextOut || (where->flags & 0x1000000)) {
             if (airlock) {
                 // Redirect to the last airlock only if its enter operations cover this set exactly.

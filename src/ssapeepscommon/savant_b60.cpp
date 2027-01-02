@@ -1,4 +1,5 @@
 // PpCanPropagateForward (ssapeepscommon.obj) and SsaLoptRenameRval (ssa_alias.obj).
+#include "arc.h"
 #include "block.h"
 #include "context.h"
 #include "symbol.h"
@@ -16,13 +17,6 @@ enum tagMEMPOOL { MEMPOOL_0 = 0 };
 
 union BitWord { unsigned __int64 bits; struct { unsigned low; unsigned high; }; };
 struct tagBV { BitWord *words; };
-
-struct tagARC {
-    void *field_0;                                      // 0x00
-    tagARC *next;                                       // 0x04
-    tagBLOCK *child;                                    // 0x08
-};
-
 
 extern const unsigned long long BIT_masks[];
 extern const TupleType g_103e7370;
@@ -168,10 +162,10 @@ int __fastcall PpCanPropagateForward(Tuple *t1, Tuple *t2, Tuple *t3)
             b->flags_int &= ~0x100000;
     }
     t2->blk->flags_int |= 0x100000;
-    for (tagARC *arc = target->arcs_8; arc; arc = arc->next) {
-        if (arc->child->flags_int & 0x100000)
+    for (tagARC *arc = target->arcs_8; arc; arc = arc->nextIn) {
+        if (arc->source->flags_int & 0x100000)
             continue;
-        if (!PpCanPropagateForwardStep(t1, arc->child))
+        if (!PpCanPropagateForwardStep(t1, arc->source))
             return 0;
     }
     return 1;

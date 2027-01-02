@@ -1,6 +1,7 @@
 // Shared types and declarations for the renaming passes of ssa_alias.obj.
 // Offsets are read off the code of 17.00.61030.
 #pragma once
+#include "arc.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
@@ -20,13 +21,6 @@ enum tagMEMPOOL { MEMPOOL_17 = 0x17, MEMPOOL_18 = 0x18, MEMPOOL_19 = 0x19 };
 
 
 
-
-struct tagARC {
-    tagARC *nextOut;                                    // 0x00
-    tagARC *nextIn;                                     // 0x04
-    tagBLOCK *source;                                   // 0x08
-    tagBLOCK *destination;                              // 0x0c
-};
 
 
 struct BlockList { tagBLOCK *first; tagBLOCK *last; };

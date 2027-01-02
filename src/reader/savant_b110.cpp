@@ -1,4 +1,5 @@
 // Three functions of different object files, worked on together (batch 110).
+#include "arc.h"
 #include "bottomup.h"
 #include "func.h"
 #include "block.h"
@@ -126,16 +127,6 @@ void __fastcall SsrFixAaAddressed(tagSYMBOL *sym)
 
 // Partial inlining: walking the closure of a block (ptinl.obj).
 struct tagARC;
-
-struct tagARC {
-    tagARC *nextOut;    // 0x00
-    tagARC *nextIn;     // 0x04
-    tagBLOCK *source;   // 0x08
-    tagBLOCK *sink;     // 0x0c
-};
-
-
-
 
 static inline int IsBranchOpcode(unsigned op)
 {

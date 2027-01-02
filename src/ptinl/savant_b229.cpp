@@ -1,5 +1,6 @@
 // Functions of ptinl.obj and imeta.obj.
 // build: /EHs-c- /GS
+#include "arc.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
@@ -8,14 +9,6 @@
 
 struct tagARC;
 
-
-
-struct tagARC {
-    tagARC *nextOutgoing;           // 00
-    tagARC *nextIncoming;           // 04
-    tagBLOCK *source;               // 08
-    tagBLOCK *sink;                 // 0c
-};
 
 
 // The symbol behind a register or temporary operand.
@@ -69,7 +62,7 @@ void __fastcall PtInlComputeReachingAddresses(tagFUNC *func)
             if (!(block->flags & Entry))
                 continue;
             SbvFreeList(set);
-            for (tagARC *arc = block->incoming; arc; arc = arc->nextIncoming) {
+            for (tagARC *arc = block->incoming; arc; arc = arc->nextIn) {
                 if (block->flags & Entry)
                     SbvOr(set, block->field_44);
             }
@@ -85,7 +78,7 @@ void __fastcall PtInlComputeReachingAddresses(tagFUNC *func)
         if (!(block->flags & Entry))
             continue;
         SbvFreeList(set);
-        for (tagARC *arc = block->incoming; arc; arc = arc->nextIncoming) {
+        for (tagARC *arc = block->incoming; arc; arc = arc->nextIn) {
             tagBLOCK *pred = arc->source;
             if (pred->flags & Entry)
                 SbvOr(set, pred->field_44);

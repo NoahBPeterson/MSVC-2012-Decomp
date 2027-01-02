@@ -1,6 +1,7 @@
 // build: ltcg
 // Collecting the tuples (or induction variables) of a loop that one of the loop optimisations may work on.
 // The kind selects the optimisation; the result is the candidate list.
+#include "arc.h"
 #include "loop.h"
 #include "block.h"
 #include "accessors.h"
@@ -157,15 +158,6 @@ struct tagSYM {
     tagGOPTLIST *defs;          // 0x5c  (of Tuple)
     tagGOPTLIST *uses;          // 0x60
 };
-
-struct tagARC {
-    tagARC *next;
-    void *field_4;
-    void *field_8;
-    tagBLOCK *block;            // 0x0c
-};
-
-
 
 extern TupleType g_103e78fc;
 
@@ -473,8 +465,8 @@ tagGOPTLIST *__fastcall LoptFindCandidates(tagLOOP *loop, int kind)
                 if (!(LoptIsInductionVariable(cmp->src) && LoptIsRegionConstant(cmp->src->next))
                     && !(LoptIsRegionConstant(cmp->src) && LoptIsInductionVariable(cmp->src->next)))
                     continue;
-                for (tagARC *edge = from->successors; edge; edge = edge->next) {
-                    if (edge->block->loop != loop) {
+                for (tagARC *edge = from->successors; edge; edge = edge->nextOut) {
+                    if (edge->destination->loop != loop) {
                         LoptAddCandidate(cmp);
                         break;
                     }

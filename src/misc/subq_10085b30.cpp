@@ -1,3 +1,4 @@
+#include "arc.h"
 #include "func.h"
 #include "block.h"
 #include "bitvector.h"
@@ -10,13 +11,6 @@ extern "C" void _ReadWriteBarrier();
 struct tagARC;
 struct tagSHRINKLOC;
 
-
-struct tagARC {
-    tagARC *next;               // 0x00
-    tagARC *nextPred;           // 0x04
-    tagBLOCK *source;           // 0x08
-    tagBLOCK *target;           // 0x0c
-};
 
 struct tagSHRINKLOC {
     tagSHRINKLOC *next;         // 0x00
@@ -92,7 +86,7 @@ int __fastcall MscExpandRestoreLoc(tagFUNC *f, tagBV *tmp, tagSHRINKLOC **saves,
 
     FbvSetAll(tmp, ((unsigned long &)tlsContext.blockCount));
     for (tagSHRINKLOC *p = restores[reg]; p; p = p->next)
-        FbvAnd(tmp, (p->block ? p->block : p->edge->target)->postDominators);
+        FbvAnd(tmp, (p->block ? p->block : p->edge->destination)->postDominators);
     tagBLOCK *b;
     for (b = f->graph->first->next; b; b = b->dfoNext)
         if (TestBit(tmp, b->number_u))
@@ -105,15 +99,15 @@ int __fastcall MscExpandRestoreLoc(tagFUNC *f, tagBV *tmp, tagSHRINKLOC **saves,
             tagARC *e = p->edge;
             if (!e) {
                 e = p->block->succs;
-                if (!e || e->next)
+                if (!e || e->nextOut)
                     break;
             }
-            if (e->target != b)
+            if (e->destination != b)
                 break;
             count++;
         }
         if (!p) {
-            for (tagARC *e = b->preds; e; e = e->nextPred)
+            for (tagARC *e = b->preds; e; e = e->nextIn)
                 count--;
             if (count < 0) {
                 Tuple *t = Tuple::FindPrevLabelOrInstr(b->first);
@@ -136,8 +130,8 @@ int __fastcall MscExpandRestoreLoc(tagFUNC *f, tagBV *tmp, tagSHRINKLOC **saves,
                     from->spIn = in | LoopBitOf(reg);
                     changed = 1;
                 } else {
-                    for (tagARC *arc = from->succs; arc; arc = arc->next) {
-                        tagBLOCK *to = arc->target;
+                    for (tagARC *arc = from->succs; arc; arc = arc->nextOut) {
+                        tagBLOCK *to = arc->destination;
                         if (to == b)
                             continue;
                         unsigned long hi = HighOffset(reg);

@@ -1,4 +1,5 @@
 // Extending liveness across join blocks to avoid register airlocks on back-edges and merges.
+#include "arc.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
@@ -9,14 +10,6 @@ enum tagMEMPOOL { MP_9 = 9 };
 
 
 class Tuple;
-
-struct tagARC {
-    int field_0;                                    // 0x00
-    tagARC *next;                                   // 0x04
-    tagBLOCK *from;                                 // 0x08
-};
-
-
 
 tagBV *__fastcall BvAllocPbv(tagMEMPOOL);
 void __fastcall BvFreePbv(tagBV *);
@@ -44,11 +37,11 @@ void __fastcall AvoidAirlocks(tagFUNC *func)
 
     for (tagBLOCK *blk = func->firstBlock->prev; blk; blk = blk->prev) {
         tagARC *arc = blk->preds;
-        if (arc && arc->next) {
+        if (arc && arc->nextIn) {
             do {
-                if (arc->from->number < blk->number) {
+                if (arc->source->number < blk->number) {
                     SbvCopy(diffBv, blk->liveIn);
-                    SbvMinus(diffBv, arc->from->liveOut);
+                    SbvMinus(diffBv, arc->source->liveOut);
                     if (diffBv->head) {
                         if (!domBv)
                             domBv = FbvCreateFrom(blk->doms);
@@ -82,7 +75,7 @@ void __fastcall AvoidAirlocks(tagFUNC *func)
                         }
                     }
                 }
-                arc = arc->next;
+                arc = arc->nextIn;
             } while (arc);
         }
     }

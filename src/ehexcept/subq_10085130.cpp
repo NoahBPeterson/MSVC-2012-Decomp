@@ -3,20 +3,13 @@
 // block graph depth first. A block remembers the state it was entered with, its tuples move the
 // running state (push for the state tuples, the state itself into every instruction), and when the
 // successors are done the state is popped back to the remembered one.
+#include "arc.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
-
-struct tagARC {
-    tagARC *next_succ;                    // 0x00
-    tagARC *next_pred;                    // 0x04
-    struct tagBLOCK *src;                  // 0x08
-    struct tagBLOCK *dst;                  // 0x0c
-};
-
 
 struct StateEntry {
     Tuple *tuple;                          // 0x00
@@ -56,8 +49,8 @@ void EhRenameStates(tagBLOCK *block)
             inHandler = 1;
     }
     if (!inHandler) {
-        for (tagARC *e = block->succs; e; e = e->next_succ) {
-            tagBLOCK *succ = e->dst;
+        for (tagARC *e = block->succs; e; e = e->nextOut) {
+            tagBLOCK *succ = e->destination;
             if (!(succ->flags & 1) || succ->state < tlsContext.tls_dbf8)
                 EhRenameStates(succ);
         }

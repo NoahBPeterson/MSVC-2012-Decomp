@@ -1,13 +1,6 @@
+#include "arc.h"
 #include "block.h"
 #include "tuple.h"
-struct tagARC {
-    tagARC *next;
-    int field_4;
-    tagBLOCK *from;
-    tagBLOCK *to;
-    char field_10[0x18];
-    __int64 count;
-};
 struct BranchInfo {
     char field_0[0x20];
     __int64 taken;
@@ -24,9 +17,9 @@ void BpAnnotateBranchTuple(Tuple *t, tagBLOCK *block)
     if (!t->info)
         t->info = (tagSWITCHINFO *)getmem(0, sizeof(BranchInfo));
     BranchInfo *info = (BranchInfo *)t->info;
-    for (tagARC *e = block->succs; e; e = e->next)
-        if (e->to == next)
-            info->fallThrough = e->count;
+    for (tagARC *e = block->succs; e; e = e->nextOut)
+        if (e->destination == next)
+            info->fallThrough = e->probability;
         else
-            info->taken = e->count;
+            info->taken = e->probability;
 }

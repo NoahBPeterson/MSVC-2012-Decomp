@@ -1,4 +1,5 @@
 // Loop hoisting and block-splitting helpers.
+#include "arc.h"
 #include "loop.h"
 #include "tuple.h"
 #include "symbol.h"
@@ -13,10 +14,6 @@ struct tagFUNC;
 struct tagBLOCK;
 enum tagMEMPOOL { Permanent };
 struct RegInfo { unsigned long bit; };
-struct tagARC {
-    tagARC *nextSucc, *nextPred;
-    tagBLOCK *from, *to;
-};
 unsigned char SbvTestBit(tagBV *, unsigned long);
 void SbvSetBit(tagBV *, unsigned long);
 tagBV *SbvCreateFrom(tagBV *);
@@ -57,11 +54,11 @@ int __fastcall HoistOutOfLoop(tagLOOP *loop, Tuple *t, tagSYM *sym, tagFUNC *fun
         tagBLOCK *from = p->block;
         tagARC *next;
         for (tagARC *arc = from->succ; arc; arc = next) {
-            tagBLOCK *to = arc->to;
-            next = arc->nextSucc;
+            tagBLOCK *to = arc->destination;
+            next = arc->nextOut;
             if (to->loop == loop)
                 continue;
-            if (to->pred->nextPred) {
+            if (to->pred->nextIn) {
                 tagBLOCK *airlock = FgInsertAirlockBlock(func, arc, from, to);
                 airlock->field_40 = SbvCreateFrom(to->field_40);
                 airlock->field_44 = SbvCreateFrom(to->field_40);
@@ -89,8 +86,8 @@ void SbvFreeList(tagBV *);
 
 static __forceinline tagCOMPONENT *JoinSuccessors(tagBLOCK *b, tagCOMPONENT *out)
 {
-    for (tagARC *arc = b->succ; arc; arc = arc->nextSucc) {
-        tagCOMPONENT *other = (tagCOMPONENT *)arc->to->in_38_u;
+    for (tagARC *arc = b->succ; arc; arc = arc->nextOut) {
+        tagCOMPONENT *other = (tagCOMPONENT *)arc->destination->in_38_u;
         if (other) {
             if (out) {
                 if (out != other)
@@ -128,8 +125,8 @@ void __fastcall NewLiveRanges(tagSYM *sym)
             unsigned liveOut = b->liveOut_28 & mask;
 
             if (liveIn) {
-                for (tagARC *arc = b->pred; arc; arc = arc->nextPred) {
-                    tagCOMPONENT *other = (tagCOMPONENT *)arc->from->out_3c_u;
+                for (tagARC *arc = b->pred; arc; arc = arc->nextIn) {
+                    tagCOMPONENT *other = (tagCOMPONENT *)arc->source->out_3c_u;
                     if (other) {
                         if (in) {
                             if (in != other)

@@ -4,6 +4,7 @@
 // A loop whose body starts with a test of its own counter against an invariant gets min(bound, invariant) as its bound,
 // computed before the loop, and a branch around the loop for the case that nothing is left. The test in the body goes
 // away, and the uses of the counter are renamed.
+#include "arc.h"
 #include "block.h"
 #include "accessors.h"
 #include "context.h"
@@ -62,10 +63,6 @@ struct LoopInfo {
 
 typedef void (__fastcall *InsertFn)(Tuple *, Tuple *);
 
-struct tagARC {
-    tagARC *nextOut;
-    tagARC *nextIn;
-};
 __declspec(noinline) int FgInArcCount(tagBLOCK *block)
 {
     int count = 0;

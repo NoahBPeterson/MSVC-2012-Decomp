@@ -11,7 +11,7 @@ int __fastcall FgNumberArcs(tagFUNC *func)
     int count = 0;
     for (tagBLOCK *block = func->graph->first; block; block = block->next) {
         for (tagARC *arc = block->outgoing; arc; arc = arc->nextOut)
-            arc->field_24 = count++;
+            arc->number = count++;
     }
     if (count >= 0x7fffffff)
         fatal(0x35, SSGetUnameW(func->symbol));

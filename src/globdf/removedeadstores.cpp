@@ -9,6 +9,7 @@
 // and can have their own profile counts.
 // The original copies a TupleType in line.
 #define TUPLETYPE_COPY __forceinline
+#include "arc.h"
 #include "symbol.h"         // tagSYM; tuple.h
 #include "loop.h"
 #include "fesymbol.h"
@@ -42,11 +43,6 @@ struct tagINDIRADDRESS {
     tagSYM *base;
 };
 struct tagPROBEINFO { int field_0, code; };
-struct tagARC {
-    tagARC *nextOut, *nextIn;
-    tagBLOCK *source, *destination;
-};
-
 struct VectorPools {
     tagSBV *first[47];
     tagSBV *last[47];

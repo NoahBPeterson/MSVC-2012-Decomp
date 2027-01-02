@@ -2,18 +2,10 @@
 // Searches outgoing edges of a block with high frequency to find an inlinee tail.
 // The whole-program link knows that GrInitUnvisited2 leaves edx (the block) alone, so e is read from edx after the
 // call; the body below stands in for it and does the same.
+#include "arc.h"
 #include "block.h"
 #include "func.h"
 struct tagGRAPH;
-
-struct tagARC {
-    tagARC *next;           // 0x00
-    char pad_04[0x08];
-    tagBLOCK *target;     // 0x0c
-    char pad_10[0x18];
-    __int64 weight;       // 0x28
-};
-
 
 struct tagGRAPH {
     char pad_00[0x10];
@@ -33,9 +25,9 @@ int __fastcall PtInlFindInlineeTail(tagFUNC *fn, tagBLOCK *blk, int *out)
 {
     GrInitUnvisited2((tagGRAPH *)fn->graph);
     int found = 0;
-    for (tagARC *e = blk->edges; e; e = e->next) {
-        if (e->weight >= 10000000LL)
-            found |= PtInlFindOneInlineeTail(fn, e->target, out);
+    for (tagARC *e = blk->edges; e; e = e->nextOut) {
+        if (e->probability >= 10000000LL)
+            found |= PtInlFindOneInlineeTail(fn, e->destination, out);
     }
     return found;
 }

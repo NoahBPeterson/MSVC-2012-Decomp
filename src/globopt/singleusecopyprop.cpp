@@ -5,6 +5,7 @@
 // that reach this point and the uses seen since. GoptSingleUseCpropUse decides at each use whether one of those
 // assignments can be folded into it, marks it COPY_FOLDS and puts it on the symbol's `folds`. Whatever makes a fold
 // wrong or useless afterwards marks the assignment COPY_STAYS, and that is final.
+#include "arc.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
@@ -23,17 +24,6 @@ enum {
 };
 
 enum { FIRST_OPCODE_TABLE = 0x528 };
-
-struct tagARC {
-    tagARC *nextSucc;                               // 0x00
-    tagARC *nextPred;                               // 0x04
-    tagBLOCK *from;                                 // 0x08
-    tagBLOCK *to;                                   // 0x0c
-};
-
-
-
-
 
 struct tagSBVNEXTPOS {
     int field_0[3];
@@ -269,8 +259,8 @@ void GoptSingleUseCopyProp(tagFUNC *func)
         tagSYM *active = END_OF_ACTIVE;
 
         // What reaches the block: the lists left at the end of the predecessors already walked.
-        for (tagARC *in = blk->preds; in; in = in->nextPred) {
-            tagBLOCK *pred = in->from;
+        for (tagARC *in = blk->preds; in; in = in->nextIn) {
+            tagBLOCK *pred = in->source;
             if (pred->number >= blk->number)
                 continue;
             for (tagGOPTLIST *reaching = pred->copyState; reaching; reaching = reaching->next) {
@@ -298,7 +288,7 @@ void GoptSingleUseCopyProp(tagFUNC *func)
         }
 
         // Where paths meet, a definition goes on only when it is the only one and has exactly one use so far.
-        if (!blk->preds || blk->preds->nextPred) {
+        if (!blk->preds || blk->preds->nextIn) {
             for (tagSYM *joined = active; joined != END_OF_ACTIVE; joined = joined->nextActive) {
                 if (joined->uses && !joined->uses->next && joined->defs && !joined->defs->next)
                     continue;
@@ -404,8 +394,8 @@ void GoptSingleUseCopyProp(tagFUNC *func)
         bool inLoop = false;
         tagBV *liveInLoop = 0;
         int backArcs = 0;
-        for (tagARC *out = blk->succs; out; out = out->nextSucc) {
-            tagBLOCK *succ = out->to;
+        for (tagARC *out = blk->succs; out; out = out->nextOut) {
+            tagBLOCK *succ = out->destination;
             if (succ->number <= blk->number) {
                 ++backArcs;
                 if (!inLoop) {
@@ -442,7 +432,7 @@ void GoptSingleUseCopyProp(tagFUNC *func)
         }
 
         int succs = 0;
-        for (tagARC *edge = blk->succs; edge; edge = edge->nextSucc)
+        for (tagARC *edge = blk->succs; edge; edge = edge->nextOut)
             ++succs;
         blk->copyStateUsers = succs - backArcs;
         if (blk->copyStateUsers > 0) {

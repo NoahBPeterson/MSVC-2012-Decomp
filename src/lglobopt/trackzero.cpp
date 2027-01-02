@@ -1,6 +1,7 @@
 // build: ltcg
 // Tracking the 32-bit parts of the XMM registers that are zero at the end of each block, to a fixed point over the
 // flow graph. LgoEvaluateZero does one block.
+#include "arc.h"
 #include "module.h"
 #include "func.h"
 #include "block.h"
@@ -14,14 +15,6 @@ struct Node {
     Node *next;                              // +0
     Tuple *tup;                              // +4
 };
-
-struct tagARC {
-    char pad_0[4];
-    tagARC *next;                          // +4
-    tagBLOCK *block;                         // +8
-};
-
-
 
 struct tagBlkInfo {
     tagBV *in;                               // +0
@@ -125,8 +118,8 @@ void LgoTrackZero(tagFUNC *func)
             FbvSetAll(zero, 0x40);
             int upper = 0;
             if (block->preds)
-                for (tagARC *pred = block->preds; pred; pred = pred->next) {
-                    tagBlkInfo *from = infos[pred->block->index_int];
+                for (tagARC *pred = block->preds; pred; pred = pred->nextIn) {
+                    tagBlkInfo *from = infos[pred->source->index_int];
                     AndInto(zero, from->out);
                     upper |= from->upperOut;
                 }

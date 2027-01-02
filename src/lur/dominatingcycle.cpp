@@ -1,14 +1,10 @@
+#include "arc.h"
 #include "loop.h"
 #include "block.h"
 #include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
 
-struct tagARC {
-    tagARC *next;
-    char pad_4[8];
-    tagBLOCK *to;
-};
 enum tagMEMPOOL { Scratch = 8 };
 extern const unsigned long RegAttrib[];
 int LurSymsEqual(tagSYM *, tagSYM *);
@@ -93,8 +89,8 @@ int __fastcall LurDominatingCycle(tagLOOP *loop, Tuple *operand, Tuple *copy)
     tagBV *visited = BvAllocPbv(Scratch);
     visited->pool = Scratch;
     for (tagBLOCKLIST *exit = loop->exits; exit; exit = exit->next) {
-        for (tagARC *arc = exit->block->succ; arc; arc = arc->next) {
-            if (arc->to->loop != loop && LurSearchUse(phi->dst, arc->to, visited)) {
+        for (tagARC *arc = exit->block->succ; arc; arc = arc->nextOut) {
+            if (arc->destination->loop != loop && LurSearchUse(phi->dst, arc->destination, visited)) {
                 SbvFree(visited);
                 return 0;
             }

@@ -1,4 +1,5 @@
 // build: ltcg /GS
+#include "arc.h"
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
@@ -46,12 +47,6 @@ struct Global {
     char pad_0[0x38];
     unsigned index;
     tagLSRAINTERVAL *interval;
-};
-
-struct tagARC {
-    tagARC *next;
-    int field_4, field_8;
-    tagBLOCK *target;
 };
 
 // These walks from tuple/navigation.cpp leave edx free for the interval in the caller.
@@ -155,8 +150,8 @@ void LsraBuildGlobalIntervals(tagFUNC *func)
         changed = 0;
         for (tagBLOCK *b = func->blocks_8_block->prev->prev; b; b = b->prev) {
             FbvZeroAll(out);
-            for (tagARC *e = b->successors; e; e = e->next)
-                FbvOr(out, e->target->liveIn_2c);
+            for (tagARC *e = b->successors; e; e = e->nextOut)
+                FbvOr(out, e->destination->liveIn_2c);
             if (!first && FbvCmp(out, b->liveOut_30))
                 continue;
             FbvUnionMinus(in, out, b->defs, b->uses);

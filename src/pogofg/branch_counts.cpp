@@ -56,7 +56,7 @@ __int64 PogoFgAirlockCount(tagARC *arc, tagBLOCK *block)
         return arc->count;
     __int64 count = 0;
     Tuple *other = Tuple::FindPrev(last->condition_3c, KIND_BLOCK);
-    tagBLOCK *to = arc->to;
+    tagBLOCK *to = arc->destination;
     if (to == other->bb)
         count = probe->defaultCount;
     for (SwitchCase *item = (SwitchCase *)last->cases; item; item = item->next)

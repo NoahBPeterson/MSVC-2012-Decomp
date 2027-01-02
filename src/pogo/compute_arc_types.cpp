@@ -8,9 +8,9 @@
 __declspec(noinline) void __fastcall FgTakenNotTaken(tagBLOCK *block, tagARC **taken, tagARC **notTaken)
 {
     tagARC *first = block->succs;
-    tagARC *second = first->nextSucc;
+    tagARC *second = first->nextOut;
     *taken = first;
-    tagBLOCK *sink = second->sink;
+    tagBLOCK *sink = second->destination;
     *notTaken = second;
     if (sink != block->next) {
         *taken = second;
@@ -65,8 +65,8 @@ void __fastcall PogoComputeArcProbeTypes(tagFUNC *func, POGOARCPROBE_ENUM *types
         __assume(kind < 0x80);
         unsigned op;
         if (kind == KIND_VALUEOP || ((op = t->opcode) == OP_SWITCH_CALL && !Tuple::HasBranchLabel(t))) {
-            for (tagARC *arc = block->succs; arc; arc = arc->nextSucc)
-                types[arc->index] = PAP_IGNORED;
+            for (tagARC *arc = block->succs; arc; arc = arc->nextOut)
+                types[arc->number] = PAP_IGNORED;
         } else if (kind == KIND_BRANCH && (t->field_3c || op == OP_BRANCH || (op > 0x5bb && !IsUnconditionalOp(op)))) {
             tagARC *taken, *notTaken;
             FgTakenNotTaken(block, &taken, &notTaken);
@@ -75,10 +75,10 @@ void __fastcall PogoComputeArcProbeTypes(tagFUNC *func, POGOARCPROBE_ENUM *types
                 info = ProbeOf(t);
             _ReadWriteBarrier();        // keeps the second test of the opcode
             if (op == OP_BRANCH) {
-                types[taken->index] = PAP_IGNORED;
-                types[notTaken->index] = PAP_NONE;
+                types[taken->number] = PAP_IGNORED;
+                types[notTaken->number] = PAP_NONE;
             } else if (info->branch.type > PBT_LAST_REAL) {
-                tagLOOP *target = taken->sink->loop;
+                tagLOOP *target = taken->destination->loop;
                 tagLOOP *loop = block->loop;
                 if (loop && target != loop && !(target && LgIsParentLoop(target, loop)) && loop->exits && !loop->exits->next) {
                     // The branch leaves a loop with one exit.
@@ -87,13 +87,13 @@ void __fastcall PogoComputeArcProbeTypes(tagFUNC *func, POGOARCPROBE_ENUM *types
                     notTaken = other;
                 }
                 if (info->branch.type == PBT_INTRINSIC) {
-                    types[taken->index] = PAP_IGNORED;
-                    types[notTaken->index] = PAP_NONE;
+                    types[taken->number] = PAP_IGNORED;
+                    types[notTaken->number] = PAP_NONE;
                 } else {
                     if (info->branch.takenKnown)
-                        types[taken->index] = PAP_IGNORED;
+                        types[taken->number] = PAP_IGNORED;
                     if (info->branch.notTakenKnown)
-                        types[notTaken->index] = PAP_IGNORED;
+                        types[notTaken->number] = PAP_IGNORED;
                 }
             } else {
                 if (info->branch.isLoopBranch && !ProbeInLoop(block, info))
@@ -112,7 +112,7 @@ void __fastcall PogoComputeArcProbeTypes(tagFUNC *func, POGOARCPROBE_ENUM *types
                     need = PAP_NONE;
                 else
                     need = PAP_USUAL;
-                types[taken->index] = need;
+                types[taken->number] = need;
                 if (info->branch.notTakenProbed)
                     need = PAP_BRANCH;
                 else if (info->branch.notTakenUnlikely)
@@ -121,10 +121,10 @@ void __fastcall PogoComputeArcProbeTypes(tagFUNC *func, POGOARCPROBE_ENUM *types
                     need = PAP_NONE;
                 else
                     need = PAP_USUAL;
-                types[notTaken->index] = need;
+                types[notTaken->number] = need;
             }
         }
         if (block->flags & 0x10)
-            types[block->succs->index] = PAP_IGNORED;
+            types[block->succs->number] = PAP_IGNORED;
     }
 }

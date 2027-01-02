@@ -1,17 +1,10 @@
 // The counts of a profiled switch, put on its block and the arcs to its cases.
+#include "arc.h"
 #include "block.h"
 #include "context.h"
 #include "tuple.h"
 
 // An arc of the flow graph.
-struct tagARC {
-    tagARC *next;                        // the block's next successor
-    char pad_4[0x14];
-    __int64 count;                       // 0x18
-    unsigned char counted;               // 0x20
-};
-
-
 // A label, and the operand that names one: +0x18 of the operand is the label, +0x28 of the label its block.
 struct Label {
     char pad_0[0x18];
@@ -83,7 +76,7 @@ void __fastcall PogoFgGatherSwitchCounts(tagBLOCK *block, Tuple *t, tagPROBEINFO
         }
         arc->count += *c->count;
     }
-    for (tagARC *arc = block->successors; arc; arc = arc->next) {
+    for (tagARC *arc = block->successors; arc; arc = arc->nextOut) {
         if (!arc->counted) {
             arc->count = 0;
             arc->counted = 1;

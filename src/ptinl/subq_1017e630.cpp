@@ -1,6 +1,7 @@
 // build: ltcg
 // Finishing the remainder of a partially inlined function: replace the inlinee's
 // body with the remainder and wire the entries through a switch.
+#include "arc.h"
 #include "symbol.h"
 #include "func.h"
 #include "block.h"
@@ -17,7 +18,6 @@ enum { };            // Tuple::flags
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
-struct tagARC { tagARC *nextOut; tagARC *nextIn; tagBLOCK *source; tagBLOCK *destination; };
 struct tagBLOCKLIST { tagBLOCK *block; tagBLOCKLIST *next; int field_8; };
 struct tagEHFLAG { tagEHFLAG *next; tagSYM *sym; };
 struct casenode_st {

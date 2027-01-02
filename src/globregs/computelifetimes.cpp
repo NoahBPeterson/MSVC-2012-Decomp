@@ -1,6 +1,7 @@
 // build: /O2
 // Number lifetimes while walking the block list and the tuples in reverse.
 // The register pass uses both candidate numbers and lifetime numbers here.
+#include "arc.h"
 #include "bitvector.h"
 #include "tuple.h"
 #include "block.h"
@@ -58,12 +59,6 @@ struct tagBESYMTAB {
 struct PasEntry {
     unsigned index;
     char pad_4[12];
-};
-
-struct tagARC {
-    tagARC *nextOut;
-    tagARC *nextIn;
-    tagBLOCK *from;
 };
 
 struct LoopInfo {
@@ -606,7 +601,7 @@ int ComputeLifetimes(tagBLOCK *entryBlock, int count)
         tagBLOCK *next = b->prev;
         int connected = 0;
         for (tagARC *edge = b->in; edge; edge = edge->nextIn) {
-            tagBLOCK *pred = edge->from;
+            tagBLOCK *pred = edge->source;
             if (pred == next)
                 connected = 1;
             if (!pred->numbersOut)

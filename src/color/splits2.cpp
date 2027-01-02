@@ -1,6 +1,7 @@
 // build: ltcg /Zc:wchar_t-
 // Splitting live ranges in the old register allocator. Scan instructions backward to
 // find pressure peaks, then put additional splits on control-flow boundaries.
+#include "arc.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
@@ -9,10 +10,6 @@
 #include "context.h"
 enum GLOBREGLASS_ENUM { GLOBREGLASS_I, GLOBREGLASS_F };
 enum tagMEMPOOL { MEMPOOL_9 = 9 };
-struct tagARC {
-    tagARC *nextSucc, *nextPred;
-    tagBLOCK *from, *to;
-};
 struct tagCOBLOCKLIST {
     tagCOBLOCKLIST *next;
     int field_4;
@@ -454,10 +451,10 @@ static __forceinline void SplitExit(tagBLOCK *block, tagSYM *sym)
 static __forceinline void QueueSuccessor(tagCOBLOCKLIST *&list, tagARC *edge, int group)
 {
     tagCOBLOCKLIST *p = ColGetNewBlockList();
-    p->block = edge->to;
+    p->block = edge->destination;
     p->next = list;
     list = p;
-    edge->to->group = group;
+    edge->destination->group = group;
 }
 
 // @ 0x101b9d50 exact
@@ -481,12 +478,12 @@ void __fastcall InsertAdditionalSplitsOne(tagSYM *sym, tagBV *available)
             tagCOBLOCKLIST *pending = 0;
             tagARC *edge;
             if (BlockSplitsOne(sym, block, freeRegs, 1, available) && SbvTestBit(block->liveOut, sym->number)) {
-                for (edge = block->succ; edge; edge = edge->nextSucc)
-                    if (edge->to->group)
+                for (edge = block->succ; edge; edge = edge->nextOut)
+                    if (edge->destination->group)
                         break;
                 if (!edge) {
-                    for (edge = block->succ; edge; edge = edge->nextSucc)
-                        if (SbvTestBit(edge->to->liveIn, sym->number))
+                    for (edge = block->succ; edge; edge = edge->nextOut)
+                        if (SbvTestBit(edge->destination->liveIn, sym->number))
                             QueueSuccessor(pending, edge, group);
                 } else {
                     SplitExit(block, sym);
@@ -506,14 +503,14 @@ void __fastcall InsertAdditionalSplitsOne(tagSYM *sym, tagBV *available)
                     if (!BlockSplitsOne(sym, next, freeRegs, 0, available) ||
                         !SbvTestBit(next->liveOut, sym->number))
                         continue;
-                    for (edge = next->succ; edge; edge = edge->nextSucc)
-                        if (edge->to->group && edge->to->group != group)
+                    for (edge = next->succ; edge; edge = edge->nextOut)
+                        if (edge->destination->group && edge->destination->group != group)
                             break;
                     if (edge) {
                         SplitExit(next, sym);
                     } else {
-                        for (edge = next->succ; edge; edge = edge->nextSucc)
-                            if (!edge->to->group && SbvTestBit(edge->to->liveIn, sym->number))
+                        for (edge = next->succ; edge; edge = edge->nextOut)
+                            if (!edge->destination->group && SbvTestBit(edge->destination->liveIn, sym->number))
                                 QueueSuccessor(pending, edge, group);
                     }
                 }
@@ -574,8 +571,8 @@ static __forceinline tagDEFLIST *FindGroup(tagDEFLIST *groups, int count, int gr
 // Joins the group of a predecessor or successor, if at least one register then remains free.
 static __forceinline bool JoinNeighbour(tagBLOCK *block, tagDEFLIST *groups, int count, tagBV *freeRegs, tagBV *common)
 {
-    for (tagARC *arc = block->pred; arc; arc = arc->nextPred) {
-        int group = arc->from->group;
+    for (tagARC *arc = block->pred; arc; arc = arc->nextIn) {
+        int group = arc->source->group;
         if (group) {
             tagDEFLIST *match = FindGroup(groups, count, group);
             SbvCopy(common, freeRegs);
@@ -587,8 +584,8 @@ static __forceinline bool JoinNeighbour(tagBLOCK *block, tagDEFLIST *groups, int
             }
         }
     }
-    for (tagARC *arc = block->succ; arc; arc = arc->nextSucc) {
-        int group = arc->to->group;
+    for (tagARC *arc = block->succ; arc; arc = arc->nextOut) {
+        int group = arc->destination->group;
         if (group) {
             tagDEFLIST *match = FindGroup(groups, count, group);
             SbvCopy(common, freeRegs);
@@ -603,7 +600,7 @@ static __forceinline bool JoinNeighbour(tagBLOCK *block, tagDEFLIST *groups, int
     return false;
 }
 
-// @ 0x101b9970 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,21,22,23,24,25,26,27,28,29,20,30,31,32,33,34,35,36,37,38,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,39,40,41,42,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86; corder _regs$1$13673 < _block$1$13684 < _block$1$13694 < _count$1$13679 < _groups$1$13677 < _bv$1$13698
+// @ 0x101b9970 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,21,22,23,24,25,26,27,28,29,20,30,31,32,33,34,35,36,37,38,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,39,40,41,42,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86; corder _regs$1$13733 < _block$1$13744 < _block$1$13754 < _count$1$13739 < _groups$1$13737 < _bv$1$13758
 void __fastcall InsertAdditionalSplits(tagFUNC *func, tagBV *regs, tagBV *available)
 {
     tagDEFLIST *groups = 0;
@@ -651,9 +648,9 @@ void __fastcall InsertAdditionalSplits(tagFUNC *func, tagBV *regs, tagBV *availa
         // If every edge crosses a group boundary, split once inside this block.
         // Otherwise place the splits at the far ends of just the crossing edges.
         int same = 0, total = 0;
-        for (tagARC *arc = block->pred; arc; arc = arc->nextPred) {
+        for (tagARC *arc = block->pred; arc; arc = arc->nextIn) {
             ++total;
-            if (GroupOf(arc->from) == group)
+            if (GroupOf(arc->source) == group)
                 ++same;
         }
         if (same < total) {
@@ -661,19 +658,19 @@ void __fastcall InsertAdditionalSplits(tagFUNC *func, tagBV *regs, tagBV *availa
                 SplitEntry(block, regs);
                 block->flags |= 0x40000;
             } else {
-                for (tagARC *arc = block->pred; arc; arc = arc->nextPred) {
-                    if (arc->from->group != group) {
-                        SplitExit(arc->from, regs);
-                        arc->from->flags |= 0x40000;
+                for (tagARC *arc = block->pred; arc; arc = arc->nextIn) {
+                    if (arc->source->group != group) {
+                        SplitExit(arc->source, regs);
+                        arc->source->flags |= 0x40000;
                     }
                 }
             }
         }
         same = 0;
         total = 0;
-        for (tagARC *arc = block->succ; arc; arc = arc->nextSucc) {
+        for (tagARC *arc = block->succ; arc; arc = arc->nextOut) {
             ++total;
-            if (GroupOf(arc->to) == group)
+            if (GroupOf(arc->destination) == group)
                 ++same;
         }
         if (same < total) {
@@ -681,10 +678,10 @@ void __fastcall InsertAdditionalSplits(tagFUNC *func, tagBV *regs, tagBV *availa
                 SplitExit(block, regs);
                 block->flags |= 0x40000;
             } else {
-                for (tagARC *arc = block->succ; arc; arc = arc->nextSucc) {
-                    if (arc->to->group != group) {
-                        SplitEntry(arc->to, regs);
-                        arc->to->flags |= 0x40000;
+                for (tagARC *arc = block->succ; arc; arc = arc->nextOut) {
+                    if (arc->destination->group != group) {
+                        SplitEntry(arc->destination, regs);
+                        arc->destination->flags |= 0x40000;
                     }
                 }
             }

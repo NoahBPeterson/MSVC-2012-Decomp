@@ -1,22 +1,11 @@
 // build: ltcg
 // Gives a loop a landing pad block in front of its header, splitting the edge into the loop.
+#include "arc.h"
 #include "loop.h"
 #include "block.h"
 #include "func.h"
 #include "tuple.h"
 struct tagARC;
-struct tagARC {
-    tagARC *next;
-    int field_4;
-    int field_8;
-    tagBLOCK *block;
-    int field_10;
-    int field_14;
-    __int64 count;
-    unsigned char counted;
-    char field_21[3];
-    int field_24;
-};
 struct tagGRAPH;
 struct tagGRAPHEDGE;
 struct tagGRAPHNODE {
@@ -78,9 +67,9 @@ int LgMakeLandingPad1(tagLOOP *loop, tagFUNC *func)
     else {
         pad = FgSplitBlock(func, prev, Tuple::FindPrevInstrBB(header->first));
         header = 0;
-        for (tagARC *a = prev->preds_c; a; a = a->next)
-            if (a->block->loop == loop)
-                header = a->block;
+        for (tagARC *a = prev->preds_c; a; a = a->nextOut)
+            if (a->destination->loop == loop)
+                header = a->destination;
     }
     pad->loop = loop->parent;
     FgDeleteArcBlks(prev, header, func);

@@ -1,5 +1,6 @@
 // The two sets at +0x10 and +0x14 of a block's allocation record track
 // which neighbours have been seen and which can propagate through the block.
+#include "arc.h"
 #include "func.h"
 #include "block.h"
 #include "bitvector.h"
@@ -8,11 +9,6 @@ enum tagMEMPOOL { MP_8 = 8, MP_9 = 9 };
 struct tagSBVNEXTPOS {
     void *node;
     unsigned low, high;
-};
-
-struct tagARC {
-    tagARC *nextOut, *nextIn;
-    tagBLOCK *from, *to;
 };
 
 union tagNCOLTRACE {
@@ -70,9 +66,9 @@ void NColBuildTraces(tagFUNC *func)
             int number = b->number;
             BlockData *data = &tlsContext.blockData[number];
             for (tagARC *a = b->incoming; a; a = a->nextIn)
-                SbvOr(pending, tlsContext.blockData[a->from->number].propagate);
+                SbvOr(pending, tlsContext.blockData[a->source->number].propagate);
             for (tagARC *a = b->outgoing; a; a = a->nextOut)
-                SbvOr(pending, tlsContext.blockData[a->to->number].propagate);
+                SbvOr(pending, tlsContext.blockData[a->destination->number].propagate);
             SbvMinus(pending, data->seen);
             if (data->trace)
                 SbvMinus(pending, data->trace->blocks);

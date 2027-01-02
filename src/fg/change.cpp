@@ -1,5 +1,6 @@
 // Changing an endpoint relinks both adjacency lists. Save the old arc
 // information before GrDeleteEdge can put the node on the free list.
+#include "arc.h"
 #include "loop.h"
 #include "func.h"
 #include "block.h"
@@ -10,22 +11,6 @@
 
 struct tagGRAPH;
 struct tagGRAPHEDGE;
-
-struct tagARC {
-    tagARC *nextOut;
-    tagARC *nextIn;
-    tagBLOCK *source;
-    tagBLOCK *destination;
-    int field_10;
-    int field_14;
-    __int64 count;              // 0x18  (the profile's)
-    unsigned char field_20;
-    int field_24;
-};
-
-
-
-
 
 char *__fastcall getmem(unsigned int, unsigned int);
 void __fastcall GrDeleteEdge(tagGRAPH *, tagGRAPHEDGE *);
@@ -44,14 +29,14 @@ void __fastcall FgChangeSource(tagARC *arc, tagBLOCK *block, tagFUNC *func)
     int profile;
     if (tlsContext.profileMode == 2) {
         count = arc->count;
-        profile = arc->field_20;
+        profile = arc->counted;
     }
     GrDeleteEdge((tagGRAPH *)func->graph, (tagGRAPHEDGE *)arc);
     tagARC *added = FgAddArc(func, block, dest);
     added->field_10 = extra;
     if (tlsContext.profileMode == 2) {
         added->count = count;
-        added->field_20 = (unsigned char)profile;
+        added->counted = (unsigned char)profile;
     }
 }
 
@@ -64,7 +49,7 @@ void __fastcall FgChangeSink(tagARC *arc, tagBLOCK *block, tagFUNC *func)
     int profile;
     if (tlsContext.profileMode == 2) {
         count = arc->count;
-        profile = arc->field_20;
+        profile = arc->counted;
     }
     GrDeleteEdge((tagGRAPH *)func->graph, (tagGRAPHEDGE *)arc);
     tagFLOWGRAPH *graph = func->graph;
@@ -79,13 +64,13 @@ void __fastcall FgChangeSink(tagARC *arc, tagBLOCK *block, tagFUNC *func)
     added->destination = block;
     src->outgoing = added;
     block->incoming = added;
-    added->field_24 = -1;
-    added->field_20 = 0;
+    added->number = -1;
+    added->counted = 0;
     added->count = 0;
     added->field_10 = extra;
     if (tlsContext.profileMode == 2) {
         added->count = count;
-        added->field_20 = (unsigned char)profile;
+        added->counted = (unsigned char)profile;
     }
 }
 

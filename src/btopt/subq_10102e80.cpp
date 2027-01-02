@@ -1,15 +1,9 @@
 // build: ltcg
+#include "arc.h"
 #include "block.h"
 #include <intrin.h>
 // Whether a block can belong to a group of tests of one variable that branch tuning turns into a switch.
 #include "symbol.h"
-
-struct tagARC {
-    tagARC *nextOut;
-    tagARC *nextIn;
-    tagBLOCK *source;
-    tagBLOCK *destination;
-};
 
 class btopt {
     char field_0[0x24];

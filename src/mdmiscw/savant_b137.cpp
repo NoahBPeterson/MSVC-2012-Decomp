@@ -1,3 +1,4 @@
+#include "arc.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
@@ -61,18 +62,6 @@ long __fastcall WvmMdAdjustBranchLength(Tuple **pt, long offset, unsigned char c
 // The flow graph of bp.obj, as this file reads it: tagBLOCK and tagARC of
 // flowblocks.h, with the fields below 0x24 and past 0xb8 that propagate_freq uses.
 struct tagARC;
-struct tagARC {
-    tagARC *nextOut;            // 0x00: next arc of the source block's outgoing list
-    tagARC *nextIn;             // 0x04: next arc of the destination block's incoming list
-    tagBLOCK *source;           // 0x08
-    tagBLOCK *destination;      // 0x0c
-    char field_10[8];           // 0x10
-    __int64 freq;               // 0x18: frequency this arc carries
-    char field_20[8];           // 0x20
-    __int64 pct;                // 0x28: share of the source block's frequency
-    __int64 backFreq;           // 0x30: frequency of a back arc into the head block
-};
-
 __int64 __fastcall allmul(__int64, __int64);
 __int64 __fastcall alldiv(__int64, __int64);
 
@@ -94,9 +83,9 @@ void __fastcall propagate_freq(tagBLOCK *block, tagBLOCK *head)
         __int64 back = 0;
         for (arc = block->incoming; arc; arc = arc->nextIn) {
             if (arc->source->number < arc->destination->number)
-                block->freq += arc->freq;
+                block->freq += arc->count;
             else
-                back += arc->backFreq;
+                back += arc->backFrequency;
         }
         if (back > 99999999)
             back = 99999999;
@@ -106,9 +95,9 @@ void __fastcall propagate_freq(tagBLOCK *block, tagBLOCK *head)
     }
     block->flags_24 = flags | 1;
     for (arc = block->outgoing; arc; arc = arc->nextOut) {
-        arc->freq = arc->pct * block->freq / 100000000;
+        arc->count = arc->probability * block->freq / 100000000;
         if (arc->destination == head)
-            arc->backFreq = arc->pct * block->freq / 100000000;
+            arc->backFrequency = arc->probability * block->freq / 100000000;
     }
     for (arc = block->outgoing; arc; arc = arc->nextOut) {
         if (arc->source->number < arc->destination->number)

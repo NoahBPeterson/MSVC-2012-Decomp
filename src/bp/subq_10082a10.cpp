@@ -1,24 +1,12 @@
 // Branch probabilities of a block's outgoing arcs: the ten Ball & Larus
 // branch-prediction heuristics combined pairwise with Dempster-Shafer.
 
+#include "arc.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
 
 struct tagARC;
-
-struct tagARC {
-    tagARC *nextOut;        // 0x00
-    tagARC *nextIn;         // 0x04
-    tagBLOCK *source;       // 0x08
-    tagBLOCK *destination;  // 0x0c
-    char field_10[8];
-    __int64 count;          // 0x18
-    char field_20[8];
-    __int64 probability;    // 0x28
-    __int64 backFrequency;  // 0x30
-};
-
 
 // Tuple::kind values used here.
 enum { KIND_BRANCH = 0x11, KIND_SWITCH = 0x13 };

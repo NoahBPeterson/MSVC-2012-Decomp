@@ -2,6 +2,7 @@
 // FgFlowOpts: one walk over the blocks of a function. A branch that only leads to the next block goes, a conditional
 // branch around a jump is turned round, neighbouring labels become one, unused labels go, and a block that only the one
 // before it enters is joined to it. Returns whether anything changed.
+#include "arc.h"
 #include "loop.h"
 #include "block.h"
 #include "func.h"
@@ -55,12 +56,6 @@ public:
     static void RemoveLabel(Tuple *);
     static void Unlink(Tuple *);
     static void Free(Tuple *);
-};
-struct tagARC : tagGRAPHEDGE {
-    tagARC *next;                   // 0x00
-    tagARC *nextIncoming;           // 0x04
-    tagBLOCK *from;                 // 0x08
-    tagBLOCK *to;                   // 0x0c
 };
 // The thread's block, defined whole: the link of this one file then gives its members their offsets in the original.
 // Its address is known outside of this file, so that a store there can change a tuple.
@@ -235,7 +230,7 @@ static __forceinline bool RemoveTransfer(tagBLOCK *block, tagBLOCK *next, tagFUN
     Tuple *last = block->last->prev;
     if (last->kind == 0x11 && !(last->flags & 8)) {
         if (!IsJump<1>(last)) {
-            GrDeleteEdge((tagGRAPH *)func->graph, block->outgoing);
+            GrDeleteEdge((tagGRAPH *)func->graph, (tagGRAPHEDGE *)block->outgoing);
             if (State()->profileMode == 1)
                 PogoTupCondToUncondBranch(last, 1);
         }
@@ -265,8 +260,8 @@ int FgFlowOpts(tagFUNC *func)
         tagBLOCK *next = block->next;
         if (next && block->outgoing) {
             tagARC *arc = block->outgoing;
-            while (arc && arc->to == next)
-                arc = arc->next;
+            while (arc && arc->destination == next)
+                arc = arc->nextOut;
             if (!arc && RemoveTransfer(block, next, func)) {
                 changed = 1;
                 continue;
@@ -278,7 +273,7 @@ int FgFlowOpts(tagFUNC *func)
             && last->src->sym->label && !(last->flags & 8)) {
             Tuple *jump = NextLabelOrInstr(next->first->next);
             if (jump && jump->kind == 0x11 && IsJump<3>(jump) && Tuple::HasBranchLabel(jump) && !(jump->flags & 8)
-                && (block->outgoing->to == next->next || block->outgoing->next->to == next->next)
+                && (block->outgoing->destination == next->next || block->outgoing->nextOut->destination == next->next)
                 && jump->src->sym != last->src->sym) {
                 tagLOOP *loop = next->loop;
                 if (loop && next == loop->last && block->loop == loop) {
@@ -357,7 +352,7 @@ int FgFlowOpts(tagFUNC *func)
                 }
             } else if (!HasRegionBorder<1>(block) && next && !HasRegionBorder<2>(next) && block != func->graph->first
                        && next != func->graph->last && KindOf(FirstOf(next)->next) != KIND_LABEL && next->incoming
-                       && block == next->incoming->from && !block->outgoing->next) {
+                       && block == next->incoming->source && !block->outgoing->nextOut) {
                 int inside = 0;
                 Tuple *before = Tuple::FindPrevOpcodeBB(block->last, 0x58f);
                 if (before)

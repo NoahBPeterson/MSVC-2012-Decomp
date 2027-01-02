@@ -1,4 +1,5 @@
 // SpillRangeNode spill code, the copies inserted at block boundaries.
+#include "arc.h"
 #include "block.h"
 #include "accessors.h"
 #include "context.h"
@@ -15,11 +16,6 @@ enum tagMEMPOOL { MP_DEFAULT = 0 };
 struct tagFUNC;
 struct tagNCOLTUPRGN;
 struct BlockRef { int field_0; tagBLOCK *block; };
-struct tagARC {
-    tagARC *next, *nextPred;
-    int field_8;
-    tagBLOCK *target;
-};
 struct BlockData {
     char pad_0[0x24];
     unsigned firstPosition;
@@ -119,18 +115,18 @@ void NColAdjustTransferSpills(tagFUNC *func)
         while (end->flags & TUPLE_IS_INSTR)
             end = end->next;
         tagBLOCK *from = ((BlockRef *)end->reg)->block;
-        for (tagARC *arc = from->succ; arc; arc = arc->next) {
-            tagBLOCK *to = arc->target;
+        for (tagARC *arc = from->succ; arc; arc = arc->nextOut) {
+            tagBLOCK *to = arc->destination;
             int number = to->number;
             if (number < 0)
-                number = to->succ->target->number;
+                number = to->succ->destination->number;
             if (number > 0) {
                 unsigned start = tlsContext.blockData[number].firstPosition;
                 if (NColFindFirstOverlappingAvailRegion(reg, start, start))
                     continue;
             }
-            if ((!from->succ || from->succ->next || NColMdRequiresSingleSuccAirlock(reg, from)) &&
-                (!to->pred || to->pred->nextPred))
+            if ((!from->succ || from->succ->nextOut || NColMdRequiresSingleSuccAirlock(reg, from)) &&
+                (!to->pred || to->pred->nextIn))
                 to = FgInsertAirlockBlock(func, arc, from, to);
             Tuple *where = Read_next(to->first);
             if (where->kind == KIND_LABEL)

@@ -1,6 +1,7 @@
 // The structures that the partial inliner and the inline decisions of pogoinline.obj read. Offsets are read off the code
 // of 17.00.61030.
 #pragma once
+#include "arc.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
@@ -57,14 +58,6 @@ struct tagPROBEINFO {
     };
 };
 
-struct tagARC {
-    tagARC *nextSucc;                                   // 0x0
-    tagARC *nextPred;                                   // 0x4
-    tagBLOCK *source;                                   // 0x8
-    tagBLOCK *sink;                                     // 0xc
-    int field_10[2];
-    __int64 count;                                      // 0x18
-};
 struct BlockEnd {
     unsigned short tuples;                              // 0x0  in the block
     char field_2[6];

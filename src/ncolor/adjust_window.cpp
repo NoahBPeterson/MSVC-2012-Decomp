@@ -1,5 +1,6 @@
 // build: ltcg
 // Widen an allocation window inside a gap, stopping at splits and loop boundaries.
+#include "arc.h"
 #include "block.h"
 #include "bitvector.h"
 #include "context.h"
@@ -19,10 +20,6 @@ struct ZoneLink {
 struct ZoneExit {
     ZoneLink *link;
     ZoneExit *next;
-};
-struct tagARC {
-    tagARC *nextOut, *nextIn;
-    tagBLOCK *from, *to;
 };
 struct BlockData {
     char pad_0[0x24];
@@ -61,7 +58,7 @@ void NColAdjustWindow(unsigned *first, unsigned *last, unsigned gapStart, unsign
     while (hi < limit) {
         tagBLOCK *block = blocks[hi];
         tagARC *arc = block->succs;
-        while (arc && !arc->to->preds->nextIn)
+        while (arc && !arc->destination->preds->nextIn)
             arc = arc->nextOut;
         if (arc || FgHasBackArc(block))
             break;
@@ -93,7 +90,7 @@ void NColAdjustWindow(unsigned *first, unsigned *last, unsigned gapStart, unsign
     unsigned lo = blockOf[begin];
     while (lo > lower) {
         tagARC *arc = blocks[lo]->preds;
-        while (arc && !arc->from->succs->nextOut)
+        while (arc && !arc->source->succs->nextOut)
             arc = arc->nextIn;
         if (arc)
             break;
@@ -165,7 +162,7 @@ __declspec(noinline) int NColBlPostDominatesBl(unsigned a, unsigned b)
 __declspec(noinline) unsigned char FgHasBackArc(tagBLOCK *block)
 {
     for (tagARC *arc = block->succs; arc; arc = arc->nextOut)
-        if (arc->to->cluster <= block->cluster)
+        if (arc->destination->cluster <= block->cluster)
             return 1;
     return 0;
 }

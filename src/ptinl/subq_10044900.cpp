@@ -1,16 +1,10 @@
 // Duplicating an inlinee block: the duplicate is wrapped in inline markers and
 // spliced in front of the original (ptinl.obj).
+#include "arc.h"
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
-
-struct tagARC {
-    tagARC *nextOut;                // 0x00
-    tagARC *nextIn;                 // 0x04
-    struct tagBLOCK *source;        // 0x08
-    struct tagBLOCK *destination;   // 0x0c
-};
 
 // The thread's state as a pointer known not to be null: that keeps `add eax, 8` before the field
 // (docs/codegen.md, Thread-local state).

@@ -1,6 +1,7 @@
 // build: ltcg
 // Global optimiser: a jump to a compare whose result is known on that path goes straight to
 // where the compare would go.
+#include "arc.h"
 #include "fesymbol.h"
 #include "block.h"
 #include "func.h"
@@ -21,13 +22,6 @@ enum TupleKind { TK_BRANCH = 0x11, TK_SWITCH = 0x13, TK_LABEL = 0x1a };
 #pragma pack(push, 1)
 
 
-
-struct tagARC {
-    tagARC *nextOut;                                // 0x00
-    tagARC *nextIn;                                 // 0x04
-    tagBLOCK *source;                               // 0x08
-    tagBLOCK *destination;                          // 0x0c
-};
 
 #pragma pack(pop)
 

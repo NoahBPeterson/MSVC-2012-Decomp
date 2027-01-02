@@ -69,7 +69,7 @@ static __forceinline unsigned char KindOf(Tuple *t)
 static __forceinline int Joins(int *joined, tagARC *arc)
 {
     int from = arc->source->number;
-    int to = arc->sink->number;
+    int to = arc->destination->number;
     while (joined[from] != -1)
         from = joined[from];
     while (joined[to] != -1)
@@ -80,8 +80,8 @@ static __forceinline int Joins(int *joined, tagARC *arc)
 static __forceinline void ListArcs(tagFUNC *func, tagARC **arcs)
 {
     for (tagBLOCK *block = func->graph->first; block; block = block->next)
-        for (tagARC *arc = block->succs; arc; arc = arc->nextSucc)
-            arcs[arc->index] = arc;
+        for (tagARC *arc = block->succs; arc; arc = arc->nextOut)
+            arcs[arc->number] = arc;
 }
 
 // The arcs that are least likely to run get the largest weight, so that they join the tree first.
@@ -120,7 +120,7 @@ void __fastcall PogoBindProbes(tagFUNC *func)
         if (types[index] == PAP_NONE) {
             tagBLOCK *source = arcs[index]->source;
             int from = source->number;
-            int to = arcs[index]->sink->number;
+            int to = arcs[index]->destination->number;
             while (joined[from] != -1)
                 from = joined[from];
             while (joined[to] != -1)
@@ -128,10 +128,10 @@ void __fastcall PogoBindProbes(tagFUNC *func)
             if (from != to) {
                 joined[from] = to;
             } else {
-                for (tagARC *arc = source->preds; arc; arc = arc->nextPred)
+                for (tagARC *arc = source->preds; arc; arc = arc->nextIn)
                     if (Joins(joined, arc))
                         PogoHandleTrivialCycle(arc, types);
-                for (tagARC *arc = arcs[index]->sink->preds; arc; arc = arc->nextPred)
+                for (tagARC *arc = arcs[index]->destination->preds; arc; arc = arc->nextIn)
                     if (Joins(joined, arc))
                         PogoHandleTrivialCycle(arc, types);
             }
@@ -141,7 +141,7 @@ void __fastcall PogoBindProbes(tagFUNC *func)
         unsigned index = order[i];
         if (types[index] > PAP_TREE) {
             int from = arcs[index]->source->number;
-            int to = arcs[index]->sink->number;
+            int to = arcs[index]->destination->number;
             while (joined[from] != -1)
                 from = joined[from];
             while (joined[to] != -1)
@@ -158,9 +158,9 @@ void __fastcall PogoBindProbes(tagFUNC *func)
             if (t->kind == KIND_BRANCH && IsRealBranch(t) && t->opcode != OP_BRANCH) {
                 tagARC *taken, *notTaken;
                 FgTakenNotTaken(block, &taken, &notTaken);
-                if (types[taken->index] > PAP_COUNTED)
+                if (types[taken->number] > PAP_COUNTED)
                     PogoProbeArc(func, block, t, ARC_TAKEN);
-                if (types[notTaken->index] > PAP_COUNTED)
+                if (types[notTaken->number] > PAP_COUNTED)
                     PogoProbeArc(func, block, t, ARC_FALLTHROUGH);
             } else if (t->kind == KIND_CALL || t->opcode == OP_CALL_INTRINSIC) {
                 PogoBindCallProbe(block, t);

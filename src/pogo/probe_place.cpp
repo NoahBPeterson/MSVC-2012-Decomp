@@ -125,7 +125,7 @@ void __fastcall PogoHandleTrivialCycle(tagARC *arc, POGOARCPROBE_ENUM *probes)
         if (probe->branch.type == PBT_VALUE)
             return;
         if (probe->branch.type != PBT_INTRINSIC) {
-            probes[arc->index] = PAP_BRANCH;
+            probes[arc->number] = PAP_BRANCH;
             return;
         }
     }
@@ -134,7 +134,7 @@ void __fastcall PogoHandleTrivialCycle(tagARC *arc, POGOARCPROBE_ENUM *probes)
     for (Tuple *p = block->first->next; p != last; p = p->next)
         if (IsProbe(p))
             return;
-    for (tagARC *a = block->preds; a; a = a->nextPred)
+    for (tagARC *a = block->preds; a; a = a->nextIn)
         PogoHandleTrivialCycle(a, probes);
 }
 

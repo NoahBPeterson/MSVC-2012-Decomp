@@ -1,3 +1,4 @@
+#include "arc.h"
 #include "func.h"
 #include "bottomup.h"
 #include "fesymbol.h"
@@ -7,7 +8,6 @@
 CHECKED_READ(info)
 // Puts a branch to the exit label after every call of an inlinee that does not return.
 #include "tuple.h"
-struct tagARC { tagARC *nextOut; tagARC *nextIn; tagBLOCK *source; tagBLOCK *sink; };
 struct tagMOD;
 struct initil;
 #pragma pack(push, 1)

@@ -2,6 +2,7 @@
 // tuples, and the driver that copies one in.
 // Offsets are read off 17.00.61030.
 
+#include "arc.h"
 #include "module.h"
 #include "fesymbol.h"
 #include "func.h"
@@ -18,11 +19,6 @@ struct tagCANDIDATES;
 struct tagINL_WARNING;
 
 // ---- layouts ----
-struct tagARC {
-    tagARC *next;                                   // 0x0
-    char pad_4[0x20];
-    int number;                                     // 0x24
-};
 #pragma pack(push, 1)
 struct tagCALLGRAPHNODE {
     char pad_0[0xcf];
@@ -609,7 +605,7 @@ long __fastcall DoInline(tagFUNC *func, int a, long budget, int flags, unsigned 
         int n = FgNumberArcs(func);
         tagARC **arcs = (tagARC **)getmem(6, n * sizeof(tagARC *));
         for (tagBLOCK *blk = func->flowGraph->firstBlock; blk; blk = blk->next)
-            for (tagARC *arc = blk->arcs; arc; arc = arc->next)
+            for (tagARC *arc = blk->arcs; arc; arc = arc->nextOut)
                 arcs[arc->number] = arc;
         FgWeightGraph(func, arcs, 0);
         freemem(MEMPOOL_6);

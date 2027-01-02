@@ -2,6 +2,7 @@
 // MscShrinkWrap from misc.obj: moves the saves of the callee-saved registers from the start of the function to the blocks
 // that need them, and the restores from its end. Works out the live registers of every block, asks the MscSW helpers for
 // the places, moves them until nothing changes any more, and writes the saves and restores. The shape is the 2005 source's.
+#include "arc.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "block.h"
@@ -14,13 +15,6 @@
 struct tagBLOCK;
 struct tagBV;
 struct tagSYMBOL;
-
-struct tagARC {
-    tagARC *next;                                   // 0x00
-    tagARC *nextPred;                               // 0x04
-    tagBLOCK *source;                               // 0x08
-    tagBLOCK *target;                               // 0x0c
-};
 
 // The flow graph's first and last blocks: the header's tagFLOWGRAPH has the same two members, but GrInitDFOWalk takes this type.
 struct tagGRAPH {
@@ -172,9 +166,9 @@ static __forceinline bool OnlyEmptyBlocksFollow(tagBLOCK *block, int count)
 {
     int n = 0;
     for (tagARC *arc = block->outgoing; arc && n <= count; n++) {
-        if (arc->next)
+        if (arc->nextOut)
             return false;
-        tagBLOCK *to = arc->target;
+        tagBLOCK *to = arc->destination;
         for (Tuple *t = to->first->next; t != to->last; t = t->next) {
             if ((t->flags & 1) && !(t->kind == KIND_BRANCH && !t->field_3c && IsGotoOpcode(t->opcode)))
                 return false;
@@ -225,13 +219,13 @@ Tuple *MscShrinkWrap(tagFUNC *func, Tuple *entry)
             FbvSetBit(bv, b->number);
             tagARC *arc = FirstArc(b);
             if (!exitBlock)
-                exitBlock = arc->target;
+                exitBlock = arc->destination;
         }
     }
 
     if (tlsContext.favorSpeed) {
         tagARC *arc = func->graph->last->incoming;
-        if (arc && !arc->nextPred) {
+        if (arc && !arc->nextIn) {
             Tuple *label = arc->source->first;
             Tuple *before = label->prev;
             if ((!(before->flags & 1) || Tuple::HasFallThrough(before)) && !IsKind(before, 0xa0000)
@@ -294,7 +288,7 @@ Tuple *MscShrinkWrap(tagFUNC *func, Tuple *entry)
                         if (restore->block)
                             continue;
                         if (!Next(restore)) {
-                            Tuple *t = Tuple::FindPrevInstr(restore->arc->target->first);
+                            Tuple *t = Tuple::FindPrevInstr(restore->arc->destination->first);
                             if ((t->flags & 1) && !Tuple::HasFallThrough(t))
                                 continue;
                         }
@@ -346,7 +340,7 @@ Tuple *MscShrinkWrap(tagFUNC *func, Tuple *entry)
         for (b = func->graph->first; b; b = b->next) {
             if (b->last->prev->opcode == 0x54e) {
                 tagARC *arc = b->outgoing;
-                if (arc->target != exitBlock) {
+                if (arc->destination != exitBlock) {
                     FgRedirectTransfer(func, arc, exitBlock);
                     FgChangeSink(arc, exitBlock, func);
                 }

@@ -114,7 +114,7 @@ static __forceinline tagBLOCK *Search(tagBLOCK *block, unsigned number)
         } else
             continue;
         if (arc) {
-            return arc->sink;
+            return arc->destination;
         }
     } while (block = block->next);
     return 0;
@@ -135,18 +135,18 @@ int PogoInlineMarkPtInlBlocks(tagFLOWGRAPH *graph, tagBLOCK *block, __int64 limi
 {
     if (!(block->flags & BLOCK_INLINED)) {
         block->flags |= BLOCK_INLINED;
-        for (tagARC *arc = block->succs; arc; arc = arc->nextSucc) {
-            if ((!block->succs || block->succs->nextSucc) && block->count > limit && arc->count <= limit
-                && !((BlockEnd *)block->field_24)->kind && !FbvTestBit(block->dominators_a8, Read_number(arc->sink))
-                && !PogoInlineRmdrPathTooShort(graph, arc->sink, depth)) {
+        for (tagARC *arc = block->succs; arc; arc = arc->nextOut) {
+            if ((!block->succs || block->succs->nextOut) && block->count > limit && arc->count <= limit
+                && !((BlockEnd *)block->field_24)->kind && !FbvTestBit(block->dominators_a8, Read_number(arc->destination))
+                && !PogoInlineRmdrPathTooShort(graph, arc->destination, depth)) {
                 tagPROBEINFO *info = ((BlockEnd *)block->field_24)->branch;
                 __assume(info != 0);
                 unsigned first = info->id + info->branch.site * 2;
                 __assume(first != 0);
-                int next = arc->sink == block->next;
+                int next = arc->destination == block->next;
                 __assume(next >= 0);
                 SbvSetBit(edges, first + next);
-            } else if (!PogoInlineMarkPtInlBlocks(graph, arc->sink, limit, depth, edges, ends))
+            } else if (!PogoInlineMarkPtInlBlocks(graph, arc->destination, limit, depth, edges, ends))
                 return 0;
         }
         *ends |= ((BlockEnd *)block->field_24)->kind == 4;
@@ -183,13 +183,13 @@ static __forceinline int Walk(tagFUNC *func, tagBLOCK *block, tagBV *edges, tagB
                         arc = swapped ? notTaken : taken;
                     }
                     if (arc) {
-                        skipped = arc->sink;
+                        skipped = arc->destination;
                         FbvSetBit(reached, skipped->number);
                     }
                 }
             }
-            for (tagARC *arc = block->succs; arc; arc = arc->nextSucc) {
-                tagBLOCK *sink = arc->sink;
+            for (tagARC *arc = block->succs; arc; arc = arc->nextOut) {
+                tagBLOCK *sink = arc->destination;
                 if (sink != skipped) {
                     tagBLOCKLIST *item = MscListNew<tagBLOCKLIST>(8, &g_103fa220.value);
                     item->next = worklist;

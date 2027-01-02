@@ -1,4 +1,5 @@
 // Whether a loop has the canonical form with its test at the bottom (lur.obj), and why not.
+#include "arc.h"
 #include "loop.h"
 #include "block.h"
 #include "tuple.h"
@@ -8,15 +9,6 @@ enum LUR_ANALYSIS_RESULT { LUR_OK = 0, LUR_CONDITION = 7, LUR_EXITS = 9, LUR_NO_
 
 
 // An edge of the flow graph.
-struct tagARC {
-    tagARC *next;                     // 0x00
-    unsigned char field_4[8];
-    tagBLOCK *target;               // 0x0c
-};
-
-
-
-
 // Whether a branch with this opcode makes its comparison itself.
 // The bounds are tested in separate statements: one condition would become a single unsigned range test.
 static __forceinline int ComparesAndBranches(unsigned op)
@@ -70,12 +62,12 @@ int LurCanonicalBottomTestedWithAnalysis(tagLOOP *loop, Tuple *branch, unsigned 
         // Every exit has to leave the loop for the same block.
         tagBLOCK *target = 0;
         for (tagBLOCKLIST *e = loop->exits; e; e = e->next) {
-            for (tagARC *s = e->block->successors; s; s = s->next) {
-                if (s->target->loop == loop)
+            for (tagARC *s = e->block->successors; s; s = s->nextOut) {
+                if (s->destination->loop == loop)
                     continue;
                 if (!target) {
-                    target = s->target;
-                } else if (target != s->target) {
+                    target = s->destination;
+                } else if (target != s->destination) {
                     *result = LUR_EXITS;
                     return 0;
                 }

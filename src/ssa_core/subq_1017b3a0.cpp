@@ -1,4 +1,5 @@
 // Builds the iterated dominance frontier of the blocks in the work list.
+#include "arc.h"
 #include "func.h"
 #include "block.h"
 #include "bitvector.h"
@@ -22,11 +23,6 @@ struct tagSBVNEXTPOS {
 };
 #pragma pack(pop)
 
-struct tagARC {
-    tagARC *next;                   // 0x00
-    char pad_04[8];
-    tagBLOCK *dst;                  // 0x0c
-};
 struct SSABLKLIST {
     tagBLOCK *block;                // 0x00
     SSABLKLIST *next;               // 0x04
@@ -161,8 +157,8 @@ void SsaConstructIDF(tagFUNC *func, int count)
     tagBLOCK **work = tlsContext.tls_114d0;
     for (int i = 0; i < count; i++) {
         tagBLOCK *block = work[i];
-        for (tagARC *arc = block->succs; arc; arc = arc->next) {
-            tagBLOCK *to = arc->dst;
+        for (tagARC *arc = block->succs; arc; arc = arc->nextOut) {
+            tagBLOCK *to = arc->destination;
             if (to->idom != block && block->df)
                 SetBit<true>(block->df, to->number);
         }

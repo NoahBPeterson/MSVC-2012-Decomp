@@ -1,5 +1,6 @@
 // build: ltcg /Zc:wchar_t-
 // Subsumption and recalculation in the old register allocator.
+#include "arc.h"
 #include "block.h"
 #include "bitvector.h"
 #include "symbol.h"
@@ -12,11 +13,6 @@ struct tagDEFLIST {
     tagDEFLIST *next;
     Tuple *tuple;
 };
-struct tagARC {
-    tagARC *nextSucc, *nextPred;
-    tagBLOCK *from, *to;
-};
-
 int ItfPartialInterf(Tuple *, Tuple *);
 void SymSetSyDef(tagSYM *, Tuple *);
 void __declspec(noreturn) __fastcall assert(const unsigned short *, int);
@@ -302,8 +298,8 @@ static __forceinline void RecalcBlockFlags(tagSYM *sym)
             for (b = sym->firstBlock->next; ; b = b->next) {
                 if (!(b->flags & AtEntry)) {
                     tagARC *pred;
-                    for (pred = b->pred; pred; pred = pred->nextPred)
-                        if (!(pred->from->flags & AtExit))
+                    for (pred = b->pred; pred; pred = pred->nextIn)
+                        if (!(pred->source->flags & AtExit))
                             break;
                     if (!pred) {
                         b->flags |= AtEntry;
@@ -388,8 +384,8 @@ void __fastcall TryToRecalc(tagSYM *sym)
                         SbvMinus(missing, b->liveIn);
                         if (missing->head) {
                             // A single input can reach the first instruction from the only predecessor.
-                            if (extend || t != b->first->next || b->pred->nextPred ||
-                                !SbvAnyCommon(b->pred->from->liveOut, inputs) || SbvCount(inputs) != 1 ||
+                            if (extend || t != b->first->next || b->pred->nextIn ||
+                                !SbvAnyCommon(b->pred->source->liveOut, inputs) || SbvCount(inputs) != 1 ||
                                 !t->dst || t->dst->kind != 1 || RegOf(t->dst)->kind != 2 ||
                                 !SbvTestBit(inputs, RegOf(t->dst)->bit)) {
                                 SbvFree(missing);

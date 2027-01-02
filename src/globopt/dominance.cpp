@@ -1,15 +1,7 @@
 // Quick dominance checks over the flow graph's forced edges.
+#include "arc.h"
 #include "block.h"
 #include "tuple.h"
-
-struct tagARC {
-    tagARC *nextOut;
-    tagARC *nextIn;
-    tagBLOCK *source;
-    tagBLOCK *destination;
-};
-
-
 
 enum { KIND_BLOCK_MARKER = 0x19 };
 

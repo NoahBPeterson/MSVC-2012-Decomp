@@ -52,9 +52,9 @@ void PogoFgPropagateCountsRegion(tagFLOWGRAPH *, tagBLOCK *first, tagBLOCK *last
             }
             if (block->counted)
                 Enqueue(queue, size, tail, queued, block);
-            for (tagARC *arc = block->succs; arc; arc = arc->nextSucc) {
+            for (tagARC *arc = block->succs; arc; arc = arc->nextOut) {
                 if (arc->counted) {
-                    tagBLOCK *to = arc->to;
+                    tagBLOCK *to = arc->destination;
                     if (!to->counted)
                         Enqueue(queue, size, tail, queued, to);
                     Enqueue(queue, size, tail, queued, block);
@@ -72,7 +72,7 @@ void PogoFgPropagateCountsRegion(tagFLOWGRAPH *, tagBLOCK *first, tagBLOCK *last
             if (arc) {
                 unknownOut = 0;
                 sumOut = 0;
-                for (; arc; arc = arc->nextSucc) {
+                for (; arc; arc = arc->nextOut) {
                     if (arc->flags & ARC_IGNORED) {
                         ignoredOut = 1;
                     } else {
@@ -92,7 +92,7 @@ void PogoFgPropagateCountsRegion(tagFLOWGRAPH *, tagBLOCK *first, tagBLOCK *last
             if (arc) {
                 unknownIn = 0;
                 sumIn = 0;
-                for (; arc; arc = arc->nextPred) {
+                for (; arc; arc = arc->nextIn) {
                     if (arc->flags & ARC_IGNORED) {
                         ignoredIn = 1;
                     } else {
@@ -125,7 +125,7 @@ void PogoFgPropagateCountsRegion(tagFLOWGRAPH *, tagBLOCK *first, tagBLOCK *last
                     arcIn->count = block->count - sumIn;
                     unknownIn = 0;
                     CheckArc(arcIn, ignoredOut);
-                    Enqueue(queue, size, tail, queued, arcIn->from);
+                    Enqueue(queue, size, tail, queued, arcIn->source);
                 }
                 if (hasOut && unknownOut == 1) {
                     __int64 count;
@@ -139,7 +139,7 @@ void PogoFgPropagateCountsRegion(tagFLOWGRAPH *, tagBLOCK *first, tagBLOCK *last
                     arcOut->count = count - sumOut;
                     unknownOut = 0;
                     CheckArc(arcOut, ignoredIn);
-                    Enqueue(queue, size, tail, queued, arcOut->to);
+                    Enqueue(queue, size, tail, queued, arcOut->destination);
                 }
             }
         }

@@ -4,14 +4,6 @@
 #include "context.h"
 #include "loop.h"
 #include "tuple.h"
-struct tagARC {
-    void *next;
-    Tuple *tuple;                               // +4
-};
-struct tagLOOPEND {
-    char pad_0[0x1c];
-    tagARC *field_1c;                           // +0x1c
-};
 struct tagPROBELABELINFO {
     __int64 value;
 };
@@ -34,7 +26,7 @@ void __fastcall PogoLurGuardAndPeel(tagLOOP *loop, int count, Tuple *label)
 {
     if (count) {
         tlsContext.tls_108a0 = count;
-        tlsContext.tls_1089c = (__int64 *)((tagLOOPEND *)loop->field_14)->field_1c->tuple->displacement;
+        tlsContext.tls_1089c = (__int64 *)loop->field_14->first->next->displacement;
         PogoPlaceLoopScaleProbes(loop);
         return;
     }
@@ -51,5 +43,5 @@ void __fastcall PogoLurGuardAndPeel(tagLOOP *loop, int count, Tuple *label)
         PogoLurUpdateLoopBranch(label);
         PogoPlaceScaleProbes(label->prev, branch->next);
     }
-    PogoLurUpdateLoopBranch(((tagLOOPEND *)loop->field_14)->field_1c->tuple);
+    PogoLurUpdateLoopBranch(loop->field_14->first->next);
 }

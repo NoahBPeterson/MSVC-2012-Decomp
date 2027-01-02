@@ -1,4 +1,5 @@
 // Builds the flow graph of a function and keeps only the remainder that partial inlining leaves behind.
+#include "arc.h"
 #include "bottomup.h"
 #include "fesymbol.h"
 #include "block.h"
@@ -6,7 +7,6 @@
 #include "tuple.h"
 #include "context.h"
 #include "func.h"
-struct tagARC { tagARC *nextOut; tagARC *nextIn; tagBLOCK *source; tagBLOCK *sink; };
 struct tagBLOCKLIST;
 struct tagGRAPH;
 #pragma pack(push, 1)

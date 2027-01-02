@@ -1,5 +1,6 @@
 // Static live-instruction counting of one data set: reads the function's flow graph and counts, then sums the
 // instruction counts of the blocks that ran.
+#include "arc.h"
 #include "callgraph.h"
 #include "fesymbol.h"
 #include "func.h"
@@ -16,13 +17,6 @@ struct tagPGDFUNCRECORD {
     char field_c[2];
     unsigned short field_e;
 };
-
-struct tagARC {
-    tagARC *next;
-    char field_4[0x1c];
-    unsigned char visited;
-};
-
 
 struct tagPOGODATASET {
     char field_0[0x10];
@@ -96,8 +90,8 @@ void PogoPrepComputeStaticLiveInstDS(tagCALLGRAPHNODE *cg, tagPOGODATASET *ds)
         b->visited_bc = 0;
         tagARC *a = b->arcs;
         while (a) {
-            a->visited = 0;
-            a = a->next;
+            a->counted = 0;
+            a = a->nextOut;
         }
         b = b->next;
     }

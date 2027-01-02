@@ -1,16 +1,10 @@
 // build: /O2
 // ssa_alias.obj. Process the leading phis, then recurse through unvisited successors.
+#include "arc.h"
 #include "block.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
-
-struct tagARC {
-    tagARC *next;
-    char pad_4[8];
-    tagBLOCK *dest;
-};
-
 
 extern const BitWord BIT_masks[];
 
@@ -173,7 +167,7 @@ void SsaMarkWebsOfUselessPhis(tagBLOCK *block, tagBV *bv)
             t->state = 1;
     }
     block->flags |= 1;
-    for (tagARC *arc = block->outgoing; arc; arc = arc->next)
-        if (!(arc->dest->flags & 1))
-            SsaMarkWebsOfUselessPhis(arc->dest, bv);
+    for (tagARC *arc = block->outgoing; arc; arc = arc->nextOut)
+        if (!(arc->destination->flags & 1))
+            SsaMarkWebsOfUselessPhis(arc->destination, bv);
 }

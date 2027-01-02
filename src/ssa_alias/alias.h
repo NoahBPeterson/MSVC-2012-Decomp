@@ -1,6 +1,7 @@
 // Types that the SSA alias analysis files share (core.cpp, alias.cpp and the two *_ltcg.cpp next to them).
 // Offsets are read off the code of 17.00.61030.
 #pragma once
+#include "arc.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
@@ -14,13 +15,6 @@ struct tagBLOCK;
 
 
 
-
-struct tagARC {
-    tagARC *nextOut;                                // 0x00
-    tagARC *nextIn;                                 // 0x04
-    tagBLOCK *source;                               // 0x08
-    tagBLOCK *destination;                          // 0x0c
-};
 
 
 struct tagSYMBOL;

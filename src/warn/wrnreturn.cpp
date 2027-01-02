@@ -1,4 +1,5 @@
 // Warns about paths that end a function without a return value.
+#include "arc.h"
 #include "module.h"
 #include "fesymbol.h"
 #include "func.h"
@@ -12,7 +13,6 @@ struct initil;
 #pragma pack(push, 1)
 #pragma pack(pop)
 struct tagNATURALLOOP;
-struct tagARC { int field_0; tagARC *next; tagBLOCK *block; char field_c[4]; unsigned flags; };
 enum tagMEMPOOL;
 tagBV *BvAllocPbv(tagMEMPOOL);
 tagBV *FbvInit(tagBV *, tagMEMPOOL, unsigned long);
@@ -50,7 +50,7 @@ void WrnReturn(tagFUNC *func)
     }
     if (!Wrn4715.value && returns)
         return;
-    for (tagARC *pred = last->preds; pred; pred = pred->next) {
+    for (tagARC *pred = last->preds; pred; pred = pred->nextIn) {
         if (!(pred->flags & 0x40)) {
             WrnReturnEmitWarning(func, returns ? 0x2cb : 0x2cc);
             return;

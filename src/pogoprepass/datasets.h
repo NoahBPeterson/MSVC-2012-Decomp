@@ -1,5 +1,6 @@
 // Records and callees shared by the functions that work on the profile records of a call graph node.
 #pragma once
+#include "arc.h"
 #include "fesymbol.h"
 #include "block.h"
 #include "accessors.h"
@@ -166,11 +167,6 @@ struct tagSWITCHCASE {
     int label;                          // +0x04
     unsigned __int64 count;             // +0x08
     tagSWITCHCASE *next;                // +0x10
-};
-struct tagARC {
-    char field_0[0x14];
-    int probeIndex;                     // +0x14
-    tagPROBEINFO *probe;                // +0x18
 };
 struct tagARCLIST {
     tagARC *arc;                        // +0x00
