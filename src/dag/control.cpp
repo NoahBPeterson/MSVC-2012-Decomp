@@ -1,11 +1,6 @@
 // build: /Zc:wchar_t-
 // Control dependence edges in the scheduler's dependence graph.
-struct tagDAGNODE {
-    tagDAGNODE *forward;                 // 0
-    tagDAGNODE *backward;                // 4
-    char fill_8[0x38];                   // 8 .. 0x3f
-    unsigned char flags;                 // 0x40
-};
+#include "dagnode.h"
 
 struct tagDAGEDGE;
 tagDAGEDGE *__fastcall DagMakeOrUpdateDep(tagDAGNODE *on, tagDAGNODE *node, unsigned mode);
@@ -15,7 +10,7 @@ void __declspec(noreturn) __fastcall assert(const unsigned short *text, int line
 // @ 0x100e7200 forced 0,1,2,3,4,5,7/6
 void __fastcall DagMakeForwardControlDep(tagDAGNODE *node)
 {
-    for (tagDAGNODE *p = node->forward; p; p = p->forward) {
+    for (tagDAGNODE *p = node->next; p; p = p->next) {
         if (p->flags & 0x20) {
             DagMakeOrUpdateDep(node, p, 0x80000);
             return;
@@ -28,7 +23,7 @@ void __fastcall DagMakeForwardControlDep(tagDAGNODE *node)
 // @ 0x100e71d0 forced 0,1,2,3,4,5,7/6
 void __fastcall DagMakeBackwardControlDep(tagDAGNODE *node)
 {
-    for (tagDAGNODE *p = node->backward; p; p = p->backward) {
+    for (tagDAGNODE *p = node->prev; p; p = p->prev) {
         if (p->flags & 0x20) {
             DagMakeOrUpdateDep(p, node, 0x80000);
             return;

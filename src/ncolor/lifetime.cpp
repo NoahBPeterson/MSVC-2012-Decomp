@@ -7,8 +7,8 @@ struct tagNCOLLIFETIME {
     int field_8;
     int field_c;
     int field_10;
-    NCOLUSE *defUse;                                // 0x14
-    NCOLUSE *lastUse;                               // 0x18
+    tagNCOLTUPNUMLIST *defUse;                                // 0x14
+    tagNCOLTUPNUMLIST *lastUse;                               // 0x18
 };
 
 // Does the single use immediately follow the single def?

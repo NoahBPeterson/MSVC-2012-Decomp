@@ -1,11 +1,7 @@
 // Keeping a region's list of tup ranges sorted by its first tup.
+#include "ncolregion.h"
 #include "ncolranges.h"
 #include "pool.h"
-
-struct tagNCOLREGION {
-    char field_0[0x10];
-    tagNCOLTUPRGN *ranges;                          // 0x10
-};
 
 // @ 0x100c9b70 forced 0,2,3,4,5,6,1
 void NColInsertTupRegion(tagNCOLREGION *region, unsigned start, unsigned end)

@@ -2,6 +2,7 @@
 // @ 0x10171e80 forced 0,8,9,17,18,19,20,21,22,23,24,25,26,27,28,29,10,11,12,13,14,15,16/1,2,3,4,5,6,7; conv ?MscIsTupCopy@@YIHPAVTuple@@H@Z dead=1; frame align pad; reg _size$1 eax; prio _i$1 last
 // Whether a store chain can be turned into a broadcast: every use of the first store's
 // definition has to be a copy of a single element or a compare against a float constant.
+#include "ssause.h"
 #include "symbol.h"
 #include "tuple.h"
 #include <string.h>
@@ -21,15 +22,6 @@ struct Chaintbl {
     int field_e8[9];
     Tuple *packed[10];              // 0x10c
     Tuple *result;                  // 0x134
-};
-struct SsaUse {
-    Tuple **slot;
-    Tuple *use;
-};
-struct SsaDefUses {
-    unsigned count;
-    unsigned capacity;
-    SsaUse *list;
 };
 extern const unsigned long RegAttrib[];
 
@@ -78,9 +70,9 @@ int __fastcall PpSsaCanBroadcast(Tuple *t, Chaintbl &chain)
     unsigned i = 0;
     unsigned count = tlsContext.uses[index].count;
     if (count) {
-        SsaUse *use = tlsContext.uses[index].list;
+        SsaUse *use = tlsContext.uses[index].uses;
         do {
-            Tuple *user = use->use;
+            Tuple *user = use->instr;
             if (user->opcode_u32 == 0x52a)
                 return 0;
             int size;
@@ -89,7 +81,7 @@ int __fastcall PpSsaCanBroadcast(Tuple *t, Chaintbl &chain)
             else if (user->opcode_u32 == 0x529)
                 continue;
             else
-                size = (*use->slot)->type.size();
+                size = (*use->operand)->type.size();
             if (size > tbl->elemSize)
                 return 0;
         } while (i++, use++, i < count);

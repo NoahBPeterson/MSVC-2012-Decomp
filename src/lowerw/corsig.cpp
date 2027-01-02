@@ -1,4 +1,5 @@
 // CORSIG (CLR signature) helpers in lowerw.obj.
+#include "corsig.h"
 #include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -6,10 +7,6 @@
 #include "accessors.h"
 
 // A signature blob: a 4-byte length followed by that many bytes.
-struct tagCORSIG {
-    int length;
-    unsigned char data[1];
-};
 
 enum CorElementType {
     ELEMENT_TYPE_PTR = 0xf,

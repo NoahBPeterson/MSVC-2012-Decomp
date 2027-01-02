@@ -1,15 +1,11 @@
 // PpSsaCanCreatePackedRegLeafChainTable (storecombine.obj): can the chain table's leaves be
 // packed as register operands? Walks the store chain and checks every leaf's uses against the
 // table's total size.
+#include "ssause.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct SsaDefUses {
-    unsigned count;                 // 0x00
-    unsigned capacity;              // 0x04
-    void *list;                     // 0x08
-};
 struct Chaintbl {
     int chains;                     // 0x00
     int length;                     // 0x04

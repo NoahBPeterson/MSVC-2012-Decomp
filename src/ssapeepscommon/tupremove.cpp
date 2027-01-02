@@ -1,16 +1,8 @@
+#include "ssause.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct SsaUse {
-    Tuple **link;
-    Tuple *instruction;
-};
-struct SsaDefUses {
-    unsigned count;
-    unsigned capacity;
-    SsaUse *list;
-};
 void SsaRemoveAllUses(Tuple *);
 
 extern const unsigned long RegAttrib[];
@@ -41,7 +33,7 @@ static __forceinline bool CanRemoveDefinition(Tuple *def)
             return false;
         if (!dst->ud_link)
             return false;
-        if (USES(dst).count && (USES(dst).count > 1 || USES(dst).list->instruction->opcode != 0x577))
+        if (USES(dst).count && (USES(dst).count > 1 || USES(dst).uses->instr->opcode != 0x577))
             return false;
     }
     return true;
@@ -70,7 +62,7 @@ void PpSsaTupRemove(Tuple *t)
             if (!tlsContext.uses[id].count && CanRemoveDefinition(def)) {
                 for (Tuple *dst = def->dst; dst; dst = dst->next) {
                     if (USES(dst).count) {
-                        Tuple *user = USES(dst).list->instruction;
+                        Tuple *user = USES(dst).uses->instr;
                         SsaRemoveAllUses(user);
                         Tuple::Remove(user, 0);
                     }

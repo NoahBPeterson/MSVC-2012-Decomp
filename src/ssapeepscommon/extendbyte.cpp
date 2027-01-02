@@ -1,3 +1,4 @@
+#include "ssause.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -6,8 +7,6 @@ enum TyBaseType { TY_NONE, TY_BASE_MAX = 31 };
 
 
 
-struct SsaUse { Tuple **link; Tuple *instruction; };
-struct SsaDefUses { unsigned count, capacity; SsaUse *list; };
 void SsaRemoveUse(unsigned id, Tuple **link);
 void PpSsaTupRemove(Tuple *instruction);
 void SsaAddUse(unsigned id, Tuple **link, Tuple *instruction);
@@ -29,17 +28,17 @@ int PpSsaExtendByteToWord(Tuple *t, Tuple **out)
     SsaDefUses *uses = &tlsContext.uses[id];
     unsigned count = uses->count;
     for (unsigned i = 0; i < count; ++i) {
-        Tuple *u = uses->list[i].instruction;
-        if (u->opcode_u32 != 0x52a || *uses->list[i].link != u->src || u->field_2c_u32 != t->field_2c_u32)
+        Tuple *u = uses->uses[i].instr;
+        if (u->opcode_u32 != 0x52a || *uses->uses[i].operand != u->src || u->field_2c_u32 != t->field_2c_u32)
             continue;
         // Move every user before removing the redundant instruction.
         unsigned uid = u->dst->field_14_u32 >> 2;
         for (unsigned j = 0; j < tlsContext.uses[uid].count; ) {
-            SsaUse target = tlsContext.uses[uid].list[j];
-            SsaRemoveUse(uid, target.link);
-            (*target.link)->prev = t->dst;
-            SsaAddUse(id, target.link, target.instruction);
-            if (tlsContext.uses[uid].list[j].link == target.link)
+            SsaUse target = tlsContext.uses[uid].uses[j];
+            SsaRemoveUse(uid, target.operand);
+            (*target.operand)->prev = t->dst;
+            SsaAddUse(id, target.operand, target.instr);
+            if (tlsContext.uses[uid].uses[j].operand == target.operand)
                 ++j;
         }
         PpSsaTupRemove(u);

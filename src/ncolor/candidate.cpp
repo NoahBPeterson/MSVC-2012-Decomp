@@ -1,5 +1,6 @@
 // build: /GS
 // Allocating one value: can its definition be repeated at the uses, then a register for region after region.
+#include "ncolregion.h"
 #include "ncollifetime.h"
 #include "ncolranges.h"
 #include "symbol.h"
@@ -9,17 +10,6 @@
 struct tagBV;
 struct tagNCOLPHYSREGAVAILS;
 
-struct tagNCOLREGION {
-    tagNCOLREGION *next;
-    char pad_4[0xc];
-    tagNCOLTUPRGN *ranges;                          // 0x10
-    tagNCOLTUPNUMLIST *defs;                        // 0x14
-    tagNCOLTUPNUMLIST *uses;                        // 0x18
-    char pad_1c[8];
-    unsigned start;                                 // 0x24
-    unsigned end;                                   // 0x28
-    char pad_2c[0x14];
-};
 enum {
     LIFE_FOLDED = 1,
     LIFE_RECALCULATED = 2,
@@ -165,8 +155,8 @@ void NColProcessCandidate(tagNCOLLIFETIME *life)
     region->ranges = CopyRanges(life->ranges);
     region->defs = CopyPositions(life->defs);
     region->uses = CopyPositions(life->uses);
-    region->start = life->first;
-    region->end = life->last;
+    region->firstUse = life->first;
+    region->lastUse = life->last;
     tagNCOLREGION *rest = region;
     do {
         region = rest;

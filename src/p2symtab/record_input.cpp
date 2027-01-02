@@ -1,4 +1,5 @@
 // build: /GS
+#include "corsig.h"
 #include "fesymbol.h"
 struct tagILMAP {
     char *cursor;
@@ -9,12 +10,6 @@ struct tagILMAP {
     }
 };
 enum tagMEMPOOL { MP_HEAP = 0 };
-struct tagCORSIG {
-    int length;
-    char data[1];
-};
-#pragma pack(push, 1)
-#pragma pack(pop)
 struct tagSYMTAB;
 extern tagSYMTAB Symtab0;
 template <class T, class Validation> class AccessControlled { public: T value; };
@@ -38,7 +33,7 @@ tagCORSIG *ReadCorSig(tagILMAP *map, int pool, int direct)
         int length = g_103ea44c.value ? loread(map) : map->read();
         sig = (tagCORSIG *)getmem(pool, sizeof(int) + length);
         sig->length = length;
-        nread(map, length, sig->data);
+        nread(map, length, (char *)sig->data);
     } else {
         sig = symtablook(&Symtab0, keyread(map))->signature;
     }

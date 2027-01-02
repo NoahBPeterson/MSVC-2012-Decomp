@@ -1,15 +1,7 @@
 // Adds a definition with an empty use list and gives its number, growing the table when it is full.
+#include "ssause.h"
 #include "context.h"
 class Tuple;
-struct SsaUse {
-    Tuple **link;
-    Tuple *user;
-};
-struct SsaDefUses {
-    int count;
-    int capacity;
-    SsaUse *uses;
-};
 char *getmem(unsigned pool, unsigned size);
 extern "C" void *__cdecl memcpy(void *, const void *, unsigned);
 // @ 0x1008f680 forced 0,4,1,3,2

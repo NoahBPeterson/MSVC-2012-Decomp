@@ -1,14 +1,10 @@
 // storecombine: are two SSA sources compatible for combining their stores?
+#include "ssause.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
 
-struct SsaDefUses {
-    int count;              // 0
-    int field_4;            // 4
-    void *uses;             // 8
-};
 
 struct Chaintbl {
     int chains;             // 0

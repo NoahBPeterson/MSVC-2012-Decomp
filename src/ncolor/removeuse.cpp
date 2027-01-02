@@ -20,7 +20,7 @@ struct LifeRegion {
     int field_c;
     int field_10;
     int field_14;
-    NCOLUSE *uses;                                  // 0x18, sorted by position
+    tagNCOLTUPNUMLIST *uses;                                  // 0x18, sorted by position
 };
 
 // The range of region that tup lies in, and nothing when there is none: the ranges stand in order, so the
@@ -28,7 +28,7 @@ struct LifeRegion {
 // @ 0x100c7b90 exact
 tagNCOLTUPRGN *NColTupInRegion(tagNCOLREGION *preg, unsigned tup)
 {
-    tagNCOLTUPRGN *prgn = (tagNCOLTUPRGN *)preg->field_10;
+    tagNCOLTUPRGN *prgn = preg->ranges;
     if (!prgn)
         return 0;
     do {
@@ -65,7 +65,7 @@ tagNCOLREGION *NColFindRegionInTree(tagNCOLREGION *region, unsigned position)
         else if (NColTupInRegion(region, position))
             return region;
         else
-            region = (tagNCOLREGION *)region->field_8;
+            region = (tagNCOLREGION *)region->overlap;
     }
     return 0;
 }

@@ -1,5 +1,6 @@
 // build: ltcg
 // Folding loads and stores for a memory-backed candidate region.
+#include "ncolregion.h"
 #include "ncollifetime.h"
 #include "ncolranges.h"
 #include "symbol.h"
@@ -8,19 +9,7 @@
 
 enum tagMEMPOOL { MP_0 = 0 };
 
-struct NCOLUSE {
-    NCOLUSE *next;                  // 0x0
-    unsigned position;              // 0x4
-};
 
-struct tagNCOLREGION {
-    char pad_0[0x10];
-    tagNCOLTUPRGN *ranges;          // 0x10
-    NCOLUSE *defs;                  // 0x14
-    NCOLUSE *uses;                  // 0x18
-    char pad_1c[0x1c];
-    unsigned flags;                 // 0x38
-};
 
 Tuple *__fastcall NColFindAppearOnList(Tuple *, tagSYM *);
 void __fastcall NColTupRemove(Tuple *, unsigned, int);
@@ -60,7 +49,7 @@ void __fastcall NColDoLoadFold(tagNCOLREGION *region, tagNCOLLIFETIME *life)
     tagSYM *sym = life->sym;
     Tuple *memLeaf = life->memory;
 
-    for (NCOLUSE *def = region->defs; def; def = def->next) {
+    for (tagNCOLTUPNUMLIST *def = region->defs; def; def = def->next) {
         CContext *tls = &tlsContext;
         __assume(tls != 0);
         unsigned pos = def->position;
@@ -101,7 +90,7 @@ void __fastcall NColDoLoadFold(tagNCOLREGION *region, tagNCOLLIFETIME *life)
         life->flags |= 8;
     }
 
-    for (NCOLUSE *use = region->uses; use; use = use->next) {
+    for (tagNCOLTUPNUMLIST *use = region->uses; use; use = use->next) {
         CContext *tls = &tlsContext;
         __assume(tls != 0);
         unsigned pos = use->position;

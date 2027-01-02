@@ -2,6 +2,7 @@
 // The probes of single tuples: which tuples need one, placing the probes of a call, and keeping the counts of a tuple
 // that goes away. The small functions without a marker are here because the code relies on the registers they leave
 // alone; their own files have them too.
+#include "callgraphcallsite.h"
 #include "bitvector.h"
 #include "probe_info.h"
 #include "context.h"
@@ -27,7 +28,6 @@ struct tagSYM {
 };
 struct tagCALLGRAPHNODE;
 struct tagCALLGRAPHEDGE;
-struct tagCALLGRAPHCALLSITE { int field_0[2]; int entryCounter; };
 tagCALLGRAPHEDGE *__fastcall PogoCgFindCallGraphCallee(tagCALLGRAPHNODE *, tagSYMBOL *);
 tagCALLGRAPHCALLSITE *__fastcall PogoCgFindCallGraphCallSite(tagCALLGRAPHEDGE *, unsigned id);
 tagBV *__fastcall BvAllocPbv(tagMEMPOOL);
@@ -363,7 +363,7 @@ void __fastcall PogoTupRemoveCall(Tuple *t)
             return;
         tagCALLGRAPHCALLSITE *site = PogoCgFindCallGraphCallSite(edge, info->call.callSiteId);
         if (site && !NoCodeGenPass.value)
-            site->entryCounter = -1;
+            site->path = -1;
         return;
     }
     if (tlsContext.countsOnly || tlsContext.tls_10750)

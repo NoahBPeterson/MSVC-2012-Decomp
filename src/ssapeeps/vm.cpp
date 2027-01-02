@@ -1,12 +1,11 @@
 // build: ltcg
+#include "ssause.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
 
 // One use of an SSA definition: the operand slot that reads it and the instruction the slot is in.
-struct SsaUse { Tuple **link; Tuple *instruction; };
-struct SsaDefUses { unsigned count, capacity; SsaUse *list; };
 extern const unsigned long RegAttrib[];
 
 enum { REG_FLAGS = 0x161 };
@@ -128,8 +127,8 @@ int PpSsaVM(Tuple *t, Tuple **out)
     unsigned id = Definition(FlagsOf(t));
     if (Uses()[id].count != 1)
         return 0;
-    Tuple **flags = Uses()[id].list->link;
-    Tuple *first = Uses()[id].list->instruction;
+    Tuple **flags = Uses()[id].uses->operand;
+    Tuple *first = Uses()[id].uses->instr;
     if (first->opcode != 0x27a)
         return 0;
 
@@ -137,7 +136,7 @@ int PpSsaVM(Tuple *t, Tuple **out)
     if (!dst || !HasDefinition(dst))
         return 0;
     id = Definition(dst);
-    Tuple *second = Uses()[id].list->instruction;
+    Tuple *second = Uses()[id].uses->instr;
     if (second->opcode != 0x278)
         return 0;
 
@@ -145,7 +144,7 @@ int PpSsaVM(Tuple *t, Tuple **out)
     if (!dst || !HasDefinition(dst))
         return 0;
     id = Definition(dst);
-    Tuple *sum = Uses()[id].list->instruction;
+    Tuple *sum = Uses()[id].uses->instr;
     if (sum->opcode != 2)
         return 0;
 
@@ -154,7 +153,7 @@ int PpSsaVM(Tuple *t, Tuple **out)
     if (Uses()[id].count != 0) {
         if (Uses()[id].count != 1)
             return 0;
-        copy = Uses()[id].list->instruction;
+        copy = Uses()[id].uses->instr;
         if (copy->opcode != 0x13b)
             return 0;
         Tuple *copyDst = copy->dst;
@@ -169,8 +168,8 @@ int PpSsaVM(Tuple *t, Tuple **out)
     }
 
     id = Definition(FlagsOf(sum));
-    Tuple **tested = Uses()[id].list->link;
-    Tuple *branch = Uses()[id].list->instruction;
+    Tuple **tested = Uses()[id].uses->operand;
+    Tuple *branch = Uses()[id].uses->instr;
     unsigned char condition;
     switch (CCPTupCondcode(branch)) {
     case 1:

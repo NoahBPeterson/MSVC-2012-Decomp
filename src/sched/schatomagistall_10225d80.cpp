@@ -1,25 +1,8 @@
+#include "dagnode.h"
 #include "sym.h"
 #include "context.h"
 
 struct tagDAGEDGE;
-struct tagDAGNODE {
-    int field_0;
-    int field_4;
-    tagDAGEDGE *successors;
-    tagDAGEDGE *predecessors;
-    tagDAGNODE *field_10;
-    unsigned short field_14;
-    unsigned short field_16;
-    int field_18;
-    Tuple *atom;
-};
-
-struct tagDAGEDGE {
-    tagDAGEDGE *field_0;
-    tagDAGEDGE *next;
-    tagDAGNODE *node;
-    tagDAGNODE *field_c;
-};
 
 struct RegisterSymbols {
     char field_0[0x840];
@@ -35,8 +18,8 @@ int __fastcall SchAtomHasImplicitSPUpdate(Tuple *atom);
 // @ 0x10225d80 exact
 int __fastcall SchAtomAgiStall(tagDAGEDGE *edge, tagSYM *sym)
 {
-    Tuple *consumer = edge->field_c->atom;
-    Tuple *producer = edge->node->atom;
+    Tuple *consumer = edge->to->atom;
+    Tuple *producer = edge->from->atom;
     switch ((unsigned)consumer->opcode) {
     case 0x66:
     case 0x67:

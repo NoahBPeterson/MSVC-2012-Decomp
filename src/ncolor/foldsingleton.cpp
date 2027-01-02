@@ -1,15 +1,11 @@
 // build: ltcg
 // A singleton can fold only when its definition and use lists permit replacing the register.
+#include "ncolregion.h"
 #include "ncollifetime.h"
 #include "ncolranges.h"
 #include "tuple.h"
 #include "context.h"
 struct tagBV;
-struct tagNCOLREGION {
-    char pad_0[0x10];
-    tagNCOLTUPRGN *ranges;
-    tagNCOLTUPNUMLIST *defs, *uses;
-};
 
 // The original reaches one read through a pointer to the state; the others name the variable.
 static __forceinline CContext *State()

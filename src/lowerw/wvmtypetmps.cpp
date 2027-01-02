@@ -1,4 +1,5 @@
 // Gives each temporary of a function the type signature of the value that is first assigned to it.
+#include "corsig.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
@@ -21,12 +22,6 @@ static __forceinline int In(unsigned kind, int kinds)
         found = 1;
     return found;
 }
-#pragma pack(push, 1)
-struct tagCORSIG {
-    unsigned size;
-    unsigned char bytes[1];
-};
-#pragma pack(pop)
 
 struct tagVAR {
     int field_0;

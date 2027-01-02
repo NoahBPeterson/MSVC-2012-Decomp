@@ -1,4 +1,5 @@
 // build: ltcg
+#include "ssause.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -10,8 +11,6 @@ struct MdState {
     char field_80[0xe8 - 0x80];
     unsigned flags;
 };
-struct SsaUse { Tuple **link; Tuple *instruction; };
-struct SsaDefUses { unsigned count, capacity; SsaUse *list; };
 extern const TupleType g_103e7370;
 extern const TupleType g_103e736c;
 extern const TupleType g_103e7368;
@@ -38,9 +37,9 @@ static __forceinline bool IsSmallVector(const TupleType &type)
 }
 
 static __forceinline SsaDefUses *UsesOf(unsigned id) { SsaDefUses *u = tlsContext.uses; __assume(u != 0); return u + id; }
-static __forceinline SsaUse *ListOf(unsigned id) { SsaUse *list = UsesOf(id)->list; __assume(list != 0); return list; }
-static __forceinline Tuple **LinkAt(unsigned id, unsigned i) { return ListOf(id)[i].link; }
-static __forceinline Tuple *UseAt(unsigned id, unsigned i) { return ListOf(id)[i].instruction; }
+static __forceinline SsaUse *ListOf(unsigned id) { SsaUse *list = UsesOf(id)->uses; __assume(list != 0); return list; }
+static __forceinline Tuple **LinkAt(unsigned id, unsigned i) { return ListOf(id)[i].operand; }
+static __forceinline Tuple *UseAt(unsigned id, unsigned i) { return ListOf(id)[i].instr; }
 
 // @ 0x10074ed0 forced 0,2,4,5,6,7,8,9,10,11,12,14,16,18,20,21,22,23,25,27,29,31,32,33,34,35,36,37,38,39,40,41,43,45,46,47,48,51,52,44,42,24,30,49,50,13,19,15,1,28,17,26/3; conv ?MdmCanReplaceOperandWithReg@@YIHPAVTuple@@0PAUtagSYM@@@Z dead=2; frame align pad; cse L12#1 off; cse L11#1 off; cse L5#5 off; reg t668 ecx; reg _link$1#3 ecx; reg _link$1#4 ecx; reg _link$1#5 ecx; swap 125; swap 156
 int PpSsaRegCopy(Tuple *t, Tuple **out)

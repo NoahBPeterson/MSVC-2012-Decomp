@@ -5,7 +5,7 @@
 tagCALLGRAPHCALLSITE *__fastcall PogoCgFindCallGraphCallSite(tagCALLGRAPHEDGE *edge, unsigned id)
 {
     tagCALLGRAPHCALLSITE *s = edge->callees;
-    while (s && s->field_c != id)
+    while (s && s->number != id)
         s = s->next;
     return s;
 }
@@ -26,7 +26,7 @@ tagCALLGRAPHEDGE *__fastcall PogoCgFindCallGraphCallee(tagCALLGRAPHNODE *node, t
 void __fastcall PogoCgMarkRecursiveCallee(tagCALLGRAPHEDGE *edge)
 {
     for (tagCALLGRAPHCALLSITE *s = edge->callees; s; s = s->next)
-        s->field_8 = -1;
+        s->path = -1;
     tagSYMBOL *sym = edge->info->sym;
     if (sym->field_34 == 4 && (sym->field_3b & 0x8000))
         sym->flags_ae |= 1;
@@ -40,7 +40,7 @@ void __fastcall PogoCgInitCallGraphPaths()
             unsigned f = edge->info->sym->flags_ae;
             if ((f & 0x60) == 0x20 || (f & 0x100)) {
                 for (tagCALLGRAPHCALLSITE *s = edge->callees; s; s = s->next)
-                    s->field_8 = -1;
+                    s->path = -1;
             }
         }
     }

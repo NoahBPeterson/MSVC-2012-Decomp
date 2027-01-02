@@ -1,4 +1,5 @@
 // The copy operation here takes tagMEMPOOL, and the operand can hold an immediate.
+#include "ssause.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -6,8 +7,6 @@ enum tagMEMPOOL { MEMPOOL_DEFAULT };
 enum { };
 #include "accessors.h"
 
-struct SsaUse { Tuple **link; Tuple *instruction; };
-struct SsaDefUses { unsigned count, capacity; SsaUse *list; };
 extern const unsigned long RegAttrib[];
 
 CHECKED_READ(kind)
@@ -48,7 +47,7 @@ static __forceinline unsigned UseCount(SsaDefUses *table, unsigned id)
 // The original loads the table again for the second member; volatile keeps that load.
 static __forceinline SsaUse *FirstUse(unsigned id)
 {
-    return (*(SsaDefUses *volatile *)&tlsContext.uses)[id].list;
+    return (*(SsaDefUses *volatile *)&tlsContext.uses)[id].uses;
 }
 
 static __forceinline unsigned short Size(const TupleType &type)
@@ -81,8 +80,8 @@ int PpSsaMoveUseUp(Tuple *t, Tuple **out)
     unsigned id = (unsigned)dst->ssaBits >> 2;
     if (UseCount(tlsContext.uses, id) != 1)
         return 0;
-    Tuple **link = tlsContext.uses[id].list->link;
-    Tuple *use = FirstUse(id)->instruction;
+    Tuple **link = tlsContext.uses[id].uses->operand;
+    Tuple *use = FirstUse(id)->instr;
     if (use->parent != t->parent || Size(use->type) > Size(t->type) ||
         use->type.BaseType() == 5)
         return 0;

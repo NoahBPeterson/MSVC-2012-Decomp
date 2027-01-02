@@ -1,3 +1,4 @@
+#include "ssause.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
@@ -5,8 +6,6 @@
 
 extern const unsigned long RegAttrib[];
 
-struct SsaUse { void *sym; class Tuple *use; };
-struct SsaDefUses { unsigned count; unsigned capacity; SsaUse *list; };
 
 
 Tuple *__fastcall PpSsaFindDef(Tuple *use, Tuple **def);
@@ -32,7 +31,7 @@ int __fastcall PpSsaMdSubstWorthIt(Tuple *t, Tuple *)
         && dst->prev) {
         unsigned id = dst->ssaBits >> 2;
         if (tlsContext.uses[id].count == 1) {
-            Tuple *use = tlsContext.uses[id].list->use;
+            Tuple *use = tlsContext.uses[id].uses->instr;
             if (use->opcode_u32 == 0x529) {
                 // Suppress substitution only if every phi input is a tail-merge candidate.
                 for (Tuple *src = use->src; src; src = src->next) {

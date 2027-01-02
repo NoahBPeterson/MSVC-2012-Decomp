@@ -4,23 +4,13 @@
 // Linked by itself: the original relies on what the link sees in two callees, whose bodies are repeated below:
 // RegGetSubRegIfCan leaves edx alone, and PpSsaFindDef does not keep its output pointer.
 #define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
+#include "ssause.h"
 #include "context.h"
 class Tuple;
 #include "symbol.h"
 
 enum TyBaseType { TY_BASE_DEFAULT = 0 };
 enum TyFEAlign { TY_ALIGN_DEFAULT = 0 };
-
-struct SsaUse {
-    void *sym;                      // 0x00
-    Tuple *use;                     // 0x04
-};
-
-struct SsaDefUses {
-    unsigned count;                 // 0x00
-    unsigned capacity;              // 0x04
-    SsaUse *list;                   // 0x08
-};
 
 unsigned long __fastcall MapOpcode(unsigned long);
 void __fastcall PpSsaTupRemove(Tuple *);
@@ -172,7 +162,7 @@ int __fastcall PpSsaCmp(Tuple *t, Tuple **out)
     SsaDefUses *table = UsesTable();
     if (table[def].count != 1)
         return 0;
-    switch (CCPTupCondcode(tlsContext.uses[def].list[0].use)) {
+    switch (CCPTupCondcode(tlsContext.uses[def].uses[0].instr)) {
     case 1: case 2:
         break;
     case 3: case 4: case 5: case 6:

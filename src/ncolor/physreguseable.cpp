@@ -1,5 +1,6 @@
 // build: ltcg
 // Which physical registers a region may use, and which of them it would best get.
+#include "ncolregion.h"
 #include "ncolranges.h"
 #include "bitvector.h"
 #include "accessors.h"
@@ -55,12 +56,6 @@ struct tagSYM {
     char pad_48[0x1c];
 };
 
-struct tagNCOLREGION {
-    tagNCOLREGION *next;
-    char pad_4[0x10];
-    tagNCOLTUPNUMLIST *defs;                        // 0x14
-    tagNCOLTUPNUMLIST *uses;                        // 0x18
-};
 struct tagREGION {
     int field_0;
     unsigned kind;                                  // 0x4

@@ -1,10 +1,9 @@
+#include "ssause.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
 
-struct SsaUse { Tuple **link; Tuple *instruction; };
-struct SsaDefUses { unsigned count, capacity; SsaUse *list; };
 void SsaRemoveUse(unsigned id, Tuple **link);
 void PpSsaTupRemove(Tuple *instruction);
 extern const unsigned long RegAttrib[];
@@ -37,13 +36,13 @@ int PpSsaXOR(Tuple *t, Tuple **out)
     SsaDefUses *table = tlsContext.uses;
     unsigned i = 0;
     if (i < table[id].count) {
-        SsaUse *use = table[id].list;
+        SsaUse *use = table[id].uses;
         do {
-            Tuple *u = use->instruction;
+            Tuple *u = use->instr;
             switch ((unsigned)u->opcode) {
             case 0x5e: case 0x62:
             {
-                Tuple **link = use->link;
+                Tuple **link = use->operand;
                 __assume(use != 0);      // keeps the load of link before the ->number compare
                 if (dstNo != u->dst->reg->root->number || u->src == *link)
                     return 0;
@@ -65,11 +64,11 @@ int PpSsaXOR(Tuple *t, Tuple **out)
     }
 
     for (unsigned i = 0; i < table[id].count; ) {
-        Tuple **link = table[id].list[i].link;
+        Tuple **link = table[id].uses[i].operand;
         SsaRemoveUse(id, link);
         (*link)->prev = 0;
         table = tlsContext.uses;
-        if (table[id].list[i].link == link)
+        if (table[id].uses[i].operand == link)
             ++i;
     }
     *out = t->next;

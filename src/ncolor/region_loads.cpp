@@ -1,6 +1,7 @@
 // build: ltcg
 // Place reloads at a range's first use, at block entry, or on the
 // specific incoming edges where the value is missing.
+#include "ncolregion.h"
 #include "ncollifetime.h"
 #include "ncolranges.h"
 #include "arc.h"
@@ -16,11 +17,6 @@ CHECKED_READ(nextIn)
 CHECKED_READ(ranges)
 CHECKED_READ(start)
 CHECKED_READ(sym)
-
-struct tagNCOLREGION {
-    char field_0[0x10];
-    tagNCOLTUPRGN *ranges;
-};
 
 struct BlockData {
     char field_0[0x24];

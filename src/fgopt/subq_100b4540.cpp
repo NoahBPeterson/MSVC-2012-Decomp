@@ -1,16 +1,10 @@
 // build: ltcg
 // FgTryHeadMerge: the code after a conditional jump and the code after its label start the same way: moves the equal
 // instructions of both to the front of their blocks and merges them before the jump, where they do not disturb it.
+#include "dagnode.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagDAGNODE {
-    char field_0[0x10];
-    tagDAGNODE *next;     // 0x10
-    tagDAGNODE *prev;     // 0x14
-    char field_18[4];
-    Tuple *tup;           // 0x1c
-};
 struct tagDAGGRAPH {
     tagDAGNODE *first;    // 0x00
     char field_4[4];
@@ -50,13 +44,13 @@ void __fastcall FgDoHeadMerge(tagFGDAGGRAPH *, tagFGDAGGRAPH *, Tuple *, Tuple *
 __declspec(noinline) void __fastcall FgDagRemoveFromReadyList(tagFGDAGGRAPH *graph, tagDAGNODE *node)
 {
     if (graph->head == node)
-        graph->head = node->next;
+        graph->head = node->nextReady;
     else
-        node->prev->next = node->next;
+        node->prevReady->nextReady = node->nextReady;
     if (graph->tail == node)
-        graph->tail = node->prev;
+        graph->tail = node->prevReady;
     else
-        node->next->prev = node->prev;
+        node->nextReady->prevReady = node->prevReady;
 }
 
 // @ 0x100b4540 forced 0,2,1,45,3,4,5,6,7,8,10,11,12,13,14,15,16,17,28,29,30,31,32,33,34,35,41,44,18,19,23,24,25,26,27,36,39,40~,42,43,21,22,20,9,37,38; frame align pad
@@ -98,10 +92,10 @@ int __fastcall FgTryHeadMerge(Tuple *jcc, tagFGDAGGRAPH *ga, tagFGDAGGRAPH *gb, 
     do {
         progress = 0;
         int blocked = 0;
-        for (tagDAGNODE *na = ga->head; na; na = na->next) {
+        for (tagDAGNODE *na = ga->head; na; na = na->nextReady) {
             tagDAGNODE *nb;
-            for (nb = gb->head; nb; nb = nb->next)
-                if (FgMdInstrsMatch(na->tup, nb->tup))
+            for (nb = gb->head; nb; nb = nb->nextReady)
+                if (FgMdInstrsMatch(na->atom, nb->atom))
                     break;
             if (!nb)
                 continue;
@@ -110,21 +104,21 @@ int __fastcall FgTryHeadMerge(Tuple *jcc, tagFGDAGGRAPH *ga, tagFGDAGGRAPH *gb, 
                     blocked = 1;
                     continue;
                 }
-            } else if (FgTupInterferesWithJcc(na->tup, jcc)) {
+            } else if (FgTupInterferesWithJcc(na->atom, jcc)) {
                 FgDagRemoveFromReadyList(ga, na);
                 FgDagRemoveFromReadyList(gb, nb);
                 continue;
             }
-            Tuple *before = na->tup->prev;
-            Tuple::MoveAfter(ga->anchor ? ga->anchor : jcc, na->tup);
-            Tuple *first = na->tup;
+            Tuple *before = na->atom->prev;
+            Tuple::MoveAfter(ga->anchor ? ga->anchor : jcc, na->atom);
+            Tuple *first = na->atom;
             ga->anchor = first;
             FgDagMoveUserLabels(before, first, 0);
             FgDagRemoveFromReadyList(ga, na);
             FgDagUseHeadNode(ga, na);
-            before = nb->tup->prev;
-            Tuple::MoveAfter(gb->anchor ? gb->anchor : label, nb->tup);
-            Tuple *second = nb->tup;
+            before = nb->atom->prev;
+            Tuple::MoveAfter(gb->anchor ? gb->anchor : label, nb->atom);
+            Tuple *second = nb->atom;
             gb->anchor = second;
             gb->moved |= FgDagMoveUserLabels(before, second, 0) & 1;
             FgDagRemoveFromReadyList(gb, nb);

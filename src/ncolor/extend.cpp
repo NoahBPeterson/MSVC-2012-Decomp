@@ -1,18 +1,12 @@
 // build: ltcg
 // Can the previous assignment extend to this tuple?
+#include "ncolregion.h"
 #include "ncollifetime.h"
 #include "ncolranges.h"
 #include "block.h"
 #include "symbol.h"
 #include "context.h"
 
-struct tagNCOLREGION {
-    tagNCOLREGION *next;
-    char pad_4[0xc];
-    tagNCOLTUPRGN *ranges;
-    char pad_14[8];
-    tagSYM *reg;
-};
 struct tagNCOLPHYSREGAVAILS {
     tagNCOLPHYSREGAVAILS *next;
     void *instr;

@@ -26,7 +26,7 @@ int __fastcall PogoPreProbeZeroTripTest(tagBLOCK *block)
         tagCALLGRAPHCALLSITE *site = PogoCgFindCallGraphCallSite(edge, probe->number);
         if (NoCodeGenPass.value || !site)
             continue;
-        site->count = -1;
+        site->path = -1;
         if (probe->flags_49 & CALL_8) {
             probe->flags_49 &= ~CALL_8;
             same = 0;

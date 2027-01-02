@@ -1,4 +1,5 @@
 // Whether the lifetime of a node can be merged by extension (refcounting.obj).
+#include "ssause.h"
 #include "bitvector.h"
 #include "pool.h"
 #include "accessors.h"
@@ -50,13 +51,6 @@ class RefCountingOpt : public RefCounting {
     bool MergeLifetimesByExtension(Tuple *);
     bool Instr1ReachesInstr2(Tuple *, Tuple *);
     Tuple *DefinedBySingleLifetime(Tuple *, RefLifetimeInfo *);
-};
-
-struct tagSSAUse { Tuple **link; Tuple *instr; };
-struct SsaDefUses {
-    unsigned count;               // 0x00
-    int field_4;
-    tagSSAUse *uses;              // 0x08
 };
 
 int SsaCmpOpLeafs(Tuple *, Tuple *);
@@ -114,11 +108,11 @@ bool RefCountingOpt::MergeLifetimesByExtension(Tuple *node)
     unsigned version = def->ssaBits >> 2;
     unsigned count = recs[version].count;
     for (; i < count; i++) {
-        tagSSAUse *use = &tlsContext.uses[version].uses[i];
+        SsaUse *use = &tlsContext.uses[version].uses[i];
         Tuple *instr = use->instr;
         if (instr == node)
             continue;
-        if (instr->opcode == 0x522 && instr->src->next == *use->link)
+        if (instr->opcode == 0x522 && instr->src->next == *use->operand)
             return false;
         if (instr->instrFlags & 2) {
             if (Instr1ReachesInstr2(instr, node))

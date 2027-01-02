@@ -1,9 +1,9 @@
 // Gives the type signature of an operand, or makes one from its type.
+#include "corsig.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 CHECKED_READ(def)
-struct tagCORSIG { int length; unsigned char data[1]; };
 // Whether the leaf's kind is one of the kinds in the mask.
 static __forceinline int In(unsigned kind, int kinds)
 {

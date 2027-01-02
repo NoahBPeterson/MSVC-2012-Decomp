@@ -1,25 +1,13 @@
 // build: ltcg
 // Remove a closed tuple window from a region, trim its loads and reconnect live exits.
+#include "ncolregion.h"
+#include "ncolload.h"
 #include "ncollifetime.h"
 #include "ncolranges.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagNCOLLOAD {
-    tagNCOLLOAD *next;
-    char pad_4[0xc];
-    unsigned block;
-    unsigned position;
-    int field_18;
-    unsigned char flags;
-};
-struct tagNCOLREGION {
-    char pad_0[0x10];
-    tagNCOLTUPRGN *ranges;
-    char pad_14[0xc];
-    tagNCOLLOAD *loads;
-};
 struct BlockData {
     char pad_0[0x24];
     unsigned start;

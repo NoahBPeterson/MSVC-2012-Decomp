@@ -1,4 +1,5 @@
 // Shared by the SSA peepholes that fold immediates and addresses (shl, rewritebylea, add-immediate, lea).
+#include "ssause.h"
 #include "context.h"
 #pragma once
 #include "symbol.h"
@@ -10,8 +11,6 @@ enum TyFEAlign { TY_ALIGN };
 
 
 
-struct SsaUse { Tuple **link; Tuple *instr; };
-struct SsaDefUses { unsigned count, capacity; SsaUse *list; };
 struct TargetOptions { char field_0[0x398]; unsigned char flags; };
 
 extern const unsigned long RegAttrib[];
@@ -149,13 +148,13 @@ static __forceinline unsigned UseCount(Tuple *def)
 static __forceinline Tuple **LinkOf(unsigned id, unsigned i)
 {
     _ReadWriteBarrier();
-    return tlsContext.uses[id].list[i].link;
+    return tlsContext.uses[id].uses[i].operand;
 }
 
 static __forceinline Tuple *InstrOf(unsigned id, unsigned i)
 {
     _ReadWriteBarrier();
-    return tlsContext.uses[id].list[i].instr;
+    return tlsContext.uses[id].uses[i].instr;
 }
 
 // The operand through which an instruction writes the flags.

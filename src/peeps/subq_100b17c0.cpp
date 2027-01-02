@@ -2,6 +2,7 @@
 // Extra compare peephole: folds a compare of a register against a constant into
 // the condition code of the instruction that set the flags, then rewrites the
 // branch (or other flag user) that consumed them.
+#include "ssause.h"
 #include <stddef.h>
 #include <intrin.h>
 #include "context.h"
@@ -15,11 +16,6 @@ class Tuple;
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
 
 // The SSA use record of one definition, at tls_114cc: 12 bytes per definition.
-struct SsaDefUses {
-    unsigned count;                 // 0x00
-    void *list;                     // 0x04
-    unsigned field_8;               // 0x08
-};
 
 struct tagSYM {
     int field_0;                    // 0x00

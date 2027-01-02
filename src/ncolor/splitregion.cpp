@@ -1,23 +1,9 @@
 // Splitting a region's tup ranges at a position.
+#include "ncolregion.h"
 #include "ncolranges.h"
 char *__fastcall getmem(unsigned pool, unsigned size);
 
 // Positions in the region's definition and use lists.
-
-struct tagNCOLREGION {
-    tagNCOLREGION *next;                            // 0x0
-    tagNCOLREGION *field_4;                         // 0x4
-    void *field_8;                                  // 0x8
-    void *field_c;                                  // 0xc
-    tagNCOLTUPRGN *ranges;                          // 0x10
-    tagNCOLTUPNUMLIST *defs;                        // 0x14
-    tagNCOLTUPNUMLIST *uses;                        // 0x18
-    struct tagSYM *reg;                             // 0x1c
-    struct tagNCOLLOAD *loads;                      // 0x20
-    unsigned lo;                                    // 0x24, first definition or use
-    unsigned hi;                                    // 0x28, last definition or use
-    char pad_2c[0x14];
-};
 
 tagNCOLTUPNUMLIST *NColReverseTupNumList(tagNCOLTUPNUMLIST *);
 
@@ -72,10 +58,10 @@ tagNCOLREGION *NColSplitRegion(tagNCOLREGION *a, unsigned pos)
     a->defs = 0;
     tagNCOLTUPNUMLIST *uses = NColReverseTupNumList(a->uses);
     a->uses = 0;
-    a->lo = 0;
-    a->hi = 0;
-    res->lo = 0;
-    res->hi = 0;
+    a->firstUse = 0;
+    a->lastUse = 0;
+    res->firstUse = 0;
+    res->lastUse = 0;
 
     for (tagNCOLTUPNUMLIST *q = defs; q; ) {
         tagNCOLTUPNUMLIST *next = q->next;
@@ -83,9 +69,9 @@ tagNCOLREGION *NColSplitRegion(tagNCOLREGION *a, unsigned pos)
         tagNCOLREGION *dst = num >= pos ? res : a;
         q->next = dst->defs;
         dst->defs = q;
-        dst->lo = num;
-        if (dst->hi == 0)
-            dst->hi = num;
+        dst->firstUse = num;
+        if (dst->lastUse == 0)
+            dst->lastUse = num;
         q = next;
     }
 
@@ -95,10 +81,10 @@ tagNCOLREGION *NColSplitRegion(tagNCOLREGION *a, unsigned pos)
         tagNCOLREGION *dst = num >= pos ? res : a;
         p->next = dst->uses;
         dst->uses = p;
-        if (dst->lo == 0 || dst->lo > num)
-            dst->lo = num;
-        if (dst->hi < num)
-            dst->hi = num;
+        if (dst->firstUse == 0 || dst->firstUse > num)
+            dst->firstUse = num;
+        if (dst->lastUse < num)
+            dst->lastUse = num;
         p = next;
     }
 

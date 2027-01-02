@@ -3,6 +3,7 @@
 // (p2symtab.obj).
 // build: /GS /Zc:wchar_t-
 
+#include "corsig.h"
 #include "module.h"
 #include <stdarg.h>
 #include "context.h"
@@ -16,10 +17,6 @@ struct SymbolMethod {               // the managed-code half of a symbol
     char field_15[8];
 };
 #pragma pack(pop)
-struct tagCORSIG {
-    unsigned len;                   // 0x00
-    unsigned char data[1];          // 0x04
-};
 struct tagCILMETASCOPE;
 struct tagSYM;
 
@@ -80,12 +77,12 @@ tagSYMBOL *__cdecl GetCorMethodSym(const unsigned short *name, const unsigned sh
         if (HasThis(kind))
             blob[0] = 0x20;
         blob[1] = (unsigned char)nargs;
-        if (sig->len + 2 >= 0x400) {
+        if (sig->length + 2 >= 0x400) {
             assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\p2symtab.c", 0x1f94);
             __assume(0);
         }
-        memcpy(blob + 2, sig->data, sig->len);
-        int n = sig->len + 2;
+        memcpy(blob + 2, sig->data, sig->length);
+        int n = sig->length + 2;
         va_list args;
         va_start(args, nargs);
         for (int k = 0; k < nargs; k++)

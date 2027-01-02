@@ -243,8 +243,8 @@ int PpSsaAddImmed(Tuple *t, Tuple **out)
     // Whether every use can take the constant.
     unsigned copies = 0;
     for (unsigned i = 0; i < State()->uses[id].count; ++i) {
-        Tuple *&leaf = *State()->uses[id].list[i].link;
-        Tuple *use = State()->uses[id].list[i].instr;
+        Tuple *&leaf = *State()->uses[id].uses[i].operand;
+        Tuple *use = State()->uses[id].uses[i].instr;
         if (leaf->type.Size() > t->type.Size())
             return 0;
         if (!MaskOf(leaf->type.Base(), 0x1e))
@@ -321,8 +321,8 @@ int PpSsaAddImmed(Tuple *t, Tuple **out)
 
     Tuple *def = src->def;
     for (unsigned i = 0; i < State()->uses[id].count;) {
-        Tuple **link = State()->uses[id].list[i].link;
-        Tuple *use = State()->uses[id].list[i].instr;
+        Tuple **link = State()->uses[id].uses[i].operand;
+        Tuple *use = State()->uses[id].uses[i].instr;
         SsaRemoveAllUses(use);
         Tuple *leaf = use->dst;
         int pass = 0;  // the results first, then the sources
@@ -401,7 +401,7 @@ int PpSsaAddImmed(Tuple *t, Tuple **out)
         }
         SsaAddAllUses(use);
         // Removing the uses may have moved another one into this place.
-        if (State()->uses[id].list[i].link == link)
+        if (State()->uses[id].uses[i].operand == link)
             ++i;
     }
     Tuple *next = t->next;

@@ -1,21 +1,7 @@
 // Building and removing dependence edges in the scheduling DAG.
 // build: ltcg
+#include "dagnode.h"
 struct tagDAGEDGE;
-
-struct tagDAGNODE {
-    char fill_0[8];                      // 0 .. 7
-    tagDAGEDGE *predecessors;            // 8
-    char fill_c[0x34];                   // 0xc .. 0x3f
-    unsigned char flags;                 // 0x40
-};
-
-struct tagDAGEDGE {
-    int field_0;
-    tagDAGEDGE *next;                    // 4
-    tagDAGNODE *node;                    // 8
-    int field_c;                         // 0xc .. 0xf
-    unsigned mode;                       // 0x10
-};
 
 tagDAGEDGE *__fastcall DagBackwardDep(tagDAGNODE *on, tagDAGNODE *node);
 tagDAGEDGE *__fastcall DagMakeDep(tagDAGNODE *on, tagDAGNODE *node, unsigned mode);
@@ -36,8 +22,8 @@ tagDAGEDGE *__fastcall DagMakeOrUpdateDep(tagDAGNODE *on, tagDAGNODE *node, unsi
 tagDAGEDGE *__fastcall DagBackwardDep(tagDAGNODE *on, tagDAGNODE *node)
 {
     tagDAGEDGE *e;
-    for (e = node->predecessors; e; e = e->next) {
-        if (e->node == on)
+    for (e = node->predecessors; e; e = e->nextPred) {
+        if (e->from == on)
             break;
     }
     return e;

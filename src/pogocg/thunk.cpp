@@ -34,10 +34,10 @@ void __fastcall PogoCgCreateThunk(tagSYMBOL *sym)
 {
     tagCALLGRAPHNODE *node = (tagCALLGRAPHNODE *)sym->field_58;
     tagCALLGRAPHCALLSITE *site = node->field_44->callees;
-    if (site->field_8 != -1) {
+    if (site->path != -1) {
         unsigned sum = node->field_c3 + g_103fa200.value->field_c3;
         if (sum < g_103fa200.value->field_c3 || sum >= 0x3fffffff) {
-            site->field_8 = -1;
+            site->path = -1;
             return;
         }
         node->field_cb = g_103fa200.value->field_c3;

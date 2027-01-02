@@ -4,21 +4,11 @@
 // The layouts are read off 17.00.61030. Linked by itself: the original's stack slots show that the link saw
 // PpSsaFindDef (its body is repeated below) not keep its output pointer.
 #define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
+#include "ssause.h"
 #include "context.h"
 #include "symbol.h"
 
 class Tuple;
-
-struct SsaUse {
-    void *sym;                      // 0x00
-    Tuple *use;                     // 0x04
-};
-
-struct SsaDefUses {
-    unsigned count;                 // 0x00
-    unsigned capacity;              // 0x04
-    SsaUse *list;                   // 0x08
-};
 
 extern const unsigned long RegAttrib[];
 
@@ -127,7 +117,7 @@ int __fastcall PpSsaTest(Tuple *t, Tuple **out)
     __assume(dstDef < 0x40000000);
     if (UsesTable()[dstDef].count != 1)
         return 0;
-    Tuple *use = tlsContext.uses[dstDef].list[0].use;
+    Tuple *use = tlsContext.uses[dstDef].uses[0].instr;
     if (!use)
         return 0;
 

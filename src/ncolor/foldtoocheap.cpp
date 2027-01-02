@@ -1,5 +1,6 @@
 // build: ltcg
 // Fold a rematerializable definition into every use, then discard its lifetime.
+#include "ncolregion.h"
 #include "ncollifetime.h"
 #include "ncolranges.h"
 #include "symbol.h"
@@ -7,14 +8,6 @@
 #include <string.h>
 #include <limits.h>
 #include "context.h"
-
-struct tagNCOLREGION {
-    tagNCOLREGION *next;
-    char pad_4[0xc];
-    tagNCOLTUPRGN *ranges;              // 0x10
-    int field_14;
-    tagNCOLTUPNUMLIST *uses;            // 0x18
-};
 
 int NColMdIsFoldableDef(Tuple *);
 int NColCanRecalc(tagNCOLLIFETIME *, unsigned);

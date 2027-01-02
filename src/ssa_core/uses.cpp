@@ -1,16 +1,6 @@
+#include "ssause.h"
 #include "ssa.h"
 #include "context.h"
-
-struct SsaUse {
-    void *sym;                      // 0x00
-    Tuple *use;                     // 0x04
-};
-
-struct SsaDefUses {
-    unsigned count;                 // 0x00
-    unsigned capacity;              // 0x04
-    SsaUse *list;                   // 0x08
-};
 
 // Count the uses of a definition that are real instructions, following the uses that stand for other definitions.
 // @ 0x101e4cc0 exact
@@ -18,7 +8,7 @@ int SsaCountRealUses(int defNo)
 {
     int total = 0;
     for (unsigned i = 0; i < tlsContext.uses[defNo].count; i++) {
-        Tuple *use = tlsContext.uses[defNo].list[i].use;
+        Tuple *use = tlsContext.uses[defNo].uses[i].instr;
         Tuple *def = use->dst;
         if (def && (def->ssaBits >> 2)) {
             unsigned next = def->ssaBits >> 2;

@@ -2,6 +2,7 @@
 // Late SSA peepholes: a shift by a constant is folded into the scale of the addresses that use it.
 //
 // The layouts are read off 17.00.61030. Linked by itself: the same source comes out nearer that way (93% against 89% when that was tried).
+#include "ssause.h"
 #include "context.h"
 
 class Tuple;
@@ -32,17 +33,6 @@ struct tagSYM {
     tagSYM *base;                   // 0x0c
     char field_10[0x10];            // 0x10
     unsigned number;                // 0x20
-};
-
-struct SsaUse {
-    void *sym;                      // 0x00
-    Tuple *use;                     // 0x04
-};
-
-struct SsaDefUses {
-    unsigned count;                 // 0x00
-    unsigned capacity;              // 0x04
-    SsaUse *list;                   // 0x08
 };
 
 union IndexFlags {
@@ -97,7 +87,7 @@ __forceinline bool IsIntConst(Tuple *leaf) { unsigned char kind = leaf->kind; re
 // One pointer to the thread's state with an assertion: the original loads the table again at each use.
 __forceinline CContext *State() { CContext *state = &tlsContext; __assume(state != 0); return state; }
 __forceinline unsigned CountAgain(unsigned def) { return State()->uses[def].count; }
-__forceinline SsaUse *ListAgain(unsigned def) { return State()->uses[def].list; }
+__forceinline SsaUse *ListAgain(unsigned def) { return State()->uses[def].uses; }
 __forceinline tagSYM *Flags() { return (tagSYM *)(((char *&)State()->registers) + 0x89e4); }
 
 // The kind tests hand out their mask: the compiler then leaves the `shl`/`and` pair alone instead of turning it into a
@@ -152,8 +142,8 @@ int __fastcall PpSsaFoldShl(Tuple *t, Tuple **out)
 
     unsigned def = dst->defNo;
     for (unsigned i = 0; i < CountAgain(def); i++) {
-        void *sym = ListAgain(def)[i].sym;
-        Tuple *use = ListAgain(def)[i].use;
+        void *sym = ListAgain(def)[i].operand;
+        Tuple *use = ListAgain(def)[i].instr;
         Tuple *name = *(Tuple **)sym;
         if (name->type.size > t->type.size)
             return 0;
@@ -178,8 +168,8 @@ int __fastcall PpSsaFoldShl(Tuple *t, Tuple **out)
 
     Tuple *srcDef = src->udLink;
     for (unsigned j = 0; j < CountAgain(def);) {
-        void *sym = ListAgain(def)[j].sym;
-        Tuple *use = ListAgain(def)[j].use;
+        void *sym = ListAgain(def)[j].operand;
+        Tuple *use = ListAgain(def)[j].instr;
         if (amount != 4)
             SsaRemoveAllUses(use);
         int pass = 0;                   // the destinations, then the sources
@@ -224,7 +214,7 @@ int __fastcall PpSsaFoldShl(Tuple *t, Tuple **out)
         }
         if (amount != 4)
             SsaAddAllUses(use);
-        if (ListAgain(def)[j].sym == sym)
+        if (ListAgain(def)[j].operand == sym)
             j++;
     }
 

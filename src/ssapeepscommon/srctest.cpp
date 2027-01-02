@@ -1,10 +1,9 @@
+#include "ssause.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 
-struct SsaUse { Tuple **link; Tuple *instruction; };
-struct SsaDefUses { unsigned count, capacity; SsaUse *list; };
 extern const unsigned long RegAttrib[];
 
 CHECKED_READ(kind)
@@ -97,7 +96,7 @@ int PpSsaSrcTest(Tuple *t, Tuple **out)
     unsigned id = (unsigned)t->dst->field_14 >> 2;
     if (tlsContext.uses[id].count != 1)
         return 0;
-    Tuple *use = tlsContext.uses[id].list[0].instruction;
+    Tuple *use = tlsContext.uses[id].uses[0].instr;
     if (!use)
         return 0;
     unsigned char cc = CCPTupCondcode(use);

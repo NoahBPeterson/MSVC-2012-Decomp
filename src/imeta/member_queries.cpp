@@ -109,7 +109,7 @@ void IMetaGetFieldInfo(tagCILMETASCOPE *scope, unsigned long field, unsigned *ty
     if (out)
         *out = typeSig;
     if (type && bytes)
-        IMetaConvertCorElemType(scope, typeSig->data, typeSig->size, type, bytes, 0);
+        IMetaConvertCorElemType(scope, typeSig->data, typeSig->length, type, bytes, 0);
 }
 
 // @ 0x101f0dd0 exact

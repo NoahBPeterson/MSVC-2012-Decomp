@@ -1,19 +1,6 @@
+#include "ncolregion.h"
+#include "ncolranges.h"
 #include "context.h"
-struct Appearance {
-    Appearance *next;
-    unsigned position;
-};
-struct RegionRange {
-    RegionRange *next;
-    RegionRange *prev;
-    unsigned start, end;
-};
-struct tagNCOLREGION {
-    char field_0[0x10];
-    RegionRange *ranges;
-    Appearance *defs;
-    Appearance *uses;
-};
 struct BlockData {
     char field_0[0x24];
     unsigned start;
@@ -32,7 +19,7 @@ unsigned NColLastAppearInBlock(tagNCOLREGION *region, unsigned block)
 {
     // Reload the tuple-to-block table for each appearance in both walks.
     unsigned last = 0;
-    for (Appearance *u = region->uses; u; u = u->next) {
+    for (tagNCOLTUPNUMLIST *u = region->uses; u; u = u->next) {
         unsigned pos = u->position;
         unsigned b = ((unsigned *volatile &)tlsContext.blockOf)[pos];
         if (b > block)
@@ -40,7 +27,7 @@ unsigned NColLastAppearInBlock(tagNCOLREGION *region, unsigned block)
         if (b >= block)
             last = pos;
     }
-    for (Appearance *d = region->defs; d; d = d->next) {
+    for (tagNCOLTUPNUMLIST *d = region->defs; d; d = d->next) {
         unsigned pos = d->position;
         unsigned b = ((unsigned *volatile &)tlsContext.blockOf)[pos];
         if (b > block)
@@ -64,7 +51,7 @@ int NColRangesCover(unsigned first, unsigned last, int count, tagNCOLREGION *reg
     for (; i < count && range->end < last; ++i, ++range) {
         unsigned end = range->end;
         if (tlsContext.blockData[tlsContext.blockOf[end] + 1].start - 1 > end) {
-            RegionRange *r = region->ranges;
+            tagNCOLTUPRGN *r = region->ranges;
             while (r) {
                 if (r->start > end) {
                     r = 0;

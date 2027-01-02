@@ -1,4 +1,5 @@
 // Follow a store's SSA operands until the chain reaches memory or a broadcast.
+#include "ssause.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -11,11 +12,6 @@ struct Chaintbl {
 };
 
 
-struct SsaDefUses {
-    int count;
-    int field_4;
-    void *uses;
-};
 
 extern const __int64 Opcode_dope[];
 extern const char Opcode_oprnum[];

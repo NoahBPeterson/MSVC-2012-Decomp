@@ -1,14 +1,10 @@
+#include "ssause.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 extern const unsigned long RegAttrib[];
 
 
-struct SsaDefUses {
-    int count;                       // +0
-    int field_4;
-    int field_8;
-};
 
 
 unsigned long MapOpcode(unsigned long op);

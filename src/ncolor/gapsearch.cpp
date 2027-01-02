@@ -1,5 +1,7 @@
 // build: ltcg
 // Searching the other lifetimes' regions for one whose register is free over a window (a "gap").
+#include "ncolregion.h"
+#include "ncolload.h"
 #include "ncollifetime.h"
 #include "sbv.h"
 #include "ncolranges.h"
@@ -41,29 +43,6 @@ struct BlockData {
 // A sorted list of points.
 
 // A run of tuples in one region.
-
-struct tagNCOLREGION {
-    tagNCOLREGION *next;                            // 0x0
-    char pad_4[0xc];
-    tagNCOLTUPRGN *runs;                            // 0x10
-    tagNCOLTUPNUMLIST *field_14;                    // 0x14
-    tagNCOLTUPNUMLIST *field_18;                    // 0x18
-    tagSYM *reg;                                    // 0x1c
-    char pad_20[0xc];
-    unsigned start;                                 // 0x2c
-    unsigned end;                                   // 0x30
-};
-
-struct tagNCOLLOAD {
-    int field_0;
-    int field_4;
-    int field_8;
-    int field_c;
-    int field_10;
-    unsigned end;                                   // 0x14
-    int field_18;
-    int field_1c;
-};
 
 extern const BitWord BIT_masks[];
 
@@ -184,7 +163,7 @@ static __forceinline int CanBeRecalculated(tagNCOLLIFETIME *life, unsigned flags
             return 1;
         }
         if (NColCanRecalc(life, position) && NColShouldRecalc(position, sym)) {
-            load->end = gapEnd;
+            load->position = gapEnd;
             if (NColLoadCanBeRecalcd(life, load, position))
                 return 1;
         }
@@ -262,13 +241,13 @@ tagNCOLREGION *NColSearchForRegionWithGap(unsigned start, unsigned end, unsigned
             if (!(flags & 0x100) && !(region->start < start && region->end > end))
                 continue;
             tagNCOLTUPRGN *run;
-            for (run = region->runs; run; run = run->next) {
+            for (run = region->ranges; run; run = run->next) {
                 if (run->start <= start && run->end >= end)
                     break;
             }
             if (!run)
                 continue;
-            if (PointInWindow<DEFS>(region->field_14, start, end) || PointInWindow<USES>(region->field_18, start, end))
+            if (PointInWindow<DEFS>(region->defs, start, end) || PointInWindow<USES>(region->uses, start, end))
                 continue;
             unsigned *blockOf = tlsContext.blockOf;
             if (blockOf[start] == blockOf[end]) {

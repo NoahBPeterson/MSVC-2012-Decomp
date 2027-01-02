@@ -3,6 +3,7 @@
 // has to see for that.
 // The Tuple layout is read off 17.00.61030, as in src/include/tuple.h; the
 // members are declared here so their public names come out right.
+#include "ssause.h"
 #include "symbol.h"
 #include "func.h"
 #include "tuple.h"
@@ -12,21 +13,6 @@
 
 
 
-#pragma pack(push, 1)
-
-struct SsaUse {
-    Tuple **sym;                    // 0
-    Tuple *use;                     // 4
-};
-
-struct SsaDefUses {
-    unsigned count;                 // 0
-    unsigned capacity;              // 4
-    SsaUse *list;                   // 8
-};
-
-
-#pragma pack(pop)
 
 extern const unsigned long RegAttrib[];
 int __fastcall PpCanPropagateForward(Tuple *a, Tuple *b, Tuple *c);
@@ -210,8 +196,8 @@ int __fastcall PpSsaMov(Tuple *t, Tuple **out)
 
     unsigned i = 0;
     while (i < tlsContext.uses[idx].count) {
-        Tuple **sym = DefUses(&tlsContext)[idx].list[i].sym;
-        Tuple *use = DefUses(&tlsContext)[idx].list[i].use;
+        Tuple **sym = DefUses(&tlsContext)[idx].uses[i].operand;
+        Tuple *use = DefUses(&tlsContext)[idx].uses[i].instr;
         Tuple *name = *sym;
         do {
             if (name->type.Size() > size) {
@@ -256,7 +242,7 @@ int __fastcall PpSsaMov(Tuple *t, Tuple **out)
             }
             SsaAddAllUses(use);
         } while (0);
-        if (tlsContext.uses[idx].list[i].sym == sym)
+        if (tlsContext.uses[idx].uses[i].operand == sym)
             ++i;
     }
 

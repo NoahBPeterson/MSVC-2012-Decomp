@@ -2,31 +2,12 @@
 // Deciding what happens to one region of a value's lifetime: it gets a register, is folded into the instructions that
 // use it, is replaced by its memory home, or is split. The costs and benefits count an instruction in a loop of depth n
 // as 4 to the power n.
+#include "ncolregion.h"
+#include "ncolload.h"
 #include "ncolranges.h"
 #include "bitvector.h"
 #include "symbol.h"
 #include "context.h"
-
-struct NColLoad {
-    NColLoad *next;
-    char pad_4[0x10];
-    unsigned position;                              // 0x14
-};
-
-struct tagNCOLREGION {
-    char pad_0[0x10];
-    tagNCOLTUPRGN *ranges;                          // 0x10
-    tagNCOLTUPNUMLIST *defs;                        // 0x14
-    tagNCOLTUPNUMLIST *uses;                        // 0x18
-    tagSYM *reg;                                    // 0x1c
-    NColLoad *loads;                                // 0x20
-    unsigned start;                                 // 0x24
-    unsigned end;                                   // 0x28
-    unsigned first;                                 // 0x2c
-    unsigned last;                                  // 0x30
-    int margin;                                     // 0x34, how much the register is worth over defining the value again
-    unsigned flags;                                 // 0x38
-};
 
 struct tagNCOLLIFETIME {
     int field_0;
@@ -38,7 +19,7 @@ struct tagNCOLLIFETIME {
     tagBV *field_24;                                // 0x24
     char pad_28[8];
     Tuple *field_30;                                // 0x30
-    NColLoad *loads;                                // 0x34
+    tagNCOLLOAD *loads;                                // 0x34
     char pad_38[0x14];
     unsigned flags;                                 // 0x4c
 };
@@ -229,7 +210,7 @@ tagNCOLREGION *NColProcessCandidateRegion(tagNCOLLIFETIME *life, tagNCOLREGION *
     {
         int whole;
         reg = NColDeterminePhysregAvail(life, region, useable, first, last, extras, &whole, &cost);
-        region->margin = 0x7fffffff;
+        region->weight = 0x7fffffff;
         window = whole;
     }
     if (foldable) {
@@ -248,7 +229,7 @@ tagNCOLREGION *NColProcessCandidateRegion(tagNCOLLIFETIME *life, tagNCOLREGION *
             return rest;
         }
         benefit -= again;
-        region->margin = benefit;
+        region->weight = benefit;
     }
     int madeAvail;
     if (!reg) {
@@ -274,7 +255,7 @@ tagNCOLREGION *NColProcessCandidateRegion(tagNCOLLIFETIME *life, tagNCOLREGION *
             SbvFree(useable);
             return rest;
         }
-        unsigned start = region->start;
+        unsigned start = region->firstUse;
         unsigned block = tlsContext.blockOf[start];           // in a variable of its own: it decides the registers of the whole function
         unsigned end = NColLastAppearInBlock(region, block);
         reg = NColTryToImproveAllocation(life, region, useable, start, end, &cost, 1);
@@ -293,8 +274,8 @@ tagNCOLREGION *NColProcessCandidateRegion(tagNCOLLIFETIME *life, tagNCOLREGION *
         madeAvail = 0;
     }
     if (window) {
-        region->first = first;
-        region->last = last;
+        region->start = first;
+        region->end = last;
     } else {
         if (!foldable) {
             unsigned to, from;
@@ -305,8 +286,8 @@ tagNCOLREGION *NColProcessCandidateRegion(tagNCOLLIFETIME *life, tagNCOLREGION *
             }
         }
         rest = NColSeparateProcessedRegion(life, region, rest, cost);
-        region->first = region->ranges->start;
-        region->last = LastPosition(region->ranges);
+        region->start = region->ranges->start;
+        region->end = LastPosition(region->ranges);
     }
     if (useable->head) {                            // give the set back: its nodes to the pool's list, then the set
         int pool = useable->pool;
@@ -337,12 +318,12 @@ tagNCOLREGION *NColProcessCandidateRegion(tagNCOLLIFETIME *life, tagNCOLREGION *
         (NColDefContainsNoMem(def) || !tlsContext.favorSpeed || (region->uses && !region->uses->next))) {
         int loads = 0, defs = 0;
         if (tlsContext.favorSpeed) {
-            for (NColLoad *l = region->loads; l; l = l->next)
+            for (tagNCOLLOAD *l = region->loads; l; l = l->next)
                 loads += 1 << (tlsContext.zoneDepth[l->position] * 2);
             for (tagNCOLTUPNUMLIST *d = region->defs; d; d = d->next)
                 defs += 1 << (tlsContext.zoneDepth[d->position] * 2);
         } else {
-            for (NColLoad *l = region->loads; l; l = l->next)
+            for (tagNCOLLOAD *l = region->loads; l; l = l->next)
                 ++loads;
             for (tagNCOLTUPNUMLIST *d = region->defs; d; d = d->next)
                 ++defs;
@@ -356,7 +337,7 @@ tagNCOLREGION *NColProcessCandidateRegion(tagNCOLLIFETIME *life, tagNCOLREGION *
             NColFoldAwayRegion(region, life, def);
             return rest;
         }
-        region->margin = total - again;
+        region->weight = total - again;
     }
     if (madeAvail)
         region->flags |= 0x20;

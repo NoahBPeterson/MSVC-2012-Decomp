@@ -1,6 +1,7 @@
 // Functions of ssapeepscommon.obj, ssapeeps.obj and inline.obj, from c2.dll 17.00.61030.
 // The Tuple layout is read off 17.00.61030, as in src/include/tuple.h; the
 // members are declared here so their public names come out right.
+#include "ssause.h"
 #include "symbol.h"
 #include "fesymbol.h"
 #include "module.h"
@@ -39,17 +40,6 @@ struct InlNode {
     unsigned char field_f2;         // 0xf2
     char pad_f3[0xfc - 0xf3];
     unsigned flags;                 // 0xfc
-};
-
-struct SsaUse {
-    Tuple **sym;                    // 0
-    Tuple *use;                     // 4
-};
-
-struct SsaDefUses {
-    unsigned count;                 // 0
-    unsigned capacity;              // 4
-    SsaUse *list;                   // 8
 };
 
 #pragma pack(pop)
@@ -178,7 +168,7 @@ __forceinline SsaUse *UseList(unsigned idx)
 {
     CContext *state = &tlsContext;
     __assume(state != 0);
-    return state->uses[idx].list;
+    return state->uses[idx].uses;
 }
 
 __forceinline unsigned UseCount(CContext *state, Tuple *def)
@@ -244,8 +234,8 @@ int __fastcall PpSsaShuffleToScalar(Tuple *t, Tuple **out)
 
     unsigned idx = dst->field_14_u32 >> 2;
     for (unsigned i = 0; i < DefUses(&tlsContext)[idx].count; ++i) {
-        Tuple **name = UseList(idx)[i].sym;
-        Tuple *use = UseList(idx)[i].use;
+        Tuple **name = UseList(idx)[i].operand;
+        Tuple *use = UseList(idx)[i].instr;
         if (use->opcode_u32 == 0x52a)
             return 0;
         if ((*name)->reg->offset != 0)
@@ -268,7 +258,7 @@ int __fastcall PpSsaShuffleToScalar(Tuple *t, Tuple **out)
         else
             propagate = 0;
 
-        Tuple *use = UseList(idx)[0].use;
+        Tuple *use = UseList(idx)[0].instr;
         SsaRemoveAllUses(t);
         if (Read_field_363(&tlsContext) && n != 0 &&
             (!propagate || UseCount(&tlsContext, defLeaf) != 0) && MscIsTupCopy(use, 0) &&

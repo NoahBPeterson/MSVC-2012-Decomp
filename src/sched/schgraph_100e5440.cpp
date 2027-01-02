@@ -1,43 +1,12 @@
 // The core list scheduler: fill the graph, then repeatedly select a group of
 // independent instructions, link them into the output list and age the units.
+#include "dagnode.h"
 #include "tuple.h"
 #include "context.h"
 struct tagDAGNODE;
 
-struct tagDAGEDGE {
-    tagDAGEDGE *field_0;
-    tagDAGEDGE *next;
-    tagDAGNODE *node;
-    tagDAGNODE *field_c;
-    int field_10;
-    unsigned short field_14;
-};
 
 
-struct tagDAGNODE {
-    int field_0;
-    tagDAGNODE *field_4;        // 4, links the nodes of the graph
-    tagDAGEDGE *successors;     // 8
-    tagDAGEDGE *predecessors;   // c
-    tagDAGNODE *field_10;       // 10
-    unsigned short field_14;
-    unsigned short field_16;
-    int field_18;
-    Tuple *atom;                // 1c
-    int field_20;
-    unsigned short count_a;     // 24, unsatisfied dependences
-    unsigned short field_26;
-    unsigned short count_b;     // 28
-    unsigned short field_2a;
-    int heuristic;              // 2c
-    int priority;               // 30
-    unsigned position;          // 34
-    int field_38;
-    unsigned char field_3c;     // 3c, time charged to the unit
-    unsigned char field_3d;
-    unsigned short func_unit;   // 3e
-    unsigned char field_40;     // 40, scheduler flags
-};
 
 struct tagDAGGRAPH {
     tagDAGNODE *first;
@@ -76,13 +45,13 @@ void __fastcall SchSchedGraph(tagDAGGRAPH *g)
     tlsContext.readyTail = 0;
     tlsContext.readyHead = 0;
     tlsContext.readyCount = 0;
-    tlsContext.tls_1143c->field_40 |= 0x10;
+    tlsContext.tls_1143c->flags |= 0x10;
 
     // Nodes that only depend on the graph's artificial start node are ready.
-    for (tagDAGEDGE *e = tlsContext.tls_1143c->predecessors; e; e = e->field_0) {
-        --e->field_c->count_a;
-        if (e->field_c->count_a == e->field_c->count_b)
-            SchAddToReadyList(e->field_c);
+    for (tagDAGEDGE *e = tlsContext.tls_1143c->successors; e; e = e->nextSucc) {
+        --e->to->predCount;
+        if (e->to->predCount == e->to->breakablePreds)
+            SchAddToReadyList(e->to);
     }
 
     tlsContext.tls_1144c = 0;
@@ -105,7 +74,7 @@ void __fastcall SchSchedGraph(tagDAGGRAPH *g)
             ++tlsContext.tls_11444;
 
             if ((unsigned)node->atom->opcode < 0x4f5 && (unsigned)node->atom->opcode > 0) {
-                int unit = node->func_unit;
+                int unit = node->unit;
                 if (((char *&)st->module)[0x398] & 0x40) {
                     int tp = SchmdDagThroughput(node);
                     if (tp > ((FuncUnit *)st->functionalUnits)[unit].avail)
@@ -113,7 +82,7 @@ void __fastcall SchSchedGraph(tagDAGGRAPH *g)
                 } else {
                     if (((FuncUnit *)st->functionalUnits)[unit].avail < 0)
                         ((FuncUnit *)st->functionalUnits)[unit].avail = 0;
-                    ((FuncUnit *)st->functionalUnits)[unit].avail += node->field_3c;
+                    ((FuncUnit *)st->functionalUnits)[unit].avail += node->latency;
                 }
             }
         }

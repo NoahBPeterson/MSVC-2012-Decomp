@@ -1,12 +1,9 @@
 // Checking definitions of a symbol against interfering nodes.
+#include "dagnode.h"
 #include "context.h"
 #include "symbol.h"
 #include "tuple.h"
 struct tagDAGNODE;
-struct tagDAGEDGE {
-    char fill_0[0x14];                   // 0 .. 0x13
-    unsigned short latency;              // 0x14
-};
 struct tagDAGSYMLIST {
     tagSYM *sym;                         // 0
     tagDAGNODE *node;                    // 4

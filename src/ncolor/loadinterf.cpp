@@ -1,4 +1,5 @@
 // Whether a load interferes with a physical register's live range.
+#include "ncolload.h"
 #include "ncollifetime.h"
 #include "fleet/ncolor_internal_s003.h"
 #include "fleet/ncolor_s003.h"
@@ -9,11 +10,6 @@ struct tagSYM {
     tagSYM *home;                                   // 0xc
     char pad2[0x28];
     unsigned candidate;                             // 0x38
-};
-
-struct tagNCOLLOAD {
-    char pad[0x14];
-    unsigned position;                              // 0x14
 };
 
 tagNCOLREGION *NColRegionPrior(tagNCOLLIFETIME *, unsigned, unsigned *);
@@ -27,7 +23,7 @@ int NColPhysregLoadInterf(tagNCOLLIFETIME *life, tagNCOLLOAD *load, unsigned pos
         if (t->kind == KIND_REG) {
             tagNCOLREGION *prior = NColRegionPrior(&tlsContext.candidates[((tagSYM *)t->field_24)->home->candidate], at, &position);
             if (prior) {
-                tagSYM *physreg = (tagSYM *)prior->field_1c[0];
+                tagSYM *physreg = prior->reg;
                 if (physreg && NColPhysregUseInRange(life, physreg, position, at))
                     return 1;
             }

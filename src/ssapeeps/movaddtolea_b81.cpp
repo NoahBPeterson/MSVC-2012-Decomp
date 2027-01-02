@@ -1,23 +1,10 @@
 // An SSA peephole of ssapeeps.obj: a move followed by an addition becomes a lea.
+#include "ssause.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 enum TyBaseType { TYPE_NONE };
 enum TyFEAlign { ALIGN_NONE };
-
-
-
-
-struct SsaUse {
-    void *sym;                                          // 0x00
-    Tuple *use;                                         // 0x04
-};
-
-struct SsaDefUses {
-    unsigned count;                                     // 0x00
-    unsigned capacity;                                  // 0x04
-    SsaUse *list;                                       // 0x08
-};
 
 extern const unsigned long RegAttrib[];
 

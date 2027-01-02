@@ -1,21 +1,9 @@
 // The use lists of the definitions: adding and removing the operand slots of an instruction.
+#include "ssause.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
-
-
-
-struct SsaUse {
-    Tuple **slot;                                       // 0x0, the link that points at the operand
-    Tuple *instr;                                       // 0x4
-};
-
-struct SsaDefUses {
-    unsigned count;                                     // 0x0
-    unsigned capacity;                                  // 0x4
-    SsaUse *list;                                       // 0x8
-};
 
 extern const unsigned long RegAttrib[];
 
@@ -52,13 +40,13 @@ static __forceinline void AddUse(unsigned defNo, Tuple **slot, Tuple *instr)
     if (count == uses->capacity) {
         unsigned capacity = count ? count * 2 : 1;
         SsaUse *list = (SsaUse *)getmem(0x1a, capacity * sizeof(SsaUse));
-        memcpy(list, uses->list, count * sizeof(SsaUse));
-        uses->list = list;
+        memcpy(list, uses->uses, count * sizeof(SsaUse));
+        uses->uses = list;
         uses->capacity = capacity;
     }
     uses->count = count + 1;
-    SsaUse *list = uses->list;
-    list[count].slot = slot;
+    SsaUse *list = uses->uses;
+    list[count].operand = slot;
     list[count].instr = instr;
 }
 
@@ -78,8 +66,8 @@ void SsaRemoveAllUses(Tuple *t)
         SsaDefUses *uses = &tlsContext.uses[Read_defNo(Read_ud_link(leaf))];
         unsigned count = uses->count;
         unsigned i = 0;
-        SsaUse *use = uses->list;
-        while (use->slot != slot) {
+        SsaUse *use = uses->uses;
+        while (use->operand != slot) {
             ++i;
             ++use;
         }

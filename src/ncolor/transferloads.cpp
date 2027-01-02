@@ -1,6 +1,7 @@
 // build: ltcg
 // Adding loads where a value moves between traces: for each nested block whose cluster lies outside the
 // given window, the point recorded for that cluster is split out of its region and loaded.
+#include "ncolregion.h"
 #include "ncollifetime.h"
 #include "ncolranges.h"
 #include "context.h"
@@ -16,15 +17,6 @@ struct tagSYM;
 struct tagNCOLRANGE {
     unsigned begin, end, firstAppear, lastAppear, weight;
     int stopsInside;
-};
-struct tagNCOLREGION {
-    tagNCOLREGION *next;
-    char pad_4[0xc];
-    tagNCOLTUPRGN *ranges;
-    tagNCOLTUPNUMLIST *defs, *uses;
-    char pad_1c[8];
-    unsigned start, end;
-    char pad_2c[0x14];
 };
 struct BlockData {
     char pad[0x24];
@@ -107,8 +99,8 @@ tagNCOLREGION *NColSeparateProcessedRegion(tagNCOLLIFETIME *life, tagNCOLREGION 
     other->ranges = remaining;
     tagNCOLTUPNUMLIST *defs = region->defs;
     tagNCOLTUPNUMLIST *uses = region->uses;
-    region->start = 0;
-    region->end = 0;
+    region->firstUse = 0;
+    region->lastUse = 0;
     region->defs = 0;
     region->uses = 0;
     region->next = other;
@@ -120,9 +112,9 @@ tagNCOLREGION *NColSeparateProcessedRegion(tagNCOLLIFETIME *life, tagNCOLREGION 
         tagNCOLREGION *r = NColTupInRegion(region, pos) ? region : region->next;
         defs->next = r->defs;
         r->defs = defs;
-        r->start = pos;
-        if (!r->end)
-            r->end = pos;
+        r->firstUse = pos;
+        if (!r->lastUse)
+            r->lastUse = pos;
         defs = next;
     }
     while (uses) {
@@ -131,10 +123,10 @@ tagNCOLREGION *NColSeparateProcessedRegion(tagNCOLLIFETIME *life, tagNCOLREGION 
         tagNCOLREGION *r = NColTupInRegion(region, pos) ? region : region->next;
         uses->next = r->uses;
         r->uses = uses;
-        if (r->start > pos || !r->start)
-            r->start = pos;
-        if (r->end < pos)
-            r->end = pos;
+        if (r->firstUse > pos || !r->firstUse)
+            r->firstUse = pos;
+        if (r->lastUse < pos)
+            r->lastUse = pos;
         uses = next;
     }
     other = region->next;

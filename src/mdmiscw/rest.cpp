@@ -1,4 +1,5 @@
 // Remaining mdmiscw.obj lowering helpers.
+#include "corsig.h"
 #include "sympool.h"
 #include "besymtab.h"
 #include "block.h"
@@ -19,10 +20,6 @@ struct tagCALLGRAPHEDGE;
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
 
 // A type signature: its length and that many bytes of ECMA-335 element types.
-struct tagCORSIG {
-    int length;
-    char bytes[2];
-};
 enum { ELEMENT_TYPE_VOID = 1, ELEMENT_TYPE_PTR = 0xf };
 
 #pragma pack(push, 1)
@@ -117,7 +114,7 @@ static __forceinline tagCORSIG *CorSigOf(tagSYM *sym)
 
 static __forceinline int SameCorSig(tagCORSIG *a, tagCORSIG *b)
 {
-    if (a) { if (b && a->length == b->length && !memcmp(a->bytes, b->bytes, a->length)) return 1; return 0; }
+    if (a) { if (b && a->length == b->length && !memcmp(a->data, b->data, a->length)) return 1; return 0; }
  if (b) return 0; return 1;
 }
 
@@ -142,7 +139,7 @@ void WvmAttachTypeSigSym(tagSYMBOL *sym)
     int length;
     if (sym->flags & SYMBOL_HAS_CORSIG) {
         tagCORSIG *sig = ModGetCorSig(sym, 0);
-        bytes = sig->bytes;
+        bytes = (char *)sig->data;
         length = sig->length;
     } else {
         bytes = &buf;
@@ -219,8 +216,8 @@ int WvmCanInlineFunc(tagFUNC *func)
 void WvmCastArgumentFromVoidPtr(Tuple **list, tagSYMBOL *symbol, tagSYM *from, tagSYM *to)
 {
     tagCORSIG *sig = (tagCORSIG *)getmem(0, 6);
-    sig->bytes[0] = ELEMENT_TYPE_PTR;
-    sig->bytes[1] = ELEMENT_TYPE_VOID;
+    sig->data[0] = ELEMENT_TYPE_PTR;
+    sig->data[1] = ELEMENT_TYPE_VOID;
     sig->length = 2;
     symbol->flags |= SYMBOL_HAS_CORSIG;
     symbol->corsig = sig;
@@ -446,8 +443,8 @@ void WvmCastArgumentToVoidPtr(Tuple *t)
         Tuple *var = Tuple::MakeUserVar(name);
         Tuple::MakeUnary(OP_CAST, src->type, var, src, Tuple::InsertBefore, t);
         Tuple::ReplaceSrc(t, src, var);
-        sig->bytes[0] = ELEMENT_TYPE_PTR;
-    sig->bytes[1] = ELEMENT_TYPE_VOID;
+        sig->data[0] = ELEMENT_TYPE_PTR;
+    sig->data[1] = ELEMENT_TYPE_VOID;
         sig->length = 2;
         name->flags |= SYMBOL_HAS_CORSIG;
         name->corsig = sig;

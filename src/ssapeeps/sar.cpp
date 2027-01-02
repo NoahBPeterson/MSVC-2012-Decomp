@@ -1,14 +1,9 @@
 // ssapeeps.obj: the SAR peephole. An arithmetic shift right by the whole width less one, of a value that was itself
 // shifted right, only spreads the sign: it becomes a sign extension of the flags the first shift leaves.
+#include "ssause.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-
-
-
-
-struct SsaUse { Tuple **link; Tuple *instr; };
-struct SsaDefUses { unsigned count, capacity; SsaUse *list; };
 
 extern const unsigned long RegAttrib[];
 

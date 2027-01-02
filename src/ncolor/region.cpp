@@ -16,7 +16,7 @@ tagNCOLTRANSFERSPILL *NColGetTransferSpillCode(tagNCOLTRANSFERSPILL *list, unsig
 // @ 0x100c6910 forced 0,1,2,3,4,6,5,7
 int NColUsesInWindow(tagNCOLREGION *region, unsigned first, unsigned last)
 {
-    for (NCOLUSE *u = region->uses; u; u = u->next) {
+    for (tagNCOLTUPNUMLIST *u = region->uses; u; u = u->next) {
         unsigned position = u->position;
         if (position >= first)
             return last >= position;
@@ -39,7 +39,7 @@ void NColTreeSortByRange(tagNCOLREGION **root, tagNCOLREGION *region)
         else if (mine < theirs)
             root = &r->longer;
         else
-            root = region->order > r->order ? &r->shorter : &r->longer;
+            root = region->weight > r->weight ? &r->shorter : &r->longer;
     }
 }
 

@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // MSIL opcodes that load or store a value: objects, fields and elements.
+#include "corsig.h"
 #include "module.h"
 #include "tuple.h"
 #include <string.h>
@@ -13,9 +14,6 @@ enum { KIND_SYM = 2, KIND_DATA_ADDR = 3, KIND_INDIR = 6 };
 enum TyFEAlign { TYFEA_DEFAULT = 0 };
 enum TyBaseType { TYBT_STRUCT = 6, TYBT_BLOCK = 7, TYBT_GCREF = 0xc };
 struct tagSYM;
-struct tagCORSIG {
-    unsigned length;                                  // of the bytes that follow
-};
 struct tagCILMETASCOPE;
 typedef void (*InsertFn)(Tuple *, Tuple *);
 

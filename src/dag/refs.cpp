@@ -1,18 +1,12 @@
 // Dependence graph: adding and checking references from sets of symbols.
+#include "dagnode.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
 struct tagDAGEDGE;
 
-struct tagDAGNODE {
-    char field_0[0x1c];
-    Tuple *atom;                // 0x1c
-};
-
 struct tagBV;
-
-
 
 unsigned long SbvNext(tagBV *bv);
 void DagAddSymRef(tagSYM *sym, tagDAGNODE *node);

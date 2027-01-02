@@ -1,4 +1,5 @@
 // Scheduler atom predicates: decisions made for one instruction or one graph edge.
+#include "dagnode.h"
 #include "symbol.h"
 #include "tuple.h"
 #include <stddef.h>
@@ -8,41 +9,7 @@
 struct tagDAGNODE;
 
 
-struct tagDAGEDGE {
-    tagDAGEDGE *field_0;        // 0
-    tagDAGEDGE *next;           // 4
-    tagDAGNODE *node;           // 8
-    tagDAGNODE *field_c;        // 0xc
-    int field_10;               // 0x10
-    unsigned char field_14;     // 0x14
-    unsigned char field_15;
-    unsigned char field_16;     // 0x16
-    unsigned char field_17;
-};
 
-struct tagDAGNODE {
-    int field_0;
-    int field_4;
-    tagDAGEDGE *successors;     // 8
-    tagDAGEDGE *predecessors;   // 0xc
-    tagDAGNODE *field_10;       // 0x10
-    unsigned short field_14;    // 0x14
-    unsigned short field_16;    // 0x16
-    int field_18;
-    Tuple *atom;                // 0x1c
-    int field_20;
-    unsigned short count_a;     // 0x24
-    unsigned short field_26;
-    unsigned short count_b;     // 0x28
-    unsigned short field_2a;
-    int heuristic;              // 0x2c
-    int priority;               // 0x30
-    int position;               // 0x34
-    int field_38;
-    unsigned char field_3c;     // 0x3c
-    unsigned char field_3d;
-    unsigned short func_unit;   // 0x3e
-};
 
 void SchAddToReadyList(tagDAGNODE *node);
 void SchRemoveFromReadyList(tagDAGNODE *node);
@@ -56,7 +23,7 @@ int SchAtomCCFlagStall(tagDAGEDGE *edge, tagSYM *sym)
     for (;;) {
         if (sym->base_p != (void *)(((unsigned char *&)tlsContext.registers) + 0x89e4))
             break;
-        Tuple *atom = edge->field_c->atom;
+        Tuple *atom = edge->to->atom;
         if (atom->kind == 0x11)
             break;
         return 1;
@@ -68,16 +35,16 @@ int SchAtomCCFlagStall(tagDAGEDGE *edge, tagSYM *sym)
 // @ 0x10226320 exact
 void SchResolveDep(tagDAGEDGE *edge)
 {
-    tagDAGNODE *node = edge->field_c;
-    unsigned short before_a = node->count_a;
-    unsigned short before_b = node->count_b;
+    tagDAGNODE *node = edge->to;
+    unsigned short before_a = node->predCount;
+    unsigned short before_b = node->breakablePreds;
     int equal = before_a == before_b;
-    if (edge->field_16 & 0x1f)
-        node->count_b = before_b - 1;
-    node->count_a = before_a - 1;
+    if (edge->flags & 0x1f)
+        node->breakablePreds = before_b - 1;
+    node->predCount = before_a - 1;
     if (equal)
         return;
-    if (node->count_a == node->count_b)
+    if (node->predCount == node->breakablePreds)
         SchAddToReadyList(node);
 }
 
@@ -87,11 +54,11 @@ void SchResolveDep(tagDAGEDGE *edge)
 void SchRemoveDag(tagDAGNODE *node)
 {
     tlsContext.tls_11448++;
-    if (node->count_a == node->count_b)
+    if (node->predCount == node->breakablePreds)
         SchRemoveFromReadyList(node);
-    for (tagDAGEDGE *edge = node->successors; edge; edge = edge->next)
+    for (tagDAGEDGE *edge = node->predecessors; edge; edge = edge->nextPred)
         DagRemoveDep(edge);
-    for (tagDAGEDGE *edge = node->predecessors; edge; edge = edge->field_0)
+    for (tagDAGEDGE *edge = node->successors; edge; edge = edge->nextSucc)
         SchResolveDep(edge);
 }
 
@@ -141,7 +108,7 @@ int SchAtomCanBePaired(tagDAGNODE *a, tagDAGNODE *b)
 // @ 0x10226000 exact
 short __fastcall SchAtomGetFuncUnit(tagDAGNODE *node, tagDAGNODE **pair, int check)
 {
-    unsigned unit = node->func_unit;
+    unsigned unit = node->unit;
     if (!SchmdFuncUnitAvailable(unit))
         return -1;
     // `default` stands before `case 1`: the front end emits the case bodies in source order, and the compiler then
@@ -151,7 +118,7 @@ short __fastcall SchAtomGetFuncUnit(tagDAGNODE *node, tagDAGNODE **pair, int che
     case 0:
         if (tlsContext.functionalUnits[5] > 0)
             return -1;
-        if (!SchmdFuncUnitAvailable(2) && node->field_3c > 1)
+        if (!SchmdFuncUnitAvailable(2) && node->latency > 1)
             return -1;
         break;
     default:
@@ -177,12 +144,12 @@ int SchmdAgiStall(tagDAGEDGE *edge, tagSYM *sym);
 // @ 0x102260f0 exact
 int SchAtomLoadToUseStall(tagDAGEDGE *edge, tagSYM *sym)
 {
-    Tuple *t = edge->node->atom;
+    Tuple *t = edge->from->atom;
     unsigned short low = (unsigned short)t->type;
     if (t->opcode != 0x13b || (low & 0xfff) != 4)
         return 0;
     Tuple *src = t->src;
-    Tuple *u = edge->field_c->atom;
+    Tuple *u = edge->to->atom;
     if (u && u->kind == 2) {
         if (((tagSYM *)u->field_24_tuple)->base_p == sym->base_p)
             return 0;

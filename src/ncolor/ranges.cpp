@@ -38,7 +38,7 @@ void NColNewTupleRangesFromWindow(unsigned first, unsigned last,
 {
     tagNCOLRANGE *out = State()->tls_f668;
     int n = 0;
-    for (RgnLink *r = (RgnLink *)rgn->field_10; r; r = r->next) {
+    for (RgnLink *r = (RgnLink *)rgn->ranges; r; r = r->next) {
         if (r->start > last)
             break;
         if (r->end < first)

@@ -1,15 +1,10 @@
 // Whether the memory source of a load lifetime can be folded across a region's defs and uses.
+#include "ncolregion.h"
 #include "ncollifetime.h"
 #include "ncolranges.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-
-struct tagNCOLREGION {
-    char pad_0[0x14];
-    tagNCOLTUPNUMLIST *defs;                        // 0x14
-    tagNCOLTUPNUMLIST *uses;                        // 0x18
-};
 
 int __fastcall MscIsTupCopy(Tuple *, int);
 int __fastcall NColMdCanReplaceCandWithMemWithAlignment(Tuple *, tagSYM *, int);

@@ -2,6 +2,7 @@
 // SSA peephole: retargets an add-immediate onto the operand that feeds it.
 // Reconstructed from the disassembly of 0x10075800 in ssapeepscommon.obj.
 
+#include "ssause.h"
 #include "accessors.h"
 #include "context.h"
 #include "symbol.h"
@@ -9,9 +10,6 @@
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
 
 struct tagBV;
-
-struct SsaUse { Tuple **operand; Tuple *use; };
-struct SsaDefUses { unsigned count; unsigned capacity; SsaUse *list; };
 
 extern const unsigned long RegAttrib[];
 __declspec(noreturn) void assert(const unsigned short *, int);
@@ -214,8 +212,8 @@ int __fastcall PpSsaRetargetAddImmed(Tuple *t, Tuple **out)
     if (!isAddress && UseCount(Tuple::FindDstRegInterf(t, &tlsContext.registers[REG_FLAGS])) != 0)
         return 0;
 
-    Tuple **usedOperand = UsesOf(resultNumber)->list->operand;
-    Tuple *use = UsesOf(resultNumber)->list->use;
+    Tuple **usedOperand = UsesOf(resultNumber)->uses->operand;
+    Tuple *use = UsesOf(resultNumber)->uses->instr;
     Tuple *other;                   // the other operand of the use
     if (use->opcode == OP_ADD) {
         if (UseCount(Tuple::FindDstRegInterf(use, &tlsContext.registers[REG_FLAGS])) != 0)

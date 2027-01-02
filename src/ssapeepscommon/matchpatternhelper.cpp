@@ -1,4 +1,5 @@
 // Whether an operand is defined by a single-use load of the store's destination with no side effects.
+#include "ssause.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -15,11 +16,6 @@ static __forceinline int IsTracked(Tuple *p)
         return 0;
     return 1;
 }
-struct SsaDefUses {
-    unsigned count;
-    unsigned capacity;
-    void *list;
-};
 namespace PpSsaFoldMemOpEqNS {
 bool IsLoad(Tuple *);
 // @ 0x10185a00 forced 0,1,2,3,4,5,6,10,11,7,8,9

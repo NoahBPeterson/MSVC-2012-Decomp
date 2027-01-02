@@ -1,4 +1,5 @@
 // Fold a two-register add into the addressing modes of all its users.
+#include "ssause.h"
 #include "block.h"
 #include "context.h"
 struct tagSYM {
@@ -17,7 +18,6 @@ public:
     __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
     __forceinline unsigned short Size() const { return (unsigned short)bits & 0xfff; }
 };
-
 
 class Tuple {
 public:
@@ -50,15 +50,6 @@ public:
     static Tuple *ReplaceDst(Tuple *, Tuple *, Tuple *);
     static Tuple *ChangeLeafType(Tuple *, TupleType);
     void set_ssa_DefNo(unsigned);
-};
-
-struct SsaUse {
-    Tuple **operand;
-    Tuple *instruction;
-};
-struct SsaDefUses {
-    unsigned count, capacity;
-    SsaUse *list;
 };
 
 extern const unsigned long RegAttrib[];
@@ -150,12 +141,12 @@ static __forceinline unsigned UseCount(unsigned id)
 // A use of an SSA definition: the place that points at the operand, and the instruction.
 static __forceinline Tuple **LinkOf(unsigned id, unsigned i)
 {
-    return UsesOf(id)->list[i].operand;
+    return UsesOf(id)->uses[i].operand;
 }
 
 static __forceinline Tuple *InstrOf(unsigned id, unsigned i)
 {
-    return UsesOf(id)->list[i].instruction;
+    return UsesOf(id)->uses[i].instr;
 }
 
 static __forceinline unsigned char AlignOf(Tuple *t) { unsigned char a = t->field_3c; _ReadWriteBarrier(); return a; }

@@ -1,5 +1,7 @@
 // build: ltcg
 // Replace region definitions and uses with their lifetime's memory operand.
+#include "ncolregion.h"
+#include "ncolranges.h"
 #include "ncollifetime.h"
 #include "accessors.h"
 #include "context.h"
@@ -55,18 +57,7 @@ public:
     static int __fastcall CmpLeafs(Tuple *, Tuple *);
 };
 
-struct NCOLUSE {
-    NCOLUSE *next;                  // 0x0
-    unsigned position;              // 0x4
-};
 
-struct tagNCOLREGION {
-    char pad_0[0x14];
-    NCOLUSE *defs;                  // 0x14
-    NCOLUSE *uses;                  // 0x18
-    char pad_1c[0x1c];
-    unsigned flags;                 // 0x38
-};
 
 Tuple *__fastcall NColFindAppearOnList(Tuple *, tagSYM *);
 void __fastcall NColTupRemove(Tuple *, unsigned, int);
@@ -122,17 +113,17 @@ void __fastcall NColDoReplaceWithMem(tagNCOLREGION *region, tagSYM *sym, tagNCOL
 {
     Tuple *mem = Read_memory(life);
     if (!mem) {
-        for (NCOLUSE *d = Read_defs(region); d; d = d->next) {
+        for (tagNCOLTUPNUMLIST *d = Read_defs(region); d; d = d->next) {
             Tuple *t = State()->tuples[d->position];
             Tuple::ChangeToSym(NColFindAppearOnList(Read_dst(t), sym));
             life->flags |= 8;
         }
-        for (NCOLUSE *u = Read_uses(region); u; u = Read_next(u)) {
+        for (tagNCOLTUPNUMLIST *u = Read_uses(region); u; u = Read_next(u)) {
             Tuple *t = State()->tuples[u->position];
             Tuple::ChangeToSym(NColFindAppearOnList(Read_src(t), sym));
         }
     } else {
-        for (NCOLUSE *d = Read_defs(region); d; d = Read_next(d)) {
+        for (tagNCOLTUPNUMLIST *d = Read_defs(region); d; d = Read_next(d)) {
             Tuple *t = State()->tuples[d->position];
             Tuple *appear = NColFindAppearOnList(Read_dst(t), sym);
             tagSYM *old = Read_sym(appear);
@@ -146,7 +137,7 @@ void __fastcall NColDoReplaceWithMem(tagNCOLREGION *region, tagSYM *sym, tagNCOL
             }
             life->flags |= 8;
         }
-        for (NCOLUSE *u = Read_uses(region); u; u = Read_next(u)) {
+        for (tagNCOLTUPNUMLIST *u = Read_uses(region); u; u = Read_next(u)) {
             unsigned point = u->position;
             Tuple *t = State()->tuples[point];
             if (MscIsTupCopy(t, 0) && Read_kind(Read_src(t)) == 1) {

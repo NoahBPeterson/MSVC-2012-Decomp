@@ -1,5 +1,7 @@
 // build: ltcg
 // Attempting to sink a store out of a hot zone to after the zone's exit block.
+#include "ncolregion.h"
+#include "ncolload.h"
 #include "ncollifetime.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -35,20 +37,6 @@ struct tagHOTZONE {
     ZoneExit *exits;                                // 0x14
     char pad_18[0x8];
     int field_20;                                   // 0x20
-};
-
-struct RegionLoad {
-    RegionLoad *next;                               // 0x00
-    char pad_4[0x10];
-    unsigned pos;                                   // 0x14
-    char pad_18[0x4];
-    unsigned char flags;                            // 0x1c
-};
-
-struct tagNCOLREGION {
-    tagNCOLREGION *next;                            // 0x00
-    char pad_4[0x1c];
-    RegionLoad *loads;                              // 0x20
 };
 
 struct tagNCOLTUPRGN;
@@ -104,7 +92,7 @@ int __fastcall NColBlDominatesBl(unsigned int, unsigned int);
 int __fastcall NColAllDefsSameMem(tagNCOLLIFETIME *, Tuple *);
 char *__fastcall getmem(unsigned int, unsigned int);
 
-// @ 0x100c7270 forced 0,1,2,3,4,5,6,7,8,37,38,9,10,11,20,21,22,23,24,25,26,27,28,29,31,32,33,34,35,36,12,18,13,15,16,17,19,14,30; frame align pad; cse L55#5 off; reg t497 edx; reg t500 edx; order 18 7 < 8 < 9 < 10 < 11 < 12 < 13
+// @ 0x100c7270 forced 0,1,2,3,4,5,6,7,8,37,38,9,10,11,20,21,22,23,24,25,26,27,28,29,31,32,33,34,35,36,12,18,13,15,16,17,19,14,30; frame align pad; cse L55#5 off; reg t495 edx; reg t498 edx; order 18 7 < 8 < 9 < 10 < 11 < 12 < 13
 Tuple *__fastcall NColAttemptToSinkStore(Tuple *t, unsigned int tupNum, tagNCOLREGION *region, tagNCOLLIFETIME *life, Tuple *store)
 {
     if (!tlsContext.optimizing || FWvmSafe)
@@ -129,8 +117,8 @@ Tuple *__fastcall NColAttemptToSinkStore(Tuple *t, unsigned int tupNum, tagNCOLR
     unsigned lastTup = tlsContext.blockData[zone->lastBlock->number + 1].firstTup - 1;
 
     for (tagNCOLREGION *r = life->regions; r; r = r->next) {
-        for (RegionLoad *ld = r->loads; ld; ld = ld->next) {
-            unsigned pos = ld->pos;
+        for (tagNCOLLOAD *ld = r->loads; ld; ld = ld->next) {
+            unsigned pos = ld->position;
             if (ld->flags & 2)
                 pos--;
             if (pos >= firstTup && pos <= lastTup)

@@ -1,5 +1,7 @@
 // build: ltcg
 // Register uses introduced by folding a load's component operands.
+#include "ncolregion.h"
+#include "ncolload.h"
 #include "ncollifetime.h"
 #include "ncolranges.h"
 #include "symbol.h"
@@ -7,22 +9,6 @@
 #include "bitvector.h"
 #include "context.h"
 enum tagMEMPOOL { MP_8 = 8 };
-struct tagNCOLREGION {
-    tagNCOLREGION *next;
-    char pad_4[0xc];
-    tagNCOLTUPRGN *ranges;
-    tagNCOLTUPNUMLIST *defs, *uses;
-    tagSYM *physreg;
-    char pad_20[8];
-    unsigned lastUse;
-    char pad_2c[0x14];
-};
-struct tagNCOLLOAD {
-    char pad_0[0x14];
-    unsigned position;
-    int field_18;
-    unsigned flags;
-};
 struct BlockData {
     tagBV *liveIn, *liveOut;
     char pad_8[0x2c];
@@ -161,7 +147,7 @@ __declspec(noinline) void NColInsertUse(tagNCOLLIFETIME *life, unsigned pos)
         span.end = pos;
         added.ranges = &span;
         // The final stack argument is unused by NColUpdatePhysregAvail.
-        NColUpdatePhysregAvail(owner->physreg, &added, life, 1, 0);
+        NColUpdatePhysregAvail(owner->reg, &added, life, 1, 0);
     }
 }
 

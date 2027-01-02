@@ -1,4 +1,5 @@
 // build: ltcg /Ob1
+#include "ssause.h"
 #include "ssa.h"
 #include "symbol.h"
 #include "context.h"
@@ -37,11 +38,6 @@ int PpSsaWLAllVisited(tagPPSSAWORKLIST *list)
     return list->visited == list->count;
 }
 
-struct SsaDefUses {
-    unsigned count;
-    unsigned capacity;
-    void *list;
-};
 extern const unsigned long RegAttrib[];
 
 namespace PpSsaFoldMemOpEqNS {

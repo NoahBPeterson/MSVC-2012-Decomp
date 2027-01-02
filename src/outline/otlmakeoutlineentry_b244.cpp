@@ -1,5 +1,6 @@
 // build: ltcg /GS /EHs-c-
 // Makes the symbol of an outlined function, with what the compiler has to remember until it compiles it.
+#include "corsig.h"
 #include <malloc.h>
 #include <string.h>
 #include <stdio.h>
@@ -21,7 +22,6 @@ enum tagMEMPOOL { POOL_0, POOL_4 = 4 };
 enum tagSSR_TYPE { SSR_FUNCTION = 0xe };
 enum PutSymFlags { PUTSYM_DEFAULT };
 
-struct tagCORSIG { int size; unsigned char data[1]; };
 struct SymMetadata { char field_0[8]; tagCORSIG *corsig; };
 
 #pragma pack(push, 1)
@@ -168,7 +168,7 @@ tagSYMBOL *OtlMakeOutlineEntry(tagSYMBOL *symbol, char *suffix, int kind, int in
     if (tlsContext.managed) {
         tagCORSIG *sig = (tagCORSIG *)getmem(0, 5);
         sig->data[0] = 1;
-        sig->size = 1;
+        sig->length = 1;
         ((SymMetadata *)entry->field_54)->corsig = sig;
     }
     entry->flags |= symbol->flags & 0x9fa10220;

@@ -45,7 +45,7 @@ unsigned long IMetaAddCustomAttribute(tagCILMETASCOPE *scope, unsigned owner, un
         unsigned ref = 0;
         tagCORSIG *returnSig = (tagCORSIG *)getmem(8, 5);
         returnSig->data[0] = 1;                 // void
-        returnSig->size = 1;
+        returnSig->length = 1;
         IMetaGetTypeRefToken(scope, &ref, type, 0);
         if (scope->import->FindMemberRef(ref, L".ctor", 0, 0, constructor) < 0)
             *constructor = IMetaAddNewMemberRef(scope, ".ctor", 0, 0, 0, returnSig, 0, 0, 1, 0, ref);
@@ -81,5 +81,5 @@ void IMetaCreateUniqStruct(tagCILMETASCOPE *scope, tagCORSIG *sig, int, unsigned
     }
     VERIFY_AT(0x364, scope->emit->DefineImportType(0, 0, 0, scope->import, type, 0, &token) >= 0);
     sig->data[0] = ELEMENT_TYPE_VALUETYPE;
-    sig->size = IMetaMakeClassSigTok(sig->data + 1, 0, token) + 1;
+    sig->length = IMetaMakeClassSigTok(sig->data + 1, 0, token) + 1;
 }

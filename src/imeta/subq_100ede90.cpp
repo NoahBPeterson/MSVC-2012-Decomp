@@ -71,7 +71,7 @@ void __fastcall IMetaGetCallSiteInfo(tagCILMETASCOPE *scope, unsigned long token
                         n = CorSigCompressData(0x11, self->data);      // ELEMENT_TYPE_VALUETYPE
                     else
                         n = CorSigCompressData(0x12, self->data);      // ELEMENT_TYPE_CLASS
-                    self->size = CorSigCompressToken(parent, self->data + n) + n;
+                    self->length = CorSigCompressToken(parent, self->data + n) + n;
                     (*sigs)[0] = self;
                 }
                 i = 1;
@@ -82,7 +82,7 @@ void __fastcall IMetaGetCallSiteInfo(tagCILMETASCOPE *scope, unsigned long token
                 VERIFY_AT(0x112b, u <= left);
                 used += u;
                 left -= u;
-                IMetaConvertCorElemType(scope, t->data, t->size, &(*types)[i], &(*sizes)[i], extra);
+                IMetaConvertCorElemType(scope, t->data, t->length, &(*types)[i], &(*sizes)[i], extra);
                 if (sigs)
                     (*sigs)[i] = t;
                 ++i;
@@ -150,7 +150,7 @@ __declspec(noinline) unsigned long __fastcall IMetaGetSigInfo(tagCILMETASCOPE *s
         tagCORSIG *type = retType;
         __assume(retType != 0);
         if (pElem1 && pElem2)
-            IMetaConvertCorElemType(scope, type->data, type->size, pElem1, pElem2, pFlagsOut);
+            IMetaConvertCorElemType(scope, type->data, type->length, pElem1, pElem2, pFlagsOut);
         if (ppSigOut)
             *ppSigOut = type;
     }
@@ -165,7 +165,7 @@ __declspec(noinline) unsigned long IMetaGetTypeSig(const unsigned char *sig, uns
     unsigned long modifiers = IMetaSkipSigModifier(sig, size);
     const unsigned char *type = sig + modifiers;
     unsigned long total = modifiers + IMetaSkipSubSignature(type, size - modifiers);
-    tagCORSIG *result = (tagCORSIG *)getmem(pool, total + sizeof(result->size));
+    tagCORSIG *result = (tagCORSIG *)getmem(pool, total + sizeof(result->length));
     if (hasPin) {
         unsigned offset = pinned - sig;
         __assume(offset < size);
@@ -173,11 +173,11 @@ __declspec(noinline) unsigned long IMetaGetTypeSig(const unsigned char *sig, uns
     } else
         pinSize = 0;
     unsigned long typeSize = total - modifiers;
-    result->size = typeSize + pinSize;
+    result->length = typeSize + pinSize;
     // The assertion computes the length again after writing the header.
-    if (!(result->size = typeSize + *(volatile unsigned long *)&pinSize))
+    if (!(result->length = typeSize + *(volatile unsigned long *)&pinSize))
         assert(IMETA_FILE, 0x9b0);
-    memcpy(result->data + pinSize, type, result->size - pinSize);
+    memcpy(result->data + pinSize, type, result->length - pinSize);
     *out = result;
     return total;
 }

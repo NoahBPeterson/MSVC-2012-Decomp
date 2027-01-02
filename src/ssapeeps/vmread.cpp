@@ -1,17 +1,9 @@
+#include "ssause.h"
 #include "context.h"
 #include "symbol.h"
 extern const unsigned long RegAttrib[];
 
 class Tuple;
-struct SsaUse {
-    void *sym;                       // +0
-    Tuple *use;                      // +4
-};
-struct SsaDefUses {
-    unsigned count;                  // +0
-    unsigned capacity;               // +4
-    SsaUse *list;                    // +8
-};
 
 void SsaRemoveAllUses(Tuple *t);
 void SsaAddAllUses(Tuple *t);
@@ -62,7 +54,7 @@ int PpSsaVmread(Tuple *t, Tuple **out)
     unsigned def = dst->ssaBits >> 2;
     if (tlsContext.uses[def].count != 1)
         return 0;
-    Tuple *use = tlsContext.uses[def].list->use;
+    Tuple *use = tlsContext.uses[def].uses->instr;
     if (use->opcode_u32 != 0x13b)
         return 0;
     if (((unsigned short)use->type.bits ^ (unsigned short)dst->type.bits) & 0xfff)

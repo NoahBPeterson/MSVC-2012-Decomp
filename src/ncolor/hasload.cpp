@@ -1,22 +1,10 @@
 // Whether there is a load of the candidate at a point in the lifetime.
 // As in fixuplifetime.cpp, an AT_START load refers to a block instead of a tuple number.
+#include "ncolregion.h"
+#include "ncolload.h"
 #include "ncollifetime.h"
 #include "context.h"
-struct tagNCOLLOAD {
-    tagNCOLLOAD *next;
-    char pad_4[0xc];
-    unsigned block;
-    unsigned position;
-    unsigned defPosition;
-    unsigned flags;
-};
 enum { AT_START = 1 };
-
-struct tagNCOLREGION {
-    tagNCOLREGION *next;
-    char pad_4[0x1c];
-    tagNCOLLOAD *loads;
-};
 
 struct BlockData {
     char pad_0[0x24];

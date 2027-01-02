@@ -1,3 +1,4 @@
+#include "ncolload.h"
 #include "arc.h"
 #include "block.h"
 #include "accessors.h"
@@ -7,11 +8,6 @@ CHECKED_READ(destination)
 class Tuple;
 struct tagFUNC;
 struct tagSYM;
-struct tagNCOLLOAD {
-    char pad_0[0xc];
-    unsigned from;
-    unsigned to;
-};
 
 Tuple *NColGetBlockLoadPosition(tagBLOCK *);
 unsigned char NColMdRequiresSingleSuccAirlock(tagSYM *, tagBLOCK *);
@@ -22,7 +18,7 @@ Tuple *NColGetBlockLoadPositionStart(tagBLOCK *);
 Tuple *__fastcall NColGetArcInsertPoint(tagNCOLLOAD *load, tagFUNC *func, tagBLOCK **out, tagSYM *sym)
 {
     unsigned fromIndex = load->from;
-    unsigned toIndex = load->to;
+    unsigned toIndex = load->block;
     tagBLOCK **blocks = tlsContext.blocks;
     tagBLOCK *from = blocks[fromIndex];
     tagBLOCK *to = blocks[toIndex];

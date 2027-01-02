@@ -1,4 +1,5 @@
 // storecombine.obj: swapping a store's src2 with its src1's definition.
+#include "ssause.h"
 #include "accessors.h"
 #include "context.h"
 #include "tuple.h"
@@ -18,12 +19,6 @@ struct RegSym {
 };
 
 static __forceinline RegSym *RegOf(Tuple *t) { return (RegSym *)Read_reg(t); }
-
-struct SsaDefUses {
-    int uses;
-    int field_4;
-    int field_8;
-};
 
 Tuple *PpSsaFindDef(Tuple *t, Tuple **def);
 Tuple *PpSsaDefInRange(Tuple *def, Tuple *limit, Tuple *op);
@@ -69,7 +64,7 @@ int PpSsaCanSwapSrc2WithSrc1Def(Tuple *t, int perform)
     if (!def)
         return 0;
     CContext *tls = &tlsContext;
-    if (tls->uses[use->ssaBits >> 2].uses != 1)
+    if (tls->uses[use->ssaBits >> 2].count != 1)
         return 0;
     if (!MscIsTupCopy(def, 0))
         return 0;

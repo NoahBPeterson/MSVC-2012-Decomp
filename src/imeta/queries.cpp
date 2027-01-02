@@ -1,3 +1,4 @@
+#include "corsig.h"
 #include "imeta_internal.h"
 
 IMetaDataImport2 *sub_1013ca50(tagCILMETASCOPE *scope, unsigned long module);
@@ -32,10 +33,6 @@ void IMetaSetImplFlags(tagCILMETASCOPE *scope, int token, unsigned long flags)
     emit->methods->SetMethodImplFlags(emit, token, flags);
 }
 
-struct tagCORSIG {
-    unsigned size;
-    unsigned char data[1];
-};
 unsigned long IMetaSkipSigModifier(const unsigned char *, unsigned long);
 extern const unsigned g_tkCorEncodeToken[];
 unsigned long CorSigUncompressData(const unsigned char *, unsigned long *);
@@ -44,7 +41,7 @@ unsigned long CorSigUncompressData(const unsigned char *, unsigned long *);
 int IMetaIsPtrOrByRef(tagCORSIG *sig)
 {
     const unsigned char *data = sig->data;
-    data += IMetaSkipSigModifier(data, sig->size);
+    data += IMetaSkipSigModifier(data, sig->length);
     return *data == 0xf || *data == 0x10;
 }
 

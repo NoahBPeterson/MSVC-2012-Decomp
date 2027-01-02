@@ -1,17 +1,11 @@
 // build: ltcg
 // After folding a definition into each use, reinsert the definition's source registers.
+#include "ncolregion.h"
 #include "ncollifetime.h"
 #include "ncolranges.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-
-struct tagNCOLREGION {
-    char pad_0[0x18];
-    tagNCOLTUPNUMLIST *uses;
-    char pad_1c[0x1c];
-    unsigned flags;
-};
 
 Tuple *NColFindAppearOnList(Tuple *, tagSYM *);
 void NColMdFoldDef(Tuple *, Tuple *, Tuple *);

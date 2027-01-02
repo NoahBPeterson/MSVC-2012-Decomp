@@ -1,15 +1,11 @@
 // The SSA peephole that turns a VINSERT128 of a value into its own upper half into a broadcast from memory.
+#include "ssause.h"
 #include "context.h"
 enum TyBaseType { TY_NONE };
 // The original leaves it to the compiler whether this TupleType constructor is put in line.
 #define TUPLETYPE_MAKE
 #include "symbol.h"
 
-struct SsaDefUses {
-    unsigned count;
-    unsigned capacity;
-    void *list;
-};
 extern const unsigned long RegAttrib[];
 extern const TupleType g_103fa2b4;
 

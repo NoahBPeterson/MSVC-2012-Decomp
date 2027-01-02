@@ -1,19 +1,11 @@
 // build: ltcg
 // Physical registers and overlapping subregisters in an operand list.
+#include "ncolregion.h"
 #include "ncollifetime.h"
 #include "ncolranges.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-
-struct tagNCOLREGION {
-    tagNCOLREGION *next, *shorter, *middle, *longer;
-    tagNCOLTUPRGN *ranges;
-    char pad_14[8];
-    tagSYM *physreg;
-    char pad_20[0xc];
-    unsigned start, end;
-};
 
 // The original reads the thread state again where one plain access would be read once. Reached through a checked pointer
 // (State) a field is a value of its own beside the direct read; which read uses which form was found by comparing the code.
@@ -95,7 +87,7 @@ static __forceinline tagNCOLREGION *findRegion(tagNCOLLIFETIME *life, unsigned p
         return NColFindRegionInTree(r->longer, pos);
     if (NColTupInRegion(r, pos))
         return r;
-    return NColFindRegionInTree(r->middle, pos);
+    return NColFindRegionInTree(r->overlap, pos);
 }
 
 // @ 0x1006b7b0 forced 0,1,2,7,9,10,11,27,28,12,13,14,33,24,25,26,3,4,5,6,30,35,36,29~,15,19,20,21,16,17,18,8,32,23,22,31,34/37,38,39,40; speed off; frame align pad; counts entry=13759 fill @3=2234 @4=11525 L5#1=3788/11232 L7#1=7386/3846 L15#1=2473/8689 L15#2=6820/1869 L10#1=0/3777 L10#2=3776/1 L17#1=1926/1862 @1=982 @2=3495 L15#3=0/1869 L15#4=0/1869 L18#1=1862/0 L26#1=8/1854; copyprop L9#88 off
@@ -109,9 +101,9 @@ int NColPhysregInOprList(Tuple *cur, unsigned pos, tagSYM *sym)
             if (!reg) {
                 tagNCOLLIFETIME *life = &State()->candidates[cur->sym->home->candidate];
                 tagNCOLREGION *region = findRegion(life, pos);
-                if (!region || !region->physreg)
+                if (!region || !region->reg)
                     continue;
-                reg = region->physreg;
+                reg = region->reg;
             }
             if (reg->home == home && (reg == sym ||
                 (reg->offset < sym->size + sym->offset && sym->offset < reg->size + reg->offset)))
