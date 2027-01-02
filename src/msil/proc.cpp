@@ -8,6 +8,7 @@
 #include "func.h"
 #include "symbol.h"
 #include "tuple.h"
+#include "accesscontrolled.h"
 struct tagCORSIG;
 struct COMLINEINFO;
 struct tagCOMEHMARKER;
@@ -35,8 +36,6 @@ static __forceinline unsigned short SizeOfType(const TupleType *type)
     return size;
 }
 
-class ValidateNoWorkerWrite;
-template <class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> NewMainSsr;
 char *getmem(unsigned, unsigned);
 void IMetaGetFuncData(tagCILMETASCOPE *, void *, unsigned long, unsigned **, unsigned **,

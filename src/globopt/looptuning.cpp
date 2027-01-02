@@ -2,10 +2,9 @@
 #include "loop.h"
 #include "block.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 struct tagFUNC;
-class ValidateNoWorkerWrite;
-template <class T, class Check> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> GoptLoopOptimizeThreshold;
 
 void __fastcall GoptCheckLoop(tagLOOP *loop, tagFUNC *func);

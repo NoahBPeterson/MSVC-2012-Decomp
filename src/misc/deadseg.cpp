@@ -1,13 +1,7 @@
 // Dead-segment remapping in misc.obj.
 #include "tuple.h"
+#include "accesscontrolled.h"
 
-class ValidateNoWorkerWrite;
-template <class T, class V> class AccessControlled {
-public:
-    T value;
-    AccessControlled &operator=(T v) { value = v; return *this; }
-    operator T() const { return value; }
-};
 
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoDataLayout;
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> Data;
@@ -26,12 +20,12 @@ void __fastcall MscSetDeadSegment(tagSYMBOL *sym)
     if (!(*(unsigned char *)((char *)sym + 0x20) & 0x20)) {
         // Untagged symbol: point its segment at the matching dead segment.
         tagSYMBOL *value;
-        if (seg == Data)
-            value = DeadData;
-        else if (seg == Const)
-            value = DeadConst;
-        else if (seg == Bss)
-            value = DeadBss;
+        if (seg == Data.value)
+            value = DeadData.value;
+        else if (seg == Const.value)
+            value = DeadConst.value;
+        else if (seg == Bss.value)
+            value = DeadBss.value;
         else
             return;
         *(tagSYMBOL **)((char *)sym + 0xc) = value;
@@ -42,23 +36,23 @@ void __fastcall MscSetDeadSegment(tagSYMBOL *sym)
     tagSYMBOL *dead;
     switch (tag) {
     case 1:
-        if (*(tagSYMBOL **)((char *)seg + 0x5e) != Data)
+        if (*(tagSYMBOL **)((char *)seg + 0x5e) != Data.value)
             return;
-        dead = DeadData;
+        dead = DeadData.value;
         *(unsigned char *)((char *)seg + 0x4c) = 0x22;
         *(tagSYMBOL **)((char *)seg + 0x5e) = dead;
         return;
     case 3:
-        if (*(tagSYMBOL **)((char *)seg + 0x5e) != Bss)
+        if (*(tagSYMBOL **)((char *)seg + 0x5e) != Bss.value)
             return;
-        dead = DeadBss;
+        dead = DeadBss.value;
         *(unsigned char *)((char *)seg + 0x4c) = 0x24;
         *(tagSYMBOL **)((char *)seg + 0x5e) = dead;
         return;
     case 4:
-        if (*(tagSYMBOL **)((char *)seg + 0x5e) != Const)
+        if (*(tagSYMBOL **)((char *)seg + 0x5e) != Const.value)
             return;
-        dead = DeadConst;
+        dead = DeadConst.value;
         *(unsigned char *)((char *)seg + 0x4c) = 0x23;
         *(tagSYMBOL **)((char *)seg + 0x5e) = dead;
         return;

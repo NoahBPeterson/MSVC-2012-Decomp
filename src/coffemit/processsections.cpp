@@ -1,5 +1,6 @@
 // Iterates through physical COFF sections and processes each section marked with flag 2.
 #include "context.h"
+#include "accesscontrolled.h"
 struct tagCOFF_PHYSSECT {
     tagCOFF_PHYSSECT *sym; // 0x00
     char pad_04[0x10];
@@ -12,8 +13,6 @@ public:
     T *Foreach(bool reset);
 };
 
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<BTree<10, tagCOFF_VIRTSECT> *, ValidateNoWorkerWrite> g_103e6fdc;
 
 void __fastcall CoffProcessSection(tagCOFF_PHYSSECT *sect);

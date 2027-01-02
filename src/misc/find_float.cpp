@@ -3,6 +3,7 @@
 #include "tuple.h"
 #include "real_constant.h"
 #include <string.h>
+#include "accesscontrolled.h"
 struct tagSYM;
 struct tagSYMBOL;
 extern rwlock *global_symtab_lock;
@@ -20,8 +21,6 @@ struct FloatEntry {
     tagSYMBOL *symbol;
     long offset;
 };
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<FloatEntry *, ValidateNoWorkerWrite> g_103e8008;
 enum TyBaseType { FloatType = 5 };
 tagSYM *SSGetBESym(tagSYMBOL *);

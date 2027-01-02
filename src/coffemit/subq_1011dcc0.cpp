@@ -1,6 +1,7 @@
 // build: /GS /Zc:wchar_t-
 // Writing one symbol table entry, a symbol or one of its auxiliary records, to the object file (coffemit.obj).
 #include "rwlock_inline.h"
+#include "accesscontrolled.h"
 typedef struct _iobuf FILE;
 extern "C" __declspec(dllimport) unsigned __cdecl fwrite(const void *, unsigned, unsigned, FILE *);
 extern "C" __declspec(dllimport) int __cdecl fputc(int, FILE *);
@@ -125,8 +126,6 @@ struct tagCOFF_SYM {
     };
 };
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg, Fcvtcil, ECoff;
 extern AccessControlled<BTree<10, tagSTRINGTABLEITEM> *, ValidateNoWorkerWrite> g_103e6fcc;
 extern AccessControlled<_iobuf *, ValidateNoWorkerWrite> g_103e6fa8;

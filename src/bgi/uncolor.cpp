@@ -5,6 +5,7 @@
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 struct tagSYMBOL;
 struct SymbolLink { SymbolLink *next; tagSYMBOL *symbol; };
 struct _tag_NSYMLIST { unsigned count; SymbolLink *head; };
@@ -12,8 +13,6 @@ enum tagMEMPOOL { POOL_0 };
 enum MemoryType { MT_ALLOCA = 3 };
 enum PadType { PAD_1 = 1 };
 
-class ValidateNoWorkerWrite;
-template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> BGIOptTable, FWvmSafe;
 extern TupleType g_103e79a4, g_103e79b0;
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> g_103e797c;

@@ -4,6 +4,7 @@
 #include "symbol.h"
 #include "accessors.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 struct tagBV;
 
@@ -19,12 +20,6 @@ struct tagOPTRENAME {
 
 enum SSA_CONTEXT { SSA_CONTEXT_ONE = 1 };
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled {
-public:
-    T value;
-    __forceinline operator T() const { return value; }
-};
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 
 int SsaIgnoreSrcMd(Tuple *a, Tuple *b);
@@ -37,7 +32,7 @@ void SsaGoptCseWithPhi(tagBLOCK *block, Tuple *instr, Tuple *leaf, tagOPTRENAME 
 // Whether nothing but its own name can touch the operand: a register, or a scalar whose address nobody takes.
 static __forceinline bool IsUnaliased(Tuple *t)
 {
-    if (!NoCodeGenPass) {
+    if (!NoCodeGenPass.value) {
         if (t->kind == 1)
             return true;
         if (t->kind == 2) {

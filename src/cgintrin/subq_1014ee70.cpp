@@ -3,12 +3,9 @@
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 
-
-
-class ValidateNoWorkerWrite;
-template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
 int CgiCanIntegrateJcc(Tuple *, Tuple **, Tuple **, unsigned char *);

@@ -3,6 +3,7 @@
 // the switch g_103e815c is set, so in the original all of it is cold.
 #include <math.h>
 #include "pool.h"
+#include "accesscontrolled.h"
 #pragma intrinsic(sqrt)
 
 // The parts of the C++ library that the function uses, under the library's names. The small members are __forceinline
@@ -133,11 +134,6 @@ class MTDependencyGraph {
 public:
     char field_0[8];
     bool field_8;
-};
-class ValidateNoWorkerWrite;
-template <class T, class V> class AccessControlled {
-public:
-    T value;
 };
 extern AccessControlled<MTDependencyGraph *, ValidateNoWorkerWrite> g_MTDependencyGraph;
 extern AccessControlled<int, ValidateNoWorkerWrite> g_103e815c;              // print the summary

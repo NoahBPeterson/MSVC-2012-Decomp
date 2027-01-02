@@ -7,6 +7,7 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 
 struct SymFlags { unsigned char low : 7, tracked : 1; };
@@ -23,8 +24,6 @@ void LgoMarkTreeVisited(Tuple *t, tagTUPLIST **head);
 enum tagMEMPOOL { POOL_8 = 8 };
 void freemem(tagMEMPOOL pool);
 
-class ValidateNoWorkerWrite;
-template<class T, class Validator> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 
 static __forceinline CContext *State() { CContext *state = &tlsContext; __assume(state != 0); return state; }

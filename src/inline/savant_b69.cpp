@@ -14,6 +14,7 @@
 
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 CHECKED_READ(field_1c)
 
 struct tagCANDIDATES;
@@ -31,12 +32,6 @@ struct tagCANDIDATES {
     unsigned field_1c;                              // 0x1c
 };
 
-class ValidateNoWorkerWrite {};
-template <class T, class V> class AccessControlled {
-    T value_;
-public:
-    __forceinline operator T() const { return value_; }
-};
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 
 void __fastcall MscRVOProcessFunc(tagFUNC *);
@@ -194,7 +189,7 @@ int __fastcall PrepareInlinee(tagFUNC *func, tagFUNC *inlinee, tagCANDIDATES *ca
     if (!(cand->field_1c & 0x10)) {
         int returnsUDT = EntryHasReturnUDT(entry) != 0;
         if ((func->flags & 0xa00000) && returnsUDT) {
-            if (!NoCodeGenPass && tlsContext.profileMode == 2)
+            if (!NoCodeGenPass.value && tlsContext.profileMode == 2)
                 PogoInlineWarn(inlinee, call, "EH/UDT conflict");
             return 0;
         }

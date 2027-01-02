@@ -4,6 +4,7 @@
 #include "fesymbol.h"
 #include <string.h>
 #include "context.h"
+#include "accesscontrolled.h"
 namespace CPPCollectionClasses {
 template<int N> class PooledMemoryAllocator {};
 template<class A> struct GrowableBuffer {
@@ -100,8 +101,6 @@ static __forceinline void AppendDWord(SymbolBuffer<1024> &buffer, unsigned long 
     buffer.AppendWord(words[1]);
 }
 }
-class ValidateNoWorkerWrite;
-template<class T, class P> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> EmitIDRefProcSym;
 namespace DebugInfoClasses {
 // @ 0x1011a1c0 forced 0,1,3,4,5,7,8,10,6,9/2

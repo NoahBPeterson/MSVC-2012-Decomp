@@ -7,6 +7,7 @@
 #include "fesymbol.h"
 #include "func.h"
 #include "context.h"
+#include "accesscontrolled.h"
 enum tagMEMPOOL;
 
 
@@ -106,8 +107,6 @@ public:
 };
 }
 
-template<class T, class Policy> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 extern AccessControlled<int, ValidateNoWorkerWrite> OptCodeDebugOn;
 extern AccessControlled<int, ValidateNoWorkerWrite> OptCodeDebugOff;

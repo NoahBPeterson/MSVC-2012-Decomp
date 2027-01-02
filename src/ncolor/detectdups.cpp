@@ -1,6 +1,7 @@
 // Reset candidate state before checking duplicate spills for legal renames.
 #include "besymtab.h"
 #include "context.h"
+#include "accesscontrolled.h"
 struct tagFUNC;
 struct tagNCOLDDSSYM;
 struct Symbol {
@@ -23,8 +24,6 @@ struct tagNCOLDDSSYM {
     Symbol *first, *second, *third;
     tagNCOLDDSSYM *next;
 };
-class ValidateNoWorkerWrite;
-template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
 void NColDdsDetermineCandidatePairs(tagFUNC *);

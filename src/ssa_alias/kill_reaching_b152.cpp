@@ -6,13 +6,12 @@
 #include "tuple.h"
 #include <intrin.h>
 #include "context.h"
+#include "accesscontrolled.h"
 #pragma intrinsic(_BitScanForward, _ReadWriteBarrier)
 
 typedef unsigned __int64 BitWord;
 extern const BitWord BIT_clear_masks[];
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 
 enum SSACLASS { SSACLASS_2 = 2 };

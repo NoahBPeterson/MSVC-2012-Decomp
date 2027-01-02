@@ -9,6 +9,7 @@
 #include "tuple.h"
 #include "bitvector.h"
 #include "block.h"
+#include "accesscontrolled.h"
 
 struct tagBLOCK;
 struct BlockNumbers;
@@ -48,8 +49,6 @@ struct tagPOGODATASET {
     tagBV *params;
     int *remainders;
 };
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<tagBLOCKLIST *, ValidateNoWorkerWrite> g_103fa220;
 char *getmem(unsigned, unsigned);
 unsigned long SbvCount(tagBV *);

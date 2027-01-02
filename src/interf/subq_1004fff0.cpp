@@ -13,6 +13,7 @@
 #include "bitvector.h"
 #include "accessors.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
@@ -21,11 +22,7 @@ enum tagMEMPOOL { MEMPOOL_SUMMARY = 5, MEMPOOL_LOCAL = 8 };
 struct tagSSRTREE;
 
 
-
-
-
 // The memory locations that belong to one number.
-
 
 
 struct tagINTR_INFO {
@@ -66,8 +63,6 @@ int SsrTreeFindSymInTree(tagSSRTREE *, tagSYMBOL *);
 int SsrTreeFindTreeInTree(tagSSRTREE *, tagSSRTREE *);
 int SsrTreeFindAddTreeInTreeBv(tagBV *, tagSSRTREE *);
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 struct tagCALLGRAPHNODE;
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 

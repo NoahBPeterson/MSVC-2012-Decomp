@@ -6,6 +6,7 @@
 #include "func.h"
 #include <intrin.h>
 #include "context.h"
+#include "accesscontrolled.h"
 
 struct tagSYMBOL;
 struct tagSYMTAB;
@@ -78,8 +79,6 @@ struct tagNODE {
     char field_31[0x3c - 0x31];
 };
 
-class ValidateNoWorkerWrite;
-template <class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 extern TupleType g_103ea4cc, g_103ea4b8;
 

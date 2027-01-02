@@ -2,11 +2,7 @@
 #include "symbol.h"
 #include "func.h"
 #include "tuple.h"
-class ValidateNoWorkerWrite;
-template <class T, class Policy> class AccessControlled {
-public:
-    T value;
-};
+#include "accesscontrolled.h"
 struct tagSYMBOL;
 struct BODY {
     struct {

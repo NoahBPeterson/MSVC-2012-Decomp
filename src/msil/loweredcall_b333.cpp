@@ -3,6 +3,7 @@
 #include "fesymbol.h"
 #include <string.h>
 #include "context.h"
+#include "accesscontrolled.h"
 #pragma function(memset)
 
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
@@ -94,8 +95,6 @@ public:
     unsigned char field_41;
 };
 
-class ValidateNoWorkerWrite;
-template <class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> WvmIndirCallSymbol;
 extern TupleType g_103fa17c, g_103fa180, g_103fa184;
 __declspec(noreturn) void assert(const unsigned short *, int);

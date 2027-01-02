@@ -4,6 +4,7 @@
 #include "loop.h"
 #include "block.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 // A piece of a lifetime (NColBestCoverage's f668 entries, 0x18 bytes).
 struct tagNCOLRANGE {
@@ -55,8 +56,6 @@ struct tagNCOLTUPINFO {
     unsigned char flags;                            // 0xd, bit 0: an instruction
 };
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
 // The first tuple of the loop that a tuple is in (its own marker is in loopstart.cpp).

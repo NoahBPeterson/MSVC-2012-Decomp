@@ -7,6 +7,7 @@
 #include "context.h"
 #include "fesymbol.h"
 #include "symbol.h"
+#include "accesscontrolled.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 class Tuple;
@@ -51,8 +52,6 @@ struct EHAUX {                      // of a push: the state is at +4; of an end 
     unsigned how : 3;
     unsigned field_8_3 : 29;
 };
-template<class T, class V> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 
 // The body from states.cpp: the walk relies on edx coming back from this call unchanged.

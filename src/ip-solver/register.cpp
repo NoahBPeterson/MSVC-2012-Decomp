@@ -1,10 +1,9 @@
 // build: ltcg /Ob1
 #include "ip-restrict.h"
 #include <new>
+#include "accesscontrolled.h"
 
 class CallGraph;
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<CallGraph *, ValidateNoWorkerWrite> CallGraphInstance;
 char *getmem(unsigned, unsigned);
 template<int Pool, class T, class A> T *Allocate(A &&arg)

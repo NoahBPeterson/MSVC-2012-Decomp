@@ -9,6 +9,7 @@
 #include "bitvector.h"
 #include "accessors.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 struct tagSYM;
 
@@ -91,8 +92,6 @@ static __forceinline void HoistDefinitions(Tuple *t)
     }
 }
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> GenFiber;
 
 // The bodies of two more: neither uses edx, and the first does not look at the instruction.

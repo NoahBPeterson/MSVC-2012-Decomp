@@ -1,9 +1,5 @@
 #include "callgraph.h"
-class ValidateNoWorkerWrite {};
-template<class T, class Validator> class AccessControlled {
-public:
-    T value;
-};
+#include "accesscontrolled.h"
 #pragma pack(push, 1)
 #pragma pack(pop)
 struct tagPOGODATASET {

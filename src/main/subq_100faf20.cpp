@@ -3,6 +3,7 @@
 // initial values, then compiles.
 #include "module.h"
 #include "context.h"
+#include "accesscontrolled.h"
 struct tagFILEMAPLIST;
 struct tagOBJMAPLIST;
 
@@ -11,8 +12,6 @@ struct ModuleIndex { unsigned short value; };
 
 enum tagMEMPOOL { POOL_27 = 0x27 };
 
-class ValidateNoWorkerWrite;
-template <class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
 extern AccessControlled<int, ValidateNoWorkerWrite> P2IsCOM, PogoMasterFlag, FPogoOverride, Ltcg, CilToObjPass;
 extern AccessControlled<unsigned short *, ValidateNoWorkerWrite> Basename;

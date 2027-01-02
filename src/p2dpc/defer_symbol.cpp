@@ -1,10 +1,9 @@
 // Puts an emitted symbol into its data buffer when symbol emission is deferred, and attaches the buffers to their segments.
 #include "fesymbol.h"
+#include "accesscontrolled.h"
 struct DATABUF;
 void CoffAppendSymbolToDataBuf(DATABUF *, tagSYMBOL *);
 void CoffAttachDataBuffersToSegments();
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 struct SymbolEmission {
     static AccessControlled<bool, ValidateNoWorkerWrite> DeferSymbolEmission;
 };

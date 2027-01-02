@@ -7,6 +7,7 @@
 #include "rwlock_inline.h"
 #include "fesymbol.h"
 #include <string.h>
+#include "accesscontrolled.h"
 #pragma intrinsic(strlen)
 
 extern rwlock *global_symtab_lock;
@@ -107,8 +108,6 @@ struct tagCOFF_SYM {
     void *field_c;            // 0x0c
 };
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 template<class T, rwlock *&Lock> class LockedAccess { public: T value; };
 
 extern AccessControlled<BTree<10, tagCOFF_VIRTSECT> *, ValidateNoWorkerWrite> g_103e6fdc;

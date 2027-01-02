@@ -10,6 +10,7 @@
 #include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 // A front-end symbol: only the fields these functions read.
 
@@ -130,5 +131,4 @@ void __fastcall MscTrackParameterAndFunctionUsage(tagFUNC *func)
 
 // ---- wpatd.obj: WpaTDEnterFunc ----
 
-template <class T, class Policy> class AccessControlled { public: T value; };
 

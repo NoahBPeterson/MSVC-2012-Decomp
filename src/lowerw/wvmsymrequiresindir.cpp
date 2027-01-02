@@ -2,8 +2,7 @@
 #include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
+#include "accesscontrolled.h"
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmMbRequiresIndir;
 unsigned char WvmTypeIsSmallMbEquivBase(TupleType, tagSYM *);
 static __forceinline int IsManaged(TupleType type)

@@ -3,6 +3,7 @@
 // build: ltcg /EHs-c-
 #include "module.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 struct tagOBJMAPLIST;
 
@@ -22,8 +23,6 @@ public:
     T **operator&() { return &p; }
 };
 
-class ValidateNoWorkerWrite {};
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> g_fLowMemForFileMapping;
 extern AccessControlled<int, ValidateNoWorkerWrite> g_fRetryOnFileMapFailure;
 extern AccessControlled<unsigned, ValidateNoWorkerWrite> ILMapThreshold;

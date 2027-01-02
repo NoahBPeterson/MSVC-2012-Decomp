@@ -8,9 +8,8 @@
 #include "bitvector.h"
 #include "pool.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 struct tagCALLGRAPHNODE;
 enum tagMEMPOOL { POOL_FUNC = 8 };
 struct tagRICHTYPE {

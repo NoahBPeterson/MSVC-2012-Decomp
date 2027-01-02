@@ -6,6 +6,7 @@
 #include "block.h"
 #include "bitvector.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -77,8 +78,6 @@ enum tagMEMPOOL { ItfPool = 5 };
 tagBV *BvAllocPbv(tagMEMPOOL);
 
 struct tagCALLGRAPHNODE;
-class ValidateNoWorkerWrite;
-template <class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe, Ltcg;
 extern const unsigned long SymExtractOpcode[];

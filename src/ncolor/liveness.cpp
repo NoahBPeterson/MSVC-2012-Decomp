@@ -9,6 +9,7 @@
 #include "context.h"
 #include "symbol.h"
 #include "tuple.h"
+#include "accesscontrolled.h"
 
 CHECKED_READ(reg)
 
@@ -34,8 +35,6 @@ struct Life {
     short field_5a;
 };
 struct SpillRange { tagSYM *reg; unsigned first, last; };
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 extern const BitWord BIT_masks[], BIT_clear_masks[];
 char *getmem(unsigned, unsigned);

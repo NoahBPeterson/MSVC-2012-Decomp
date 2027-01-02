@@ -2,6 +2,7 @@
 // Listing one initial value of a data symbol. Returns the number of bytes it takes.
 #include "context.h"
 #include "fesymbol.h"
+#include "accesscontrolled.h"
 struct tagMOD;
 
 #pragma pack(push, 1)
@@ -46,13 +47,6 @@ tagSYMBOL *get_nonimport(tagSYMBOL *sym);
 char *list_namestring(tagSYMBOL *sym);
 __declspec(noreturn) void assert(const unsigned short *file, int line);
 
-class ValidateNoWorkerWrite;
-template<class T, class Validate> class AccessControlled {
-public:
-    operator T() const { return value; }
-private:
-    T value;
-};
 extern AccessControlled<int, ValidateNoWorkerWrite> Msdos;
 extern const char szNewline[];
 
@@ -121,7 +115,7 @@ long LiPrintInit(initil *init)
         sym = symlook(init->symbolKey, State()->module);
         if ((KindOf(sym) == 4 || KindOf(sym) == 1) && IsImported(sym))
             sym = get_nonimport(sym);
-        const char *prefix = Msdos ? "FLAT:" : "";
+        const char *prefix = Msdos.value ? "FLAT:" : "";
         State()->column += LiPrint("%s%s", prefix, list_namestring(sym));
         if (init->offset)
             State()->column += LiPrint("%+ld", init->offset);

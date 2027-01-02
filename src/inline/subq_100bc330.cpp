@@ -8,8 +8,7 @@
 #include <intrin.h>
 #include "accessors.h"
 #include "symbol.h"
-
-
+#include "accesscontrolled.h"
 
 
 struct tagMAPENTRY {
@@ -68,11 +67,6 @@ static __forceinline ThreadState *State()
     return state;
 }
 
-class ValidateNoWorkerWrite;
-template <class T, class V> class AccessControlled {
-public:
-    T value;
-};
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 extern AccessControlled<int, ValidateNoWorkerWrite> WpaBUPass, MaxInlineeSize, NoCodeGenPass, FWvmSafe;
 

@@ -1,10 +1,9 @@
 // Creating the bitmap references used by the buffer-overflow checker.
+#include "accesscontrolled.h"
 struct tagSYMBOL;
 struct tagSYMTAB;
 enum tagMEMPOOL;
 extern tagSYMTAB Symtab0;
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> g_103e7980;
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> g_103e797c;
 tagSYMBOL *newnametabwithname(char *, tagSYMTAB *, unsigned, long, unsigned short,

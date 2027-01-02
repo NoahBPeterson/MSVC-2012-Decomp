@@ -2,6 +2,7 @@
 #include "rwlock.h"
 #include "fesymbol.h"
 #include <string.h>
+#include "accesscontrolled.h"
 extern rwlock *global_symtab_lock;
 class AutoReadLock {
     rwlock *lock;
@@ -19,8 +20,6 @@ struct SegmentEntry {
     SegmentEntry *next;
     tagSYMBOL *segment;
 };
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 struct tagSYMLIST;
 extern AccessControlled<tagSYMLIST *, ValidateNoWorkerWrite> g_103e821c;
 

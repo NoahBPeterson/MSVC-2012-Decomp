@@ -1,9 +1,8 @@
 // build: ltcg /Ob1 /EHs-c-
 #include "workers.h"
 #include <malloc.h>
+#include "accesscontrolled.h"
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<ThreadPool *, ValidateNoWorkerWrite> g_ThreadPool;
 template<class T> void HeapDelete(T *);
 extern "C" __declspec(dllimport) int __stdcall SetEvent(void *);

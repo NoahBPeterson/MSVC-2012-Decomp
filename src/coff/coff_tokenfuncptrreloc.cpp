@@ -1,6 +1,7 @@
 // Writes a function pointer relocation for a metadata token into the function pointer relocation section.
 #include "fesymbol.h"
 #include "context.h"
+#include "accesscontrolled.h"
 struct tagMOD;
 #pragma pack(push, 1)
 #pragma pack(pop)
@@ -10,8 +11,6 @@ static __forceinline tagMOD *Module()
     __assume(state != 0);
     return state->module;
 }
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<unsigned long, ValidateNoWorkerWrite> WvmFuncPtrRelocsKey;
 tagSYMBOL *symlook(unsigned long, tagMOD *);
 tagSYMBOL *new_assocseg(tagSYMBOL *, tagSYMBOL *, int);

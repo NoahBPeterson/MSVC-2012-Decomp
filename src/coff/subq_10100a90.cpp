@@ -3,15 +3,11 @@
 #include "module.h"
 #include "fesymbol.h"
 #include "context.h"
+#include "accesscontrolled.h"
 typedef unsigned short wchar;
 struct _iobuf;
 extern "C" __declspec(dllimport) int __cdecl _wfopen_s(_iobuf **file, const wchar *name, const wchar *mode);
 
-class ValidateNoWorkerWrite;
-template <class T, class Policy> class AccessControlled {
-public:
-    T value;
-};
 
 #pragma pack(push, 1)
 #pragma pack(pop)

@@ -3,6 +3,7 @@
 #include "tuple.h"
 #include "wvm_opcodes.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 struct tagLABELOFFSETLIST;
 struct tagCILMETASCOPE;
@@ -25,8 +26,6 @@ struct RvaMapEntry {
     unsigned characteristics;
     int field_1c;
 };
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 struct RVAMapStruct;
 extern AccessControlled<RVAMapStruct *, ValidateNoWorkerWrite> g_103fa16c;
 extern AccessControlled<int, ValidateNoWorkerWrite> g_103fa170;                                // the number of entries: one for each section

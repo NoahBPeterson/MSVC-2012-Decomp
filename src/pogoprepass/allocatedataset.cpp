@@ -1,14 +1,8 @@
 // Allocating a data set from the free list and linking it into the node's record.
 #include "callgraph.h"
 #include "pool.h"
+#include "accesscontrolled.h"
 
-class ValidateNoWorkerWrite {};
-
-template <class T, class V>
-class AccessControlled {
-public:
-    T value;
-};
 
 struct tagPOGODATASET;
 

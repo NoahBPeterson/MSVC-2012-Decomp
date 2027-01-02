@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <intrin.h>
+#include "accesscontrolled.h"
 
 struct tagMOD;
 namespace TypeSystem { class PdbTRP; }
@@ -125,12 +126,6 @@ public:
 };
 } // namespace TypeSystem
 
-class ValidateNoWorkerWrite;
-template <class T, class V> class AccessControlled {
-public:
-    __forceinline T Get() const { __assume(this != 0); return value; }
-    T value;
-};
 struct tagFILENAMEMAP;
 extern AccessControlled<tagFILENAMEMAP *, ValidateNoWorkerWrite> PdbMap;
 struct tagPDBFILELIST {
@@ -176,7 +171,7 @@ TypeSystem::TRP *TypeSystem::Builder::GetPdb(tagMOD *mod, unsigned short *name, 
 {
     unsigned short path[0x104];
     _GUID signature = guid;
-    unsigned short *mapped = sub_1013db70(PdbMap.Get(), name);
+    unsigned short *mapped = sub_1013db70(PdbMap.value, name);
     _wfullpath(path, mapped, 0x104);
     if (pdbs == 0)
         pdbs = Allocate<37, PdbTable>(0x11);

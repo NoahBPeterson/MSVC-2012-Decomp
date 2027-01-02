@@ -1,13 +1,12 @@
 // Generating a call to an internal (thunk) symbol.
 #include "tuple.h"
 #include <stddef.h>
+#include "accesscontrolled.h"
 
 struct tagSYMBOL;
 
 // This file declares its own Tuple layout with the two makers it calls.
 
-class ValidateNoWorkerWrite;
-template <class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoNoMDSThunks;
 
 // @ 0x10204210 exact

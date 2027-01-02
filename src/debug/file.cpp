@@ -2,14 +2,10 @@
 // Debug output to a file, with a guard for output before modules are loaded.
 #include <intrin.h>
 #include "context.h"
+#include "accesscontrolled.h"
 
 struct _iobuf;
 struct tagMOD;
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled {
-public:
-    T value;
-};
 
 extern AccessControlled<int, ValidateNoWorkerWrite> g_103e707c;
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;

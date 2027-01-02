@@ -6,6 +6,7 @@
 #include "fesymbol.h"
 #include <string.h>
 #include "context.h"
+#include "accesscontrolled.h"
 
 struct tagCALLGRAPHNODE {
     int field_0;
@@ -26,11 +27,6 @@ struct tagSYMTAB {
     tagSYMBOL *buckets[0x400];
 };
 
-class ValidateNoWorkerWrite {};
-template <class T, class V> class AccessControlled {
-public:
-    T value;
-};
 template <class T> class InterlockedCounter {
 public:
     volatile T value;

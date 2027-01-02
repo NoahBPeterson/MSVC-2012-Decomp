@@ -4,6 +4,7 @@
 #include "block.h"
 #include "context.h"
 #include "tuple.h"
+#include "accesscontrolled.h"
 
 struct tagSYMINFO {
     char field_0[4];
@@ -21,12 +22,6 @@ struct tagOPSYM {
 
 unsigned char __fastcall TyMdCanEnReg(TupleType type);
 extern const int g_10002820[42];
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled {
-public:
-    T value;
-    __forceinline operator T() const { return value; }
-};
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
 // GetIndex does not touch ECX; the whole-program link lets callers reuse `this` after the call.

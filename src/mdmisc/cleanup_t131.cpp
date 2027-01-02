@@ -1,6 +1,7 @@
 // Machine-dependent initialisation and shutdown of the compiler's clean-up list.
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 struct tagSYMTAB;
 struct tagSYMBOL;
@@ -10,8 +11,6 @@ tagSYMBOL *__fastcall newnametabwithname(char *, tagSYMTAB *, unsigned, long,
                                          unsigned short, tagMEMPOOL, int,
                                          unsigned long, unsigned char, int, int);
 extern tagSYMTAB Symtab0;
-class ValidateNoWorkerWrite;
-template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> ImageBaseSsr;
 
 // @ 0x1019ce10 forced frame align on

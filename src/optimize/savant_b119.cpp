@@ -6,6 +6,7 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 struct DpContext {
     char field_0[0x5c];
@@ -13,8 +14,6 @@ struct DpContext {
 };
 // The thread's state; it is one structure at offset 8.
 
-class ValidateNoWorkerWrite;
-template <class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
 void __fastcall OptModifyAddr(Tuple *t, int size, long offset);

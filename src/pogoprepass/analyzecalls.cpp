@@ -5,6 +5,7 @@
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
+#include "accesscontrolled.h"
 struct tagBV;
 struct tagCALLGRAPHNODE;
 class Tuple;
@@ -35,8 +36,6 @@ struct RegionLabel {
 
 enum tagMEMPOOL { MP_POGO = 0x14 };
 enum LG_OPTIONS { LG_NONE };
-class ValidateNoWorkerWrite;
-template <class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 
 void FgBuildFlowGraphMinimal(tagFUNC *, bool);

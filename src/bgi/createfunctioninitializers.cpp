@@ -10,6 +10,7 @@ struct _tag_NSYMLIST {
 };
 #include <intrin.h>
 #include <stdio.h>
+#include "accesscontrolled.h"
 enum INIT_TYPE { INIT_0 };
 enum PutSymFlags { PUTSYM_0 };
 struct tagSYMTAB;
@@ -25,8 +26,6 @@ public:
     static void AppendToModuleEmitList(tagSYMBOL *, tagMOD *);
 };
 extern tagSYMTAB Symtab0;
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> g_103e7984;
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> g_103e7978;
 extern AccessControlled<int, ValidateNoWorkerWrite> g_103e7990;

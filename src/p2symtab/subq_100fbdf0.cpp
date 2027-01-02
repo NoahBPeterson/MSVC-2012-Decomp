@@ -6,6 +6,7 @@
 #include "pool.h"
 #include "context.h"
 #include <stddef.h>
+#include "accesscontrolled.h"
 
 
 struct initil {
@@ -38,12 +39,6 @@ struct SegmentData {
 #define Module tlsContext.module
 
 
-class ValidateNoWorkerWrite;
-template <class T, class Validate> class AccessControlled {
-    T value;
-public:
-    __forceinline operator T() const { return value; }
-};
 extern AccessControlled<unsigned short *, ValidateNoWorkerWrite> Obj_name;
 
 void __fastcall free_init(initil *);
@@ -70,7 +65,7 @@ void __fastcall ProcessSegmentInits()
             else
                 it = find_initil(c->key, Mod());
             SegmentData *data = it->data;
-            if (Obj_name != 0)
+            if (Obj_name.value != 0)
                 CoffWriteSegmentInit(seg, data->length, data->bytes);
         }
         free_init(Module->initializers);

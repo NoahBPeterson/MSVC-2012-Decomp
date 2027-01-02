@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include "context.h"
 #include "fesymbol.h"
+#include "accesscontrolled.h"
 #pragma intrinsic(strlen)
 
 struct tagFUNC;
@@ -15,8 +16,6 @@ struct tagBESYMTAB;
 struct tagLINERANGE;
 struct tagCALLGRAPHNODE;
 struct tagSYMBOL;
-class ValidateNoWorkerWrite;
-template <class T, class V> class AccessControlled { public: T value; };
 template <class T> class InterlockedCounter { public: volatile T value; };
 enum tagMEMPOOL { POOL_0, POOL_4 = 4 };
 enum tagSSR_TYPE { SSR_FUNCTION = 0xe };

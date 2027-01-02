@@ -1,7 +1,6 @@
 #include "tuple.h"
+#include "accesscontrolled.h"
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> GenFiber;
 int MscOpcodeFaultsIfNot16ByteAligned(unsigned long);
 int MscOpcodeFaultsIfNot32ByteAligned(unsigned long);

@@ -1,11 +1,10 @@
 // Whole-program-link (LTCG) timing in ltcg.obj.
 #include "fesymbol.h"
+#include "accesscontrolled.h"
 
 extern "C" __declspec(dllimport) unsigned __int64 __stdcall InterlockedCompareExchange64(volatile unsigned __int64 *, unsigned __int64, unsigned __int64);
 
 
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<unsigned __int64, ValidateNoWorkerWrite> g_103e7f78;   // the tick total, changed only through the compare-exchange
 
 // @ 0x1019acd0 exact

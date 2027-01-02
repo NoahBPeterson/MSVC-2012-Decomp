@@ -5,8 +5,8 @@
 #include "tuple.h"
 #include "context.h"
 #include "typemap.h"
+#include "accesscontrolled.h"
 struct tagSYMBOL;
-
 
 
 // What a managed function has for its callers from native code.
@@ -17,8 +17,6 @@ struct NativeEntry {
     signed char kind;
 };
 static __forceinline bool IsPlain(NativeEntry *entry) { return entry && entry->kind >= 0 && entry->kind <= 5; }
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> MSILLowered;
 extern AccessControlled<unsigned short, ValidateNoWorkerWrite> g_103e6fa0;                   // the machine type of the object file
 extern TupleType g_103fa10c, g_103fa120, g_103fa128;

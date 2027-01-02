@@ -1,9 +1,8 @@
 #include "callgraphnode.h"
 #include "callgraphedge.h"
 #include "fesymbol.h"
+#include "accesscontrolled.h"
 struct tagCALLGRAPHNODE;
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 void PogoInlineUndoPartialInlinee(tagSYMBOL *);
 

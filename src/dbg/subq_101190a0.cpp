@@ -6,9 +6,9 @@
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 struct tagSYMBOL;
-
 
 
 namespace DebugInfoClasses {
@@ -19,8 +19,6 @@ public:
 };
 }
 
-class ValidateNoWorkerWrite {};
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> DebugCallSiteInfo;
 
 // The symbol a branch's target operand names.

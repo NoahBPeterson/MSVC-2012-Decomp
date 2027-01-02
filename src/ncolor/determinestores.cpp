@@ -10,13 +10,8 @@
 #include <string.h>
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled {
-public:
-    T value;
-    __forceinline operator T() const { return value; }
-};
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
 enum { AT_START = 1, BEFORE = 2, RECALC = 4 };
@@ -71,7 +66,7 @@ void NColDetermineStores(tagNCOLLIFETIME *life)
         }
         return;
     }
-    if (!tlsContext.optimizing || FWvmSafe) {
+    if (!tlsContext.optimizing || FWvmSafe.value) {
         for (tagNCOLTUPNUMLIST *d = life->defs; d; d = d->next)
             SbvSetBit(stores, d->position);
         return;

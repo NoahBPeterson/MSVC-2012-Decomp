@@ -4,6 +4,7 @@
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
+#include "accesscontrolled.h"
 CHECKED_READ(blocks)
 CHECKED_READ(field_58)
 // Reads the tuples of one function and runs the first optimisations on them.
@@ -12,8 +13,6 @@ class MTDependencyGraph {
 public:
     void MarkCalleesBottomupSafe(tagSYMBOL *);
 };
-template<class T, class V> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 extern AccessControlled<MTDependencyGraph *, ValidateNoWorkerWrite> g_MTDependencyGraph;

@@ -13,9 +13,8 @@
 #include <stdio.h>
 #include <string.h>
 #include "context.h"
+#include "accesscontrolled.h"
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 
 extern const unsigned char TupCCInverse[];

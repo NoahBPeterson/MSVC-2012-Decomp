@@ -7,6 +7,7 @@
 #include "block.h"
 #include "bitvector.h"
 #include "tuple.h"
+#include "accesscontrolled.h"
 // A branch without a condition list whose opcode is a plain or extended goto.
 static __forceinline bool IsCondBranchOp(unsigned op)
 {
@@ -18,8 +19,6 @@ static __forceinline bool IsCondBranchOp(unsigned op)
         return false;
     return true;
 }
-class ValidateNoWorkerWrite;
-template <class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 unsigned char SbvTestBit(tagBV *, unsigned long);
 void SbvSetBit(tagBV *, unsigned long);

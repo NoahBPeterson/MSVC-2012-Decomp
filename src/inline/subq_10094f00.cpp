@@ -4,15 +4,13 @@
 #include "func.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 #pragma pack(push, 1)
 struct tagTYPE {
     char pad_00[0xb7];
     unsigned flags_b7;
 };
 #pragma pack(pop)
-
-
-
 
 
 struct tagCANDIDATES {
@@ -26,8 +24,6 @@ struct tagWVMFUNCFLAGSSTATE {
     int field_0[9];
 };
 
-class ValidateNoWorkerWrite;
-template <class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 
 tagSYMBOL *__fastcall GetCandidateEntry(Tuple *);

@@ -4,6 +4,7 @@
 #include "accessors.h"
 #include "context.h"
 #include "tuple.h"
+#include "accesscontrolled.h"
 static __forceinline int Bit(unsigned flags, int at)
 {
     int found = flags >> at & 1;
@@ -41,8 +42,6 @@ struct NodeEntry {
     unsigned char flags;
 };
 class MTDependencyGraph { public: char field_0[8]; bool active; __forceinline bool IsActive() const { bool copy = active; __assume(copy != 2); return copy; } };
-class ValidateNoWorkerWrite {};
-template <class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 extern AccessControlled<MTDependencyGraph *, ValidateNoWorkerWrite> g_MTDependencyGraph;
 enum FPMOperation { FPM_0 };

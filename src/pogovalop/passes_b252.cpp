@@ -11,6 +11,7 @@
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 struct tagPROBEINFO;
 struct tagPOGOVALUEPROBE;
 
@@ -62,8 +63,6 @@ public:
     AutoWriteLock(rwlock *, char *, int);
     ~AutoWriteLock() { if (held) lock->Release(); }
 };
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 template<class T, rwlock *&Lock> class LockedAccess { public: T value; };
 
 extern rwlock *LtcgNonICFCandidateLock;

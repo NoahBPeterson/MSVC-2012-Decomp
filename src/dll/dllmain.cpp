@@ -1,14 +1,8 @@
 // Compiler DLL entry point.
 // build: /O2
 
+#include "accesscontrolled.h"
 struct HINSTANCE__;
-class ValidateNoWorkerWrite;
-template <class T, class V> class AccessControlled {
-public:
-    T value;
-    AccessControlled &operator=(T v) { value = v; return *this; }
-    operator T() const { return value; }
-};
 
 extern "C" __declspec(dllimport) unsigned long __stdcall DisableThreadLibraryCalls(void *);
 extern "C" __declspec(dllimport) unsigned long __stdcall GetCurrentThreadId();
@@ -23,13 +17,13 @@ extern "C" int __stdcall DllMain(void *h, unsigned long reason, void *reserved)
 {
     unsigned long r = reason;
     HINSTANCE__ *hh = (HINSTANCE__ *)h;
-    P2Handle = hh;
+    P2Handle.value = hh;
     if (r == 1) {
         DisableThreadLibraryCalls(hh);
-        MainThread = GetCurrentThreadRealHandle();
-        MainThreadId = GetCurrentThreadId();
+        MainThread.value = GetCurrentThreadRealHandle();
+        MainThreadId.value = GetCurrentThreadId();
     } else if (!r) {
-        CloseHandle(MainThread);
+        CloseHandle(MainThread.value);
     }
     return 1;
 }

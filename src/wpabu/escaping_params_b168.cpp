@@ -3,6 +3,7 @@
 #include "func.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 struct FunctionSymbol {
     char field_0[0x20];
@@ -11,8 +12,6 @@ struct FunctionSymbol {
     unsigned char flags_8d;                         // 0x8d
 };
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
 static __forceinline CContext *getState()

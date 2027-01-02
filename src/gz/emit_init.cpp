@@ -1,9 +1,8 @@
 #include <intrin.h>
+#include "accesscontrolled.h"
 struct tagSYMBOL;
 class NoValidation;
-template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<volatile long, NoValidation> RtcInitEmitted;
-class ValidateNoWorkerWrite;
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> g_103e79c0;
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> g_103e79bc;
 void RtcEmitSymb(const char *, char *, tagSYMBOL *);

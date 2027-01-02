@@ -4,11 +4,10 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
+#include "accesscontrolled.h"
 CHECKED_READ(kind)
 
 struct tagBLOCK;
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 extern const unsigned long RegAttrib[];     // bit 2: a register the compiler does not follow
 struct tagOPTRENAME;

@@ -4,6 +4,7 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 // Whether the leaf's kind is one of the kinds in the mask.
 static __forceinline int In(unsigned kind, int kinds)
 {
@@ -12,8 +13,6 @@ static __forceinline int In(unsigned kind, int kinds)
         found = 1;
     return found;
 }
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 #include "accessors.h"
 CHECKED_READ(def)

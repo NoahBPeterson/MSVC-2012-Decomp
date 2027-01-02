@@ -3,8 +3,7 @@
 #include "callgraphedge.h"
 #include "fesymbol.h"
 #include "callgraph.h"
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
+#include "accesscontrolled.h"
 class MTDependencyGraph {
     tagSYMBOL *symbols;
     tagSYMBOL *first;

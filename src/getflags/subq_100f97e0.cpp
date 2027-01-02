@@ -2,6 +2,7 @@
 // getflags: command-line cracking for the back end.
 // @ 0x100f97e0 forced 0,26,40,55,56,41,42,43,44,1,2,3,4,5,6,7,8,17,18,19,20,21,9,10,11,14,12,13,15,27,38,39,45,16,22/46,47,48,49,53,50,51,30,23,52,36,25,54,24,28,29,31,32,33,34,35,37; conv ?tailsubstr@@YIHPBG0H@Z dead=2; order 5 3 < 1
 #include "option_list.h"
+#include "accesscontrolled.h"
 
 typedef unsigned short WChar;
 
@@ -26,8 +27,6 @@ struct subentry {
     int value;              // c
 };
 
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<unsigned short *, ValidateNoWorkerWrite> g_103f9894;
 
 int __fastcall tailsubstr(const WChar *a, const WChar *b, int);

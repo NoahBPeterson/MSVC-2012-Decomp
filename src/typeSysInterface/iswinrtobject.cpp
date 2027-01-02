@@ -1,6 +1,5 @@
+#include "accesscontrolled.h"
 extern "C" __declspec(dllimport) int __cdecl strncmp(const char *a, const char *b, unsigned n);
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<unsigned char, ValidateNoWorkerWrite> OneModuleTargetsWinRT;
 struct tagRICHTYPE;
 namespace TypeSystem {

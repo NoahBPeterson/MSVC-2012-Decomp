@@ -2,6 +2,7 @@
 // A work list represented by one bit per call graph node.
 #include "callgraph.h"
 #include "bitvector.h"
+#include "accesscontrolled.h"
 
 extern const unsigned __int64 BIT_masks[];
 void FbvClrBit(tagBV *, unsigned long);
@@ -16,8 +17,6 @@ public:
     bool IsEntryPoint(tagCALLGRAPHNODE *node) const;
 };
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<CallGraph *, ValidateNoWorkerWrite> CallGraphInstance;
 
 namespace InterProceduralSolver {

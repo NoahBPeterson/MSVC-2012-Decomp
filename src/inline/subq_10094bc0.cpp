@@ -7,6 +7,7 @@
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 
 #pragma pack(push, 1)
@@ -44,8 +45,6 @@ struct tagINL_WARNING {
     int number;                     // 0x08: without the 4000
 };
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 
 

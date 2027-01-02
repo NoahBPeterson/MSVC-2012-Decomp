@@ -3,6 +3,7 @@
 // IMetaResolveTypeRefImport from imeta.obj (also in the 2005 compiler, imeta.c 10b62a00):
 // resolve a TypeRef token to its scope and typedef.
 #include <utility>
+#include "accesscontrolled.h"
 
 struct tagCILMETASCOPE {
     char field_0[0x18];
@@ -17,7 +18,6 @@ struct tagASSEMBLYLIST {
     tagASSEMBLYLIST *next;               // 0x48
 };
 class NoValidation;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<tagASSEMBLYLIST *, NoValidation> AssemblyList;
 
 struct MetaImportVtbl {

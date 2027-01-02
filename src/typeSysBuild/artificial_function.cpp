@@ -1,10 +1,9 @@
 #include "module.h"
 #include "fesymbol.h"
 #include "context.h"
+#include "accesscontrolled.h"
 enum tagSSR_TYPE { ArtificialFunction = 14 };
 enum tagMEMPOOL { TypePool = 39 };
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
 tagSYMBOL *newsym(tagSSR_TYPE, tagMEMPOOL);
 char *pstrdup(const char *, tagMEMPOOL);

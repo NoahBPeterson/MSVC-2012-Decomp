@@ -3,6 +3,7 @@
 #include "fesymbol.h"
 #include "func.h"
 #include "context.h"
+#include "accesscontrolled.h"
 class Tuple;
 struct tagFUNCLOC {
     Tuple *tuple;
@@ -58,8 +59,6 @@ struct tagWRAPRGN {
     int hasFinally;
     unsigned char flags;            // 0x58
 };
-class ValidateNoWorkerWrite;
-template <class V, class Policy> class AccessControlled { public: V value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> UseOldHandlers;
 enum INIT_TYPE { INIT_0 = 0, INIT_1 = 1, INIT_12 = 0x12 };
 #pragma pack(push, 1)

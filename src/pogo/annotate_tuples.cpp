@@ -9,6 +9,7 @@
 #include "block.h"
 #include "context.h"
 #include "tuple.h"
+#include "accesscontrolled.h"
 struct tagPROBEINFO;
 struct tagCALLGRAPHNODE;
 
@@ -67,8 +68,6 @@ struct tagREGION {
     Tuple *entry;                                       // 0x58
 };
 
-template<class T, class V> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 
 extern "C" void _ReadWriteBarrier();

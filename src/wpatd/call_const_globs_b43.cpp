@@ -5,6 +5,7 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "real_constant.h"
+#include "accesscontrolled.h"
 
 // The constant propagated for an SSA value: its kind, then the value (an
 // integer, or for the other kinds a real constant).
@@ -34,8 +35,6 @@ struct tagREGION {
     int field_4;                    // +0x04
 };
 
-class ValidateNoWorkerWrite;
-template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 extern AccessControlled<tagWPACONSTINFO *, ValidateNoWorkerWrite> g_103f985c;
 

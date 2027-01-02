@@ -1,12 +1,11 @@
 #include "fesymbol.h"
+#include "accesscontrolled.h"
 struct tagRICHTYPE {
     unsigned field_0;
     unsigned char kind;
 };
 struct tagL2SYMTAB { tagSYMBOL *buckets[0x4000]; };
 extern tagL2SYMTAB L2Symtab;
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> P2IsCOM;
 namespace TypeSystem {
 class Builder { public: int field_0; };

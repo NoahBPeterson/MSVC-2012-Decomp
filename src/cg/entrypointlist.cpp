@@ -1,14 +1,12 @@
 #include "callgraph.h"
 #include "fesymbol.h"
+#include "accesscontrolled.h"
 struct tagCALLGRAPHNODELIST {
     tagCALLGRAPHNODELIST *next;
     tagCALLGRAPHNODE *node;
 };
 
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<tagCALLGRAPHNODELIST *, ValidateNoWorkerWrite> CGEntryPoints;
-class ValidateNoWorkerWrite;
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 char *getmem(unsigned pool, unsigned size);
 

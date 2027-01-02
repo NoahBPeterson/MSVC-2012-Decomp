@@ -3,10 +3,9 @@
 #include <stdio.h>
 #include <string.h>
 #include <ctype.h>
+#include "accesscontrolled.h"
 struct tagBV;
 struct tagRICHTYPE { unsigned id; };
-class ValidateNoWorkerWrite {};
-template <class T, class V> class AccessControlled { public: T value; };
 void SbvSetBit(tagBV *, unsigned long);
 namespace TypeSystem {
 extern AccessControlled<int, ValidateNoWorkerWrite> fTypesAreClosedByDefault;

@@ -4,6 +4,7 @@
 #include "fesymbol.h"
 #include <string.h>
 #include "context.h"
+#include "accesscontrolled.h"
 #pragma intrinsic(strlen)
 
 struct tagSYMTAB;
@@ -12,8 +13,6 @@ struct initil;
 
 struct tagSYMTAB { int field_0; };
 extern tagSYMTAB Symtab0;
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 class SymbolEmission {
 public:
     static AccessControlled<bool, ValidateNoWorkerWrite> DeferSymbolEmission;

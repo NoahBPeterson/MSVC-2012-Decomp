@@ -2,9 +2,8 @@
 #include "module.h"
 #include "fesymbol.h"
 #include "context.h"
+#include "accesscontrolled.h"
 struct tagCILMETASCOPE;
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<void (__fastcall *)(tagSYMBOL *), ValidateNoWorkerWrite> obj_setcurrent;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmAmbientManaged;
 extern "C" __declspec(dllimport) void __stdcall CoUninitialize();

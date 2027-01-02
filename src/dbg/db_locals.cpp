@@ -5,6 +5,7 @@
 #include <set>
 #include "func.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 struct tagSYMBOL;
 
@@ -33,8 +34,6 @@ struct RegionInfo {
     LocBlkSet *parentBlocks;                     // 0x54
 };
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 // The iterator is a local, so that end() is read after the search.
 static __forceinline bool Contains(LocBlkSet *set, tagLOCBLK *const &block)

@@ -4,13 +4,12 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 struct ModuleOptions {
     char field_0[0x20];
     unsigned char flags;            // 0x20
 };
 
-class ValidateNoWorkerWrite;
-template <class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
 int MscFoldConstantAddress(Tuple *address, bool *constant);

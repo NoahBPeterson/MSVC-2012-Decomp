@@ -1,5 +1,6 @@
 // build: /Ob1
 #include "type_iterators.h"
+#include "accesscontrolled.h"
 
 struct BaseType {
     struct tagRICHTYPE *type;
@@ -13,8 +14,6 @@ struct tagRICHTYPE {
     BaseType *bases;
     tagRICHTYPE *unqualified;
 };
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 struct tagBV;
 void SbvSetBit(tagBV *, unsigned long);
 

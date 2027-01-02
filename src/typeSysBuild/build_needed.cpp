@@ -1,7 +1,6 @@
 #include "module.h"
 #include "context.h"
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
+#include "accesscontrolled.h"
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
 extern AccessControlled<unsigned long, ValidateNoWorkerWrite> LtcgModuleCount;
 namespace TypeSystem {

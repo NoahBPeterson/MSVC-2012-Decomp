@@ -1,10 +1,9 @@
 // build: /Zc:wchar_t-
 #include "imeta_internal.h"
+#include "accesscontrolled.h"
 
 __declspec(noreturn) void assert(const unsigned short *, int);
 __declspec(noreturn) void __cdecl fatal(int, ...);
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> g_103f9990;
 long __stdcall GetAssemblyRefForMSCORLIB(IMetaDataEmit *, unsigned *);
 IMetaDataImport2 *sub_1013ca50(tagCILMETASCOPE *, unsigned long);

@@ -4,6 +4,7 @@
 #include "bottomup.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 #pragma pack(push, 1)
 #pragma pack(pop)
@@ -11,12 +12,6 @@
 struct tagBV;
 
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled {
-public:
-    T value;
-    operator T() const { return value; }
-};
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 
@@ -35,9 +30,9 @@ int WpaIsWvmRestrictCall(Tuple *call)
         return 0;
 
     int isRestrict = 0;
-    if (NoCodeGenPass) {
+    if (NoCodeGenPass.value) {
         isRestrict = WpaWpaParamIsRestrict(callee, 1);
-    } else if (CGnodes && !tlsContext.tls_dd00 && callee != tlsContext.funcSymbol && callee->hasBottomUpInformation) {
+    } else if (CGnodes.value && !tlsContext.tls_dd00 && callee != tlsContext.funcSymbol && callee->hasBottomUpInformation) {
         // Holding the node in a local before the member call keeps `lea ecx, [ecx + 0x50]` instead of `add ecx, 0x50`.
         tagCALLGRAPHNODE *node = callee->node;
         tagBV *notGlobal = node->bottomUp.get_ipNotGlobalParamsBv();

@@ -1,8 +1,7 @@
 // build: /GS
 #include <algorithm>
+#include "accesscontrolled.h"
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag, NoMTDependencies;
 extern AccessControlled<unsigned long, ValidateNoWorkerWrite> WorkerThreadCount;
 bool CompileTargetsClr();

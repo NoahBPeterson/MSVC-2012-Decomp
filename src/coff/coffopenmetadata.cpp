@@ -2,10 +2,9 @@
 // Opens the IL map of the module and the metadata scope it holds.
 #include "module.h"
 #include "context.h"
+#include "accesscontrolled.h"
 struct tagFILEMAPLIST;
 struct tagOBJMAPLIST;
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 extern AccessControlled<unsigned short *, ValidateNoWorkerWrite> Basename;
 tagILMAP *ModGetILMap(tagILMAP *, tagFILEMAPLIST *, tagOBJMAPLIST *, int);

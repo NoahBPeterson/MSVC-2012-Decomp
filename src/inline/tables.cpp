@@ -2,9 +2,8 @@
 #include "tuple.h"
 #include "context.h"
 #include "func.h"
+#include "accesscontrolled.h"
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 extern char *__fastcall getmem(unsigned flags, unsigned bytes);
 

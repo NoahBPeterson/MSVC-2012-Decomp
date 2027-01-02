@@ -1,5 +1,6 @@
 // build: /GS /Oi /Zc:wchar_t-
 // Whether a method token names an instance constructor.
+#include "accesscontrolled.h"
 struct MetaDataImport {
     virtual long __stdcall method0() = 0;
     virtual long __stdcall method1() = 0;
@@ -79,8 +80,6 @@ struct tagCILMETASCOPE {
 extern "C" int wcscmp(const unsigned short *, const unsigned short *);
 #pragma intrinsic(wcscmp)
 __declspec(noreturn) void __cdecl fatal(int error, ...);
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> g_103f9990;
 // @ 0x10181ab0 forced 0,4,5,7,8,9,10,11,12,14,6,13/1,2,3; shrinkwrap off
 int IMetaIsConstructor(tagCILMETASCOPE *scope, unsigned token)

@@ -1,4 +1,5 @@
 #include "fesymbol.h"
+#include "accesscontrolled.h"
 #pragma pack(push, 1)
 #pragma pack(pop)
 extern "C" __declspec(dllimport) long __stdcall InterlockedDecrement(volatile long *n);
@@ -6,8 +7,6 @@ template <class T> class WorkQueueBase {
 public:
     void Enqueue(T item);
 };
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 class WorkQueue;
 extern AccessControlled<WorkQueue *, ValidateNoWorkerWrite> g_WorkQueue;
 class MTDependencyGraph {

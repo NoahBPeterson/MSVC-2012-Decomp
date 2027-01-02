@@ -3,12 +3,11 @@
 #include "tuple.h"
 #include "context.h"
 #include "symbol.h"
+#include "accesscontrolled.h"
 
 // A symbol record. The gaps are fields these functions do not read; several
 // fields are not naturally aligned, so the whole record is packed.
 
-class ValidateNoWorkerWrite {};
-template <class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> STls;
 
 // Thread-local state, by offset in the thread's block: the physical register

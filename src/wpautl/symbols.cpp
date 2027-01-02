@@ -2,12 +2,9 @@
 #include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
+#include "accesscontrolled.h"
 
 
-
-
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 enum WPA_PHASE;
 int WpaEntryMightBeTrackable(tagSYMBOL *);

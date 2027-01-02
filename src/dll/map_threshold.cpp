@@ -1,5 +1,4 @@
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
+#include "accesscontrolled.h"
 extern AccessControlled<unsigned, ValidateNoWorkerWrite> AllocationGranularity, ILMapThreshold;
 struct SystemInfo {
     unsigned architecture, pageSize;

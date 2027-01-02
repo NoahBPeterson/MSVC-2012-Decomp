@@ -1,9 +1,8 @@
 // Expands a read of a control register into a move, which also reads the memory the intrinsic names.
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 extern TupleType g_103fa5e8;
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 unsigned MscGetSrcPasIndex(Tuple *);
 // @ 0x1024e010 forced 0,2,3,4,5,6,1,7; frame align pad

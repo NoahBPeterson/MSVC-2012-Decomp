@@ -1,5 +1,6 @@
 #include "callgraph.h"
 #include "fesymbol.h"
+#include "accesscontrolled.h"
 struct tagBV;
 struct tagPOGODATASET {
     tagPOGODATASET *next;
@@ -8,11 +9,6 @@ struct tagPOGODATASET {
 };
 #pragma pack(push, 1)
 #pragma pack(pop)
-class ValidateNoWorkerWrite {};
-template<class T, class V> class AccessControlled {
-public:
-    T value;
-};
 extern AccessControlled<int, ValidateNoWorkerWrite> WpaBUPass;
 void SbvFree(tagBV *);
 void PogoInlineUndoPartialInlineDS(tagCALLGRAPHNODE *, tagPOGODATASET *);

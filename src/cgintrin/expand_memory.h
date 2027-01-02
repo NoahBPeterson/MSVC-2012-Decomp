@@ -6,6 +6,7 @@
 #include "symbol.h"
 #include "accessors.h"
 #include "context.h"
+#include "accesscontrolled.h"
 struct tagSYM;
 class Tuple;
 enum tagMEMPOOL { MEMPOOL_0 = 0 };
@@ -13,12 +14,9 @@ enum TyBaseType { TYBT_UNKNOWN = 0, TYBT_2 = 2 };
 enum TyFEAlign { TYFEA_DEFAULT = 0 };
 
 
-
 typedef void (*Insertion)(Tuple *, Tuple *);
 
 
-class ValidateNoWorkerWrite;
-template <class T, class Validator> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 extern AccessControlled<int, ValidateNoWorkerWrite> NoPrefetch;
 extern const unsigned long SymExtractOpcode[];

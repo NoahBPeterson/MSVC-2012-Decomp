@@ -1,14 +1,8 @@
 // Converts a ternary question tuple into an intrinsic call when enabled.
 #include "context.h"
+#include "accesscontrolled.h"
 class Tuple;
 
-class ValidateNoWorkerWrite {};
-
-template <class T, class V>
-class AccessControlled {
-public:
-    T value;
-};
 
 int __fastcall InDPStubProcessing();
 int __fastcall MscQuestionToAbs(Tuple *t, int flag, Tuple **out);

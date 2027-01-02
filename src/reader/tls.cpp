@@ -3,14 +3,13 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 struct tagSYMBOL;
 struct ModuleOptions {
     char field_0[0x398];
     unsigned char field_398;
 };
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 
 extern AccessControlled<int, ValidateNoWorkerWrite> GenApplication;
 extern TupleType g_103ea4cc;

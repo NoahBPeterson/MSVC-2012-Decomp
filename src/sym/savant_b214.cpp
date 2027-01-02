@@ -5,6 +5,7 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 // The 32-bit instruction type: bits 0..11 the size, 12..16 the base type.
 
@@ -16,11 +17,6 @@ enum { };
 
 // ---- MscAllocateSegments - misc.obj ----
 // The segments waiting for their symbols to be placed, and the flags the allocator reads.
-class ValidateNoWorkerWrite;
-template <class T, class Policy> class AccessControlled {
-public:
-    T value;
-};
 extern AccessControlled<tagSYMLIST *, ValidateNoWorkerWrite> ToBeAllocatedSegs;
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 extern AccessControlled<int, ValidateNoWorkerWrite> OptRef;

@@ -1,10 +1,9 @@
 #include "module.h"
 #include "context.h"
+#include "accesscontrolled.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 struct tagSYMBOL;
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
 extern AccessControlled<int, ValidateNoWorkerWrite> CilToObjPass;
 enum tagMEMPOOL { EmitPool = 40 };

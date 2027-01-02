@@ -1,9 +1,8 @@
 // ecg.obj: the last steps on the extended call graph.
 #include "callgraph.h"
+#include "accesscontrolled.h"
 
 
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;     // CGnodes: all nodes of the call graph
 
 void ECGAddCallGraphEdges(tagCALLGRAPHNODE *node);

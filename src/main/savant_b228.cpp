@@ -6,12 +6,11 @@
 #include "context.h"
 #include "fesymbol.h"
 #include "func.h"
+#include "accesscontrolled.h"
 
 struct tagFLOWGRAPH;
 struct tagSYMBOL;
 
-class ValidateNoWorkerWrite {};
-template<class T, class V> class AccessControlled { public: T value; };
 
 struct SymbolAux {
     int field_0;

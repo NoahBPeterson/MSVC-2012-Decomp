@@ -1,6 +1,7 @@
 // build: /Zc:wchar_t- /GS
 // IMetaGetStrongAssemblyName from imeta.obj.
 
+#include "accesscontrolled.h"
 struct tagCILMETASCOPE;
 
 struct ASSEMBLYMETADATA {
@@ -36,8 +37,6 @@ struct tagCILMETASCOPE {
     IMetaDataAssemblyImport *asmimport; // 0x20
 };
 
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<unsigned short *, ValidateNoWorkerWrite> g_103f9994; // locale buffer
 extern AccessControlled<unsigned, ValidateNoWorkerWrite> g_103f9998;        // locale buffer capacity
 

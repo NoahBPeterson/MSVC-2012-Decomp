@@ -6,9 +6,8 @@
 #include "flowblocks.h"
 #include "bottomup.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 // Whether real values may be written (gs/realvalue.cpp), here so the linked build sees it writes no memory.
 __declspec(noinline) bool BottomUpInformation::CanWriteRealValue()

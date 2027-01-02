@@ -8,11 +8,10 @@
 #include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 enum tagMEMPOOL { POOL_5 = 5, POOL_9 = 9 };
 tagBV *BvAllocPbv(tagMEMPOOL);
 struct tagBLOCKLIST;
-class ValidateNoWorkerWrite;
-template <class T, class V> class AccessControlled { public: T value; };
 struct tagCALLGRAPHNODE;
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;

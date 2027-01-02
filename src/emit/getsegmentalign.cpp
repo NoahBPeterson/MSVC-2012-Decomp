@@ -2,8 +2,7 @@
 #include "module.h"
 #include "fesymbol.h"
 #include "context.h"
-class ValidateNoWorkerWrite;
-template<class T, class Policy> class AccessControlled { public: T value; };
+#include "accesscontrolled.h"
 #pragma pack(push, 1)
 #pragma pack(pop)
 extern AccessControlled<unsigned long, ValidateNoWorkerWrite> Seg_align;

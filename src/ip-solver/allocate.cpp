@@ -1,9 +1,9 @@
 // ip-solver.obj: the one call-graph pass, made from its pool.
 // build: ltcg /Ob1
 #include <new>
+#include "accesscontrolled.h"
 
 class CallGraph;
-class ValidateNoWorkerWrite;
 
 namespace InterProceduralSolver {
 class CallGraphPass {
@@ -14,7 +14,6 @@ public:
 }
 
 // Something only the main thread may write: a guarded pointer.
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<CallGraph *, ValidateNoWorkerWrite> CallGraphInstance;
 namespace InterProceduralSolver { extern AccessControlled<CallGraphPass *, ValidateNoWorkerWrite> GlobalCallGraphPass; }
 char *getmem(unsigned, unsigned);

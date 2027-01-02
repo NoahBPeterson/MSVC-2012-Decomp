@@ -3,6 +3,7 @@
 // variables, each with its name, after a header word.
 #include <malloc.h>
 #include <string.h>
+#include "accesscontrolled.h"
 
 struct tagMOD;
 
@@ -58,11 +59,6 @@ public:
 };
 }
 
-class ValidateNoWorkerWrite;
-template<class T, class P> class AccessControlled {
-public:
-    T value;
-};
 extern AccessControlled<int, ValidateNoWorkerWrite> Self_build;
 
 

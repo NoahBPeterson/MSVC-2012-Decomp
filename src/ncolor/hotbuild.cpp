@@ -2,13 +2,8 @@
 #include "func.h"
 #include "context.h"
 #include "block.h"
+#include "accesscontrolled.h"
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled {
-public:
-    T value;
-    __forceinline operator T() const { return value; }
-};
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
 struct tagBLOCK;
@@ -38,7 +33,7 @@ void __fastcall NColBuildHotZones(tagFUNC *func)
     unsigned curWeight = 0;
 
     for (tagBLOCK *blk = func->firstBlock->prev; blk; blk = blk->prev) {
-        if (tlsContext.profileMode == 2 && tlsContext.optimizing && !FWvmSafe && tlsContext.favorSpeed) {
+        if (tlsContext.profileMode == 2 && tlsContext.optimizing && !FWvmSafe.value && tlsContext.favorSpeed) {
             tagBLOCK *prev = blk->next;
             if (prev && prev->loop && ((LoopInfo *)prev->loop)->tail == prev) {
                 zone = NColLeaveLoopZone(zone, prev);

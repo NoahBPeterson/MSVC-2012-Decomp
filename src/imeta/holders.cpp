@@ -1,5 +1,6 @@
 // build: /Ob1
 #include "imeta_scope.h"
+#include "accesscontrolled.h"
 
 struct ICLRMetaHost : IMetaUnknown {};
 struct ICLRRuntimeInfo : IMetaUnknown {};
@@ -11,8 +12,6 @@ extern "C" __declspec(dllimport) long __stdcall InterlockedExchange(volatile lon
 extern "C" __declspec(dllimport) long __stdcall InterlockedCompareExchange(volatile long *, long, long);
 extern "C" __declspec(dllimport) int __stdcall SwitchToThread();
 
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 struct IALink;
 extern AccessControlled<IALink *, ValidateNoWorkerWrite> g_103f9984;
 extern AccessControlled<HINSTANCE__ *, ValidateNoWorkerWrite> g_103f9988;

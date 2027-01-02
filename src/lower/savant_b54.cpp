@@ -4,16 +4,12 @@
 #include "func.h"
 #include "context.h"
 #include "symbol.h"
+#include "accesscontrolled.h"
 
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 
 // An option of the compiler, declared as its public name says.
-template <class T, class Validate> class AccessControlled {
-public:
-    T value;
-};
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 void __fastcall SsrChangeAlignment(tagSYMBOL *sym, unsigned char align);
 

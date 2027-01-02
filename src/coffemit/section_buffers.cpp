@@ -1,6 +1,7 @@
 // build: /Zc:wchar_t- /Ob1
 #include "rwlock_inline.h"
 #include "context.h"
+#include "accesscontrolled.h"
 struct tagSYMBOL;
 struct _IMAGE_RELOCATION;
 struct DATABUF {
@@ -41,8 +42,6 @@ public:
         return *slot;
     }
 };
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<BTree<10, tagCOFF_VIRTSECT> *, ValidateNoWorkerWrite> g_103e6fdc;
 unsigned long IfileSize(tagIFILE *);
 DATABUF *IfileAllocFixedBuf(unsigned long, int);

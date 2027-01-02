@@ -3,6 +3,7 @@
 #include "module.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -74,11 +75,6 @@ public:
     void PopulateIdScope(std::map<_GUID, tagMOD *, LessGuid, UTCPoolAllocator<4, std::pair<_GUID, tagMOD *> > > *);
 };
 
-class ValidateNoWorkerWrite {};
-template <class T, class V> class AccessControlled {
-public:
-    T value;
-};
 
 extern AccessControlled<void (__fastcall *)(tagFUNC *), ValidateNoWorkerWrite> dbg_entry;
 extern AccessControlled<void (__fastcall *)(), ValidateNoWorkerWrite> pdb_end, pob_end, obj_startcode, obj_stopcode;

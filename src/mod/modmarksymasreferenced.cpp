@@ -2,6 +2,7 @@
 #include "module.h"
 #include "context.h"
 #include "fesymbol.h"
+#include "accesscontrolled.h"
 struct tagGLOBALREF { tagSYMBOL *definition; };
 int to_be_emitted(tagSYMBOL *, int);
 int SSMarkIsInstantiate(tagSYMBOL *);
@@ -13,7 +14,6 @@ struct tagSYMLISTOFKEYS {
     tagSYMKEYLIST *keys;
     tagSYMBOL *sym;
 };
-template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerAccess;
 extern AccessControlled<tagSYMLISTOFKEYS *, ValidateNoWorkerAccess> InitRefList;
 void ModMarkSymKeyListAsReferenced(tagSYMKEYLIST *);

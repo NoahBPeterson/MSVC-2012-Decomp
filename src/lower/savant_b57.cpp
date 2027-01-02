@@ -1,9 +1,8 @@
 // Lowering: destination operands an instruction's form requires (lower.obj).
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 extern const int g_1003f040[4];
 extern "C" void _ReadWriteBarrier();

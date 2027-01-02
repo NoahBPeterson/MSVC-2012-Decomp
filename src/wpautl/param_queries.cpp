@@ -2,9 +2,8 @@
 #include "callgraph.h"
 #include "fesymbol.h"
 #include "tuple.h"
+#include "accesscontrolled.h"
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg, PogoMasterFlag;
 struct tagBV;
 struct tagWPARANGEDESC;

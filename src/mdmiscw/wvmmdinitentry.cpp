@@ -2,11 +2,9 @@
 #include "module.h"
 #include "fesymbol.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmAmbientManaged;
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> RTC_GZFlag;
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 #include "accessors.h"

@@ -3,6 +3,7 @@
 #include "rwlock_inline.h"
 #include <excpt.h>
 #include "utccom.h"
+#include "accesscontrolled.h"
 
 struct _EXCEPTION_POINTERS;
 int ComExceptFilter(unsigned long, _EXCEPTION_POINTERS *);
@@ -28,8 +29,6 @@ template<int Pool, class T> class BTree {
 public:
     T **FindCore(unsigned);
 };
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<BTree<10, tagCOFF_SYM> *, ValidateNoWorkerWrite> g_103e6fe4;      // the symbols of the object
 
 template<int Pool, class T>

@@ -8,9 +8,8 @@
 #include "tuple.h"
 #include "paraminfo.h"
 #include "real_constant.h"
+#include "accesscontrolled.h"
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg, PogoMasterFlag;
 char *getmem(unsigned pool, unsigned size);
 

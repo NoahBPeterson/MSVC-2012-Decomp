@@ -4,6 +4,7 @@
 #include "fesymbol.h"
 #include "func.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 extern "C" __declspec(dllimport) char *__cdecl strstr(const char *, const char *);
 
@@ -73,8 +74,6 @@ struct TypeBits {
     unsigned rest : 15;
 };
 
-class ValidateNoWorkerWrite;
-template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> QuestionHasCorsig, LongTypeIndex, BitfieldoptSupported;
 
 namespace TypeSystem {

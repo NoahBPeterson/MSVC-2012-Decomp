@@ -8,14 +8,10 @@
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
+#include "accesscontrolled.h"
 struct tagSYMBOL;
 struct tagCONSTGLOBINFO;
 struct s_realt;
-
-
-
-
-
 
 
 struct WPACONSTINFO {
@@ -34,8 +30,6 @@ struct tagCONSTGLOBINFO {
     WPACONSTINFO info;                  // 0x08
 };
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; operator T() const { return value; } };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 
 Tuple *__fastcall WpaGenConstGlobAssume(Tuple *instr, Tuple *value, TupleType type);
@@ -64,7 +58,7 @@ void __fastcall WpaGenConstGlobInfoUse(tagFUNC *f)
     for (unsigned char i = 0; tab[i].ssr != 0; i++) {
         tagSYMBOL *ssr = tab[i].ssr;
         Tuple *dst = Tuple::MakeUserVar(ssr);
-        if (NoCodeGenPass != 0 && ClassOf(ssr) == 1) {
+        if (NoCodeGenPass.value != 0 && ClassOf(ssr) == 1) {
             unsigned bt = ssr->attr & 0x1f;
             if (bt == 3 || bt == 4 || bt == 0xc)
                 dst->sym->fl7 |= 0x20;
@@ -91,11 +85,11 @@ void __fastcall WpaGenConstGlobInfoUse(tagFUNC *f)
         if (val == 0)
             continue;
         if (TupleType::EquivType(wanted, val->type)) {
-            if (NoCodeGenPass != 0)
+            if (NoCodeGenPass.value != 0)
                 Tuple::MakeUnary(0x510, ty, dst, val, Tuple::InsertAfter, where);
             else
                 Tuple::InsertAfter(where, WpaGenConstGlobAssume(dst, val, ty));
-        } else if (NoCodeGenPass != 0) {
+        } else if (NoCodeGenPass.value != 0) {
             Tuple *cv = Tuple::MakeTmpUnary(0x514, ty, val, Tuple::InsertAfter, where);
             Tuple::MakeUnary(0x510, ty, dst, cv->dst, Tuple::InsertAfter, cv);
         }

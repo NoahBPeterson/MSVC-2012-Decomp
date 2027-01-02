@@ -6,13 +6,12 @@
 #include "symbol.h"
 #include "accessors.h"
 #include "context.h"
+#include "accesscontrolled.h"
 struct tagBV;
 struct Extended {
     unsigned index;
     char pad_4[0xc];
 };
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
 // The address of the thread block is taken, so a call may change what is in it.

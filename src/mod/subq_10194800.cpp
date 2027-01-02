@@ -2,6 +2,7 @@
 class rwlock;
 #include "context.h"
 #include "module.h"
+#include "accesscontrolled.h"
 
 struct tagPCHFILELIST {
     tagPCHFILELIST *next;              // 0x00
@@ -17,10 +18,8 @@ struct comment {
     char *text;                     // 0x08
 };
 
-class ValidateNoWorkerWrite;
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
-template <class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 extern AccessControlled<comment *, ValidateNoWorkerWrite> Comment_list;
 extern AccessControlled<unsigned short *, ValidateNoWorkerWrite> PogoFilename;

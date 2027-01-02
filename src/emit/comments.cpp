@@ -1,8 +1,7 @@
+#include "accesscontrolled.h"
 struct comment {
     comment *next;
 };
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<comment *, ValidateNoWorkerWrite> Comment_list;
 extern AccessControlled<void (__fastcall *)(comment *), ValidateNoWorkerWrite> pob_comment;
 

@@ -6,6 +6,7 @@
 #include "fesymbol.h"
 #include "buffer.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 class IdScopeManager {
 public:
@@ -131,5 +132,4 @@ extern "C" void __fastcall DbgEmitStringTable(DebugState *state)
 // PogoInlinePruneBadPICallSites (pogoinline.obj)
 // ---------------------------------------------------------------------------
 
-template<class T, class V> struct AccessControlled { T value; };
 

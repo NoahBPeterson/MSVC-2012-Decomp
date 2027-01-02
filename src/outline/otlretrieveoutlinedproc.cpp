@@ -2,6 +2,7 @@
 #include "fesymbol.h"
 #include "func.h"
 #include "context.h"
+#include "accesscontrolled.h"
 struct warning_struct;
 struct OutlineOptions { int field_0; int field_4; int field_8; int field_c; int field_10; int field_14; int field_18; int field_1c; int field_20; };
 // What is kept of an outlined procedure until it is compiled.
@@ -28,8 +29,6 @@ struct OutlinedProc {
 #pragma pack(pop)
 class MTDependencyGraph { public: void MarkCalleesBottomupSafe(tagSYMBOL *); };
 struct tagCALLGRAPHNODE;
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 extern AccessControlled<MTDependencyGraph *, ValidateNoWorkerWrite> g_MTDependencyGraph;
 void SymReset();

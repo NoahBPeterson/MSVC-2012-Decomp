@@ -5,6 +5,7 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 enum WPA_PHASE { WPAP_BEGIN, WPAP_BOTTOMUP = 2 };
 
@@ -13,8 +14,6 @@ struct tagCALLGRAPHNODE;
 #pragma pack(push, 1)
 #pragma pack(pop)
 
-template<class T, class V> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg, Fcvtcil;
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 

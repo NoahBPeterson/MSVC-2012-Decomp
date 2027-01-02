@@ -4,6 +4,7 @@
 #include "block.h"
 #include "context.h"
 #include "func.h"
+#include "accesscontrolled.h"
 
 // The types are declared here because the original inlines TupleType's copy constructor even in the cold MakeInstr
 // call, which takes a __forceinline one.
@@ -47,8 +48,6 @@ struct BlockMarker {
     Tuple *field_8;
 };
 
-class ValidateNoWorkerWrite {};
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 extern TupleType g_103fa844;
 

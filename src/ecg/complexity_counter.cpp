@@ -1,10 +1,9 @@
 // ecg.obj: the counter the extended call graph's complexity is measured against.
 
-class ValidateNoWorkerWrite {};
 
 // The counter itself, with no public name: it is zeroed when a compilation starts, and compared with
 // 100,000,000 by ECGComplexityExceedsThreshold.
-template <class T, class Validation> class AccessControlled { public: T value; };
+#include "accesscontrolled.h"
 extern AccessControlled<unsigned __int64, ValidateNoWorkerWrite> g_103e72a8;
 
 // A value only the main thread may write.

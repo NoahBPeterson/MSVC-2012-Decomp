@@ -2,6 +2,7 @@
 #pragma once
 #include "fesymbol.h"
 #include "tuple.h"
+#include "accesscontrolled.h"
 
 
 typedef void (__fastcall *SymWalker)(tagSYMBOL *);
@@ -37,8 +38,6 @@ extern "C" __declspec(dllimport) int __cdecl sprintf_s(char *buffer, unsigned in
 
 void __fastcall assert(const unsigned short *condition, int line); // 0x101c01d0, debug.obj
 
-class ValidateNoWorkerWrite {};
-template <class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<const char *, ValidateNoWorkerWrite> ConstName;
 extern AccessControlled<const char *, ValidateNoWorkerWrite> BssName;
 extern AccessControlled<const char *, ValidateNoWorkerWrite> DataName;

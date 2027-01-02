@@ -1,6 +1,7 @@
 // build: ltcg /Ob1
 // getflags.obj: matches one word of the command line against the table of switches. tailmatch is here, below its caller,
 // so that the link knows which registers it leaves alone.
+#include "accesscontrolled.h"
 typedef unsigned short WChar;
 
 struct cmdtab {
@@ -12,8 +13,6 @@ struct cmdtab {
 };
 
 extern cmdtab g_102f9928[];
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<unsigned short *, ValidateNoWorkerWrite> g_103f9894;
 extern AccessControlled<unsigned short *, ValidateNoWorkerWrite> g_103f9898;
 

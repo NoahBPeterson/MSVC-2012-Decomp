@@ -11,6 +11,7 @@
 #include <intrin.h>
 #include "accessors.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 struct tagBV;
 
@@ -27,8 +28,6 @@ struct tagINLSAVINGS {
     int loops;                  // 0x20
 };
 
-class ValidateNoWorkerWrite;
-template <class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 
 void BpComputeFlowgraphProbabilities(tagFUNC *func);

@@ -4,6 +4,7 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 enum { };
 
 __declspec(noinline) Tuple *Tuple::FindDstSym(Tuple *t, tagSYM *sym)
@@ -19,11 +20,6 @@ __declspec(noinline) Tuple *Tuple::FindDstSym(Tuple *t, tagSYM *sym)
 }
 
 int __fastcall ItfPartialInterfSymLeaf(tagSYM *, Tuple *);
-class ValidateNoWorkerWrite;
-template <class T, class V> class AccessControlled {
-public:
-    T value;
-};
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
 // @ 0x101e7540 exact

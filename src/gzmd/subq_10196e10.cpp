@@ -2,6 +2,7 @@
 // gzmd.obj: fill the stack variables with Debug_stackfill (0xcccccccc) after the prolog:
 // mov rdi, rsp; mov rcx, count; mov eax, fill; rep stosd.
 #include "func.h"
+#include "accesscontrolled.h"
 
 class TupleType {
 public:
@@ -39,8 +40,6 @@ public:
 };
 
 extern TupleType g_103fa6dc, g_103fa6e0;
-class ValidateNoWorkerWrite;
-template <class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<unsigned, ValidateNoWorkerWrite> Debug_stackfill;
 __declspec(noreturn) void assert(const unsigned short *, int);
 Tuple *RtcMDReloadRCXFromHomeLocation(tagFUNC *, Tuple *);

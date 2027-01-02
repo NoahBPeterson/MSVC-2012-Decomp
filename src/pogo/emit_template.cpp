@@ -3,6 +3,7 @@
 #include "func.h"
 #include <string.h>
 #include "context.h"
+#include "accesscontrolled.h"
 
 enum tagMEMPOOL { POOL_0 = 0, SymbolPool = 4 };
 enum INIT_TYPE { INIT_SYMBOL = 0, INIT_DATA = 1 };
@@ -39,8 +40,6 @@ struct tagPOGOVALUETEMPLATE {
     int values[1];                                      // 0x8
 };
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 class SymbolEmission {
 public:
     static AccessControlled<bool, ValidateNoWorkerWrite> DeferSymbolEmission;

@@ -2,6 +2,7 @@
 #include "regasg.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 extern "C" void *__cdecl memset(void *, int, unsigned);
 void __fastcall RegBuildConflict(tagFUNC *);
@@ -15,8 +16,6 @@ tagBV *__fastcall BvAllocPbv(tagMEMPOOL pool);
 void __fastcall freemem(tagMEMPOOL pool);
 
 // ?FWvmSafe@@3V?$AccessControlled@HVValidateNoWorkerWrite@@@@A at 0x103f99a4.
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
 // @ 0x101e3d40 exact

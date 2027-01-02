@@ -2,12 +2,7 @@
 // Warns when a write through a symbol's offset runs past the end of its base object.
 #include "fesymbol.h"
 #include "symbol.h"
-class ValidateNoWorkerWrite;
-template <class T, class V> class AccessControlled {
-    T value;
-public:
-    operator T() const { return value; }
-};
+#include "accesscontrolled.h"
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 extern AccessControlled<int, ValidateNoWorkerWrite> Fcvtcil;
 void error(int, ...);
@@ -18,7 +13,7 @@ void CheckSymWriteInBounds(tagSYM *sym, unsigned offset)
 {
     tagSYM *base = sym->base;
     if (offset - base->offset_u + sym->offset_u > base->size_u) {
-        if (Ltcg && !Fcvtcil)
+        if (Ltcg.value && !Fcvtcil.value)
             error(0xdc, L"executable");
         else
             error(0xdc, L"object");

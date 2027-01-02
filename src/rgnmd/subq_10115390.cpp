@@ -5,9 +5,8 @@
 #include "func.h"
 #include "symbol.h"
 #include "context.h"
+#include "accesscontrolled.h"
 struct tagSYMTAB { int field_0; };
-class ValidateNoWorkerWrite;
-template<class T, class Policy> class AccessControlled { public: T value; };
 
 #pragma pack(push, 1)
 struct initil {

@@ -2,6 +2,7 @@
 // Copies an Ifile's buffers to a caller buffer or to the COFF file; spills a current
 // buffer through p2malloc/the temporary file first.
 #include <stdio.h>
+#include "accesscontrolled.h"
 
 extern "C" __declspec(dllimport) void *__cdecl memcpy(void *, const void *, unsigned);
 extern "C" __declspec(dllimport) unsigned __cdecl fread(void *, unsigned, unsigned, FILE *);
@@ -9,8 +10,6 @@ extern "C" __declspec(dllimport) unsigned __cdecl fwrite(const void *, unsigned,
 extern "C" __declspec(dllimport) int __cdecl fseek(FILE *, long, int);
 extern "C" __declspec(dllimport) void __cdecl free(void *);
 
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 struct _iobuf;
 extern AccessControlled<_iobuf *, ValidateNoWorkerWrite> g_103e6fa8;
 extern AccessControlled<_iobuf *, ValidateNoWorkerWrite> g_103e6ff8;

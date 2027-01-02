@@ -2,6 +2,7 @@
 #include <new>
 #include <string.h>
 #include "context.h"
+#include "accesscontrolled.h"
 
 class TupleType {
 public:
@@ -168,8 +169,6 @@ Tuple *MakeBlockAssignmentIntrinsic(TupleType type, Tuple *dest, Tuple *a, Tuple
     return Tuple::MakeIntrinsic(0x553, type, dest, a, b, c, d, 0xac, Tuple::InsertBefore, where);
 }
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> GenFiber;
 extern TupleType g_103fa81c;
 Tuple *MdmGetTlsArrayBase(Tuple **where)

@@ -1,8 +1,7 @@
 // Scales the inliner's limits by the size of the program a link-time compilation sees and copies them to this thread.
 #include "context.h"
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 #include "inlineconsts.h"
+#include "accesscontrolled.h"
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 extern tagINLINECONSTS InlNativeConsts;
 extern tagINLINECONSTS InlNativeByteConsts;

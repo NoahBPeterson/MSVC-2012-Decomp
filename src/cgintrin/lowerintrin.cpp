@@ -9,14 +9,12 @@
 #include "tuple.h"
 #include <string.h>
 #include "context.h"
+#include "accesscontrolled.h"
 
 typedef unsigned short wchar16;
 #define CGINTRIN_FILE ((const wchar16 *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\cgintrin.c")
 
 struct tagSYMBOL;
-
-
-
 
 
 typedef void (__fastcall *Insertion)(Tuple *, Tuple *);
@@ -33,11 +31,6 @@ struct tagINTRINOPCODEMAP {
     unsigned info;                                  // 0x08
 };
 
-class ValidateNoWorkerWrite;
-template <class T, class Validator> class AccessControlled {
-public:
-    T value;
-};
 
 enum FPMOperation {
     FPM_OP_30 = 0x1e

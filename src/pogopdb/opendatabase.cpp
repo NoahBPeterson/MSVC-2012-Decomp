@@ -2,11 +2,10 @@
 // Opening the profile database for a compilation.
 #include "module.h"
 #include "context.h"
+#include "accesscontrolled.h"
 typedef unsigned short Wide;
 
 // A global that only validated code may write.
-class ValidateNoWorkerWrite {};
-template <typename T, typename V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;         // 1: instrument, 2: optimise
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoDisableCompletely;
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;

@@ -8,11 +8,7 @@
 #include "tuple.h"
 #include <intrin.h>
 #include "context.h"
-
-
-
-
-
+#include "accesscontrolled.h"
 
 
 extern const unsigned long RegAttrib[];
@@ -131,8 +127,6 @@ void __fastcall SsaGoptPartial(tagFUNC *func)
 
 enum SSACLASS { SSA_ALIASED = 1, SSA_UNALIASED = 2, SSA_OTHER = 3 };
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T v; };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 
 struct tagOPTRENAME {
@@ -174,7 +168,7 @@ static __forceinline bool IsPoppable(Tuple *t)
 // Whether nothing else can reach the value an operand names: a register, or a scalar whose address is not taken.
 static __forceinline bool IsUnaliased(Tuple *t)
 {
-    if (NoCodeGenPass.v)
+    if (NoCodeGenPass.value)
         return t->kind == 1 || (t->kind == 2 && (((tagSYM *)t->field_24)->flags_44 & 4));
     if (t->kind == 1)
         return true;

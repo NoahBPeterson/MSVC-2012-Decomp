@@ -4,13 +4,9 @@
 #include "module.h"
 #include "block.h"
 #include "context.h"
+#include "accesscontrolled.h"
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
-class ValidateNoWorkerWrite;
-template <class T, class Check> class AccessControlled {
-public:
-    T value;
-};
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
 class TupleType {

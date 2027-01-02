@@ -3,11 +3,10 @@
 #include "callgraph.h"
 #include "fesymbol.h"
 #include "context.h"
+#include "accesscontrolled.h"
 extern "C" long __cdecl _InterlockedExchangeAdd(volatile long *, long);
 #pragma intrinsic(_InterlockedExchangeAdd)
 
-class ValidateNoWorkerWrite {};
-template <class T, class Validator> class AccessControlled { public: T value; };
 template <class T> class InterlockedCounter {
 public:
     void operator=(T count) { value = count; }

@@ -8,6 +8,7 @@
 #include "context.h"
 #include "func.h"
 #include "symbol.h"
+#include "accesscontrolled.h"
 struct tagSYMBOL;
 struct tagREGION;
 struct tagFUNC;
@@ -16,11 +17,6 @@ template <class T> class TypeMap {              // one value for each type; Tupl
 public:
     T values[64];
 };
-template <class T, class V> class AccessControlled {
-public:
-    T value;
-};
-class ValidateNoWorkerWrite;
 
 struct tagSUBSYM {                              // what a symbol's field_4 points to
     char pad_0[0x20];

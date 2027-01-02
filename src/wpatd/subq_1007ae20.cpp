@@ -4,6 +4,7 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 struct s_realt;
 
@@ -16,8 +17,6 @@ struct tagWPACONSTINFO {
     } v;
 };
 
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<tagWPACONSTINFO *, ValidateNoWorkerWrite> g_103f985c;
 
 int WpaSSAConstPropOptOnFlyIsUseless(Tuple *instr, Tuple *operand);

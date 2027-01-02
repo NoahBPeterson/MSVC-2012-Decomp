@@ -13,6 +13,7 @@
 #include "bitvector.h"
 #include "accessors.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 extern "C" void _ReadWriteBarrier(void);        // makes the line be read again after its first store
 #pragma intrinsic(_ReadWriteBarrier)
@@ -66,8 +67,6 @@ unsigned IMetaGetClassFromMember(tagCILMETASCOPE *, unsigned);
 unsigned long IMetaGetMemberFlags(tagCILMETASCOPE *, unsigned);
 tagOONODE *ooFindType(tagOOHASH *, unsigned);
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 struct tagCALLGRAPHNODE;
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 

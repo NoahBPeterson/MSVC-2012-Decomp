@@ -4,6 +4,7 @@
 #include "besymtab.h"
 #include "func.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 struct tagFLOWGRAPH;
 struct tagNCOLLIFETIME;
@@ -15,11 +16,6 @@ enum tagMEMPOOL {
     MP_15 = 15,
 };
 
-class ValidateNoWorkerWrite {};
-template<class T, class V> class AccessControlled {
-public:
-    T value;
-};
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
 struct Symbol {

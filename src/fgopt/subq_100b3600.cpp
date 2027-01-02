@@ -7,6 +7,7 @@
 #include "func.h"
 #include "block.h"
 #include "context.h"
+#include "accesscontrolled.h"
 class Tuple;
 struct tagSYM;
 struct tagFGDAGGRAPH;
@@ -64,8 +65,6 @@ struct MdRegisters {
 // The thread's block, defined whole: the link of this one file then gives its members their offsets in the original.
 // Its address is known outside of this file, so that a store there can change a tuple.
 CContext *ThreadState() { return &tlsContext; }
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 extern const __int64 Opcode_dope[];
 enum FG_MERGE_ENUM { FG_MERGE_NONE = 0, FG_MERGE_EPILOG = 1, FG_MERGE_ALL = 2 };

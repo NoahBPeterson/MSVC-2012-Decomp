@@ -2,10 +2,9 @@
 #include "callgraphnode.h"
 #include "func.h"
 #include "fesymbol.h"
+#include "accesscontrolled.h"
 struct tagCALLGRAPHNODE;
 class CallGraph;
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 extern AccessControlled<CallGraph *, ValidateNoWorkerWrite> CallGraphInstance;
 extern AccessControlled<unsigned char, ValidateNoWorkerWrite> AllModulesSynchronousEH;

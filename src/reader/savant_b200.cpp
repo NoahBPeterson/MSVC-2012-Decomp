@@ -5,6 +5,7 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "real_constant.h"
+#include "accesscontrolled.h"
 
 // ---------------------------------------------------------------------------
 // wpautl.obj: the low/high tuple range implied by a comparison.
@@ -97,5 +98,4 @@ unsigned char __fastcall WpaSetRangeHelper(Tuple *value, Tuple *type, Tuple **lo
 
 // The WPA symbol: type at 0, the full symbol at +4 through the root link.
 
-template<class T, class V> class AccessControlled { public: T value; };
 

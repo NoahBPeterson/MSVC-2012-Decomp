@@ -4,6 +4,7 @@
 // and caches a synthesized pointer-to-member type (kind 7) on the symbol.
 #include "fesymbol.h"
 #include "pool.h"
+#include "accesscontrolled.h"
 
 struct tagRICHTYPE;
 
@@ -81,8 +82,6 @@ public:
 
 }
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 
 namespace TypeSystem {
 typedef std::vector<Vftable *, UTCPoolAllocator<0x22, Vftable *> > VftableVector;

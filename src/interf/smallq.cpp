@@ -4,12 +4,11 @@
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 
 enum WPA_PHASE {};
 
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 
 void ItfWPASetPasIndexTupList(Tuple *list, WPA_PHASE phase);

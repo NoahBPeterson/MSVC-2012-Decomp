@@ -1,13 +1,12 @@
 // Interface subsystem initialisation: the two name tables it builds.
 #include "internal.h"
+#include "accesscontrolled.h"
 
 struct tagSYMBOL;
 struct tagSYMTAB;
 enum tagMEMPOOL;
 
 extern tagSYMTAB Symtab0;
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> g_103e7a94;
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> g_103e7a98;
 

@@ -8,11 +8,10 @@
 #include "module.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
-class ValidateNoWorkerWrite;
-template <class T, class V> class AccessControlled { public: T value; };
 
 struct tagCALLGRAPHNODE;
 

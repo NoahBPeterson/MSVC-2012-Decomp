@@ -1,5 +1,6 @@
 #include "module.h"
 #include "nextcoffsym.h"
+#include "accesscontrolled.h"
 struct tagFILEMAPLIST {
     char field_0[0x14];
     void *view;
@@ -12,8 +13,6 @@ struct tagOBJMAPLIST {
     int owners[8];
     tagFILEMAPLIST *file;
 };
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<tagOBJMAPLIST *, ValidateNoWorkerWrite> g_103e7f98;
 extern AccessControlled<tagOBJMAPLIST *, ValidateNoWorkerWrite> g_103e7f94;
 extern AccessControlled<unsigned, ValidateNoWorkerWrite> g_103e7f9c;

@@ -2,13 +2,12 @@
 // build: ltcg /Ob1 /EHs-c- /GS /GR- /Zc:wchar_t-
 #include <excpt.h>
 #include "utccom.h"
+#include "accesscontrolled.h"
 
 struct _EXCEPTION_POINTERS;
 int ComExceptFilter(unsigned long, _EXCEPTION_POINTERS *);
 extern volatile long AbortInProgress;
 extern "C" void __fastcall ExitPass(unsigned long);
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 template<class T> class InterlockedCounter { public: volatile T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Argc, NoResetArgc, WinMDOnly, ResetForEachObj;
 extern AccessControlled<unsigned short **, ValidateNoWorkerWrite> Argv, NoResetArgv;

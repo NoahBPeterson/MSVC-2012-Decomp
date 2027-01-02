@@ -1,10 +1,9 @@
+#include "accesscontrolled.h"
 struct comment {
     comment *next;
     int kind;
     char *text;
 };
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<comment *, ValidateNoWorkerWrite> Comment_list;
 char *getmem(unsigned pool, unsigned size);
 

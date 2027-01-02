@@ -2,13 +2,12 @@
 #include "func.h"
 #include "fesymbol.h"
 #include "context.h"
+#include "accesscontrolled.h"
 struct tagSYMBOL;
 struct SymbolState {
     int field_0;
     int initialized;
 };
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 extern volatile long AbortInProgress;
 extern "C" void __fastcall ExitPass(unsigned long);

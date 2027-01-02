@@ -3,6 +3,7 @@
 #include "callgraphnode.h"
 #include "fleet/mdmiscw_wvm.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 struct tagCGCALL {
     tagCGCALL *next;
@@ -26,8 +27,6 @@ int WvmIsKnownPublicMember(tagCILMETASCOPE *scope, unsigned, unsigned token);
 unsigned long IMetaGetInlineeMemberFlags(tagCILMETASCOPE *scope, unsigned token, unsigned cls);
 int ooIsAncestorToken(tagOOHASH *classes, unsigned token, unsigned ancestor);
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 

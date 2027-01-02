@@ -1,8 +1,7 @@
 // Adds the default library names the options ask for to the object file's comments.
 #include "module.h"
 #include "context.h"
-class ValidateNoWorkerWrite;
-template<class T, class Policy> class AccessControlled { public: T value; };
+#include "accesscontrolled.h"
 extern AccessControlled<int, ValidateNoWorkerWrite> AnsiFlg, HaveOpenMP, LibD, LibLd, LibDd, LibTd, FWvmSafe;
 char *default_lib();
 void add_comment(int, char *);

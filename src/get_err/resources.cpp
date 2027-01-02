@@ -1,12 +1,11 @@
 // build: /GS /Zc:wchar_t-
+#include "accesscontrolled.h"
 struct HINSTANCE__;
 extern "C" {
 __declspec(dllimport) HINSTANCE__ *__stdcall LoadLibraryExW(const unsigned short *, void *, unsigned long);
 __declspec(dllimport) void *__stdcall FindResourceW(HINSTANCE__ *, const unsigned short *, const unsigned short *);
 __declspec(dllimport) void *__stdcall LoadResource(HINSTANCE__ *, void *);
 }
-class ValidateNoWorkerWrite;
-template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<HINSTANCE__ *, ValidateNoWorkerWrite> UIHandle;
 extern AccessControlled<unsigned short *, ValidateNoWorkerWrite> CluiPath;
 HINSTANCE__ *LoadCLUI(unsigned short *, unsigned);

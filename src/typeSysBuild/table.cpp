@@ -1,6 +1,7 @@
 #include "module.h"
 #include "type_builder.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 template<int Pool, class T> class UTCPoolAllocator;
 namespace std {
@@ -19,8 +20,6 @@ struct tagRICHTYPE {
     unsigned char kind;
     char field_5[0x2b];
 };
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
 
 namespace TypeSystem {

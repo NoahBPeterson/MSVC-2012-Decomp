@@ -8,6 +8,7 @@
 #include "loop.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 struct tagFUNC;
 struct tagSYMBOL;
@@ -20,7 +21,6 @@ struct tagPOGOCALLSITE;
 struct tagBLOCK;
 struct tagARC;
 struct _iobuf;
-class ValidateNoWorkerWrite;
 
 // The status of a branch as recorded in a probe.
 enum POGOBRANCHSTATUS {
@@ -129,8 +129,6 @@ struct tagPOGOBRANCHINFO {
 };
 
 
-
-
 struct tagPogoNode {
     unsigned char field_0[4];
     Tuple *field_4;
@@ -145,10 +143,6 @@ struct tagPogoOwner {
 
 
 // The compiler's counters and switches.
-template <class T, class V> class AccessControlled {
-public:
-    T value;
-};
 
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 extern AccessControlled<unsigned short *, ValidateNoWorkerWrite> PogoLogFilename;

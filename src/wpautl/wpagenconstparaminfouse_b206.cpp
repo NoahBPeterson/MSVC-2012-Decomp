@@ -10,8 +10,7 @@
 #include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
+#include "accesscontrolled.h"
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag, NoCodeGenPass;
 
 enum tagMEMPOOL { MEMPOOL_9 = 9 };

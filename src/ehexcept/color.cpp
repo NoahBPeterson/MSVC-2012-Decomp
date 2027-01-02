@@ -1,12 +1,7 @@
 // Which register-colouring pass to run; the new one keeps a per-thread snapshot.
 #include "context.h"
-class ValidateNoWorkerWrite { };
+#include "accesscontrolled.h"
 
-template <class T, class V> class AccessControlled {
-    T value;
-public:
-    operator T() const { return value; }
-};
 extern AccessControlled<int, ValidateNoWorkerWrite> UseNewColor;
 
 struct tagFUNC;
@@ -17,7 +12,7 @@ void __fastcall NColor(tagFUNC *);
 // @ 0x10225010 forced shrinkwrap off
 void __fastcall EhgColor(tagFUNC *func)
 {
-    if (!UseNewColor) {
+    if (!UseNewColor.value) {
         RegSimpleAssignBody(func);
     } else {
         void *saved = ((void *&)tlsContext.optimizing);

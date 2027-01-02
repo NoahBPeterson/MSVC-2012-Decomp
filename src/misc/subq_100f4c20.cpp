@@ -7,6 +7,7 @@
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 struct tagSYMBOL;
 
@@ -30,11 +31,6 @@ struct SymDef {
     SymTarget *target;       // 0x04
 };
 
-class ValidateNoWorkerWrite;
-template<class T, class Policy> class AccessControlled {
-public:
-    T value;
-};
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> MscInitializerDummyFuncSymbol;
 extern AccessControlled<tagSYMLIST *, ValidateNoWorkerWrite> g_103e8164;                          // functions whose effects the dummy function takes over
 

@@ -5,6 +5,7 @@
 #include "symbol.h"
 #include "accessors.h"
 #include "context.h"
+#include "accesscontrolled.h"
 typedef unsigned short wchar16;
 struct tagSYM;
 class Tuple;
@@ -17,9 +18,6 @@ struct tagSYMBOL;
 typedef void (*Insertion)(Tuple *, Tuple *);
 
 
-
-class ValidateNoWorkerWrite;
-template <class T, class Validator> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 // The types of constants, operands and the flags (g_103fa608).
 extern TupleType g_103fa5bc, g_103fa5c4, g_103fa5dc, g_103fa5e0, g_103fa5e4, g_103fa5e8, g_103fa608;

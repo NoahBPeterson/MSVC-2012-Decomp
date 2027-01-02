@@ -4,6 +4,7 @@
 // and offsets read off this function's disassembly.
 #include "tupstack.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 struct tagSYM;
 struct tagTUPSTACK;
@@ -59,13 +60,6 @@ public:
     static Tuple *MakeIntConst(TupleType, __int64);
 };
 
-class ValidateNoWorkerWrite;
-template <class T, class Validate> class AccessControlled {
-public:
-    operator T() const { return value; }
-private:
-    T value;
-};
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
 Tuple *__fastcall RdrTupStackPop(tagTUPSTACK **);
@@ -107,7 +101,7 @@ unsigned OtherType(TyBaseType base, unsigned short size)
 Tuple *__fastcall RdrCmpToSub(tagTUPSTACK **pstk, Tuple *t)
 {
     tagTUPSTACK *first = *pstk;
-    if (!tlsContext.optimizing || FWvmSafe || !tlsContext.favorSpeed)
+    if (!tlsContext.optimizing || FWvmSafe.value || !tlsContext.favorSpeed)
         return 0;
     if (!first)
         return 0;

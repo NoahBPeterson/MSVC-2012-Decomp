@@ -1,8 +1,7 @@
 // Makes the predefined segments of a module.
 #include "module.h"
 #include "context.h"
-class ValidateNoWorkerWrite;
-template<class T, class Policy> class AccessControlled { public: T value; };
+#include "accesscontrolled.h"
 struct tagSYMBOL;
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg, Fcvtcil;
 extern AccessControlled<const char *, ValidateNoWorkerWrite> DataName, BssName, ConstName;

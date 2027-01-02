@@ -8,15 +8,11 @@
 #include "fesymbol.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 struct tagSYMBOL;
 struct tagCALLGRAPHNODE;
-class ValidateNoWorkerWrite;
 
-template <class T, class V> class AccessControlled {
-public:
-    T value;
-};
 
 // The symbol behind a register, variable or address operand.
 

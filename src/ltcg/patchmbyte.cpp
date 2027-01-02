@@ -5,10 +5,8 @@
 // keeping the 4-byte frame slot. Taking g_103e7f88's address in the driver prevents
 // single-file LTCG from hoisting the buffer pointer out of the byte loop.
 
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
+#include "accesscontrolled.h"
 extern AccessControlled<int, ValidateNoWorkerWrite> g_103e7f8c;
-class ValidateNoWorkerWrite;
 extern AccessControlled<char *, ValidateNoWorkerWrite> g_103e7f88;
 
 void __fastcall ltcg_keep_mbyte_buf_aliased(char **p);

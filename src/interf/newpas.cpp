@@ -2,12 +2,8 @@
 // interf.obj: allocate a PAS index covering a range of values.
 #include "internal.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled {
-public:
-    T value;
-};
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 struct PasWord { unsigned lo, hi; };
 

@@ -9,6 +9,7 @@
 // TupleType is copied in line here, as the original does.
 #define TUPLETYPE_COPY __forceinline
 #include "symbol.h"
+#include "accesscontrolled.h"
 #pragma pack(push, 1)
 struct tagCORSIG;
 struct tagOOHASH;
@@ -33,11 +34,6 @@ struct tagNODE {
     int op;                                             // 0x00
     int field_4[9];
     tagSYMBOL *symbol;                                  // 0x28
-};
-class ValidateNoWorkerWrite {};
-template<class T, class V> class AccessControlled {
-public:
-    T value;
 };
 
 extern TupleType g_103ea4b0;                            // the type of an address

@@ -5,8 +5,7 @@
 #include "tuple.h"
 #include "context.h"
 #include "module.h"
-template <class T, class V> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
+#include "accesscontrolled.h"
 
 struct tagSYMBOL;
 struct tagFUNC;
@@ -15,10 +14,6 @@ struct tagFUNC;
 enum ISA_AVAILABILITY { ISA_X86 = 0, ISA_SSE2 = 1, ISA_SSE42 = 2, ISA_AVX = 3 };
 enum POGOBRANCHTYPE { PogoBranchDefault, PogoBranchTaken, PogoBranchNotTaken, PogoBranchOther };
 enum { OP_COMPARE = 0x53d, OP_BRANCH = 0x546 };
-
-
-
-
 
 
 struct ArchExtensionSupport {           // what the command line lets the compiler use

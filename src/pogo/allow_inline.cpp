@@ -7,6 +7,7 @@
 #include "func.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 struct tagMOD;
 struct tagCALLGRAPHEDGE;
 struct tagPGDFUNCRECORD;
@@ -29,8 +30,6 @@ struct InlineData {
     unsigned inlined : 1;
 };
 
-template<class T, class V> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 extern AccessControlled<int, ValidateNoWorkerWrite> FPogoDiagnose;
 extern AccessControlled<int, ValidateNoWorkerWrite> FPogoKmode;

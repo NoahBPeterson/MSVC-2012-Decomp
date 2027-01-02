@@ -7,9 +7,8 @@
 #include <stddef.h>
 #include <intrin.h>
 #include "context.h"
+#include "accesscontrolled.h"
 
-class ValidateNoWorkerWrite {};
-template <class T, class V> class AccessControlled { public: T value; };
 
 struct tagCALLGRAPHNODE;
 class MTDependencyGraph { public: char field_0[8]; bool field_8; };

@@ -2,10 +2,9 @@
 // The depth of the evaluation stack after an instruction, given the depth before it.
 #include "tuple.h"
 #include "wvm_opcodes.h"
+#include "accesscontrolled.h"
 static __forceinline bool IsKind(unsigned char kind, int wanted) { return kind == wanted; }
 extern const TupleType g_103fa13c;
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> MSILLowered;
 __declspec(noreturn) void assert(const unsigned short *, int);
 struct CallType {

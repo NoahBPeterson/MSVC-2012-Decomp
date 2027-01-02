@@ -6,6 +6,7 @@
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 struct tagFUNC;
 struct tagBLOCK;
@@ -70,8 +71,6 @@ struct tagPROBEINFO {
 };
 
 
-
-
 struct tagPOGOCOUNTBUCKET {
     int value;                              // 0x0
     int field_4;                            // 0x4
@@ -80,7 +79,6 @@ struct tagPOGOCOUNTBUCKET {
 };
 
 // Access-controlled globals in the compiler.
-template<class T, class V> struct AccessControlled { T value; };
 struct ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> UseNewColor;
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;

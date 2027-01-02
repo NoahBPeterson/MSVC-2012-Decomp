@@ -5,13 +5,12 @@
 #include "block.h"
 #include "context.h"
 #include "symbol.h"
+#include "accesscontrolled.h"
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
 enum tagMEMPOOL { MEMPOOL_ZERO = 0 };
-
-
 
 
 #pragma pack(push, 1)
@@ -26,12 +25,6 @@ struct Options {
     unsigned field_394;             // 0x394
 };
 
-class ValidateNoWorkerWrite;
-template <class T, class Validator> class AccessControlled {
-public:
-    T value;
-    __forceinline operator T() const { return value; }
-};
 
 extern const unsigned long RegAttrib[];
 extern const unsigned long SymExtractOpcode[];
@@ -217,7 +210,7 @@ bool __fastcall LoFinalTryCallRetToJmp(Tuple *t, tagFUNC *func)
     if (line)
         ((unsigned &)tlsContext.sourceLine) = line + func->firstLine;
     Tuple *jump = Tuple::MakeBranch(opcode, 0, Tuple::UnlinkSrc(p, p->src), 0, 0, Tuple::InsertBefore, end);
-    if (DebugCallSiteInfo && !tlsContext.managed && (((Options *)tlsContext.module)->field_394 & 0x1000))
+    if (DebugCallSiteInfo.value && !tlsContext.managed && (((Options *)tlsContext.module)->field_394 & 0x1000))
         jump->field_40 = p->field_44;
     MscCollectRegsKilledByTailcall(p, func);
     Tuple::TransferSrcs(jump, p);

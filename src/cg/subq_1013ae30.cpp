@@ -2,6 +2,7 @@
 // cg.obj: numbers the call-graph nodes and groups cycles into SCCs (Tarjan).
 #include "callgraphnode.h"
 #include "callgraphedge.h"
+#include "accesscontrolled.h"
 struct tagCALLGRAPHNODE;
 struct tagCALLGRAPHEDGE;
 struct tagSYMBOL;
@@ -17,8 +18,6 @@ struct tagCGNSCC {
     tagCGNSCC *next;
 };
 
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> g_103e5f50;
 extern __declspec(noreturn) void __fastcall assert(const unsigned short *msg, int line);
 void CgNodeStackPush(tagCGNLIST *stack, tagCALLGRAPHNODE *node);

@@ -6,6 +6,7 @@
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 CHECKED_READ(sym)
 CHECKED_READ(definition)
@@ -21,11 +22,6 @@ struct tagPARAMPTRGSINFO {
 };
 
 struct tagCALLGRAPHNODE;
-class ValidateNoWorkerWrite {};
-template <class T, class Policy> class AccessControlled {
-public:
-    T value;
-};
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 
 // The thread's state, reached through its address so the base stays in a register of its own

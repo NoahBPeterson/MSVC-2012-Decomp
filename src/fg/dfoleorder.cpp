@@ -1,5 +1,6 @@
 // Depth-first ordering of a function's flow graph before loop recognition.
 #include "fleet/flowblocks_t192.h"
+#include "accesscontrolled.h"
 
 void __fastcall FgThreadDFOAndFreeDeadCode(tagFUNC *);
 void __fastcall FgChangeNextToDFOEx(tagFUNC *, int);
@@ -9,8 +10,6 @@ enum LG_OPTIONS { NoOptions = 0, AllOptions = -1 };
 void __fastcall LgBuildLoopGraph(tagFUNC *, LG_OPTIONS);
 void __fastcall PogoFgRemoveDummyFlow(tagFUNC *);
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 
 // @ 0x10107f20 forced 0,1,3/2; frame align pad; reg func esi; reg flag edi

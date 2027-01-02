@@ -4,6 +4,7 @@
 #include "context.h"
 #include "func.h"
 #include "tuple.h"
+#include "accesscontrolled.h"
 struct tagFUNC;
 struct Handler {
     char pad_0[4];
@@ -23,8 +24,6 @@ struct Funclet {
     char pad_0[4];
     FuncletInfo *info;
 };
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
 class StackPack {

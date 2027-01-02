@@ -3,9 +3,8 @@
 #include "fesymbol.h"
 #include <intrin.h>
 #include "context.h"
+#include "accesscontrolled.h"
 struct tagMOD;
-class ValidateNoWorkerWrite;
-template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass, Ltcg;
 class SymbolEmission {
 public:

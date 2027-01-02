@@ -2,8 +2,7 @@
 #include "callgraphedge.h"
 #include "callgraph.h"
 #include "callgraph_solver.h"
-class ValidateNoWorkerWrite;
-template<class T, class Policy> class AccessControlled { public: T value; };
+#include "accesscontrolled.h"
 struct tagBV;
 void FbvSetBit(tagBV *, unsigned long);
 void FbvZeroAll(tagBV *);

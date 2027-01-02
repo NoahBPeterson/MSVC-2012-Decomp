@@ -4,6 +4,7 @@
 #include "fesymbol.h"
 #include "func.h"
 #include "module.h"
+#include "accesscontrolled.h"
 struct tagSYMBOL;
 struct InitRef {
     char field_0[8];
@@ -31,8 +32,6 @@ struct HandlerList {
     Handler *handler;
     HandlerList *next;
 };
-class ValidateNoWorkerWrite;
-template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> Eentry_list;
 extern AccessControlled<int, ValidateNoWorkerWrite> BGIEnabled, Ltcg;

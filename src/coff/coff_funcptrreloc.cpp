@@ -1,9 +1,8 @@
 // Writes a function pointer relocation into the function pointer relocation section.
 #include "fesymbol.h"
 #include "context.h"
+#include "accesscontrolled.h"
 struct tagMOD;
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<unsigned long, ValidateNoWorkerWrite> WvmFuncPtrRelocsKey;
 tagSYMBOL *symlook(unsigned long, tagMOD *);
 tagSYMBOL *new_assocseg(tagSYMBOL *, tagSYMBOL *, int);

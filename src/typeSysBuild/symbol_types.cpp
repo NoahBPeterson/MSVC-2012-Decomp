@@ -1,6 +1,7 @@
 // build: /Ob1
 #include "fesymbol.h"
 #include "type_builder.h"
+#include "accesscontrolled.h"
 
 struct tagL2SYMTAB { tagSYMBOL *buckets[0x4000]; };
 extern tagL2SYMTAB L2Symtab;
@@ -9,8 +10,6 @@ tagSYMBOL *dupsym(tagSYMBOL *, tagMEMPOOL);
 char *pstrdup(const char *, tagMEMPOOL);
 unsigned long newkey();
 unsigned long SSSetKey(tagSYMBOL *, unsigned long);
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 
 namespace TypeSystem {
 extern AccessControlled<int, ValidateNoWorkerWrite> SymbolRichTypesPopulated;

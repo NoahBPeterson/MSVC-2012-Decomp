@@ -2,11 +2,10 @@
 #include "bottomup.h"
 #include "internal.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 struct tagSYMBOL;
 
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 struct tagCALLGRAPHNODE;
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 

@@ -1,5 +1,6 @@
 #include "rwlock_inline.h"
 #include <string.h>
+#include "accesscontrolled.h"
 #pragma intrinsic(strlen)
 extern rwlock *global_symtab_lock;
 struct tagSTRINGTABLEITEM {
@@ -18,8 +19,6 @@ public:
         return *slot;
     }
 };
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<BTree<10, tagSTRINGTABLEITEM> *, ValidateNoWorkerWrite> g_103e6fcc;
 struct CoffSymbol {
     union {

@@ -7,11 +7,10 @@
 #include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 extern const BitWord BIT_masks[];
 extern const unsigned long RegAttrib[];             // bit 0: the callee saves it
-class ValidateNoWorkerWrite;
-template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
 // A candidate or a physical register. Registers that share bits hang on one chain from the widest of them.

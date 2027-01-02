@@ -4,8 +4,7 @@ class rwlock;
 #include "callgraph.h"
 #include "fesymbol.h"
 #include "module.h"
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
+#include "accesscontrolled.h"
 template<class T, rwlock *&Lock> class LockedAccess { public: T value; };
 class CLinkData { public: void *AllocBuffer(int); };
 #pragma pack(push, 1)

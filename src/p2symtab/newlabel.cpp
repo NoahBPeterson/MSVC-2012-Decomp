@@ -2,6 +2,7 @@
 #include "module.h"
 #include "fesymbol.h"
 #include "context.h"
+#include "accesscontrolled.h"
 #pragma pack(push, 1)
 // One initializer: the head of a symbol's data, or one record of it.
 struct initil {
@@ -22,8 +23,6 @@ struct initil {
     };
 };
 #pragma pack(pop)
-class ValidateNoWorkerWrite;
-template <class T, class V> class AccessControlled { public: T value; };
 template <class T> class InterlockedCounter { public: volatile T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 enum tagSSR_TYPE { SSR_LABEL = 3 };

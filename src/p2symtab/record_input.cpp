@@ -1,6 +1,7 @@
 // build: /GS
 #include "corsig.h"
 #include "fesymbol.h"
+#include "accesscontrolled.h"
 struct tagILMAP {
     char *cursor;
     char read() {
@@ -12,8 +13,6 @@ struct tagILMAP {
 enum tagMEMPOOL { MP_HEAP = 0 };
 struct tagSYMTAB;
 extern tagSYMTAB Symtab0;
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> g_103ea44c;
 extern AccessControlled<int, ValidateNoWorkerWrite> g_103ea438;
 unsigned long keyread(tagILMAP *);

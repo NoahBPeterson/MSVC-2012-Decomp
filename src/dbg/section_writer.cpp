@@ -1,14 +1,13 @@
 #include "fesymbol.h"
 #include "buffer.h"
 #include "func.h"
+#include "accesscontrolled.h"
 
 struct DATABUF {
     char field_0[8];
     unsigned size;
 };
 DATABUF *CoffGetDataBuffer(tagSYMBOL *, int);
-class ValidateNoWorkerWrite;
-template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<void (*)(tagSYMBOL *), ValidateNoWorkerWrite> obj_setcurrent;
 extern AccessControlled<void (*)(const char *, unsigned), ValidateNoWorkerWrite> obj_mbyte;
 extern const unsigned char g_100165a0[4];       // zero padding

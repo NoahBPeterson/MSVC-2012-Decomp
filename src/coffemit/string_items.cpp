@@ -1,3 +1,4 @@
+#include "accesscontrolled.h"
 struct tagSTRINGTABLEITEM {
     char *text;
     unsigned short size;
@@ -11,8 +12,6 @@ public:
     unsigned Count() const { return count; }
     void Append(T *item) { Add(count++, item); }
 };
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<BTree<10, tagSTRINGTABLEITEM> *, ValidateNoWorkerWrite> g_103e6fcc;
 extern AccessControlled<tagSTRINGTABLEITEM *, ValidateNoWorkerWrite> g_103e6fd4;
 char *getmem(unsigned, unsigned);

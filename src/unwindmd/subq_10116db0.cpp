@@ -5,14 +5,13 @@
 #include "fesymbol.h"
 #include "func.h"
 #include "context.h"
+#include "accesscontrolled.h"
 struct tagSYMTAB;
 struct tagUWLIST;
 struct tagFUNCLOC;
 struct tagWRAPLST;
 struct tagSEGDSCR;
 class Tuple;
-class ValidateNoWorkerWrite;
-template<class T, class Policy> class AccessControlled { public: T value; };
 
 struct tagWRAPRGN {
     tagSYMBOL *sym;                  // 0x00

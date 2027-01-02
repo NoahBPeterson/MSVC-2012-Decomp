@@ -6,6 +6,7 @@
 #include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
+#include "accesscontrolled.h"
 
 struct tagBV;
 
@@ -38,8 +39,6 @@ struct tagSSRTREE {
     tagBV *writes;
 };
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 
 // The real wpautl bodies (wpautl/entries.cpp: 0x100cf4c0, 0x100cead0, 0x1016a590): none of them writes ecx after

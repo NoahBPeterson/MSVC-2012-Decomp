@@ -7,6 +7,7 @@
 #include "block.h"
 #include "context.h"
 #include "symbol.h"
+#include "accesscontrolled.h"
 struct tagSYM;
 struct tagWVMOVERLAY;
 struct tagTUPLE;
@@ -28,8 +29,6 @@ struct tagWVMOVERLAY {
     tagWVMOVERLAY *next;
 };
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
 tagSYM *__fastcall WvmExtractRegCandidates(tagSYM *, tagSYM **);

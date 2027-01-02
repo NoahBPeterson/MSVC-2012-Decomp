@@ -1,12 +1,11 @@
 // build: ltcg
 // Which calls of managed memory intrinsics keep the no-alias property of their pointer.
 #include "tuple.h"
+#include "accesscontrolled.h"
 
 enum WPA_PHASE { WPAP_BEGIN };
 
 
-class ValidateNoWorkerWrite {};
-template <class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 
 int WpaBUTupUsedInRestrictSafeContextOnly(Tuple *, int, int, WPA_PHASE);

@@ -1,13 +1,8 @@
 // Lowering for managed code (lowerw.obj): a call becomes the loads of its arguments and one IL call.
 // build: /Zc:wchar_t-
 #include "managed.h"
+#include "accesscontrolled.h"
 
-class ValidateNoWorkerWrite {};
-template <class T, class V> class AccessControlled {
-    T value;
-public:
-    __forceinline operator T() const { return value; }
-};
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> WvmIndirCallSymbol;
 
 struct tagCALLSIGNATURE {
@@ -31,7 +26,7 @@ static __forceinline bool IsVoid(const TupleType &type)
     return (type.bits & 0x1ffff) == g_103f99c4.bits;
 }
 
-// @ 0x100eb2a0 forced 0,1,2,3,4,6,9,17,18,19,20,21,22,23,24,25,28,29,30,32,34,36,39,33,37,38,10,11,13,14,15,16,7,5,8,12,31/26,27,35; reg s315 ecx
+// @ 0x100eb2a0 forced 0,1,2,3,4,6,9,17,18,19,20,21,22,23,24,25,28,29,30,32,34,36,39,33,37,38,10,11,13,14,15,16,7,5,8,12,31/26,27,35; reg s314 ecx
 void WvmLoCall(tagFUNC *func, Tuple *t)
 {
     TupleType type = t->type;
@@ -56,7 +51,7 @@ void WvmLoCall(tagFUNC *func, Tuple *t)
         isDirect = 0;
         isManaged = 0;
         opcode = 0x61c;
-        address = Tuple::MakeIndir(0x4fe, g_103fa120, SymMakeUserVar(WvmIndirCallSymbol), 0, 0, 0, 6, 0xff);
+        address = Tuple::MakeIndir(0x4fe, g_103fa120, SymMakeUserVar(WvmIndirCallSymbol.value), 0, 0, 0, 6, 0xff);
     }
 
     tagCALLSIGNATURE *signature = Tuple::GetCallSignature(t);

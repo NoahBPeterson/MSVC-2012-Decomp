@@ -1,11 +1,10 @@
 #include "sbv.h"
 #include "bitvector.h"
 #include "call_types.h"
+#include "accesscontrolled.h"
 enum tagMEMPOOL { GraphPool = 8, AnalysisPool = 18 };
 struct tagL2SYMTAB { tagSYMBOL *buckets[0x4000]; };
 extern tagL2SYMTAB L2Symtab;
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<tagBV *, ValidateNoWorkerWrite> g_103e7290;
 extern AccessControlled<tagBV *, ValidateNoWorkerWrite> g_103e7294;
 extern AccessControlled<tagBV *, ValidateNoWorkerWrite> g_103e72a0;

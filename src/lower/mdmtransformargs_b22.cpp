@@ -6,6 +6,7 @@
 #include "fesymbol.h"
 #include "func.h"
 #include "context.h"
+#include "accesscontrolled.h"
 enum TyBaseType { TY_BLOCK = 6 };
 enum TyFEAlign { TY_ALIGN_DEFAULT = 0 };
 enum tagMEMPOOL { MEMPOOL_ZERO = 0 };
@@ -85,15 +86,12 @@ public:
 };
 
 
-
 // What a pragma tuple points at to name the temporary.
 struct PragmaSymbol {
     int field_0;
     tagSYMBOL *symbol;                              // 4
 };
 
-template <class T, class Policy> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
 extern TupleType g_103fa7f8;

@@ -5,6 +5,7 @@
 #include "func.h"
 #include "fesymbol.h"
 #include "context.h"
+#include "accesscontrolled.h"
 class AutoWriteLock {
     rwlock *lock;
     bool held;
@@ -14,10 +15,7 @@ public:
 };
 
 extern rwlock *global_symtab_lock;
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
-class ValidateNoWorkerWrite;
 extern AccessControlled<tagSYMLIST *, ValidateNoWorkerWrite> g_103e8164;
 int is_entrypoint_helper(tagSYMBOL *, int) throw();
 template <class N> N *MscListNew(int pool, N **freeList) throw();

@@ -3,6 +3,7 @@
 #include "module.h"
 #include "context.h"
 #include "fesymbol.h"
+#include "accesscontrolled.h"
 
 // A reader-writer lock: a positive count is shared holders, a negative one an
 // exclusive holder, whose thread is in owner.
@@ -32,11 +33,6 @@ static __forceinline CContext *State()
     return state;
 }
 
-class ValidateNoWorkerWrite;
-template <class T, class Policy> class AccessControlled {
-public:
-    T value;
-};
 
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> GlobTypedefList;

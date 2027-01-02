@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "utccom.h"
+#include "accesscontrolled.h"
 
 extern "C" __declspec(dllimport) long __stdcall InterlockedIncrement(volatile long *);
 extern "C" const _GUID IID_IUnknown;
@@ -23,8 +24,6 @@ template<int Pool, class T> class BTree {
 public:
     T *Find(unsigned index);
 };
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<BTree<10, tagCOFF_SYM> *, ValidateNoWorkerWrite> g_103e6fe4;
 
 template<int Pool, class T>

@@ -5,14 +5,9 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 // The original declares this as a class template instance, which changes its public name.
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled {
-public:
-    T value;
-    __forceinline operator T() const { return value; }
-};
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 extern const unsigned long RegAttrib[];
 
@@ -59,7 +54,7 @@ static __forceinline bool isFixedRegister(Tuple *t)
 // An operand that no aliased store can change: a register, or a symbol that is not renamed.
 static __forceinline bool isUnaliased(Tuple *t, unsigned char kind)
 {
-    if (NoCodeGenPass)
+    if (NoCodeGenPass.value)
         return kind == 1 || (kind == 2 && (((tagSYM *)t->field_24)->flags_44 & 4));
     return kind == 1 || (kind == 2 && notRenamed((tagSYM *)t->field_24));
 }
@@ -117,7 +112,7 @@ static __forceinline int kindIn(Tuple *t, int set)
 // isUnaliased with the classes in the order that the loop over the sources has; each test reads the class again.
 static __forceinline bool isUnaliasedSource(Tuple *t)
 {
-    if (NoCodeGenPass)
+    if (NoCodeGenPass.value)
         return t->kind == 1 || (t->kind == 2 && (((tagSYM *)t->field_24)->flags_44 & 4));
     if (t->kind == 1)
         return true;
@@ -133,7 +128,7 @@ static __forceinline bool isUnaliasedSource(Tuple *t)
 // The same with the order of the loop over the destinations.
 static __forceinline bool isUnaliasedDest(Tuple *t)
 {
-    if (NoCodeGenPass)
+    if (NoCodeGenPass.value)
         return t->kind == 1 || (t->kind == 2 && (((tagSYM *)t->field_24)->flags_44 & 4));
     if (t->kind == 1)
         return true;

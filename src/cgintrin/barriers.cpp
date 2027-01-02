@@ -1,13 +1,8 @@
 // Intrinsics that expand into instructions carrying a set of memory locations (PAS).
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled {
-public:
-    T value;
-    __forceinline operator T() const { return value; }
-};
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 extern TupleType g_103fa5ec;
 
@@ -16,7 +11,7 @@ Tuple *CgiReadWriteBarrier(Tuple *instr)
 {
     CContext *state = &tlsContext;
     __assume(state != 0);
-    if (state->optimizing && !FWvmSafe) {
+    if (state->optimizing && !FWvmSafe.value) {
         Tuple *t = Tuple::MakeExcept(0x577, g_103fa5ec);
         Tuple::AppendSrc(t, instr->src);
         Tuple::AppendDst(t, instr->dst);
@@ -31,7 +26,7 @@ Tuple *CgiReadBarrier(Tuple *instr)
 {
     CContext *state = &tlsContext;
     __assume(state != 0);
-    if (state->optimizing && !FWvmSafe) {
+    if (state->optimizing && !FWvmSafe.value) {
         Tuple *opr = instr->dst;
         Tuple *t = Tuple::MakeExcept(0x577, g_103fa5ec);
         Tuple::AppendDst(t, opr);
@@ -46,7 +41,7 @@ Tuple *CgiWriteBarrier(Tuple *instr)
 {
     CContext *state = &tlsContext;
     __assume(state != 0);
-    if (state->optimizing && !FWvmSafe) {
+    if (state->optimizing && !FWvmSafe.value) {
         Tuple *t = Tuple::MakeExcept(0x577, g_103fa5ec);
         Tuple::AppendSrc(t, instr->src);
         Tuple::InsertAfter(instr, t);

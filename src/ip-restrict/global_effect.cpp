@@ -1,12 +1,11 @@
 // build: ltcg /Ob1
 #include "callgraph.h"
 #include "fesymbol.h"
+#include "accesscontrolled.h"
 #pragma pack(push, 1)
 #pragma pack(pop)
 struct tagBV;
 struct tagSSRTREE { int field_0; tagBV *bits; };
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<tagSSRTREE *, ValidateNoWorkerWrite> WpaModConservativeSummarySideEffect;
 extern AccessControlled<tagSSRTREE *, ValidateNoWorkerWrite> WpaRefConservativeSummarySideEffect;
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;

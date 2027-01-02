@@ -9,11 +9,8 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 struct tagTUPLELIST;
-
-
-
-
 
 
 struct tagCANDIDATES {
@@ -37,8 +34,6 @@ struct DpContext {
     unsigned field_5c;
 };
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> InlineLog;
 
 // Accessors with an assertion: every test reads the field again (docs/codegen.md, "Reading fields").

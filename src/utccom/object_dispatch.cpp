@@ -1,9 +1,8 @@
 #include "module.h"
 #include <stddef.h>
 #include "utccom.h"
+#include "accesscontrolled.h"
 
-class ValidateNoWorkerWrite;
-template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FDoingCodeGen;
 void LtcgInitCodegen();
 void LtcgMarkImportedSyms(unsigned __int64 *, int);

@@ -7,6 +7,7 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 struct tagBV;
 
@@ -81,11 +82,6 @@ void __fastcall PtInlGetInstrEffect(Tuple *t, tagBV *defs, tagBV *uses)
 // ---------------------------------------------------------------------------
 // p2symtab.obj: puts the initializer symbols back into Eentry_list in the order
 // their segments are evaluated.
-
-class ValidateNoWorkerWrite;
-template <class T, class V> class AccessControlled { public: T value; };
-
-
 
 
 // A node of the sorted list: the symbol at +8.

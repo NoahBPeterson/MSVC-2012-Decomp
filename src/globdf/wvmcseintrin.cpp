@@ -3,6 +3,7 @@
 // build: ltcg
 #include "tuple.h"
 #include "symbol.h"
+#include "accesscontrolled.h"
 
 struct tagINTR_INFO {
     unsigned __int64 flags;                         // 0x40: can be shared
@@ -11,8 +12,6 @@ struct tagINTR_INFO {
 extern const tagINTR_INFO Intrin_attrs[];
 
 int MscWantToCSEIntrin(Tuple *t);
-template <class T, class V> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> GenFiber;
 
 // The body of a callee, so that the link knows here too that it reads one argument and leaves edx alone. Its own file is

@@ -7,9 +7,8 @@
 #include "block.h"
 #include "context.h"
 #include "symbol.h"
+#include "accesscontrolled.h"
 class Tuple;
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 unsigned FgRemoveDeadCodeAfterBranchOrReturn(tagFUNC *, Tuple *);
 int FgCantCoalesceLabel(Tuple *);

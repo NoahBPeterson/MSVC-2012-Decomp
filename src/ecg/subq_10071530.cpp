@@ -7,6 +7,7 @@
 #include "block.h"
 #include "bitvector.h"
 #include "tuple.h"
+#include "accesscontrolled.h"
 
 struct CallTuple {             // the call instruction's own fields
     char field_0[0x43];
@@ -39,8 +40,6 @@ int ECGInvasionAnalysisProcessInvadingCall(Tuple *, tagBV *, tagBV *);
 tagBV *ECGInvasionAnalysisProcessVirtualCall(Tuple *, tagCALLGRAPHNODE *);
 void ECGGetInvadingTypesFromCatch(Tuple *, tagBV *);
 void ECGMarkAddressTakenFunction(tagSYMBOL *);
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<tagBV *, ValidateNoWorkerWrite> g_103e7290;
 extern AccessControlled<tagBV *, ValidateNoWorkerWrite> g_103e7294;
 

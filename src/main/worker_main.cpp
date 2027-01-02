@@ -3,9 +3,8 @@
 #include "workers.h"
 #include "context.h"
 #include "fesymbol.h"
+#include "accesscontrolled.h"
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 struct tagFUNC;
 #pragma pack(push, 1)
 // What the symbol's owner pointer leads to: the module is at offset 4.

@@ -3,6 +3,7 @@
 #include "module.h"
 #include "fesymbol.h"
 #include "context.h"
+#include "accesscontrolled.h"
 #pragma pack(push, 1)
 #pragma pack(pop)
 struct tagSYMEXTRA {
@@ -11,13 +12,10 @@ struct tagSYMEXTRA {
     unsigned long field_10;
 };
          // SymbolEmission::DeferSymbolEmission
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 class SymbolEmission {
 public:
     static AccessControlled<bool, ValidateNoWorkerWrite> DeferSymbolEmission;
 };
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSIAuthor;          // FWvmSIAuthor.value
 void coff_symbol(tagSYMBOL *);
 extern "C" void __fastcall DbgGetDebugSSectionForSymbol(tagSYMBOL *, int);

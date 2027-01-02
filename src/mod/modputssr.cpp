@@ -4,14 +4,13 @@
 #include "context.h"
 struct tagSSRMAP;
 #include <string.h>
+#include "accesscontrolled.h"
 #pragma intrinsic(memset)
 struct tagSSRMAP {
     tagSSRMAP *next;
     unsigned long l1Key, l2Key;
     static tagSSRMAP *NewMap(tagSYMBOL *, unsigned long);
 };
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
 tagSYMBOL *ModPutL2Ssr(tagSYMBOL *);
 char *getmem(unsigned, unsigned);

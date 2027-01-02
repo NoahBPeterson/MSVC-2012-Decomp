@@ -2,6 +2,7 @@
 // Moves the sections' data buffers to a temporary file when they take too much memory.
 #include "fesymbol.h"
 #include <stddef.h>
+#include "accesscontrolled.h"
 #pragma intrinsic(_alloca)
 extern "C" void *__cdecl _alloca(size_t);
 
@@ -44,18 +45,11 @@ extern LockedAccess<wchar_t *, global_symtab_lock> CoffTmpFile;
             // the sections that are not spilled yet: first, last
                           // bytes in the temporary file
 
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<_iobuf *, ValidateNoWorkerWrite> g_103e6ff8;
-class ValidateNoWorkerWrite;
 extern AccessControlled<unsigned, ValidateNoWorkerWrite> g_103e6ff4;
-class ValidateNoWorkerWrite;
 extern AccessControlled<tagIFILE *, ValidateNoWorkerWrite> g_103e6ff0;
-class ValidateNoWorkerWrite;
 extern AccessControlled<tagIFILE *, ValidateNoWorkerWrite> g_103e6fec;
-class ValidateNoWorkerWrite;
 extern AccessControlled<unsigned, ValidateNoWorkerWrite> g_103e6fe8;
-class ValidateNoWorkerWrite;
 extern AccessControlled<void (__fastcall *)(int, const unsigned short *, int), ValidateNoWorkerWrite> g_103e6fb8;
 
 char *getmem(unsigned pool, unsigned size);

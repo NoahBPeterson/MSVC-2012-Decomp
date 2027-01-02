@@ -3,6 +3,7 @@
 #include "module.h"
 #include "fesymbol.h"
 #include "context.h"
+#include "accesscontrolled.h"
 struct _tag_NSYMLIST {
     unsigned count;
     tagSYMLIST *head;
@@ -10,8 +11,6 @@ struct _tag_NSYMLIST {
     unsigned pool;
 };
 struct ModState { tagMOD *module; void *symtab; };
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
 void AnalyzeEmittedSymbol(tagSYMBOL *, _tag_NSYMLIST *);
 // @ 0x101c3e70 forced frame align pad

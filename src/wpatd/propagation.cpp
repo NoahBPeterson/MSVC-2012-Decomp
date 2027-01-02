@@ -2,13 +2,12 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 struct tagWPACONSTINFO {
     unsigned char kind;
     char field_1[15];
 };
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<tagWPACONSTINFO *, ValidateNoWorkerWrite> g_103f985c;
 char *getmem(unsigned, unsigned);
 int WpaTDLeafHasMemRefAlignInfoExtended(Tuple *, __int64 *);

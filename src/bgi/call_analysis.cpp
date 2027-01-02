@@ -3,6 +3,7 @@
 // register get_nonimport takes it in; a build of the file by itself keeps it in eax.
 #include "fleet/bgi_s029.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 struct tagGLOBALSTATE {
     char field_0[0x398];
@@ -15,8 +16,6 @@ struct tagIMPORT {
     tagSYMBOL *sym;
 };
 
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<tagIMPORT *, ValidateNoWorkerWrite> g_103ea490;
 extern AccessControlled<int, ValidateNoWorkerWrite> BGIEnabled;
 

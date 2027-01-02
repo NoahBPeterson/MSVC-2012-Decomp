@@ -11,6 +11,7 @@
 #include "bitvector.h"
 #include "accessors.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 CHECKED_READ(definition)
 CHECKED_READ(node)
@@ -41,8 +42,6 @@ static __forceinline CContext *State()
 }
 
 struct tagCALLGRAPHNODE;
-class ValidateNoWorkerWrite;
-template <class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> g_103e7a98;
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> g_103e7a94;

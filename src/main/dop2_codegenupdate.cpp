@@ -2,10 +2,9 @@
 #include "fesymbol.h"
 #include "func.h"
 #include "context.h"
+#include "accesscontrolled.h"
 struct tagSYM;
 struct tagBV;
-class ValidateNoWorkerWrite;
-template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> UseNewColor;
 extern AccessControlled<int, ValidateNoWorkerWrite> UseLinScan;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;

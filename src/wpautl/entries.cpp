@@ -3,6 +3,7 @@
 #include "fesymbol.h"
 #include "tuple.h"
 #include "symbol.h"
+#include "accesscontrolled.h"
 
 struct tagBV;
 struct tagSSRTREE {
@@ -21,8 +22,6 @@ struct SymbolInfo {
     int field_10;
 };
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 extern AccessControlled<tagSSRTREE *, ValidateNoWorkerWrite> WpaModConservativeSummarySideEffect;
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;

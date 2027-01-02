@@ -3,6 +3,7 @@
 #include "module.h"
 #include "fesymbol.h"
 #include "context.h"
+#include "accesscontrolled.h"
 struct initil;
 struct tagListFuncTable {
     void *field_0[4];
@@ -10,10 +11,7 @@ struct tagListFuncTable {
 };
 tagSYMBOL *LiPrintSegEnd(tagSYMBOL *);
 
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> g_103e7f64;
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 // @ 0x100f43f0 forced 0,11,1/2,3,4,5,6,7,8,9,10
 void LiPrintInitSyms(tagSYMLIST *list)

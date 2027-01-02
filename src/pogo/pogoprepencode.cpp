@@ -4,6 +4,7 @@
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
+#include "accesscontrolled.h"
 struct tagPROBEINFO;
 enum _pogo_probe_type { PROBE_ENTRY = 0xb };
 #pragma pack(push, 1)
@@ -14,8 +15,6 @@ struct tagFUNCINFO {
     unsigned field_fc;
 };
 #pragma pack(pop)
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoNoMDSThunks;
 tagPROBEINFO *PogoAllocProbeInfoFromPool(_pogo_probe_type, int);

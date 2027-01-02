@@ -5,6 +5,7 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 // Symbols, as these functions see them.
 
@@ -13,8 +14,6 @@
 tagPAS *__fastcall ItfGetPas(unsigned index);
 
 extern const unsigned long RegAttrib[];
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T v; };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 
 // Whether a kind is an operand; the mask is returned by value, which keeps the original's `and edx, 0xffe`.
@@ -48,7 +47,7 @@ void __fastcall SsaOptInitializeInstr(Tuple *t, int flag)
                     tagSYM *sym = (tagSYM *)leaf->field_24;
                     if (sym->kind == 3 || sym->kind == 4 || sym->kind == 5 || sym->kind == 6)
                         ++tlsContext.tls_114a8;
-                    else if (NoCodeGenPass.v) {
+                    else if (NoCodeGenPass.value) {
                         if (!(sym->field_44 & 4)) {
                             leaf = leaf->next;
                             continue;

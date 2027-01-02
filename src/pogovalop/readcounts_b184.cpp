@@ -3,12 +3,8 @@
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
-class ValidateNoWorkerWrite;
-template <class T, class V> class AccessControlled {
-public:
-    T value;
-};
 struct tagFUNC;
 struct tagPROBEINFO;
 

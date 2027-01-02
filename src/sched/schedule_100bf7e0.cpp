@@ -6,8 +6,7 @@
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
-
-
+#include "accesscontrolled.h"
 
 
 struct tagDAGNODE;
@@ -46,7 +45,6 @@ int __fastcall SchNeedSchedule(Tuple *first, Tuple *last);
 InlinedFrame *__fastcall TupGetInlinedFrame(Tuple *t);
 void __fastcall SchmdRestoreProEpi(tagFUNC *func);
 void __fastcall freemem(tagMEMPOOL pool);
-template<class T, class V> class AccessControlled { public: T value; };
 
 // Neither parameter is read, so nothing is passed for the second one of Schedule.
 __declspec(noinline) int __fastcall SchmdFuncNeedSchedule(tagFUNC *func, int flag)

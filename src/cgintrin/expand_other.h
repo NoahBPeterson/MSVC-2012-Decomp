@@ -6,6 +6,7 @@
 #include "symbol.h"
 #include "accessors.h"
 #include "context.h"
+#include "accesscontrolled.h"
 typedef unsigned short wchar16;
 struct tagSYM;
 class Tuple;
@@ -18,9 +19,6 @@ struct tagSYMBOL;
 typedef void (*Insertion)(Tuple *, Tuple *);
 
 
-
-class ValidateNoWorkerWrite;
-template <class T, class Validator> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 extern AccessControlled<int, ValidateNoWorkerWrite> GenFiber;
 extern AccessControlled<int, ValidateNoWorkerWrite> NoPrefetch;

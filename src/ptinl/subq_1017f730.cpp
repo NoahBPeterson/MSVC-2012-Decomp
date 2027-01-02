@@ -8,6 +8,7 @@
 #include "bitvector.h"
 #include <intrin.h>
 #include "context.h"
+#include "accesscontrolled.h"
 
 class TupleType {
 public:
@@ -36,8 +37,6 @@ struct SSR_FUNC {
     unsigned flags50;               // 0x5c
 };
 
-class ValidateNoWorkerWrite;
-template <class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe, PogoMasterFlag;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoIncrementalAllowed;
 

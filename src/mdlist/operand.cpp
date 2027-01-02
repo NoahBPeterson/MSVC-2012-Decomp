@@ -3,13 +3,12 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 struct RegisterInfo {
     TupleType type;
     char field_4[0x60];
 };
-template<class T, class V> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> Msdos;
 extern const char *const RegName[];
 // The compiler's state of one thread, as far as the listing uses it.
@@ -58,7 +57,7 @@ static __forceinline void printScale(Tuple *o, int &column)
         column += LiPrint("*%d", 1 << shift);
 }
 
-// @ 0x10252030 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,43,44,45,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96; frame align pad+callee; reg _value$1 ecx; conv ?MdPrintOffset@@YIXJH@Z dead=1; slot _type$1$14219 -4; slot _type$1$14211 -4; slot _type$1$14208 -4; slot _reg$1$14221 8; slot _reg$1$14212 8; slot _reg$1$14206 8
+// @ 0x10252030 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,43,44,45,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96; frame align pad+callee; reg _value$1 ecx; conv ?MdPrintOffset@@YIXJH@Z dead=1; slot _type$1$14220 -4; slot _type$1$14212 -4; slot _type$1$14209 -4; slot _reg$1$14222 8; slot _reg$1$14213 8; slot _reg$1$14207 8
 void __fastcall MdPrintOperand(Tuple *t, Tuple *o, int n)
 {
     int *column;

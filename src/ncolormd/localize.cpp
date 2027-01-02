@@ -2,8 +2,7 @@
 // allocated afresh from pool 0 and copied; the wider classes keep a pointer to the shared, read-only master set.
 #include "bitvector.h"
 #include "context.h"
-class ValidateNoWorkerWrite {};
-template<class T, class V> class AccessControlled { public: T value; };
+#include "accesscontrolled.h"
 
 extern AccessControlled<tagBV *, ValidateNoWorkerWrite> NColMdIntQWordRegsMasterBv, NColMdIntDWordRegsMasterBv, NColMdIntWordRegsMasterBv, NColMdIntByteRegsMasterBv;
 extern AccessControlled<tagBV *, ValidateNoWorkerWrite> NColMdMMXRegsMasterBv, NColMdYMMX256RegsMasterBv, NColMdXMMX128RegsMasterBv, NColMdXMMX64RegsMasterBv;

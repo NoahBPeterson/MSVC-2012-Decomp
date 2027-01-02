@@ -4,6 +4,7 @@
 #include "func.h"
 #include "context.h"
 #include "fesymbol.h"
+#include "accesscontrolled.h"
 extern "C" __declspec(dllimport) int __cdecl strncmp(const char *, const char *, unsigned);
 extern "C" void *__cdecl memcpy(void *, const void *, unsigned);
 // The import itself: the original calls memcpy both ways, as it was linked from several files.
@@ -113,17 +114,10 @@ public:
     }
 };
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<BTree<10, tagCOFF_SYM> *, ValidateNoWorkerWrite> g_103e6fe4;
-class ValidateNoWorkerWrite;
 extern AccessControlled<BTree<10, tagCOFF_VIRTSECT> *, ValidateNoWorkerWrite> g_103e6fdc;
-class ValidateNoWorkerWrite;
 extern AccessControlled<tagSTRINGTABLEITEM *, ValidateNoWorkerWrite> g_103e6fd4;
-class ValidateNoWorkerWrite;
 extern AccessControlled<BTree<10, tagSTRINGTABLEITEM> *, ValidateNoWorkerWrite> g_103e6fcc;
-class ValidateNoWorkerWrite;
 extern AccessControlled<void *(__fastcall *)(unsigned), ValidateNoWorkerWrite> g_103e6fb4;
 class SymbolEmission {
 public:

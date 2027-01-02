@@ -5,6 +5,7 @@
 #include "context.h"
 #include "loop.h"
 #include "symbol.h"
+#include "accesscontrolled.h"
 enum tagMEMPOOL { POOL_DEFAULT = 0 };
 enum LUR_ANALYSIS_RESULT {
     LUR_FOUND = 0,
@@ -39,11 +40,6 @@ struct tagCONS_CELL {
     Tuple *tuple;
     int field_4;
     tagCONS_CELL *next;             // 0x8
-};
-class ValidateNoWorkerWrite;
-template<class T, class Validate> class AccessControlled {
-public:
-    T value;
 };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 

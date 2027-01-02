@@ -1,6 +1,7 @@
 // Creation of the symbol used for indirect calls.
 #include "fesymbol.h"
 #include "fleet/lowerw_s007.h"
+#include "accesscontrolled.h"
 
 // The fields of tagSYMBOL that this function touches. The original's tagSYMBOL has other members too;
 // this definition keeps their names where they are unknown so that the offsets stay readable.
@@ -16,8 +17,6 @@ unsigned long __fastcall SSSetKey(tagSYMBOL *, unsigned long);
 char *__fastcall pstrdup(const char *, tagMEMPOOL);
 unsigned long __fastcall SSMarkWasUsed(tagSYMBOL *);
 
-template <class T, class V> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> WvmIndirCallSymbol;
 
 // @ 0x101974f0 exact

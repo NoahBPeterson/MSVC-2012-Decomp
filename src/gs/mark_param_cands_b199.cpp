@@ -5,6 +5,7 @@
 #include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -12,7 +13,6 @@ extern "C" void _ReadWriteBarrier();
 extern const unsigned __int64 BIT_masks[];
 
 struct tagCALLGRAPHNODE;
-template <class T, class Policy> class AccessControlled { public: T value; };
 
 class BottomUpInformation {
     char field_0[0x28];

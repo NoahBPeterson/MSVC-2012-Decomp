@@ -10,13 +10,12 @@
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 CHECKED_READ(sym)
 CHECKED_READ(symbol)
 CHECKED_READ(stores)
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag, Ltcg;
 
 struct tagPARAMCMP;

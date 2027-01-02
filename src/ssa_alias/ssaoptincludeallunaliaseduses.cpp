@@ -4,6 +4,7 @@
 #include "func.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 static __forceinline bool IsKind(unsigned char kind, int wanted)
 {
     unsigned char copy = kind;
@@ -11,8 +12,6 @@ static __forceinline bool IsKind(unsigned char kind, int wanted)
     return copy == wanted;
 }
 struct tagBV;
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 // Whether the leaf is a temporary or a variable nothing else can reach.
 static __forceinline bool IsTemp(Tuple *leaf)

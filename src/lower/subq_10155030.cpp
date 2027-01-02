@@ -1,18 +1,13 @@
 // Lowers a switch into jump tables (lower.obj).
 #include "fesymbol.h"
 #include "tuple.h"
+#include "accesscontrolled.h"
 struct tagSYM;
 #pragma pack(push, 1)
 #pragma pack(pop)
 extern TupleType g_103fa7b8;       // a 32-bit unsigned integer
 extern TupleType g_103fa7c0;
 extern TupleType g_103fa7ac;       // an unsigned byte
-class ValidateNoWorkerWrite {};
-template <class T, class V> class AccessControlled {
-    T value;
-public:
-    operator T() const { return value; }
-};
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> ImageBaseSsr;
 Tuple *LoForceOprToType(Tuple *, TupleType, Tuple *);
 Tuple *LoMakeTmpVarReg(TupleType);
@@ -45,7 +40,7 @@ Tuple *__fastcall LoSwitch(Tuple *t)
 
     // The tables hold addresses relative to the start of the image.
     Tuple *base = LoMakeTmpVarReg(g_103fa7b8);
-    Tuple::MakeUnary(0x13b, g_103fa7b8, base, Tuple::MakeDataAddr(0x4fd, SymMakeUserVar(ImageBaseSsr)),
+    Tuple::MakeUnary(0x13b, g_103fa7b8, base, Tuple::MakeDataAddr(0x4fd, SymMakeUserVar(ImageBaseSsr.value)),
                      Tuple::InsertBefore, t);
     if (SwMdTwoLevelJumpTable(t)) {
         Tuple *table = Tuple::MakeLabel(newlabel());

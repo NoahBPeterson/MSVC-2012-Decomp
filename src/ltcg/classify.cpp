@@ -1,8 +1,7 @@
 #include "fesymbol.h"
+#include "accesscontrolled.h"
 extern "C" __declspec(dllimport) unsigned __int64 __stdcall InterlockedCompareExchange64(
     volatile unsigned __int64 *, unsigned __int64, unsigned __int64);
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> Eentry_list;
 extern AccessControlled<unsigned __int64, ValidateNoWorkerWrite> g_103e7f80;
 

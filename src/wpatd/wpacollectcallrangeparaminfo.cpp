@@ -5,6 +5,7 @@
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
+#include "accesscontrolled.h"
 struct tagFUNCINFO {
     char field_0[0x2c];
     void *field_2c;
@@ -18,8 +19,6 @@ struct tagFUNCINFO {
 struct tagWPARANGEDESC;
 struct tagWPACONSTINFO;
 struct tagWPARANGEPARAMINFO { unsigned char count; };
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 extern AccessControlled<tagWPACONSTINFO *, ValidateNoWorkerWrite> g_103f985c;

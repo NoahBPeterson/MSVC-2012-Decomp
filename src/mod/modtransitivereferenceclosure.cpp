@@ -2,6 +2,7 @@
 #include "module.h"
 #include "context.h"
 #include "fesymbol.h"
+#include "accesscontrolled.h"
 struct tagSYMKEYLIST {
     tagSYMKEYLIST *next;
     unsigned long key;
@@ -13,7 +14,6 @@ struct tagSYMLISTOFKEYS {
 };
 struct tagL2REPLACEDSYMTAB { tagSYMBOL *buckets[512]; };
 extern tagL2REPLACEDSYMTAB L2ReplacedSymtab;
-template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerAccess;
 extern AccessControlled<tagSYMLISTOFKEYS *, ValidateNoWorkerAccess> InitRefList;
 extern AccessControlled<tagSYMLISTOFKEYS *, ValidateNoWorkerAccess> InitRefFreeList;

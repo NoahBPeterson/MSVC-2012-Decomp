@@ -1,5 +1,6 @@
 // unicode.obj: cached stderr console detection.
 
+#include "accesscontrolled.h"
 struct _iobuf {
     char field_0[0x20];
 };
@@ -8,10 +9,7 @@ extern "C" __declspec(dllimport) _iobuf *__cdecl __iob_func(void);
 int __fastcall IsConsoleInternal(_iobuf *file);
 
               // set once stderr has been checked
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> g_103f3890;
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> g_103f3898;              // the cached result
 
 // Lets the result be seen before the flag: the original's memory barrier, an exchange of eax with a local. No C gives it,

@@ -3,8 +3,7 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-template <class T, class V> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
+#include "accesscontrolled.h"
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 Tuple *LoAssignResult(Tuple *, Tuple *, Tuple *);
 unsigned MscGetSrcPasIndex(Tuple *);

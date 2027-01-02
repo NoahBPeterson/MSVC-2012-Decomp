@@ -2,6 +2,7 @@
 #include "func.h"
 #include "fesymbol.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 #pragma pack(push, 1)
 struct ProcInfo {
@@ -30,8 +31,6 @@ static __forceinline int IsCheckOn(PragmaChecks checks, int kind)
         : checks.uninit;
 }
 
-class ValidateNoWorkerWrite;
-template <class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass, PogoMasterFlag, FPogoOverride, RTC_GZFlag, FWvmSafe;
 extern AccessControlled<int, ValidateNoWorkerWrite> g_103e8100;
 void WvmMdInitEntry();

@@ -9,6 +9,7 @@ class Tuple;
 
 #define TUPLETYPE_COPY __forceinline    // the file's own copy constructor was forced in line
 #include "symbol.h"
+#include "accesscontrolled.h"
 
 struct RegInfo {
     char field_0[8];
@@ -22,8 +23,6 @@ enum {
     KIND_CONST = 7,
 };
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
 static __forceinline CContext *State() { CContext *state = &tlsContext; __assume(state != 0); return state; }

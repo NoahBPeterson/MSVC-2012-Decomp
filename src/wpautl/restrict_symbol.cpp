@@ -1,8 +1,7 @@
 #include "fesymbol.h"
 #include "symbol.h"
 #include "context.h"
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
+#include "accesscontrolled.h"
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe, Ltcg;
 
 #pragma pack(push, 1)

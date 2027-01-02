@@ -1,6 +1,7 @@
 // One-time initialization of the lowerer.
 #include "fleet/lowerw_s007.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 struct tagSYMBOL;
 struct InitMod {
@@ -17,11 +18,6 @@ tagSYMBOL *__fastcall newseg(const char *, char *, unsigned long, int, int);
 tagSYMBOL *__fastcall seginit(tagSYMBOL *);
 
 struct tagMOD;
-class ValidateNoWorkerWrite;
-template <class T, class V> class AccessControlled {
-public:
-    T value;
-};
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmAmbientManaged;
 extern AccessControlled<unsigned long, ValidateNoWorkerWrite> WvmFuncPtrRelocsKey;

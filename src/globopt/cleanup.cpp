@@ -3,6 +3,7 @@
 #include "block.h"
 #include "accessors.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 CHECKED_READ(definition)
 CHECKED_READ(kind)
@@ -101,8 +102,6 @@ struct tagSYM {
 };
 
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 
 unsigned long __fastcall MapOpcode(unsigned long opcode);

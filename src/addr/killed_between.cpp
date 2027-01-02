@@ -1,7 +1,6 @@
 #include "tuple.h"
 #include "context.h"
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
+#include "accesscontrolled.h"
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 int ItfPartialInterf(Tuple *, Tuple *);
 

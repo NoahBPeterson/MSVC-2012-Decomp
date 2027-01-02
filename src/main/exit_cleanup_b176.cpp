@@ -2,8 +2,7 @@
 // ExitCleanup (main.obj): closes the files of a compilation, deletes the unfinished object file and frees everything.
 #include "module.h"
 #include "context.h"
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
+#include "accesscontrolled.h"
 template<class T> class InterlockedCounter { public: volatile T value; };
 struct _iobuf;
 struct tagFILEMAPLIST;

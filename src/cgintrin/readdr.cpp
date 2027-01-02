@@ -1,9 +1,8 @@
 // Expands a read of a debug register into a move from that register.
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 extern TupleType g_103fa5e8;
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
 static __forceinline unsigned char KindOf(Tuple *t) { __assume(t != 0); return t->kind; }

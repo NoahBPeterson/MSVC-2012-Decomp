@@ -4,6 +4,7 @@
 // find the assembly by its UTF-8 name, else widen the name and append a new entry.
 // Logic from the 2005 reference source (same function there); field offsets from the listing.
 #include <string.h>
+#include "accesscontrolled.h"
 
 struct tagASSEMBLYLIST {
     char *name8;                 // 0x00 UTF-8 name as given
@@ -16,7 +17,6 @@ struct tagASSEMBLYLIST {
 };
 
 class NoValidation;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<tagASSEMBLYLIST *, NoValidation> AssemblyList;
 
 char *__fastcall getmem(unsigned pool, unsigned size);

@@ -3,6 +3,7 @@
 // build: /EHs-c-
 #include "module.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 
 struct tagFILEMAPLIST {
@@ -78,11 +79,6 @@ public:
 extern LockedAccess<tagFILEMAPLIST *, global_symtab_lock> FileMapList;      // 0x103049e0
 extern LockedAccess<tagFILEMAPLIST *, global_symtab_lock> FileMapListEnd;   // 0x103049d8
 
-class ValidateNoWorkerWrite;
-template <class T, class V> class AccessControlled {
-public:
-    T value;
-};
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 
 extern AccessControlled<unsigned, ValidateNoWorkerWrite> g_103e7f9c;                             // bytes of mapped views

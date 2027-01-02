@@ -1,6 +1,7 @@
 // build: ltcg /Ob1
 // Splits a function into the hot part that partial inlining copies into its callers and the remainder.
 #include "partial_inline.h"
+#include "accesscontrolled.h"
 
 POGOBRANCHSTATUS PogoGetBranchStatus(tagPROBEINFO *);
 int PogoBranchInverted(Tuple *);
@@ -9,8 +10,6 @@ int PogoInlineRmdrPathTooShort(tagFLOWGRAPH *, tagBLOCK *, int);
 int PtInlThwartedTup(tagFUNC *, Tuple *, int *);
 tagPOGOBRANCHINFO *PogoLookupBranchInfo(tagPROBEINFO *);
 tagBLOCK *PogoInlinePickFromWorklist(tagBLOCKLIST **);
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<tagBLOCKLIST *, ValidateNoWorkerWrite> g_103fa220;
 extern "C" void *__cdecl memset(void *, int, unsigned);
 #pragma function(memset)

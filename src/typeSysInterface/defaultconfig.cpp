@@ -1,9 +1,8 @@
 #include "bitvector.h"
+#include "accesscontrolled.h"
 
 enum tagMEMPOOL { POOL_22 = 0x22 };
 
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 tagBV *BvAllocPbv(tagMEMPOOL pool);
 void SbvFreeList(tagBV *bv);
 namespace TypeSystem {

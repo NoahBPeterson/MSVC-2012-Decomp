@@ -4,9 +4,8 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 struct tagBLOCK;
-class ValidateNoWorkerWrite;
-template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 struct tagBLOCK;
 struct SYMBOLNODE { SYMBOLNODE *next; tagSYMBOL *symbol; };

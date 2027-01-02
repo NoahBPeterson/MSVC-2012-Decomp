@@ -7,6 +7,7 @@
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 enum TyBaseType { TY_6 = 6 };
 enum { KIND_ENTRY = 0x17 };
 enum { CGN_HAS_PROFILE = 0x2000 };
@@ -26,8 +27,6 @@ struct tagPOGOCALLSITE {
     unsigned short field_32;
 };
 
-template<class T, class V> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> FPogoDiagnose;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;

@@ -3,9 +3,8 @@
 #include "fesymbol.h"
 #include "module.h"
 #include "context.h"
+#include "accesscontrolled.h"
 struct tagMOD;
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 struct PooledMemoryAllocatorFreelist;
 enum tagMEMPOOL;
 extern "C" void __fastcall DbgEmitStringTable(tagMOD *mod);

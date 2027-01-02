@@ -2,6 +2,7 @@
 #include "symlist.h"
 #include "context.h"
 #include "fesymbol.h"
+#include "accesscontrolled.h"
 struct tagSYMBOL;
 struct IncomingEdge {
     IncomingEdge *next;
@@ -16,8 +17,6 @@ struct ScheduleInfo {
     unsigned size;
 };
 #pragma pack(pop)
-class ValidateNoWorkerWrite;
-template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<unsigned, ValidateNoWorkerWrite> MTSchedLimit;
 template<class T> class WorkQueueBase {
 public:

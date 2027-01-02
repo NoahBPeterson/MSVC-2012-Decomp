@@ -3,6 +3,7 @@
 #include "module.h"
 #include "fesymbol.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 #pragma pack(push, 1)
 #pragma pack(pop)
@@ -23,8 +24,6 @@ tagSYMBOL *__fastcall putsym(tagSYMTAB *table, tagSYMBOL *sym);
 void __fastcall SsrChangeAlignment(tagSYMBOL *s, unsigned char align);
 
 extern tagSYMTAB Symtab0;
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 struct tagIMPORT;
 extern AccessControlled<tagIMPORT *, ValidateNoWorkerWrite> g_103ea490;    // ImportList
 struct tagIMPORT;

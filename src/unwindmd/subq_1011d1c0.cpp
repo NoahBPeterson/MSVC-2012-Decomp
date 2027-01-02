@@ -5,6 +5,7 @@
 #include "fesymbol.h"
 #include "func.h"
 #include "context.h"
+#include "accesscontrolled.h"
 struct tagUWLIST;
 struct tagWRAPRGN;
 struct tagFUNCLOC;
@@ -51,8 +52,6 @@ struct initil {
     unsigned long symbol;           // 0x10
 };
 
-class ValidateNoWorkerWrite;
-template <class V, class Policy> class AccessControlled { public: V value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> UseOldHandlers;
 
 enum INIT_TYPE { INIT_12 = 0x12 };

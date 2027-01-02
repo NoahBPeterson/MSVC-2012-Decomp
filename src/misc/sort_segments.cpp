@@ -1,9 +1,8 @@
 #include "symlist.h"
 #include "fesymbol.h"
 #include "staticvalue.h"
+#include "accesscontrolled.h"
 
-class ValidateNoWorkerWrite;
-template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoDataSort;
 extern AccessControlled<unsigned, ValidateNoWorkerWrite> DataSortLow, DataSortHigh;
 extern AccessControlled<tagSYMLIST *, ValidateNoWorkerWrite> ToBeAllocatedSegs;

@@ -2,14 +2,13 @@
 #include "symlist.h"
 #include "module.h"
 #include "fesymbol.h"
+#include "accesscontrolled.h"
 struct tagSYMLIST;
 
 class SymbolEmission {
     static void EmitGlobalSymbol(void *, tagSYMBOL *);
 };
 
-class ValidateNoWorkerWrite;
-template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 extern "C" __declspec(dllimport) int __cdecl strncmp(const char *, const char *, unsigned);
 char *getmem(unsigned, unsigned);

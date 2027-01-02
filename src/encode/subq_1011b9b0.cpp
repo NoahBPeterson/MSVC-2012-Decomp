@@ -1,6 +1,7 @@
 // EncEmitFunc: the back end's tail for one function - per-funclet passes, then object emission.
 #include "context.h"
 #include "func.h"
+#include "accesscontrolled.h"
 struct tagSYMBOL;
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
@@ -15,8 +16,6 @@ struct HandlerList {
     Handler *handler;
     HandlerList *next;
 };
-class ValidateNoWorkerWrite;
-template <class T, class V> class AccessControlled { public: T value; };
 class SymbolEmission {
 public:
     static AccessControlled<bool, ValidateNoWorkerWrite> DeferSymbolEmission;

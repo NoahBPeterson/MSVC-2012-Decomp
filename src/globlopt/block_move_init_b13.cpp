@@ -4,6 +4,7 @@
 #include "loop.h"
 #include "func.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -59,10 +60,6 @@ struct tagSYM {
 };
 
 
-
-
-class ValidateNoWorkerWrite;
-template <class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
 int InDPStubProcessing();

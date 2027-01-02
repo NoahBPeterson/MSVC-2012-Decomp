@@ -5,9 +5,8 @@
 #include "func.h"
 #include "tuple.h"
 #include "staticvalue.h"
+#include "accesscontrolled.h"
 
-class ValidateNoWorkerWrite {};
-template <class T, class V> class AccessControlled { public: T value; };
 
 struct tagSSRMAP;
 struct tagCALLGRAPHNODE;

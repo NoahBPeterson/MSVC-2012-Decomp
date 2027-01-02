@@ -1,9 +1,8 @@
 // build: ltcg /Ob1 /GS /Zc:wchar_t-
 // The end of a compilation: clean up and free what the main pass holds.
 #include <excpt.h>
+#include "accesscontrolled.h"
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> P2IsCOM;
 extern volatile long AbortInProgress;
 struct _EXCEPTION_POINTERS;

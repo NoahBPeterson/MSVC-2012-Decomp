@@ -1,9 +1,8 @@
 // interf.obj: make a PAS index for a symbol.
 #include "internal.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;                              // FWvmSafe, an AccessControlled<int>
 
 struct tagSYMBOL;

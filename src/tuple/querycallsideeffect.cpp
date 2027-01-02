@@ -5,6 +5,7 @@
 #include "fesymbol.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 static __forceinline int In(unsigned kind, int kinds)
 {
     int found = 1 << kind & kinds;
@@ -13,8 +14,6 @@ static __forceinline int In(unsigned kind, int kinds)
     return found;
 }
 struct tagCALLGRAPHNODE;
-class ValidateNoWorkerWrite;
-template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 extern AccessControlled<int, ValidateNoWorkerWrite> WpaBUPass;
 #pragma pack(push, 1)

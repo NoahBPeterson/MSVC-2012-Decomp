@@ -1,4 +1,5 @@
 // Adds this run's counts of functions to the ones in the ratio file and writes them back.
+#include "accesscontrolled.h"
 struct _iobuf { char field_0[0x20]; };
 extern "C" __declspec(dllimport) int __cdecl _wfopen_s(_iobuf **, const wchar_t *, const wchar_t *);
 extern "C" __declspec(dllimport) int __cdecl fscanf_s(_iobuf *, const char *, ...);
@@ -7,8 +8,6 @@ extern "C" __declspec(dllimport) void __cdecl rewind(_iobuf *);
 extern "C" __declspec(dllimport) int __cdecl fclose(_iobuf *);
 extern "C" __declspec(dllimport) _iobuf *__cdecl __iob_func();
 extern "C" __declspec(dllimport) __int64 __stdcall InterlockedCompareExchange64(volatile __int64 *, __int64, __int64);
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<unsigned short *, ValidateNoWorkerWrite> MnUnmRatioFileName;
 template <class T> class InterlockedCounter {
 public:

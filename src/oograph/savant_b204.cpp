@@ -6,6 +6,7 @@
 #include "tuple.h"
 #include "flowblocks.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 // ---- oograph.obj -----------------------------------------------------------------------------------------
 
@@ -13,7 +14,6 @@ struct tagOONODE;
 struct tagGRAPH;
 struct tagOOHASH;
 class NoValidation;
-template <class T, class Policy> class AccessControlled { public: T value; };
 
 // A loaded assembly: the list is threaded through `next` and `token` is reset before the type graph is built.
 struct tagASSEMBLYLIST {

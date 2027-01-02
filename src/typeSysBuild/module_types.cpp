@@ -1,11 +1,10 @@
 // build: /Ob1
 #include "module.h"
 #include "type_builder.h"
+#include "accesscontrolled.h"
 
 struct tagFILEMAPLIST;
 struct tagOBJMAPLIST;
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg, P2IsCOM, Fcvtcil, PogoMasterFlag;
 tagILMAP *ModGetILMap(tagILMAP *, tagFILEMAPLIST *, tagOBJMAPLIST *, int);
 enum tagMEMPOOL { RecordPool = 38, SymbolPool = 39 };

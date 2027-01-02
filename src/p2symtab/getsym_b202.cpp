@@ -8,9 +8,8 @@
 #include "symbol.h"
 #include "context.h"
 #include "staticvalue.h"
-class ValidateNoWorkerWrite;
+#include "accesscontrolled.h"
 class NoValidation;
-template<class T, class Policy> class AccessControlled { public: T value; };
 struct tagILMAP;
 struct tagSYMTAB;
 enum PutSymFlags { PUT_DEFAULT = 0 };

@@ -7,6 +7,7 @@ extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 #include "ip-analysis.h"
 #include <string.h>
+#include "accesscontrolled.h"
 
 struct TypeModifier {
     unsigned flags;
@@ -181,8 +182,6 @@ void ECGGetInvadingTypesFromCatch(Tuple *t, tagBV *types)
         ECGInvasionAnalysisGetInvadingTypeClosure(exception->type, types, 1);
 }
 
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<tagBV *, ValidateNoWorkerWrite> g_103e7290; // invading types
 extern AccessControlled<tagBV *, ValidateNoWorkerWrite> g_103e72a0; // entry points
 extern AccessControlled<tagBV *, ValidateNoWorkerWrite> g_103e72a4; // address-taken functions

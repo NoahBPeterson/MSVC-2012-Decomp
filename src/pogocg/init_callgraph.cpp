@@ -4,16 +4,10 @@
 #include "accessors.h"
 #include "context.h"
 #include "fesymbol.h"
+#include "accesscontrolled.h"
 
 struct tagCALLGRAPHNODE;
 
-class ValidateNoWorkerWrite {};
-template <class T, class V> class AccessControlled {
-    T value;
-public:
-    __forceinline operator T() const { return value; }
-    __forceinline T operator=(T other) { return value = other; }
-};
 
 struct SectionName {
     int field_0;
@@ -118,7 +112,7 @@ static __forceinline tagSYMBOL *CurrentSymbol()
 }
 static __forceinline bool IsLocalVirtual()
 {
-    if (Ltcg) return false;
+    if (Ltcg.value) return false;
     tagSYMBOL *symbol = CurrentSymbol();
     return (symbol->attributes_20 & SYMBOL_VIRTUAL) && !(symbol->bits & SYMBOL_IMPORTED);
 }
@@ -126,12 +120,12 @@ static __forceinline bool IsLocalVirtual()
 void PogoCgInitCallGraph()
 {
     PogoCgAddImportEntries();
-    if (Ltcg) {
-        if (PogoMasterFlag == PROFILE_INSTRUMENT) {
+    if (Ltcg.value) {
+        if (PogoMasterFlag.value == PROFILE_INSTRUMENT) {
             HISTORYRECORD history;
             memset(&history, 0, sizeof(history));
             history.event = HISTORY_INSTRUMENTED;
-            for (tagMOD *module = ModListHead; module; module = module->next) {
+            for (tagMOD *module = ModListHead.value; module; module = module->next) {
                 CContext *state = &tlsContext;
                 __assume(state != 0);
                 ((char *&)state->moduleName) = module->name_4_char;
@@ -140,21 +134,21 @@ void PogoCgInitCallGraph()
                 PogoDbUpdateHistory(&history, path);
             }
         }
-        for (tagMOD *module = ModListHead; module; module = module->next) {
+        for (tagMOD *module = ModListHead.value; module; module = module->next) {
             CContext *state = &tlsContext;
             __assume(state != 0);
             ((char *&)state->moduleName) = module->name_4_char;
             PogoModuleInit(module, 0);
         }
     }
-    EntryOrderList = 0;
-    NoCodeGenPass = 1;
-    for (tlsContext.funcSymbol = Eentry_list; tlsContext.funcSymbol; tlsContext.funcSymbol = tlsContext.funcSymbol->next_80) {
-        if (FPogoNtoskrnl
+    EntryOrderList.value = 0;
+    NoCodeGenPass.value = 1;
+    for (tlsContext.funcSymbol = Eentry_list.value; tlsContext.funcSymbol; tlsContext.funcSymbol = tlsContext.funcSymbol->next_80) {
+        if (FPogoNtoskrnl.value
             && (IsNamed(tlsContext.funcSymbol->name, ".KeRaiseIrql", 13) || IsNamed(tlsContext.funcSymbol->name, ".KfRaiseIrql", 13)
                 || IsNamed(tlsContext.funcSymbol->name, ".KeLowerIrql", 13)))
             Exclude(tlsContext.funcSymbol);
-        if (FPogoKmode && IsDiscardedSection(tlsContext.funcSymbol))
+        if (FPogoKmode.value && IsDiscardedSection(tlsContext.funcSymbol))
             Exclude(tlsContext.funcSymbol);
         if (IsNamed(tlsContext.funcSymbol->name, "DllMain", 8))
             Exclude(tlsContext.funcSymbol);
@@ -200,7 +194,7 @@ void PogoCgInitCallGraph()
         }
         node->data = getmem(POOL_POGO, 0x6e);
     }
-    if (PogoMasterFlag == PROFILE_OPTIMIZE)
+    if (PogoMasterFlag.value == PROFILE_OPTIMIZE)
         PogoCgBuildPogoSymIdToSsrMap();
-    NoCodeGenPass = 0;
+    NoCodeGenPass.value = 0;
 }

@@ -1,10 +1,8 @@
 // build: /Oi /Zc:wchar_t-
 // Splits the wide command line into Argv entries: spaces split, double quotes group and are removed, \" is a literal
 // quote.
+#include "accesscontrolled.h"
 typedef unsigned short WChar;
-
-class ValidateNoWorkerWrite;
-template <class T, class V> class AccessControlled { public: T value; };
 
 
 extern AccessControlled<int, ValidateNoWorkerWrite> Argc;

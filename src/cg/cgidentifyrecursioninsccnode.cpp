@@ -1,5 +1,6 @@
 // Walks the calls of a strongly connected component depth first and marks the edges that close a cycle as recursive.
 #include "callgraphnode.h"
+#include "accesscontrolled.h"
 struct tagSYMBOL;
 struct tagCALLGRAPHNODE;
 struct CallSite {
@@ -21,10 +22,7 @@ struct tagCGNLIST {
     unsigned long capacity;
 };
 
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 void CgNodeStackPush(tagCGNLIST *, tagCALLGRAPHNODE *);
 tagCALLGRAPHNODE **CgNodeStackTop(tagCGNLIST *);

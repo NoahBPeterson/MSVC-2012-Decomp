@@ -10,6 +10,7 @@ enum tagMEMPOOL { Pool0 };
 // The profile had TupleType's copy constructor in line, in the code compiled for size too.
 #define TUPLETYPE_COPY __forceinline
 #include "symbol.h"
+#include "accesscontrolled.h"
 
 // Accessors, inline as in the original (get_kind has kept copies in the DLL; the name of the +0x24 byte's
 // accessor is not known). Read through them, each kind test reloads the kind and recomputes 1 << kind, the
@@ -18,8 +19,6 @@ inline unsigned char Tuple::get_kind() { return kind; }
 static __forceinline unsigned char get_field_24(Tuple *t) { return t->field_24_byte; }
 static __forceinline __int64 get_ival(Tuple *t) { return t->ival; }
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 
 // The compiler's thread-local state. The one-file link places this definition at offset 0 of the thread's block, as the

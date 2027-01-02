@@ -1,9 +1,8 @@
 // Expands LIDT and SIDT: the descriptor in memory is the source of the one and the result of the other.
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 extern TupleType g_103fa5e8;
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 Tuple *CgiGenIndirectionResult(Tuple *, TupleType, Tuple *, int);
 // @ 0x1024b430 exact

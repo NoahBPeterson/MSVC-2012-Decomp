@@ -1,13 +1,8 @@
 // Aborting a prepass function: unlink its last node and mark it invalid.
 #include "fesymbol.h"
 #include "func.h"
-class ValidateNoWorkerWrite {};
+#include "accesscontrolled.h"
 
-template <class T, class V>
-class AccessControlled {
-public:
-    int value;
-};
 
 extern AccessControlled<unsigned long, ValidateNoWorkerWrite> PogoPrepNodeCount;
 struct tagCALLGRAPHNODE;
@@ -19,7 +14,6 @@ struct tagCALLGRAPHNODE {
     int *pgd;
 };
 #pragma pack(pop)
-
 
 
 void __fastcall PogoPrepDeleteLayoutArcs(tagCALLGRAPHNODE *node);

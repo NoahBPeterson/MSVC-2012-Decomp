@@ -1,8 +1,7 @@
 // build: ltcg /Ob1
 #include "callgraph.h"
 #include "fesymbol.h"
-class ValidateNoWorkerWrite;
-template<class T, class Policy> class AccessControlled { public: T value; };
+#include "accesscontrolled.h"
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag, Ltcg;
 
 struct tagMEMREFALIGNPARAMINFO {

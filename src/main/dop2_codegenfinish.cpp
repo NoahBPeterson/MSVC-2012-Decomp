@@ -2,8 +2,7 @@
 #include "func.h"
 #include "module.h"
 #include "context.h"
-class ValidateNoWorkerWrite;
-template <class T, class V> class AccessControlled { public: T value; };
+#include "accesscontrolled.h"
 extern volatile long AbortInProgress;
 extern "C" void __fastcall ExitPass(int);
 // The start of a back-end pass: stop if the build is being aborted.

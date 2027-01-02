@@ -1,4 +1,5 @@
 #include "rwlock.h"
+#include "accesscontrolled.h"
 extern rwlock *global_symtab_lock;
 class AutoWriteLock {
 public:
@@ -18,8 +19,6 @@ public:
     T ptr;
 };
 extern LockedAccess<tagFILEMAPLIST *, global_symtab_lock> FileMapListEnd;
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<tagOBJMAPLIST *, ValidateNoWorkerWrite> g_103e7f98;
 int LtcgUnmapAFile(tagFILEMAPLIST *) throw();
 int LtcgUnmapAnObj(tagOBJMAPLIST *, int) throw();

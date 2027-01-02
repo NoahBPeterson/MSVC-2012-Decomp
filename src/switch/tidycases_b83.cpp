@@ -4,6 +4,7 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 
 // A case node of a switch's case list: the values low to high go to the label t.
@@ -15,8 +16,6 @@ struct casenode_st {
     Tuple *t;                  // 0x18
 };
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
 void PogoSwCombineCase(casenode_st *a, casenode_st *b, int mode);

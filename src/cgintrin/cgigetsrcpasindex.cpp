@@ -1,8 +1,7 @@
 // Gives the memory-location index an intrinsic reads, or asks the target code for other tuples.
 #include "tuple.h"
 #include "context.h"
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
+#include "accesscontrolled.h"
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 unsigned MscGetSrcPasIndex(Tuple *);
 // @ 0x101ac950 forced 0,1,2,4,3,7,8,5,6

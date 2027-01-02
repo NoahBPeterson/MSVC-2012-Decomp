@@ -1,15 +1,11 @@
 // The four relocations of a pair of 48-bit far addresses (coff.obj).
 #include "fesymbol.h"
 #include "context.h"
+#include "accesscontrolled.h"
 struct DATABUF {
     void Fixup(unsigned long offset, tagSYMBOL *sym, unsigned short type);
 };
 
-class ValidateNoWorkerWrite;
-template <class T, class Validator> class AccessControlled {
-public:
-    T value;
-};
 class SymbolEmission {
 public:
     static AccessControlled<bool, ValidateNoWorkerWrite> DeferSymbolEmission;

@@ -3,12 +3,11 @@
 #include "bottomup.h"
 #include "fesymbol.h"
 #include "context.h"
+#include "accesscontrolled.h"
 struct tagSSRTREE;
 #pragma pack(push, 1)
 #pragma pack(pop)
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe, NoCodeGenPass, Fcvtcil, WpaBUPass;
 int WpaSymbolCanBeGlobConst(tagSYMBOL *);

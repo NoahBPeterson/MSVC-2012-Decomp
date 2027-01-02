@@ -1,15 +1,10 @@
 // build: /Zc:wchar_t-
 
 
-
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
+#include "accesscontrolled.h"
 extern AccessControlled<int (__fastcall *)(void), ValidateNoWorkerWrite> pfn_FreeOneMappedFile;
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> P2IsCOM;
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
-class ValidateNoWorkerWrite;
 extern AccessControlled<unsigned short *, ValidateNoWorkerWrite> Obj_name;
 int DoStartupInits();
 void DllSetSystemAllocGranularityAndILMapThreshold();

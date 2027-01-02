@@ -8,6 +8,7 @@
 #include "fesymbol.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 struct tagMOD;
 struct tagSYMBOL;
 struct tagBV;
@@ -61,14 +62,7 @@ struct tagSYMDATA {
 };
 #pragma pack(pop)
 
-template<class T, class V> class AccessControlled {
-    public: T value;
-public:
-    __forceinline operator T() const { return value; }
-};
-class ValidateNoWorkerWrite;
 extern AccessControlled<tagSYMLIST *, ValidateNoWorkerWrite> g_103e8164;          // the initializer functions seen
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 
 // Nothing here throws: the original has no unwinding record.
@@ -256,7 +250,7 @@ int MscGlobalCtorOpt(tagFUNC *func)
                     put_init(init, global);
                     tlsContext.module = entry->module;
                     if (!(global->flags & 0x200) || ((tagSYMDATA *)global->segment)->field_52_7) {
-                        if ((global->flags & 0x20) && Ltcg)
+                        if ((global->flags & 0x20) && Ltcg.value)
                             SsrFree((tagSYMBOL *)global->segment);
                         global->segment = 0;
                         global->segment_3f = 2;

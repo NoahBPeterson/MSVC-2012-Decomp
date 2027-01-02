@@ -2,6 +2,7 @@
 // the scopes of the further modules of a multi-module assembly.
 #include "context.h"
 #include "module.h"
+#include "accesscontrolled.h"
 struct _GUID;
 struct VARIANT {
     unsigned short vt;
@@ -63,8 +64,6 @@ struct tagASSEMBLYLIST {
     unsigned token;                     // 0x0c
     tagCILMETASCOPE scope;              // 0x10
 };
-class ValidateNoWorkerWrite;
-template<class T, class Policy> class AccessControlled { public: T value; };
 struct tagFILENAMEMAP;
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 extern AccessControlled<int, ValidateNoWorkerWrite> SearchAltPathForScope;

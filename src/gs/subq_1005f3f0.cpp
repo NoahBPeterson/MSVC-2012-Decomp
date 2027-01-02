@@ -8,6 +8,7 @@
 #include "bitvector.h"
 #include "context.h"
 #include "symbol.h"
+#include "accesscontrolled.h"
 struct tagSYM;
 struct tagSYMTAB;
 enum tagMEMPOOL { MEMPOOL_FUNC = 5, MEMPOOL_GS = 6 };
@@ -61,11 +62,6 @@ private:
     friend tagSYM *GetBackendSym(tagSYMBOL *sym);
 };
 struct tagCALLGRAPHNODE;
-class ValidateNoWorkerWrite {};
-template <class T, class Policy> class AccessControlled {
-public:
-    T value;
-};
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 

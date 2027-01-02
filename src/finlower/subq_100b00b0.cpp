@@ -9,6 +9,7 @@
 #include "context.h"
 #include "symbol.h"
 #include "tuple.h"
+#include "accesscontrolled.h"
 
 enum TyBaseType { TY_UNKNOWN = 0 };
 enum TyFEAlign { TY_ALIGN_DEFAULT = 0 };
@@ -35,12 +36,6 @@ extern const unsigned __int64 BIT_masks[];
 
 enum { REG_EBP = 6, REG_FLAGS = 0x161 };
 
-class ValidateNoWorkerWrite {};
-template<class T, class V> class AccessControlled {
-    T value;
-public:
-    __forceinline operator T() const { return value; }
-};
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 extern const char Opcode_oprnum[];
 extern const __int64 Opcode_dope[];
