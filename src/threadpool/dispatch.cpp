@@ -1,13 +1,13 @@
 // build: /GS
 #include "worker_lifetime.h"
 #include <excpt.h>
+#include "interlockedcounter.h"
 
 extern "C" {
 __declspec(dllimport) int __stdcall SetEvent(void *);
 __declspec(dllimport) unsigned long __stdcall WaitForSingleObject(void *, unsigned long);
 __declspec(dllimport) unsigned long __stdcall GetCurrentThreadId();
 }
-template<class T> class InterlockedCounter { public: volatile T value; };
 extern InterlockedCounter<long> Nerrors;
 __declspec(noreturn) void HardTerminate();
 void WorkerThreadMain(ThreadPool::Thread *);

@@ -6,9 +6,9 @@
 #include <map>
 #include <utility>
 #include <stdlib.h>
+#include "largeinteger.h"
 
 struct tagSYMBOL;
-union _LARGE_INTEGER { struct { unsigned LowPart; long HighPart; } u; long long QuadPart; };
 typedef std::pair<_LARGE_INTEGER, _LARGE_INTEGER> TimeSpan;
 typedef std::_Tree_node<std::pair<tagSYMBOL *const, TimeSpan>, void *> TimingNode;
 

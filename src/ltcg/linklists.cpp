@@ -5,7 +5,7 @@ class rwlock;
 #include "fesymbol.h"
 #include "module.h"
 #include "accesscontrolled.h"
-template<class T, rwlock *&Lock> class LockedAccess { public: T value; };
+#include "access.h"
 class CLinkData { public: void *AllocBuffer(int); };
 #pragma pack(push, 1)
 struct SymbolBase {

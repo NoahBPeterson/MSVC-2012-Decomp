@@ -1,5 +1,6 @@
 #pragma once
 #include "buffer.h"
+#include "relocation.h"
 
 struct tagSYMBOL;
 struct tagLOCBLK;
@@ -33,11 +34,6 @@ public:
     unsigned Count() const { return this->count; }
 };
 
-struct Relocation {
-    int kind;
-    unsigned offset;
-    tagSYMBOL *symbol, *target;
-};
 
 class DebugSSubsection {
     int kind;

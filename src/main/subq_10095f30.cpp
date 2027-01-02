@@ -14,13 +14,13 @@ extern const char g_1002793c[];
 #undef _Xlength_error
 #include <stdlib.h>
 #include <utility>
+#include "largeinteger.h"
+#include "warningtable.h"
 
 extern const char g_1002793c[] = "map/set<T> too long";
 
 struct tagSYMBOL;
 struct tagMOD;
-class WARNING_TABLE { public: int data[631]; };
-union _LARGE_INTEGER { struct { unsigned LowPart; long HighPart; } u; long long QuadPart; };
 
 typedef std::pair<_LARGE_INTEGER, _LARGE_INTEGER> TimeSpan;
 typedef std::_Tree<std::_Tmap_traits<tagSYMBOL *, TimeSpan, std::less<tagSYMBOL *>,

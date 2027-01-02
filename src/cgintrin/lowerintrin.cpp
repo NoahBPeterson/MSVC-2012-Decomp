@@ -3,6 +3,7 @@
 // computes) and then calls the helper for the intrinsic's number, or CgiExpandMMIntrin for the vector intrinsics.
 // At the end the intrinsic's own instruction is removed, unless a helper has kept it (keepInstr).
 
+#include "intrinfo.h"
 #include "module.h"
 #include "func.h"
 #include "symbol.h"
@@ -20,10 +21,6 @@ struct tagSYMBOL;
 typedef void (__fastcall *Insertion)(Tuple *, Tuple *);
 
 
-struct tagINTR_INFO {
-    unsigned __int64 flags;                         // 0x00
-    char field_8[0x10];
-};
 
 struct tagINTRINOPCODEMAP {
     unsigned long opcode;                           // 0x00

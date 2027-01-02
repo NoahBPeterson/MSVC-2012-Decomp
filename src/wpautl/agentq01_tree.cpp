@@ -3,10 +3,10 @@
 // Library tree member from wpautl.obj.
 #include "pool.h"
 #include <map>
+#include "warningtable.h"
 
 struct tagMOD;
 // Its size (0x9dc bytes) is read from the 0x9f0-byte node allocation and the 0x278-dword pair copy.
-class WARNING_TABLE { public: int data[631]; };
 typedef std::pair<tagMOD *, WARNING_TABLE> ModWarning;
 
 // The copy constructor with an allocator, which copies a warning table node by node.

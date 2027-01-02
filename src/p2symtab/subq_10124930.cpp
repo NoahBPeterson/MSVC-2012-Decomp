@@ -3,6 +3,7 @@
 #include "callgraphnode.h"
 #include "context.h"
 #include "accesscontrolled.h"
+#include "interlockedcounter.h"
 template<int Pool, class T> class UTCPoolAllocator;
 extern "C" long __cdecl _InterlockedIncrement(long volatile *);
 // Minimal std::unordered_map declarations matching MSVC 2012's ABI, with __forceinline on
@@ -264,7 +265,6 @@ struct tagSYMINITLIST {
 };
 
 class ValidateNoWorkerAccess;
-template<class T> class InterlockedCounter { public: volatile T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass, LongTypeIndex, Ltcg, FcvtcilLoadingPch;
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> Tls;
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;

@@ -1,10 +1,7 @@
 // The range of a negated comparison, turned into a plain one (wpautl).
 // build: ltcg
+#include "real_constant.h"
 #include "tuple.h"
-struct s_realt {
-    double value;
-    short field_8, precision;
-};
 
 extern TupleType g_103f9884;                            // wpautl's 64-bit integer type (0x1008)
 

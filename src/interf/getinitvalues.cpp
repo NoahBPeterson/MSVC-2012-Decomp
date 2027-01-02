@@ -7,6 +7,7 @@
 #include "fesymbol.h"
 #include "accessors.h"
 #include "context.h"
+#include "access.h"
 
 CHECKED_READ(kind)
 
@@ -26,10 +27,6 @@ struct tagITFINITVALREC {
 };
 class rwlock;
 extern rwlock *global_symtab_lock;
-template <class T, rwlock *&Lock> class LockedAccess {
-public:
-    T value;
-};
 extern LockedAccess<tagITFINITVALREC *, global_symtab_lock> g_103e7aa0[256];
 struct BeSymEntry {
     BeSymEntry *next;

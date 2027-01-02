@@ -1,11 +1,11 @@
 // The thread pool's exception filter.
 #include <intrin.h>
 #include "accesscontrolled.h"
+#include "interlockedcounter.h"
 
 struct EXCEPTION_RECORD { int ExceptionCode; };
 struct _EXCEPTION_POINTERS { EXCEPTION_RECORD *ExceptionRecord; void *ContextRecord; };
 
-template<class T> class InterlockedCounter { public: volatile T value; };
 
 extern volatile long AbortInProgress;
 extern AccessControlled<int, ValidateNoWorkerWrite> DontTrapExceptions;

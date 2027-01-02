@@ -2,12 +2,9 @@ enum ISA_AVAILABILITY { ISA_NONE = 0 };
 enum TyBaseType { VectorFloat = 12, VectorDouble, VectorInteger };
 class Tuple;
 #define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
+#include "symlink.h"
 #include "symbol.h"
 #include "tuple.h"
-struct tagSYMLINK {
-    char field_0[0x10];
-    int field_10;
-};
 Tuple *__fastcall VECT_CgGetVectorSource(Tuple *);
 TupleType VECT_CgUnvectorizeType(TupleType);
 TupleType __fastcall VECT_CgVectorizeType(TupleType, int, TupleType *);

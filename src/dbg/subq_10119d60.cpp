@@ -2,6 +2,7 @@
 // header when the type repeats. 2005 skeleton: MSVC-2005-Decomp/c2/dbg.c line 373 (10b1e140).
 #include "buffer.h"
 #include <intrin.h>
+#include "relocation.h"
 
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -50,11 +51,6 @@ public:
     }
 };
 
-struct Relocation {
-    int kind;
-    unsigned offset;
-    tagSYMBOL *symbol, *target;
-};
 
 struct DebugSSectionWriter {
     tagSYMBOL *section;                             // 0

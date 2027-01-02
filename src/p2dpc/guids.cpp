@@ -1,10 +1,5 @@
 // The interface that reads what is in a compiled shader.
-struct _GUID {
-    unsigned long Data1;
-    unsigned short Data2;
-    unsigned short Data3;
-    unsigned char Data4[8];
-};
+#include "guid.h"
 extern "C" const _GUID IID_ID3D11ShaderReflection;
 
 // @ 0x1003eb98 data

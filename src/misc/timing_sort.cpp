@@ -22,6 +22,7 @@
 #include <map>
 #include <utility>
 #include <algorithm>
+#include "largeinteger.h"
 
 // Like _Move above: inlined in the original.
 namespace std {
@@ -33,7 +34,6 @@ template <class T> __forceinline T *_Move_backward(T *first, T *last, T *dest)
 }
 
 struct tagSYMBOL;
-union _LARGE_INTEGER { struct { unsigned LowPart; long HighPart; } u; long long QuadPart; };
 
 template <int Pool, class T> class UTCPoolAllocator {
 public:

@@ -4,6 +4,7 @@
 // cbCon) and starts an empty file block. See the 2005 reference (MSVC-2005-Decomp/c2/dbg.c:568).
 // The subsection body sits at +4 (GenerateReloc is called on it), the header fields follow it.
 #include "context.h"
+#include "relocation.h"
 struct tagSYMBOL;
 
 namespace CPPCollectionClasses {
@@ -32,7 +33,6 @@ public:
     void AppendDWord(unsigned long);
 };
 
-struct Relocation { int kind; unsigned offset; tagSYMBOL *symbol, *target; };
 
 class DebugSSubsection {
 public:

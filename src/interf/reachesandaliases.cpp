@@ -2,6 +2,7 @@
 // ComputeReachesAndAliases (interf.obj): walks the blocks with the set of definitions that reach each instruction. It
 // records what every tracked definition may point at, gives every indirect access, call, intrinsic and inline assembly
 // block its points-at sets, and marks the values that escape. Returns the next free scope number.
+#include "intrinfo.h"
 #include "symlist.h"
 #include "func.h"
 #include "block.h"
@@ -209,10 +210,6 @@ struct TupleLink {
     Tuple *tuple;
 };
 
-struct tagINTR_INFO {
-    unsigned __int64 flags;
-    char field_8[16];
-};
 extern const tagINTR_INFO Intrin_attrs[];
 struct tagCALLGRAPHNODE;
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;

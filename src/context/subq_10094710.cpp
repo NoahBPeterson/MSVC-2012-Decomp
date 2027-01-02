@@ -4,9 +4,9 @@
 #include <map>
 #include <utility>
 #include <cstdlib>
+#include "warningtable.h"
 
 struct tagMOD;
-class WARNING_TABLE { public: int data[631]; };
 
 typedef std::pair<tagMOD *, WARNING_TABLE> ModWarning;
 typedef std::_Tree_node<std::pair<tagMOD * const, WARNING_TABLE>, void *> WarningNode;

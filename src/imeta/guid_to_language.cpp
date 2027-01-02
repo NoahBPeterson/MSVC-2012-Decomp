@@ -1,7 +1,5 @@
 // IMetaMapGuidToLanguage (imeta.obj): the CodeView number of a source language, from the GUID in a symbol file.
-#pragma pack(push, 1)
-struct _GUID { unsigned long data1; unsigned short data2, data3; unsigned char data4[8]; };
-#pragma pack(pop)
+#include "guid.h"
 extern "C" int __cdecl memcmp(const void *, const void *, unsigned);
 extern "C" const _GUID CorSym_LanguageType_C;
 extern "C" const _GUID CorSym_LanguageType_CPlusPlus;

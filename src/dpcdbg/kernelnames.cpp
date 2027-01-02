@@ -1,13 +1,9 @@
 // build: /GS /Zc:wchar_t-
 // Names for the kernels of parallel_for_each in the debug information.
+#include "guid.h"
 #include <stddef.h>
 #include "context.h"
 
-struct _GUID {
-    unsigned long data1;
-    unsigned short data2, data3;
-    unsigned char data4[8];
-};
 struct tagSYMBOL;
 struct callStubInfo {
     char field_0[8];

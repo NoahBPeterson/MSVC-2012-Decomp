@@ -1,5 +1,5 @@
 #include "call_types.h"
-template<class T> class InterlockedCounter { public: volatile T value; };
+#include "interlockedcounter.h"
 extern InterlockedCounter<unsigned long> L2Key;
 tagSYMBOL *ModSymLook(unsigned long, tagMOD *);
 namespace TypeSystem {

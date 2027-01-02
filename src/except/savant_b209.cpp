@@ -10,6 +10,7 @@
 #include "func.h"
 #include "module.h"
 #include "accesscontrolled.h"
+#include "relocation.h"
 
 struct tagSYMTAB;
 enum tagMEMPOOL;
@@ -190,11 +191,6 @@ static void __fastcall EmitSymbol(void *context, tagSYMBOL *sym);
 
 namespace DebugInfoClasses {
 
-struct Relocation {
-    int kind;
-    unsigned offset;
-    tagSYMBOL *symbol, *target;
-};
 
 // A growable buffer with its storage inside the object (dbg/buffer.h).
 template <class T, int N>

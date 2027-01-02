@@ -1,4 +1,5 @@
 // Finds the variables that exception handlers read and marks their definitions as written to memory.
+#include "symlink.h"
 #include "blocklists.h"
 #include "symlist.h"
 #include "func.h"
@@ -7,13 +8,6 @@
 #include "tuple.h"
 #include "context.h"
 struct tagREGION;
-struct tagSYMLINK {
-    int field_0;
-    int field_4;
-    int field_8;
-    void *field_c;
-    int field_10;
-};
 struct tagBV;
 struct tagREGION {
     int field_0;

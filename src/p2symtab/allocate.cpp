@@ -1,14 +1,11 @@
 #include <stdlib.h>
+#include "interlockedcounter.h"
 
 void *p2malloc(unsigned);
 __declspec(noreturn) void __cdecl fatal(int, ...);
 extern "C" long __cdecl _InterlockedIncrement(volatile long *);
 #pragma intrinsic(_InterlockedIncrement)
 
-template<class T> class InterlockedCounter {
-public:
-    volatile T value;
-};
 extern InterlockedCounter<unsigned long> Key;
 
 // @ 0x101a2970 exact

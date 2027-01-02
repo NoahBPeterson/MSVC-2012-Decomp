@@ -1,16 +1,11 @@
 // build: ltcg /Ob1
 // Appends the initializer records for a constant operand and gives the link where the next one goes.
+#include "symlink.h"
+#include "real_constant.h"
 #include "symbol.h"
 #include "fesymbol.h"
 #include "context.h"
 struct tagMOD;
-struct tagSYMLINK {
-    int field_0;
-    int field_4;
-    int field_8;
-    void *field_c;
-    int field_10;
-};
 
 static __forceinline tagMOD *CurrentModule()
 {
@@ -42,10 +37,6 @@ public:
     volatile T value;
 };
 extern InterlockedCounter<unsigned long> L2Key;
-struct s_realt {
-    double value;
-    short precision;
-};
 extern "C" int __cdecl _FMcheck(double *, short, int);
 extern "C" int __cdecl _FMrt_r4(const s_realt *src, float *out)
 {
@@ -92,7 +83,7 @@ initil **MscDoInitIl(initil **link, tagSYM *, Tuple *value, int size, int count)
     } else if (kind == 4) {
         link = InitCreateSymbolicSubrec(link, (tagSYMBOL *)value->sym, 0, size, INIT_2);
     } else if (kind == 3) {
-        link = InitCreateSymbolicSubrec(link, (tagSYMBOL *)value->sym->owner->field_4, value->sym->offset, size, INIT_2);
+        link = InitCreateSymbolicSubrec(link, (tagSYMBOL *)value->sym->owner->symbol, value->sym->offset, size, INIT_2);
     } else {
         tagSYMBOL *sym = (tagSYMBOL *)value->sym->field_4;
         if (sym->flags & 0x480) {

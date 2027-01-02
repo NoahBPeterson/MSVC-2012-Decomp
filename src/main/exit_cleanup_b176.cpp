@@ -3,7 +3,7 @@
 #include "module.h"
 #include "context.h"
 #include "accesscontrolled.h"
-template<class T> class InterlockedCounter { public: volatile T value; };
+#include "interlockedcounter.h"
 struct _iobuf;
 struct tagFILEMAPLIST;
 struct tagOBJMAPLIST;

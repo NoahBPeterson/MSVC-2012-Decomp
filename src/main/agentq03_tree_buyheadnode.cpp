@@ -3,6 +3,7 @@
 // rebuilt locally; its name is what the function's public name says.
 #include <map>
 #include <utility>
+#include "largeinteger.h"
 
 void *p2malloc(unsigned);
 
@@ -37,7 +38,6 @@ template <int P, class T, int Q, class U>
 inline bool operator!=(const UTCPoolAllocator<P, T> &, const UTCPoolAllocator<Q, U> &) { return false; }
 
 struct tagSYMBOL;
-union _LARGE_INTEGER { struct { unsigned LowPart; long HighPart; } u; long long QuadPart; };
 
 typedef std::pair<_LARGE_INTEGER, _LARGE_INTEGER> SymRange;
 

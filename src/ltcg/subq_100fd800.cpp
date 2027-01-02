@@ -5,6 +5,7 @@ class rwlock;
 #include "context.h"
 #include "module.h"
 #include "accesscontrolled.h"
+#include "access.h"
 #pragma intrinsic(wcscmp)
 
 struct tagFILEMAPLIST {
@@ -19,11 +20,6 @@ struct tagFILEMAPLIST {
     unsigned isPch : 1;
 };
 extern rwlock *global_symtab_lock;
-template <class T, rwlock *&Lock>
-class LockedAccess {
-public:
-    T ptr;
-};
 extern LockedAccess<tagFILEMAPLIST *, global_symtab_lock> FileMapList, FileMapListEnd;
 
 extern AccessControlled<unsigned, ValidateNoWorkerWrite> g_103e7fac;          // the number of the next mapped file
@@ -44,7 +40,7 @@ static __forceinline int NextId()
 void *__fastcall LtcgMapFile(wchar_t *name, unsigned long length, unsigned long offset, unsigned int *sizeOut, int isPch)
 {
     unsigned size;
-    for (tagFILEMAPLIST *f = FileMapList.ptr; f; f = f->next) {
+    for (tagFILEMAPLIST *f = FileMapList.value; f; f = f->next) {
         if (!wcscmp(f->name, name) && offset == f->offset && length == f->length) {
             LtcgPromoteFile(f);
             *sizeOut = f->size;
@@ -89,13 +85,13 @@ void *__fastcall LtcgMapFile(wchar_t *name, unsigned long length, unsigned long 
     f->length = length;
     f->size = bytes;
     f->offset = offset;
-    f->next = FileMapList.ptr;
+    f->next = FileMapList.value;
     f->prev = 0;
-    FileMapList.ptr = f;
+    FileMapList.value = f;
     if (f->next)
         f->next->prev = f;
     else
-        FileMapListEnd.ptr = f;
+        FileMapListEnd.value = f;
     f->isPch = isPch;
     *sizeOut = bytes;
     LtcgAddToMappedILByteCount(bytes);

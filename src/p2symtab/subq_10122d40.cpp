@@ -2,6 +2,7 @@
 #include "fesymbol.h"
 #include "symbol.h"
 #include "accesscontrolled.h"
+#include "interlockedcounter.h"
 
 #pragma pack(push, 1)
 struct tagSYMBOL;
@@ -21,7 +22,6 @@ struct tagSYMTAB { tagSYMBOL *buckets[0x400]; };
 enum tagMEMPOOL { POOL_0 = 0 };
 enum tagSSR_TYPE { SSR_X = 1 };
 
-template <class T> class InterlockedCounter { public: volatile T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 extern InterlockedCounter<unsigned long> Key;
 extern InterlockedCounter<unsigned long> L2Key;

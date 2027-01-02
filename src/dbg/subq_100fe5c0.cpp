@@ -3,17 +3,13 @@
 // IdScopeManager::PopulateIdScope from dbg.obj: walks the module chain, then reads
 // a record stream (module->field_2c4) and maps each _GUID to its tagMOD.
 // The std::map pieces are hand-declared as in subq_101b3010.cpp (same map type).
+#include "guid.h"
 #include <utility>
 #include <string.h>
 #include "pool.h"
 #include "module.h"
 
 struct tagMOD;
-struct _GUID {
-    unsigned long a;
-    unsigned short b, c;
-    unsigned char d[8];
-};
 
 namespace std {
 template<class K, class V, class Pr, class A> class map;

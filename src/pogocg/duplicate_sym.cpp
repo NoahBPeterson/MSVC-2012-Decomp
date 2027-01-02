@@ -1,5 +1,6 @@
 // PogoCgDuplicateInternalSymbol (pogocg.obj).
 #include "fesymbol.h"
+#include "interlockedcounter.h"
 #pragma pack(push, 1)
 #pragma pack(pop)
 
@@ -7,7 +8,6 @@ struct tagSYMTAB;
 enum tagMEMPOOL { MEMPOOL_4 = 4 };
 enum PutSymFlags { PUTSYM_DEFAULT = 0 };
 
-template <class T> class InterlockedCounter { public: volatile T value; };
 extern InterlockedCounter<long> ExtNumber;
 extern tagSYMTAB Symtab0;
 

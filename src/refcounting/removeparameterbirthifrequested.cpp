@@ -1,11 +1,8 @@
 // Removes the call that births a parameter's reference when the reference instruction asks for it, and empties the instruction's inline list.
 struct tagSYMBOL;
+#include "symlink.h"
 #include "tuple.h"
 #include "symbol.h"
-struct tagSYMLINK {
-    int field_0;
-    int field_4;
-};
 class RefCounting {
     static void RemoveParameterBirthIfRequested(Tuple *);
     static Tuple *FindReturnUserVar(Tuple *, Tuple **, bool);
@@ -53,7 +50,7 @@ void RefCounting::RemoveParameterBirthIfRequested(Tuple *instr)
         if (storage != 4 || fe->callconv != storage)
             continue;
         Tuple *var = FindReturnUserVar(t, &assign, false);
-        if ((var->kind == 2 || var->kind == 1) && var->sym->owner->field_4 && symbol == var->sym->symbol)
+        if ((var->kind == 2 || var->kind == 1) && var->sym->owner->symbol && symbol == var->sym->symbol)
             break;
     } while ((t = t->next) != 0);
     if (assign != t)

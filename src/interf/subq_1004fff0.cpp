@@ -1,6 +1,7 @@
 // build: ltcg /Ob1
 // ItfFuncInterf2 (interf.obj): walks a function's code once more after ItfSummarizeFuncInterf and records for its
 // callers which globals it writes and reads, directly or through what it calls, and whether it always returns.
+#include "intrinfo.h"
 #include "callgraphnode.h"
 #include "symlist.h"
 #include "sbv.h"
@@ -25,10 +26,6 @@ struct tagSSRTREE;
 // The memory locations that belong to one number.
 
 
-struct tagINTR_INFO {
-    unsigned __int64 flags;
-    char field_8[0x10];
-};
 extern const tagINTR_INFO Intrin_attrs[];
 
 // A call of the function by itself.

@@ -4,6 +4,7 @@
 #include "module.h"
 #include "context.h"
 #include "accesscontrolled.h"
+#include "relocation.h"
 struct tagMOD;
 struct PooledMemoryAllocatorFreelist;
 enum tagMEMPOOL;
@@ -59,11 +60,6 @@ public:
     __forceinline ~SymbolBuffer() {}
 };
 
-struct Relocation {
-    int kind;
-    unsigned offset;
-    tagSYMBOL *symbol, *target;
-};
 
 class DebugSSubsection {
 public:

@@ -1,5 +1,6 @@
 // build: ltcg
 // Tuple::CmpLeafs: an order over operands, by kind, type and value (tuple.obj).
+#include "real_constant.h"
 #include <string.h>
 #include "context.h"
 #pragma intrinsic(strcmp)
@@ -113,7 +114,6 @@ int SymCmpSym(tagSYM *a, tagSYM *b);
 unsigned char FPMOperationIsAllowed(FPMOperation operation);
 // The real functions are in src/fmath; bodies stand here because the original passes the first two arguments in
 // registers, which the compiler does when it sees the callee and all its callers. The first one is only a stand-in.
-struct s_realt { double value; };
 extern "C" __declspec(noinline) int __cdecl _FMcompare(int mask, const s_realt *a, const s_realt *b)
 {
     volatile double x = a->value, y = b->value;

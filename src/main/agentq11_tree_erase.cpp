@@ -3,9 +3,9 @@
 #include <map>
 #include <utility>
 #include <cstdlib>
+#include "largeinteger.h"
 
 struct tagSYMBOL;
-union _LARGE_INTEGER { struct { unsigned LowPart; long HighPart; } u; long long QuadPart; };
 typedef tagSYMBOL *SymPtr;
 typedef std::pair<SymPtr, std::pair<_LARGE_INTEGER, _LARGE_INTEGER> > TimingEntry;
 typedef std::_Tree_node<std::pair<SymPtr const, std::pair<_LARGE_INTEGER, _LARGE_INTEGER> >, void *> TimingNode;

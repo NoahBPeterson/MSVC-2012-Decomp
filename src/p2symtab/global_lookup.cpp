@@ -1,10 +1,10 @@
 #include "rwlock_inline.h"
 #include "symtab.h"
+#include "interlockedcounter.h"
 extern rwlock *global_symtab_lock;
 extern tagSYMTAB Symtab0;
 class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
-template<class T> class InterlockedCounter { public: volatile T value; };
 extern InterlockedCounter<unsigned long> L2Key;
 struct tagSSRMAP { tagSYMBOL *GetL2Ssr(bool); };
 tagSSRMAP *ModGetSsrMapFromL1Key(unsigned long, tagMOD *);

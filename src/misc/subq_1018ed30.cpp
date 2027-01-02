@@ -1,10 +1,10 @@
 // build: ltcg
 // MscQuestionToAbs from misc.obj: x < 0 ? -x : x becomes the intrinsic for the absolute value.
+#include "real_constant.h"
 #include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 
-struct s_realt { double value; };
 extern "C" int __cdecl memcmp(const void *a, const void *b, unsigned int size);
 
 // The real body (src/fmath/fmexact_match.cpp): the original passes both arguments in registers, which the link does

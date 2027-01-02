@@ -1,9 +1,6 @@
 // Tests on the numbers of the DPC intrinsics.
+#include "intrinfo.h"
 #include "tuple.h"
-struct tagINTR_INFO {
-    unsigned __int64 flags;                         // bits 0..3: the class
-    char field_8[0x10];
-};
 extern const tagINTR_INFO Intrin_attrs[];
 
 // @ 0x102347e0 exact

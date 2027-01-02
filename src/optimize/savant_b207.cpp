@@ -2,6 +2,7 @@
 // WvmGetUnsupportedIntrinsicFromMSIL (mdmiscw.obj). Each object sees its own layout of the shared
 // records, so every function declares what it needs here.
 // build: /GS /Zc:wchar_t-
+#include "intrinfo.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -277,10 +278,6 @@ void __fastcall IMetaOpenScope(tagCILMETASCOPE *scope, char *path, unsigned flag
 // ---------------------------------------------------------------------------
 
 // One entry of the intrinsic table (Intrin_attrs), 0x18 bytes.
-struct tagINTR_INFO {
-    __int64 flags;                  // 0x00
-    char rest[0x10];
-};
 extern const tagINTR_INFO Intrin_attrs[];
 
 extern AccessControlled<int, ValidateNoWorkerWrite> DeferredDiagnosticPragma;

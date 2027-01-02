@@ -1,5 +1,6 @@
 // build: ltcg /EHs-c- /Zc:wchar_t-
 // obj_start of emit.obj: chooses the functions that write the object file and starts it.
+#include "guid.h"
 #include "module.h"
 #include "tuple.h"
 #include "context.h"
@@ -16,12 +17,6 @@ struct initil;
 struct tagFILEMAPLIST;
 struct tagOBJMAPLIST;
 class IdScopeManager;
-
-struct _GUID {
-    unsigned long a;
-    unsigned short b, c;
-    unsigned char d[8];
-};
 
 template<int Pool, class T> class UTCPoolAllocator {
 };
@@ -74,7 +69,6 @@ public:
     struct LessGuid {};
     void PopulateIdScope(std::map<_GUID, tagMOD *, LessGuid, UTCPoolAllocator<4, std::pair<_GUID, tagMOD *> > > *);
 };
-
 
 extern AccessControlled<void (__fastcall *)(tagFUNC *), ValidateNoWorkerWrite> dbg_entry;
 extern AccessControlled<void (__fastcall *)(), ValidateNoWorkerWrite> pdb_end, pob_end, obj_startcode, obj_stopcode;

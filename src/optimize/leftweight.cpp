@@ -1,4 +1,5 @@
 // build: /O2 /Oy-
+#include "intrinfo.h"
 #include "tuple.h"
 #include "sym.h"
 
@@ -7,10 +8,6 @@ int __fastcall OptCmpHashVal(Tuple *a, Tuple *b);
 template<class T> T *MscMergeSort(T *list, int (*cmp)(T *, T *), T **tail);
 
 // The attributes of an intrinsic, by intrinsic number.
-struct tagINTR_INFO {
-    unsigned __int64 flags;     // 0x800000: the intrinsic is commutative
-    char field_8[0x10];
-};
 extern const tagINTR_INFO Intrin_attrs[];
 
 // Plain accessors, with no assertion in any of them. c2 folds what an accessor returns into its use, and then shares equal

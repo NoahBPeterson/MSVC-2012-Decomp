@@ -1,6 +1,7 @@
 // build: ltcg /Ob1 /GS
 // @ 0x10150b40 forced 0,1,2,3,4,5,6,7,8,9,13,14,15,16,21,22,23,24,25,17,20,10,12,11,18,19; frame align on
 // CgiMMCombineConstantArgs: packs the constant arguments of an intrinsic call into one vector constant.
+#include "real_constant.h"
 #include "tuple.h"
 #include <string.h>
 #pragma intrinsic(memset)
@@ -9,10 +10,6 @@ Tuple *CgiGetConstArg(Tuple *, Tuple *);
 Tuple *MscMakeVectorConstTuple(TupleType, unsigned char *);
 unsigned long LoMoveOpcode(TupleType);
 unsigned long MapOpcode(unsigned long);
-struct s_realt {
-    double value;
-    short precision;
-};
 // The original stores a copied double and reads it back; c2 forwards the store without this.
 #pragma fenv_access(on)
 extern "C" int __cdecl _FMcheck(double *, short, int);

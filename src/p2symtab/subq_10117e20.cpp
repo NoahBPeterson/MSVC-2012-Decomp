@@ -11,6 +11,7 @@ extern "C" void _ReadWriteBarrier();
 struct tagSYMBOL;
 #include "fesymbol.h"
 #include "accesscontrolled.h"
+#include "interlockedcounter.h"
 
 enum tagSSR_TYPE {
     SSR_VARIABLE = 1, SSR_VARIABLE_2 = 2, SSR_FUNCTION = 4, SSR_SEGMENT = 9, SSR_DEFINED_FUNCTION = 0xe,
@@ -40,7 +41,6 @@ struct MapEntry {
 struct FESYMMAP { MapEntry *buckets[0x400]; };
 
 class NoValidation;
-template<class T> class InterlockedCounter { public: volatile T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 extern InterlockedCounter<unsigned long> L2Key;
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;

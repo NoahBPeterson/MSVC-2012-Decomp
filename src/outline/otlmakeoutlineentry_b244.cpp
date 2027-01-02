@@ -7,6 +7,7 @@
 #include "context.h"
 #include "fesymbol.h"
 #include "accesscontrolled.h"
+#include "interlockedcounter.h"
 #pragma intrinsic(strlen)
 
 struct tagFUNC;
@@ -16,7 +17,6 @@ struct tagBESYMTAB;
 struct tagLINERANGE;
 struct tagCALLGRAPHNODE;
 struct tagSYMBOL;
-template <class T> class InterlockedCounter { public: volatile T value; };
 enum tagMEMPOOL { POOL_0, POOL_4 = 4 };
 enum tagSSR_TYPE { SSR_FUNCTION = 0xe };
 enum PutSymFlags { PUTSYM_DEFAULT };

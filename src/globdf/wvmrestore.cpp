@@ -1,16 +1,12 @@
 // Reconstruct the per-symbol definitions before the second pass over the tuple list.
 // build: ltcg
+#include "intrinfo.h"
 #include "sympool.h"
 #include "besymtab.h"
 #include "symbol.h"
 #include "flowblocks.h"
 #include "context.h"
 #include "accesscontrolled.h"
-
-struct tagINTR_INFO {
-    __int64 attributes;
-    char field_8[0x10];
-};
 
 extern const tagINTR_INFO Intrin_attrs[];
 int MscWantToCSEIntrin(Tuple *);
@@ -61,7 +57,7 @@ void GdfWvmRestoreSdsu(tagFUNC *func)
             continue;
         if (t->opcode == 0x553) {
             unsigned id = t->intrinNum;
-            if (((Intrin_attrs[id].attributes & 0x40) || MscCanCSEIntrin(id, t)) &&
+            if (((Intrin_attrs[id].flags & 0x40) || MscCanCSEIntrin(id, t)) &&
                 MscWantToCSEIntrin(t) && id - 0xba5 <= 2) {
                 Tuple *dst = t->dst;
                 tagSYM *sym = dst->sym;

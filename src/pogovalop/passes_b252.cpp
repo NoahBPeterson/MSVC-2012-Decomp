@@ -12,6 +12,7 @@
 #include "tuple.h"
 #include "context.h"
 #include "accesscontrolled.h"
+#include "access.h"
 struct tagPROBEINFO;
 struct tagPOGOVALUEPROBE;
 
@@ -63,7 +64,6 @@ public:
     AutoWriteLock(rwlock *, char *, int);
     ~AutoWriteLock() { if (held) lock->Release(); }
 };
-template<class T, rwlock *&Lock> class LockedAccess { public: T value; };
 
 extern rwlock *LtcgNonICFCandidateLock;
 extern LockedAccess<tagSYMLIST *, LtcgNonICFCandidateLock> LtcgNonICFCandidateList;

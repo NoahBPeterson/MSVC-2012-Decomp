@@ -1,6 +1,6 @@
 // Per-function performance counters in the work queue.
+#include "largeinteger.h"
 struct tagSYMBOL;
-union _LARGE_INTEGER { __int64 QuadPart; };
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(_LARGE_INTEGER *);
 
 template<int Pool, class T> class UTCPoolAllocator;

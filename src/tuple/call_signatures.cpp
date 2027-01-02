@@ -2,6 +2,7 @@
 #include "rwlock.h"
 #include "tuple.h"
 #include <string.h>
+#include "access.h"
 extern rwlock *global_symtab_lock;
 class AutoReadLock {
     rwlock *lock;
@@ -32,7 +33,6 @@ struct tagCALLSIGNATURE {
     int count;
     tagCALLSIGNATURETYPE args[1];
 };
-template<class T, rwlock *&Lock> class LockedAccess { public: T ptr; };
 extern LockedAccess<tagCALLSIGNATURE *, global_symtab_lock> TupCallSignatureList[];
 char *getmem(unsigned, unsigned);
 
@@ -58,7 +58,7 @@ tagCALLSIGNATURE *Tuple::LookUpCallSignature(unsigned char convention, int count
 {
     // The volatile read keeps the lock an argument, as it is where other files pass other locks.
     AutoReadLock guard((rwlock *volatile &)global_symtab_lock, 0, 0);
-    tagCALLSIGNATURE **head = &TupCallSignatureList[hash].ptr;
+    tagCALLSIGNATURE **head = &TupCallSignatureList[hash].value;
     tagCALLSIGNATURE **link = head;
     tagCALLSIGNATURE *p = *head;
     while (p) {
@@ -97,8 +97,8 @@ tagCALLSIGNATURE *Tuple::EnterCallSignature(unsigned char convention, int count,
         memcpy(p->args, args, count * sizeof(*args));
         p->field_4 = 0;
         AutoWriteLock guard((rwlock *volatile &)global_symtab_lock, 0, 0);
-        p->next = TupCallSignatureList[hash].ptr;
-        TupCallSignatureList[hash].ptr = p;
+        p->next = TupCallSignatureList[hash].value;
+        TupCallSignatureList[hash].value = p;
     }
     return p;
 }

@@ -1,6 +1,7 @@
 // build: /GS ltcg
 // OptDoubleConstCanMakeSingle from optimize.obj: can the double constant of a tuple be narrowed
 // to a single-precision float without loss?
+#include "real_constant.h"
 #include "pool.h"
 #include "tuple.h"
 #include <float.h>
@@ -9,14 +10,6 @@ extern "C" {
 extern int ___security_cookie;
 void __cdecl __security_check_cookie(void *);
 }
-
-#pragma pack(push, 4)
-struct s_realt {
-    double value;
-    short field_8;
-    short precision;                // 0x0a
-};
-#pragma pack(pop)
 
 // The conversions of fmath.obj (src/fmath/convert.cpp, fmrt_r4.cpp). They are __cdecl by their names; the link sees
 // their bodies and passes the arguments in registers. The two that fill in an s_realt hand it on to _FMcheck here, which

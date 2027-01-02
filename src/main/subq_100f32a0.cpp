@@ -4,12 +4,9 @@
 #include "pool.h"
 #include <map>
 #include <cstdlib>
+#include "warningtable.h"
 
 struct tagMOD;
-class WARNING_TABLE {
-public:
-    short e[128][2];
-};
 
 typedef std::pair<tagMOD *, WARNING_TABLE> WarningEntry;
 typedef std::_Tree_node<std::pair<tagMOD *const, WARNING_TABLE>, void *> WarningNode;

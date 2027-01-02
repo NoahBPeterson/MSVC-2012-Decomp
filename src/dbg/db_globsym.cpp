@@ -1,6 +1,7 @@
 // Writes the debug record of a global data symbol with its undecorated name.
 #include <string.h>
 #include "fesymbol.h"
+#include "relocation.h"
 struct tagSYMBOL;
 namespace CPPCollectionClasses {
 template<int N> class PooledMemoryAllocator {};
@@ -33,11 +34,6 @@ public:
     __forceinline ~SymbolBuffer() {}
     void AppendWord(unsigned short);
     void AppendDWord(unsigned long);
-};
-struct Relocation {
-    int kind;
-    unsigned offset;
-    tagSYMBOL *symbol, *target;
 };
 class DebugSSubsection {
 public:

@@ -7,6 +7,7 @@
 #include <new>
 #include <utility>
 #include "pool.h"
+#include "largeinteger.h"
 
 namespace std {
 template <class T> class allocator {};
@@ -36,9 +37,6 @@ protected:
 };
 } // namespace std
 
-union _LARGE_INTEGER {
-    long long QuadPart;
-};
 
 struct tagSYMBOL;
 

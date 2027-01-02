@@ -4,6 +4,7 @@
 #include "module.h"
 #include "context.h"
 #include "accesscontrolled.h"
+#include "access.h"
 
 
 struct tagFILEMAPLIST {
@@ -72,10 +73,6 @@ public:
     ~AutoWriteLock() { if (held) lock->Release(); }
 };
 
-template <class T, rwlock *&Lock> class LockedAccess {
-public:
-    T ptr;
-};
 extern LockedAccess<tagFILEMAPLIST *, global_symtab_lock> FileMapList;      // 0x103049e0
 extern LockedAccess<tagFILEMAPLIST *, global_symtab_lock> FileMapListEnd;   // 0x103049d8
 
@@ -98,13 +95,13 @@ static __forceinline void PromoteFile(tagFILEMAPLIST *map)
     if (map->next) {
         map->next->prev = map->prev;
     } else {
-        FileMapListEnd.ptr = FileMapListEnd.ptr->prev;
-        FileMapListEnd.ptr->next = 0;
+        FileMapListEnd.value = FileMapListEnd.value->prev;
+        FileMapListEnd.value->next = 0;
     }
-    map->next = FileMapList.ptr;
+    map->next = FileMapList.value;
     map->prev = 0;
-    FileMapList.ptr->prev = map;
-    FileMapList.ptr = map;
+    FileMapList.value->prev = map;
+    FileMapList.value = map;
 }
 
 // @ 0x100fb1f0 forced 0,1,2,3,4,5,7,9,10,12,14,15,17,26,27,29,30,31,19,20,22,21,8/6,11,13,16,18,23,24,25,28; frame align on; inline ?AcquireExclusive@rwlock@@QAEXXZ yes; inline ?PromoteFile@@YIXPAUtagFILEMAPLIST@@@Z#1/??1AutoWriteLock@@QAE@XZ#1/?Release@rwlock@@QAEXXZ yes; inline ??1AutoWriteLock@@QAE@XZ#1/?Release@rwlock@@QAEXXZ yes; reg t637 ecx; reg _offset$1 eax; reg _file$1 edi

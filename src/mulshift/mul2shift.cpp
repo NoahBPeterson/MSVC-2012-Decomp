@@ -1,16 +1,10 @@
 // Rewrites the multiplications and divisions by constants of a function as shifts and additions.
+#include "symlink.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYMLINK {
-    int field_0;
-    int field_4;
-    int field_8;
-    void *field_c;
-    int field_10;
-};
 #include "accessors.h"
 void SymSetSyDef(tagSYM *, Tuple *);
 extern "C" void _ReadWriteBarrier();

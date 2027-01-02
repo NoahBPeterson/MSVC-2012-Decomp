@@ -4,13 +4,10 @@
 #include "pool.h"
 #include <utility>
 #include "accesscontrolled.h"
+#include "largeinteger.h"
 
 struct tagSYMBOL;
 struct tagCALLGRAPHNODE;
-union _LARGE_INTEGER {
-    struct { unsigned LowPart; long HighPart; } u;
-    __int64 QuadPart;
-};
 
 namespace std {
 

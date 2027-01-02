@@ -4,6 +4,7 @@
 #include <string>
 #include <stdio.h>
 #include "pool.h"
+#include "access.h"
 
 class tagSYMBOL;
 
@@ -27,11 +28,6 @@ class rwlock;
 extern rwlock *ListingBufferSpillLock;
 
 // A wrapper whose first member is the guarded value.
-template <class T, rwlock *&Lock>
-class LockedAccess {
-public:
-    T value;
-};
 
 extern LockedAccess<_iobuf *, ListingBufferSpillLock> ListingBufferSpillFile;
 

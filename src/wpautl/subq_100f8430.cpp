@@ -4,9 +4,9 @@
 // The std pieces are declared here by hand so that _Alloc_construct::_Fn stays
 // an out-of-line call, as in the original.
 #include "pool.h"
+#include "warningtable.h"
 
 struct tagMOD;
-class WARNING_TABLE { public: int data[631]; };
 
 namespace std {
 

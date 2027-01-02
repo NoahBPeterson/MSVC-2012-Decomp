@@ -4,6 +4,7 @@
 #include "context.h"
 #include "fesymbol.h"
 #include "accesscontrolled.h"
+#include "interlockedcounter.h"
 extern "C" __declspec(dllimport) unsigned long __stdcall GetCurrentThreadId();
 extern "C" __declspec(dllimport) void __stdcall AcquireSRWLockExclusive(void **);
 extern "C" __declspec(dllimport) void __stdcall ReleaseSRWLockExclusive(void **);
@@ -63,7 +64,6 @@ public:
     int TransferEntry(tagSYMBOL *, unsigned long);
 };
 
-template<class T> class InterlockedCounter { public: volatile T value; };
 extern InterlockedCounter<unsigned long> Key, L2Key;
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg, Fcvtcil;
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> GlobalSegments, GlobalSegmentTail;

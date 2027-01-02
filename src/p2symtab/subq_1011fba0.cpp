@@ -3,13 +3,13 @@
 // own keys, which its map translates to a key of the whole program.
 #include "rwlock_inline.h"
 #include "symtab.h"
+#include "interlockedcounter.h"
 
 extern rwlock *global_symtab_lock;
 extern rwlock *SsrMapLock;
 extern tagSYMTAB Symtab0;
 class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
-template<class T> class InterlockedCounter { public: volatile T value; };
 extern InterlockedCounter<unsigned long> L2Key;
 extern AccessControlled<int, ValidateNoWorkerWrite> g_103e81b8;      // resolved entries keep the symbol
 tagSYMBOL *symlook(unsigned long key, tagMOD *module);

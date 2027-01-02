@@ -3,7 +3,6 @@
 // instead, whose classes have the constructors.
 #include "accesscontrolled.h"
 #ifndef GLOBAL_WRAPPERS
-#define GLOBAL_WRAPPERS
 
 class ValidateNoWorkerAccess;
 class NoValidation;

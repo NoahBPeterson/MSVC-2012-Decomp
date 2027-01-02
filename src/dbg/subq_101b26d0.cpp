@@ -1,6 +1,7 @@
 // build: /GS
 // Emits a module's build-info record into its debug section (dbg.obj).
 #include "module.h"
+#include "relocation.h"
 struct tagSYMBOL;
 struct tagLOCBLK;
 namespace CodeViewInfo { class BinaryAnnotation; }
@@ -40,11 +41,6 @@ public:
     __forceinline ~SymbolBuffer() {}
 };
 
-struct Relocation {
-    int kind;
-    unsigned offset;
-    tagSYMBOL *symbol, *target;
-};
 
 class DebugSSubsection {
 public:

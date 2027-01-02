@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // Collects the parameters, this included, that would be restrict if the callers agree, and notes what each of them depends on.
+#include "symlink.h"
 #include "module.h"
 #include "callgraph.h"
 #include "fesymbol.h"
@@ -10,13 +11,6 @@
 #include "bitvector.h"
 #include "accesscontrolled.h"
 
-struct tagSYMLINK {
-    int field_0;
-    int field_4;
-    int field_8;
-    void *field_c;
-    int field_10;
-};
 namespace InterProceduralRestrictAnalysis {
 class RestrictnessNode {};
 class FunctionRestrictnessNode : public RestrictnessNode {};
@@ -71,7 +65,7 @@ void WpaBUCollectAlmostRestrictParams(tagFUNC *func)
     }
     for (Tuple *param = (Tuple *)Tuple::FindNext(func->graph->first->marker, 0x17)->indirectSym; param; param = param->next) {
         if (WpaSymIsRestrict(param->sym, 0)) {
-            tagSYMBOL *symbol = (tagSYMBOL *)param->sym->owner->field_4;
+            tagSYMBOL *symbol = (tagSYMBOL *)param->sym->owner->symbol;
             if (IsEnabled() && SymbolRestrictnessPending(symbol)) {
                 int at = number;
                 tagSYMBOL *function = func->symbol;

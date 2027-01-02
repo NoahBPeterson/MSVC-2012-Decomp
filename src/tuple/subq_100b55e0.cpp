@@ -1,5 +1,6 @@
 // build: ltcg
 // tuple.obj: do two leaves at the end of a tree stand for the same operand.
+#include "real_constant.h"
 #include "tuple.h"
 
 struct tagSYM;
@@ -9,9 +10,6 @@ struct tagBV;
 
 int __fastcall SymCmpSym(tagSYM *, tagSYM *);
 unsigned char __fastcall SbvCmp(tagBV *, tagBV *);
-struct s_realt {
-    double value;
-};
 
 // src/fmath/real.cpp has the function itself; its body stands here so that the link passes the first two arguments in
 // registers. Ending in two returns, it leaves ecx alone as the original does, and the callers then drop the pushed

@@ -1,10 +1,5 @@
 // guiddef.h's operator==, which the compiler kept as a function.
-struct _GUID {
-    unsigned long Data1;
-    unsigned short Data2;
-    unsigned short Data3;
-    unsigned char Data4[8];
-};
+#include "guid.h"
 
 extern "C" int IsEqualGUID(const _GUID &a, const _GUID &b);
 

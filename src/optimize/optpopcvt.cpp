@@ -1,14 +1,8 @@
 // Takes a conversion off an operand and puts it on the result of the instruction.
+#include "symlink.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYMLINK {
-    int field_0;
-    int field_4;
-    int field_8;
-    void *field_c;
-    int field_10;
-};
 #include "accessors.h"
 CHECKED_READ(src)
 Tuple *OptLiftSrc(Tuple *, Tuple *);

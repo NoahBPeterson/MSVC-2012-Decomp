@@ -3,6 +3,7 @@
 #include "fesymbol.h"
 #include <stddef.h>
 #include "accesscontrolled.h"
+#include "access.h"
 #pragma intrinsic(_alloca)
 extern "C" void *__cdecl _alloca(size_t);
 
@@ -37,7 +38,6 @@ struct tagIFILE {
 };
 
 class rwlock;
-template<class T, class rwlock *&Lock> class LockedAccess { public: T value; };
 extern rwlock *global_symtab_lock;
 extern LockedAccess<wchar_t *, global_symtab_lock> CoffTmpFile;
 

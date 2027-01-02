@@ -1,14 +1,10 @@
 // Tree members from dbg.obj (module maps of the debug info writer).
+#include "guid.h"
 #include <map>
 #include <utility>
 #include "pool.h"
 
 struct tagMOD;
-struct _GUID {
-    unsigned long a;
-    unsigned short b, c;
-    unsigned char d[8];
-};
 class IdScopeManager {
 public:
     struct LessGuid {

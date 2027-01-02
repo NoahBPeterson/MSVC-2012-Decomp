@@ -1,15 +1,9 @@
 // build: /GS /Zc:wchar_t-
 // The lines and the names of the local variables of a method, from its debug information (imeta.obj).
+#include "guid.h"
 #include "metadata.h"
 #include <string.h>
 #pragma intrinsic(wcscmp, wcslen)
-
-struct _GUID {
-    unsigned long Data1;
-    unsigned short Data2;
-    unsigned short Data3;
-    unsigned char Data4[8];
-};
 
 #define SLOT(n) virtual long __stdcall slot_##n() = 0;
 struct ISymUnmanagedDocument : IUnknownBase {

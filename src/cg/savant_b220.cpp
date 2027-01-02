@@ -5,6 +5,7 @@
 #include "func.h"
 #include "context.h"
 #include "accesscontrolled.h"
+#include "interlockedcounter.h"
 
 
 struct tagCALLGRAPHEDGE;
@@ -149,7 +150,6 @@ extern "C" unsigned __cdecl strlen(const char *);
 #pragma intrinsic(strlen)
 extern "C" __declspec(dllimport) int __cdecl strcpy_s(char *, unsigned, const char *);
 
-template <class T> class InterlockedCounter { public: volatile T value; };
 
 extern "C" long __cdecl _InterlockedIncrement(volatile long *);
 #pragma intrinsic(_InterlockedIncrement)

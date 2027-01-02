@@ -1,5 +1,6 @@
 // build: ltcg
 // Printing one emitted instruction in the listing.
+#include "symlink.h"
 #include "wvm_opcodes.h"
 #include "context.h"
 #include "real_constant.h"
@@ -8,7 +9,6 @@
 struct tagSYMBOL;
 struct tagCALLSIGNATURE;
 struct SignatureRef { int field_0; tagCALLSIGNATURE *signature; };
-struct tagSYMLINK { int field_0; tagSYMBOL *symbol; };
 // The value of an integer constant.
 union IntValue {
     signed char i1;

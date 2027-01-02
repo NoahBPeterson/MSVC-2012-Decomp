@@ -3,6 +3,7 @@
 // Library tree member from dbg.obj: std::_Tree<std::_Tmap_traits<_GUID, tagMOD *,
 //     IdScopeManager::LessGuid, UTCPoolAllocator<4, std::pair<_GUID, tagMOD *> >, false>
 //     >::_Insert_nohint(bool, std::pair<_GUID const, tagMOD *> &, node *)
+#include "guid.h"
 #include "pool.h"
 #include <map>
 #include <string>
@@ -10,7 +11,6 @@
 #include <string.h>
 
 struct tagMOD;
-struct _GUID { unsigned long data1; unsigned short data2, data3; unsigned char data4[8]; };
 class IdScopeManager {
 public:
     struct LessGuid {

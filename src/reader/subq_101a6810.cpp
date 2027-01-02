@@ -1,15 +1,11 @@
 // build: ltcg
 // Reverts a zero initialization: a memset intrinsic that zeroes a symbol's
 // range becomes one assignment per element (reader.obj).
+#include "real_constant.h"
 #include "symbol.h"
 #include "tuple.h"
 
 
-struct s_realt {
-    double value;
-    short field_8;
-    short precision;
-};
 extern s_realt Flzero;
 
 

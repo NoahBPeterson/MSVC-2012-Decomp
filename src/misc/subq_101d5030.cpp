@@ -8,10 +8,10 @@
 #include <map>
 #include <vector>
 #include "pool.h"
+#include "largeinteger.h"
 
 struct tagSYMBOL;
 
-union _LARGE_INTEGER { struct { unsigned LowPart; long HighPart; } u; long long QuadPart; };
 
 // Signature from the mangled name of the enclosing function:
 // void __fastcall GenerateCodeGenSummary(const std::map<tagSYMBOL *, std::pair<_LARGE_INTEGER,

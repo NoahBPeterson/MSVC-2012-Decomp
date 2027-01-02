@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t-
 // Decompiled functions from imeta.obj.
+#include "guid.h"
 #include "corsig.h"
 #include "tuple.h"
 #include "pool.h"
@@ -246,12 +247,6 @@ void IMetaMakeValueTypeOrClassSig(tagCORSIG *sig, int, unsigned char, int token)
     }
 }
 
-struct _GUID {
-    unsigned long Data1;
-    unsigned short Data2;
-    unsigned short Data3;
-    unsigned char Data4[8];
-};
 extern "C" unsigned char g_10020be0[16];
 extern "C" unsigned char g_10020bf0[16];
 

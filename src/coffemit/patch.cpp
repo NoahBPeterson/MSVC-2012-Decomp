@@ -1,6 +1,7 @@
 // Copies bytes over part of a data buffer, in the temporary file when the buffer was moved there.
 #include "fesymbol.h"
 #include "accesscontrolled.h"
+#include "access.h"
 typedef struct _iobuf FILE;
 
 extern AccessControlled<_iobuf *, ValidateNoWorkerWrite> g_103e6ff8;
@@ -14,10 +15,6 @@ extern "C" __declspec(dllimport) void __cdecl free(void *);
 extern "C" __declspec(dllimport) int __cdecl _wfopen_s(FILE **, const wchar_t *, const wchar_t *);
 class rwlock;
 extern rwlock *global_symtab_lock;
-template <class T, rwlock *&Lock> class LockedAccess {
-public:
-    T value;
-};
 extern LockedAccess<unsigned short *, global_symtab_lock> CoffTmpFile;
 struct IfileSpill {
     long position;

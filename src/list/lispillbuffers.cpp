@@ -1,6 +1,7 @@
 // build: /Zc:wchar_t-
 // Writes the finished listing buffers to a temporary file once they hold more than ten million bytes.
 #include "rwlock.h"
+#include "access.h"
 class AutoWriteLock {
     rwlock *lock;
     bool held;
@@ -19,10 +20,6 @@ struct _iobuf;
 struct tagSYMBOL;
 extern rwlock *ListingBufferSpillLock;
 extern rwlock *global_symtab_lock;
-template <class T, rwlock *&Lock> class LockedAccess {
-public:
-    T value;
-};
 extern LockedAccess<_iobuf *, ListingBufferSpillLock> ListingBufferSpillFile;
 class LISTER_BUFFER {
 public:

@@ -2,6 +2,7 @@
 #include "context.h"
 #include "fesymbol.h"
 #include "accesscontrolled.h"
+#include "interlockedcounter.h"
 #pragma pack(push, 1)
 struct initil {
     char field_0[0x10];
@@ -13,7 +14,6 @@ struct tagSYMTAB { tagSYMBOL *buckets[0x400]; };
 // The symbol's scope: the three bits in its storage byte at 0x3f.
 static __forceinline int SymScope(const tagSYMBOL *sym) { int v = sym->scope_3f; __assume(sym != 0); return v; }
 
-template<class T> class InterlockedCounter { public: volatile T value; };
 extern InterlockedCounter<unsigned long> Key;
 extern InterlockedCounter<unsigned long> L2Key;
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;

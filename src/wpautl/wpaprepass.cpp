@@ -4,14 +4,11 @@
 #include <map>
 #include "context.h"
 #include "accesscontrolled.h"
+#include "warningtable.h"
 struct tagMOD;
 struct tagSYMLIST;
 struct tagLOGGRAPH;
 enum tagMEMPOOL { POOL_NONE };
-class WARNING_TABLE {
-public:
-    short e[128][2];
-};
 typedef UTCPoolAllocator<48, std::pair<tagMOD *, WARNING_TABLE> > WarningAllocator;
 typedef std::map<tagMOD *, WARNING_TABLE, std::less<tagMOD *>, WarningAllocator> WarningMap;
 typedef std::_Tree<std::_Tmap_traits<tagMOD *, WARNING_TABLE, std::less<tagMOD *>, WarningAllocator, false> > WarningTree;

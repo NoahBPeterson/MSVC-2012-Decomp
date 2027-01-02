@@ -1,14 +1,8 @@
 // Fills in a range descriptor from the constants or the symbol at its ends, and makes it when there is none.
+#include "symlink.h"
 #include "symbol.h"
 #include "tuple.h"
 enum tagMEMPOOL { POOL_0 };
-struct tagSYMLINK {
-    int field_0;
-    int field_4;
-    int field_8;
-    void *field_c;
-    int field_10;
-};
 struct IntLeaf {
     char field_0[0x28];
     __int64 value;
@@ -68,10 +62,10 @@ tagWPARANGEDESC *WpaSetRangeDesc(tagWPARANGEDESC *range, Tuple *low, Tuple *high
         range->high.real = CopyReal(high);
     } else if (IsKind(leaf->kind, 4)) {
         range->low.kind = 3;
-        range->low.symbol = leaf->sym->owner->field_4;
+        range->low.symbol = (int)leaf->sym->owner->symbol;
     } else if (IsKind(leaf->kind, 3)) {
         range->low.kind = 4;
-        range->low.symbol = leaf->sym->owner->field_4;
+        range->low.symbol = (int)leaf->sym->owner->symbol;
     }
     return range;
 }

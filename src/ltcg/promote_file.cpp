@@ -1,4 +1,5 @@
 #include "rwlock.h"
+#include "access.h"
 extern rwlock *global_symtab_lock;
 class AutoWriteLock {
     rwlock *lock;
@@ -9,10 +10,6 @@ public:
 };
 struct tagFILEMAPLIST {
     tagFILEMAPLIST *next, *prev;
-};
-template<class T, rwlock *&Lock> class LockedAccess {
-public:
-    T ptr;
 };
 extern LockedAccess<tagFILEMAPLIST *, global_symtab_lock> FileMapList, FileMapListEnd;
 
@@ -25,12 +22,12 @@ void LtcgPromoteFile(tagFILEMAPLIST *map)
         if (map->next)
             map->next->prev = map->prev;
         else {
-            FileMapListEnd.ptr = FileMapListEnd.ptr->prev;
-            FileMapListEnd.ptr->next = 0;
+            FileMapListEnd.value = FileMapListEnd.value->prev;
+            FileMapListEnd.value->next = 0;
         }
-        map->next = FileMapList.ptr;
+        map->next = FileMapList.value;
         map->prev = 0;
-        FileMapList.ptr->prev = map;
-        FileMapList.ptr = map;
+        FileMapList.value->prev = map;
+        FileMapList.value = map;
     }
 }

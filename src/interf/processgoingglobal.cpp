@@ -1,5 +1,6 @@
 // Propagate the escape of an operand to its reaching definitions.
 // Indirect intrinsic operands can select either or both sources.
+#include "intrinfo.h"
 #include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
@@ -7,10 +8,6 @@
 #include "context.h"
 
 
-struct tagINTR_INFO {
-    unsigned __int64 flags;
-    char pad_8[16];
-};
 extern const tagINTR_INFO Intrin_attrs[];
 
 struct GlobalDef {

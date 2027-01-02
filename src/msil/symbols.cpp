@@ -9,6 +9,7 @@
 #include <string.h>
 #include "context.h"
 #include "staticvalue.h"
+#include "interlockedcounter.h"
 #pragma function(memcpy, memcmp)
 struct tagSYMTAB;
 struct tagCILMETASCOPE;
@@ -34,7 +35,6 @@ public:
     AccessControlled() {}
     AccessControlled(T initial) : value(initial) {}
 };
-template <class T> class InterlockedCounter { public: volatile T value; };
 extern InterlockedCounter<long> ExtNumber;
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> Eentry_list;
 extern tagSYMTAB Symtab0;

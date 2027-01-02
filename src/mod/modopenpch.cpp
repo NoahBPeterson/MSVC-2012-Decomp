@@ -12,6 +12,7 @@ struct tagMOD;
 struct tagPCHFILELIST;
 #include <string.h>
 #include "accesscontrolled.h"
+#include "access.h"
 struct tagPCHFILELIST {
     tagPCHFILELIST *next;
     unsigned short *name;
@@ -24,10 +25,6 @@ struct tagPCHFILELIST {
 };
 class rwlock;
 extern rwlock *global_symtab_lock;
-template <class T, rwlock *&Lock> class LockedAccess {
-public:
-    T value;
-};
 extern LockedAccess<tagPCHFILELIST *, global_symtab_lock> PchList;
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 void *p2malloc(unsigned);

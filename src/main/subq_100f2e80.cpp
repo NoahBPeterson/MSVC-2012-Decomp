@@ -4,12 +4,9 @@
 // out-of-line call, as in the original.
 #include "pool.h"
 #include <utility>
+#include "largeinteger.h"
 
 struct tagSYMBOL;
-union _LARGE_INTEGER {
-    struct { unsigned LowPart; long HighPart; } u;
-    long long QuadPart;
-};
 
 namespace std {
 
