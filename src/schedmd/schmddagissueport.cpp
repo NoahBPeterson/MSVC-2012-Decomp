@@ -1,18 +1,7 @@
 // Target-specific scheduling: the issue port of a dependence-graph node.
+#include "dagnode.h"
 #include "tuple.h"
 #include "context.h"
-
-struct tagDAGNODE {
-    int field_0;
-    int field_4;
-    void *successors;
-    void *predecessors;
-    tagDAGNODE *field_10;
-    unsigned short field_14;
-    unsigned short field_16;
-    int field_18;
-    Tuple *atom;                    // 0x1c
-};
 
 // The thread-local decoder and the instruction port table.
 struct OpInfo { int field_0, field_4, ports; };

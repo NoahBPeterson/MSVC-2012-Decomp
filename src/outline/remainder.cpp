@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t-
 // Remaining outline.obj functions, recorded as open pending a byte-exact source.
+#include "corsig.h"
 #include "sympool.h"
 #include "besymtab.h"
 #include "sbv.h"
@@ -22,10 +23,6 @@ enum tagMEMPOOL { POOL_0, POOL_LOCAL = 8 };
 
 char *__fastcall getmem(unsigned pool, unsigned size);
 
-struct tagCORSIG {
-    unsigned size;
-    unsigned char data[1];
-};
 struct tagCORSIGBUILDER;
 struct tagCILMETASCOPE;
 
@@ -147,7 +144,7 @@ void __fastcall OtlCreateMetadataForOutlinee(tagFUNC *a, tagFUNC *b)
     unsigned long count = WvmGetCorsigFromTupleList(builder, (Tuple *)entry->field_2c, 0);
     tagCORSIG *retSig = (tagCORSIG *)getmem(8, 5);
     retSig->data[0] = 1;                // void
-    retSig->size = 1;
+    retSig->length = 1;
     tagSYMBOL *from = a->symbol;
     tagSYMBOL *to = b->symbol;
     unsigned parent = IMetaGetMethodParentToken(&tlsContext.module->scope, from->token_9e);

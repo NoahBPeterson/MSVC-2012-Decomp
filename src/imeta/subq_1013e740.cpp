@@ -86,7 +86,7 @@ tagCORSIG *IMetaGetTypeSigFromToken(tagMOD *mod, unsigned token, int withPrefix,
                 at += PutElementType(type, result->data + at);
                 memcpy(result->data + at, &spare, value);
             }
-            result->size = size;
+            result->length = size;
         } else if (kind == TK_FieldDef) {
             scope->import->GetFieldProps(token, 0, 0, 0, 0, 0, &sig, &size, 0, 0, 0);
             // volatile, here and below: the original reads and steps these in memory
@@ -117,7 +117,7 @@ tagCORSIG *IMetaGetTypeSigFromToken(tagMOD *mod, unsigned token, int withPrefix,
     if (withPrefix)
         at += PutElementType(prefix, result->data + at);
     memcpy(result->data + at, sig, spare);
-    result->size = size;
+    result->length = size;
     return result;
 }
 

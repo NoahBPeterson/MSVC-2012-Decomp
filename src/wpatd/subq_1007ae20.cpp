@@ -1,11 +1,11 @@
 // wpatd: on-the-fly SSA constant propagation.
 // @ 0x1007ae20 forced 0,1,19,20,21,22,2,3,5,6,7,8,9,10,12,13,14,15,16,17,18,11/4; frame align pad; reg _i$1 ecx; headmerge L9#1 off; reg _op$1#1 esi; reg _op$1#2 edx; corder tv513 < _slot$1
+#include "ssause.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
 struct s_realt;
-
 
 struct tagWPACONSTINFO {
     unsigned char kind;         // 0
@@ -14,17 +14,6 @@ struct tagWPACONSTINFO {
         __int64 ival;           // 8
         s_realt *fval;          // 8
     } v;
-};
-
-struct SSAUSE {
-    Tuple **slot;               // 0
-    Tuple *instr;               // 4
-};
-
-struct SsaDefUses {
-    unsigned count;             // 0
-    unsigned field_4;           // 4
-    SSAUSE *uses;               // 8
 };
 
 template <class T, class Validation> class AccessControlled { public: T value; };
@@ -56,7 +45,7 @@ static __forceinline SsaDefUses *SsaVecs()
 void __fastcall WpaSSAConstPropOptOnFly(unsigned int n)
 {
     for (unsigned i = 0; i < tlsContext.uses[n].count; ) {
-        Tuple **slot = SsaVecs()[n].uses[i].slot;
+        Tuple **slot = SsaVecs()[n].uses[i].operand;
         Tuple *ins = SsaVecs()[n].uses[i].instr;
         if (!WpaSSAConstPropOptOnFlyIsUseless(ins, *slot)) {
             int clearedDef = 0;
@@ -100,7 +89,7 @@ void __fastcall WpaSSAConstPropOptOnFly(unsigned int n)
             }
             SsaAddAllUses(ins);
         }
-        if (tlsContext.uses[n].uses[i].slot == slot)
+        if (tlsContext.uses[n].uses[i].operand == slot)
             i++;
     }
 }

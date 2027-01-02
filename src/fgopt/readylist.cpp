@@ -1,11 +1,4 @@
-struct tagDAGNODE {
-    int field_0;
-    int field_4;
-    void *successors;
-    void *predecessors;
-    tagDAGNODE *next;          // 0x10
-    tagDAGNODE *prev;          // 0x14
-};
+#include "dagnode.h"
 
 struct tagFGDAGGRAPH {
     int field_0;
@@ -18,13 +11,13 @@ struct tagFGDAGGRAPH {
 void __fastcall FgDagAddToReadyList(tagFGDAGGRAPH *graph, tagDAGNODE *node)
 {
     if (graph->head == 0) {
-        node->prev = 0;
+        node->prevReady = 0;
         graph->head = node;
     } else {
-        graph->tail->next = node;
-        node->prev = graph->tail;
+        graph->tail->nextReady = node;
+        node->prevReady = graph->tail;
     }
-    node->next = 0;
+    node->nextReady = 0;
     graph->tail = node;
 }
 
@@ -32,11 +25,11 @@ void __fastcall FgDagAddToReadyList(tagFGDAGGRAPH *graph, tagDAGNODE *node)
 void __fastcall FgDagRemoveFromReadyList(tagFGDAGGRAPH *graph, tagDAGNODE *node)
 {
     if (graph->head == node)
-        graph->head = node->next;
+        graph->head = node->nextReady;
     else
-        node->prev->next = node->next;
+        node->prevReady->nextReady = node->nextReady;
     if (graph->tail == node)
-        graph->tail = node->prev;
+        graph->tail = node->prevReady;
     else
-        node->next->prev = node->prev;
+        node->nextReady->prevReady = node->prevReady;
 }

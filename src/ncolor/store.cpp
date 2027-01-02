@@ -10,7 +10,7 @@ struct StoreRegion {
     int field_c;
     int field_10;
     int field_14;
-    NCOLUSE *uses;                                  // 0x18
+    tagNCOLTUPNUMLIST *uses;                                  // 0x18
 };
 
 // @ 0x10221590 exact
@@ -29,15 +29,15 @@ void NColCombineStoreRegion(tagNCOLLIFETIME *life, tagNCOLREGION *region, unsign
             life->regions = (tagNCOLREGION *)cur->next;
         else
             prev->next = cur->next;
-        NCOLUSE *before = 0;
-        NCOLUSE *q = region->uses;
+        tagNCOLTUPNUMLIST *before = 0;
+        tagNCOLTUPNUMLIST *q = region->uses;
         while (q) {
             if (q->position > position)
                 break;
             before = q;
             q = q->next;
         }
-        NCOLUSE *use = cur->uses;
+        tagNCOLTUPNUMLIST *use = cur->uses;
         if (before) {
             use->next = before->next;
             before->next = use;

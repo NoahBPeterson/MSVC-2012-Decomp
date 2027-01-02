@@ -1,4 +1,5 @@
 // build: /EHs-c-
+#include "ssause.h"
 #include "func.h"
 #include "block.h"
 #include "ssa.h"
@@ -6,16 +7,11 @@
 #include "pool.h"
 #include "context.h"
 
-
-
 void __fastcall SsaRemoveAllUses(Tuple *t);
 void __fastcall SsaAddAllUses(Tuple *t);
 
 // A phi whose sources all carry the same value is useless: it can be replaced by that value.
 extern bool __fastcall SsaIsUselessAliasedPhi(Tuple *t);
-
-struct SsaUse { Tuple **link; Tuple *instruction; };
-struct SsaDefUses { unsigned count, capacity; SsaUse *list; };
 
 typedef std::list<Tuple *, UTCPoolAllocator<8, Tuple *> > TupleList;
 
@@ -68,8 +64,8 @@ void SsaPruneAliasedPhis(tagFUNC *func)
 
         // Rebuilding a use list may replace the entry at the current position.
         for (unsigned i = 0; i < tlsContext.uses[id].count; ) {
-            Tuple **link = tlsContext.uses[id].list[i].link;
-            Tuple *user = tlsContext.uses[id].list[i].instruction;
+            Tuple **link = tlsContext.uses[id].uses[i].operand;
+            Tuple *user = tlsContext.uses[id].uses[i].instr;
             if (user != phi) {
                 SsaRemoveAllUses(user);
                 (*link)->prev = replacement;
@@ -78,7 +74,7 @@ void SsaPruneAliasedPhis(tagFUNC *func)
                     work.push_back(user);
                 SsaAddAllUses(user);
             }
-            if (tlsContext.uses[id].list[i].link == link)
+            if (tlsContext.uses[id].uses[i].operand == link)
                 ++i;
         }
         phi->field_24b = 1;

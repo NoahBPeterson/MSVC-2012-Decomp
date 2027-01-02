@@ -1,23 +1,9 @@
 // Dependence graph: checking definitions of memory references against earlier definitions.
+#include "dagnode.h"
 #include "tuple.h"
 #include "context.h"
 
 struct tagDAGNODE;
-
-struct tagDAGEDGE {
-    int field_0;
-    tagDAGEDGE *next;               // 4
-    tagDAGNODE *node;               // 8
-    int field_c;                    // 0xc
-    unsigned mode;                  // 0x10
-};
-
-struct tagDAGNODE {
-    char fill_0[8];                 // 0 .. 7
-    tagDAGEDGE *predecessors;       // 8
-    char fill_c[0x10];              // 0xc .. 0x1b
-    Tuple *atom;                    // 0x1c
-};
 
 struct tagDAGMEMREFLIST {
     Tuple *tuple;                   // 0
@@ -35,8 +21,8 @@ tagDAGEDGE *__fastcall DagMakeDep(tagDAGNODE *on, tagDAGNODE *node, unsigned mod
 __forceinline tagDAGEDGE *__fastcall DagBackwardDep(tagDAGNODE *on, tagDAGNODE *node)
 {
     tagDAGEDGE *e;
-    for (e = node->predecessors; e; e = e->next) {
-        if (e->node == on)
+    for (e = node->predecessors; e; e = e->nextPred) {
+        if (e->from == on)
             break;
     }
     return e;

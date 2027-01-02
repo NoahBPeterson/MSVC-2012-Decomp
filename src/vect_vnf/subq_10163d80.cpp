@@ -3,6 +3,7 @@
 // induction variable, the test and branch at the bottom, the three lists of the loop's tuples in their place, and the
 // zero-trip test in front.
 #define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
+#include "ssause.h"
 #include "fesymbol.h"
 #include "block.h"
 #include "symbol.h"
@@ -18,8 +19,6 @@ struct tagSYM;
 struct LoopRecord;
 
 enum tagMEMPOOL { POOL_0 };
-
-
 
 // The map of the loop's values, as far as this file uses it: names and layout are the library's. The original calls
 // operator!= (the link shares one among all containers) and operator++, and has the rest in line.
@@ -102,16 +101,6 @@ struct LoopRecord {
 };
 
 // The uses of an SSA definition.
-struct SsaUse {
-    Tuple **leaf;
-    Tuple *instr;
-};
-
-struct SsaDefUses {
-    unsigned count;
-    unsigned capacity;
-    SsaUse *list;
-};
 
 // The compiler's thread-local state. The link of this file places its variables in the order of their names, and the $
 // puts this one first, at offset 0, so that the offsets of its members are the original's.
@@ -182,7 +171,7 @@ static __forceinline SsaUse *UsesOf(unsigned defNo)
     __assume(uses != 0);
     uses += defNo;
     __assume(uses != 0);
-    return uses->list;
+    return uses->uses;
 }
 
 static __forceinline void SetDefinition(tagSYM *sym, Tuple *def)
@@ -210,7 +199,7 @@ Tuple *__fastcall VNF_TransformToTuple(tagFUNC *func, Tuple *t)
             Tuple::ChangeToReg(dst, dst->sym);
             unsigned defNo = dst->ssaBits >> 2;
             for (unsigned i = 0; i < tlsContext.uses[defNo].count; ) {
-                Tuple **leaf = UsesOf(defNo)[i].leaf;
+                Tuple **leaf = UsesOf(defNo)[i].operand;
                 Tuple *instr = UsesOf(defNo)[i].instr;
                 Tuple *first;
                 Tuple *last;
@@ -222,7 +211,7 @@ Tuple *__fastcall VNF_TransformToTuple(tagFUNC *func, Tuple *t)
                 use->ssaBits &= ~3;
                 use->ud_link = 0;
                 SsaAddAllUses(instr);
-                if (UsesOf(defNo)[i].leaf == leaf)
+                if (UsesOf(defNo)[i].operand == leaf)
                     i++;
             }
             SduRemoveTree(def);

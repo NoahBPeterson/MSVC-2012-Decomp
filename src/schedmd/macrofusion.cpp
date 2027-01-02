@@ -1,4 +1,5 @@
 // Scheduler decision: whether to delay a node so a branch/test pair can macro-fuse.
+#include "dagnode.h"
 #include "module.h"
 #include "accessors.h"  // CHECKED_READ
 #include "tuple.h"      // Tuple
@@ -8,30 +9,7 @@
 // source, and they compare the second one with a register after a constant although it cannot be both.
 CHECKED_READ(kind)
 
-
 struct tagDAGNODE;
-
-struct tagDAGEDGE {
-    tagDAGEDGE *nextSucc;           // 0
-    tagDAGEDGE *nextPred;           // 4
-    tagDAGNODE *from;               // 8
-    tagDAGNODE *to;                 // 0xc
-};
-
-struct tagDAGNODE {
-    tagDAGNODE *next;
-    tagDAGNODE *prev;
-    tagDAGEDGE *predecessors;       // 8
-    tagDAGEDGE *successors;         // 0xc
-    tagDAGNODE *field_10;           // 0x10
-    unsigned short field_14;        // 0x14
-    unsigned short field_16;        // 0x16
-    int field_18;
-    Tuple *atom;                    // 0x1c
-    int field_20;
-    unsigned short predCount;         // 0x24
-    unsigned short succCount;        // 0x26
-};
 
 struct MacroFusionSym {
     char pad[8];

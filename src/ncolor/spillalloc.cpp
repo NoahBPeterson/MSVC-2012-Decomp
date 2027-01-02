@@ -1,4 +1,6 @@
 // Fold away the regions assigned to this physical register. A veto ends the whole scan.
+#include "ncolregion.h"
+#include "ncolload.h"
 #include "ncollifetime.h"
 #include "ncolranges.h"
 #include "tuple.h"
@@ -6,17 +8,6 @@
 #include "context.h"
 #pragma intrinsic(memset)
 
-struct tagNCOLLOAD {
-    char pad_0[0x14];
-    unsigned position;
-    unsigned defPosition;
-    unsigned char flags;
-};
-struct tagNCOLREGION {
-    tagNCOLREGION *next;
-    char pad_4[0x18];
-    tagSYM *reg;
-};
 tagSYM *MscGetCorrespondingXMMRegister(tagSYM *, int);
 int NColMdNoFoldBenefit(Tuple *, Tuple *, tagSYM *, unsigned char);
 int NColLoadCanBeRecalcd(tagNCOLLIFETIME *, tagNCOLLOAD *, unsigned);

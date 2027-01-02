@@ -1,5 +1,7 @@
 // build: ltcg /O2
 // Remove a region from the free intervals of every overlapping physical register.
+#include "ncolregion.h"
+#include "ncolload.h"
 #include "ncollifetime.h"
 #include "ncolranges.h"
 #include "symbol.h"
@@ -9,22 +11,6 @@
 
 CHECKED_READ(sym)
 
-struct NColLoad {
-    NColLoad *next;
-    char pad_4[0x10];
-    unsigned position;                              // 0x14
-    char pad_18[4];
-    unsigned char flags;                            // 0x1c
-};
-struct tagNCOLREGION {
-    tagNCOLREGION *next;
-    char pad_4[0xc];
-    tagNCOLTUPRGN *ranges;
-    char pad_14[0xc];
-    struct NColLoad *loads;                         // 0x20
-    char pad_24[0x10];
-    unsigned weight;                                // 0x34
-};
 struct BlockData {
     char pad_0[0x24];
     unsigned firstPosition;
@@ -48,7 +34,7 @@ char *getmem(unsigned pool, unsigned size);
 // Here for the link to see that it leaves edx alone; the function itself is in ncolor/uses.cpp.
 __declspec(noinline) int NColIsLoadPoint(tagNCOLREGION *region, unsigned position)
 {
-    for (NColLoad *load = region->loads; load; load = load->next)
+    for (tagNCOLLOAD *load = region->loads; load; load = load->next)
         if (load->position == position && (load->flags & 1))
             return 1;
     return 0;

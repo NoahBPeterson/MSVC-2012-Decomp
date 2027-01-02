@@ -1,6 +1,8 @@
 // Mark definitions whose values have to be stored before a reload.
 // A block that needs the value on entry propagates that requirement
 // to its predecessors, stopping at the last definition on each path.
+#include "ncolregion.h"
+#include "ncolload.h"
 #include "ncollifetime.h"
 #include "ncolranges.h"
 #include "arc.h"
@@ -17,23 +19,6 @@ public:
 };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
-struct tagNCOLLOAD {
-    tagNCOLLOAD *next;
-    int field_4;
-    Tuple *def;
-    int field_c;
-    unsigned block;
-    unsigned position;
-    unsigned defPosition;
-    unsigned flags;
-};
-struct tagNCOLREGION {
-    tagNCOLREGION *next;
-    char pad_4[0x1c];
-    tagNCOLLOAD *loads;
-    char pad_24[0x14];
-    unsigned flags;
-};
 enum { AT_START = 1, BEFORE = 2, RECALC = 4 };
 
 struct tagNCOLMINLIVE {

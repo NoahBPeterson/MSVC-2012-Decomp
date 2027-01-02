@@ -1,4 +1,5 @@
 // Types of the functions around the zero-trip test, as far as they use them.
+#include "callgraphcallsite.h"
 #include "context.h"
 #pragma once
 #include "func.h"
@@ -9,10 +10,6 @@ struct tagCALLGRAPHNODE;
 class Tuple;
 struct tagCALLGRAPHEDGE;
 
-struct tagCALLGRAPHCALLSITE {
-    int field_0[2];
-    int count;                           // 8, -1: not known
-};
 
 
 // Where the probe's code came from.

@@ -1,6 +1,8 @@
 // build: /GS
 // Decide which reloads can recompute their operands. After the decision,
 // clone the selected definitions and find stores for any remaining loads.
+#include "ncolregion.h"
+#include "ncolload.h"
 #include "ncollifetime.h"
 #include "ncolranges.h"
 #include "tuple.h"
@@ -27,23 +29,6 @@ extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 enum tagMEMPOOL { MP_0 = 0, MP_8 = 8 };
 tagBV *BvAllocPbv(tagMEMPOOL);
 
-struct tagNCOLLOAD {
-    tagNCOLLOAD *next;
-    int field_4;
-    Tuple *def;
-    int field_c;
-    unsigned block;
-    unsigned position;
-    unsigned defPosition;
-    unsigned flags;
-};
-struct tagNCOLREGION {
-    tagNCOLREGION *next;
-    char pad_4[0x1c];
-    tagNCOLLOAD *loads;
-    char pad_24[0x14];
-    unsigned flags;
-};
 enum { AT_START = 1, BEFORE = 2, RECALC = 4 };
 
 int NColCanRecalc(tagNCOLLIFETIME *, unsigned);

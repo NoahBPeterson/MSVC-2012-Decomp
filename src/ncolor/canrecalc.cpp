@@ -1,22 +1,12 @@
 // Whether a candidate's value can be computed again where it is needed, instead of being kept in memory.
+#include "ncolregion.h"
+#include "ncolload.h"
 #include "ncollifetime.h"
 #include "ncolranges.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagNCOLLOAD {
-    tagNCOLLOAD *next;
-    char pad_4[0x10];
-    unsigned position;                              // 0x14
-    char pad_18[4];
-    unsigned char flags;                            // 0x1c
-};
-struct tagNCOLREGION {
-    tagNCOLREGION *next;
-    char pad_4[0x1c];
-    tagNCOLLOAD *loads;                             // 0x20
-};
 enum { KIND_MEM = 2, KIND_3 = 3, KIND_4 = 4, KIND_5 = 5, KIND_6 = 6, KIND_7 = 7, LOAD_FLAG_4 = 4 };
 
 static __forceinline int IsConstant(unsigned char kind)

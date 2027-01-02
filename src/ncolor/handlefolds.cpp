@@ -1,24 +1,11 @@
 // build: ltcg
 // Handling the fold candidates of a lifetime.
+#include "ncolregion.h"
 #include "ncollifetime.h"
 #include "ncolranges.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-
-struct tagNCOLREGION {
-    tagNCOLREGION *next;
-    char pad[0xc];
-    tagNCOLTUPRGN *ranges;                          // 0x10
-    tagNCOLTUPNUMLIST *uses;                        // 0x14
-    tagNCOLTUPNUMLIST *defs;                        // 0x18
-    char pad2[8];
-    unsigned start;                                 // 0x24
-    unsigned end;                                   // 0x28
-    char pad3[0xc];
-    unsigned flags;                                 // 0x38
-    int field_3c;
-};
 
 struct tagNCOLUSEBENEFITS;
 
@@ -33,7 +20,7 @@ void NColHandleFolds(tagNCOLLIFETIME *life)
     tagNCOLREGION *prev = 0;
     for (tagNCOLREGION *region = life->regions; region; region = region->next) {
         tagNCOLREGION *cur = region;
-        tagNCOLTUPNUMLIST *use = region->uses;
+        tagNCOLTUPNUMLIST *use = region->defs;
         if (use && (region->flags & 1)) {
             tagNCOLREGION *folded = 0;
             tagNCOLTUPRGN *last;
@@ -41,7 +28,7 @@ void NColHandleFolds(tagNCOLLIFETIME *life)
                 unsigned position = use->position;
                 if (SbvTestBit(life->storedAt, position)) {
                     if (!folded) {
-                        if (!region->defs) {
+                        if (!region->uses) {
                             // Nothing defines the value here: the region itself becomes the folded one.
                             folded = region;
                             region->flags = 0;
@@ -53,8 +40,8 @@ void NColHandleFolds(tagNCOLLIFETIME *life)
                         } else {
                             folded = (tagNCOLREGION *)getmem(8, sizeof(tagNCOLREGION));
                         }
-                        folded->start = ~0u;
-                        folded->end = 0;
+                        folded->firstUse = ~0u;
+                        folded->lastUse = 0;
                         last = 0;
                     }
                     tagNCOLTUPRGN *range = (tagNCOLTUPRGN *)getmem(8, sizeof(tagNCOLTUPRGN));
@@ -65,8 +52,8 @@ void NColHandleFolds(tagNCOLLIFETIME *life)
                     range->next = 0;
                     range->start = position;
                     range->end = position;
-                    folded->start = position < folded->start ? position : folded->start;
-                    folded->end = position > folded->end ? position : folded->end;
+                    folded->firstUse = position < folded->firstUse ? position : folded->firstUse;
+                    folded->lastUse = position > folded->lastUse ? position : folded->lastUse;
                     last = range;
                 } else {
                     for (Tuple *t = tlsContext.tuples[position]->src; t; t = t->next)
@@ -77,8 +64,8 @@ void NColHandleFolds(tagNCOLLIFETIME *life)
             } while (use);
             if (folded) {
                 if (folded != region) {
-                    folded->uses = region->uses;
-                    region->uses = 0;
+                    folded->defs = region->defs;
+                    region->defs = 0;
                 }
                 NColProcessCandidateRegion(life, folded, 0, 0, 0, 0);
                 folded->next = life->regions;
@@ -111,7 +98,7 @@ __declspec(noinline) void NColRemoveUse(tagNCOLLIFETIME *life, unsigned point)
             if (point >= range->start && point <= range->end)
                 break;
         if (range) {
-            RemoveFromTupList(&r->defs, point);
+            RemoveFromTupList(&r->uses, point);
             return;
         }
     }

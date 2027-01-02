@@ -1,5 +1,6 @@
 // build: ltcg
 // The profile's record of one inlined call: PrepareInlinee asks for it before the callee's code is copied in.
+#include "callgraphcallsite.h"
 #include "callgraph.h"
 #include "fesymbol.h"
 #include "func.h"
@@ -8,14 +9,6 @@
 #include "context.h"
 struct tagPOGOCALLSITE;
 struct tagCALLGRAPHEDGE;
-
-#pragma pack(push, 1)
-#pragma pack(pop)
-
-struct tagCALLGRAPHCALLSITE {
-    char pad_0[8];
-    int path;                            // 8
-};
 
 // What a call tuple carries.
 struct tagPROBEINFO {
@@ -46,8 +39,6 @@ struct tagPOGOCALLSITE {
     unsigned scaled : 1;                 // 0x38, its counts are scaled from its caller's
     unsigned field_38_1 : 1;
 };
-
-
 
 enum { KIND_CALL = 0xe, KIND_ENTRY = 0x17, KIND_EXIT = 0x18, };
 enum POGOBRANCHTYPE { PBT_INTRINSIC = 3 };

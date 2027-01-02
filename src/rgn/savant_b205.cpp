@@ -1,6 +1,7 @@
 // Batch 205: CgBuildCallGraph (cg.obj). Every object file sees its own layout of the shared records, so what
 // each function needs is declared here.
 // build: ltcg
+#include "callgraphcallsite.h"
 #include "callgraphedge.h"
 #include "fesymbol.h"
 #include "module.h"
@@ -45,12 +46,6 @@ char *__fastcall getmem(unsigned pool, unsigned size);
 
 struct tagCALLGRAPHEDGE;
 struct tagCALLGRAPHCALLSITE;
-
-struct tagCALLGRAPHCALLSITE {
-    tagCALLGRAPHCALLSITE *next; // 0x00
-    char field_4[8];           // 0x04
-    unsigned short position;   // 0x0c
-};
 
 class CallGraph;
 
@@ -144,7 +139,7 @@ void __fastcall CgBuildCallGraph()
                             MscListNew<tagCALLGRAPHCALLSITE>(0x1e, &g_103e5f4c.value);
                         site->next = edge->sites;
                         edge->sites = site;
-                        site->position = (unsigned short)index;
+                        site->number = (unsigned short)index;
                         if ((sym->attributes & 0x8000) && sym->field_8e + 1 != 0)
                             sym->field_8e++;
                     }

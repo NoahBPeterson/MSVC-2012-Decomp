@@ -1,5 +1,6 @@
 // build: ltcg /EHs-c-
 // Passes a variable that both functions use to the outlined one, by value or by address.
+#include "corsig.h"
 #include "module.h"
 #include "fesymbol.h"
 #include "tuple.h"
@@ -14,11 +15,8 @@ struct tagSYMLIST;
 struct tagRICHTYPE;
 struct hashtab;
 enum tagMEMPOOL { POOL_0 };
-struct tagCORSIG { int size; unsigned char data[1]; };
 
 
-#pragma pack(push, 1)
-#pragma pack(pop)
 
 struct DebugScope { int level; tagSYMLIST *symbols; DebugScope *prev; DebugScope *next; };
 
@@ -183,7 +181,7 @@ void OtlSplitSharedSymbol(tagSYM *sym, tagFUNC *from, tagFUNC *to, tagBESYMTAB *
         tagCORSIG *sig = WvmGetCorsigFromSymbol(sym, byAddress);
         if (!sig) {
             sig = (tagCORSIG *)getmem(0, 5);
-            sig->size = WvmWriteCEEType(sig->data, 0, sym->type);
+            sig->length = WvmWriteCEEType(sig->data, 0, sym->type);
             if (byAddress)
                 sig = WvmGetAddrOfSig(sig, 0);
         }

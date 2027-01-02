@@ -1,4 +1,5 @@
 // Marking a control point in the scheduling DAG (dag.obj).
+#include "dagnode.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -6,30 +7,6 @@ extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
 struct tagDAGEDGE;
-
-struct tagDAGNODE {
-    tagDAGNODE *forward;                 // 0x00
-    tagDAGNODE *backward;                // 0x04
-    tagDAGEDGE *predecessors;            // 0x08
-    tagDAGEDGE *successors;              // 0x0c
-    char fill_10[0xc];                   // 0x10 .. 0x1b
-    Tuple *tuple;                        // 0x1c
-    char fill_20[4];                     // 0x20 .. 0x23
-    unsigned short predCount;            // 0x24
-    unsigned short succCount;            // 0x26
-    char fill_28[0x18];                  // 0x28 .. 0x3f
-    unsigned char flags;                 // 0x40
-};
-
-struct tagDAGEDGE {
-    tagDAGEDGE *nextSucc;                // 0x00
-    tagDAGEDGE *nextPred;                // 0x04
-    tagDAGNODE *from;                    // 0x08
-    tagDAGNODE *to;                      // 0x0c
-    unsigned mode;                       // 0x10
-    unsigned short latency;              // 0x14
-    unsigned char flags;                 // 0x16
-};
 
 struct tagDAGGRAPH {
     char fill_0[0x10];                   // 0x00 .. 0x0f
@@ -117,16 +94,16 @@ static __forceinline void FreeQueue(tagDAGSYMQUEUE &q)
 void __fastcall DagMakeControlPoint(tagDAGNODE *node, int flag)
 {
     (void)flag;
-    for (tagDAGNODE *p = tlsContext.tls_da3c; p; p = p->forward) {
+    for (tagDAGNODE *p = tlsContext.tls_da3c; p; p = p->next) {
         if (!p->successors && p != node)
             DagMakeDepInline(p, node, 0x80000);
     }
-    Tuple *t = node->tuple;
+    Tuple *t = node->atom;
     if (t) {
         unsigned char k = t->kind;
         _ReadWriteBarrier();
         if (k == KIND_LABEL) {
-            Tuple *prev = tlsContext.tls_da3c->tuple;
+            Tuple *prev = tlsContext.tls_da3c->atom;
             if (prev) {
                 unsigned char pk = prev->kind;
                 _ReadWriteBarrier();

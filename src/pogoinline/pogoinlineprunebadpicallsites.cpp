@@ -1,4 +1,5 @@
 // Undoes partial inlining at indirect call sites that the profile no longer matches.
+#include "callgraphcallsite.h"
 #include "callgraphedge.h"
 #include "callgraph.h"
 #include "fesymbol.h"
@@ -17,12 +18,6 @@ struct tagPOGODATASET {
     int field_44;
     tagBV *params;
     int *remainders;
-};
-struct tagCALLGRAPHCALLSITE {
-    tagCALLGRAPHCALLSITE *next;
-    int field_4;
-    int id;
-    unsigned short number;
 };
 // The symbol called at a call site, or null when the number is out of range.
 static __forceinline tagSYMBOL *CalledAt(tagCALLGRAPHNODE *node, int at)
@@ -65,11 +60,11 @@ void PogoInlinePruneBadPICallSites()
             if (!edge)
                 continue;
             tagCALLGRAPHCALLSITE *site = PogoCgFindCallGraphCallSite(edge, at + 1);
-            if (!site || site->id == -1)
+            if (!site || site->path == -1)
                 continue;
             for (tagPOGODATASET *set = node->profile->first; set; set = set->next)
-                Undo(sym, set->id + site->id);
-            Undo(sym, node->id + site->id);
+                Undo(sym, set->id + site->path);
+            Undo(sym, node->id + site->path);
         }
     }
 }

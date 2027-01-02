@@ -1,4 +1,6 @@
 // Replacing the loads of a spilled candidate by computing its value again at every use.
+#include "ncolregion.h"
+#include "ncolload.h"
 #include "ncollifetime.h"
 #include "ncolranges.h"
 #include "symbol.h"
@@ -8,31 +10,11 @@
 #include "context.h"
 
 struct tagBV;
-struct tagNCOLLOAD {
-    tagNCOLLOAD *next;
-    int field_4;
-    Tuple *def;                                     // 0x8: the definition it reloads
-    int field_c;
-    unsigned block;                                 // 0x10: for a load at a block's start, the block
-    unsigned position;                              // 0x14
-    unsigned defPosition;                           // 0x18
-    unsigned char flags;                            // 0x1c
-};
 enum {
     LOAD_AT_BLOCK = 1,                              // at the start of a block (tlsContext.blockData[block].firstPosition)
     LOAD_2 = 2,
     LOAD_8 = 8,
     LOAD_10 = 0x10,
-};
-struct tagNCOLREGION {
-    tagNCOLREGION *next;
-    char pad_4[0x10];
-    tagNCOLTUPNUMLIST *defs;                        // 0x14
-    tagNCOLTUPNUMLIST *uses;                        // 0x18
-    int field_1c;
-    tagNCOLLOAD *loads;                             // 0x20
-    char pad_24[0x14];
-    unsigned char flags;                            // 0x38
 };
 enum { REGION_FLAG_2 = 2 };
 enum { LIFE_FLAG_2 = 2, LOAD_FLAG_4 = 4 };
@@ -63,7 +45,7 @@ void NColFoldRecalcs(tagNCOLLIFETIME *life)
     tagSYM *sym = life->sym;
     tagBV *noFold = life->needRegister;
     for (; region; region = region->next) {
-        if (!region->field_1c)
+        if (!region->reg)
             continue;
         unsigned def;
         Tuple *defTuple;
@@ -141,6 +123,6 @@ void NColFoldRecalcs(tagNCOLLIFETIME *life)
                 NColRemoveDummyComponentUses(tlsContext.tuples[l->position], defTuple, l->position);
         NColFoldAwayRegion(region, life, defTuple);
         region->loads = 0;
-        region->field_1c = 0;
+        region->reg = 0;
     }
 }

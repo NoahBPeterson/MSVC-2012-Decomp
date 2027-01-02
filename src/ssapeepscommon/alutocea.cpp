@@ -1,3 +1,4 @@
+#include "ssause.h"
 #include "module.h"
 #include "symbol.h"
 #include "bitvector.h"
@@ -8,8 +9,6 @@ extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 
 
-struct SsaUse { Tuple **link; Tuple *instruction; };
-struct SsaDefUses { unsigned count, capacity; SsaUse *list; };
 extern const unsigned long RegAttrib[];
 
 enum { REG_FLAGS = 0x161 };

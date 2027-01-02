@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // Anti- and output-dependences for the destination operands of an instruction.
+#include "dagnode.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -15,10 +16,6 @@ struct tagDAGSYMLIST {
     tagDAGSYMLIST *next;
 };
 struct tagDAGEDGE;
-struct tagDAGNODE {
-    char fill_0[0x1c];
-    Tuple *atom;
-};
 struct tagDAGMEMLIST {
     Tuple *tuple;
     tagDAGNODE *node;

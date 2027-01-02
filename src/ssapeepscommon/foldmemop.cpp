@@ -1,14 +1,9 @@
 // Fold an arithmetic instruction into the store of its result: `load r, [m]; op r, x; store [m], r` becomes `op [m], x`.
+#include "ssause.h"
 #include "context.h"
 // The original copies a TupleType in line here.
 #define TUPLETYPE_COPY __forceinline
 #include "symbol.h"
-
-struct SsaDefUses {
-    int count;
-    int field_4;
-    void *uses;
-};
 
 extern const unsigned long RegAttrib[];
 extern const __int64 Opcode_dope[];

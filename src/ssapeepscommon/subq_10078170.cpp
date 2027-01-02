@@ -1,16 +1,11 @@
 // build: ltcg
 // Folds a load into every use of its result, when each use accepts the memory operand in place of the register. The
 // load goes away then.
+#include "ssause.h"
 #include "module.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-
-
-
-
-struct SsaUse { Tuple **link; Tuple *instr; };
-struct SsaDefUses { unsigned count, capacity; SsaUse *list; };
 
 extern const unsigned long RegAttrib[];
 extern const __int64 Opcode_dope[];
@@ -232,8 +227,8 @@ int __fastcall PpSsaMovIndir(Tuple *t, unsigned, Tuple **out)
         return 0;
 
     for (unsigned i = 0; i < State()->uses[id].count;) {
-        Tuple **link = State()->uses[id].list[i].link;
-        Tuple *use = State()->uses[id].list[i].instr;
+        Tuple **link = State()->uses[id].uses[i].operand;
+        Tuple *use = State()->uses[id].uses[i].instr;
         Tuple *leaf = *link;
         if (leaf->operandFlags & 0x80)
             return 0;
@@ -402,15 +397,15 @@ int __fastcall PpSsaMovIndir(Tuple *t, unsigned, Tuple **out)
         if (PpSsaDefInRange(t->next, use->prev, src))
             return 0;
         // Another use may have moved into this place.
-        if (State()->uses[id].list[i].link == link)
+        if (State()->uses[id].uses[i].operand == link)
             i++;
     }
 
     for (unsigned i = 0; i < State()->uses[id].count;) {
-        Tuple **link = State()->uses[id].list[i].link;
-        SsaUse *list = State()->uses[id].list;      // named for the line that forces its register
+        Tuple **link = State()->uses[id].uses[i].operand;
+        SsaUse *list = State()->uses[id].uses;      // named for the line that forces its register
         PpSsaTupReplaceSrc(list[i].instr, *link, src);
-        if (State()->uses[id].list[i].link == link)
+        if (State()->uses[id].uses[i].operand == link)
             i++;
     }
     *out = t->next;

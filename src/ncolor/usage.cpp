@@ -1,5 +1,6 @@
 // build: ltcg
 // Updating how often each register is used, and folding or spilling the values.
+#include "ncolregion.h"
 #include "ncollifetime.h"
 #include "ncolranges.h"
 #include "fleet/ncolor_internal_s003.h"
@@ -9,17 +10,6 @@ CHECKED_READ(flags)
 CHECKED_READ(end)
 
 struct tagSYM;
-
-struct tagNCOLREGION {
-    tagNCOLREGION *next;
-    char pad[0xc];
-    tagNCOLTUPRGN *ranges;                          // 0x10
-    tagNCOLTUPNUMLIST *defs;                        // 0x14
-    tagNCOLTUPNUMLIST *uses;                        // 0x18
-    tagSYM *physreg;                                // 0x1c
-    char pad2[0x18];
-    unsigned flags;                                 // 0x38
-};
 
 // The original reads the thread state again where one plain access would be read once. Reached through a checked pointer
 // (State) a field is a value of its own beside the direct read; which read uses which form was found by comparing the code.
@@ -68,7 +58,7 @@ void NColUpdateRegisterUsage(tagNCOLLIFETIME *life)
     tagNCOLREGION *region = life->regions;
     if (tlsContext.optimizing && !FWvmSafe.value) {
         for (; region; region = region->next) {
-            tagSYM *physreg = region->physreg;
+            tagSYM *physreg = region->reg;
             if (!physreg)
                 continue;
             if (!(Read_flags(region) & 0x20) && !(Read_flags(region) & 2) &&
@@ -78,7 +68,7 @@ void NColUpdateRegisterUsage(tagNCOLLIFETIME *life)
                     NColIsFoldableSingleton(region, life) &&
                     (region->uses || SbvTestBit(life->storedAt, region->defs->position))) {
                     NColDoReplaceWithMem(region, sym, life);
-                    region->physreg = 0;
+                    region->reg = 0;
                     life->flags |= 4;
                     continue;
                 }
@@ -87,7 +77,7 @@ void NColUpdateRegisterUsage(tagNCOLLIFETIME *life)
         }
     } else {
         for (; region; region = region->next)
-            if (region->physreg)
-                NColUpdatePhysregAvail(region->physreg, region, life, 0, 0);
+            if (region->reg)
+                NColUpdatePhysregAvail(region->reg, region, life, 0, 0);
     }
 }

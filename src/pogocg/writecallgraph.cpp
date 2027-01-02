@@ -1,3 +1,4 @@
+#include "callgraphcallsite.h"
 #include "callgraphedge.h"
 #include "module.h"
 #include "fesymbol.h"
@@ -27,12 +28,6 @@ struct tagINLSAVINGS {
     tagFOLDEDCMP *cmps_24[1];  // 0x24
 };
 
-struct tagCALLGRAPHCALLSITE {
-    tagCALLGRAPHCALLSITE *next; // 0x00
-    tagINLSAVINGS *savings_04;  // 0x04
-    int id_08;                  // 0x08
-    unsigned short line_0c;     // 0x0c
-};
 
 
 
@@ -164,7 +159,7 @@ void __fastcall PogoCgWriteCallGraph()
         for (tagCALLGRAPHEDGE *e = node->edges_0c; e; e = e->nextCallee) {
             tagSYMBOL *csym = e->callee->sym_04;
             for (tagCALLGRAPHCALLSITE *cs = e->sites; cs; cs = cs->next) {
-                if (cs->id_08 != -1 || ((csym->flags_ae & 0x60) == 0x20 && !PogoAlwaysInline(csym)))
+                if (cs->path != -1 || ((csym->flags_ae & 0x60) == 0x20 && !PogoAlwaysInline(csym)))
                     numCallees++;
             }
         }
@@ -174,10 +169,10 @@ void __fastcall PogoCgWriteCallGraph()
         for (tagCALLGRAPHEDGE *e = node->edges_0c; e; e = e->nextCallee) {
             tagSYMBOL *csym = e->callee->sym_04;
             for (tagCALLGRAPHCALLSITE *cs = e->sites; cs; cs = cs->next) {
-                if (cs->id_08 == -1 && ((csym->flags_ae & 0x60) != 0x20 || PogoAlwaysInline(csym)))
+                if (cs->path == -1 && ((csym->flags_ae & 0x60) != 0x20 || PogoAlwaysInline(csym)))
                     continue;
-                PogoDbWriteCallGraphCallee(e->callee->id_e3, cs->line_0c, cs->id_08, 0);
-                tagINLSAVINGS *sav = cs->savings_04;
+                PogoDbWriteCallGraphCallee(e->callee->id_e3, cs->number, cs->path, 0);
+                tagINLSAVINGS *sav = cs->savings;
                 if (sav) {
                     if (sav->base_00) {
                         PogoDbWriteCallGraphCalleeInlineSavings(sav->base_00, sav->numCmp_04);

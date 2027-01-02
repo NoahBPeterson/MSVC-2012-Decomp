@@ -1,4 +1,5 @@
 // Reads back what the instrumented build wrote about the call graph into the profile database.
+#include "callgraphcallsite.h"
 #include "callgraphedge.h"
 #include "fesymbol.h"
 #include "accessors.h"
@@ -54,12 +55,6 @@ struct NodeRecord {
     unsigned field_18;                                  // 0x18
 };
 
-struct tagCALLGRAPHCALLSITE {
-    tagCALLGRAPHCALLSITE *next;
-    tagINLSAVINGS *savings;                             // 0x4
-    unsigned path;                                      // 0x8
-    unsigned short number;                              // 0xc
-};
 struct PogoNodeData {
     char field_0[0x18];
     unsigned callees;                                   // 0x18

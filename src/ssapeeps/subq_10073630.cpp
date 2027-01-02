@@ -1,6 +1,7 @@
 // build: ltcg
 // A load `mov r, [m]`: take the register of an earlier load or store of the same place instead, or give r to a later
 // instruction that reads the place.
+#include "ssause.h"
 #include "context.h"
 struct tagSYM {
     char field_0[8];
@@ -58,17 +59,6 @@ public:
     unsigned short get_tupleTypeSize();
     TyBaseType get_tupleTypeBaseType();
     static Tuple *Copy(Tuple *, tagMEMPOOL pool);
-};
-
-struct SSAUSE {
-    Tuple **link;           // where the instruction holds the use
-    Tuple *instr;
-};
-
-struct SsaDefUses {
-    unsigned count;
-    int field_4;
-    SSAUSE *uses;
 };
 
 extern const unsigned long RegAttrib[];
@@ -381,7 +371,7 @@ int PpSsaIndirLoad(Tuple *t, Tuple **out)
     if (State()->uses[number].count > 0x100)
         return 0;
     for (unsigned i = 0; i < State()->uses[number].count; ++i) {
-        Tuple **link = State()->uses[number].uses[i].link;
+        Tuple **link = State()->uses[number].uses[i].operand;
         Tuple *use = State()->uses[number].uses[i].instr;
 
         // An earlier load of the place: use its register.
@@ -399,7 +389,7 @@ int PpSsaIndirLoad(Tuple *t, Tuple **out)
                     unsigned copies = use->dst->field_14 >> 2;
                     if (State()->uses[copies].count == 0)
                         continue;
-                    Tuple **copy = State()->uses[copies].uses[0].link;
+                    Tuple **copy = State()->uses[copies].uses[0].operand;
                     Tuple *dst = t->dst;
                     TupleType(dst->type, SizeOf(dst->type), ALIGN_0);
                     tagSYM *reg = RegOf(*copy);

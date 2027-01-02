@@ -1,15 +1,10 @@
 // An instruction that extracts an integer from an XMM register, and a store of the result that is its only use: the store
 // becomes the extract with a memory destination.
+#include "ssause.h"
 #include "module.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-
-
-
-
-struct SsaUse { Tuple **link; Tuple *instr; };
-struct SsaDefUses { unsigned count, capacity; SsaUse *list; };
 
 extern const unsigned long RegAttrib[];
 extern const __int64 Opcode_dope[];
@@ -101,8 +96,8 @@ int PpSsaIntExtractToStore(Tuple *t, Tuple **out)
     unsigned id = dst->ssa;
     if (tlsContext.uses[id].count != 1)
         return 0;
-    Tuple **link = UsesOf(id)->list[0].link;
-    Tuple *store = UsesOf(id)->list[0].instr;
+    Tuple **link = UsesOf(id)->uses[0].operand;
+    Tuple *store = UsesOf(id)->uses[0].instr;
     if (!MscIsTupCopy(store, 0))
         return 0;
     if (store->src != *link)

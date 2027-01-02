@@ -3,20 +3,9 @@
 // end of a candidate's dead-store list.
 #include "block.h"
 #include "fleet/ncolor_s003.h"
+#include "ncolload.h"
 
 struct tagNCOLDDSSYM;
-
-// One tuple position a region covers, in the region's list at field_1c[1].
-struct tagNCOLTUPRGN {
-    tagNCOLTUPRGN *next;                            // 0x0
-    int field_4;
-    int field_8;
-    int field_c;
-    int field_10;
-    unsigned position;                              // 0x14
-    int field_18;
-    unsigned char flags;                            // 0x1c
-};
 
 // A basic block. Only what the allocator reads here is named.
 
@@ -43,12 +32,12 @@ struct tagSYM {
 
 void NColDdsDeleteListItem(tagNCOLDDSSYM *d);
 
-// Is position a load point of the region: does its list of covered tuple positions have an entry for it
+// Is position a load point of the region: does its list of loads have one there
 // whose flag bit 0 is clear?
 // @ 0x1006b640 forced 0,4,5,8,1,2,6,7,3
 int NColIsLoadPoint(tagNCOLREGION *region, unsigned position)
 {
-    for (tagNCOLTUPRGN *p = (tagNCOLTUPRGN *)region->field_1c[1]; p; p = p->next)
+    for (tagNCOLLOAD *p = region->loads; p; p = p->next)
         if (p->position == position && (p->flags & 1) == 0)
             return 1;
     return 0;

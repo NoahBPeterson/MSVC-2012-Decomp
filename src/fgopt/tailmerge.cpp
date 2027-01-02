@@ -1,16 +1,10 @@
 // build: ltcg
 // FgTryTailMerge: the code before a branch and the code before its label end the same way: moves the equal instructions
 // of both to the end of their blocks, lets the branch jump to the copy at the label and removes the one before it.
+#include "dagnode.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagDAGNODE {
-    char field_0[0x10];
-    tagDAGNODE *next;     // 0x10
-    tagDAGNODE *prev;     // 0x14
-    char field_18[4];
-    Tuple *tup;           // 0x1c
-};
 struct tagDAGGRAPH {
     tagDAGNODE *first;    // 0x00
     tagDAGNODE *last;     // 0x04
@@ -48,13 +42,13 @@ int __fastcall PogoOptExtendCodesegAfterTuple(Tuple *);
 __declspec(noinline) void __fastcall FgDagRemoveFromReadyList(tagFGDAGGRAPH *graph, tagDAGNODE *node)
 {
     if (graph->head == node)
-        graph->head = node->next;
+        graph->head = node->nextReady;
     else
-        node->prev->next = node->next;
+        node->prevReady->nextReady = node->nextReady;
     if (graph->tail == node)
-        graph->tail = node->prev;
+        graph->tail = node->prevReady;
     else
-        node->next->prev = node->prev;
+        node->nextReady->prevReady = node->prevReady;
 }
 
 // @ 0x100b6d60 forced 0,2,3,4,5,6,7,11,12,16,18,19,20,26,27,28,29,1,38,17,21,22,23,24,25,30,32,34,37,8,10,13,15,33,9,14/31,35,36; frame align pad
@@ -83,12 +77,12 @@ int __fastcall FgTryTailMerge(Tuple *branch, tagFGDAGGRAPH *ga, tagFGDAGGRAPH *g
     int progress;
     do {
         progress = 0;
-        for (tagDAGNODE *nb = gb->head; nb; nb = nb->next) {
+        for (tagDAGNODE *nb = gb->head; nb; nb = nb->nextReady) {
             Tuple *before, *moved;
-            if (nb->tup->kind == KIND_LABEL) {
-                before = nb->tup->prev;
-                Tuple::MoveBefore(gb->anchor ? gb->anchor : label, nb->tup);
-                moved = nb->tup;
+            if (nb->atom->kind == KIND_LABEL) {
+                before = nb->atom->prev;
+                Tuple::MoveBefore(gb->anchor ? gb->anchor : label, nb->atom);
+                moved = nb->atom;
                 gb->anchor = moved;
                 progress = 1;
                 FgDagMoveUserLabels(before, moved, &gb->anchor);
@@ -97,11 +91,11 @@ int __fastcall FgTryTailMerge(Tuple *branch, tagFGDAGGRAPH *ga, tagFGDAGGRAPH *g
                 continue;
             }
             tagDAGNODE *na;
-            for (na = ga->head; na; na = na->next) {
-                if (na->tup->kind == KIND_LABEL) {
-                    before = na->tup->prev;
-                    Tuple::MoveBefore(ga->anchor ? ga->anchor : branch, na->tup);
-                    moved = na->tup;
+            for (na = ga->head; na; na = na->nextReady) {
+                if (na->atom->kind == KIND_LABEL) {
+                    before = na->atom->prev;
+                    Tuple::MoveBefore(ga->anchor ? ga->anchor : branch, na->atom);
+                    moved = na->atom;
                     ga->anchor = moved;
                     progress = 1;
                     FgDagMoveUserLabels(before, moved, &ga->anchor);
@@ -110,22 +104,22 @@ int __fastcall FgTryTailMerge(Tuple *branch, tagFGDAGGRAPH *ga, tagFGDAGGRAPH *g
                     ga->moved |= 1;
                     continue;
                 }
-                if (FgMdInstrsMatch(nb->tup, na->tup) && na->tup->opcode != OP_577)
+                if (FgMdInstrsMatch(nb->atom, na->atom) && na->atom->opcode != OP_577)
                     break;
             }
             if (!na)
                 continue;
             merged = 1;
-            before = nb->tup->prev;
-            Tuple::MoveBefore(gb->anchor ? gb->anchor : label, nb->tup);
-            moved = nb->tup;
+            before = nb->atom->prev;
+            Tuple::MoveBefore(gb->anchor ? gb->anchor : label, nb->atom);
+            moved = nb->atom;
             gb->anchor = moved;
             FgDagMoveUserLabels(before, moved, &gb->anchor);
             FgDagRemoveFromReadyList(gb, nb);
             FgDagUseTailNode(gb, nb);
-            before = na->tup->prev;
-            Tuple::MoveBefore(ga->anchor ? ga->anchor : branch, na->tup);
-            moved = na->tup;
+            before = na->atom->prev;
+            Tuple::MoveBefore(ga->anchor ? ga->anchor : branch, na->atom);
+            moved = na->atom;
             ga->anchor = moved;
             ga->moved |= FgDagMoveUserLabels(before, moved, &ga->anchor) & 1;
             FgDagRemoveFromReadyList(ga, na);

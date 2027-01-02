@@ -1,10 +1,7 @@
 // Target-specific register-dependence stall counts.
+#include "dagnode.h"
 #include "context.h"
 struct tagSYM;
-struct tagDAGEDGE {
-    char field_0[0x14];
-    unsigned short stallCount;      // 0x14
-};
 
 extern const short g_1000648c[];    // table of output-dependence stalls, by unit index
 
@@ -14,7 +11,7 @@ void __fastcall SchmdAdjustRegOutputDepStall(tagSYM *, tagDAGEDGE *edge)
 {
     int unit = tlsContext.tls_11c48;
     int stalls = g_1000648c[unit];
-    if (stalls <= edge->stallCount)
+    if (stalls <= edge->latency)
         return;
-    edge->stallCount = (unsigned short)stalls;
+    edge->latency = (unsigned short)stalls;
 }

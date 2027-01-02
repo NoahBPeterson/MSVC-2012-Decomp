@@ -50,7 +50,7 @@ tagSYM *NColGetPhysregAssignedAtAppear(unsigned reg, tagNCOLLIFETIME *plife)
     tagNCOLREGION *region = NColFindRegion(plife, reg);
     if (!region)
         return 0;
-    return (tagSYM *)region->field_1c[0];
+    return region->reg;
 }
 
 // Reverse a tup-number list, and return its new head.
@@ -98,7 +98,7 @@ tagNCOLTUPRGN *NColFindNearestRange(tagNCOLTUPRGN *prgn, unsigned tup)
 // @ 0x101a7e50 forced 0,3,4,1,5,2,6,7
 int NColOnlySingletonTupRgns(tagNCOLREGION *preg)
 {
-    for (tagNCOLTUPRGN *prgn = (tagNCOLTUPRGN *)preg->field_10; prgn; prgn = prgn->next)
+    for (tagNCOLTUPRGN *prgn = preg->ranges; prgn; prgn = prgn->next)
         if (prgn->start != prgn->end)
             return 0;
     return 1;

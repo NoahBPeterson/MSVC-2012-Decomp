@@ -2,6 +2,7 @@
 // definitions go back to memory, or it was only there for a value nobody reads.
 // build: ltcg
 
+#include "ncolregion.h"
 #include "ncollifetime.h"
 #include "ncolranges.h"
 #include "func.h"
@@ -67,16 +68,6 @@ struct tagNCOLLOAD {
     tagBLOCK *from, *to;
     unsigned position;
     int field_18;
-    unsigned flags;
-};
-struct tagNCOLREGION {
-    tagNCOLREGION *next;
-    char field_4[0xc];
-    tagNCOLTUPRGN *ranges;
-    tagNCOLTUPNUMLIST *defs, *uses;
-    tagSYM *reg;
-    tagNCOLLOAD *loads;
-    char field_24[0x14];
     unsigned flags;
 };
 

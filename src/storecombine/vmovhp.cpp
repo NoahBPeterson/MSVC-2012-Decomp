@@ -1,6 +1,7 @@
 // build: ltcg
 // storecombine.obj: two halves of a vector moved one after the other (VMOVLP and VMOVHP) become one unaligned move.
 #define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
+#include "ssause.h"
 #include "tuple.h"
 #include "symbol.h"
 #include "accessors.h"
@@ -14,16 +15,6 @@ CHECKED_READ(reg)
 CHECKED_READ(dst)
 
 extern const unsigned long RegAttrib[];
-
-struct SsaUse {
-    void *sym;
-    Tuple *use;
-};
-struct SsaDefUses {
-    unsigned count;
-    unsigned capacity;
-    SsaUse *list;
-};
 
 extern const TupleType g_103fa2b4;                // 32 bytes of float
 extern TupleType g_103fa2f8;
@@ -167,7 +158,7 @@ int PpSsaVMOVHP(Tuple *t, Tuple **out)
         } else {
             if (tlsContext.uses[t->dst->ssaBits >> 2].count != 1)
                 return 0;
-            other = tlsContext.uses[t->dst->ssaBits >> 2].list->use;
+            other = tlsContext.uses[t->dst->ssaBits >> 2].uses->instr;
             if (!IsLowHalfLoad(other))
                 return 0;
             first = t;
@@ -204,7 +195,7 @@ int PpSsaVMOVHP(Tuple *t, Tuple **out)
     while (true) {
         if (i >= UsesOf(link).count)
             return 0;
-        use = UsesOf(link).list[i].use;
+        use = UsesOf(link).uses[i].instr;
         if (use->opcode == 0x332 || use->opcode == 0x334)
             break;
         ++i;

@@ -1,21 +1,16 @@
 // build: /Zc:wchar_t-
 // Writes the metadata signature of a symbol's type.
+#include "corsig.h"
 #include "module.h"
 #include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-#pragma pack(push, 1)
-#pragma pack(pop)
 struct tagSYMLINK {
     unsigned type;
     tagSYMBOL *symbol;
     char field_8[0x1c];
     unsigned index;
-};
-struct tagCORSIG {
-    unsigned length;
-    unsigned char bytes[1];
 };
 struct tagCILMETASCOPE;
 extern "C" void *__cdecl memcpy(void *, const void *, unsigned);
@@ -33,7 +28,7 @@ int WvmWriteSig(unsigned char *out, unsigned long size, tagSYM *sym)
         tagCORSIG *sig = ModGetCorSig(link->symbol, 0);
         if (sig->length >= size)
             assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\mdmiscw.c", 0x203);
-        memcpy(out, sig->bytes, sig->length);
+        memcpy(out, sig->data, sig->length);
         return sig->length;
     }
     unsigned base = link->type >> 12 & 0x1f;
@@ -45,7 +40,7 @@ int WvmWriteSig(unsigned char *out, unsigned long size, tagSYM *sym)
         IMetaCreateUniqStruct(&state->module->scope, sig, 0, index);
         if (sig->length >= size)
             assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\mdmiscw.c", 0x213);
-        memcpy(out, sig->bytes, sig->length);
+        memcpy(out, sig->data, sig->length);
         return sig->length;
     }
     return WvmWriteCEEType(out, size, sym->type);

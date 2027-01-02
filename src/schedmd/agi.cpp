@@ -1,4 +1,5 @@
 // Address-generation interlocks: which instruction's result an address register waits for.
+#include "dagnode.h"
 #include "tuple.h"      // Tuple
 #include "sym.h"        // tagSYM
 #include "symtab.h"     // tagGLOBALSTATE
@@ -6,18 +7,6 @@
 
 // The dependence-graph structures, with the field offsets used by 17.00.61030 (dag.cpp has the same shapes).
 struct tagDAGNODE;
-
-struct tagDAGEDGE {
-    int field_0;
-    tagDAGEDGE *next;               // 4
-    tagDAGNODE *node;               // 8: the producer
-    tagDAGNODE *field_c;            // 0xc: the consumer
-};
-
-struct tagDAGNODE {
-    char field_0[0x1c];
-    Tuple *atom;                    // 0x1c
-};
 
 int __fastcall SchAtomAgiStall(tagDAGEDGE *edge, tagSYM *sym);
 Tuple *__fastcall SchmdFindIndir(Tuple *t, tagSYM *sym);
@@ -44,7 +33,7 @@ int __fastcall SchmdAgiStall(tagDAGEDGE *edge, tagSYM *sym)
 {
     if (((tagGLOBALSTATE *)tlsContext.module)->flags_398 & 0x40)
         return SchAtomAgiStall(edge, sym);
-    Tuple *consumer = edge->field_c->atom;
+    Tuple *consumer = edge->to->atom;
     Tuple *op;
     for (op = consumer->src; op; op = op->next) {
         if (op->kind == 6 || op->kind == 5)
@@ -54,7 +43,7 @@ int __fastcall SchmdAgiStall(tagDAGEDGE *edge, tagSYM *sym)
         if (op->kind == 6)
             return CheckIndirSym(op, sym);
     }
-    Tuple *producer = edge->node->atom;
+    Tuple *producer = edge->from->atom;
     __assume(producer != 0);
     if ((unsigned char *)sym == ((unsigned char *&)tlsContext.registers) + 0x1f4) {
         if (!IsFlagsOpcode(producer->opcode) && IsFlagsOpcode(consumer->opcode))

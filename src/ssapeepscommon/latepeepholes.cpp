@@ -1,13 +1,9 @@
+#include "ssause.h"
 #include "ssa.h"
 #include "symbol.h"
 #include "context.h"
 
 extern const unsigned long RegAttrib[];
-struct SsaDefUses {
-    unsigned count;
-    unsigned capacity;
-    void *list;
-};
 
 static __forceinline Tuple *addressDefinition(Tuple *p)
 {

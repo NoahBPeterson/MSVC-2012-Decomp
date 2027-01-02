@@ -1,5 +1,6 @@
 // build: ltcg
 // Which of the registers a region may use is free over the whole region.
+#include "ncolregion.h"
 #include "ncollifetime.h"
 #include "ncolranges.h"
 #include "symbol.h"
@@ -14,14 +15,6 @@ template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
 // A candidate or a physical register. Registers that share bits hang on one chain from the widest of them.
-
-struct tagNCOLREGION {
-    tagNCOLREGION *next;
-    char pad_4[0xc];
-    tagNCOLTUPRGN *ranges;                          // 0x10
-    tagNCOLTUPNUMLIST *defs;                        // 0x14
-    tagNCOLTUPNUMLIST *uses;                        // 0x18
-};
 
 enum { NUM_REGS = 364 };
 

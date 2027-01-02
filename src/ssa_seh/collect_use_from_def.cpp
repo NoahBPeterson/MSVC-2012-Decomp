@@ -1,6 +1,7 @@
 // @ 0x101e53f0 forced 0,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,1,27; speed off; counts entry=0 bi@13.0=0:0:0 bi@53.0=0:0:0 fill; prio _dst$1 first; reg _dst$1 ebx; reg _use$1 esi
 // SsaSehCollectUseFromDef from ssa_seh.obj: collects the uses of a definition, following copies (0x529) into their
 // own uses and stores of the same symbol back through further definitions; the bit vector stops cycles.
+#include "ssause.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -11,11 +12,7 @@ struct tagTUPLELIST {
     tagTUPLELIST *next;
 };
 
-struct SsaUse { void *sym; Tuple *use; };
-struct SsaDefUses { unsigned count; unsigned capacity; SsaUse *list; };
 // The thread's block: the use lists of the definitions are at 0x114cc.
-#pragma pack(push, 1)
-#pragma pack(pop)
 
 #define DefNumber(t) ((unsigned)(t)->field_14 >> 2)
 #define Uses(t) (tlsContext.uses[DefNumber(t)])
@@ -33,7 +30,7 @@ int __fastcall SsaSehCollectUseFromDef(Tuple *def, tagTUPLELIST **list, tagBV *v
         return 1;
     SbvSetBit(visited, number);
     for (unsigned i = 0; i < Uses(def).count; i++) {
-        Tuple *use = Uses(def).list[i].use;
+        Tuple *use = Uses(def).uses[i].instr;
         if (use->opcode == 0x529) {
             found |= SsaSehCollectUseFromDef(use->dst, list, visited, count);
             continue;
@@ -45,7 +42,7 @@ int __fastcall SsaSehCollectUseFromDef(Tuple *def, tagTUPLELIST **list, tagBV *v
         if (dst->kind == 1 && dst->reg && dst->reg->kind == dst->kind && (RegAttrib[dst->reg->number] & 4))
             continue;
         for (unsigned j = 0; j < Uses(dst).count; j++) {
-            Tuple *store = Uses(dst).list[j].use;
+            Tuple *store = Uses(dst).uses[j].instr;
             if (store->opcode != 0x510 && store->opcode != 0x525)
                 continue;
             Tuple *target = store->dst;

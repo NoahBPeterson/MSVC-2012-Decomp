@@ -1,13 +1,9 @@
 // build: /Zc:wchar_t-
 // Interference between an instruction and the nodes of a condition-code setter.
+#include "dagnode.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-
-struct tagDAGNODE {
-    char pad_0[0x1c];
-    Tuple *atom;
-};
 
 Tuple *__fastcall ItfDefInRange(Tuple *, Tuple *, Tuple *);
 Tuple *__fastcall ItfUseOrDefInRange(Tuple *, Tuple *, Tuple *);

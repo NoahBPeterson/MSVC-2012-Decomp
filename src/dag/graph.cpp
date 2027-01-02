@@ -1,16 +1,9 @@
 // Recycling each node and each dependency edge of a scheduling graph.
+#include "dagnode.h"
 #include "tuple.h"
 #include "context.h"
 
 struct tagDAGNODE;
-struct tagDAGEDGE {
-    tagDAGEDGE *nextOut, *nextIn;
-    tagDAGNODE *producer, *consumer;
-};
-struct tagDAGNODE {
-    tagDAGNODE *prev, *next;
-    tagDAGEDGE *incoming, *outgoing;
-};
 struct tagDAGGRAPH {
     tagDAGNODE *last, *first;
     int field_8, field_c;
@@ -49,15 +42,15 @@ int SchmdDagLatency(tagDAGNODE *);
 
 static __forceinline void recycle(tagDAGGRAPH *g, tagDAGNODE *n)
 {
-    if (n->next)
-        n->next->prev = n->prev;
-    else
-        g->last = n->prev;
     if (n->prev)
         n->prev->next = n->next;
     else
-        g->first = n->next;
-    n->prev = g->freeNodes;
+        g->last = n->next;
+    if (n->next)
+        n->next->prev = n->prev;
+    else
+        g->first = n->prev;
+    n->next = g->freeNodes;
     g->freeNodes = n;
 }
 
@@ -66,21 +59,21 @@ void DagInitializeGraph(tagDAGGRAPH *g, int flag)
 {
     tagDAGNODE *last = g->last;
     tagDAGNODE *first = g->first;
-    for (tagDAGNODE *n = first; n != last; n = n->next) {
-        for (tagDAGEDGE *e = n->incoming; e; e = e->nextIn) {
-            tagDAGEDGE **p = &e->producer->outgoing;
+    for (tagDAGNODE *n = first; n != last; n = n->prev) {
+        for (tagDAGEDGE *e = n->predecessors; e; e = e->nextPred) {
+            tagDAGEDGE **p = &e->from->successors;
             while (*p && *p != e)
-                p = &(*p)->nextOut;
-            *p = e->nextOut;
-            p = &e->consumer->incoming;
+                p = &(*p)->nextSucc;
+            *p = e->nextSucc;
+            p = &e->to->predecessors;
             while (*p && *p != e)
-                p = &(*p)->nextIn;
-            *p = e->nextIn;
-            e->nextOut = g->freeEdges;
+                p = &(*p)->nextPred;
+            *p = e->nextPred;
+            e->nextSucc = g->freeEdges;
             g->freeEdges = e;
         }
     }
-    for (tagDAGNODE *n = first; n != last; n = n->next)
+    for (tagDAGNODE *n = first; n != last; n = n->prev)
         recycle(g, n);
     if (last)
         recycle(g, last);

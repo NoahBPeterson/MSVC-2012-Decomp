@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // Drops the call sites that the profile database has no record of.
+#include "callgraphcallsite.h"
 #include "callgraphedge.h"
 #include "callgraph.h"
 #include "fesymbol.h"
@@ -7,12 +8,6 @@
 #include "bitvector.h"
 
 typedef unsigned long BVWORD;
-struct tagCALLGRAPHCALLSITE {
-    tagCALLGRAPHCALLSITE *next;
-    int field_4;
-    int id;
-    unsigned short number;
-};
 static __forceinline int Bit(unsigned flags, int at)
 {
     int found = flags >> at & 1;
@@ -89,7 +84,7 @@ void PogoInlinePruneCallSites()
             for (tagCALLGRAPHCALLSITE *site = edge->sites; site; site = site->next) {
                 unsigned number = site->number;
                 if (number && number <= node->profile->symbolCount && !found[number])
-                    site->id = -1;
+                    site->path = -1;
             }
     }
     PogoDbCloseCallGraph();

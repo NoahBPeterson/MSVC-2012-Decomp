@@ -1,11 +1,7 @@
 // CORSIG custom-modifier helpers in lowerw.obj.
 // build: ltcg
+#include "corsig.h"
 #include "fleet/lowerw_s007.h"
-
-struct tagCORSIG {
-    int length;
-    unsigned char data[1];
-};
 
 // The compressed-integer size helper lives in this translation unit so that the
 // whole-program link knows it leaves EDX alone; that keeps the signature pointer

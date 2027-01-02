@@ -1,6 +1,8 @@
 // build: /GS
 // Reload a lifetime at a transfer point. When every reaching definition
 // can be recomputed, keep a copy of the defining instruction on the load.
+#include "ncolregion.h"
+#include "ncolload.h"
 #include "ncollifetime.h"
 #include "ncolranges.h"
 #include "tuple.h"
@@ -14,18 +16,6 @@ struct tagSYM {
 enum tagMEMPOOL { MP_DEFAULT = 0 };
 
 
-struct tagNCOLLOAD {
-    tagNCOLLOAD *next;
-    int field_4;
-    Tuple *def;
-    unsigned field_c, block, position, defPosition, flags;
-};
-struct tagNCOLREGION {
-    char field_0[0x20];
-    tagNCOLLOAD *loads;
-    char field_24[0x14];
-    unsigned flags;
-};
 
 unsigned char SbvTestBit(tagBV *, unsigned long);
 void SbvSetBit(tagBV *, unsigned long);

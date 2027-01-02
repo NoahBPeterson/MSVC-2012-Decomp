@@ -1,5 +1,6 @@
 // The types that the managed-code (MSIL) lowering functions of mdmiscw.obj share: Wvm*.cpp in src/mdmiscw/.
 #pragma once
+#include "corsig.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
@@ -27,10 +28,6 @@ enum CorElementType {
 };
 
 // A type signature: its length and that many bytes of ECMA-335 element types.
-struct tagCORSIG {
-    unsigned length;
-    char bytes[2];
-};
 
 struct TypeSigNode;
 

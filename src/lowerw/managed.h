@@ -1,5 +1,6 @@
 // Types and declarations for the lowering of managed code (lowerw.obj).
 #pragma once
+#include "corsig.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
@@ -36,10 +37,6 @@ struct tagCALLSIGNATURETYPE {
 };
 
 
-struct tagCORSIG {
-    int length;
-    unsigned char data[1];
-};
 struct tagCILMETASCOPE;
 struct tagOOHASH;
 

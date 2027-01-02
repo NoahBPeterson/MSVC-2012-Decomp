@@ -1,5 +1,7 @@
 // build: ltcg
 // Folding a use into its reaching definition: the new register allocator's use-fold pass.
+#include "ncolregion.h"
+#include "ncolload.h"
 #include "ncollifetime.h"
 #include "ncolranges.h"
 #include "symbol.h"
@@ -10,23 +12,6 @@
 #include "context.h"
 
 enum tagMEMPOOL { MP_8 = 8 };
-
-struct tagNCOLREGION {
-    char pad_0[0x14];
-    tagNCOLTUPNUMLIST *defs;                        // 0x14
-    tagNCOLTUPNUMLIST *uses;                        // 0x18
-};
-
-struct tagNCOLLOAD {
-    tagNCOLLOAD *next;                              // 0x0
-    int field_4;
-    Tuple *def;                                     // 0x8
-    int field_c;
-    unsigned block;                                 // 0x10
-    unsigned position;                              // 0x14
-    unsigned defPosition;                           // 0x18
-    unsigned flags;                                 // 0x1c
-};
 
 static __forceinline Tuple *TupleAt(unsigned position)
 {

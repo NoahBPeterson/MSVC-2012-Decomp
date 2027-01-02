@@ -133,7 +133,7 @@ void IMetaGetFuncData(tagCILMETASCOPE *scope, void *header, unsigned long token,
                 VERIFY_AT(0x10ad, n <= sigSize);
                 at += n;
                 sigSize -= n;
-                IMetaConvertCorElemType(scope, typeSig->data, typeSig->size, &newTypes[i], &newSizes[i], 0);
+                IMetaConvertCorElemType(scope, typeSig->data, typeSig->length, &newTypes[i], &newSizes[i], 0);
                 if (newSigs)
                     newSigs[i] = typeSig;
             }

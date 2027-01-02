@@ -1,5 +1,6 @@
 // build: ltcg
 // Drops a move of a register to itself: the uses of its result take over the definition of its source.
+#include "ssause.h"
 #include "func.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -7,8 +8,6 @@
 
 
 
-struct SsaUse { Tuple **link; Tuple *instr; };
-struct SsaDefUses { unsigned count, capacity; SsaUse *list; };
 
 
 extern const unsigned long RegAttrib[];
@@ -118,14 +117,14 @@ int __fastcall PpSsaTryRemoveMOV(Tuple *t, Tuple **out)
 
     unsigned id = dst->ssa;
     while (i < State()->uses[id].count) {
-        SsaUse *list = State()->uses[id].list;
+        SsaUse *list = State()->uses[id].uses;
         Tuple *use = list[i].instr;
-        Tuple **link = list[i].link;
+        Tuple **link = list[i].operand;
         SsaRemoveAllUses(use);
         (*link)->def = def;
         SsaAddAllUses(use);
         // Taking the uses away may have moved another use to this place.
-        if (State()->uses[id].list[i].link == link)
+        if (State()->uses[id].uses[i].operand == link)
             ++i;
     }
     *out = t->next;

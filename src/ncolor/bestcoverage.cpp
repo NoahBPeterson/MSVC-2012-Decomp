@@ -1,5 +1,6 @@
 // build: ltcg /GS /O2
 // Which register covers the most of a region when none is free over all of it.
+#include "ncolregion.h"
 #include "ncollifetime.h"
 #include "ncolranges.h"
 #include "arc.h"
@@ -23,15 +24,6 @@ public:
     __forceinline operator T() const { return value; }
 };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
-
-struct tagNCOLREGION {
-    char pad_0[0x10];
-    tagNCOLTUPRGN *ranges;                          // 0x10
-    tagNCOLTUPNUMLIST *defs;                        // 0x14
-    tagNCOLTUPNUMLIST *uses;                        // 0x18
-    char pad_1c[8];
-    unsigned first;                                 // 0x24, where the candidate first appears in it
-};
 
 struct BlockData {
     char pad_0[0x24];
@@ -201,7 +193,7 @@ tagSYM *NColBestCoverage(tagNCOLLIFETIME *life, tagNCOLREGION *region, tagBV *us
             ((tagNCOLTUPRGN **&)State()->tls_f678)[FirstPosition(inRange)] = piece;
     }
     tagNCOLTUPNUMLIST *appears = life->appears;
-    while (appears->position != region->first)
+    while (appears->position != region->firstUse)
         appears = appears->next;
 
     unsigned firstBlock = State()->blockOf[first];

@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t-
 // Numbers the paths through the call graph, so that a counter can tell in which call context it was reached.
+#include "callgraphcallsite.h"
 #include "callgraphedge.h"
 #include "fesymbol.h"
 #include "context.h"
@@ -15,11 +16,6 @@ public:
     __forceinline T *address() { return &value; }
 };
 
-struct tagCALLGRAPHCALLSITE {
-    tagCALLGRAPHCALLSITE *next;
-    char field_4[4];
-    unsigned path;                                      // 0x8  what a call from here adds to the number of the path
-};
 enum { EDGE_BACK = 1 };                                 // tagCALLGRAPHEDGE::flags: closes a cycle
 enum { NO_PATH = -1 };                                  // tagCALLGRAPHCALLSITE::path
 

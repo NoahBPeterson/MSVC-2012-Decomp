@@ -1,6 +1,7 @@
 // The metadata interfaces that imeta.obj calls, in the order of their public documentation (IMetaDataImport2,
 // IMetaDataEmit, IMetaDataAssemblyImport). Methods nobody calls here are only place holders.
 #pragma once
+#include "corsig.h"
 #include "access.h"
 
 struct tagCORSIG;
@@ -156,10 +157,6 @@ struct tagCILMETASCOPE {
 };
 
 // A signature: its size, then its bytes.
-struct tagCORSIG {
-    unsigned long size;
-    unsigned char data[1];
-};
 
 // The kind of a token is its high byte.
 enum TokenKind {

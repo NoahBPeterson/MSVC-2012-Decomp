@@ -1,18 +1,9 @@
 // build: ltcg
+#include "ssause.h"
 #include "tuple.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
-
-struct SsaUse {
-    Tuple **link;
-    Tuple *instruction;
-};
-struct SsaDefUses {
-    unsigned count;
-    unsigned capacity;
-    SsaUse *list;
-};
 
 void SsaRemoveAllUses(Tuple *);
 
@@ -83,7 +74,7 @@ static __forceinline bool CanRewriteZeroCompare(Tuple *t)
         return true;
     if (all[number].count != 1)
         return false;
-    Tuple *user = tlsContext.uses[number].list->instruction;
+    Tuple *user = tlsContext.uses[number].uses->instr;
     switch (CCPTupCondcode(user)) {
     case 1: case 2: case 4: case 5:
         break;

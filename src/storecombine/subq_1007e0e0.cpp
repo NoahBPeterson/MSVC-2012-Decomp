@@ -1,6 +1,7 @@
 // build: ltcg /GS
 // Looks for stores after `t` that together write one vector, and rewrites the whole chain of each into packed
 // instructions.
+#include "ssause.h"
 #include "symbol.h"
 #include "module.h"
 #include "tuple.h"
@@ -24,11 +25,6 @@ struct Chaintbl {
     Tuple *packed[10];              // 0x10c: the combined memory operand of each column
     Tuple *result;                  // 0x134: the combined leaf of the last column
     int field_138;
-};
-struct SsaDefUses {
-    int count;
-    int capacity;
-    void *list;
 };
 extern const __int64 Opcode_dope[];
 extern const char Opcode_oprnum[];

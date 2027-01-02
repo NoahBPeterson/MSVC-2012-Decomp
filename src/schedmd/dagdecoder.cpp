@@ -1,11 +1,8 @@
 // Decode K8 issue flags. A memory source takes precedence over a memory destination.
+#include "dagnode.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagDAGNODE {
-    char field_0[0x1c];
-    Tuple *atom;                    // 0x1c
-};
 struct OpInfo {
     int field_0;
     int field_4;

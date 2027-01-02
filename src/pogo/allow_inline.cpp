@@ -1,5 +1,6 @@
 // build: ltcg
 // Whether a call may be inlined in a function that has a profile.
+#include "callgraphcallsite.h"
 #include "fesymbol.h"
 #include "callgraph.h"
 #include "func.h"
@@ -10,13 +11,7 @@ struct tagCALLGRAPHEDGE;
 struct tagPGDFUNCRECORD;
 struct tagPGDPARTIALINLINEESRECORD;
 
-#pragma pack(push, 1)
-#pragma pack(pop)
 enum { CGN_HAS_PROFILE = 0x2000, CGN_EDITED = 0x4000 };
-struct tagCALLGRAPHCALLSITE {
-    int field_0[2];
-    int path;                                           // 0x8
-};
 struct tagPOGOCALLSITE {
     int field_0[5];
     int path;                                           // 0x14

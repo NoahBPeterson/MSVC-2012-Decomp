@@ -1,37 +1,11 @@
 // The dynamic part of the list scheduler's priorities: raise the ready instructions that can be decoded together in
 // this cycle, or that must be issued on their own.
+#include "dagnode.h"
 #include "tuple.h"      // Tuple
 #include "symtab.h"     // tagGLOBALSTATE
 #include "context.h"
 
 struct tagDAGNODE;
-
-struct tagDAGEDGE {
-    tagDAGEDGE *nextSucc;           // 0: next edge from the same producer
-    tagDAGEDGE *nextPred;           // 4: next edge to the same consumer
-    tagDAGNODE *from;               // 8: the producer
-    tagDAGNODE *to;                 // 0xc: the consumer
-    unsigned mode;
-    unsigned short latency;         // 0x14: cycles between the two
-};
-
-struct tagDAGNODE {
-    tagDAGNODE *next, *prev;
-    tagDAGEDGE *preds;              // 8: incoming edges from producers
-    tagDAGEDGE *succs;              // 0xc: outgoing edges to consumers
-    tagDAGNODE *nextReady;          // 0x10: next on the ready list
-    tagDAGNODE *prevReady;
-    int field_18;
-    Tuple *atom;                    // 0x1c
-    int field_20;
-    unsigned short predCount;       // 0x24: dependences not yet satisfied
-    unsigned short succCount;
-    unsigned short breakablePreds;  // 0x28: those of them that can be broken
-    unsigned short field_2a;
-    int heuristic;                  // 0x2c: the static priority
-    int priority;                   // 0x30
-    unsigned position;              // 0x34: the earliest cycle
-};
 
 struct PairingHeuristics {
     short field_0[4];
@@ -64,7 +38,7 @@ static __forceinline bool FindPartner(tagDAGNODE *node, tagDAGNODE *ready, unsig
         if (partner->atom && partner->position <= cycle && node != partner)
             return true;
     }
-    for (tagDAGEDGE *edge = node->succs; edge; edge = edge->nextSucc) {
+    for (tagDAGEDGE *edge = node->successors; edge; edge = edge->nextSucc) {
         partner = edge->to;
         if (partner->predCount == 1 && edge->latency == 0 && partner->position <= cycle)
             return true;

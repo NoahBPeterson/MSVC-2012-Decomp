@@ -1,23 +1,9 @@
 // Prepend a region load. The flags and fields correspond to fixuplifetime.cpp
 // and the predecessor and block arguments passed by region_loads.cpp.
+#include "ncolregion.h"
+#include "ncolload.h"
 #include "tuple.h"
 #include "context.h"
-
-struct tagNCOLLOAD {
-    tagNCOLLOAD *next;
-    int field_4;
-    Tuple *def;
-    unsigned predecessor;
-    unsigned block;
-    unsigned position;
-    unsigned defPosition;
-    unsigned flags;
-};
-
-struct tagNCOLREGION {
-    char pad_0[0x20];
-    tagNCOLLOAD *loads;
-};
 
 enum { AT_START = 1, BEFORE = 2, FLAG_8 = 8 };
 
@@ -28,7 +14,7 @@ void __fastcall NColAddLoad(tagNCOLREGION *region, unsigned pos, unsigned pred, 
 {
     tagNCOLLOAD *node = (tagNCOLLOAD *)getmem(8, sizeof(tagNCOLLOAD));
     node->position = pos;
-    node->predecessor = pred;
+    node->from = pred;
     node->block = block;
     node->flags = flags;
     node->next = region->loads;

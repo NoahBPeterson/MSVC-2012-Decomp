@@ -1,5 +1,6 @@
 // build: ltcg /Ob1 /GS
 // Symbols that the MSIL reader makes: methods the metadata defines, and a function's arguments and locals.
+#include "corsig.h"
 #include "module.h"
 #include "func.h"
 #include "fesymbol.h"
@@ -12,9 +13,6 @@
 struct tagSYMTAB;
 struct tagCILMETASCOPE;
 struct tagSYMBOL;
-struct tagCORSIG {
-    unsigned length;                                  // of the bytes that follow
-};
 enum tagSSR_TYPE { SSR_LOCAL = 1, SSR_METHOD = 4, SSR_FUNCTION = 14 };
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0, MEMPOOL_4 = 4 };
 enum PutSymFlags { PUTSYM_DEFAULT = 0 };
@@ -162,9 +160,9 @@ unsigned MSILBuildLocalSyms(tagFUNC *func, unsigned *types, unsigned *sizes, tag
             if (signatures[i]) {
                 unsigned length = signatures[i]->length;
                 sym->flags |= SYMFLAG_SIGNATURE;
-                tagCORSIG *copy = (tagCORSIG *)getmem(0, length + sizeof(tagCORSIG));
+                tagCORSIG *copy = (tagCORSIG *)getmem(0, length + sizeof(copy->length));
                 copy->length = length;
-                memcpy(copy + 1, signatures[i] + 1, length);
+                memcpy(copy->data, signatures[i]->data, length);
                 sym->signature = copy;
             }
             symbols[i] = putsym(func->symbols, sym, PUTSYM_DEFAULT);

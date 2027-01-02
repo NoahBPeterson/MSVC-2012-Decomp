@@ -1,5 +1,7 @@
 // build: ltcg
 // Trying to improve an allocation by using a gap in a physical register's availability.
+#include "ncolregion.h"
+#include "ncolload.h"
 #include "ncollifetime.h"
 #include "ncolranges.h"
 #include "arc.h"
@@ -10,21 +12,6 @@
 
 struct tagBV;
 
-struct tagNCOLLOAD {
-    tagNCOLLOAD *next;
-    char pad_4[0xc];
-    unsigned block;                                 // 0x10
-    unsigned position;                              // 0x14
-    int field_18;
-    unsigned char flags;                            // 0x1c
-};
-struct tagNCOLREGION {
-    char pad_0[0x10];
-    tagNCOLTUPRGN *ranges;                          // 0x10
-    char pad_14[8];
-    tagSYM *reg;                                    // 0x1c
-    tagNCOLLOAD *loads;                             // 0x20
-};
 struct tagHOTZONE {
     tagHOTZONE *parent;
     char pad_4[8];

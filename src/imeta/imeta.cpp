@@ -1,16 +1,12 @@
 // build: /Zc:wchar_t-
 // Decompiled functions from imeta.obj.
+#include "corsig.h"
 #include "tuple.h"
 #include "pool.h"
 #include "cstream.h"
 #include <stdarg.h>
 
 // ---- Signature compression -------------------------------------------------
-
-struct tagCORSIG {
-    unsigned size;
-    unsigned char data[1];
-};
 
 unsigned long CorSigCompressData(unsigned long data, void *p);
 unsigned long CorSigUncompressData(const unsigned char *p, unsigned long *out);
@@ -171,9 +167,9 @@ void IMetaEncodeElementType(tagCORSIGBUILDER *b, CorElementType et)
 // @ 0x101ef3d0 forced frame align pad
 void IMetaEncodeCorsig(tagCORSIGBUILDER *b, tagCORSIG *sig)
 {
-    IMetaCheckSize(b, sig->size);
-    memcpy(b->buffer + b->used, sig->data, sig->size);
-    b->used += sig->size;
+    IMetaCheckSize(b, sig->length);
+    memcpy(b->buffer + b->used, sig->data, sig->length);
+    b->used += sig->length;
 }
 
 // @ 0x101ef420 forced frame align pad
@@ -205,7 +201,7 @@ tagCORSIG *IMetaGetCorsigFromCorsigBuilder(tagCORSIGBUILDER *b, int pool)
 {
     tagCORSIG *sig = (tagCORSIG *)getmem(pool, b->used + 4);
     memcpy(&sig->data, b->buffer, b->used);
-    sig->size = b->used & 0xff;
+    sig->length = b->used & 0xff;
     return sig;
 }
 
@@ -215,8 +211,8 @@ tagCORSIG *IMetaGetCorsigFromCorsigBuilder(tagCORSIGBUILDER *b, int pool)
 int IMetaIsByRefOrPinned(tagCORSIG *sig)
 {
     const unsigned char *data = sig->data;
-    data += IMetaSkipSigModifier(data, sig->size);
-    return *data == 0x10 || IMetaFindPinnedInSigModifier(sig->data, sig->size, 0, 0);
+    data += IMetaSkipSigModifier(data, sig->length);
+    return *data == 0x10 || IMetaFindPinnedInSigModifier(sig->data, sig->length, 0, 0);
 }
 
 // @ 0x101f17b0 exact
@@ -244,9 +240,9 @@ void IMetaMakeValueTypeOrClassSig(tagCORSIG *sig, int, unsigned char, int token)
     unsigned long r = CorSigCompressToken(token, &sig->data[1]);
     if ((int)r < 0) {
         *(unsigned long *)&sig->data[1] = token & 0xffffff;
-        sig->size = 5;
+        sig->length = 5;
     } else {
-        sig->size = (unsigned char)r + 1;
+        sig->length = (unsigned char)r + 1;
     }
 }
 
@@ -493,11 +489,11 @@ tagCORSIG *IMetaCopyCorSigToScope(tagCILMETASCOPE *a, tagCILMETASCOPE *b, tagCOR
 {
     unsigned long copied;
     const unsigned char *p;
-    IMetaCopySig(a, b, sig->data, &p, sig->size, &copied);
+    IMetaCopySig(a, b, sig->data, &p, sig->length, &copied);
     unsigned long size = copied;
     tagCORSIG *result = (tagCORSIG *)getmem(pool, size + 4);
     memcpy(result->data, p, size);
-    result->size = size;
+    result->length = size;
     return result;
 }
 

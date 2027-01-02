@@ -1,4 +1,5 @@
 // SSA peepholes of ssapeeps.obj, ssapeepscommon.obj and peeps.obj reconstructed in this batch.
+#include "ssause.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -6,17 +7,6 @@
 #include "mod.h"
 
 // The compiler's symbols, as far as these peepholes read them.
-
-struct SsaUse {
-    void *sym;                      // 0x00
-    Tuple *use;                     // 0x04
-};
-
-struct SsaDefUses {
-    unsigned count;                 // 0x00
-    unsigned capacity;              // 0x04
-    SsaUse *list;                   // 0x08
-};
 
 extern const unsigned long RegAttrib[];
 
@@ -39,7 +29,7 @@ static __forceinline __int64 ValueOf(Tuple *t) { return reinterpret_cast<const _
 // The table of uses. The original loads it again at every place that asks for it: volatile keeps the loads apart.
 static __forceinline SsaDefUses *AllUses() { return *const_cast<SsaDefUses *volatile *>(&tlsContext.uses); }
 static __forceinline unsigned UseCount(unsigned n) { SsaDefUses *all = AllUses(); return all[n].count; }
-static __forceinline SsaUse *UseList(unsigned n) { return AllUses()[n].list; }
+static __forceinline SsaUse *UseList(unsigned n) { return AllUses()[n].uses; }
 // all[n].count, with the offset in front: the original's address has its registers in that order.
 static __forceinline unsigned UseCountIn(SsaDefUses *all, unsigned n) { return *(unsigned *)(n * sizeof(SsaDefUses) + (char *)all); }
 static __forceinline unsigned DefNumber(Tuple *def) { return (unsigned)def->field_14 >> 2; }
@@ -97,7 +87,7 @@ int __fastcall PpSsaForwardHighZero(Tuple *t, Tuple **out)
     unsigned __int64 other = ~BitRange(added, up);
     unsigned number = (unsigned)dst->field_14 >> 2;
     for (unsigned i = 0; i < UseCount(number); ++i) {
-        Tuple *use = UseList(number)[i].use;
+        Tuple *use = UseList(number)[i].instr;
 
         if (use->opcode == 0x114) {
             Tuple *s = use->src;
@@ -121,7 +111,7 @@ int __fastcall PpSsaForwardHighZero(Tuple *t, Tuple **out)
                 continue;
             // all[def].list, spelled so that its address is a sum of its own, apart from the one of the count.
             unsigned offset = def * sizeof(SsaDefUses);
-            Tuple *second = (*(SsaUse **)((char *)&all->list + offset))->use;
+            Tuple *second = (*(SsaUse **)((char *)&all->uses + offset))->instr;
             if (second->opcode != 0x28a)
                 continue;
             if (KindOf(NextOf(second->src)) != 7)
@@ -163,7 +153,7 @@ int __fastcall PpSsaForwardHighZero(Tuple *t, Tuple **out)
                 continue;
             __int64 value = ValueOf(NextOf(use->src));
             unsigned pos = (unsigned)value;
-            Tuple *second = UseList(number2)[0].use;
+            Tuple *second = UseList(number2)[0].instr;
             if (second->opcode != 0x28a)
                 continue;
             if (KindOf(NextOf(second->src)) != 7)

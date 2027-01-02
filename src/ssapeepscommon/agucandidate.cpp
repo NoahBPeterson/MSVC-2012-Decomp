@@ -1,3 +1,4 @@
+#include "ssause.h"
 #include "module.h"
 #include "block.h"
 #include "symbol.h"
@@ -5,8 +6,6 @@
 #include "accessors.h"
 #include "context.h"
 
-struct SsaUse { Tuple **link; Tuple *instruction; };
-struct SsaDefUses { unsigned count, capacity; SsaUse *list; };
 extern const unsigned long RegAttrib[];
 
 CHECKED_READ(kind)
@@ -71,7 +70,7 @@ static __forceinline SsaUse *ListOf(unsigned id)
 {
     SsaDefUses *uses = Uses();
     uses += id;
-    return uses->list;
+    return uses->uses;
 }
 
 static __forceinline unsigned Definition(Tuple *op)
@@ -84,8 +83,8 @@ static __forceinline bool HasOtherUse(Tuple *operand, Tuple *t)
 {
     unsigned id = Definition(operand);
     for (unsigned i = 0; i < Uses()[id].count; ++i) {
-        Tuple **link = ListOf(id)[i].link;
-        if (ListOf(id)[i].instruction != t && !((*link)->operandFlags & 0x80))
+        Tuple **link = ListOf(id)[i].operand;
+        if (ListOf(id)[i].instr != t && !((*link)->operandFlags & 0x80))
             return true;
     }
     return false;
@@ -132,8 +131,8 @@ int PpSsaIsAGUOperationCandidate(Tuple *t)
 
     unsigned id = Definition(t->dst);
     for (unsigned i = 0; i < Uses()[id].count; ++i) {
-        Tuple **link = ListOf(id)[i].link;
-        Tuple *use = ListOf(id)[i].instruction;
+        Tuple **link = ListOf(id)[i].operand;
+        Tuple *use = ListOf(id)[i].instr;
         if ((*link)->operandFlags & 0x80)
             continue;
         if (use->opcode != 0x529)

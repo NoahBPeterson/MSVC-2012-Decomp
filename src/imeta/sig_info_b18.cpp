@@ -1,12 +1,8 @@
 // build: ltcg /GS /Ob1 /Zc:wchar_t-
 // IMetaGetSigInfo (imeta.obj): takes a method signature apart.
+#include "corsig.h"
 #include "imeta.h"
 #define VERIFY_AT(line, ok) if (ok) ; else { assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\imeta.cpp", line); __assume(0); }
-
-struct tagCORSIG {
-    unsigned long size;
-    unsigned char data[1];
-};
 
 int __fastcall sub_101ee7c0(int);
 unsigned long __fastcall IMetaSkipSigModifier(const unsigned char *, unsigned long);
@@ -72,7 +68,7 @@ unsigned long __fastcall IMetaGetSigInfo(tagCILMETASCOPE *scope, const unsigned 
         tagCORSIG *type = retType;
         __assume(retType != 0);
         if (pElem1 && pElem2)
-            IMetaConvertCorElemType(scope, type->data, type->size, pElem1, pElem2, pFlagsOut);
+            IMetaConvertCorElemType(scope, type->data, type->length, pElem1, pElem2, pFlagsOut);
         if (ppSigOut)
             *ppSigOut = type;
     }

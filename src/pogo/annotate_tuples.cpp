@@ -1,6 +1,7 @@
 // build: ltcg
 // Gives every tuple of a function that Pogo counts its probe information and its number. The numbers have to come out the
 // same when the program is instrumented and when it is optimised.
+#include "callgraphcallsite.h"
 #include "callgraphedge.h"
 #include "func.h"
 #include "fesymbol.h"
@@ -79,10 +80,6 @@ struct tagCALLGRAPHNODE {
 };
 #pragma pack(pop)
 enum { SYM_NO_POGO = 0x80, SYM_DONT_PROBE = 0x900 };
-struct tagCALLGRAPHCALLSITE {
-    int field_0[2];
-    int path;                                           // 0x8
-};
 struct tagREGION {
     tagREGION *next;
     int kind;                                           // 0x4

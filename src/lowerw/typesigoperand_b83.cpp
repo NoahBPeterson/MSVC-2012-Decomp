@@ -1,5 +1,6 @@
 // build: ltcg
 // The type signature of an operand, for code that is compiled to IL (/clr).
+#include "corsig.h"
 #include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -10,10 +11,6 @@ struct tagMOD;
 enum CorElementType { ELEMENT_TYPE_FNPTR = 0x1b };
 
 // A signature: its length, then its bytes.
-struct tagCORSIG {
-    int length;                // 0x00
-    unsigned char data[1];     // 0x04
-};
 
 
 

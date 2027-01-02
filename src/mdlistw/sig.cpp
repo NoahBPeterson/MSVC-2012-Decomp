@@ -1,9 +1,6 @@
 // Printing a COR signature in the emitted listing.
 // A signature: its size, then its bytes.
-struct tagCORSIG {
-    unsigned long size;
-    unsigned char data[1];
-};
+#include "corsig.h"
 
 int __cdecl LiPrint(const char *fmt, ...);
 int __fastcall WvmCorsigCompressedDataSize(unsigned char *p);

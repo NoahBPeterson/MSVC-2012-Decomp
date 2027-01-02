@@ -1,4 +1,5 @@
 // Adds a store to the table of store chains that storecombine.obj may merge into one.
+#include "ssause.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -18,11 +19,6 @@ struct Chaintbl {
     Tuple *last;                    // 0xe4
     char field_e8[0x134 - 0xe8];
     Tuple *result;                  // 0x134
-};
-struct SsaDefUses {
-    int count;
-    int capacity;
-    void *list;
 };
 
 int PpSsaIsIntConst(Tuple *, __int64 *);

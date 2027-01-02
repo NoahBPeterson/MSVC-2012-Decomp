@@ -1,14 +1,10 @@
 // Further lowerw.obj helpers. Best-effort source with notes where codegen differs.
+#include "corsig.h"
 #include "fesymbol.h"
 #include "bitvector.h"
 #include "fleet/lowerw_s007.h"
 #include <string.h>
 #include <malloc.h>
-
-struct tagCORSIG {
-    int length;
-    unsigned char data[1];
-};
 
 // @ 0x101f2c10 exact
 int __fastcall WvmCorsigsAreSame(tagCORSIG *a, tagCORSIG *b)

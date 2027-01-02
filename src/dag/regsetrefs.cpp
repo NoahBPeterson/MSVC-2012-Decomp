@@ -1,15 +1,11 @@
 // Checking the references of every symbol in a register set.
+#include "dagnode.h"
 #include "context.h"
 
 struct tagBV;
 struct tagSYM;
 
 class Tuple;
-
-struct tagDAGNODE {
-    char field_0[0x1c];
-    Tuple *atom;                // 0x1c
-};
 
 unsigned long SbvNext(tagBV *bv);
 void DagChkSymRefs(tagSYM *sym, tagDAGNODE *node, unsigned int mode, Tuple *tuple);

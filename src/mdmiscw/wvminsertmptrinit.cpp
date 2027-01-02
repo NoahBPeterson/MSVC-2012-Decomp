@@ -1,4 +1,5 @@
 // Sets the managed function's locals that hold pointers to zero at its start.
+#include "corsig.h"
 #include "sympool.h"
 #include "besymtab.h"
 #include "module.h"
@@ -9,10 +10,6 @@
 #include "tuple.h"
 #include "context.h"
 struct s_realt;
-struct tagCORSIG {
-    unsigned length;
-    unsigned char bytes[1];
-};
 static __forceinline bool IsKind(unsigned char kind, int wanted) { return kind == wanted; }
 struct s_realt;
 extern s_realt Flzero;

@@ -1,5 +1,6 @@
 // build: ltcg /GS
 // Broadcast an SSA value to the type requested by the store chain.
+#include "ssause.h"
 #include "module.h"
 #include <string.h>
 #include "context.h"
@@ -67,15 +68,6 @@ struct Chaintbl {
     int elementSize;
 };
 
-struct Use {
-    Tuple **operand;
-    Tuple *instruction;
-};
-struct SsaDefUses {
-    unsigned count;
-    int field_4;
-    Use *uses;
-};
 union tagYMMVALTYPE {
     unsigned char bytes[32];
     unsigned __int64 words[4];
@@ -178,7 +170,7 @@ __declspec(noinline) tagSYM *XMMRegisterOfAnySize(tagSYM *reg) { return MscGetCo
 
 // Accessors with an assume: each use reads again, as the original does.
 static __forceinline SsaDefUses *DefinitionsOf(CContext &state) { __assume(&state != 0); return state.uses; }
-static __forceinline Use *UsesOf(SsaDefUses &list) { __assume(&list != 0); return list.uses; }
+static __forceinline SsaUse *UsesOf(SsaDefUses &list) { __assume(&list != 0); return list.uses; }
 static __forceinline tagMOD *FunctionOf(CContext *state) { __assume(state != 0); return state->module; }
 static __forceinline unsigned char Read_field_363(tagMOD *f) { __assume(f != 0); return f->field_363; }
 static __forceinline unsigned LineOf(Tuple *t) { unsigned line = t->line; __assume(line <= 0xffff); return line; }
@@ -199,7 +191,7 @@ static __forceinline void redirectUses(unsigned id, Tuple *newDef)
 {
     for (unsigned i = 0; i < DefinitionsOf(tlsContext)[id].count; ) {
         Tuple **operand = UsesOf(DefinitionsOf(tlsContext)[id])[i].operand;
-        Tuple *user = UsesOf(DefinitionsOf(tlsContext)[id])[i].instruction;
+        Tuple *user = UsesOf(DefinitionsOf(tlsContext)[id])[i].instr;
         SsaRemoveAllUses(user);
         (*operand)->ud_link = newDef;
         SsaAddAllUses(user);
@@ -212,7 +204,7 @@ static __forceinline void redirectUsesExcept(Tuple *oldDef, Tuple *newDef, Tuple
     unsigned id = oldDef->ssa >> 2;
     for (unsigned i = 0; i < tlsContext.uses[id].count; ) {
         Tuple **operand = UsesOf(DefinitionsOf(tlsContext)[id])[i].operand;
-        Tuple *user = UsesOf(DefinitionsOf(tlsContext)[id])[i].instruction;
+        Tuple *user = UsesOf(DefinitionsOf(tlsContext)[id])[i].instr;
         if (user != except) {
             SsaRemoveAllUses(user);
             (*operand)->ud_link = newDef;

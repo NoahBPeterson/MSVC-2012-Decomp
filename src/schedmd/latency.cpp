@@ -1,11 +1,7 @@
 // Target-specific scheduling: a dependence-graph node's latency.
+#include "dagnode.h"
 #include "tuple.h"
 #include "context.h"
-
-struct tagDAGNODE {
-    char fill_0[0x1c];
-    Tuple *atom;
-};
 
 int SchmdLatencyCallbacks(Tuple *atom);
 

@@ -1,5 +1,6 @@
 // build: ltcg
 // storecombine.obj: whether two binary ops compute the same SSA values over compatible memories.
+#include "ssause.h"
 #include "symbol.h"
 #include "chain_table.h"
 #include "context.h"
@@ -7,11 +8,8 @@
 extern "C" void _ReadBarrier(void);
 #pragma intrinsic(_ReadBarrier)
 
-
 extern const long long Opcode_dope[];                  // ?Opcode_dope@@3QB_JB
 extern const unsigned long RegAttrib[];                 // ?RegAttrib@@3QBKB
-
-struct SsaDefUses { int uses; int field_4, field_8; };
 
 Tuple *PpSsaFindDef(Tuple *, Tuple **);
 int MscIsTupCopy(Tuple *, int);
@@ -125,7 +123,7 @@ int __fastcall PpSsaAreBinaryOpsMatched(Tuple *a, Tuple *b, Chaintbl &table)
             return 0;
         SsaDefUses **definitions = &tlsContext.uses;
         unsigned number = (unsigned)use->field_14 >> 2;
-        if ((*definitions)[number].uses != 1)
+        if ((*definitions)[number].count != 1)
             return 0;
     }
     Tuple *mem2 = a->src->next;
@@ -137,7 +135,7 @@ int __fastcall PpSsaAreBinaryOpsMatched(Tuple *a, Tuple *b, Chaintbl &table)
             return 0;
         SsaDefUses **definitions = &tlsContext.uses;
         unsigned number = (unsigned)use->field_14 >> 2;
-        if ((*definitions)[number].uses != 1)
+        if ((*definitions)[number].count != 1)
             return 0;
     }
 

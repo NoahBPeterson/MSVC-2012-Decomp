@@ -2,6 +2,7 @@
 // Instrumenting a function: the passes that place its probes and lower them, and the code at its entry. Afterwards, in
 // the optimising build, marking which labels are hardly reached. The small functions without a marker are here because
 // the code relies on the registers they leave alone; their own files have them too.
+#include "callgraphcallsite.h"
 #include "bitvector.h"
 #include "probe_info.h"
 #include "context.h"
@@ -16,7 +17,6 @@ enum { SYM_NOT_INSTRUMENTED = 0x800 };                  // in tagSYMBOL::flags
 
 struct tagCALLGRAPHNODE;
 struct tagCALLGRAPHEDGE;
-struct tagCALLGRAPHCALLSITE { int field_0[2]; int entryCounter; };
 tagCALLGRAPHEDGE *__fastcall PogoCgFindCallGraphCallee(tagCALLGRAPHNODE *, tagSYMBOL *);
 tagCALLGRAPHCALLSITE *__fastcall PogoCgFindCallGraphCallSite(tagCALLGRAPHEDGE *, unsigned id);
 tagSYMBOL *__fastcall PogoGenInternalCall(Tuple *, tagSYMBOL *);
@@ -181,7 +181,7 @@ void __fastcall PogoPlacePathProbes(tagFUNC *func)
         ProbeOf(probe)->placed.path.field_18 = (int)target;
         ProbeOf(probe)->placed.path.isEntry = !node->bit_12;
         ProbeOf(probe)->placed.path.functionId = node->pogoFunctionId;
-        ProbeOf(probe)->placed.path.field_20 = site->entryCounter;
+        ProbeOf(probe)->placed.path.field_20 = site->path;
         Tuple::InsertBefore(t, probe);
     }
 }

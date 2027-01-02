@@ -1,15 +1,10 @@
 // build: /Zc:wchar_t-
 // Gives a local variable its number and adds its type to the signature of the locals.
+#include "corsig.h"
 #include "module.h"
 #include "fesymbol.h"
 #include "symbol.h"
 #include "context.h"
-#pragma pack(push, 1)
-#pragma pack(pop)
-struct tagCORSIG {
-    unsigned length;
-    unsigned char bytes[1];
-};
 extern "C" void *__cdecl memcpy(void *, const void *, unsigned);
 #pragma function(memcpy)
 #define READER(name, member) static __forceinline unsigned Read_##name() { unsigned *p = &tlsContext.member; __assume(p != 0); return *p; }
