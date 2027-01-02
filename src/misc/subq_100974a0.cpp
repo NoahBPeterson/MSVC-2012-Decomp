@@ -2,46 +2,15 @@
 // the other end of its temporary where nothing in between forbids it.
 #include "func.h"
 #include "block.h"
+#include "symbol.h"
 struct tagSYM;
-class TupleType {
-public:
-    unsigned bits;
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    int IsCompatibleWith(TupleType other) const;
-};
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                    // 0x04
-    unsigned long opcode;           // 0x08
-    unsigned char kind;             // 0x0c
-    unsigned char flags;            // 0x0d
-    unsigned short field_e;
-    TupleType type;                 // 0x10
-    int field_14;
-    Tuple *prev;                    // 0x18
-    int field_1c, field_20;
-    tagSYM *sym;                    // 0x24
-    int field_28, field_2c;
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-    // The __assume keeps `lea ecx, [ecx + 0x10]` for the member call, where c2 would write add.
-    __forceinline const TupleType &Type() const { __assume(this != 0); return type; }
-    static Tuple *FindUse(Tuple *t, Tuple **operand);
-    static void Remove(Tuple *t, int how);
-    static Tuple *ReplaceSrcMemOpt(Tuple *instr, Tuple *operand, Tuple *replacement);
-    static Tuple *ReplaceDstMemOpt(Tuple *instr, Tuple *operand, Tuple *replacement);
-};
-enum { TUPLE_IS_INSTR = 1 };
-
-struct tagSYM {
-    char field_0[0x18];
-    Tuple *def;                     // 0x18
-};
 unsigned long MapOpcode(unsigned long opcode);
 int MscMovableInRange(Tuple *from, Tuple *to, Tuple *instr);
 
 static __forceinline bool HasDef(tagSYM *s) { __assume(s != 0); return s->def != 0; }
+
+// The __assume keeps `lea ecx, [ecx + 0x10]` for the member call, where c2 would write add.
+static __forceinline const TupleType &TypeOf(const Tuple *t) { __assume(t != 0); return t->type; }
 
 // Keeps the mask in a local, so that c2 keeps the `and`.
 static __forceinline int IsRegOrTemp(unsigned char kind)
@@ -61,20 +30,20 @@ void MscConvertVolatileOps(tagFUNC *func)
         next = t->next;
         if (!(t->flags & TUPLE_IS_INSTR))
             continue;
-        unsigned opcode = t->opcode;
+        unsigned opcode = t->opcode_u32;
         switch (opcode) {
         case 0x511:
         case 0x527: {
             unsigned char k = t->kind;
             volatile unsigned char kind = k;     // read back from the stack below, as the original does
             unsigned long plain = MapOpcode((((1u << k) & 0x2000) ? 0x15 : 0) + 0x510);
-            t->opcode = plain;
+            t->opcode_u32 = plain;
             if (IsRegOrTemp(t->dst->kind) && HasDef(t->dst->sym)) {
                 unsigned other = (((1u << kind) & 0x2000) ? 0x17 : 0) + 0x50d;
                 Tuple *operand;
                 Tuple *use = Tuple::FindUse(t, &operand);
-                unsigned useOpcode = use->opcode;
-                if (useOpcode == t->opcode || useOpcode == other || useOpcode == 0x528 || useOpcode == opcode) {
+                unsigned useOpcode = use->opcode_u32;
+                if (useOpcode == t->opcode_u32 || useOpcode == other || useOpcode == 0x528 || useOpcode == opcode) {
                     Tuple *read = operand;
                     if (read == use->src
                         && read->type.IsCompatibleWith(t->src->type)
@@ -85,8 +54,8 @@ void MscConvertVolatileOps(tagFUNC *func)
                 }
             } else if (IsRegOrTemp(t->src->kind) && HasDef(t->src->sym)) {
                 Tuple *def = t->src->sym->def;
-                if ((def->opcode == plain || opcode == plain)
-                    && t->src->Type().IsCompatibleWith(def->dst->type)
+                if ((def->opcode_u32 == plain || opcode == plain)
+                    && TypeOf(t->src).IsCompatibleWith(def->dst->type)
                     && MscMovableInRange(def->next, t->prev, t)) {
                     Tuple::ReplaceDstMemOpt(def, def->dst, t->dst);
                     Tuple::Remove(t, 0);

@@ -1,36 +1,7 @@
 // Moving the conversions of an address calculation out of a loop (lur.obj).
 #include "loop.h"
 #include "block.h"
-struct SsaRegister {
-    unsigned char field_0[8];
-    unsigned char kind;             // 0x08: 1 a machine register
-    unsigned char field_9[0x20 - 9];
-    unsigned number;                // 0x20: its attribute in RegAttrib
-};
-
-struct tagSYM {
-    unsigned char field_0[0xb];
-    unsigned char field_b;          // 0x0b
-};
-
-
-
-class Tuple {
-public:
-    void *vtable;                   // 0x00
-    Tuple *next;                    // 0x04
-    unsigned opcode;                // 0x08
-    unsigned char kind;             // 0x0c
-    unsigned char field_d[3];
-    unsigned type;                  // 0x10
-    unsigned field_14;
-    Tuple *udLink;                  // 0x18
-    unsigned char field_1c[8];
-    tagSYM *sym;                    // 0x24
-    SsaRegister *reg;               // 0x28
-    tagBLOCK *block;                // 0x2c
-    Tuple *src;                     // 0x30
-};
+#include "symbol.h"
 
 extern const unsigned long RegAttrib[];
 void LurTryHoistConvert(tagLOOP *loop, Tuple *t);
@@ -39,7 +10,7 @@ static __forceinline int IsInLoop(tagLOOP *loop, Tuple *t)
 {
     if (t->kind == 0x17)
         return 0;
-    for (tagLOOP *l = t->block->loop; l; l = l->parent)
+    for (tagLOOP *l = t->blk->loop; l; l = l->parent)
         if (l == loop)
             return 1;
     return 0;
@@ -68,12 +39,12 @@ void LurHoistAddr(tagLOOP *loop, Tuple *t, int isIndex)
         return;
     int firstIsIndex = isIndex;
     int secondIsIndex = isIndex;
-    switch (t->opcode) {
+    switch (t->opcode_u32) {
     case 0x510:
     case 0x516:
         break;
     case 0x514:
-        if ((t->src->type & 0x1f000) == 0x1000 || isIndex)
+        if ((t->src->type.bits & 0x1f000) == 0x1000 || isIndex)
             LurTryHoistConvert(loop, t);
         return;
     case 0x52c:

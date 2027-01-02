@@ -1,10 +1,11 @@
 // build: /Zc:wchar_t-
+#include "module.h"
 #include "context.h"
-struct tagMOD {
-    char field_0[0x394];
-    unsigned flags;
-    unsigned warningLevel() const { return (flags >> 7) & 7; }
-};
+// The warning level of a module: bits 7 to 9 of its flags.
+static __forceinline unsigned WarningLevelOf(const tagMOD *module)
+{
+    return (module->flags >> 7) & 7;
+}
 int GetWarnLevel(int);
 __declspec(noreturn) void assert(const unsigned short *, int);
 
@@ -30,13 +31,13 @@ int WillEmitWarning(unsigned level, int code)
             return 1;
         assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\common\\error.c", 0xa0);
     }
-    return tlsContext.module->warningLevel() >= level && level != 6;
+    return WarningLevelOf(tlsContext.module) >= level && level != 6;
 }
 
 // @ 0x101aaad0 forced 0,1,2,5,6,13,14,15,16,17,20,27,18,19,25,3,4,21,23/7,8,9,10,26,24,11,12,22
 short MergeInlineeWarning(short caller, short inlinee)
 {
-    short level = !caller ? tlsContext.module->warningLevel() ? (short)tlsContext.module->warningLevel() : Disabled : caller;
+    short level = !caller ? WarningLevelOf(tlsContext.module) ? (short)WarningLevelOf(tlsContext.module) : Disabled : caller;
     switch (level) {
     case 1: case 2: case 3: case 4:
         switch (inlinee) {

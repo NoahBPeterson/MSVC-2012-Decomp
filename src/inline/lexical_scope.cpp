@@ -3,6 +3,7 @@
 #include "func.h"
 #include "module.h"
 #include "context.h"
+#include "tuple.h"
 class Tuple;
 
 struct Module {
@@ -28,18 +29,6 @@ struct LexicalScope {
     InlineSite *site;               // 0x10
 };
 
-class Tuple {
-public:
-    unsigned char field_0[8];
-    unsigned long opcode;           // 0x08
-    unsigned char field_c[0x18 - 0xc];
-    Tuple *previous;                // 0x18
-    unsigned char field_1c[4];
-    unsigned short line;            // 0x20
-    unsigned char field_22[0x2c - 0x22];
-    LexicalScope *scope;            // 0x2c: of the start or end of one
-};
-
 char *getmem(unsigned int pool, unsigned int size);
 
 enum { SCOPE_START = 0x598, SCOPE_END = 0x599 };
@@ -56,8 +45,8 @@ void MergeInlineeLexicalScope(tagFUNC *func, Tuple *call, int id)
     int level = 0;
     int nested = 0;
     for (Tuple *t = call; t; t = t->previous) {
-        if (t->opcode == SCOPE_START) {
-            LexicalScope *scope = t->scope;
+        if (t->opcode_u32 == SCOPE_START) {
+            LexicalScope *scope = (LexicalScope *)t->indirectSym_ptr;
             if (scope && !scope->site) {
                 if (!enclosing)
                     enclosing = scope;
@@ -67,8 +56,8 @@ void MergeInlineeLexicalScope(tagFUNC *func, Tuple *call, int id)
                 }
                 nested--;
             }
-        } else if (t->opcode == SCOPE_END) {
-            LexicalScope *scope = t->scope;
+        } else if (t->opcode_u32 == SCOPE_END) {
+            LexicalScope *scope = (LexicalScope *)t->indirectSym_ptr;
             if (scope && !scope->site)
                 nested++;
         }

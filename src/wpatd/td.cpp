@@ -1,19 +1,12 @@
 // build: ltcg /Ob1
 // Whole-program analysis of assembly conservativeness.
 #include "fesymbol.h"
-#include "fleet/tuple_s085.h"
+#include "symbol.h"
 
 enum WPA_PHASE { WPAP_TOPDOWN = 1 };   // a guess: the callee does not read it, so the call passes nothing
 
 #pragma pack(push, 1)
 #pragma pack(pop)
-
-struct tagSYM {
-    int field_0;
-    tagSYMBOL *symbol;                              // 0x4
-    int field_8;
-    tagSYM *root;                                   // 0xc
-};
 
 unsigned SSSetIsWpaNoRestrict(tagSYMBOL *symbol, unsigned);
 

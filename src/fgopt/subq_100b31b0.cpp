@@ -6,6 +6,7 @@
 #include "block.h"
 #include "context.h"
 class Tuple;
+#include "tuple.h"
 
 #pragma pack(push, 1)
 // The branch chain: t->field_30->field_4->field_24->field_18 is the compare tuple.
@@ -16,45 +17,6 @@ struct Cbr0 { char pad_4[4]; Cbr1 *field_4; };
 struct Tgt1 { char pad_37[0x37]; Tuple *field_37; };
 struct Tgt0 { char pad_24[0x24]; Tgt1 *field_24; };
 #pragma pack(pop)
-
-class Tuple {
-public:
-    void *vtable;                          // 0x00
-    Tuple *next;                           // 0x04
-    unsigned long opcode;                  // 0x08
-    unsigned char kind;                    // 0x0c
-    unsigned char flags;                   // 0x0d
-    unsigned char field_e;                 // 0x0e
-    unsigned char condition;               // 0x0f
-    unsigned bits;                         // 0x10
-    int field_14;                          // 0x14
-    Tuple *prev;                           // 0x18
-    void *field_1c;                        // 0x1c
-    unsigned short line;                   // 0x20
-    unsigned short field_22;               // 0x22
-    void *field_24;                        // 0x24
-    union {
-        struct { int field_28; int field_2c; };
-        __int64 icon_value;                // 0x28
-    };
-    union {
-        Cbr0 *field_30;                    // 0x30
-        Tgt0 *target;
-        Tuple *src;
-    };
-    void *field_34;                        // 0x34
-    int field_38;                          // 0x38
-    int field_3c;                          // 0x3c
-    static int __fastcall HasBranchLabel(Tuple *t);
-    static void __fastcall Remove(Tuple *t, int flags = 0);
-    static void __fastcall Free(Tuple *t);
-    static void __fastcall RemoveFromCondSetterList(Tuple *t, Tuple *setter);
-    static void __fastcall RemoveSrc(Tuple *t, Tuple *src);
-    static Tuple *__fastcall FindOrMakeAnAdjacentLabel(Tuple *t);
-    static Tuple *__fastcall MakeBranch(unsigned long opcode, unsigned char condition, Tuple *a, Tuple *b,
-                                        Tuple *c, void (__fastcall *fn)(Tuple *, Tuple *), Tuple *extra);
-    static void __fastcall InsertBefore(Tuple *where, Tuple *t);
-};
 
 
 void __fastcall PogoTupCondToUncondBranch(Tuple *t, int flag);
@@ -75,7 +37,7 @@ enum {
 #define IS_CBRANCH_OP(op)                                                                       \
     ((op) == 0x54d || ((op) > 0x5bb && (op) < 0x71d && (op) != 0x627 && (op) != 0x63f &&          \
                        (op) != 0x6ae && (op) != 0x6af))
-#define IS_CBRANCH(t) ((t)->field_3c || IS_CBRANCH_OP((t)->opcode))
+#define IS_CBRANCH(t) ((t)->field_3c || IS_CBRANCH_OP((t)->opcode_u32))
 
 // The first instruction at t or after it (or the end of the list's block), or none.
 static __forceinline Tuple *SkipToInstr(Tuple *t)
@@ -104,7 +66,7 @@ static __forceinline __int64 IconValue(Tuple *t)
 
 static __forceinline unsigned BaseType(Tuple *t)
 {
-    unsigned type = (unsigned short)t->bits;
+    unsigned type = (unsigned short)t->type.bits;
     __assume(t != 0);
     return type & 0xfff;
 }
@@ -128,7 +90,7 @@ void __fastcall FgSimpleFoldCmps(tagFUNC *f)
         if (!IS_CBRANCH(t)) {
             if (!Tuple::HasBranchLabel(t))
                 continue;
-            Tuple *target = t->target->field_24->field_37;
+            Tuple *target = ((Tgt0 *)t->src)->field_24->field_37;
             if (target == SkipToInstr(t->next)) {
                 t->prev->next = t->next;
                 t->next->prev = t->prev;
@@ -136,29 +98,29 @@ void __fastcall FgSimpleFoldCmps(tagFUNC *f)
                 next = next->prev;
             }
         } else {
-            Tuple *cmp = t->field_30->field_4->field_24->field_18;
-            if (cmp->opcode != 0x53d)
+            Tuple *cmp = ((Cbr0 *)t->src)->field_4->field_24->field_18;
+            if (cmp->opcode_u32 != 0x53d)
                 continue;
             Tuple *ops = SRC(cmp);
             if (ops->kind != KIND_CONST || KindOf(ops->next) != KIND_CONST)
                 continue;
             if (tlsContext.profileMode == 2 && t->field_28 != 0 && (((unsigned short *)t->field_28)[0xb] & 0x1000) != 0)
                 continue;
-            int taken = GoptIntCmpEval(ops->icon_value, IconValue(ops->next), (cmp->bits & 0x1f000) == 0x1000,
+            int taken = GoptIntCmpEval(ops->icon_value, IconValue(ops->next), (cmp->type.bits & 0x1f000) == 0x1000,
                                        BaseType(cmp), t->condition & 0x1f);
             if (tlsContext.profileMode)
                 PogoTupCondToUncondBranch(t, taken);
             Tuple::RemoveFromCondSetterList(t, cmp);
-            Tuple::Remove(cmp);
+            Tuple::Remove(cmp, 0);
             if (!taken) {
-                Tuple::Remove(t);
+                Tuple::Remove(t, 0);
             } else {
                 if (tlsContext.profileMode == 2 && tlsContext.dummyFlow) {
                     Tuple *g = Tuple::MakeBranch(0x54d, 0, Tuple::FindOrMakeAnAdjacentLabel(t),
                                                  0, 0, Tuple::InsertBefore, t);
                     g->flags &= ~8;
                 }
-                t->opcode = MapOpcode(0x547);
+                t->opcode_u32 = MapOpcode(0x547);
                 Tuple::RemoveSrc(t, SRC(t)->next);
                 t->condition &= 0xe0;
             }

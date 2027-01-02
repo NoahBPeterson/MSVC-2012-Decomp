@@ -6,6 +6,7 @@
 #include "accessors.h"
 #include "context.h"
 #include "func.h"
+#include "symbol.h"
 
 CHECKED_READ(line)
 CHECKED_READ(sourceLine)
@@ -19,9 +20,6 @@ public:
 };
 
 struct tagSOURCEHASH;
-struct tagSYM {
-    tagSYMBOL *symbol;          // 00
-};
 
 enum {
     KIND_FIRST_INSTR = 0xc,
@@ -109,7 +107,7 @@ __forceinline void DATABUF::Append(const char *bytes, unsigned count, unsigned c
     }
 }
 
-// @ 0x100c0a30 forced 0,1,2,3,4,5,6,15,16,17,29,31,32,33,34,35,36,38,39,65,66,57,7,8,10,12,18,19,20,23,24,25,27,28,63,40,41,42,43,44,46,53,55,56,64,68,70,82,83,89,11,21,22,37,30,45,54,71,72,73,74,75,76,77,78,79,81,47,48,49,50,52,9,26,51,69,80/13,14,58,59,60,61,62,67,84,85,86,87,88; frame align pad; conv ?decode@@YIHPAUtagFUNC@@PAVTuple@@PADJHPAUtagSYMBOL@@PAUDATABUF@@@Z dead=0; conv ?WvmEmitFunctionHeader@@YIHPAUtagFUNC@@JPAUDATABUF@@@Z dead=1; reg _func$GSCopy$1#1 esi; reg _from$1#1 esi; reg _lastLine$1#1 ecx; reg _out$1#4 edx; reg _out$1#1 ebx; reg t899 ecx; reg t939#1 edx; reg s1073#1 ecx; reg t886#1 ecx; reg t887#1 eax; prio _count$1 last; reg _offset$1#1 eax; reg _offset$1#2 eax; reg _offset$1#3 eax; reg _offset$1#4 ecx; reg _offset$1#6 ecx; reg _offset$1#7 ecx; prio _homeEnd$1 last; reg _homeEnd$1#1 edi
+// @ 0x100c0a30 forced 0,1,2,3,4,5,6,15,16,17,29,31,32,33,34,35,36,38,39,65,66,57,7,8,10,12,18,19,20,23,24,25,27,28,63,40,41,42,43,44,46,53,55,56,64,68,70,82,83,89,11,21,22,37,30,45,54,71,72,73,74,75,76,77,78,79,81,47,48,49,50,52,9,26,51,69,80/13,14,58,59,60,61,62,67,84,85,86,87,88; frame align pad; conv ?decode@@YIHPAUtagFUNC@@PAVTuple@@PADJHPAUtagSYMBOL@@PAUDATABUF@@@Z dead=0; conv ?WvmEmitFunctionHeader@@YIHPAUtagFUNC@@JPAUDATABUF@@@Z dead=1; reg _func$GSCopy$1#1 esi; reg _from$1#1 esi; reg _lastLine$1#1 ecx; reg _out$1#4 edx; reg _out$1#1 ebx; reg t899 ecx; reg t939#1 edx; reg s1074#1 ecx; reg t886#1 ecx; reg t887#1 eax; prio _count$1 last; reg _offset$1#1 eax; reg _offset$1#2 eax; reg _offset$1#3 eax; reg _offset$1#4 ecx; reg _offset$1#6 ecx; reg _offset$1#7 ecx; prio _homeEnd$1 last; reg _homeEnd$1#1 edi
 void Encode(tagFUNC *func)
 {
     int saved78 = (int)func->paramBase;
@@ -193,7 +191,7 @@ void Encode(tagFUNC *func)
 
         // Under /GS c2 orders the stack slots of equal use by where the uses stand: this case has to come before KIND_PSEUDO.
         case KIND_ENTRY: {
-            tagSYMBOL *entry = t->entry->symbol;
+            tagSYMBOL *entry = (tagSYMBOL *)(unsigned long)t->entry->type;
             left = 0;
             if (Read_line(t)) {
                 unsigned short *file;

@@ -1,5 +1,6 @@
 // Builds the kill lists of every hashed symbol: for each symbol an expression reads, the expressions it kills.
 #include "tuple.h"
+#include "symbol.h"
 #include "bitvector.h"
 #include <intrin.h>
 #include "context.h"
@@ -37,17 +38,6 @@ struct Kill {
 struct Expr {
     char field_0[0xc];
     Tuple *src;                   // 0x0c
-};
-
-struct tagSYM {
-    char field_0[0x1c];
-    Expr *def;                    // 0x1c
-    unsigned long key;            // 0x20
-    char field_24[0x18];
-    Kill *kills;                  // 0x3c
-    Kill *killers;                // 0x40
-    int field_44;
-    tagBV *killVector;            // 0x48
 };
 
 struct HashEntry {
@@ -131,7 +121,7 @@ static __forceinline tagBV *NewVector()
 
 static __forceinline int IsKilledBy(tagSYM *sym, tagSYM *expr)
 {
-    for (Kill *kill = sym->kills; kill; kill = kill->next) {
+    for (Kill *kill = (Kill *)sym->field_3c_p; kill; kill = kill->next) {
         if (kill->expr == expr)
             return 1;
     }
@@ -143,11 +133,11 @@ static __forceinline void InsertKill(tagSYM *sym, tagSYM *expr)
 {
     Kill *kill = (Kill *)getmem(12, sizeof(Kill));
     kill->expr = expr;
-    kill->next = sym->kills;
-    sym->kills = kill;
+    kill->next = (Kill *)sym->field_3c_p;
+    sym->field_3c_p = kill;
     kill->sym = sym;
-    kill->nextOfExpr = expr->killers;
-    expr->killers = kill;
+    kill->nextOfExpr = (Kill *)expr->field_40_p;
+    expr->field_40_p = kill;
     if (!expr->killVector) {
         expr->killVector = NewVector();
         SetBit(expr->killVector, expr->key);
@@ -200,7 +190,7 @@ void HshBuildKillLists()
     for (unsigned int i = 0; i < 101; i++) {
         for (HashEntry *entry = (*(HashTable *)State()->tls_e0e8).buckets[i]; entry; entry = entry->next) {
             tagSYM *expr = entry->sym;
-            for (Tuple *leaf = expr->def->src; leaf; leaf = leaf->next) {
+            for (Tuple *leaf = ((Expr *)expr->field_1c_p)->src; leaf; leaf = leaf->next) {
                 unsigned char kind = leaf->kind;
                 if (IsKind(kind, 6)) {
                     tagSYM *sym = leaf->sym;

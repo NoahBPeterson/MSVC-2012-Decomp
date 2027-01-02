@@ -2,15 +2,16 @@
 // Diagnostic reporting and formatting in error.obj.
 #include <stdarg.h>
 #include "context.h"
+#include "module.h"
 
 // The warning-level map lives in the thread state; the lookup is the STL
 // map<tagMOD*, WARNING_TABLE>::operator[] with the pool-48 allocator, and the
 // table is scanned with 16-bit compares.
-struct tagMOD {
-    char field_0[0x394];
-    unsigned flags;                              // 0x394
-    unsigned warningLevel() const { return (flags >> 7) & 7; }
-};
+// The warning level of a module is bits 7 to 9 of its flags.
+static __forceinline unsigned WarningLevel(tagMOD *module)
+{
+    return (module->flags >> 7) & 7;
+}
 class WARNING_TABLE { public: short e[128][2]; };
 namespace std {
 template<class T> struct less { bool operator()(const T &, const T &) const; };
@@ -165,7 +166,7 @@ __declspec(noinline) void __cdecl warning_helper(unsigned level, int code, int s
         }
         assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\common\\error.c", 0x103);
     }
-    if (!always && (tlsContext.module->warningLevel() < level || level == 6))
+    if (!always && (WarningLevel(tlsContext.module) < level || level == 6))
         return;
     if ((tlsContext.module->flags & 0x800) && Nerrors.value == 0) {
         if (Ltcg.value && !Fcvtcil.value)

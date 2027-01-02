@@ -8,6 +8,7 @@
 #include "accessors.h"
 #include <intrin.h>
 #include "context.h"
+#include "tuple.h"
 
 CHECKED_READ(line)
 
@@ -51,12 +52,6 @@ enum { SYMBOL_NOTHROW = 0x800 };
 #pragma pack(push, 1)
 #pragma pack(pop)
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() : bits(0) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 enum tagMEMPOOL { POOL_FUNCTION = 0 };
 
 struct _eh_info;
@@ -79,39 +74,6 @@ enum {
     EXCEPT_DISCARD = 0x10,
 };
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                // 04
-    unsigned long opcode;       // 08
-    unsigned char kind;         // 0c
-    unsigned char flags;        // 0d
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;             // 10
-    int field_14;
-    Tuple *prev;                // 18
-    unsigned operandFlags;      // 1c
-    unsigned short line;        // 20
-    unsigned short field_22;
-    tagSYMBOL *symbol;          // 24
-    int field_28;
-    tagSYMBOL *label;           // 2c
-    Tuple *src;                 // 30
-    Tuple *dst;                 // 34
-    int field_38;
-    ExceptData *except;         // 3c
-
-    static Tuple *MakeLabel(tagSYMBOL *);
-    static Tuple *MakeExcept(unsigned long, TupleType);
-    static Tuple *Copy(Tuple *, tagMEMPOOL);
-    static void InsertAfter(Tuple *, Tuple *);
-    static void InsertBefore(Tuple *, Tuple *);
-    static void Remove(Tuple *, int);
-    static void ReplaceBranchTarget(Tuple *, Tuple *, int);
-    static Tuple *FindNextInstr(Tuple *);
-    static Tuple *FindPrevInstr(Tuple *);
-};
 enum {
     FUNC_NOTHROW_CALLS = 0x20,  // e4
     FUNC_CXX_STATES = 0x200000, // e4: the function has states to number
@@ -232,9 +194,9 @@ void __fastcall CxxEH_canons(tagFUNC *func, int unshared)
                 Tuple *p = TargetOf(t)->label;
                 do {
                     p = p->next;
-                    if (p->opcode == 0x57d)
-                        state = p->except->tryInfo->number;
-                    else if ((p->flags & 1) && p->opcode != 0x586)
+                    if (p->opcode_u32 == 0x57d)
+                        state = ((ExceptData *)p->except)->tryInfo->number;
+                    else if ((p->flags & 1) && p->opcode_u32 != 0x586)
                         break;
                 } while (number != state);
                 if (number == state) {
@@ -248,9 +210,9 @@ void __fastcall CxxEH_canons(tagFUNC *func, int unshared)
         }
 
         // The original tests for 0x57e before it asks which half the opcode is in; a switch alone does it the other way round.
-        unsigned long opcode = t->opcode;
+        unsigned long opcode = t->opcode_u32;
         if (opcode == 0x57e) {
-            if (current == t->except->tryInfo)
+            if (current == ((ExceptData *)t->except)->tryInfo)
                 CloseTry(current);
             canon_OPEHTRYCATCH(t);
         } else if (opcode > 0x57e) {
@@ -281,8 +243,8 @@ void __fastcall CxxEH_canons(tagFUNC *func, int unshared)
                 Tuple *leave = Tuple::MakeExcept(0x582, g_103fa54c);
                 leave->src = Tuple::Copy(t->src, POOL_FUNCTION);
                 leave->src->operandFlags |= 0x40;
-                leave->except = (ExceptData *)getmem(0, sizeof(ExceptData));
-                leave->except->info = tlsContext.ehState;
+                leave->except = (tagEXCEPTINFO *)getmem(0, sizeof(ExceptData));
+                ((ExceptData *)leave->except)->info = tlsContext.ehState;
                 Tuple::InsertBefore(t, leave);
                 break;
             }
@@ -294,7 +256,7 @@ void __fastcall CxxEH_canons(tagFUNC *func, int unshared)
                           (function->storage == 4 && HasInfo(function) && function->node->bottomUp.IsNoThrow())) &&
                          !(func->flags & FUNC_CXX_EH)) ||
                         (tlsContext.func != func && CurrentIsNoThrow() && !(CurrentFunc()->flags & FUNC_CXX_EH)))
-                        t->except->flags |= EXCEPT_DISCARD;
+                        ((ExceptData *)t->except)->flags |= EXCEPT_DISCARD;
                 }
                 states |= canon_OPPUSHSTATE(func, t, unshared);
                 break;
@@ -303,7 +265,7 @@ void __fastcall CxxEH_canons(tagFUNC *func, int unshared)
                 if ((func->flags & FUNC_NOTHROW_CALLS) &&
                     ((IsNoThrow(func->symbol) && !(func->flags & FUNC_CXX_EH)) ||
                      (tlsContext.func != func && CurrentIsNoThrow() && !(CurrentFunc()->flags & FUNC_CXX_EH))) &&
-                    (t->except->flags & EXCEPT_KIND) == 2) {
+                    (((ExceptData *)t->except)->flags & EXCEPT_KIND) == 2) {
                     Tuple::Remove(t, 0);
                     break;
                 }
@@ -315,7 +277,7 @@ void __fastcall CxxEH_canons(tagFUNC *func, int unshared)
                 break;
 
             case 0x57d: {
-                _eh_try_info *region = t->except->tryInfo;
+                _eh_try_info *region = ((ExceptData *)t->except)->tryInfo;
                 region->outer = tlsContext.openTries;
                 current = region;
                 tlsContext.openTries = region;

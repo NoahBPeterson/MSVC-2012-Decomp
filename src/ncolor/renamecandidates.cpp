@@ -5,17 +5,11 @@
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYM;
+#include "symbol.h"
 struct RenamePair {
     tagSYM *original;
     tagSYM *preferred;
     tagSYM *alternate;
-};
-struct tagSYM {
-    char pad_0[8];
-    unsigned char storage;
-    char pad_9[0x38-9];
-    RenamePair *rename;
 };
 
 // The list of duplicate-spill groups that NColDetectDuplicateSpills builds (walked in dds_t041.cpp too).
@@ -50,7 +44,7 @@ static __forceinline void RenameOperands(Tuple *t, Tuple *op, bool src)
     while (op) {
         Tuple *next = op->next;
         if (op->kind == 2 && NColDdsStillLegal(op->sym)) {
-            RenamePair *pair = op->sym->rename;
+            RenamePair *pair = (RenamePair *)op->sym->field_38_p;
             tagSYM *sym = pair->preferred ? pair->preferred : pair->alternate;
             Tuple *replacement = Tuple::MakeSym(SymExtractOpcode[sym->storage], op->type, sym);
             if (src)

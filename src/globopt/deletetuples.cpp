@@ -2,6 +2,7 @@
 // Removing the instructions of a deleted block.
 #include "block.h"
 #include "tuple.h"
+#include "symbol.h"
 #include "accessors.h"
 #include "context.h"
 
@@ -12,12 +13,6 @@ CHECKED_READ(sym)
 struct SymType {
     char pad_0[0x10];
     int other;                   // 0x10
-};
-struct tagSYM {
-    char pad_0[0xc];
-    SymType *info;               // 0xc
-    char pad_10[8];
-    Tuple *def;                  // 0x18
 };
 struct tagGOPTLIST;
 
@@ -85,7 +80,7 @@ void __fastcall GoptDeleteTuples(tagBLOCK *block, int noteStores)
                 break;
             }
             if (t->src && SymKindMask(t->src->kind) && Read_sym(t->src)->def) {
-                if (Read_sym(t->src)->info->other)
+                if (((SymType *)Read_sym(t->src)->info_c_p)->other)
                     SymSetSyDef(Read_sym(t->src), 0);
                 else
                     Read_sym(t->src)->def = 0;

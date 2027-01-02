@@ -1,6 +1,7 @@
 // Undoing a global-register candidate: remove the register uses a candidate added.
 #include "func.h"
 #include "tuple.h"
+#include "symbol.h"
 #include "context.h"
 struct tagSYM;
 
@@ -16,20 +17,6 @@ struct tagGRINFO {
 struct SymExtra0c {
     char pad_0[0x10];
     int field_10;                               // 0x10
-};
-
-struct tagSYM {
-    char pad_0[8];
-    unsigned char kind;                         // 0x08
-    unsigned char field_9;
-    unsigned char field_a;                      // 0x0a
-    char pad_b;
-    SymExtra0c *field_c;                        // 0x0c
-    char pad_10[8];
-    int field_18;                               // 0x18
-    char pad_1c[0x1c];
-    tagGRINFO *regInfo;                         // 0x38
-    tagSYM *parent;                             // 0x3c
 };
 
 
@@ -50,13 +37,13 @@ static __forceinline bool IsCandidateOperand(Tuple *op, tagSYM *sym)
     if (KindOf(op) != 1)
         return false;
     tagSYM *opSym = op->sym;
-    return opSym == sym || (KindOf(op) == 1 && op->reg && op->reg->kind == 2 && opSym->parent == sym);
+    return opSym == sym || (KindOf(op) == 1 && op->reg && op->reg->kind == 2 && opSym->parent_3c == sym);
 }
 
 // @ 0x100ce260 forced 0,15,23,16,17,24,25,33,34,35,37,39,40,26,27,28,29,30,31,32,22,38/1,2,3,5,6,7,8,9,10,11,4,12,13,14,18,19,20,21,36; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1
 void __fastcall UndoRegCandidate(tagFUNC *func, tagSYM *sym, Tuple *limit)
 {
-    tagGRINFO *info = sym->regInfo;
+    tagGRINFO *info = (tagGRINFO *)sym->value_38;
     Tuple *instr = info->firstUse;
     Tuple *op;
 
@@ -93,7 +80,7 @@ void __fastcall UndoRegCandidate(tagFUNC *func, tagSYM *sym, Tuple *limit)
         --info->useCount;
         if (sym->kind == 3
             && !sym->field_18
-            && !sym->field_c->field_10
+            && !((SymExtra0c *)sym->symbol_c)->field_10
             && op == instr->dst
             && !op->next
             && !(sym->field_a & 2)

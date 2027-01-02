@@ -1,10 +1,6 @@
 // The call that unwinds to an outer __try block before a jump leaves the inner one.
 #include "context.h"
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
+#include "tuple.h"
 #pragma pack(push, 1)
 struct LabelInfo {
     char field_0[0x47];
@@ -13,19 +9,6 @@ struct LabelInfo {
 #pragma pack(pop)
 class Tuple;
 typedef void (__fastcall *InsertFn)(Tuple *, Tuple *);
-class Tuple {
-public:
-    char field_0[0x2c];
-    LabelInfo *label;                                // +0x2c
-    char field_30[4];
-    Tuple *dst;                                      // +0x34
-
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static Tuple *MakeIntrinsic(unsigned long opcode, TupleType type, Tuple *dst, Tuple *a, Tuple *b, Tuple *c,
-                                Tuple *d, unsigned short number, InsertFn insert, Tuple *where);
-    static Tuple *MakeLabelRef(Tuple *label, int);
-    static Tuple *MakeTmpUnary(unsigned long opcode, TupleType type, Tuple *src, InsertFn insert, Tuple *where);
-};
 extern TupleType g_103fa554;
 
 Tuple *EhgMdMakeLocalUnwindArg(int state, Tuple *where, Tuple *label);
@@ -41,7 +24,7 @@ Tuple *iv_local_unwind(int level, Tuple *where, Tuple *label)
     if (!state->managed)
         arg = EhgMdMakeLocalUnwindArg(level, where, label);
     else {
-        label->label->field_47_0 = 1;
+        ((LabelInfo *)label->label)->field_47_0 = 1;
         arg = Tuple::MakeTmpUnary(OP_ASSIGN, g_103fa554, Tuple::MakeLabelRef(label, 0), Tuple::InsertBefore, where);
     }
     return Tuple::MakeIntrinsic(OP_INTRINSIC, g_103fa554, 0, arg->dst, 0, 0, 0, INTRINSIC_LOCAL_UNWIND,

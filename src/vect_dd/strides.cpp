@@ -1,13 +1,6 @@
 #include "block.h"
 #include "vect.h"
-
-struct tagSYM {
-    char field_0[9];
-    unsigned char flags;
-    char field_a[0xe];
-    // Read twice in DD_StrictSecondaryStrideFromPhi (tested against zero in memory, then loaded).
-    Tuple *volatile definition;
-};
+#include "symbol.h"
 
 // Returning the mask from a local keeps the full-width `and eax, imm` instead of `test al, imm`.
 static __forceinline int BaseTypeMask(const TupleType &type)
@@ -44,9 +37,10 @@ Tuple *DataDependence::DD_StrictSecondaryStrideFromPhi(Tuple *phi)
         if (!((1u << src->kind) & 6))
             continue;
         tagSYM *sym = src->sym;
-        if (!sym->definition)
+        // Read twice in DD_StrictSecondaryStrideFromPhi (tested against zero in memory, then loaded).
+        if (!*(Tuple *volatile *)&sym->definition)
             continue;
-        Tuple *update = sym->definition;
+        Tuple *update = *(Tuple *volatile *)&sym->definition;
         if (update->opcode == 0x52c)
             for (Tuple *operand = update->src; operand; operand = operand->next)
                 if (operand->kind == 7)

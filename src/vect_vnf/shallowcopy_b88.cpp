@@ -1,17 +1,11 @@
 // Vectoriser (vect.obj): the shallow copy of a do-loop record.
 #include "bitvector.h"
 #include "context.h"
+#include "tuple.h"
 
 enum tagMEMPOOL { POOL_0 = 0 };
 
 struct ShallowInfo;
-class Tuple {
-public:
-    char field_0[0x3c];
-    ShallowInfo *loopInfo;                              // 0x3c
-
-    static Tuple *Copy(Tuple *t, tagMEMPOOL pool);
-};
 
 tagBV *BvAllocPbv(tagMEMPOOL);
 void SbvCopy(tagBV *, tagBV *);
@@ -54,7 +48,7 @@ struct ShallowInfo {
 // The assertion after the read keeps c2 from sharing the read between the uses, as in the original.
 static __forceinline ShallowInfo *infoOf(Tuple *loop)
 {
-    ShallowInfo *info = loop->loopInfo;
+    ShallowInfo *info = (ShallowInfo *)loop->field_3c;
     __assume(info != 0);
     return info;
 }

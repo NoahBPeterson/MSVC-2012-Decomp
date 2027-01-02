@@ -2,25 +2,7 @@
 // build: ltcg /GS
 #include "real_constant.h"
 #include "context.h"
-
-class TupleType {
-public:
-    unsigned bits;                  // bits 0..11 the size, 12..16 the base type
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-
-class Tuple {
-public:
-    char field_0[8];
-    int opcode;                     // 0x08
-    unsigned char kind;             // 0x0c
-    char field_d[0x24 - 0xd];
-    s_realt real;                   // 0x24  of a constant
-
-    static Tuple *MakeFloatConst(TupleType type, s_realt *r);
-    static Tuple *ReplaceSrc(Tuple *t, Tuple *oldSrc, Tuple *newSrc);
-};
+#include "tuple.h"
 
 static __forceinline unsigned char KindOf(Tuple *t)
 {
@@ -99,12 +81,12 @@ Tuple *OptApplyFloatArith(Tuple *dst, TupleType type, Tuple *src, Tuple *x)
         result = src;
         break;
     case 0x516:
-        _FMneg(&src->real, &real, FPMOperationIsAllowed(FPM_21));
+        _FMneg((s_realt *)&src->real, &real, FPMOperationIsAllowed(FPM_21));
         result = Tuple::MakeFloatConst(type, &real);
         Tuple::ReplaceSrc(dst, src, result);
         break;
     case 0x534:
-        if (_FMcompare(1, &x->real, &Flzero))
+        if (_FMcompare(1, (s_realt *)&x->real, &Flzero))
             return 0;
         // fall through: a division is checked like a sum once its divisor is known not to be zero
     case 0x52c:
@@ -113,9 +95,9 @@ Tuple *OptApplyFloatArith(Tuple *dst, TupleType type, Tuple *src, Tuple *x)
         if (!FPMOperationIsAllowed(FPM_E))
             return 0;
         if (!FPMOperationIsAllowed(FPM_3)) {
-            if (_FMcompare(1, &src->real, &Flzero))
+            if (_FMcompare(1, (s_realt *)&src->real, &Flzero))
                 return 0;
-            if (_FMcompare(1, &x->real, &Flzero))
+            if (_FMcompare(1, (s_realt *)&x->real, &Flzero))
                 return 0;
         }
         const FloatHandler *entry;
@@ -123,7 +105,7 @@ Tuple *OptApplyFloatArith(Tuple *dst, TupleType type, Tuple *src, Tuple *x)
             if (entry->opcode == dst->opcode)
                 break;
         }
-        if (entry->fold(&src->real, &x->real, &real, FPMOperationIsAllowed(FPM_21))) {
+        if (entry->fold((s_realt *)&src->real, (s_realt *)&x->real, &real,FPMOperationIsAllowed(FPM_21))) {
             if (tlsContext.optPass == 2 && tlsContext.tls_f6fc == 0) {
                 warning(2, 0x2f4);
                 tlsContext.tls_f6fc = 1;

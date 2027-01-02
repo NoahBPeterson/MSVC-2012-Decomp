@@ -2,47 +2,8 @@
 // SsaPrunePhis: removes the phis that no instruction uses. In a file of its own because the original is built for speed.
 #include "func.h"
 #include "block.h"
+#include "symbol.h"
 #include "context.h"
-
-struct tagSYM {
-    char field_0[8];                // 0x00
-    unsigned char kind;             // 0x08  1: a register
-    char field_9[3];                // 0x09
-    int field_c[5];                 // 0x0c
-    unsigned number;                // 0x20
-};
-
-class Tuple {
-public:
-    void *vtable;                   // 0x00
-    Tuple *next;                    // 0x04
-    unsigned opcode;                // 0x08
-    unsigned char kind;             // 0x0c
-    unsigned char flags;            // 0x0d
-    unsigned char field_e;          // 0x0e
-    unsigned char condition;        // 0x0f
-    unsigned type;                  // 0x10
-    int field_14;                   // 0x14  a def number with a tag, or a pointer to a definition
-    Tuple *prev;                    // 0x18  ud_link: the definition of a use, the phi of a phi def
-    void *block;                    // 0x1c
-    unsigned short line;            // 0x20
-    unsigned short field_22;        // 0x22
-    unsigned char field_24;         // 0x24  visited bit
-    unsigned char secondary_opcode; // 0x25
-    unsigned char field_26;         // 0x26
-    unsigned char field_27;         // 0x27
-    tagSYM *sym;                    // 0x28
-    int field_2c;                   // 0x2c
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-    int field_38;                   // 0x38
-    int field_3c;                   // 0x3c
-
-    static void __fastcall Remove(Tuple *t, int how);
-    static void __fastcall Free(Tuple *t);
-};
-
-
 
 struct tagSYMLIST {
     tagSYMLIST *next;               // 0x00
@@ -87,7 +48,7 @@ __declspec(noinline) void SsaClearPhiVisited(tagFUNC *func)
     for (tagBLOCK *block = *func->blocks_block; block; block = block->next)
         for (Tuple *t = block->first->next; t != block->last; t = t->next)
             if (Read_opcode(t) == 0x529 || Read_opcode(t) == 0x52a)
-                t->field_24 = 0;
+                t->field_24_byte = 0;
             else if (t->kind != 0x1a)
                 break;
 }
@@ -95,7 +56,7 @@ __declspec(noinline) void SsaClearPhiVisited(tagFUNC *func)
 // The assertion after the read keeps the byte in a register for the test, as in the original.
 static __forceinline int IsMarked(Tuple *phi)
 {
-    unsigned char mark = phi->field_24;
+    unsigned char mark = phi->field_24_byte;
     __assume(phi != 0);
     return mark;
 }
@@ -116,7 +77,7 @@ static __forceinline bool HasUseList(Tuple *t)
     unsigned char kind = t->kind;
     if (!IsKind(kind, 6) && !IsKind(t->kind, 0x60))
         return false;
-    if (kind == 1 && t->sym && t->sym->kind == kind && (RegAttrib[t->sym->number] & 4))
+    if (kind == 1 && t->sym28 && t->sym28->kind == kind && (RegAttrib[t->sym28->number] & 4))
         return false;
     return true;
 }
@@ -131,7 +92,7 @@ static __forceinline int DefinedByPhi(Tuple *def)
 // run often, and the original has them in this order in the one that never ran.
 static __forceinline tagSYMLIST *Push(tagSYMLIST *work, Tuple *phi, tagSYMLIST **freeList)
 {
-    phi->field_24 = 1;
+    phi->field_24_byte = 1;
     tagSYMLIST *node = MscListNew<tagSYMLIST>(0x19, freeList);
     node->tuple = phi;
     node->next = work;
@@ -255,7 +216,7 @@ void SsaPrunePhis(tagFUNC *func)
             Tuple *first = block->first;
             for (Tuple *t = block->last->prev; t != first; t = next) {
                 next = t->prev;
-                if (t->opcode == 0x52a && !t->field_24)
+                if (t->opcode == 0x52a && !t->field_24_byte)
                     Tuple::Remove(t, 1);
             }
         }

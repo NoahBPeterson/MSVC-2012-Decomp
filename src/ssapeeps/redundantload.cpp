@@ -5,67 +5,11 @@
 
 class Tuple;
 struct tagBLOCK;
+#include "symbol.h"
 
 enum TyBaseType { TYBASE_0 = 0, TYBASE_2 = 2 };
 enum TyFEAlign { TYFE_0 = 0 };
 enum tagMEMPOOL { MEMPOOL_0 = 0 };
-
-class TupleType {
-    void Init(TyBaseType base, unsigned short size, TyFEAlign align);
-public:
-    union {
-        struct { unsigned short type; unsigned short field_2; };   // 0x00: low 12 bits: size, bits 12-16: base type
-        unsigned bits;
-    };
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    __forceinline TupleType(TyBaseType base, unsigned short size, TyFEAlign align) { Init(base, size, align); }
-};
-
-struct tagSYM {
-    char pad_0[8];
-    unsigned char kind;                                 // 0x08
-    unsigned char field_9;                              // 0x09
-    unsigned char field_a;                              // 0x0a
-    char pad_b;
-    tagSYM *field_c;                                    // 0x0c
-    union { int field_10; tagSYM *next; };              // 0x10
-    char pad_14[0x20 - 0x14];
-    unsigned field_20;                                  // 0x20
-    int field_24;                                       // 0x24
-    int field_28;                                       // 0x28
-    char pad_2c[0x44 - 0x2c];
-    unsigned char field_44;                             // 0x44
-};
-
-class Tuple {
-public:
-    void *vtable;                                       // 0x00
-    Tuple *next;                                        // 0x04
-    unsigned opcode;                                    // 0x08
-    unsigned char kind;                                 // 0x0c
-    unsigned char flags;                                // 0x0d
-    unsigned char field_e;                              // 0x0e
-    unsigned char condition;                            // 0x0f
-    TupleType type;                                     // 0x10
-    unsigned field_14;                                  // 0x14
-    union { Tuple *prev; unsigned field_18; };           // 0x18
-    int field_1c;                                       // 0x1c
-    unsigned field_20;                                  // 0x20
-    union { void *field_24; tagSYM *inlineOp; tagSYM *sym; };  // 0x24
-    union { tagSYM *reg; int field_28; };                // 0x28
-    union { tagBLOCK *block; int field_2c; };            // 0x2c
-    Tuple *src;                                         // 0x30
-    Tuple *dst;                                         // 0x34
-
-    Tuple *get_dst();
-    Tuple *get_src();
-    void set_ssa_DefNo(unsigned value);
-    static Tuple *Copy(Tuple *t, tagMEMPOOL pool);
-    static Tuple *PrependSrc(Tuple *t, Tuple *src);
-    static Tuple *MakeIntConst(TupleType type, __int64 value);
-    static void Free(Tuple *t);
-};
 
 struct SsaState {                                       // the thread's SSA state, which starts at offset 8 of its block
     char pad_0[0x11cbc];
@@ -90,7 +34,7 @@ static __forceinline tagSYM *RegOf(Tuple *t) { __assume(t != 0); return t->reg; 
 static __forceinline Tuple *SrcOf(Tuple *t) { __assume(t != 0); return t->src; }
 static __forceinline Tuple *NextOf(Tuple *t) { __assume(t != 0); return t->next; }
 static __forceinline unsigned char KindOf(Tuple *t) { __assume(t != 0); return t->kind; }
-static __forceinline unsigned short WidthOf(Tuple *t) { unsigned short w = t->type.type & 0xfff; __assume(t != 0); return w; }
+static __forceinline unsigned short WidthOf(Tuple *t) { unsigned short w = t->type.Size(); __assume(t != 0); return w; }
 static __forceinline bool IsRealReg(Tuple *t) { return KindOf(t) == 1 && t->reg && t->reg->kind == 1; }
 
 // The barriers keep the calls whose result nobody uses.
@@ -146,11 +90,11 @@ int __fastcall CleanSsaMdIsRedundantLoad(Tuple *t, tagBLOCK *block, unsigned *de
 {
     unsigned defA;
 
-    switch (t->opcode) {
+    switch (t->opcode_u32) {
     case 0x13b:
         if (t->dst->kind == 1 && t->src->kind == 1) {
-            unsigned a = State()->sets[t->dst->reg->field_c->field_20];
-            unsigned b = State()->sets[t->src->reg->field_c->field_20];
+            unsigned a = State()->sets[t->dst->reg->symbol_c->reg];
+            unsigned b = State()->sets[t->src->reg->symbol_c->reg];
             defA = defs[a];
             unsigned defB = defs[b];
             if (NoDef(defA) || NoDef(defB))
@@ -158,7 +102,7 @@ int __fastcall CleanSsaMdIsRedundantLoad(Tuple *t, tagBLOCK *block, unsigned *de
             if (!AnyProvesEqual(t, defs, 0, 15, defB, defA))
                 return 0;
         } else if (KindOf(SrcOf(t)) == 7 && IsRealReg(t->dst)) {
-            unsigned number = t->dst->reg->field_c->field_20;
+            unsigned number = t->dst->reg->symbol_c->reg;
             defA = defs[State()->sets[number]];
             if (NoDef(defA))
                 return 0;
@@ -175,7 +119,7 @@ int __fastcall CleanSsaMdIsRedundantLoad(Tuple *t, tagBLOCK *block, unsigned *de
             return 0;
         if (RegOf(t->src) != RegOf(NextOf(t->src)))
             return 0;
-        unsigned number = RegOf(t->src)->field_c->field_20;
+        unsigned number = RegOf(t->src)->symbol_c->reg;
         defA = defs[State()->sets[number]];
         if (NoDef(defA))
             return 0;
@@ -190,8 +134,8 @@ int __fastcall CleanSsaMdIsRedundantLoad(Tuple *t, tagBLOCK *block, unsigned *de
     case 0x154: case 0x159: case 0x33e: case 0x342: {
         unsigned copy = MscIsTupCopy(t, (int)block);
         if (copy && t->dst->kind == 1 && t->src->kind == 1) {
-            unsigned a = State()->sets[t->dst->reg->field_c->field_20];
-            unsigned b = State()->sets[t->src->reg->field_c->field_20];
+            unsigned a = State()->sets[t->dst->reg->symbol_c->reg];
+            unsigned b = State()->sets[t->src->reg->symbol_c->reg];
             defA = defs[a];
             unsigned defB = defs[b];
             if (NoDef(defA) || NoDef(defB))
@@ -210,11 +154,11 @@ int __fastcall CleanSsaMdIsRedundantLoad(Tuple *t, tagBLOCK *block, unsigned *de
         return 0;
     }
 
-    t->opcode = MapOpcode(0x53f);
+    t->opcode_u32 = MapOpcode(0x53f);
     Tuple *source = Tuple::Copy(State()->tuples[defA], MEMPOOL_0);
-    source->field_14 &= ~3u;
+    source->field_14_u32 &= ~3u;
     source->set_ssa_DefNo(0);
-    source->field_18 = (unsigned)State()->tuples[defA];
+    source->field_18 = (int)State()->tuples[defA];
     SsaRemoveAllUses(t);
     Tuple::PrependSrc(t, source);
     SsaAddAllUses(t);

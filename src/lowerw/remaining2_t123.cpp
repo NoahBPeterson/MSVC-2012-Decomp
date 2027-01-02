@@ -42,15 +42,9 @@ extern "C" void *g_103f99c4, *g_103fa120, *g_103fa124, *g_103fa128;
 extern "C" void *g_103fa118, *g_103fa11c, *g_103fa114, *g_103fa110;
 extern "C" int tls_index;
 
+struct tagSYM;
+
 enum STATETYPE { ST_NONE = 0, ST_BYREF = 1, ST_BAD = 2 };
-
-struct tagSYM {
-    char field_0[4];
-    void *field_4;
-    char field_8[0x18];
-    unsigned flags_20;
-};
-
 
 // Tuple fields accessed by WvmLoCorrectCBranch.
 struct CBranchTuple {

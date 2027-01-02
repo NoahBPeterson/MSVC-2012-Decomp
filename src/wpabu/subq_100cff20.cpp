@@ -3,60 +3,19 @@
 #include "callgraph.h"
 #include "fesymbol.h"
 #include "accessors.h"
+#include "symbol.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
 struct tagSYM;
 struct tagFUNC;
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-};
 struct SwitchCase;
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                    // 0x04
-    int opcode;                     // 0x08
-    unsigned char kind;             // 0x0c
-    unsigned char flags;            // 0x0d
-    unsigned char field_e;
-    unsigned char condition;        // 0x0f
-    TupleType type;                 // 0x10
-    char field_14[0x10];
-    tagSYM *sym;                    // 0x24
-    int field_28;
-    int field_2c;
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-    int field_38;
-    unsigned char setCondition;     // 0x3c: the condition a tuple of kind 0x10 tests
-    SwitchCase *cases;              // 0x40
-    static tagSYMBOL *GetCallFeSym(Tuple *);
-    static Tuple *FindDef(Tuple *, Tuple *, Tuple **);
-    static Tuple *FindUse(Tuple *, Tuple **);
-    static Tuple *MakeIntConst(TupleType type, __int64 value);
-};
 
 enum tagMEMPOOL { POOL_WPA = 0x12 };
 struct tagWPARANGEPARAMINFO;
 struct tagWPARANGEDESC;
 #pragma pack(push, 1)
 #pragma pack(pop)
-struct tagSYM {
-    unsigned type;                  // 0x00
-    tagSYMBOL *symbol;              // 0x04
-    unsigned char kind;             // 0x08
-    char field_9[3];
-    tagSYM *root;                   // 0x0c
-    tagSYM *next;                   // 0x10
-    int field_14;
-    Tuple *def;                     // 0x18
-    char field_1c[0x28];
-    unsigned char flags;            // 0x44
-};
 // A case of a switch: the range of values that goes to one label.
 struct SwitchCase {
     int field_0;
@@ -163,7 +122,7 @@ template<int A, int B, int C, int D> static __forceinline void SkipCopies(Tuple 
 }
 static __forceinline bool IsParam(tagSYM *sym)
 {
-    return sym->root->symbol && sym->kind == 5 && !sym->root->next && !(sym->flags & 8);
+    return sym->root->symbol && sym->kind == 5 && !sym->root->next && !(sym->flags_44 & 8);
 }
 static __forceinline unsigned char ConditionOf(Tuple *t)
 {
@@ -227,7 +186,7 @@ void WpaBUProcessRanges(tagFUNC *func, Tuple *t, tagWPARANGEPARAMINFO *info)
             if (leaf->kind == 2 || leaf->kind == 1) {
                 tagSYM *sym = leaf->sym;
                 if (IsParam(sym)) {
-                    if (sym->type != leaf->type.bits)
+                    if (sym->type.bits != leaf->type.bits)
                         return;
                     WpaBUCopyRanges(WpaGetFormalParamPos(func, sym), info, WpaGetRangeParameterInfo(ranges, index));
                 }
@@ -245,7 +204,7 @@ void WpaBUProcessRanges(tagFUNC *func, Tuple *t, tagWPARANGEPARAMINFO *info)
             return;
         if (!IsParam(leaf->sym))
             return;
-        for (SwitchCase *c = t->cases; c; c = c->next) {
+        for (SwitchCase *c = (SwitchCase *)t->cases; c; c = c->next) {
             if (c->low == c->high) {
                 Tuple *value = Tuple::MakeIntConst(g_103f9848, c->low);
                 WpaSetRange(WpaGetFormalParamPos(func, leaf->sym), info, leaf, value, 1, POOL_WPA);

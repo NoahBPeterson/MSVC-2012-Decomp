@@ -5,6 +5,7 @@
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
+#include "symbol.h"
 
 // Something recorded about a symbol. Only its operation is read here.
 struct SymRecord {
@@ -12,14 +13,12 @@ struct SymRecord {
     unsigned long opcode;           // 0x04
 };
 
-struct tagSYM {
-    unsigned char field_0[0x1c];
-    SymRecord *record;              // 0x1c
-    CHECKED_READ(record)
-};
-
-
-
+// The record of a symbol, kept at 0x1c of it.
+static __forceinline SymRecord *ReadRecord(tagSYM *p)
+{
+    __assume(p != 0);
+    return (SymRecord *)p->field_1c_p;
+}
 
 int ItfPartialInterf(Tuple *a, Tuple *b);
 
@@ -83,7 +82,7 @@ unsigned char LoptCheckBlockMoveInitInterf(Tuple *dst, Tuple *src, Tuple *init, 
                         interferes = 1;
                         break;
                     }
-                    if (t != init && IsSymOrReg(op) && tagSYM::Read_record(op->sym) && tagSYM::Read_record(op->sym)->opcode == 0x512
+                    if (t != init && IsSymOrReg(op) && ReadRecord(op->sym) && ReadRecord(op->sym)->opcode == 0x512
                         && ItfPartialInterf(op, init->src)) {
                         interferes = 1;
                         break;

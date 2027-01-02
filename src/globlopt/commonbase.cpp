@@ -1,5 +1,6 @@
 // Building a common base expression for two uses of the same induction variable.
 #include "tuple.h"
+#include "symbol.h"
 #include "context.h"
 
 struct tagBV;
@@ -15,19 +16,6 @@ struct HashExpr {
     TupleType type;
     Tuple *src;
 };
-struct tagSYM {
-    char pad_0[0xc];
-    void *base;                 // +0xc: the symbol an address constant is relative to
-    char pad_10[0xc];
-    HashExpr *expr;             // +0x1c
-    unsigned long key;          // +0x20
-    char pad_24[4];
-    int offset;                 // +0x28
-    char pad_2c[0xe];
-    unsigned short field_3a_0 : 1;
-    unsigned short isInductionVariable : 1;
-};
-
 enum { KIND_ADDRESS = 3 };
 
 // The kind, with the assertion behind the read: the original loads it into a register before the comparison.
@@ -46,7 +34,7 @@ static __forceinline tagSYM *SymOf(Tuple *t) { return *(tagSYM *volatile *)&t->s
 Tuple *__fastcall LoptBuildNewCommonBase(Tuple *base, Tuple *t, Tuple *extra)
 {
     if (Tuple::CmpLeafs(base, t)) {
-        HashExpr *expr = t->sym->expr;
+        HashExpr *expr = (HashExpr *)t->sym->field_1c_p;
         base = LoptBuildNewCommonBase(base, expr->src, extra);
         if (Tuple::CmpLeafs(extra, expr->src->next)) {
             unsigned long opcode = expr->opcode;
@@ -56,7 +44,7 @@ Tuple *__fastcall LoptBuildNewCommonBase(Tuple *base, Tuple *t, Tuple *extra)
             if (NextOf(src)) {
                 tagSYM *extraSym, *nextSym;
                 if (extra->kind == KIND_ADDRESS && KindOf(NextOf(src)) == KIND_ADDRESS
-                    && (extraSym = SymOf(extra), nextSym = NextOf(src)->sym, SymOf(extra)->base == nextSym->base)) {
+                    && (extraSym = SymOf(extra), nextSym = NextOf(src)->sym, SymOf(extra)->base_p == nextSym->base_p)) {
                     step = Tuple::MakeIntConst(type, NextOf(src)->sym->offset - extraSym->offset);
                 } else if (!HshDependsOn(src->next, extra)) {
                     step = expr->src->next;

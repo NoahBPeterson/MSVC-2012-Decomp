@@ -1,6 +1,8 @@
 // build: ltcg /EHs-c- /GS
 // dpcdbg.obj: the debug record of a variable of a shader.
 #include "containers_b215.h"
+#include "fesymbol.h"
+#include "symbol.h"
 
 extern "C" __declspec(dllimport) int __cdecl strcpy_s(char *, unsigned, const char *);
 extern "C" __declspec(dllimport) int __cdecl strcat_s(char *, unsigned, const char *);
@@ -35,36 +37,29 @@ struct tagLOCBLK {
     char field_0[0x10];
     InlineSite *site;                               // +0x10
 };
-struct tagSYMBOL {
-    char field_0[0x34];
-    unsigned char kind;                             // +0x34
-    char field_35[0xa];
-    unsigned char field_3f_0 : 1;
-    unsigned char storage : 3;
-    __forceinline unsigned GetKind() { unsigned value = kind; __assume(value < 64); return value; }
-    __forceinline unsigned GetStorage() { unsigned value = storage; __assume(value < 7); return value; }
-};
 struct SymInfo {
     char field_0[0x20];
     unsigned flags;                                 // +0x20
 };
-struct tagSYM {
-    unsigned type;
-    SymInfo *info;                                  // +4
-    char field_8[4];
-    tagSYM *base;                                   // +0xc
-    char field_10[0x28];
-    unsigned tag;                                   // +0x38
-    char field_3c[0x14];
-    unsigned char flags;                            // +0x50
-};
+static __forceinline unsigned GetKind(tagSYMBOL *symbol)
+{
+    unsigned value = symbol->kind;
+    __assume(value < 64);
+    return value;
+}
+static __forceinline unsigned GetStorage(tagSYMBOL *symbol)
+{
+    unsigned value = symbol->storage_3f_1;
+    __assume(value < 7);
+    return value;
+}
 enum { SYM_KIND_1 = 1, SYM_STORAGE_3 = 3, SYM_SPLIT = 5, SYM_GROUP_SHARED = 8 };
 char *und_name_aux(tagSYMBOL *symbol, int, int);
 const char *SymName(tagSYM *sym);
 // Its body is in p2dpc/analyze.cpp; here it tells the link which registers the call leaves alone.
 __declspec(noinline) int __fastcall sub_102348a0(tagSYM *sym)
 {
-    SymInfo *info = sym->base->info;
+    SymInfo *info = (SymInfo *)sym->base->field_4_sym;
     if (info)
         return info->flags & 0x10000000;
     return 0;
@@ -151,7 +146,7 @@ protected:
 
 static __forceinline bool IsGroupShared(tagSYM *sym)
 {
-    return sym == sym->base && (sym->flags & SYM_GROUP_SHARED);
+    return sym == sym->base && (sym->flags_50 & SYM_GROUP_SHARED);
 }
 
 // @ 0x1023f090 forced conv ?GenerateLocalSym@CDPCDbgInfoGenerator@DebugInfoClasses@@IAEXGKUCV_LVARFLAGS@@PBD@Z dead=1; conv ?append@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAEAAV12@PBD@Z dead=1; frame align pad; reg t762 esi; reg t746 esi; reg _range$1#1 eax; reg t766 edx; prio t763 last; reg _range$2 eax; reg t747 edx; reg t764 eax; reg _range$1#2 eax; reg t763 edx; reg _value$1#1 ecx; reg t765 esi
@@ -164,7 +159,7 @@ void CDPCDbgInfoGenerator::GenerateSymbolRecord(tagSYMBOL *symbol, tagSYM *sym, 
         return;
 
     unsigned long type = GetCrossScopeTI(symbol, block);
-    CV_LVARFLAGS flags = { symbol->GetKind() == SYM_KIND_1 && symbol->GetStorage() == SYM_STORAGE_3 };
+    CV_LVARFLAGS flags = { GetKind(symbol) == SYM_KIND_1 && GetStorage(symbol) == SYM_STORAGE_3 };
     unsigned i = 0;         // set to 0 this early in the original
 
     char buffer[256];
@@ -210,7 +205,7 @@ void CDPCDbgInfoGenerator::GenerateSymbolRecord(tagSYMBOL *symbol, tagSYM *sym, 
     }
     flags.fIsAggregate = info->symbol->flags.fIsAggregate;
 
-    if (!(sym->flags & SYM_SPLIT)) {
+    if (!(sym->flags_50 & SYM_SPLIT)) {
         bool shared = IsGroupShared(sym);
         bool filter = inlined && block->site && (!shared || SymTagMappingExists(sym->tag));
         const DefRangeVec *ranges = &info->ranges;

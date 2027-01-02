@@ -1,10 +1,16 @@
 // After the flow graph has its counts: each profiled branch gets how often it was taken and not taken.
 #include "func.h"
 #include "block.h"
+#include "tuple.h"
 #include "accessors.h"
 #include "context.h"
 
-CHECKED_READ(opcode)
+// The accessor of the opcode, which the original reads as unsigned.
+template<class T> static __forceinline unsigned Read_opcode(T *p)
+{
+    __assume(p != 0);
+    return p->opcode_u32;
+}
 
 struct tagPROBEINFO {
     char pad_0[0x16];
@@ -20,19 +26,6 @@ struct tagARC {
 
 enum { KIND_BRANCH = 0x11, OPGOTO = 0x54d };
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    unsigned opcode;                     // 8
-    unsigned char kind;                  // 0xc
-    char pad_d[0xb];
-    Tuple *prev;                         // 0x18
-    char pad_1c[0xc];
-    tagPROBEINFO *probe;                 // 0x28
-    char pad_2c[0x10];
-    Tuple *condition;                    // 0x3c
-};
 
 
 enum POGOBRANCHSTATUS { PBS_4 = 4 };
@@ -65,7 +58,7 @@ void __fastcall PogoAnnotateBranches(tagFUNC *func)
 {
     for (tagBLOCK *block = func->blocks->head; block; block = block->next) {
         Tuple *t = block->last->prev;
-        if (t->kind != KIND_BRANCH || !(t->condition || IS_CBRANCH_OP(Read_opcode(t))) || Read_opcode(t) == OPGOTO)
+        if (t->kind != KIND_BRANCH || !(t->condSetter || IS_CBRANCH_OP(Read_opcode(t))) || Read_opcode(t) == OPGOTO)
             continue;
         if (t->probe->flags_16 & 0x10)
             continue;

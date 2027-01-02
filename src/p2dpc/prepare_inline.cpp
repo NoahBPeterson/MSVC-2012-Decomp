@@ -1,6 +1,7 @@
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
+#include "symbol.h"
 #include "context.h"
 struct tagSYMWALKDATA;
 extern "C" void _ReadWriteBarrier();
@@ -18,16 +19,6 @@ struct NameRef { unsigned field_0; NameInfo *info; };
 struct SymInfo { char pad[0x37]; NameRef *ref; };
 #pragma pack(pop)
 
-struct tagSYM {
-    unsigned type;
-    SymInfo *info;
-    unsigned char kind;
-    char pad[0xf];
-    Tuple *def;
-    char field_1c[0x20];
-    unsigned index;
-    char field_40[0x24];
-};
 int sub_10234380(Tuple *, Tuple *, Tuple **);
 void sub_10236600(Tuple *);
 
@@ -47,7 +38,7 @@ void DPPrepareForInlining(tagFUNC *func)
             }
             Tuple *src = t->src->sym->def->src;
             callStubInfo *state = sub_102342d0();
-            state->field_4 = src->sym->info->ref->info->value;
+            state->field_4 = ((SymInfo *)src->sym->info_4)->ref->info->value;
             state->field_8 = sub_10234380(t, t->src->next, 0);
             sub_10236600(t->src->sym->def);
             sub_10236600(t->src->next->sym->def);
@@ -83,6 +74,6 @@ void PointsToAnalysis::PrepareForAddrOfAnalysis()
     symbols = AllocateArray<8, tagSYM *>(count);
     for (SymChunk *chunk = tlsContext.symtab->head; chunk; chunk = chunk->next)
         for (tagSYM *s = chunk->items; s < chunk->end; ++s)
-            if (s->kind != 0x10 && s->index)
-                symbols[s->index - 1] = s;
+            if (s->kind != 0x10 && s->index_3c)
+                symbols[s->index_3c - 1] = s;
 }

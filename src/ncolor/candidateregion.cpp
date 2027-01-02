@@ -3,16 +3,8 @@
 // use it, is replaced by its memory home, or is split. The costs and benefits count an instruction in a loop of depth n
 // as 4 to the power n.
 #include "bitvector.h"
-#include "fleet/tuple_s003.h"
+#include "symbol.h"
 #include "context.h"
-
-struct tagSYM {
-    char pad_0[0x20];
-    unsigned index;                                 // 0x20, its bit in a set of registers
-    char pad_24[0x10];
-    tagSYM *nextExtra;                              // 0x34, the next register that can be had by removing an instruction
-    unsigned extraPosition;                         // 0x38, of that instruction
-};
 
 struct tagNCOLTUPNUMLIST {
     tagNCOLTUPNUMLIST *next;

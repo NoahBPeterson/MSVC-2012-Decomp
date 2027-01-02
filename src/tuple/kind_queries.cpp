@@ -1,44 +1,10 @@
 #include "context.h"
-struct tagSYMBOL;
-struct tagSYM {
-    unsigned type;
-    tagSYMBOL *symbol;
-    unsigned char kind;
-    char field_9[3];
-    tagSYM *root;
-    char field_10[8];
-    class Tuple *definition;
-    char field_1c[0x10];
-    tagSYM *renamed;
-};
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    unsigned long opcode;
-    unsigned char kind;
-    char field_d[0xf];
-    unsigned operandFlags;
-    unsigned short line, field_22;
-    union { tagSYM *sym; tagSYMBOL *symbol; };
-    union { tagSYM *reg; tagSYMBOL **symbols; unsigned address; };
-    union { tagSYM *indirectSym; tagSYMBOL *label; };
-    Tuple *src, *dst;
-    int displacement;
-    unsigned char field_3c;
-
-    static int IsSttniCmp(Tuple *);
-    static unsigned char IsOpcodeSignSensitive(unsigned long);
-    static unsigned char IsStatementRoot(Tuple *);
-    static tagSYMBOL *GetFeSym(Tuple *);
-    static void ClearRenameTmpSyms(Tuple *);
-    static int CmpMemRefFields(Tuple *, Tuple *);
-};
+#include "symbol.h"
 
 // @ 0x101aac10 forced 0,1,2,5,6/3,4
 int Tuple::IsSttniCmp(Tuple *t)
 {
-    switch (t->opcode) {
+    switch (t->opcode_u32) {
     case 0x272: case 0x273: case 0x274: case 0x275:
     case 0x368: case 0x369: case 0x36e: case 0x36f:
         return 1;
@@ -93,7 +59,7 @@ tagSYMBOL *Tuple::GetFeSym(Tuple *t)
             return symbol;
         }
         if (kind == 0x17)
-            return *t->symbols;
+            return *(tagSYMBOL **)t->symbols;
         if (kind == 0x1a)
             return t->label;
         return 0;
@@ -146,9 +112,9 @@ int Tuple::CmpMemRefFields(Tuple *a, Tuple *b)
     y = b->operandFlags & 15;
     if (x != y)
         return x < y ? -1 : 1;
-    if (tlsContext.tls_dd40 && a->field_3c != b->field_3c)
-        return a->field_3c < b->field_3c ? -1 : 1;
-    if (tlsContext.tls_dd3c && a->address != b->address)
-        return a->address < b->address ? -1 : 1;
+    if (tlsContext.tls_dd40 && a->field_3c_u8 != b->field_3c_u8)
+        return a->field_3c_u8 < b->field_3c_u8 ? -1 : 1;
+    if (tlsContext.tls_dd3c && a->pas != b->pas)
+        return a->pas < b->pas ? -1 : 1;
     return SymCmpSym(a->indirectSym, b->indirectSym);
 }

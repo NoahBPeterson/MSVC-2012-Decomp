@@ -1,28 +1,8 @@
 // Building the vectoriser's do-loop forest.
 #include "func.h"
 #include "block.h"
-class TupleType { public: unsigned bits; };
+#include "tuple.h"
 struct VectInfoRec;
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind, flags, field_e, condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    void *field_1c;
-    int field_20;
-    int field_24;
-    int field_28;
-    int field_2c;
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-    VectInfoRec *field_3c;
-    static Tuple *__fastcall FindNextOpcode(Tuple *, unsigned long);
-};
 
 struct VectInfoRec {
     char pad[0x24];
@@ -46,12 +26,12 @@ Tuple *__fastcall sub_101639d0(tagFUNC *, Tuple *);
 void __fastcall VNF_ConstructDoLoopGraphHelper(Tuple *t)
 {
     while (t) {
-        VectInfoRec **loop = &t->field_3c;
+        VectInfoRec **loop = (VectInfoRec **)&t->field_3c_ptr;
         VectInfoRec *info = *loop;
         Tuple *inner = Tuple::FindNextOpcode(info->field_24, 0x556);
         info->inner = inner;
         while (inner) {
-            inner->field_3c->outer = t;
+            ((VectInfoRec *)inner->field_3c_ptr)->outer = t;
             VNF_ConstructDoLoopGraphHelper(inner);
             inner = Tuple::FindNextOpcode(inner, 0x556);
         }
@@ -66,7 +46,7 @@ void __fastcall VNF_ConstructDoLoopGraph(tagFUNC *func, unsigned char flag)
     Tuple *t = Tuple::FindNextOpcode(func->graph->first->marker, 0x556);
     func->loops_10 = t;
     if (t) {
-        ((VectInfoRec *)t->field_3c)->outer = 0;
+        ((VectInfoRec *)t->field_3c_ptr)->outer = 0;
         VNF_ConstructDoLoopGraphHelper(t);
     }
     if (!flag)

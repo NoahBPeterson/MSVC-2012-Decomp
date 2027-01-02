@@ -6,6 +6,7 @@
 #include "pool.h"
 #include <map>
 #include "context.h"
+#include "symbol.h"
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -26,40 +27,7 @@ unsigned char FbvTestBit(tagBV *, unsigned long);
 unsigned long FbvNextEx(tagBV *, tagFBVNEXTPOS *);
 void freemem(tagMEMPOOL);
 
-class Tuple;
 struct SymInfo { char pad[0x20]; unsigned flags; };
-struct tagSYM {
-    unsigned type;
-    SymInfo *info;                       // 0x4
-    unsigned char kind;
-    char pad_9[3];
-    tagSYM *base;                        // 0xc
-    tagSYM *next;                        // 0x10
-    int field_14;
-    Tuple *def;                          // 0x18
-    int field_1c;
-    unsigned key;                        // 0x20
-    char pad_24[0x14];
-    unsigned tag;                        // 0x38
-    tagBV *pointsTo;                     // 0x3c
-    tagBV *deps;                         // 0x40
-    tagBV *loads;                        // 0x44
-    tagBV *stores;                       // 0x48
-    unsigned char access, read, written;  // 0x4c..0x4e
-    char pad_4f;
-    unsigned char flags;                 // 0x50
-    char pad_51[0x13];
-
-    // The same test as Aggregate, which TrackDep calls; Analyze has it inline.
-    __forceinline bool IsAggregate() const {
-        unsigned baseType = (type >> 12) & 31;
-        return baseType == 6 || baseType == 7;
-    }
-    bool Aggregate() const {
-        unsigned baseType = (type >> 12) & 31;
-        return baseType == 6 || baseType == 7;
-    }
-};
 struct SymChunk {
     SymChunk *next;
     tagSYM *end;
@@ -67,36 +35,19 @@ struct SymChunk {
     tagSYM symbols[1];
 };
 struct tagBESYMTAB { char pad[0x10]; SymChunk *chunks; };
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    unsigned opcode;
-    unsigned char kind, flags;
-    char pad_e[0x16];
-    tagSYM *sym;                         // 0x24
-    char pad_28[8];
-    Tuple *src, *dst;
-    char pad_38[0x10];
-    unsigned short intrinsic;            // 0x48
-    // The mask is spelled out twice so that it stays a value (`and`, not `test`), as in most uses in the original.
-    __forceinline int HasSymbol() const
-    {
-        if ((1 << kind) & 6)
-            return (1 << kind) & 6;
-        return 0;
-    }
-    __forceinline unsigned char Kind() const { unsigned char k = kind; __assume(this != 0); return k; }
-    // The same test once more with the kind read again: the last walk of Analyze makes it twice.
-    __forceinline int IsSymbol() const
-    {
-        unsigned char k = Kind();
-        if ((1 << k) & 6)
-            return (1 << k) & 6;
-        return 0;
-    }
-    __forceinline bool IsSsa() const { return IsSymbol() && sym->def; }
-};
+// The same test once more with the kind read again: the last walk of Analyze makes it twice.
+static __forceinline int TupleIsSymbol(const Tuple *t)
+{
+    unsigned char k = t->Kind();
+    if ((1 << k) & 6)
+        return (1 << k) & 6;
+    return 0;
+}
+static __forceinline bool TupleIsSsa(const Tuple *t) { return TupleIsSymbol(t) && t->sym->def; }
+// The same test as Aggregate, which TrackDep calls; Analyze has it inline.
+static __forceinline bool SymIsAggregate(const tagSYM *s) { return s->type.IsAggregate(); }
+// The out-of-line one that TrackDep calls.
+__declspec(noinline) static bool SymAggregate(const tagSYM *s) { return s->type.IsAggregate(); }
 struct Block { char pad[0x1c]; Tuple *first; };
 struct callStubInfo {
     char pad[0x40];
@@ -161,7 +112,7 @@ __declspec(noinline) int sub_102348c0(unsigned short id)
 // @ 0x102348a0 exact
 __declspec(noinline) int sub_102348a0(tagSYM *s)
 {
-    SymInfo *info = s->base->info;
+    SymInfo *info = (SymInfo *)s->base->info_4;
     if (info)
         return info->flags & 0x10000000;
     return 0;
@@ -211,8 +162,8 @@ __declspec(noinline) int PointsToAnalysis::TrackMultiDep(tagSYM *a, tagSYM *b)
 
 __declspec(noinline) int PointsToAnalysis::TrackDep(tagSYM *a, tagSYM *b)
 {
-    int aggregate = a->Aggregate();
-    if (b->Aggregate() && aggregate)
+    int aggregate = SymAggregate(a);
+    if (SymAggregate(b) && aggregate)
         return TrackMultiDep(a, b);
     if (SbvTestBit(a->deps, b->key))
         return 0;
@@ -280,7 +231,7 @@ void PointsToAnalysis::Analyze()
         for (tagSYM *s = chunk->symbols; s < chunk->end; ++s) {
             if (s->kind == 0x10)
                 continue;
-            s->flags &= ~5;
+            s->flags_50 &= ~5;
             s->access &= ~3;
             s->pointsTo = 0;
             s->deps = 0;
@@ -305,8 +256,8 @@ void PointsToAnalysis::Analyze()
                     a->access |= 2;
                     b->access |= 1;
                 }
-                a->flags |= 1;
-                b->flags |= 1;
+                a->flags_50 |= 1;
+                b->flags_50 |= 1;
                 TrackAccess(a);
                 TrackAccess(b);
             } else {
@@ -316,7 +267,7 @@ void PointsToAnalysis::Analyze()
                     s->access |= 2;
                     if (sub_102348c0(id))
                         s->access |= 1;
-                    s->flags |= 1;
+                    s->flags_50 |= 1;
                     TrackAccess(s);
                 }
             }
@@ -325,10 +276,10 @@ void PointsToAnalysis::Analyze()
         Tuple *dst = t->dst;
         if (!dst)
             continue;
-        unsigned op = t->opcode;
+        unsigned op = t->opcode_u32;
         if (dst->kind == 6) {
             tagSYM *address = dst->src->sym;
-            address->flags |= 1;
+            address->flags_50 |= 1;
             address->access |= 2;
             Tuple *src = t->src;
             TrackAccess(address);
@@ -343,7 +294,7 @@ void PointsToAnalysis::Analyze()
             }
         } else if (t->src->kind == 6) {
             tagSYM *address = t->src->src->sym;
-            address->flags |= 1;
+            address->flags_50 |= 1;
             address->access |= 1;
             TrackAccess(address);
             tagSYM *value = dst->sym;
@@ -382,8 +333,8 @@ void PointsToAnalysis::Analyze()
         changed = 0;
         for (unsigned long key = SbvNextEx(tracked, &symbols); key != -1UL; key = SbvNextEx(0, &symbols)) {
             tagSYM *s = SymKeyToSym(key);
-            if (s->pointsTo->head && !(s->flags & 1))
-                s->flags |= 1;
+            if (s->pointsTo->head && !(s->flags_50 & 1))
+                s->flags_50 |= 1;
             tagBV *old = s->deps;
             SbvCopy(deps, old);
             tagSBVNEXTPOS direct;
@@ -403,7 +354,7 @@ void PointsToAnalysis::Analyze()
                         continue;
                     for (unsigned long p = SbvNextEx(addr->pointsTo, &from); p != -1UL; p = SbvNextEx(0, &from)) {
                         tagSYM *value = SymKeyToSym(p);
-                        if (!sub_102348a0(value->base) && !(value->base->flags & 2))
+                        if (!sub_102348a0(value->base) && !(value->base->flags_50 & 2))
                             changed |= TrackDep(s, value);
                     }
                 }
@@ -414,7 +365,7 @@ void PointsToAnalysis::Analyze()
                 for (unsigned long p = SbvNextEx(s->pointsTo, &to); p != -1UL; p = SbvNextEx(0, &to)) {
                     tagSYM *dest = SymKeyToSym(p);
                     TrackSym(dest);
-                    if (!sub_102348a0(dest->base) && !(dest->base->flags & 2)) {
+                    if (!sub_102348a0(dest->base) && !(dest->base->flags_50 & 2)) {
                         for (unsigned long k = SbvNextEx(stores, &values); k != -1UL; k = SbvNextEx(0, &values))
                             changed |= TrackDep(dest, SymKeyToSym(k));
                     }
@@ -424,7 +375,7 @@ void PointsToAnalysis::Analyze()
             for (unsigned long k = SbvNextEx(s->deps, &indirect); k != -1UL; k = SbvNextEx(0, &indirect)) {
                 tagSYM *d = SymKeyToSym(k);
                 if (SbvTestBit(tracked, d->key) && Merge(s->pointsTo, d->pointsTo, scratch)) {
-                    s->flags |= 1;
+                    s->flags_50 |= 1;
                     changed = 1;
                 }
             }
@@ -448,21 +399,21 @@ void PointsToAnalysis::Analyze()
                 }
             }
             tagSYM *base = s->base;
-            if ((s->flags & 1) && s != base && base->read) {
+            if ((s->flags_50 & 1) && s != base && base->read) {
                 TrackSym(base);
                 if (MergeCopy(base->pointsTo, s->pointsTo, scratch)) {
-                    base->flags |= 5;
+                    base->flags_50 |= 5;
                     changed = 1;
                 }
             }
-            if ((s->flags & 1) && s->written && s->base->next) {
-                s->flags |= 4;
+            if ((s->flags_50 & 1) && s->written && s->base->next) {
+                s->flags_50 |= 4;
                 for (tagSYM *member = s; member; member = member->next) {
                     if (!sub_10234a20(member))
                         continue;
                     TrackSym(member);
                     if (MergeCopy(member->pointsTo, s->pointsTo, scratch)) {
-                        member->flags |= 1;
+                        member->flags_50 |= 1;
                         changed = 1;
                     }
                 }
@@ -480,8 +431,8 @@ void PointsToAnalysis::Analyze()
         for (tagSYM *s = chunk->symbols; s < chunk->end; ++s) {
             if (s->kind == 0x10)
                 continue;
-            if ((s->flags & 1) && (s->base->next || s->IsAggregate()))
-                s->base->flags |= 4;
+            if ((s->flags_50 & 1) && (s->base->next || SymIsAggregate(s)))
+                s->base->flags_50 |= 4;
             if (!(s->access & 3))
                 continue;
             tagBV *set = s->pointsTo;
@@ -490,14 +441,14 @@ void PointsToAnalysis::Analyze()
             if (s->access & 2) {
                 for (unsigned long k = SbvNextEx(set, &symbols); k != -1UL; k = SbvNextEx(0, &symbols)) {
                     tagSYM *d = SymKeyToSym(k);
-                    if (d->flags & 2)
+                    if (d->flags_50 & 2)
                         FbvClrBit(notWritten, d->tag);
                 }
             }
             if (s->access & 1) {
                 for (unsigned long k = SbvNextEx(set, &targets); k != -1UL; k = SbvNextEx(0, &targets)) {
                     tagSYM *d = SymKeyToSym(k);
-                    if (d->flags & 2)
+                    if (d->flags_50 & 2)
                         FbvClrBit(notRead, d->tag);
                 }
             }
@@ -531,35 +482,35 @@ void PointsToAnalysis::Analyze()
         if (!(t->flags & 1))
             continue;
         Tuple *dst = t->dst;
-        unsigned op = t->opcode;
-        if (!dst || !dst->HasSymbol() || !dst->IsSsa())
+        unsigned op = t->opcode_u32;
+        if (!dst || !dst->HasSymbol() || !TupleIsSsa(dst))
             continue;
         tagSYM *d = dst->sym;
         if ((op == 0x510 || op == 0x525) && t->src->Kind() == 6) {
             tagBV *set = t->src->src->sym->pointsTo;
             for (unsigned long k = SbvNextEx(set, &symbols); k != -1UL; k = SbvNextEx(0, &symbols)) {
                 tagSYM *source = SymKeyToSym(k);
-                if (!(source->flags & 1) && !(source->flags & 4))
+                if (!(source->flags_50 & 1) && !(source->flags_50 & 4))
                     continue;
-                if (!SbvTestBit(tracked, d->key) && sub_10234a20(d) && !(d->flags & 1))
-                    d->flags |= 1;
-                else if (op == 0x525 && !SbvTestBit(tracked, d->key) && !(d->flags & 4))
-                    d->flags |= 4;
+                if (!SbvTestBit(tracked, d->key) && sub_10234a20(d) && !(d->flags_50 & 1))
+                    d->flags_50 |= 1;
+                else if (op == 0x525 && !SbvTestBit(tracked, d->key) && !(d->flags_50 & 4))
+                    d->flags_50 |= 4;
             }
         } else if (op == 0x510 || op == 0x52c || op == 0x52d || op == 0x50d || op == 0x552) {
             int pointer = 0;
             for (Tuple *src = t->src; src; src = src->next)
-                if (src->kind == 3 || (src->HasSymbol() && sub_10234a50(src) && (src->sym->flags & 1)))
+                if (src->kind == 3 || (src->HasSymbol() && sub_10234a50(src) && (src->sym->flags_50 & 1)))
                     pointer = 1;
-            if (!SbvTestBit(tracked, dst->sym->key) && !(dst->sym->flags & 1) && pointer && sub_10234a50(dst))
-                dst->sym->flags |= 1;
+            if (!SbvTestBit(tracked, dst->sym->key) && !(dst->sym->flags_50 & 1) && pointer && sub_10234a50(dst))
+                dst->sym->flags_50 |= 1;
         } else if (op == 0x525 && t->src->HasSymbol()) {
             Tuple *source = t->src;
             _ReadWriteBarrier();            // the original loads dst->sym again here
             tagSYM *base = dst->sym->base;
             tagSYM *src = source->sym->base;
-            if (!SbvTestBit(tracked, base->key) && (src->flags & 4) && !(base->flags & 4))
-                base->flags |= 4;
+            if (!SbvTestBit(tracked, base->key) && (src->flags_50 & 4) && !(base->flags_50 & 4))
+                base->flags_50 |= 4;
         }
     }
 
@@ -567,7 +518,7 @@ void PointsToAnalysis::Analyze()
     for (t = func->blocks->first->first; t; t = t->next) {
         if (!(t->flags & 1))
             continue;
-        if (t->opcode == 0x510 || t->opcode == 0x525) {
+        if (t->opcode_u32 == 0x510 || t->opcode_u32 == 0x525) {
             Tuple *other = t->dst;
             Tuple *mem;
             if (other->kind == 6) {
@@ -585,7 +536,7 @@ void PointsToAnalysis::Analyze()
                 if (mem == t->dst)
                     break;
             }
-            if (((1 << other->kind) & 6) && (other->sym->flags & 1))
+            if (((1 << other->kind) & 6) && (other->sym->flags_50 & 1))
                 sub_102342d0()->field_5c = 0;
         } else if (t->kind == 0x12) {
             unsigned short id = t->intrinsic;
@@ -615,9 +566,9 @@ void PointsToAnalysis::Analyze()
                 if (s->kind == 0x10 || sub_102348a0(s))
                     continue;
                 if (sub_10234a20(s))
-                    s->flags |= 1;
-                if (s == s->base && (s->base->next || s->IsAggregate()))
-                    s->flags |= 4;
+                    s->flags_50 |= 1;
+                if (s == s->base && (s->base->next || SymIsAggregate(s)))
+                    s->flags_50 |= 4;
                 if (s->access & 3)
                     s->pointsTo = 0;
             }

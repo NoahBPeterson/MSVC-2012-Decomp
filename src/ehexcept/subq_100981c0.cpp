@@ -3,20 +3,7 @@
 #include "context.h"
 struct tagBLOCK;
 class Tuple;
-struct tagSYM {
-    char field_0[0xc];
-    tagSYM *base;               // +0xc
-    tagSYM *nextEquiv;          // +0x10
-    char field_14[4];
-    Tuple *def;                 // +0x18: the only definition, or 0
-};
-class TupleType {
-public:
-    unsigned bits;              // bits 0..11: the size, bits 12..16: the base type
-    TupleType() {}
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    __forceinline unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-};
+#include "symbol.h"
 struct _eh_info {
     char field_0[0x10];
     unsigned kind : 8;
@@ -31,36 +18,6 @@ struct _eh_info {
 struct EHPUSH {
     tagBLOCK *block;
     _eh_info *info;
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    tagBLOCK *block;
-    int line;
-    tagSYM *sym;
-    int field_28;
-    int field_2c;
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-    EHPUSH *push;
-    typedef void (__fastcall *Insert)(Tuple *, Tuple *);
-    static void InsertAfter(Tuple *, Tuple *);
-    static void Remove(Tuple *, int);
-    static void RemoveSrc(Tuple *, Tuple *);
-    static void RemoveDst(Tuple *, Tuple *);
-    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *, Tuple *, Insert, Tuple *);
-    static Tuple *MakeMbUnary(unsigned long, TupleType, Tuple *, Tuple *, Tuple *, Insert, Tuple *);
-    static Tuple *MakeIntConst(TupleType, __int64);
 };
 extern TupleType g_103fa54c;    // the type of an int
 
@@ -84,7 +41,7 @@ static __forceinline _eh_info *CurrentInfo()
     __assume(state != 0);
     return state->ehState;
 }
-static __forceinline _eh_info *InfoOf(Tuple *t) { __assume(t != 0); return t->push->info; }
+static __forceinline _eh_info *InfoOf(Tuple *t) { __assume(t != 0); return ((EHPUSH *)t->field_3c)->info; }
 static __forceinline Tuple *SrcOf(Tuple *t) { __assume(t != 0); return t->src; }
 static __forceinline Tuple *DstOf(Tuple *t) { __assume(t != 0); return t->dst; }
 static __forceinline tagSYM *SymOf(Tuple *t) { __assume(t != 0); return t->sym; }
@@ -94,7 +51,7 @@ static __forceinline Tuple *DefOf(tagSYM *s) { __assume(s != 0); return s->def; 
 int NumOPPUSHSTATE(Tuple *t, int count, int)
 {
     int result = 0;
-    _eh_info *info = t->push->info;
+    _eh_info *info = ((EHPUSH *)t->field_3c)->info;
     if (info->kind == 4)
         result = 1;
     else
@@ -137,7 +94,7 @@ int NumOPPUSHSTATE(Tuple *t, int count, int)
             } else {
                 if (InfoOf(t)->func) {
                     info->func->pushCount--;
-                    t->push->info = 0;
+                    ((EHPUSH *)t->field_3c)->info = 0;
                 }
                 Tuple::Remove(t, 0);
             }

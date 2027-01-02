@@ -6,6 +6,8 @@
 #include "fesymbol.h"
 #include "func.h"
 #include "context.h"
+#include "symbol.h"
+#include "tuple.h"
 struct tagBV;
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
@@ -15,30 +17,11 @@ extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 #pragma pack(push, 1)
 #pragma pack(pop)
 
-struct tagSYM {
-    int field_0;
-    tagSYMBOL *symbol;              // 0x4
-};
 struct tagBESYMLIST {
     tagBESYMLIST *next;
     tagSYM *sym;
 };
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                    // 0x4
-    int opcode;                     // 0x8
-    unsigned char kind;             // 0xc
-    unsigned char flags;
-    char field_e[0x24 - 0xe];
-    union { tagSYM *sym; struct SpecInfo *spec; };  // 0x24
-    int field_28;
-    int field_2c;
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-    static tagSYMBOL *GetCallFeSym(Tuple *call);
-};
 // The node a tree leaf's field_24 points at: the tuple that defines the leaf at 0x18.
 struct SpecInfo {
     char field_0[0x18];
@@ -135,7 +118,7 @@ void WpaBUCollectRestrictParams(Tuple *t)
     tagBESYMLIST *repeated = 0;
     for (Tuple *s = t->src->next; s; s = s->next) {
         SpecInfo *info;
-        if (KindMask(s->kind) && (info = s->spec)->def) {
+        if (KindMask(s->kind) && (info = (SpecInfo *)s->sym)->def) {
             Tuple *def = info->def;
             if (IS_CONVERSION(def)) {
                 Tuple *leaf = def->src;
@@ -150,7 +133,7 @@ void WpaBUCollectRestrictParams(Tuple *t)
     }
     for (Tuple *s = t->src->next; s; s = s->next) {
         SpecInfo *info;
-        if (KindMask(s->kind) && (info = s->spec)->def) {
+        if (KindMask(s->kind) && (info = (SpecInfo *)s->sym)->def) {
             Tuple *def = info->def;
             if (IS_CONVERSION(def)) {
                 if (def->opcode == 0x50d) {

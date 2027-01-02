@@ -2,26 +2,7 @@
 #include "fesymbol.h"
 #include "tuple.h"
 #include "context.h"
-
-// A register or symbol descriptor. type is a TupleType, kind a tagSYM kind,
-// field_c points at what the operand names (another descriptor), field_28 an
-// offset, field_30 a register number and field_42 a packed size/alignment
-// field. field_20 is a register number or flags.
-struct tagSYM {
-    TupleType type;                    // 0x0
-    tagSYM *field_4;                   // 0x4
-    unsigned char kind;                // 0x8
-    char field_9[3];
-    tagSYM *field_c;                   // 0xc
-    char field_10[0x10];
-    unsigned long field_20;            // 0x20
-    char field_24[4];
-    long field_28;                     // 0x28
-    char field_2c[4];
-    unsigned char field_30;            // 0x30
-    char field_31[0x11];
-    unsigned char field_42;            // 0x42
-};
+#include "symbol.h"
 
 struct tagMOD;
 
@@ -52,7 +33,7 @@ int __fastcall get_mod(Tuple *, Tuple *op, int *mod)
     tagSYM *base = op->opcode == 0x4fc ? op->sym : op->indirectSym;
     if (!base) {
         int disp = op->field_38;
-        if (disp || op->src->reg->field_c->field_20 == 0xe || op->src->reg->field_c->field_20 == 6)
+        if (disp || op->src->reg->symbol_c->number == 0xe || op->src->reg->symbol_c->number == 6)
             *mod = (char)disp == disp ? 1 : 4;
         else
             *mod = 0;
@@ -66,8 +47,8 @@ int __fastcall get_mod(Tuple *, Tuple *op, int *mod)
         else
             *mod = 0;
     } else {
-        tagSYM *sym = base->field_c->field_4;
-        if (sym && (sym->field_20 & 0x1000) && (tagSYM *)sym->field_c == (tagSYM *)STls.value)
+        tagSYM *sym = base->symbol_c->field_4_sym;
+        if (sym && (sym->number & 0x1000) && (tagSYM *)sym->symbol_c == (tagSYM *)STls.value)
             *mod = 1;
         else
             *mod = 4;
@@ -84,7 +65,7 @@ static __forceinline __int64 SizeOfLog(unsigned char log)
 static __forceinline long OffsetOf(tagSYM *s)
 {
     __assume(s != 0);
-    return s->field_28;
+    return s->offset;
 }
 
 static __forceinline unsigned AlignField(tagSYM *type)
@@ -98,7 +79,7 @@ static __forceinline unsigned AlignField(tagSYM *type)
 Tuple *__fastcall MscNewLeafForLVO(Tuple *where, Tuple *t, tagSYM *sym, tagSYM *opSym, int flag)
 {
     Tuple *result = 0;
-    if (t->kind == 2 && t->sym->field_c == sym) {
+    if (t->kind == 2 && t->sym->symbol_c == sym) {
         if (flag == 0)
             return t;
         result = Tuple::MakeSym(SymExtractOpcode[opSym->kind], opSym->type, opSym);
@@ -106,9 +87,9 @@ Tuple *__fastcall MscNewLeafForLVO(Tuple *where, Tuple *t, tagSYM *sym, tagSYM *
             result = Tuple::MakeTmpBinary(0x52c, result->type, result,
                 Tuple::MakeIntConst(result->type, OffsetOf(t->sym)),
                 Tuple::InsertBefore, where)->dst;
-        unsigned char x = t->sym->field_30;
+        unsigned char x = t->sym->alignmentLog2Plus1;
         unsigned char cc = x;
-        tagSYM *type = t->sym->field_c->field_4;
+        tagSYM *type = t->sym->symbol_c->field_4_sym;
         if (type) {
             unsigned char n = AlignField(type) + 1;
             if (SizeOfLog(n) < 0x10 && SizeOfLog(x) >= 0x10)
@@ -118,7 +99,7 @@ Tuple *__fastcall MscNewLeafForLVO(Tuple *where, Tuple *t, tagSYM *sym, tagSYM *
         Tuple::SetManagedInfoFromTuple(result, t);
         if (t->operandFlags & 0x80)
             result = Tuple::MakeTmpUnary(0x510, result->type, result, Tuple::InsertBefore, where)->dst;
-    } else if (t->kind == 3 && t->sym->field_c == sym) {
+    } else if (t->kind == 3 && t->sym->symbol_c == sym) {
         if (flag == 0)
             return t;
         result = Tuple::MakeSym(SymExtractOpcode[opSym->kind], t->type, opSym);

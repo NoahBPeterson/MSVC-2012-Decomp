@@ -1,57 +1,11 @@
 // Zero-trip test inserted before a vectorised loop: the branch around the loop when it runs no times.
 #include "accessors.h"
+#include "symbol.h"
+#include "tuple.h"
 #include "context.h"
-CHECKED_READ(info)
 
 struct tagSYMBOL;
 enum tagMEMPOOL { MEMPOOL_0 = 0 };
-
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-
-#pragma pack(push, 1)
-struct tagSYM {
-    char field_0[0x18];
-    class Tuple *def;                                   // 0x18
-    char field_1c[0x37 - 0x1c];
-    Tuple *label;                                       // 0x37: the label a label symbol stands for
-};
-#pragma pack(pop)
-
-struct DoLoopInfo;
-
-enum { KIND_BRANCH = 0x11, KIND_LABEL = 0x1a };
-
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                                        // 0x04
-    unsigned long opcode;                               // 0x08
-    unsigned char kind;                                 // 0x0c
-    char field_d[3];
-    TupleType type;                                     // 0x10
-    int field_14;
-    Tuple *ud_link;                                     // 0x18
-    unsigned operandFlags;                              // 0x1c
-    char field_20[4];
-    tagSYM *sym;                                        // 0x24
-    int region;                                         // 0x28
-    int field_2c;
-    Tuple *src;                                         // 0x30
-    Tuple *dst;                                         // 0x34
-    int field_38;
-    union { DoLoopInfo *info; int field_3c; };          // 0x3c
-
-    static Tuple *Copy(Tuple *, tagMEMPOOL);
-    static Tuple *MakeBinary(unsigned long, TupleType, Tuple *, Tuple *, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
-    static Tuple *MakeBranch(unsigned long, unsigned char, Tuple *, Tuple *, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
-    static void InsertBefore(Tuple *, Tuple *);
-    static void InsertAfter(Tuple *, Tuple *);
-    static Tuple *MakeLabel(tagSYMBOL *);
-};
 
 // The record behind the loop tuple's field_3c.
 struct DoLoopInfo {
@@ -67,6 +21,15 @@ struct DoLoopInfo {
     char field_7c[0x3c];
     int region;                                         // 0xb8
 };
+
+enum { KIND_BRANCH = 0x11 };
+
+// The record behind a loop tuple's field_3c, read through an assertion as before.
+static __forceinline DoLoopInfo *Read_info(Tuple *p)
+{
+    __assume(p != 0);
+    return (DoLoopInfo *)p->field_3c;
+}
 
 extern const unsigned char TupCCInverse[];
 
@@ -94,11 +57,11 @@ void VNF_InsertZeroTripTest(Tuple *loop, Tuple *end, Tuple *lower, Tuple *upper,
 {
     Tuple *target = end->next;
     if (target->kind != KIND_LABEL) {
-        if (target->kind == KIND_BRANCH && target->field_3c == 0 && HasLabel(target->opcode))
+        if (target->kind == KIND_BRANCH && target->field_3c == 0 && HasLabel(target->opcode_u32))
             target = target->src->sym->label;
         else {
             target = Tuple::MakeLabel(newlabel());
-            target->region = end->region;
+            target->field_28 = end->field_28;
             Tuple::InsertAfter(end, target);
         }
     }
@@ -115,5 +78,5 @@ void VNF_InsertZeroTripTest(Tuple *loop, Tuple *end, Tuple *lower, Tuple *upper,
     branch->src->next->operandFlags |= 0x4000;
     VNF_CopyDebugTagsAndRegion(branch, Read_info(loop)->debugTags);
     if (CurrentPhase() == 2)
-        branch->region = Read_info(loop)->region;
+        branch->field_28 = Read_info(loop)->region;
 }

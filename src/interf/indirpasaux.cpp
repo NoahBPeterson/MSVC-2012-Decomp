@@ -2,25 +2,13 @@
 // Recover the dereference index through a defining expression. A unique
 // alias goes through the array-index path. A unique user can be tracked
 // the same way as an operand without a defining expression.
-#include "tuple.h"
+#include "symbol.h"
 #include "context.h"
 struct tagPASRDLIST;
 struct tagPASINFO {
     char pad_0[8];
     tagPASRDLIST *pairs;
     char pad_c[8];
-};
-struct tagSYM {
-    unsigned field_0;
-    tagSYMBOL *fe;
-    unsigned char kind;
-    unsigned char flags;
-    char pad_a[14];
-    Tuple *def;
-    char pad_1c[24];
-    tagSYM *next;
-    tagPASINFO *info;
-    char pad_3c[40];
 };
 
 char *getmem(unsigned, unsigned);
@@ -71,10 +59,10 @@ unsigned IndirPasAux(tagSYM *sym, tagBV *bv, unsigned index, tagBLOCK *block, in
             if (!defs)
                 return index;
             tagSYM *fresh = (tagSYM *)getmem(8, sizeof(tagSYM));
-            fresh->next = State()->tls_ec58;
+            fresh->next_34 = State()->tls_ec58;
             State()->tls_ec58 = fresh;
             fresh->info = (tagPASINFO *)getmem(8, sizeof(tagPASINFO));
-            fresh->info->pairs = NewIndexDefsPair(State()->tls_ec48, defs, block, 0, 0);
+            ((tagPASINFO *)fresh->info)->pairs = NewIndexDefsPair(State()->tls_ec48, defs, block, 0, 0);
             ItfSetSymNum(fresh, index);
             if (out)
                 *out = 1;
@@ -83,7 +71,7 @@ unsigned IndirPasAux(tagSYM *sym, tagBV *bv, unsigned index, tagBLOCK *block, in
         if (users != 1) {
             if (!tlsContext.tls_ec5c) {
                 tlsContext.tls_ec5c = (tagSYM *)getmem(8, sizeof(tagSYM));
-                tlsContext.tls_ec5c->next = tlsContext.tls_ec58;
+                tlsContext.tls_ec5c->next_34 = tlsContext.tls_ec58;
                 tlsContext.tls_ec58 = tlsContext.tls_ec5c;
                 tlsContext.tls_ec5c->info = (tagPASINFO *)getmem(8, sizeof(tagPASINFO));
             }

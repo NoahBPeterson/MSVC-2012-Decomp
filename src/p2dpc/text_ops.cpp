@@ -1,15 +1,6 @@
 struct tagSYMBOL;
 struct tagBV;
-struct tagSYM {
-    char pad[0xc];
-    tagSYM *base;
-    char field_10[0x10];
-    unsigned key;
-    unsigned field_24;
-    int offset;
-    char field_2c[0x24];
-    unsigned char flags;
-};
+#include "symbol.h"
 struct tagSYMLIST { tagSYMLIST *next; tagSYMBOL *symbol; };
 struct callStubInfo {
     char pad[0x60];
@@ -18,19 +9,6 @@ struct callStubInfo {
 callStubInfo *sub_102342d0();
 tagSYM *SSGetBESym(tagSYMBOL *);
 unsigned char SbvTestBit(tagBV *, unsigned long);
-class Tuple {
-public:
-    unsigned field_0;
-    Tuple *next;
-    unsigned field_8;
-    unsigned char kind;
-    char field_d[3];
-    unsigned short typeBits;
-    char field_12[0x12];
-    tagSYM *sym;
-    char field_28[8];
-    Tuple *src;
-};
 template<int Pool, class T> class UTCPoolAllocator;
 namespace std {
 template<class T, class A> class vector { public: void push_back(T const &); };
@@ -81,7 +59,7 @@ void DPCCodeEmitter::GenSideEffects(tagSYMLIST *list)
     bool started = false;
     for (; list; list = list->next) {
         tagSYM *s = SSGetBESym(list->symbol);
-        if (s && SbvTestBit(sub_102342d0()->sideEffects, s->key) && (s->base->flags & 0x20)) {
+        if (s && SbvTestBit(sub_102342d0()->sideEffects, s->key) && (s->base->flags_50 & 0x20)) {
             if (!started) {
                 text.Append("if (__side_effects_cond_var) {");
                 FinishLine();
@@ -119,7 +97,7 @@ void DPCCodeEmitter::GenDoubleOpOperandsInit(Tuple *t)
 // @ 0x10232480 forced frame align pad
 void DPCCodeEmitter::GenReadDword(Tuple *dst, Tuple *offset)
 {
-    if (dst->sym->flags & 1) {
+    if (dst->sym->flags_50 & 1) {
         GenVarUse(dst, 0, 1, 0);
         text.Append("=");
         if (tagged)
@@ -142,9 +120,9 @@ void DPCCodeEmitter::GenReadDword(Tuple *dst, Tuple *offset)
 // @ 0x10233b20 forced counts entry=1 fill; speed off
 void DPCCodeEmitter::GenWriteMultibyte(Tuple *offset, Tuple *src)
 {
-    unsigned size = src->typeBits & 0xfff;
+    unsigned size = src->type.Size();
     int first = src->sym->offset / 4;
-    if (src->sym->base->flags & 4) {
+    if (src->sym->base->flags_50 & 4) {
         for (unsigned i = 0; i < size / 4; ++i) {
             if (tagged) {
                 GenMemResourceStoreStart(offset, i, 1);

@@ -4,25 +4,14 @@
 #include "block.h"
 #include "func.h"
 #include "tuple.h"
+#include "symbol.h"
 #include "bitvector.h"
 #include "context.h"
 
 extern const BitWord BIT_masks[];
 enum tagMEMPOOL { DefinitionPool = 8, GlobalPool = 9 };
 
-struct tagSYM {
-    unsigned type;
-    int field_4;
-    unsigned char kind, flags;
-    char field_a[2];
-    tagSYM *root, *nextEquiv;
-    char field_14[0x10];
-    int size, offset;
-    char field_2c[0xc];
-    struct SymbolDefSets { tagBV *definitions; } *sets;
-    char field_3c[0x28];
-};
-
+struct SymbolDefSets { tagBV *definitions; };
 
 struct DEFINFO {
     tagSYM *sym;
@@ -284,7 +273,7 @@ DEFINFO *ComputeReachingDefs(tagFUNC *func, unsigned firstDef, unsigned count)
                     for (tagSYM *member = sym->root; member; member = member->nextEquiv) {
                         if (sym->offset <= member->offset &&
                             sym->offset + sym->size >= member->offset + member->size) {
-                            tagBV *killed = member->sets->definitions;
+                            tagBV *killed = ((SymbolDefSets *)member->field_38_p)->definitions;
                             SbvMinus(block->gen, killed);
                             SbvOr(block->kill, killed);
                         }

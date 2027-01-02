@@ -1,5 +1,6 @@
 // Compute the per-access points-at list and its flattened symbol bits.
 #include "context.h"
+#include "symbol.h"
 typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
 enum tagMEMPOOL : int;
@@ -35,20 +36,6 @@ struct SymInfo {
     tagSYM *aliases;
 };
 
-struct tagSYM {
-    int field_0;
-    tagSYMBOL *fe;
-    unsigned char kind, flags;
-    char field_a[2];
-    tagSYM *owner;
-    tagSYM *next;
-    char field_14[0x14];
-    long offset;
-    char field_2c[0xc];
-    union { SymInfo *info; tagPAS *uses; };
-    union { unsigned long bit; tagBV *bits; };
-};
-
 struct PasEntry {
     int field_0;
     tagPAS *list;
@@ -81,12 +68,12 @@ unsigned SSGetIsWpaNoRestrict(tagSYMBOL *);
 void ComputeSymPointsAtSets(tagSYM *sym, unsigned first, unsigned size, int clear)
 {
     int allRestricted = 1;
-    for (Access *a = sym->info->accesses; a; a = a->next) {
+    for (Access *a = ((SymInfo *)sym->info)->accesses; a; a = a->next) {
         if (tlsContext.pasLists[a->index])
             continue;
         int restricted = (sym->flags & 8) && sym->kind != 12 &&
             (WpaSymIsUserRestrict(sym) ||
-             (WpaSymCanBeRestrict(sym) && !SSGetIsWpaNoRestrict(sym->owner->fe)));
+             (WpaSymCanBeRestrict(sym) && !SSGetIsWpaNoRestrict(sym->owner_sym->fe)));
 
         unsigned index = a->index;
         int unknown = 0, mark = 0;
@@ -105,7 +92,7 @@ void ComputeSymPointsAtSets(tagSYM *sym, unsigned first, unsigned size, int clea
                 tagSYM *item = p->sym;
                 if (item->kind == 12) {
                     mark = 1;
-                    if (item != tlsContext.tls_ec30 && !item->uses)
+                    if (item != tlsContext.tls_ec30 && !item->uses_38)
                         continue;
                 }
                 if (item->kind == 14) {
@@ -134,11 +121,11 @@ void ComputeSymPointsAtSets(tagSYM *sym, unsigned first, unsigned size, int clea
         tlsContext.pasLists[index] = list;
         for (tagPAS *p = list; p; p = p->next) {
             if (p->sym->kind == 12)
-                FbvOr(tlsContext.pasSets[index], p->sym->bits);
+                FbvOr(tlsContext.pasSets[index], p->sym->pointsTo);
             else
-                FbvSetBit(tlsContext.pasSets[index], p->sym->bit);
+                FbvSetBit(tlsContext.pasSets[index], p->sym->bit_3c);
         }
     }
     if (clear && allRestricted)
-        sym->bit = 0;
+        sym->bit_3c = 0;
 }

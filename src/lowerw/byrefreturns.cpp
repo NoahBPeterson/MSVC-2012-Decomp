@@ -6,70 +6,10 @@
 #include "block.h"
 #include "accessors.h"
 #include "context.h"
+#include "tuple.h"
+#include "symbol.h"
 
 struct tagSYM;
-
-class TupleType {
-public:
-    unsigned bits;                          // bits 0..11: the size, 12..16: the base type
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-
-enum { KIND_BLOCK = 0x19 };                 // Tuple::kind
-enum { TUPLE_IS_INSTR = 1 };                // Tuple::flags
-
-class Tuple {
-public:
-    typedef void Insert(Tuple *where, Tuple *t);
-
-    void *vtable;
-    Tuple *next;
-    unsigned long opcode;
-    unsigned char kind;
-    unsigned char flags;
-    char field_e[2];
-    TupleType type;
-    char field_14[4];
-    Tuple *prev;
-    union {
-        unsigned operandFlags;
-        struct {
-            char field_1c[2];
-            unsigned char field_1e;
-        };
-    };
-    unsigned short line;
-    char field_22[2];
-    union {
-        tagSYM *sym;
-        tagSYMBOL *symbol;
-    };
-    union {
-        int field_28;
-        __int64 constant;
-        tagBLOCK *owner;
-    };
-    Tuple *src, *dst;
-    char field_38[4];
-    union {                                 // what an instruction of its kind needs
-        int field_3c;
-        unsigned char relation;
-        Tuple *label;
-        struct tagSEHINFO *sehInfo;
-        struct tagEXCEPTINFO *exceptInfo;
-        struct EhInfo *ehInfo;
-    };
-    char field_40[8];
-    unsigned short intrinNum;
-
-    static Tuple *FindPrev(Tuple *, unsigned char kind);
-    static Tuple *FindPrevOpcode(Tuple *, unsigned long);
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static Tuple *MakeInstr(unsigned long, TupleType, Insert *, Tuple *where);
-    static void Remove(Tuple *, int);
-};
 
 struct tagCORSIG {
     int length;
@@ -87,19 +27,6 @@ struct tagOONODE {
 #pragma pack(push, 1)
 #pragma pack(pop)
 
-struct tagSYM {
-    char field_0[4];
-    tagSYMBOL *symbol;
-    unsigned char storage;
-    unsigned char field_9;
-    char field_a[2];
-    tagSYM *base, *nextEquiv;
-    char field_14[4];
-    Tuple *definition;
-    char field_1c[4];
-    unsigned long index;
-    long size, offset;
-};
 CHECKED_READ(clauses)
 CHECKED_READ(line)
 
@@ -153,7 +80,7 @@ STATETYPE WvmProcessFindDef(Tuple *t, int report)
     int found = 0;
     tagSYM *sym = t->src->sym;
     STATETYPE state = ST_BAD;
-    if (sym->field_9 & 2) {
+    if (sym->flags & 2) {
         WvmEmitVerifiableByrefError(__NMSG_TEXT(0xee), report);
         state = ST_BAD;
     }
@@ -172,7 +99,7 @@ STATETYPE WvmProcessFindDef(Tuple *t, int report)
             if (def->prev->opcode == 0x5c8) {
                 found = 1;
                 sym = def->prev->src->sym;
-                if (!(sym->field_9 & 2))
+                if (!(sym->flags & 2))
                     continue;
                 WvmEmitVerifiableByrefError(__NMSG_TEXT(0xee), report);
                 state = ST_BAD;
@@ -226,7 +153,7 @@ STATETYPE WvmCheckGeneratingInstruction(Tuple *t, int report)
     }
     while (again) {
         again = 0;
-        switch (t->opcode) {
+        switch ((unsigned long)t->opcode) {
         case 0x61b:
         case 0x61c:
         case 0x61d:
@@ -316,7 +243,7 @@ void WvmStackAllocByRefReturnValues(tagFUNC *func)
         case 0x551: {
             Tuple *label;
             if (last->opcode == 0x551) {
-                label = last->label;
+                label = last->dst_3c;
                 if (!label)
                     break;
             } else {
@@ -366,19 +293,19 @@ void WvmStackAllocByRefReturnValues(tagFUNC *func)
             for (Tuple *t = b->begin->next; t != b->end; t = t->next) {
                 if (t->kind != 0x14)
                     continue;
-                switch (t->opcode) {
+                switch ((unsigned long)t->opcode) {
                 case 0x56d:
                     TCFpushSEH(t->sehInfo);
                     break;
                 case 0x57d:
-                    TCFpushTry(t->ehInfo->tryInfo);
+                    TCFpushTry(((EhInfo *)t->eh)->tryInfo);
                     break;
                 case 0x57e:
                     TCFpushCatch(t->exceptInfo);
                     break;
                 case 0x586:
                 case 0x58b:
-                    TCFpushFinally(t->ehInfo->finallyInfo);
+                    TCFpushFinally(((EhInfo *)t->eh)->finallyInfo);
                     break;
                 case 0x570:
                 case 0x572:

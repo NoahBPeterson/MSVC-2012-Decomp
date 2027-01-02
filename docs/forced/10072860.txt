@@ -31,4 +31,4 @@ prio ?ECGEscapeAnalysisProcessFunction@@YIXPAUtagFUNC@@@Z _thisClass$1 112
 prio ?ECGEscapeAnalysisProcessFunction@@YIXPAUtagFUNC@@@Z _block$1 114
 reg ?ECGEscapeAnalysisProcessFunction@@YIXPAUtagFUNC@@@Z _thisValues$1#4 eax
 reg ?ECGEscapeAnalysisProcessFunction@@YIXPAUtagFUNC@@@Z _sym$1#1 edx
-reg ?ECGEscapeAnalysisProcessFunction@@YIXPAUtagFUNC@@@Z t1586#1 ecx
+reg ?ECGEscapeAnalysisProcessFunction@@YIXPAUtagFUNC@@@Z t1618#1 ecx

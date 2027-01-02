@@ -4,32 +4,12 @@
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
+#include "symbol.h"
 #include "accessors.h"
 #include "context.h"
 
 struct tagBV;
 char *getmem(unsigned pool, unsigned size);
-
-struct tagSYM {
-    int field_0;                           // 0x00
-    struct tagSYMBOL *fe;                         // 0x04
-    union {
-        int field_8;
-        struct {
-            unsigned char kind;            // 0x08
-            unsigned char flags;           // 0x09: bit 1, address taken
-            unsigned char field_a;         // 0x0a
-            unsigned char field_b;         // 0x0b
-        };
-    };
-    tagSYM *field_c;                       // 0x0c
-    tagSYM *field_10;                      // 0x10
-    char pad_14[0x24];
-    unsigned value;                        // 0x38: CSE value number
-    char pad_3c[0x28];
-};
-
-
 
 struct CseEntry {
     unsigned char kind;                    // 0x00
@@ -162,7 +142,7 @@ static __forceinline unsigned GetUnaryVal(int opcode, unsigned operand)
 // Gives sym its value and puts it on the list of symbols that have one.
 static __forceinline void SetSymValue(tagSYM *sym, unsigned value)
 {
-    if (!sym->value) {
+    if (!sym->value_38) {
         ItfSymNode *node;
         if (Read_freeList(&tlsContext)) {
             node = Read_freeList(&tlsContext);
@@ -176,7 +156,7 @@ static __forceinline void SetSymValue(tagSYM *sym, unsigned value)
         node->next = tlsContext.tls_ecb8;
         tlsContext.tls_ecb8 = node;
     }
-    sym->value = value;
+    sym->value_38 = value;
 }
 
 static __forceinline unsigned IsSymbolKind(unsigned char kind)
@@ -195,7 +175,7 @@ static __forceinline void ClearDestInfo(CTuple *dst)
         tagSYM *s = dst->sym;
         if (s->field_b & 0x20)
             mode = 1;
-        else if ((s->field_0 & 0x1f000) == 0x5000)
+        else if ((s->type.bits & 0x1f000) == 0x5000)
             mode = 2;
         sym = s;
     } else if (dst->kind == 6) {
@@ -212,7 +192,7 @@ static __forceinline void ClearDestInfo(CTuple *dst)
 static __forceinline void ClearSymValues()
 {
     for (ItfSymNode *p = tlsContext.tls_ecb8; p; p = p->next)
-        p->sym->value = 0;
+        p->sym->value_38 = 0;
     if (tlsContext.tls_ecb8) {
         tlsContext.tls_ecbc->next = tlsContext.freeList;
         tlsContext.freeList = tlsContext.tls_ecb8;
@@ -238,7 +218,7 @@ void __fastcall ItfCSERefineInfo(tagFUNC *func)
     for (SymChunk *chunk = tlsContext.symtab->head; chunk; chunk = chunk->next)
         for (tagSYM *e = chunk->symbols; e < chunk->end; e++)
             if (e->kind != 0x10)
-                e->value = 0;
+                e->value_38 = 0;
 
     for (CTuple *t = (CTuple *)(*func->blocks_block)->first; t; t = t->next) {
         int ends = 1;

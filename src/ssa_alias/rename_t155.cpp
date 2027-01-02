@@ -1,6 +1,7 @@
 // Global rename of a right-hand-side operand, and the choice of the rename stack for an operand.
 #include "block.h"
 #include "tuple.h"
+#include "symbol.h"
 #include "accessors.h"
 #include "context.h"
 
@@ -10,19 +11,6 @@ struct SymScope {
     int field_0[4];                                     // 0x00
     int field_10;                                       // 0x10
 };
-
-struct tagSYM {
-    int field_0[2];                                     // 0x00
-    unsigned char kind;                                 // 0x08
-    unsigned char field_9;                              // 0x09
-    unsigned char field_a;                              // 0x0a
-    unsigned char field_b;                              // 0x0b
-    SymScope *field_c;                                  // 0x0c
-    int field_10[13];                                   // 0x10
-    unsigned char field_44;                             // 0x44
-};
-
-
 
 struct tagOPTRENAME {
     int state;                                          // 0x00, 3: killed
@@ -58,15 +46,15 @@ static __forceinline bool IsUnaliased(Tuple *t)
             return true;
         if (t->kind == 2) {
             tagSYM *sym = t->sym;
-            if (!sym->field_c->field_10
+            if (!((SymScope *)sym->ptr_c)->field_10
                 && (sym->kind == 3 || sym->kind == 4 || sym->kind == 5 || sym->kind == 6)
-                && (!(sym->field_9 & 2) || !(sym->field_a & 0x80)))
+                && (!(sym->flags & 2) || !(sym->field_a & 0x80)))
                 return true;
         }
     } else {
         if (t->kind == 1)
             return true;
-        if (t->kind == 2 && (t->sym->field_44 & 4))
+        if (t->kind == 2 && (t->sym->flags_44 & 4))
             return true;
     }
     return false;

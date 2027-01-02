@@ -1,21 +1,7 @@
 // Extracting one loop bound of a dependence-test loop.
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
+#include "tuple.h"
 
 struct LoopLur;
-class Tuple {
-public:
-    char field_0[0x10];
-    TupleType type;
-    char field_14[0x14];
-    __int64 value;
-    char field_30[0xc];
-    LoopLur *loopInfo;
-    static __int64 FixIval(__int64, TupleType);
-};
 
 struct IVInfo {
     IVInfo *next;              // 0x0
@@ -42,7 +28,7 @@ public:
 // @ 0x100eaec0 forced 0,1,3,4,5,6,7,15,17,18,22,23,2,8,10,11,13,14,16,19,21,9,12/20
 int __fastcall DataDependence::DD_ExtractLoopBound(Tuple *loop, bool upper, int index, int level)
 {
-    LoopLur *lur = loop->loopInfo;
+    LoopLur *lur = (LoopLur *)loop->dst_3c;
     IVInfo *iv = upper ? lur->field_ac : lur->field_a8;
     if (level == 0) {
         // Keep the type from the first read and fetch the value at the call.

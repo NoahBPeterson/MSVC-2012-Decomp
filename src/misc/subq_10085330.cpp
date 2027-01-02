@@ -4,6 +4,8 @@
 // the places, moves them until nothing changes any more, and writes the saves and restores. The shape is the 2005 source's.
 #include "symbol.h"
 #include "tuple.h"
+#include "block.h"
+#include "func.h"
 #include <intrin.h>
 #include <string.h>
 #include "context.h"
@@ -20,40 +22,10 @@ struct tagARC {
     tagBLOCK *target;                               // 0x0c
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;                                 // 0x00
-    tagBLOCK *prev;                                 // 0x04
-    tagARC *incoming;                               // 0x08
-    tagARC *outgoing;                               // 0x0c
-    char field_10[8];
-    unsigned reached : 2;                           // 0x18, one bit each for MscSWReachOut and MscSWReachIn
-    unsigned field_18_2 : 30;
-    Tuple *first;                                   // 0x1c
-    Tuple *last;                                    // 0x20
-    unsigned used;                                  // 0x24, the callee-saved registers the block needs
-    unsigned in;                                    // 0x28
-    unsigned out;                                   // 0x2c
-    char field_30[0x88];
-    int number;                                     // 0xb8
-};
-
+// The flow graph's first and last blocks: the header's tagFLOWGRAPH has the same two members, but GrInitDFOWalk takes this type.
 struct tagGRAPH {
     tagBLOCK *first;                                // 0x00
     tagBLOCK *last;                                 // 0x04
-};
-struct tagFLOWGRAPH : tagGRAPH {
-};
-
-struct tagFUNC {
-    tagSYMBOL *symbol;                              // 0x00
-    int field_4;
-    tagFLOWGRAPH *graph;                            // 0x08
-    char field_c[0x4c];
-    unsigned long frameRegister;                    // 0x58, a register that is saved elsewhere, or 0
-    char field_5c[0x50];
-    unsigned long savedRegs;                        // 0xac
-    unsigned long savedAtEntry;                     // 0xb0
-    int notWrapped;                                 // 0xb4
 };
 
 // A place where a register is saved or restored: a block, or an arc between two.
@@ -133,7 +105,7 @@ static __forceinline unsigned long BitOf(unsigned long reg)
 
 static __forceinline unsigned long SavedRegs(tagFUNC *func)
 {
-    unsigned long regs = func->savedRegs;
+    unsigned long regs = func->savedRegs_u;
     __assume(func != 0);
     return regs;
 }
@@ -223,7 +195,7 @@ Tuple *MscShrinkWrap(tagFUNC *func, Tuple *entry)
     unsigned long reg;
 
     MscFixOpexitGoto(func);
-    GrInitDFOWalk(func->graph);
+    GrInitDFOWalk((tagGRAPH *)func->graph);
     if (!(func->graph->last->reached & 1))
         return entry;
 
@@ -232,8 +204,8 @@ Tuple *MscShrinkWrap(tagFUNC *func, Tuple *entry)
         if (IsCalleeSaved(reg) && (tlsContext.registers[reg].flags & 0x10) && (!tlsContext.onlyXmmSaved || reg >= FIRST_XMM))
             tlsContext.calleeSaved |= BitOf(reg);
     }
-    if (func->frameRegister)
-        tlsContext.calleeSaved &= ~BitOf(func->frameRegister);
+    if (func->frameRegister_58)
+        tlsContext.calleeSaved &= ~BitOf(func->frameRegister_58);
     if (!tlsContext.calleeSaved)
         return entry;
 
@@ -244,7 +216,7 @@ Tuple *MscShrinkWrap(tagFUNC *func, Tuple *entry)
     FgFindDominatorsGraph(func->graph);
     LgBuildLoopGraphMinimal(func, LG_ALL);
     tlsContext.line = 0;
-    GrInitDFOWalk(func->graph);
+    GrInitDFOWalk((tagGRAPH *)func->graph);
     FgNumberBlocksHelper(func->graph, func->symbol, 1);
     int count = func->graph->last->number;
     tagBV *bv = FbvCreate(POOL_8, ((int &)tlsContext.blockCount));
@@ -278,13 +250,13 @@ Tuple *MscShrinkWrap(tagFUNC *func, Tuple *entry)
         do {
             for (b = func->graph->first; b; b = b->next) {
                 b->reached = 0;
-                b->in = b->out = b->used;
+                b->in_28 = b->out_2c = b->used;
             }
             MscSWReachOut(func);
             MscSWReachIn(func);
             for (b = func->graph->first; b; b = b->next) {
-                b->in &= b->out;
-                b->used = b->in;
+                b->in_28 &= b->out_2c;
+                b->used = b->in_28;
             }
             memset(saves, 0, sizeof(saves));
             memset(restores, 0, sizeof(restores));
@@ -307,7 +279,7 @@ Tuple *MscShrinkWrap(tagFUNC *func, Tuple *entry)
                 if ((save && !restores[reg]) || MscSaveLocationsDontReachExit(func, saves, reg)) {
                     if (!(BitOf(reg) & SavedRegs(func))) {
                         _ReadWriteBarrier();                    // the original reads everything again
-                        func->savedRegs |= BitOf(reg);
+                        func->savedRegs_u |= BitOf(reg);
                         func->notWrapped++;
                     }
                     restores[reg] = 0;
@@ -339,7 +311,7 @@ Tuple *MscShrinkWrap(tagFUNC *func, Tuple *entry)
             tagSHRINKLOC *loc;
             for (loc = saves[reg]; loc; loc = loc->next) {
                 Tuple *where;
-                func->savedRegs |= BitOf(reg);
+                func->savedRegs_u |= BitOf(reg);
                 tagBLOCK *block = loc->block;
                 if (loc->arc) {
                     where = block->last->prev;

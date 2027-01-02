@@ -1,6 +1,8 @@
 // Works out which scope each local of a function belongs to, after scopes were moved or copied (interf.obj).
 #include "fesymbol.h"
 #include "context.h"
+#include "symbol.h"
+#include "tuple.h"
 
 class Tuple;
 
@@ -12,13 +14,6 @@ struct SymBase {
     Tuple *scope;                   // 0x38: the marker that begins the symbol's scope
 };
 
-struct tagSYM {
-    unsigned char field_0[8];
-    unsigned char kind;             // 0x08: 4 a local
-    unsigned char field_9[3];
-    SymBase *base;                  // 0x0c
-};
-
 struct ScopeLocal {
     ScopeLocal *next;               // 0x00
     tagSYMBOL *symbol;              // 0x04
@@ -27,21 +22,6 @@ struct ScopeLocal {
 struct tagTUPLIST {
     tagTUPLIST *next;               // 0x00
     Tuple *tuple;                   // 0x04
-};
-
-class Tuple {
-public:
-    void *vtable;                   // 0x00
-    Tuple *next;                    // 0x04
-    unsigned long opcode;           // 0x08: 0x598 a scope begins, 0x599 it ends
-    unsigned char kind;             // 0x0c: 2 a symbol, 3 a symbol's address
-    unsigned char flags;            // 0x0d: 1 an instruction
-    unsigned char field_e[0x24 - 0xe];
-    tagSYM *sym;                    // 0x24
-    ScopeLocal *locals;             // 0x28: a marker's
-    unsigned char field_2c[4];
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
 };
 
 // The map from the front end's symbols to ours.
@@ -66,7 +46,7 @@ static __forceinline tagSYM *Lookup(tagSYMBOL *symbol)
 
 static __forceinline void SetScope(tagSYM *sym, Tuple *scope)
 {
-    SymBase *base = sym->base;
+    SymBase *base = (SymBase *)sym->base;
     if (base->symbol && sym->kind == 4 && !base->scope)
         base->scope = scope;
 }
@@ -75,10 +55,10 @@ static __forceinline void SetScope(tagSYM *sym, Tuple *scope)
 Tuple *ItfRepairOneScope(Tuple *scope, Tuple *outer)
 {
     ScopeLocal *prev = 0;
-    for (ScopeLocal *local = scope->locals; local; local = local->next) {
+    for (ScopeLocal *local = (ScopeLocal *)scope->locals; local; local = local->next) {
         tagSYMBOL *symbol = local->symbol;
         if (Lookup(symbol)) {
-            SymBase *base = Lookup(symbol)->base;
+            SymBase *base = (SymBase *)Lookup(symbol)->base;
             Tuple *owner = base->scope;
             if (owner) {
 if (ItfBlockHasBeenClosed(owner, tlsContext.tls_ece8)) {
@@ -87,13 +67,13 @@ if (ItfBlockHasBeenClosed(owner, tlsContext.tls_ece8)) {
                 }
                 ScopeLocal *moved = (ScopeLocal *)getmem(0, sizeof(ScopeLocal));
                 moved->symbol = symbol;
-                moved->next = owner->locals;
-                owner->locals = moved;
+                moved->next = (ScopeLocal *)owner->locals;
+                owner->locals = (tagSYM *)moved;
                 ScopeLocal *next = local->next;
                 if (prev)
                     prev->next = next;
                 else
-                    scope->locals = next;
+                    scope->locals = (tagSYM *)next;
             } else {
                 base->scope = scope;
                 prev = local;
@@ -104,11 +84,11 @@ if (ItfBlockHasBeenClosed(owner, tlsContext.tls_ece8)) {
     }
     Tuple *t = scope->next;
     while (t) {
-        if (t->opcode == 0x598) {
+        if (t->opcode_u32 == 0x598) {
             t = ItfRepairOneScope(t, outer);
             continue;
         }
-        if (t->opcode == 0x599) {
+        if (t->opcode_u32 == 0x599) {
             t->locals = scope->locals;
             t = t->next;
             tagTUPLIST *closed = (tagTUPLIST *)getmem(8, sizeof(tagTUPLIST));

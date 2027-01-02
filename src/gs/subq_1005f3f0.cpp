@@ -7,6 +7,7 @@
 #include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
+#include "symbol.h"
 struct tagSYM;
 struct tagSYMTAB;
 enum tagMEMPOOL { MEMPOOL_FUNC = 5, MEMPOOL_GS = 6 };
@@ -48,18 +49,6 @@ inline void BottomUpInformation::set_ipParamPtrGSInfoCount(SymInfo *info, unsign
     if (info->bottomUp.CanWriteRealValue())
         info->bottomUp.ipParamPtrGSInfoCount = count;
 }
-struct tagSYM {
-    unsigned type;
-    tagSYMBOL *symbol;                      // 0x04
-    char field_8[3];
-    unsigned char : 5;                      // 0x0b
-    unsigned char field_b_5 : 1;
-    unsigned char : 2;
-    tagSYM *base;                           // 0x0c
-    char field_10[0x10];
-    unsigned long number;                   // 0x20
-};
-
 struct FESYMMAP {
     struct MapEntry {
         MapEntry *next;

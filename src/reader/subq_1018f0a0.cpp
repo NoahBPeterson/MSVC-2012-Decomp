@@ -6,61 +6,15 @@
 #include <intrin.h>
 #include <string.h>
 #include "context.h"
+#include "symbol.h"
 
 struct tagSYMTAB;
 struct tagSYM;
 enum tagMEMPOOL { POOL_0 };
 
-class TupleType {
-public:
-    unsigned bits;
-    // __forceinline: with a profile that leaves a call cold, `inline` alone is not enough.
-    __forceinline TupleType() {}
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    __forceinline unsigned Size() const { return bits & 0xfff; }
-};
-
 struct TupleInfo {
     char field_0[0x10];
     unsigned char field_10;         // 0x10
-};
-
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                    // 0x04
-    int opcode;
-    unsigned char kind;             // 0x0c
-    unsigned char flags;            // 0x0d  1: an instruction
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;                 // 0x10
-    int field_14;
-    Tuple *prev;                    // 0x18
-    int field_1c;
-    int line;
-    tagSYM *sym;                    // 0x24
-    __int64 value;                  // 0x28
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-    int field_38;
-    TupleInfo *info;                // 0x3c
-    int field_40, field_44;
-    unsigned short intrinNum;       // 0x48
-
-    static Tuple *Copy(Tuple *, tagMEMPOOL);
-    static void InsertListAfter(Tuple *, Tuple *, Tuple *);
-    static void InsertListAfter(Tuple *, Tuple *);
-    static void InsertBefore(Tuple *, Tuple *);
-    static Tuple *ReplaceDst(Tuple *, Tuple *, Tuple *);
-    static void RemoveDst(Tuple *, Tuple *);
-    static void RemoveSrc(Tuple *, Tuple *);
-    static Tuple *MakeDataAddr(unsigned long, tagSYM *);
-    static Tuple *MakeUserAddr(struct tagSYMBOL *);
-    static Tuple *MakeTmpReg(TupleType);
-    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
-    static Tuple *MakeIndir(unsigned long, TupleType, tagSYM *, long, Tuple *, Tuple *, unsigned, unsigned char);
-    static Tuple *ChangeToSym(Tuple *);
 };
 
 // A signature: the length and the bytes.
@@ -70,19 +24,6 @@ struct Signature {
     char bytes[1];                  // 0x04
 };
 #pragma pack(pop)
-
-struct tagSYM {
-    TupleType type;                 // 0x00
-    tagSYMBOL *symbol;              // 0x04
-    unsigned char kind;             // 0x08
-    char field_9[3];
-    tagSYM *base;                   // 0x0c
-    tagSYM *nextEquiv;              // 0x10
-    int field_14;
-    Tuple *definition;              // 0x18
-    char field_1c[0x30 - 0x1c];
-    unsigned char align;            // 0x30
-};
 
 struct tagTUPSTACK {
     tagTUPSTACK *next;
@@ -243,7 +184,7 @@ void RdrProcessMbArg(tagTUPSTACK *s, tagFUNC *)
             from = Tuple::Copy(call->dst, POOL_0);
         } else {
             TupleType type = call->dst->type;
-            from = Tuple::MakeUserAddr(newnametab(CurrentSymtab(), 6, type.Size(), 1, POOL_0, 4, 0, 0));
+            from = Tuple::MakeUserAddr(newnametab(CurrentSymtab(), 6, type.bits & 0xfff, 1, POOL_0, 4, 0, 0));
         }
     } else {
         from = DefOf(call->src)->src;
@@ -298,7 +239,7 @@ void RdrProcessMbArg(tagTUPSTACK *s, tagFUNC *)
     if (IsReg(leaf) && DefOf(leaf)) {
         def = DefOf(leaf);
         if (def->opcode == 0x579) {
-            def->info->field_10 |= 1;
+            ((TupleInfo *)def->field_3c_ptr)->field_10 |= 1;
             leaf = def->src;
         }
     } else if (IsReg(leaf) && Sym(leaf)->kind == 3) {
@@ -314,7 +255,7 @@ void RdrProcessMbArg(tagTUPSTACK *s, tagFUNC *)
             }
         }
         if (def->opcode == 0x579) {
-            def->info->field_10 |= 1;
+            ((TupleInfo *)def->field_3c_ptr)->field_10 |= 1;
             leaf = def->src;
             copied = 1;
         } else {
@@ -335,7 +276,7 @@ void RdrProcessMbArg(tagTUPSTACK *s, tagFUNC *)
     Tuple *node;
     bool insert = true;
     if (!inPlace && MdmHoistIntrinsicCalls(INTRIN_DE)) {
-        unsigned align = targetSym->align;
+        unsigned align = targetSym->alignment;
         const TupleType &type = top->dst->type;
         node = Tuple::MakeIndir(0x4fe, type, 0, 0, leaf, 0, 0, (unsigned char)align);
     } else if ((inPlace && !def) || copied) {

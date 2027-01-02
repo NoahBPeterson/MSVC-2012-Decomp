@@ -1,53 +1,13 @@
 // Makes the address of a memory operand as a value.
+#include "tuple.h"
+#include "symbol.h"
 enum tagMEMPOOL { MEMPOOL_0 };
-struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
-class TupleType {
-public:
-    union { unsigned bits; unsigned size : 12; };
-    unsigned short Size() const { return bits & 0xfff; }
-    unsigned Base() const { return bits & 0x1f000; }
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    union { tagBLOCK *block; unsigned operandFlags; struct { unsigned scale : 4; }; };
-    unsigned Scale() const { unsigned value = operandFlags & 0xf; __assume(value <= 0xf); return value; }
-    unsigned short line;
-    union { tagSYM *sym; struct { unsigned char size, mark; }; };
-    union { __int64 value; struct {
-    union { int field_28; tagSYM *reg; tagBLOCK *start; tagPROBEINFO *probe; };
-    union { int field_2c; tagSYM *indirect; }; }; };
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-    int field_3c;
-    int field_40;
-    int field_44;
-    unsigned short intrinNum;
-    static Tuple *MakeIntConst(TupleType, __int64);
-    static Tuple *MakeDataAddr(unsigned long, tagSYM *);
-    static Tuple *Copy(Tuple *, tagMEMPOOL);
-    static Tuple *MakeEa(unsigned long, TupleType, tagSYM *, long, Tuple *, Tuple *);
-};
-struct tagSYM {
-    int field_0[2];
-    unsigned char kind;             // 0x08
-    char field_9[0x5b];
-};
 extern TupleType g_103fa7b8;
+
+// The scale of a memory operand, as the original reads it: the low four bits, which the __assume tells.
+static __forceinline unsigned ScaleOf(Tuple *t) { unsigned value = t->operandFlags & 0xf; __assume(value <= 0xf); return value; }
 // @ 0x100463c0 forced 0,1,2,3,4,5,16,17,13,15,6,8,9,10,12,11/7,14; frame align pad
 Tuple *LoMapAddr(Tuple *t)
 {
@@ -72,7 +32,7 @@ Tuple *LoMapAddr(Tuple *t)
             if (index)
                 index = Tuple::Copy(index, MEMPOOL_0);
             address = Tuple::MakeEa(t->opcode, g_103fa7b8, t->indirect, t->field_38, base, index);
-            address->scale = t->Scale();
+            address->scale = ScaleOf(t);
         }
     }
     return address;

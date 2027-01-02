@@ -1,9 +1,7 @@
 // HshUpdateKillLists (hash.obj): a symbol is put on the kill lists of everything its value depends on: the
 // definitions on the list at +0x1c of the symbol, each a tuple whose symbol (for a register or constant leaf, for
 // a leaf of kind 5 or 6) gets the symbol, and for a set of memory locations (kind 0xb) every symbol of its lists.
-#include "tuple.h"
-
-struct tagSYM;
+#include "symbol.h"
 
 // A set of memory locations: a list of lists of symbols.
 struct tagPAS {
@@ -23,17 +21,6 @@ struct KillNode {
     tagSYM *sym;
 };
 
-struct tagSYM {
-    char pad_0[8];
-    unsigned char kind;                             // 0x08: 0xc for one that stands for a set (children)
-    char pad_9[0x10 - 9];
-    tagSYM *next;                                   // 0x10
-    char pad_14[0x1c - 0x14];
-    DepList *field_1c;
-    char pad_20[0x38 - 0x20];
-    tagPAS *children;                               // 0x38
-    KillNode *field_3c;
-};
 
 tagPAS *ItfGetPas(unsigned pas);
 void HshInsertKill(tagSYM *sym, tagSYM *kill);
@@ -51,10 +38,10 @@ static __forceinline int kindMask(int kind, int kinds)
 // @ 0x100cec40 forced 0,9,13,7,1,2,3,4,11,12,8,5,6,10/14,15,21,22,25,16,17,18,19,26,23,20,24; speed off; counts entry=1000 bi@1.0=0:0:0 bi@13.0=0:0:0 fill
 void __fastcall HshUpdateKillLists(tagSYM *sym)
 {
-    for (Tuple *t = sym->field_1c->first; t; t = t->next) {
+    for (Tuple *t = ((DepList *)sym->field_1c)->first; t; t = t->next) {
         if (kindMask(t->kind, 6)) {
             // HshAddToKillList's walk, inlined here as the original has it
-            KillNode *node = t->sym->field_3c;
+            KillNode *node = (KillNode *)t->sym->field_3c;
             while (node && node->sym != sym)
                 node = node->next;
             if (!node)

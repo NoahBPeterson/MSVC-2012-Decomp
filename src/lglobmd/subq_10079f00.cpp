@@ -6,28 +6,12 @@
 #include "tuple.h"
 #include "bitvector.h"
 #include "accessors.h"
+#include "symbol.h"
 
 struct tagSYM;
 
 
 
-struct tagSYM {
-    TupleType type;
-    int field_4;
-    unsigned char kind;
-    unsigned char fl5_0 : 1;
-    unsigned char fl5_1 : 1;
-    unsigned char fl5_2 : 6;
-    unsigned char fl6_0 : 7;
-    unsigned char fl6_7 : 1;
-    unsigned char field_b;
-    tagSYM *base;
-    tagSYM *equivNext;
-    char field_14[0xc];
-    unsigned key;
-    char field_24[0x20];
-    unsigned char p40;
-};
 
 
 
@@ -46,7 +30,7 @@ void __fastcall LmdInsertExitLiveOut(Tuple *);
 
 CHECKED_READ(sym)
 CHECKED_READ(base)
-CHECKED_READ(equivNext)
+CHECKED_READ(nextEquiv)
 
 // Whether a leaf is a register, or a local symbol that the pass may track.
 static __forceinline int IsTracked(Tuple *t)
@@ -57,7 +41,7 @@ static __forceinline int IsTracked(Tuple *t)
             return 1;
         if (kind == 2) {
             tagSYM *sym = Read_sym(t);
-            if (Read_equivNext(Read_base(sym)) == 0) {
+            if (Read_nextEquiv(Read_base(sym)) == 0) {
                 if (sym->kind == 4 || sym->kind == 5 || sym->kind == 3 || sym->kind == 6) {
                     if (!(sym->fl5_1) || !(sym->fl6_7))
                         return 1;

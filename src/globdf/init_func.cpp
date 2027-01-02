@@ -2,15 +2,8 @@
 #include "flowblocks.h"
 #include <string.h>
 #include "context.h"
+#include "symbol.h"
 
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;
-    char field_9[0x23];
-    int field_2c;
-    int field_30;
-    char dataFlow[0x30];
-};
 struct SymbolPage {
     SymbolPage *next;
     tagSYM *end;
@@ -32,7 +25,7 @@ void GdfInitFunc(tagFUNC *func)
     for (SymbolPage *page = tlsContext.symtab->pages; page; page = page->next) {
         for (tagSYM *sym = page->symbols; sym < page->end; ++sym) {
             if (sym->kind != 0x10) {
-                memset(sym->dataFlow, 0, sizeof(sym->dataFlow));
+                memset(&sym->field_34, 0, 0x30);
                 if (sym->kind != 9)
                     sym->field_2c = 0;
             }

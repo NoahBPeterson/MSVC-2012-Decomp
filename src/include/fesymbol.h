@@ -57,6 +57,8 @@ struct tagSYMBOL {
         unsigned flags, flags_20, flags20, attributes_20, number_20;
         unsigned char flags_u8, flags_20_u8, flags20_u8, flagsLow;
         int attributes_20_int, flags_int, flags20_int;
+        struct { unsigned : 11; unsigned noReturn : 1; };
+        struct { unsigned : 5; unsigned initState : 2; };
     };
     union { int index, size_24; unsigned index_u, coffIndex; tagSYMBOL *nextSeg; unsigned char labelState; };  // 0x24
     union {  // 0x28
@@ -173,7 +175,7 @@ struct tagSYMBOL {
         struct { char _at5c_instantiationFlags[0x28]; union { int instantiationFlags, flags_5c_int, uses, field_5c_int; }; };
         struct { char _at5d_word5d[0x29]; union { unsigned short word5d, priority, refs_5d, refCount, references_5d, field_5d_u16; }; };
         struct { char _at5d_field_5d[0x29]; unsigned char field_5d; };
-        struct { char _at5e_base[0x2a]; union { tagSYMBOL *base, *associated, *comdatOwner, *field_5e_symbol; }; };
+        struct { char _at5e_base[0x2a]; union { tagSYMBOL *base, *associated, *comdatOwner, *parent_5e, *field_5e_symbol; }; };
         struct { char _at5e_field_5e[0x2a]; int field_5e; };
         struct { char _at5f_key_5f[0x2b]; union { unsigned key_5f, field_5f; }; };
         struct { char _at5f_reg[0x2b]; tagTYPE *reg; };
@@ -182,13 +184,14 @@ struct tagSYMBOL {
         struct { char _at62_association[0x2e]; union { unsigned char association, comdatKind, kind_62, selection_62, field_62; }; };
         struct { char _at62_formalCount[0x2e]; union { short formalCount, argumentCount; }; };
         struct { char _at62_formals[0x2e]; union { unsigned short formals, parameterCount, field_62_u16; }; };
-        struct { char _at63_copies[0x2f]; union { unsigned char copies, field_63; }; };
+        struct { char _at63_copies[0x2f]; union { unsigned char copies, localKind, field_63; }; };
         struct { char _at63_debugSection[0x2f]; tagSYMBOL *debugSection; };
         struct { char _at63_field_63_c[0x2f]; char field_63_c; };
         struct { char _at64_assignedID[0x30]; unsigned assignedID; };
         struct { char _at67_file[0x33]; tagIFILE *file; };
         struct { char _at67_field_67[0x33]; int field_67; };
         struct { char _at68_elementSize[0x34]; union { int elementSize, field_68; }; };
+        struct { char _at6c_secondSignature[0x38]; tagCORSIG *secondSignature; };
         struct { char _at70_debugStart[0x3c]; union { unsigned debugStart, start; }; };
         struct { char _at70_valueSize[0x3c]; short valueSize; };
         struct { char _at70_prologSize[0x3c]; int prologSize; };
@@ -226,7 +229,9 @@ struct tagSYMBOL {
         struct { char _atb6_listerBuf[0x82]; union { LISTER_BUFFER *listerBuf, *closedBuffer; }; };
         struct { char _atba_pendingEdges[0x86]; union { int pendingEdges, indegree, refcount, field_ba; }; };
         struct { char _atbe_deps[0x8a]; union { tagSYMLIST *deps, *dependencies; }; };
+        struct { char _at5c_key_5c[0x28]; unsigned long key_5c; };
         // the same bytes as single bits
+        struct { char _at36_bits_defined[0x2]; unsigned char defined_36 : 1; unsigned char : 1; unsigned char imported_36 : 1; };
         struct { unsigned clsBits : 8; unsigned restBits : 24; };
         struct { char _at36_bits_used[0x2]; unsigned char used : 1; unsigned char bit36_1 : 1; unsigned char bit36_2 : 1;
             unsigned char isTag : 1; unsigned char linked : 1; unsigned char permanent : 1; unsigned char field_36_6 : 2; };

@@ -2,101 +2,24 @@
 // Whole-program virtual call specialization.
 #include "func.h"
 #include "context.h"
-class Tuple;
+#include "fesymbol.h"
+#include "symbol.h"
+#include "tuple.h"
 struct tagPROBEINFO;
-struct tagSYMBOL {
-    int field_0;
-    char *name;
-    char field_8[0x2c];
-    unsigned char kind;
-    char field_35[10];
-    unsigned char : 1;
-    unsigned char storage : 3;
 
-    // The assertions keep c2 from merging the reads.
-    __forceinline unsigned Storage() const { unsigned s = storage; __assume(this != 0); return s; }
-};
-struct tagSYM {
-    int field_0;
-    tagSYMBOL *symbol;
-    unsigned char kind;
-    char field_9[3];
-    tagSYM *root;
-    tagSYM *nextEquiv;
-    int field_14;
-    Tuple *definition;
-    char field_1c[8];
-    long size;
-    long offset;
+// The assertions keep c2 from merging the reads.
+static __forceinline unsigned SymbolStorage(tagSYMBOL *sym) { unsigned s = sym->storage_3f_1; __assume(sym != 0); return s; }
+static __forceinline tagSYMBOL *SymSymbol(tagSYM *sym) { __assume(sym->root != 0); return sym->root->symbol; }
+static __forceinline Tuple *SymDefinition(tagSYM *sym) { __assume(sym != 0); return sym->definition; }
+static __forceinline bool HasDef(Tuple *t) { return t->isSymbol() && SymDefinition(t->sym); }
+static __forceinline bool Unnamed(Tuple *t)
+{
+    return t->isSymbol() && SymSymbol(t->sym) && SymSymbol(t->sym)->kind == 1 &&
+        SymbolStorage(SymSymbol(t->sym)) == 1 && !SymSymbol(t->sym)->name;
+}
 
-    __forceinline tagSYMBOL *Symbol() const { __assume(root != 0); return root->symbol; }
-    __forceinline Tuple *Definition() const { __assume(this != 0); return definition; }
-};
-class TupleType {
-public:
-    union { unsigned bits; unsigned short width : 12; };
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    __forceinline bool isBlock() const {
-        unsigned base = (bits >> 12) & 31;
-        return base == 6 || base == 7;
-    }
-    __forceinline unsigned short size() const { return width; }
-};
 enum tagMEMPOOL { PoolZero };
 typedef void (__fastcall *Insert)(Tuple *, Tuple *);
-class Tuple {
-public:
-    int field_0;
-    Tuple *next;
-    unsigned long opcode;
-    unsigned char kind;
-    char field_d[3];
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    char field_1c[8];
-    tagSYM *sym;
-    tagPROBEINFO *probe;
-    int field_2c;
-    Tuple *src, *dst;
-
-    __forceinline bool isSymbol() const {
-        unsigned char k = kind;
-        __assume(this != 0);
-        unsigned symbolic = (1u << k) & 6;
-        __assume(this != 0);
-        return symbolic != 0;
-    }
-    __forceinline bool hasDef() const { return isSymbol() && sym->Definition(); }
-    __forceinline bool unnamed() const {
-        return isSymbol() && sym->Symbol() && sym->Symbol()->kind == 1 &&
-            sym->Symbol()->Storage() == 1 && !sym->Symbol()->name;
-    }
-    static Tuple *MakeLabel(tagSYMBOL *);
-    static Tuple *FindNext(Tuple *, unsigned char);
-    static Tuple *UnlinkSrc(Tuple *, Tuple *);
-    static Tuple *UnlinkDst(Tuple *, Tuple *);
-    static void ChangeSDSUtoSDMU(Tuple *);
-    static Tuple *MakeTmpVar(TupleType);
-    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *, Tuple *, Insert, Tuple *);
-    static Tuple *MakeMbUnary(unsigned long, TupleType, Tuple *, Tuple *, Tuple *, Insert, Tuple *);
-    static Tuple *MakeTmpUnary(unsigned long, TupleType, Tuple *, Insert, Tuple *);
-    static Tuple *MakeTmpCompare(unsigned long, TupleType, Tuple *, Tuple *, Insert, Tuple *);
-    static Tuple *MakeBranch(unsigned long, unsigned char, Tuple *, Tuple *, Tuple *, Insert, Tuple *);
-    static Tuple *MakeCodeAddr(unsigned long, tagSYMBOL *);
-    static Tuple *MakeIntConst(TupleType, __int64);
-    static Tuple *MakeTmpReg(TupleType);
-    static void Remove(Tuple *, int);
-    static void Free(Tuple *);
-    static Tuple *Copy(Tuple *, tagMEMPOOL);
-    static Tuple *UseLeaf(Tuple *);
-    static Tuple *InsertSrc1(Tuple *, Tuple *);
-    static Tuple *ReplaceSrc(Tuple *, Tuple *, Tuple *);
-    static Tuple *AppendDst(Tuple *, Tuple *);
-    static void InsertBefore(Tuple *, Tuple *);
-    static void InsertAfter(Tuple *, Tuple *);
-};
 tagSYMBOL *newlabel();
 unsigned long MapOpcode(unsigned long);
 void SymPromoteTmpvar(tagSYM *, int);
@@ -134,7 +57,7 @@ static __forceinline Tuple *copyArg(Tuple *arg, TupleType type, Tuple *src, Tupl
     if (!type.isBlock())
         return Tuple::MakeTmpUnary(0x50d, type, src, Tuple::InsertBefore, where);
     Tuple *copy = Tuple::MakeMbUnary(0x524, type, Tuple::MakeTmpReg(type), src,
-                                     Tuple::MakeIntConst(g_103e72b4, (int)arg->type.size()),
+                                     Tuple::MakeIntConst(g_103e72b4, (int)arg->type.Size()),
                                      Tuple::InsertBefore, where);
     copy->dst->sym->definition = copy;
     return copy;
@@ -145,7 +68,7 @@ static __forceinline Tuple *assign(TupleType type, Tuple *dst, Tuple *src, Inser
     if (!type.isBlock())
         return Tuple::MakeUnary(0x510, type, dst, src, insert, where);
     return Tuple::MakeMbUnary(0x525, type, dst, src,
-                              Tuple::MakeIntConst(g_103e72b4, (int)src->type.size()), insert, where);
+                              Tuple::MakeIntConst(g_103e72b4, (int)src->type.Size()), insert, where);
 }
 
 static __forceinline void saveResult(Tuple *call, Tuple *result, TupleType type, Insert insert, Tuple *where)
@@ -156,7 +79,7 @@ static __forceinline void saveResult(Tuple *call, Tuple *result, TupleType type,
         Tuple::MakeUnary(0x510, type, result, call->dst, insert, where);
     else
         Tuple::MakeMbUnary(0x525, type, result, call->dst,
-                           Tuple::MakeIntConst(g_103e72b4, (int)result->type.size()), insert, where);
+                           Tuple::MakeIntConst(g_103e72b4, (int)result->type.Size()), insert, where);
 }
 
 // @ 0x101c1160 exact
@@ -172,13 +95,13 @@ void __fastcall LTCGInsertVCallCheck(tagFUNC *func, Tuple *call, tagSYMBOL *sym,
         where = call;
         join = Tuple::MakeLabel(newlabel());
         for (Tuple *arg = call->src; arg; arg = arg->next) {
-            if (arg->hasDef()) {
-                Tuple *def = arg->sym->Definition();
+            if (HasDef(arg)) {
+                Tuple *def = SymDefinition(arg->sym);
                 Tuple::ChangeSDSUtoSDMU(def);
-                if (def->opcode == 0x50d)
-                    def->opcode = MapOpcode(0x510);
+                if (def->opcode_u32 == 0x50d)
+                    def->opcode_u32 = MapOpcode(0x510);
                 else {
-                    def->opcode = MapOpcode(0x525);
+                    def->opcode_u32 = MapOpcode(0x525);
                     tagSYM *variable = def->dst->sym;
                     SymPromoteTmpvar(variable, 0);
                 }
@@ -194,7 +117,7 @@ void __fastcall LTCGInsertVCallCheck(tagFUNC *func, Tuple *call, tagSYMBOL *sym,
     Tuple *result = 0, *original = 0, *store = 0;
     TupleType resultType;
     if (call->dst) {
-        if (call->dst->hasDef()) {
+        if (HasDef(call->dst)) {
             original = call->dst;
             Tuple::UnlinkDst(call, original);
             if (split) {
@@ -225,9 +148,9 @@ void __fastcall LTCGInsertVCallCheck(tagFUNC *func, Tuple *call, tagSYMBOL *sym,
     Tuple *insert = direct;
     for (Tuple *arg = direct->src->next; arg; ) {
         Tuple *next = arg->next;
-        if ((arg->isSymbol() && arg->sym->kind == 3) || arg->unnamed()) {
+        if ((arg->isSymbol() && arg->sym->kind == 3) || Unnamed(arg)) {
             TupleType type = arg->type;
-            Tuple *src = arg->hasDef() ? arg->sym->Definition()->src : arg;
+            Tuple *src = HasDef(arg) ? SymDefinition(arg->sym)->src : arg;
             insert = copyArg(arg, type, src, insert);
             Tuple::ReplaceSrc(direct, arg, insert->dst);
         }
@@ -251,7 +174,7 @@ void __fastcall LTCGInsertVCallCheck(tagFUNC *func, Tuple *call, tagSYMBOL *sym,
             insert = where;
             for (Tuple *arg = call->src->next; arg; ) {
                 Tuple *next = arg->next;
-                if ((arg->isSymbol() && arg->sym->kind == 3 && !arg->sym->Definition()) || arg->unnamed()) {
+                if ((arg->isSymbol() && arg->sym->kind == 3 && !SymDefinition(arg->sym)) || Unnamed(arg)) {
                     insert = copyArg(arg, arg->type, arg, insert);
                     Tuple::ReplaceSrc(call, arg, insert->dst);
                 }

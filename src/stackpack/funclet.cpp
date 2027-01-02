@@ -3,6 +3,7 @@
 #include "block.h"
 #include "context.h"
 #include "func.h"
+#include "tuple.h"
 struct tagFUNC;
 struct Handler {
     char pad_0[4];
@@ -22,14 +23,6 @@ struct Funclet {
     char pad_0[4];
     FuncletInfo *info;
 };
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    char pad_c[0x30];
-    Funclet *funclet;
-};
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
@@ -45,7 +38,7 @@ void StackPack::EhFuncletStackAlloc(tagFUNC *func)
     if (tlsContext.managed) {
         for (Tuple *t = func->graph->first->first; t; t = t->next) {
             if (t->opcode == 0x579) {
-                tagFUNC *handler = t->funclet->info->func;
+                tagFUNC *handler = ((Funclet *)t->dst_3c)->info->func;
                 if (handler)
                     StkAllocateLocals(handler, tlsContext.optimizing && !FWvmSafe.value);
             }

@@ -1,31 +1,6 @@
 #include "fesymbol.h"
-
-struct tagSYM {
-    char pad[8];
-    unsigned char opcode;            // +8
-    char pad2[3];
-    tagSYMBOL *sym;                  // +0xc
-    char field_10[0x10];
-    unsigned number;                 // +0x20
-};
-
-class Tuple {
-public:
-    void *vtable;                    // 0x00
-    Tuple *next;                     // 0x04
-    unsigned opcode;                 // 0x08
-    unsigned char kind;     // 0x0c
-    char pad[3];
-    unsigned type;                   // 0x10
-    char pad2[0x14];
-    tagSYM *reg;                     // 0x28
-    char pad3[4];
-    Tuple *src;                      // 0x30
-    Tuple *dst;                      // 0x34
-
-    static Tuple *__fastcall FindNextInstrBB(Tuple *t);
-    static void __fastcall MoveBefore(Tuple *t, Tuple *before);
-};
+#include "symbol.h"
+#include "tuple.h"
 
 // The assertion after the read keeps each of them a value of its own: the original reads these fields again.
 static __forceinline tagSYM *RegOf(Tuple *t)
@@ -64,7 +39,7 @@ int __fastcall PpSsaSwapMovs(Tuple *t)
     Tuple *dst = t->dst;
     if (!is_reg_operand(dst) || KindOf(t->src) != 7)
         return 0;
-    if ((unsigned short)(t->type & 0xfff) < 4)
+    if ((unsigned short)(t->type.bits & 0xfff) < 4)
         return 0;
     tagSYMBOL *reg = RegOf(dst)->sym;
     if (reg->number_20 < 9 || reg->number_20 > 0x10)
@@ -72,13 +47,13 @@ int __fastcall PpSsaSwapMovs(Tuple *t)
     Tuple *next = Tuple::FindNextInstrBB(t);
     if (!next)
         return 0;
-    if (next->opcode != 0x13b) {
-        if (next->opcode != 0x2b5)
+    if (next->opcode_u32 != 0x13b) {
+        if (next->opcode_u32 != 0x2b5)
             return 0;
         Tuple *s = next->src;
         if (!is_reg_operand(s) || !is_reg_operand(s->next) || RegNumber(s) != RegNumber(s->next))
             return 0;
-    } else if (KindOf(next->src) != 7 || (unsigned short)(next->type & 0xfff) < 4) {
+    } else if (KindOf(next->src) != 7 || (unsigned short)(next->type.bits & 0xfff) < 4) {
         return 0;
     }
     if (!is_reg_operand(next->dst))

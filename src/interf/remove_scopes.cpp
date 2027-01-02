@@ -6,54 +6,14 @@
 #include "block.h"
 #include "accessors.h"
 #include "context.h"
+#include "symbol.h"
 
 struct tagBV;
 class Tuple;
 
-class TupleType {
-public:
-    unsigned bits;
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-};
-
-
-struct tagSYM {
-    TupleType type;                 // 0x00
-    unsigned char field_4[4];
-    unsigned char kind;             // 0x08
-};
-
 struct ScopeLocal {
     ScopeLocal *next;               // 0x00
     tagSYMBOL *symbol;              // 0x04
-};
-
-class Tuple {
-public:
-    void *vtable;                   // 0x00
-    Tuple *next;                    // 0x04
-    unsigned long opcode;           // 0x08: 0x598 a scope begins, 0x599 it ends
-    unsigned char kind;             // 0x0c: 0x11 a conditional branch, 0x16 a marker
-    unsigned char flags;            // 0x0d: 1 an instruction
-    unsigned char field_e[2];
-    TupleType type;                 // 0x10
-    unsigned char field_14[4];
-    Tuple *prev;                    // 0x18
-    unsigned char field_1c[4];
-    unsigned short line;            // 0x20
-    unsigned char field_22[6];
-    ScopeLocal *locals;             // 0x28: a marker's
-    unsigned char field_2c[0x3c - 0x2c];
-    unsigned char exceptFlags;      // 0x3c
-
-    static Tuple *MakeExcept(unsigned long opcode, TupleType type);
-    static Tuple *MakeSym(unsigned long opcode, TupleType type, tagSYM *sym);
-    static Tuple *AppendDst(Tuple *t, Tuple *dst);
-    static Tuple *FindPrevInstr(Tuple *t);
-    static Tuple *FindNextInstr(Tuple *t);
-    static void InsertAfter(Tuple *at, Tuple *t);
-    static void InsertBefore(Tuple *at, Tuple *t);
-    static void Remove(Tuple *t, int);
 };
 
 struct FuncCode {
@@ -115,7 +75,7 @@ void ItfRemoveScopes(tagFUNC *func)
             ((unsigned &)tlsContext.sourceLine) = t->line + func->line_u;
         if (t->opcode == 0x598) {
             if (t->prev->opcode != 0x592 && !tlsContext.managed) {
-                for (ScopeLocal *local = t->locals; local; local = local->next) {
+                for (ScopeLocal *local = (ScopeLocal *)t->locals; local; local = local->next) {
                     tagSYMBOL *symbol = local->symbol;
                     if (Lookup(symbol) && StkIsScopeSensitiveLocal(Lookup(symbol))
                         && SbvTestBit(tlsContext.tls_ebfc, SSGetPASIndex(symbol))) {

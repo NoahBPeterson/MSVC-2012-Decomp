@@ -1,6 +1,7 @@
 // build: /O2 /GS /Zc:wchar_t-
 // The encoder of the x64 code generator (code.obj): writes the machine code of one instruction.
 #include "symbol.h"
+#include "fesymbol.h"
 #include "module.h"
 #include "tuple.h"
 #include "context.h"
@@ -15,26 +16,6 @@ struct tagRELOC_HASH {
     _IMAGE_RELOCATION *record;
     tagRELOC_HASH *next;
 };
-
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0xc];
-    tagSYMBOL *section;                             // 0x0c
-    char field_10[0x14];
-    unsigned index;                                 // 0x24
-    unsigned key;                                   // 0x28
-    char field_2c[8];
-    unsigned char kind;                             // 0x34
-    char field_35[6];
-    unsigned : 15;
-    unsigned flag15 : 1;                            // 0x3b, bit 15
-    __forceinline int IsFlag15() const { int f = flag15; __assume(f <= 1); return f; }
-    char field_3f[15];
-    tagRELOC_HASH *relocs;                              // 0x4e
-    char field_52[0x54];
-    tagRELOC_HASH *extraRelocs;                         // 0xa6
-};
-#pragma pack(pop)
 
 // A register: `number` names it (al is 0x41), `family` is the 64-bit register that it is a part of.
 
@@ -117,6 +98,7 @@ extern LockedAccess<tagRELOC_HASH *, global_symtab_lock> g_103e5fa0[1024];    //
 extern AccessControlled<void *(__fastcall *)(unsigned), ValidateNoWorkerWrite> g_103e6fb4;
 
 static __forceinline int KindOf(tagSYMBOL *sym) { int kind = sym->kind; __assume(kind != 0); return kind; }
+static __forceinline int IsFlag15(tagSYMBOL *sym) { int f = sym->flag15; __assume(f <= 1); return f; }
 
 // HashRelocInsert of coffemit/hash_reloc.cpp, inlined.
 static __forceinline void InsertReloc(tagSYMBOL *sym, _IMAGE_RELOCATION *record)
@@ -127,7 +109,7 @@ static __forceinline void InsertReloc(tagSYMBOL *sym, _IMAGE_RELOCATION *record)
     tagRELOC_HASH *node = (tagRELOC_HASH *)g_103e6fb4.value(sizeof(tagRELOC_HASH));
     node->key = key;
     node->record = record;
-    if (KindOf(sym) == 4 && sym->IsFlag15()) {
+    if (KindOf(sym) == 4 && IsFlag15(sym)) {
         node->next = sym->extraRelocs;
         sym->extraRelocs = node;
     } else if (KindOf(sym) == 3) {
@@ -147,7 +129,7 @@ static __forceinline void FixRelative(unsigned long offset, tagSYMBOL *sym)
     (*(FixupState *)tlsContext.fixup).offset = offset;
     (*(FixupState *)tlsContext.fixup).type = -1;
     DATABUF *buf = (*(FixupState *)tlsContext.fixup).buf;
-    unsigned index = sym->index;
+    unsigned index = sym->index_u;
     unsigned address = buf->start + offset;
     tagCOFF_RELOC *chunk = buf->relocs = CoffGetNextRelocCommon(buf->relocs);
     _IMAGE_RELOCATION *record = &chunk->records[chunk->count - 1];
@@ -235,7 +217,7 @@ static __forceinline void Swap(Tuple *&a, Tuple *&b)
 
 // A branch to a function of another section, or to one that is not defined here: its distance is left to the linker.
 #define IS_FAR_TARGET(target) (OpcodeOf(target) == 0x505 && (target)->symbol->kind == 4 || \
-                               section && (target)->opcode_u32 == 0x506 && (target)->symbol->section != section)
+                               section && (target)->opcode_u32 == 0x506 && (target)->symbol->section_c != section)
 
 // The flags of an opcode, read again at each test.
 static __forceinline const __int64 *DopeOf(unsigned opcode) { const __int64 *d = &Opcode_dope[opcode]; __assume(d != 0); return d; }

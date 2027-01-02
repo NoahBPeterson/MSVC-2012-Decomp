@@ -6,6 +6,8 @@
 #include "block.h"
 #include "accessors.h"
 #include "context.h"
+#include "symbol.h"
+#include "tuple.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -15,13 +17,11 @@ CHECKED_READ(mark)
 CHECKED_READ(line)
 
 // The original loads these fields again for every use; reading them through volatile gives that.
-#define FRESH_READ(type, field) __forceinline type get_##field() const { return *(const volatile type *)&field; }
+static __forceinline Tuple *FreshDef(const tagSYM *sym) { return *(Tuple *const volatile *)&sym->def; }
+static __forceinline tagSYMBOL *FreshSymbol(const Tuple *t) { return *(tagSYMBOL *const volatile *)&t->symbol; }
 
-class Tuple;
 struct tagCALLGRAPHNODE;
 struct _eh_info;
-typedef Tuple *TuplePointer;
-typedef tagSYMBOL *SymbolPointer;
 typedef _eh_info *StatePointer;
 
 class ValidateNoWorkerWrite;
@@ -55,16 +55,6 @@ struct SymbolValue {
     char field_0[4];
     tagSYMBOL *function;        // 04
 };
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;         // 08
-    char field_9[3];
-    SymbolValue *value;         // 0c
-    char field_10[8];
-    Tuple *def;                 // 18
-    FRESH_READ(TuplePointer, def)
-};
-
 struct _catch_info {
     _catch_info *next;
     int field_4;
@@ -128,42 +118,6 @@ struct ExceptData {
     LeaveData *leave;           // 08
     int field_c;
     union { _eh_try_info *tryInfo; _eh_info *state; };            // 10
-};
-
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                // 04
-    FRESH_READ(TuplePointer, next)
-    unsigned long opcode;       // 08
-    unsigned char kind;         // 0c
-    unsigned char flags;        // 0d
-    unsigned char field_e;
-    unsigned char condition;
-    int type;                   // 10
-    int field_14;
-    Tuple *prev;                // 18
-    unsigned operandFlags;      // 1c
-    unsigned short line;        // 20
-    unsigned short field_22;
-    union { tagSYM *sym; tagSYMBOL *symbol; unsigned char mark; };   // 24
-    FRESH_READ(SymbolPointer, symbol)
-    tagSYMBOL *function;        // 28
-    tagSYMBOL *label;           // 2c
-    Tuple *src;                 // 30
-    Tuple *dst;                 // 34
-    int field_38;
-    ExceptData *except;         // 3c
-
-    typedef void (__fastcall *Insert)(Tuple *, Tuple *);
-    static int QueryCallSideEffect(Tuple *);
-    static Tuple *MakeBranch(unsigned long, unsigned char, Tuple *, Tuple *, Tuple *, Insert, Tuple *);
-    static void InsertAfter(Tuple *, Tuple *);
-    static void InsertBefore(Tuple *, Tuple *);
-    static void Remove(Tuple *, int);
-    static void Unlink(Tuple *);
-    static Tuple *FindNextOpcode(Tuple *, unsigned long);
-    static Tuple *FindPrevInstr(Tuple *);
 };
 
 enum {
@@ -257,7 +211,7 @@ static __forceinline tagSYMBOL *CalledFunction(const Tuple *callee)
         return callee->symbol;
     if (!KindMask<20>(callee, 0x1e))
         return 0;
-    tagSYMBOL *function = callee->sym->value->function;
+    tagSYMBOL *function = ((SymbolValue *)callee->sym->symbol_c)->function;
     if (!function || !IsFunctionPointer(function))
         return 0;
     return function;
@@ -378,14 +332,14 @@ void EhStateNumbering(tagFUNC *func)
                             break;
                     Tuple *handler;
                     if (leave->opcode == 0x57e)
-                        handler = leave->except->handlerTry->field_18;
+                        handler = ((ExceptData *)leave->except)->handlerTry->field_18;
                     else
-                        handler = leave->except->leave->target;
+                        handler = ((ExceptData *)leave->except)->leave->target;
                     MakeHandlerBranch(handler, Tuple::InsertAfter, leave);
                 }
             } else {
                 current = state->openTries;
-                if ((func->flags & FUNC_NOTHROW_CALLS) || !current || target->get_symbol()->state == current->number)
+                if ((func->flags & FUNC_NOTHROW_CALLS) || !current || FreshSymbol(target)->state == current->number)
                     break;
             }
         }
@@ -457,12 +411,12 @@ void EhStateNumbering(tagFUNC *func)
             break;
         }
         case 0x57c:
-            state->ehState = t->except->info;
+            state->ehState = ((ExceptData *)t->except)->info;
             Tuple::Remove(t, 0);
             break;
         case 0x581:
-            if (t->except->handler)
-                state->ehState = t->except->state;
+            if (((ExceptData *)t->except)->handler)
+                state->ehState = ((ExceptData *)t->except)->state;
             break;
         case 0x582:
             stateChanges = 1;
@@ -476,16 +430,16 @@ void EhStateNumbering(tagFUNC *func)
             }
             break;
         case 0x5a3:
-            if (IsNoThrow(t->function))
+            if (IsNoThrow(t->callee))
                 noThrowDepth++;
             break;
         case 0x5a4:
-            if (IsNoThrow(t->function))
+            if (IsNoThrow(t->callee))
                 noThrowDepth--;
             break;
 
         case 0x57d: {
-            ExceptData *except = t->except;
+            ExceptData *except = (ExceptData *)t->except;
             tries++;
             current = except->tryInfo;
             current->outer = state->openTries;
@@ -515,12 +469,12 @@ void EhStateNumbering(tagFUNC *func)
         case 0x57e:
             if (state->managed)
                 catches++;
-            if (!(func->flags & FUNC_NOTHROW_CALLS) && t->except->handler == t->except->tryInfo->first) {
+            if (!(func->flags & FUNC_NOTHROW_CALLS) && ((ExceptData *)t->except)->handler == ((ExceptData *)t->except)->tryInfo->first) {
                 Tuple *before = Tuple::FindPrevInstr(t);
                 for (_catch_info *c = current->first; c; c = c->next)
                     MakeHandlerBranch(c->label->label, Tuple::InsertBefore, before);
             }
-            if (current == t->except->tryInfo) {
+            if (current == ((ExceptData *)t->except)->tryInfo) {
                 ehtry_pop();
                 current = state->openTries;
             }
@@ -534,7 +488,7 @@ void EhStateNumbering(tagFUNC *func)
             NumOPEHENDTRY(t, func);
             if (state->managed) {
                 Tuple::Unlink(t);
-                Tuple::InsertBefore(t->except->tryInfo->start, t);
+                Tuple::InsertBefore(((ExceptData *)t->except)->tryInfo->start, t);
             }
             break;
         case 0x548:
@@ -550,9 +504,9 @@ void EhStateNumbering(tagFUNC *func)
             ehtry_pop();
             current = state->openTries;
             ehstate_pop();
-            t->except->tryInfo->catchState = state->nextState - 1;
+            ((ExceptData *)t->except)->tryInfo->catchState = state->nextState - 1;
             ehstate_push(new_ehinfo(6, 0, 0));
-            t->except->info = state->ehState;
+            ((ExceptData *)t->except)->info = state->ehState;
             break;
         case 0x587:
         case 0x58c:
@@ -567,7 +521,7 @@ void EhStateNumbering(tagFUNC *func)
         for (Tuple *t = func->blocks->first->first->next; t != end; t = next) {
             next = t->next;
             if (t->opcode == 0x582) {
-                EhgUpdateEhState(t->src->symbol->state, t->except->info->state, 0, t);
+                EhgUpdateEhState(t->src->symbol->state, ((ExceptData *)t->except)->info->state, 0, t);
                 Tuple::Remove(t, 0);
             }
         }
@@ -584,8 +538,8 @@ void EhStateNumbering(tagFUNC *func)
             case 0x528:
                 if (KindMask<21>(t->src, 6)) {
                     tagSYM *sym = t->src->sym;
-                    if (sym->get_def())
-                        SduMoveExpr(sym->get_def());
+                    if (FreshDef(sym))
+                        SduMoveExpr(FreshDef(sym));
                 }
                 break;
             case 0x546:

@@ -1,26 +1,12 @@
 // Applies a COFF relocation fixup for a WVM operand tuple.
 #include "fesymbol.h"
 #include "accessors.h"
-
-
-struct tagSYM {
-    char pad_00[0x04];
-    tagSYMBOL *symbol;     // 0x04
-};
+#include "tuple.h"
+#include "symbol.h"
 
 struct tagREF {
     char pad_00[0x0c];
     tagSYM *sym;           // 0x0c
-};
-
-class Tuple {
-public:
-    char pad_00[0x0c];
-    unsigned char kind;    // 0x0c
-    char pad_0d[0x17];
-    tagREF *ref;           // 0x24
-    char pad_28[0x04];
-    tagREF *field_2c;      // 0x2c: read like ref for kinds 5 and 6
 };
 
 struct DATABUF {
@@ -54,7 +40,7 @@ void __fastcall WvmCoApplyFixup(Tuple *t, long off, DATABUF *buf)
     if (fixupMemRefKindMask(t->kind)) {
         if (!Read_field_2c(t))
             return;
-        sym = symbolOfRef(Read_field_2c(t));
+        sym = symbolOfRef((tagREF *)Read_field_2c(t));
     } else if (t->kind == 4) {
         sym = (tagSYMBOL *)t->ref;
     } else {

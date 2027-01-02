@@ -1,24 +1,13 @@
 // rgnmd.obj: region exception recognition.
 
-class Tuple {
-public:
-    Tuple *prev;                                       // 0
-    Tuple *next;                                       // 4
-    unsigned opcode;                                   // 8
-    unsigned char kind;                                // c
-    char field_d[0x20 - 0xd];
-    unsigned field_20;                                 // 20
-    char field_24[4];
-    union {
-        Tuple *sym;                                    // 28
-        __int64 value;                                 // 28
-    };
-    Tuple *src;                                        // 30
-    Tuple *dst;                                        // 34
-};
+#include "tuple.h"
 
-#include "accessors.h"
-CHECKED_READ(sym)
+// The tuple at 0x28 of a tuple, read through an assertion as before. The shared definition names it `branches`.
+static __forceinline Tuple *Read_sym(Tuple *p)
+{
+    __assume(p != 0);
+    return p->branches;
+}
 
 struct tagREGION {
     char field_0[8];
@@ -33,8 +22,8 @@ int RgnMdIsExcept1(tagREGION *r)
     if (r->flags & 3)
         return 0;
     Tuple *t = r->first->next;
-    if (t->opcode == 0x13b && t->src->kind == 7 && t->dst->kind == 1 && Read_sym(t->dst)->field_20 == 0x11
+    if (t->opcode_u32 == 0x13b && t->src->kind == 7 && t->dst->kind == 1 && Read_sym(t->dst)->field_20_u32 == 0x11
         && t->src->value == 1)
-        return t->next->opcode == 0x574 && t->next->src->sym == Read_sym(t->dst);
+        return t->next->opcode_u32 == 0x574 && t->next->src->branches == Read_sym(t->dst);
     return 0;
 }

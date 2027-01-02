@@ -6,6 +6,7 @@
 #include "block.h"
 #include "context.h"
 #include "fesymbol.h"
+#include "symbol.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 class Tuple;
@@ -25,16 +26,6 @@ struct tagCALLGRAPHNODE {
     struct tagSYMBOL *sym;          // +4
     char field_8[0x48];
     BottomUpInformation info;       // +0x50
-};
-struct tagSYMBASE { int field_0; tagSYMBOL *symbol; };
-struct tagSYM {
-    char field_0[0xc];
-    tagSYMBASE *base;               // +0xc
-};
-
-class TupleType {
-public:
-    unsigned bits;
 };
 struct tagFUNCLET {
     char field_0[0x64];
@@ -60,33 +51,6 @@ struct EHAUX {                      // of a push: the state is at +4; of an end 
     unsigned how : 3;
     unsigned field_8_3 : 29;
 };
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    unsigned long opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    tagBLOCK *block;
-    int line;
-    union { tagSYM *sym; tagSYMBOL *symbol; };
-    tagSYMBOL *callee;              // +0x28: of the inline markers
-    int field_2c;
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-    EHAUX *aux;
-    static void Remove(Tuple *, int);
-    static Tuple *FindUse(Tuple *, Tuple **);
-    static void RemoveSrc(Tuple *, Tuple *);
-    static void RemoveDst(Tuple *, Tuple *);
-};
-
 template<class T, class V> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
@@ -184,7 +148,7 @@ int EhSyncWalk(tagFUNC *func, int renumber)
     Tuple *next;
     for (; t != end; t = next) {
         next = t->next;
-        switch (t->opcode) {
+        switch (t->opcode_u32) {
         case 0x545:
             if (!renumber && !noThrow) {
                 tagSYMBOL *callee = CalleeOf(t);
@@ -195,7 +159,7 @@ int EhSyncWalk(tagFUNC *func, int renumber)
             }
             break;
         case 0x579: {
-            _eh_info *info = t->aux->info;
+            _eh_info *info = ((EHAUX *)t->condSetterList)->info;
             if (NumOPPUSHSTATE(t, 0, renumber)) {
                 if (first) {
                     info->count = info->func->pushCount;
@@ -212,10 +176,10 @@ int EhSyncWalk(tagFUNC *func, int renumber)
         case 0x57b:
             break;
         case 0x57c:
-            t = t->aux->other;
+            t = ((EHAUX *)t->condSetterList)->other;
         case 0x57a: {
             int result;
-            if (t->aux->how == 2)
+            if (((EHAUX *)t->condSetterList)->how == 2)
                 result = NumOPPOPSTATE(t, 0, renumber);
             else
                 result = NumOPDTORACTION(t, 0, renumber);
@@ -225,10 +189,10 @@ int EhSyncWalk(tagFUNC *func, int renumber)
                 throwing |= Masked((signed char)result, 1);
                 sawLive |= Masked((signed char)result, 2) >> 1;
             }
-            if (!t->aux->other) {
-                if (t->opcode == 0x57b) {
+            if (!((EHAUX *)t->condSetterList)->other) {
+                if (t->opcode_u32 == 0x57b) {
                     Tuple *mark = t->next;
-                    while (mark->opcode != 0x57c || mark->aux->other != t)
+                    while (mark->opcode_u32 != 0x57c || ((EHAUX *)mark->condSetterList)->other != t)
                         mark = mark->next;
                     Tuple::Remove(mark, 0);
                 }
@@ -244,7 +208,7 @@ int EhSyncWalk(tagFUNC *func, int renumber)
         }
         case 0x581:
             if (!renumber) {
-                _eh_info *info = t->aux->info;
+                _eh_info *info = ((EHAUX *)t->condSetterList)->info;
                 if (info->flags & 0x800) {
                     info->flags &= ~0x400;
                     sawLive = 1;

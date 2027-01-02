@@ -5,28 +5,12 @@
 #include "fesymbol.h"
 #include "func.h"
 #include "tuple.h"
+#include "symbol.h"
 #include "accessors.h"
 #include "context.h"
 #pragma pack(push, 1)
 #pragma pack(pop)
 namespace OptDbg { struct SymDefRangeInfo; }
-struct tagSYM {
-    unsigned short number;                          // 0x00: the low 12 bits are the register number
-    unsigned short field_2;
-    tagSYMBOL *symbol;                              // 0x04
-    unsigned char kind;                             // 0x08
-    unsigned char flags;                            // 0x09
-    short field_a;
-    tagSYM *base;                                   // 0x0c: the symbol that this one is a part of
-    char field_10[0x10];
-    int reg;                                        // 0x20: index into the CodeView register map
-    int size;                                       // 0x24
-    char field_28[0x18];
-    OptDbg::SymDefRangeInfo *info;                  // 0x40
-    tagSYM *tracked;                                // 0x44: the symbol whose range stands for this one's
-    int hasTracked;                                 // 0x48
-    char field_4c[0x18];
-};
 struct CV_LVARFLAGS {
     unsigned short fIsParam : 1;
     unsigned short rest : 15;
@@ -129,11 +113,11 @@ static __forceinline SymDefRangeInfo *Make(tagSYMBOL *symbol)
 __declspec(noinline)
 SymDefRangeInfo *CDbgInfoGenerator::GetDbgSymbol(tagSYM *sym)
 {
-    SymDefRangeInfo *info = sym->info;
+    SymDefRangeInfo *info = (SymDefRangeInfo *)sym->info_40;
     if (!info) {
         tagSYMBOL *symbol = sym->symbol;
         info = Make(symbol);
-        sym->info = info;
+        sym->info_40 = info;
     }
     return info;
 }
@@ -146,7 +130,7 @@ static __forceinline unsigned StorageClass(const tagSYMBOL *symbol) { unsigned c
 // The assertions on the values keep each read a value of its own, as in the original.
 static __forceinline unsigned CodeViewRegister(const tagSYM *reg)
 {
-    unsigned code = g_10022368[reg->reg];
+    unsigned code = g_10022368[reg->reg_int];
     __assume(code != 0);
     return code;
 }
@@ -186,7 +170,7 @@ void CDbgInfoGenerator::CollectDefRange(ReachingName::ReachingNamingDefInfo *def
         if (sym == part && part->size * 8 == MscGetCorrespondingXMMRegister(reg, 0)->size)
             reg = MscGetCorrespondingXMMRegister(reg, 0);
         packed = maybe << 16 | CodeViewRegister(reg);
-        if ((reg->number & 0xfff) < sym->size) {
+        if (reg->type.Size() < sym->size) {
             offset = GetNormalizedSymbolOffset(part);
             type = S_DEFRANGE_SUBFIELD_REGISTER;
         } else
@@ -213,7 +197,7 @@ void CDbgInfoGenerator::CollectDefRange(ReachingName::ReachingNamingDefInfo *def
             param = IsParam(base->symbol);
             if (reg) {
                 type = S_DEFRANGE_REGISTER_REL;
-                packed = g_10022368[reg->reg];
+                packed = g_10022368[reg->reg_int];
                 if (member) {
                     long inParent = GetNormalizedSymbolOffset(base);
                     if (inParent >= 0x1000)
@@ -273,7 +257,7 @@ void CDbgInfoGenerator::DiscoverTrackingLocalSyms()
             if (!norm || sym->hasTracked)
                 continue;
             if (norm->kind == 8 || norm->kind == 7) {
-                if (sym->kind == 4 && !norm->info) {
+                if (sym->kind == 4 && !norm->info_40) {
                     enregistered.push_back(norm);
                     GetDbgSymbol(norm);
                 }
@@ -300,7 +284,7 @@ void CDbgInfoGenerator::DiscoverTrackingLocalSyms()
                 reg = GetBaseRegisterOptimized(func, sym);
             unsigned code = 0;
             if (reg) {
-                code = g_10022368[reg->reg];
+                code = g_10022368[reg->reg_int];
                 info->AddReachingNameRanges(S_DEFRANGE_REGISTER_REL, member ? PackMember(code, inParent) : code,
                     sym->symbol->offset, func->symbol, 0, func->symbol->length, attrib);
             } else

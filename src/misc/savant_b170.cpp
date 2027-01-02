@@ -3,64 +3,13 @@
 #include "fesymbol.h"
 #include <string.h>
 #include "real_constant.h"
+#include "tuple.h"
+#include "symbol.h"
 
-struct tagSYM;
-
-class TupleType {
-public:
-    unsigned bits;      // bits 12..16: the base type
-    TupleType() : bits(0) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-
-class Tuple {
-public:
-    void *vtable;               // 0x00
-    Tuple *next;                // 0x04
-    int opcode;                 // 0x08
-    unsigned char kind;         // 0x0c
-    unsigned char flags;        // 0x0d
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;             // 0x10
-    int field_14;               // 0x14
-    Tuple *prev;                // 0x18
-    void *block;                // 0x1c
-    unsigned short line;        // 0x20
-    unsigned short field_22;
-    union {
-        s_realt real;           // 0x24
-        struct {
-            tagSYM *sym;        // 0x24
-            int field_28;       // 0x28
-            int field_2c;       // 0x2c
-        };
-    };
-    Tuple *src;                 // 0x30
-    Tuple *dst;                 // 0x34
-    int field_38;
-    int field_3c;
-    int field_40;
-    int field_44;
-    unsigned short field_48;
-    unsigned short field_4a;
-
-    unsigned short Size() const { return (unsigned short)(type.bits & 0xfff); }
-
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static Tuple *MakeIntConst(TupleType type, __int64 value);
-    static Tuple *MakeTmpCompare(unsigned long opcode, TupleType type, Tuple *a, Tuple *b,
-                                 void (__fastcall *fn)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *MakeBranch(unsigned long opcode, unsigned char cond, Tuple *a, Tuple *b, Tuple *c,
-                             void (__fastcall *fn)(Tuple *, Tuple *), Tuple *extra);
-    static Tuple *MakeLabel(tagSYMBOL *sym);
-    static Tuple *MakeTmpUnary(unsigned long opcode, TupleType type, Tuple *t,
-                               void (__fastcall *fn)(Tuple *, Tuple *), Tuple *extra);
-    static Tuple *MakeCodeAddr(unsigned long opcode, tagSYMBOL *sym);
-    static Tuple *MakeCall(unsigned long opcode, TupleType type, Tuple *a, Tuple *b, unsigned char cond,
-                           void (__fastcall *fn)(Tuple *, Tuple *), Tuple *extra);
-    static Tuple *AppendSrc(Tuple *t, Tuple *src);
-};
+static __forceinline unsigned short TupleSize(const Tuple *t)
+{
+    return (unsigned short)(t->type.bits & 0xfff);
+}
 
 class rwlock {
 public:
@@ -70,13 +19,6 @@ public:
 extern rwlock *global_symtab_lock;
 
 #pragma pack(push, 1)
-struct tagSYM {
-    int field_0;             // 0x00
-    tagSYMBOL *field_4;      // 0x04
-    char field_8[4];         // 0x08
-    tagSYM *field_c;         // 0x0c
-};
-
 
 // A symbolic initializer record: the value of a constant starts at 0xe.
 struct initil {
@@ -141,19 +83,19 @@ tagSYM *__fastcall MscFloatConst(Tuple *t, bool b)
     MscRoundFloatToSize(t);
     rwlock *lock = global_symtab_lock;
     lock->AcquireExclusive();
-    tagSYM *sym = MscFindFloatConst(&t->real, t->Size());
+    tagSYM *sym = MscFindFloatConst((s_realt *)&t->real, TupleSize(t));
     if (sym) {
-        InterlockedSaturatedAdd16(&((tagSYMBOL *)sym->field_c->field_4)->priority, 1);
+        InterlockedSaturatedAdd16(&sym->base->symbol->priority, 1);
     } else {
-        unsigned len = t->Size() * 2 + 9;
+        unsigned len = TupleSize(t) * 2 + 9;
         char *buf = getmem(5, len);
-        int size = t->Size();
+        int size = TupleSize(t);
         if (size == 8) {
-            value.d = t->real.value;
+            value.d = ((s_realt *)&t->real)->value;
             sprintf_s(buf, len, "__real@%.8x%.8x", value.words[1], value.words[0]);
         } else {
             if (size == 4) {
-                if (_FMrt_r4(&t->real, &value.f) && b)
+                if (_FMrt_r4((s_realt *)&t->real, &value.f) && b)
                     warning(2, 0x2f4);
             } else {
                 assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\misc.c", 0x1ba6);
@@ -162,9 +104,9 @@ tagSYM *__fastcall MscFloatConst(Tuple *t, bool b)
             }
             sprintf_s(buf, len, "__real@%.8x", value.words[0]);
         }
-        tagSYMBOL *symbol = newnametabwithname(buf, &Symtab0, 5, t->Size(), 4, MPOOL_4, 1, 0x1a0, 0, 0, 1);
+        tagSYMBOL *symbol = newnametabwithname(buf, &Symtab0, 5, TupleSize(t), 4, MPOOL_4, 1, 0x1a0, 0, 0, 1);
         symbol->flags &= ~0x2000;
-        MscAddFloatConstSsr(&t->real, symbol, t->Size(), (long)buf);
+        MscAddFloatConstSsr((s_realt *)&t->real, symbol, TupleSize(t), (long)buf);
         initil *init = new_init(INIT_KEY);
         unsigned long key = symbol->field_28_int;
         init->field_c = 0;
@@ -172,11 +114,11 @@ tagSYM *__fastcall MscFloatConst(Tuple *t, bool b)
         init->subrecord = new_init(INIT_REAL);
         init->subrecord->count = 1;
         init->subrecord->field_8 = 5;
-        init->subrecord->size = (unsigned short)t->Size();
-        memcpy(&init->subrecord->real, &value, t->Size());
+        init->subrecord->size = (unsigned short)TupleSize(t);
+        memcpy(&init->subrecord->real, &value, TupleSize(t));
         put_init(init, symbol);
         sym = SymMakeUserVar(putsym(&Symtab0, symbol, PUTSYM_1));
     }
     lock->Release();
-    return SymMakeEquiv(sym, t->type, t->Size(), 0);
+    return SymMakeEquiv(sym, t->type, TupleSize(t), 0);
 }

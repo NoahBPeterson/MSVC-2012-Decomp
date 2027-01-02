@@ -2,17 +2,7 @@
 // tree that computes one to where it is used.
 // build: ltcg
 #include "tuple.h"
-
-// What this function reads of a symbol.
-struct tagSYM {
-    TupleType type;                                 // 0x00
-    char field_4[0x14];                             // 0x04
-    Tuple *definition;                              // 0x18
-    char field_1c[0x40];                            // 0x1c
-    Tuple *intrinDef;                               // 0x5c the intrinsic that sets the symbol
-    unsigned short intrinMoved : 1;                 // 0x60 its tree already stands at a use
-    unsigned short intrinVaries : 1;                //      set by different instructions: leave it alone
-};
+#include "symbol.h"
 
 struct tagINTR_INFO {
     unsigned __int64 flags;                         // 0x40: can be shared

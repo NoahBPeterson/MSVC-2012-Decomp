@@ -1,9 +1,5 @@
 // build: ltcg
-class Tuple {
-public:
-    char pad[0x48];
-    unsigned short op;
-};
+#include "tuple.h"
 
 class DPCCodeEmitter {
 protected:

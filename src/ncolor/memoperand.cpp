@@ -5,6 +5,7 @@
 #include "tuple.h"
 #include <string.h>
 #include "context.h"
+#include "symbol.h"
 CHECKED_READ(home)
 CHECKED_READ(kind)
 CHECKED_READ(ranges)
@@ -13,15 +14,6 @@ CHECKED_READ(ranges)
 struct SymHome {
     char pad_0[0x38];
     unsigned candidate;                             // 0x38
-};
-struct tagSYM {
-    char pad_0[0xc];
-    SymHome *home;                                  // 0xc
-    char pad_10[0x14];
-    int size;                                       // 0x24
-    int offset;                                     // 0x28
-    char pad_2c[4];
-    unsigned char alignment;                        // 0x30
 };
 struct tagNCOLTUPRGN {
     tagNCOLTUPRGN *next;
@@ -205,7 +197,7 @@ int NColMemOprModifiedInLife(Tuple *memory, tagNCOLLIFETIME *life, tagSYM *store
         return 0;
     }
     tagSYM *sym = memory->sym;
-    SymHome *home = Read_home(sym);
+    SymHome *home = (SymHome *)Read_home(sym);
     for (tagNCOLTUPRGN *range = Read_ranges(life); range; range = range->next) {
         unsigned position = range->start;
         Tuple *t = State()->tuples[position];
@@ -218,11 +210,11 @@ int NColMemOprModifiedInLife(Tuple *memory, tagNCOLLIFETIME *life, tagSYM *store
                     if (dst->kind != KIND_REG || dst->reg)
                         continue;
                     // Another candidate: it is written to its own place in memory where its bit is set.
-                    tagNCOLLIFETIME *other = &tlsContext.candidates[dst->sym->home->candidate];
+                    tagNCOLLIFETIME *other = &tlsContext.candidates[((SymHome *)dst->sym->home)->candidate];
                     if (!other->memory)
                         continue;
                     tagSYM *otherSym = other->memory->sym;
-                    if (otherSym->home != home)
+                    if ((SymHome *)otherSym->home != home)
                         continue;
                     if (otherSym != sym
                         && (otherSym->offset >= sym->size + sym->offset || sym->offset >= otherSym->size + otherSym->offset))

@@ -2,6 +2,7 @@
 // each way out of them a call of the whole function.
 #include "fesymbol.h"
 #include "func.h"
+#include "block.h"
 struct tagSYM;
 struct tagBV;
 
@@ -63,22 +64,10 @@ struct tagSYM {
     unsigned char storage;
 };
 
-struct tagBLOCK;
 struct Arc {
     int field_0;
     Arc *next;
     tagBLOCK *block;
-};
-struct tagBLOCK {
-    tagBLOCK *next;
-    int field_4;
-    Arc *preds;
-    char field_c[0xc];
-    unsigned inInlinee : 1;     // 0x18
-    Tuple *first;               // 0x1c
-    Tuple *last;                // 0x20
-    char field_24[0xac];
-    __int64 count;              // 0xd0
 };
 
 struct BottomUpInfo {
@@ -171,7 +160,7 @@ void PtInlMakeInlineeCopy(tagFUNC *func, Tuple **origFirst, Tuple **origLast, ta
             continue;
         }
 
-        for (Arc *arc = block->preds; arc; arc = arc->next) {
+        for (Arc *arc = (Arc *)block->preds; arc; arc = arc->next) {
             if (!arc->block->inInlinee)
                 continue;
 

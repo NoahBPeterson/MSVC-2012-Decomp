@@ -5,6 +5,7 @@
 #include "loop.h"
 #include "block.h"
 #include "tuple.h"
+#include "symbol.h"
 #include "bitvector.h"
 #include "accessors.h"
 #include "context.h"
@@ -24,16 +25,6 @@ struct tagHSHENTRY {
     char field_0[0xc];
     Tuple *operands;                                // 0x0c: the operands of the expression
 };
-
-struct tagSYM {
-    char field_0[0x18];
-    Tuple *definition;                              // 0x18
-    tagHSHENTRY *value;                             // 0x1c: the expression this symbol stands for
-    unsigned long number;                           // 0x20: its bit in the symbol vectors
-};
-
-
-
 
 struct tagINTR_INFO {
     unsigned __int64 flags;                         // 0x40: may be shared
@@ -132,7 +123,7 @@ Tuple *__fastcall GoptInvariantCodeMotion(Tuple *t, tagLOOP *loop, unsigned char
         if (!dst || !IsSymRef(dst))
             return t;
         sym = dst->sym;
-        if (!sym->value)
+        if (!sym->value_1c)
             return t;
     } else {
         if (IsSymRef(dst) && dst->sym->definition)
@@ -177,15 +168,15 @@ Tuple *__fastcall GoptInvariantCodeMotion(Tuple *t, tagLOOP *loop, unsigned char
 
     // Every operand has to be invariant as well.
     if (t->kind == 0x12 || t->kind == 0x10) {
-        for (Tuple *s = sym->value->operands; s; s = s->next) {
-            if (IsSymRef(s) && s->sym->value) {
+        for (Tuple *s = ((tagHSHENTRY *)sym->value_1c)->operands; s; s = s->next) {
+            if (IsSymRef(s) && s->sym->value_1c) {
                 if (!GoptInvariantCodeMotionOk(s))
                     return t;
             }
         }
     } else {
         for (Tuple *s = t->src; s; s = s->next) {
-            if (IsSymRef(s) && s->sym->value) {
+            if (IsSymRef(s) && s->sym->value_1c) {
                 if (!GoptInvariantCodeMotionOk(s))
                     return t;
             } else if (s->kind == 6) {
@@ -222,7 +213,7 @@ Tuple *__fastcall GoptInvariantCodeMotion(Tuple *t, tagLOOP *loop, unsigned char
     SbvSetBit(tlsContext.tls_de1c, number);
 
     if (t->opcode == OP_ASSIGN) {
-        if (IsSymRef(dst) && dst->sym->value) {
+        if (IsSymRef(dst) && dst->sym->value_1c) {
             unsigned long dstNumber = t->dst->sym->number;
             SbvSetBit(loop->first->hoisted, dstNumber);
             SbvSetBit(tlsContext.headerSet, dstNumber);

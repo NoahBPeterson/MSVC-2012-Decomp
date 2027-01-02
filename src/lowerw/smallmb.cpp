@@ -1,5 +1,6 @@
 // Testing whether a type is equivalent to a small managed base type.
 #include "tuple.h"
+#include "symbol.h"
 
 #pragma pack(push, 1)
 struct Sym {
@@ -10,18 +11,12 @@ struct Sym {
     char pad2[0x1b];
     unsigned flags_3b;
 };
-struct tagSYM {
-    char field_0[4];
-    unsigned field_4;
-    char field_8[4];
-    Sym *field_c;
-};
 #pragma pack(pop)
 
 // @ 0x101f4280 exact
 unsigned char __fastcall WvmTypeIsSmallMbEquivBase(TupleType type, tagSYM *sym)
 {
-    Sym *p = sym->field_c;
+    Sym *p = (Sym *)sym->base_p;
     Sym *inner = p->next;
     if ((type.BaseType() != 6 && type.BaseType() != 7) ||
         p->type.BaseType() == 6 || p->type.BaseType() == 7)

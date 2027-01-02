@@ -4,6 +4,7 @@
 #include "block.h"
 #include "bitvector.h"
 #include "tuple.h"
+#include "symbol.h"
 #include "context.h"
 
 // A sparse bit vector: a sorted list of 64-bit words, and the thread's pool of its nodes.
@@ -24,17 +25,6 @@ struct SymInfo {
     char field_0[0x20];
     int field_20;
 };
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;                                 // 0x08
-    char field_9[3];
-    SymInfo *field_c;                                   // 0x0c
-    char field_10[8];
-    Tuple *field_18;                                    // 0x18
-    char field_1c[4];
-    unsigned long number;                               // 0x20
-};
-
 static __forceinline CContext *getState()
 {
     // The embedded context cannot be null. Stating this keeps the pool
@@ -127,8 +117,8 @@ void __fastcall VNF_SimpleDeadStores(tagFUNC *func)
                 continue;
             bool dead = t->dst != 0;
             for (Tuple *op = t->dst; op; op = op->next) {
-                if (symbolMask(op) && op->sym->field_18) {
-                    if (testBit(bv, op->sym->field_c->field_20))
+                if (symbolMask(op) && op->sym->value_18) {
+                    if (testBit(bv, ((SymInfo *)op->sym->symbol_c)->field_20))
                         dead = false;
                 } else {
                     dead = false;
@@ -139,8 +129,8 @@ void __fastcall VNF_SimpleDeadStores(tagFUNC *func)
                 continue;
             }
             for (Tuple *op = t->src; op; op = op->next) {
-                if (symbolMask(op) && op->sym->field_18)
-                    setBit(bv, op->sym->field_c->field_20);
+                if (symbolMask(op) && op->sym->value_18)
+                    setBit(bv, ((SymInfo *)op->sym->symbol_c)->field_20);
             }
         }
     }

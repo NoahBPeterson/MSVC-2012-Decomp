@@ -1,20 +1,8 @@
+#include "tuple.h"
 #pragma pack(push, 1)
-class Tuple;
 struct Label {
     char field_0[0x37];
     Tuple *tuple;
-};
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    char field_e[0x16];
-    Label *label;
-    char field_28[8];
-    Tuple *src;
 };
 #pragma pack(pop)
 
@@ -28,7 +16,7 @@ int TupIsReturnFromCatch(Tuple *t)
         return 1;
     if (t->opcode != 0x547)
         return 0;
-    Tuple *target = t->src->label->tuple->next;
+    Tuple *target = ((Label *)t->src->sym)->tuple->next;
     while (target->kind == 0x1a)
         target = target->next;
     return target->kind == 0x18;

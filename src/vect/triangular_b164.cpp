@@ -1,23 +1,8 @@
 // build: ltcg
 // Vectoriser: is there anything in a loop that keeps its length from being computed before it runs?
 #include "block.h"
+#include "tuple.h"
 struct LoopInfo;
-
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    char field_10[0x18];
-    tagBLOCK *block;                // 0x28
-    char field_2c[0x10];
-    LoopInfo *loop;                 // 0x3c
-};
-
 
 struct Coefficient {
     Coefficient *next;
@@ -38,8 +23,8 @@ bool VNF_IsTriangularLoop(Tuple *);
 // @ 0x101e8a90 exact
 bool sub_101e8a90(Tuple *loop)
 {
-    tagBLOCK *end = loop->next->block;
-    for (tagBLOCK *b = loop->loop->first->block; b && b != end; b = b->next) {
+    tagBLOCK *end = loop->next->blockOf;
+    for (tagBLOCK *b = ((LoopInfo *)loop->loop)->first->blockOf; b && b != end; b = b->next) {
         for (Tuple *t = b->start->next; t != b->end; t = t->next) {
             if (t->flags & 1) {
                 if (t->kind == 0xe)
@@ -55,7 +40,7 @@ bool sub_101e8a90(Tuple *loop)
 // The callee's body (its marker is in vect_vnf/loops.cpp): the link sees that it leaves edx alone.
 bool VNF_IsTriangularLoop(Tuple *t)
 {
-    LoopInfo *info = t->loop;
+    LoopInfo *info = (LoopInfo *)t->loop;
     Coefficient *c;
     for (c = info->lowerCoefficients; c; c = c->next) {
         if (c->iv)

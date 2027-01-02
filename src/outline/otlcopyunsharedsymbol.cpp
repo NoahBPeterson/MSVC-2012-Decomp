@@ -3,20 +3,11 @@
 #include "fesymbol.h"
 #include "module.h"
 #include "context.h"
+#include "symbol.h"
 struct tagSYMTAB;
 struct tagBESYMTAB;
 struct SymbolRef { int field_0; SymbolRef *next; unsigned long hash; };
 struct SymbolList { int field_0; SymbolRef *first; };
-struct tagSYM {
-    int field_0;
-    tagSYMBOL *symbol;
-    char field_8[8];
-    tagSYM *next;
-    char field_14[0x25];
-    char field_39, field_3a, field_3b;
-    int field_3c;
-    tagSYM *copy;
-};
 tagSYMBOL *symlook(unsigned long, tagMOD *);
 tagSYMBOL *symlookglobal(unsigned long, tagMOD *);
 void symcopy(tagSYMBOL *, tagSYMTAB *);
@@ -27,8 +18,8 @@ void OtlCopyUnsharedSymbol(tagSYM *sym, tagFUNC *from, tagFUNC *to, tagBESYMTAB 
 {
     for (tagSYM *member = sym->next; member; member = member->next) {
         member->field_39 = sym->field_39;
-        member->field_3a = sym->field_3a;
-        member->field_3b = sym->field_3b;
+        member->flags_3a_b = sym->flags_3a_b;
+        member->flags_3b = sym->flags_3b;
     }
     tagSYM *copy = SymCopyToSymtab(sym, table);
     CContext *state = &tlsContext;

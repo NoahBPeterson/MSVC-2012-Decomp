@@ -7,6 +7,7 @@
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
+#include "symbol.h"
 #include "bitvector.h"
 #include "accessors.h"
 #include "context.h"
@@ -45,20 +46,6 @@ struct PointsTo {
 
 
 struct ParamInfo;
-struct tagSYM {
-    char field_0[4];
-    tagSYMBOL *symbol;              // 0x04
-    unsigned char kind;             // 0x08
-    unsigned char flags;            // 0x09
-    char field_a[2];
-    tagSYM *base;                   // 0x0c
-    int field_10;                   // 0x10
-    char field_14[4];
-    Tuple *definition;              // 0x18
-    char field_1c[0x38 - 0x1c];
-    PointsTo *pointsTo;             // 0x38
-};
-
 
 struct Definition {                 // 0x18 bytes
     char field_0[8];
@@ -217,7 +204,7 @@ void ItfSummarizeFuncInterf(tagFUNC *func, unsigned firstDef, unsigned endDef)
 
     if (pointers) {
         if (number) {
-            for (PasEntry *e = SSGetBESym(func->returnAddress)->pointsTo->entries; e; e = e->next) {
+            for (PasEntry *e = ((PointsTo *)SSGetBESym(func->returnAddress)->field_38_p)->entries; e; e = e->next) {
                 SbvSetBit(known, e->index);
                 SbvSetBit(tlsContext.paramPas[0], ItfGetRealIndex(e->index));
             }
@@ -249,7 +236,7 @@ void ItfSummarizeFuncInterf(tagFUNC *func, unsigned firstDef, unsigned endDef)
                 referenced = 1;
             }
 
-            tagBV *definitions = param->pointsTo->definitions;
+            tagBV *definitions = ((PointsTo *)param->field_38_p)->definitions;
             if (Known(symbol)->get_ipNotGlobalParamsBv()
                 && SbvTestBit(Known(symbol)->get_ipNotGlobalParamsBv(), number)) {
                 if (!killed || !referenced) {
@@ -286,14 +273,14 @@ void ItfSummarizeFuncInterf(tagFUNC *func, unsigned firstDef, unsigned endDef)
             }
 
             if (definitions) {
-                for (PasEntry *e = param->pointsTo->entries; e; e = e->next) {
+                for (PasEntry *e = ((PointsTo *)param->field_38_p)->entries; e; e = e->next) {
                     SbvSetBit(known, e->index);
                     if (tlsContext.managed && isThis)
                         SbvSetBit(throughThis, e->index);
                     SbvSetBit(tlsContext.paramPas[number], ItfGetRealIndex(e->index));
                 }
                 if (tlsContext.tls_ec5c) {
-                    for (PasEntry *e = State()->tls_ec5c->pointsTo->entries; e; e = e->next) {
+                    for (PasEntry *e = ((PointsTo *)State()->tls_ec5c->field_38_p)->entries; e; e = e->next) {
                         if (SbvAnyCommon(definitions, e->definitions))
                             SbvSetBit(known, e->index);
                         if (tlsContext.managed && isThis)

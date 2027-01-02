@@ -2,23 +2,13 @@
 // The exception table of a method that uses structured exception handling.
 #include "module.h"
 #include "context.h"
+#include "tuple.h"
 struct tagFUNC;
 struct tagSYMBOL;
 struct tagCILMETASCOPE;
 struct DATABUF;
 
 struct tagREGION;
-class Tuple {
-public:
-    char field_0[0xc];
-    unsigned char kind;                             // 0x0c
-    char field_d[0xb];
-    long offset;                                    // 0x18: a label's offset in the code
-    char field_1c[8];
-    Tuple *field_24;                                // 0x24
-    char field_28[4];
-    Tuple *field_2c;                                // 0x2c
-};
 
 // A guarded region of the function.
 struct EitRegion {
@@ -58,10 +48,10 @@ __declspec(noinline) long WvmCoGetLabelOffset(Tuple *tuple)
 {
     Tuple *label;
     if (tuple->kind == 0x1a)
-        label = tuple->field_2c;
+        label = (Tuple *)tuple->field_2c;
     else
-        label = tuple->field_24;
-    return label->offset;
+        label = tuple->field_24_tuple;
+    return label->field_18;                         // the label's offset in the code
 }
 
 static __forceinline unsigned long ClassToken()
@@ -87,15 +77,15 @@ void WvmEmitEITForSEH(tagFUNC *, long offset, DATABUF *buf)
             EitRegion *region = entry->region;
             tryStart = WvmCoGetLabelOffset(region->tryStart) - offset;
             tryEnd = WvmCoGetLabelOffset(region->tryEnd) - offset;
-            handlerStart = region->handlerStart->offset - offset;
-            handlerEnd = region->handlerEnd->offset - offset;
+            handlerStart = region->handlerStart->field_18 - offset;
+            handlerEnd = region->handlerEnd->field_18 - offset;
             switch (region->kind) {
             default:
                 token = ClassToken();
                 kind = region->flags & 2 ? 4 : 2;
                 break;
             case 1:
-                token = region->filter->offset - offset;
+                token = region->filter->field_18 - offset;
                 kind = 1;
                 break;
             }

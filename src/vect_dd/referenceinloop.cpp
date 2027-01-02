@@ -1,12 +1,8 @@
 struct tagBV;
+#include "tuple.h"
 struct LoopInfo {
     char field_0[0x30];
     unsigned long number;
-};
-class Tuple {
-public:
-    char field_0[0x3c];
-    LoopInfo *loop;
 };
 struct tagDDSortedReferences {
     char field_0[8];
@@ -21,5 +17,5 @@ bool DD_SomeReferenceAppearsInLoop(Tuple *t, tagDDSortedReferences &refs)
 {
     tagBV *reads = refs.reads;
     tagBV *writes = refs.writes;
-    return (writes && SbvTestBit(writes, t->loop->number)) || (reads && SbvTestBit(reads, t->loop->number));
+    return (writes && SbvTestBit(writes, ((LoopInfo *)t->loop)->number)) || (reads && SbvTestBit(reads, ((LoopInfo *)t->loop)->number));
 }

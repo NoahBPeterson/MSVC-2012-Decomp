@@ -1,63 +1,18 @@
 // build: ltcg
 // Moves a length-changing convert below the operation it converts.
 #include "context.h"
+#include "tuple.h"
+#include "symbol.h"
 enum tagMEMPOOL { Pool0, MEMPOOL_ONE, POOL_TWO };
 
-class TupleType {
-public:
-    unsigned bits;              // bits 0..11: the size in bytes; bits 12..16: the base type
-    TupleType() : bits(0) {}
-    TupleType(unsigned base, unsigned size)
-    {
-        // The field first and the assertion after it: c2 then widens the size in the register of the result.
-        unsigned field = (base & 0x1f) << 12;
-        __assume(size <= 8);
-        bits = (size & 0xfff) | field;
-    }
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-    static bool EquivType(const TupleType &a, const TupleType &b);
-};
-
-class Tuple;
-
-// The symbol behind a register or temporary operand.
-struct tagSYM {
-    char field_0[0xc];
-    tagSYM *base;               // +0x0c
-    char field_10[8];
-    Tuple *definition;          // +0x18
-    char field_1c[0xc];
-    long offset;                // +0x28
-};
-
-class Tuple {
-public:
-    void *vtable;               // +0x00
-    Tuple *next;                // +0x04
-    unsigned long opcode;       // +0x08
-    unsigned char kind;         // +0x0c
-    unsigned char flags;        // +0x0d
-    unsigned char field_e;      // +0x0e
-    unsigned char condition;    // +0x0f
-    TupleType type;             // +0x10
-    int field_14;               // +0x14
-    int field_18;               // +0x18
-    int field_1c;               // +0x1c
-    unsigned short line;        // +0x20
-    unsigned short field_22;    // +0x22
-    union {
-        tagSYM *sym;            // +0x24 of a leaf
-        unsigned char field_24; // +0x24 of an instruction
-    };
-    int field_28;               // +0x28
-    int field_2c;               // +0x2c
-    Tuple *src;                 // +0x30
-    Tuple *dst;                 // +0x34
-    int field_38;               // +0x38
-
-    static void DetachInstrMemRefRegs(Tuple *t);
-};
+// The type of a value of the given base type and size in bytes.
+static __forceinline TupleType MakeTupleType(unsigned base, unsigned size)
+{
+    // The field first and the assertion after it: c2 then widens the size in the register of the result.
+    unsigned field = (base & 0x1f) << 12;
+    __assume(size <= 8);
+    return TupleType((size & 0xfff) | field);
+}
 
 Tuple *OptLiftSrc(Tuple *t, Tuple *parent);
 Tuple *OptInsertConvert(Tuple *src, Tuple *parent, TupleType type);
@@ -85,10 +40,10 @@ __declspec(noinline) bool TupleType::EquivType(const TupleType &a, const TupleTy
     return ((a.bits ^ b.bits) & 0x1ffff) == 0;
 }
 
-// @ 0x10170d30 forced 0,37,1,2,3,4,5,6,7,18,19,20,21,22,23,24,27,28,29,31,32,33,34,35,36,8,9,10,15,16,17,11,12,13,14,25,26,30~; frame align pad; prio _next$1 last; reg _c$1 esi; reg s526 eax
+// @ 0x10170d30 forced 0,37,1,2,3,4,5,6,7,18,19,20,21,22,23,24,27,28,29,31,32,33,34,35,36,8,9,10,15,16,17,11,12,13,14,25,26,30~; frame align pad; prio _next$1 last; reg _c$1 esi; reg s524 eax
 Tuple *__fastcall OptPushLengthConvert(Tuple *t, Tuple *parent, int force)
 {
-    if (t->opcode != OPCONVERT)
+    if (t->opcode_u32 != OPCONVERT)
         return t;
     TupleType srcType = t->src->type;
     TupleType type = t->type;
@@ -102,8 +57,8 @@ Tuple *__fastcall OptPushLengthConvert(Tuple *t, Tuple *parent, int force)
     unsigned dstBase = type.BaseType();
     if (!((1 << dstBase) & 0x1e) || dstSize > 8)
         return t;
-    TupleType newType(srcBase, dstSize);
-    switch (t->src->opcode) {
+    TupleType newType = MakeTupleType(srcBase, dstSize);
+    switch (t->src->opcode_u32) {
     case OPNEG:
     case OPADD:
     case OPADD + 1:
@@ -147,18 +102,18 @@ Tuple *__fastcall OptPushLengthConvert(Tuple *t, Tuple *parent, int force)
         t = OptInsertConvert(instr, parent, type);
         if (!IS_LEAF(t)) {
             Tuple::DetachInstrMemRefRegs(t);
-            t->field_24 = 2;
+            t->field_24b = 2;
         }
     }
     Tuple *next;
     for (Tuple *s = instr->src; s; s = next) {
         next = s->next;
-        if (instr->opcode == OP_CONDSET && s == instr->src)
+        if (instr->opcode_u32 == OP_CONDSET && s == instr->src)
             continue;
         Tuple *c = OptInsertConvert(s, instr, newType);
         if (!IS_LEAF(c)) {
             Tuple::DetachInstrMemRefRegs(c);
-            c->field_24 = 2;
+            c->field_24b = 2;
         }
     }
     TREE_CHANGED = 1;

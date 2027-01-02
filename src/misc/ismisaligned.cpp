@@ -1,17 +1,9 @@
 // Returns whether a memory tuple has less alignment than required.
+#include "tuple.h"
+
 struct SymAlign {
     char pad_00[0x30];
     unsigned char align; // 0x30
-};
-
-class Tuple {
-public:
-    char pad_00[0x0c];
-    unsigned char kind;     // 0x0c
-    char pad_0d[0x17];
-    SymAlign *sym;          // 0x24
-    char pad_28[0x14];
-    unsigned char field_3c; // 0x3c
 };
 
 // @ 0x10171b90 forced 0,2,1,3,6,7,4,5,8,9,10,11,12,13,14
@@ -23,11 +15,11 @@ int __fastcall MscIsMisAligned(Tuple *t, int align)
         return 0;
     unsigned int curAlign = 1;
     if (t->kind == 6) {
-        unsigned int a = t->field_3c;
+        unsigned int a = t->field_3c_u8;
         if (a >= curAlign)
             curAlign = a;
     } else if (t->kind == 2) {
-        curAlign = t->sym->align;
+        curAlign = ((SymAlign *)t->sym)->align;
     } else {
         return 0;
     }

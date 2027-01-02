@@ -2,61 +2,13 @@
 // LurLoopIsOneIfIteration: do { if (cond) body } while (once) - the loop body runs at most one iteration.
 #include "loop.h"
 #include "block.h"
+#include "symbol.h"
+#include "tuple.h"
 
 enum LUR_ANALYSIS_RESULT { LUR_OK = 0, LUR_KILLED = 0x1d, LUR_MAY_CHANGE = 0x1e };
 
-struct tagSYM;
 struct SsrLabel;
 struct tagARC;
-
-class TupleType {
-public:
-    unsigned bits;
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-};
-
-class Tuple {
-public:
-    void *vtable;                                       // 0x00
-    Tuple *next;                                        // 0x04
-    int opcode;                                         // 0x08
-    unsigned char kind;                                 // 0x0c
-    unsigned char iflags;                               // 0x0d
-    unsigned char field_e;                              // 0x0e
-    unsigned char condition;                            // 0x0f
-    TupleType type;                                     // 0x10
-    int field_14;                                       // 0x14
-    union { Tuple *prev; Tuple *udLink; };               // 0x18
-    void *block;                                        // 0x1c
-    unsigned short line;                                // 0x20
-    unsigned short field_22;                            // 0x22
-    union { int field_24; tagSYM *sym; SsrLabel *ssr; }; // 0x24
-    union {                                             // 0x28
-        int field_28;
-        tagSYM *reg;
-        tagBLOCK *bb;
-        __int64 ival;
-        struct { int low; int high; } icon;
-    };
-    Tuple *src;                                         // 0x30
-    Tuple *dst;                                         // 0x34
-
-    static Tuple *__fastcall FindPrevInstrBB(Tuple *t);
-};
-
-struct tagSYM {
-    char field_0[8];                                    // 0x00
-    unsigned char kind;                                 // 0x08
-    unsigned char field_9;                              // 0x09
-    unsigned char field_a;                              // 0x0a
-    unsigned char field_b;                              // 0x0b
-    void *base;                                         // 0x0c
-    char field_10[8];                                   // 0x10
-    Tuple *def;                                         // 0x18
-    char field_1c[4];                                   // 0x1c
-    unsigned number;                                    // 0x20
-    tagSYM *field_24;                                   // 0x24
-};
 
 #pragma pack(push, 1)
 struct SsrLabel {
@@ -141,7 +93,7 @@ static __forceinline int HasDefinition(Tuple *t)
 }
 
 // Volatile, because the original reads the low half again for the comparison with -1.
-static __forceinline int IsOne(Tuple *t) { return *(volatile int *)&t->icon.low == 1 && t->icon.high == 0; }
+static __forceinline int IsOne(Tuple *t) { return *(volatile int *)&t->low == 1 && t->high == 0; }
 
 // Whether the block has two successors, and block is one of them.
 static __forceinline int HasOnlyTwoSuccessors(tagBLOCK *head, tagBLOCK *block)
@@ -214,7 +166,7 @@ int __fastcall LurLoopIsOneIfIteration(tagLOOP *loop)
             return 0;
         loop->limit = s0;
     }
-    if (loop->tail == br->src->ssr->tuple->bb) {
+    if (loop->tail == ((SsrLabel *)br->src->first)->tuple->bb) {
         if (HasOnlyTwoSuccessors(loop->head, loop->tail))
             return LurLoopTailIsTrivial(loop);
     }

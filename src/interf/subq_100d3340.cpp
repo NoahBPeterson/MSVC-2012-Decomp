@@ -1,6 +1,7 @@
 // build: ltcg
 // The PAS index for dereferencing a symbol, keyed by its reaching definitions.
 #include "context.h"
+#include "symbol.h"
 struct tagSYMBOL;
 struct tagBLOCK;
 enum tagMEMPOOL { MEMPOOL_SETS = 9 };
@@ -28,21 +29,6 @@ struct tagPASINFO {
     tagBV *defs;            // 0x00
     char pad_4[4];
     tagPASRDLIST *pairs;    // 0x08
-};
-struct tagSYM {
-    unsigned field_0;       // 0x00
-    tagSYMBOL *fe;          // 0x04
-    unsigned char kind;     // 0x08
-    unsigned char flags;    // 0x09
-    char pad_a[2];
-    tagSYM *base;           // 0x0c
-    tagSYM *sibling;        // 0x10
-    char pad_14[0x10];
-    int size;               // 0x24
-    int offset;             // 0x28
-    char pad_2c[8];
-    tagSYM *next;    // 0x34
-    tagPASINFO *info;       // 0x38
 };
 struct CopySource {
     char pad_0[0xc];
@@ -142,7 +128,7 @@ static __forceinline tagBV *SymReachingDefs(tagSYM *s, tagBV *reaching)
     tagBV *all = SbvCreate(9);
     for (tagSYM *other = s->base; other; other = other->sibling) {
         if (SymOverlaps(s, other)) {
-            tagBV *defs = SbvClone(other->info->defs);
+            tagBV *defs = SbvClone(((tagPASINFO *)other->info)->defs);
             SbvAnd(defs, reaching);
             SbvOr(all, defs);
             SbvFree(defs);
@@ -154,7 +140,7 @@ static __forceinline tagBV *SymReachingDefs(tagSYM *s, tagBV *reaching)
 static __forceinline tagPASRDLIST *FindIndexDefsPair(tagSYM *s, tagBLOCK *blk, tagBV *defs, int multiple)
 {
     tagPASRDLIST *p;
-    for (p = s->info->pairs; p; p = p->next)
+    for (p = ((tagPASINFO *)s->info)->pairs; p; p = p->next)
         if (ItfSameValue(p, blk, defs, multiple))
             break;
     return p;
@@ -241,10 +227,10 @@ unsigned __fastcall GetDerefIndex(tagSYM *s, tagBV *rd, tagBV *bv, tagBLOCK *blk
             if (isNew)
                 *isNew = 1;
             pas = State()->tls_ec48++;
-            from->info->pairs = NewIndexDefsPair(pas, SbvCreateFrom(copy), blk, from->info->pairs, flag);
+            ((tagPASINFO *)from->info)->pairs = NewIndexDefsPair(pas, SbvCreateFrom(copy), blk, ((tagPASINFO *)from->info)->pairs, flag);
         }
     }
-    s->info->pairs = MakeIndexDefsPair(pas, rd, blk, s->info->pairs, flag);
+    ((tagPASINFO *)s->info)->pairs = MakeIndexDefsPair(pas, rd, blk, ((tagPASINFO *)s->info)->pairs, flag);
     tagSBV *node = SbvGetOrAddNode(State()->tls_ecf8, pas);
     node->bits |= BIT_masks[pas & 63];
     return pas;

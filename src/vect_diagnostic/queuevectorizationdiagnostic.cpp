@@ -1,11 +1,7 @@
 // build: /Zc:wchar_t-
 // Queues the vectorizer's message for a loop it did or did not vectorize, with the reason at the higher reporting levels.
+#include "tuple.h"
 struct TupleInfo { char field_0[0xb0]; unsigned char flags_b0; };
-class Tuple {
-public:
-    char field_0[0x3c];
-    TupleInfo *field_3c;
-};
 struct tagLOOP;
 enum LUR_ANALYSIS_RESULT { LUR_NONE };
 extern const int g_1001d758[107];
@@ -31,7 +27,7 @@ void VectorizerDiagnosticManager::QueueVectorizationDiagnostic(Tuple *t, LUR_ANA
     if (result == 0) {
         enqueueDiagnosticHeader(t, 0x1389);
         unsigned id = 0x11a;
-        if (!t->field_3c->flags_b0)
+        if (!((TupleInfo *)t->field_3c)->flags_b0)
             id -= 2;
         QueueDiagnostic(__NMSG_TEXT(id));
     } else {

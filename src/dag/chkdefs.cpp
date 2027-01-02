@@ -1,11 +1,7 @@
 // Checking definitions of a symbol against interfering nodes.
 #include "context.h"
-struct tagSYM {
-    unsigned typeBits;                   // 0
-    char fill_4[8];                      // 4 .. 0xb
-    tagSYM *root;                        // 0xc
-    char fill_10[0x54];                  // register table stride 0x64
-};
+#include "symbol.h"
+#include "tuple.h"
 struct tagDAGNODE;
 struct tagDAGEDGE {
     char fill_0[0x14];                   // 0 .. 0x13
@@ -16,13 +12,6 @@ struct tagDAGSYMLIST {
     tagDAGNODE *node;                    // 4
     tagDAGSYMLIST *next;                 // 8
 };
-class Tuple {
-public:
-    char fill_0[0xc];                    // 0 .. 0xb
-    unsigned char kind;                  // 0xc
-};
-
-class TupleType { public: unsigned bits; };
 extern TupleType g_103e706c;
 extern TupleType g_103e7070;
 
@@ -56,7 +45,7 @@ void __fastcall DagChkSymDefs(tagSYM *sym, tagDAGNODE *node, unsigned mode, Tupl
             DagMakeOrUpdateDep(e->node, node, mode);
         }
 
-        if (sym->typeBits == g_103e706c.bits || sym->typeBits == g_103e7070.bits) {
+        if (sym->type.bits == g_103e706c.bits || sym->type.bits == g_103e7070.bits) {
             if (tuple->kind == 0x11 || tuple->kind == 0xf)
                 return;
         }

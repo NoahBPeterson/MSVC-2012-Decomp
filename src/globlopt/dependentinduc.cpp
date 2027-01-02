@@ -1,5 +1,6 @@
 // Whether a symbol's use is one of the induction-variable kinds tied to another symbol.
 #include "tuple.h"
+#include "symbol.h"
 
 struct DepNode {
     int field_0;                                   // 0
@@ -8,15 +9,10 @@ struct DepNode {
     Tuple *dep;                                    // 0xc
 };
 
-struct tagSYM {
-    char pad_0[0x1c];
-    DepNode *node;                                 // 0x1c
-};
-
 // @ 0x1015b750 forced 0,1,2,5,6,3,4
 int __fastcall LoptIsDependentInduc(tagSYM *a, tagSYM *b)
 {
-    DepNode *node = a->node;
+    DepNode *node = (DepNode *)a->node;
     if (!node)
         return 0;
     switch (node->kind) {

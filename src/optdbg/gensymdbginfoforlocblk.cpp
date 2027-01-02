@@ -6,6 +6,7 @@
 #include "func.h"
 #include "module.h"
 #include "fesymbol.h"
+#include "symbol.h"
 #include "context.h"
 struct tagMOD;
 struct InlinedFrame;
@@ -25,13 +26,6 @@ struct SymDefRangeInfo {
     int ranges;                                     // 0x82c
 };
 }
-struct tagSYM {
-    int field_0;
-    tagSYMBOL *symbol;
-    unsigned char kind;                             // 0x8
-    char field_9[0x37];
-    OptDbg::SymDefRangeInfo *info;                  // 0x40
-};
 class IdScopeManager {
 public:
     unsigned long EncodeIdCrossScope(tagMOD *mod, bool flag, unsigned long id);
@@ -123,7 +117,7 @@ void CDbgInfoGenerator::GenSymDbgInfoForLocBlk(tagLOCBLK *block)
         if (!IsTracked(symbol))
             continue;
         tagSYM *sym = SSGetBESym(symbol);
-        SymDefRangeInfo *info = sym->info;
+        SymDefRangeInfo *info = (SymDefRangeInfo *)sym->info_40;
         if (!info || !info->ranges)
             continue;
         if (sym->kind == 8)

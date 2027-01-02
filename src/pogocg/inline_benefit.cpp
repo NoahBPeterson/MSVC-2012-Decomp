@@ -4,6 +4,7 @@
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
+#include "symbol.h"
 #include "bitvector.h"
 #include "context.h"
 enum tagMEMPOOL;
@@ -47,11 +48,6 @@ struct tagCALLGRAPHEDGE {
 struct Parameter {
     char field_0[0x3c];
     unsigned long number;                               // 0x3c
-};
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;                                 // 0x8
-    Parameter *parameter;                               // 0xc
 };
 enum { KIND_REGISTER = 1, KIND_VARIABLE = 2, KIND_CALL = 0x0e, KIND_ENTRY = 0x17 };
 enum { };                            // in Tuple::flags
@@ -101,7 +97,7 @@ void PogoCgInlBenefit(tagFUNC *func)
         SbvAnd(params, sym->node->summary.get_ipKillDerefParamsBv());
         int number = func->result && SSGetBESym(func->result) ? 1 : 0;
         for (Tuple *param = Tuple::FindNext(func->blocks->first->first, KIND_ENTRY)->parameters; param; param = param->next)
-            param->sym->parameter->number = number++;
+            ((Parameter *)param->sym->symbol_c)->number = number++;
     }
     for (Tuple *t = func->blocks->first->first; t; t = t->next) {
         if (!(t->flags & TUPLE_IS_INSTR))
@@ -109,7 +105,7 @@ void PogoCgInlBenefit(tagFUNC *func)
         if (params->words) {
             for (Tuple *arg = t->src; arg; arg = arg->next)
                 if (IsRegisterOrVariable(arg) && arg->sym->kind == SYM_PARAMETER
-                    && SbvTestBit(params, arg->sym->parameter->number))
+                    && SbvTestBit(params, ((Parameter *)arg->sym->symbol_c)->number))
                     uses++;
         }
         if (t->kind != KIND_CALL)

@@ -2,6 +2,7 @@
 // interf.obj: the per-PAS points-at sets. Reconstructed from the code of 17.00.61030.
 #include "fesymbol.h"
 #include "context.h"
+#include "symbol.h"
 
 struct tagBV;
 struct tagSYM;
@@ -48,37 +49,6 @@ struct SymSet {
     PasIndex *index;                    // 0x08
     tagSYM *aliases;                    // 0x0c
 };
-
-struct tagSYM {
-    tagSYM *field_0;                    // 0x00
-    tagSYMBOL *fe;                      // 0x04
-    unsigned char kind;                 // 0x08
-    unsigned char flags;                // 0x09
-    unsigned char field_a;              // 0x0a
-    unsigned char field_b;              // 0x0b
-    union {
-        tagSYM *owner;                  // 0x0c
-        tagSYM *field_c;
-        unsigned pasIndex;
-    };
-    tagSYM *next;                       // 0x10
-    unsigned field_14;                  // 0x14
-    tagSYM *field_18;                   // 0x18
-    unsigned field_1c;                  // 0x1c
-    unsigned field_20;                  // 0x20
-    unsigned field_24;                  // 0x24
-    unsigned field_28;                  // 0x28
-    unsigned field_2c;                  // 0x2c
-    unsigned field_30;                  // 0x30
-    unsigned field_34;                  // 0x34
-    SymSet *members;                    // 0x38
-    union {
-        unsigned long bit;              // 0x3c
-        tagBV *bits;
-    };
-    char field_40[0x24];                // 0x40
-};
-
 
 // A node of the sets being built: the tagSYM view of the first 0x40 bytes.
 struct tagASMINFO {
@@ -173,7 +143,7 @@ static __forceinline unsigned GetPasIndex(tagSYMBOL *sym)
 static __forceinline tagBV *BitsOf(tagSYM *sym)
 {
     __assume(sym != 0);
-    return sym->bits;
+    return sym->pointsTo;
 }
 
 // Another of the kind: read as an instruction of its own and only then compared with zero.
@@ -220,7 +190,7 @@ static __forceinline void SetDenseBit(tagBV *bv, unsigned bit)
 
 static __forceinline void MarkAddrTaken(tagSYM *sym)
 {
-    if (sym->owner->next)
+    if (sym->owner_sym->next)
         SymSetAddrTaken(sym);
     else
         sym->flags |= 2;
@@ -244,24 +214,24 @@ void __fastcall ComputePointsAtSets(unsigned count, unsigned unused, unsigned fi
         T.pasSets[T.volatileSymbolPas] = FbvCreate(Pool1, bits);
 
     v = FbvCreate(Pool1, bits);
-    for (SymSet *p = T.tls_ec30->members; p; p = p->next)
-        FbvSetBit(v, p->sym->bit);
+    for (SymSet *p = (SymSet *)T.tls_ec30->members; p; p = p->next)
+        FbvSetBit(v, p->sym->bit_3c);
     FbvSetBit(v, 0);
-    T.tls_ec30->bits = v;
+    T.tls_ec30->pointsTo = v;
     if (T.tls_ec34->members) {
         v = FbvCreate(Pool1, bits);
-        for (SymSet *p = T.tls_ec34->members; p; p = p->next)
-            FbvSetBit(v, p->sym->bit);
+        for (SymSet *p = (SymSet *)T.tls_ec34->members; p; p = p->next)
+            FbvSetBit(v, p->sym->bit_3c);
         T.pasSets[T.safePas] = v;
         T.pasLists[T.safePas] = (tagPAS *)T.tls_ec34->members;
-        T.tls_ec34->bits = v;
+        T.tls_ec34->pointsTo = v;
     }
 
     if (T.tls_ec30->members) {
         firstBits = FbvCreate(Pool1, bits);
-        for (SymSet *p = T.tls_ec30->members; p; p = p->next)
-            FbvSetBit(firstBits, p->sym->bit);
-        T.tls_ec30->bits = firstBits;
+        for (SymSet *p = (SymSet *)T.tls_ec30->members; p; p = p->next)
+            FbvSetBit(firstBits, p->sym->bit_3c);
+        T.tls_ec30->pointsTo = firstBits;
     }
 
     if (T.aliasSym->members) {
@@ -270,7 +240,7 @@ void __fastcall ComputePointsAtSets(unsigned count, unsigned unused, unsigned fi
             FbvOr(v, firstBits);
         T.pasSets[T.volatileSet] = v;
         T.pasLists[T.volatileSet] = (tagPAS *)T.aliasSym->members;
-        T.aliasSym->bits = v;
+        T.aliasSym->pointsTo = v;
     }
 
     unsigned limit = count - 1;
@@ -279,7 +249,7 @@ void __fastcall ComputePointsAtSets(unsigned count, unsigned unused, unsigned fi
         if (node->members) {
             v = FbvCreate(Pool1, bits);
             for (SymSet *p = node->members; p; p = p->next)
-                FbvSetBit(v, p->sym->bit);
+                FbvSetBit(v, p->sym->bit_3c);
             node->counter = counter++;
             node->bits = v;
         }
@@ -295,10 +265,10 @@ void __fastcall ComputePointsAtSets(unsigned count, unsigned unused, unsigned fi
                 FbvOr(T.pasSets[index], v);
             }
             T.pasLists[index] = AddToPas(T.pasLists[index], T.tls_ec30, 0);
-            FbvOr(T.pasSets[index], T.tls_ec30->bits);
+            FbvOr(T.pasSets[index], T.tls_ec30->pointsTo);
             if (T.tls_ec34->members && ((unsigned &)T.hasBarrier)) {
                 T.pasLists[index] = AddToPas(T.pasLists[index], T.tls_ec34, 0);
-                FbvOr(T.pasSets[index], T.tls_ec34->bits);
+                FbvOr(T.pasSets[index], T.tls_ec34->pointsTo);
             }
         } while (limit - --index < 3);
         limit -= 3;
@@ -311,7 +281,7 @@ void __fastcall ComputePointsAtSets(unsigned count, unsigned unused, unsigned fi
         for (tagSYM *sym = chunk->symbols; sym < chunk->end; ++sym) {
             if (sym->kind == 0x10)
                 continue;
-            if (sym->owner == sym && (sym->kind == 4 || sym->kind == 7 || sym->kind == 5 || sym->kind == 8)) {
+            if (sym->owner_sym == sym && (sym->kind == 4 || sym->kind == 7 || sym->kind == 5 || sym->kind == 8)) {
                 unsigned index = GetPasIndex(sym->fe);
                 T.pasLists[index] = NewPas(sym);
                 if (!T.pasSets[index]) {
@@ -319,14 +289,14 @@ void __fastcall ComputePointsAtSets(unsigned count, unsigned unused, unsigned fi
                     InitDense(nv, bits);
                     T.pasSets[index] = nv;
                 }
-                SetDenseBit(T.pasSets[index], sym->bit);
+                SetDenseBit(T.pasSets[index], sym->bit_3c);
             }
             if (sym->flags & 8) {
                 ComputeSymPointsAtSets(sym, first, bits, 0);
-                for (tagSYM *alias = sym->members->aliases; alias; alias = alias->next)
+                for (tagSYM *alias = ((SymSet *)sym->members)->aliases; alias; alias = alias->next)
                     if (alias->members)
                         ComputeAliasedSymPointsAtSets(alias, bits, sym);
-            } else if (sym->owner == sym && Flag_ebe0(&T) && sym->bits) {
+            } else if (sym->owner_sym == sym && Flag_ebe0(&T) && sym->pointsTo) {
                 T.pasLists[1] = AddToPas(T.pasLists[1], sym, 0);
             }
         }
@@ -351,15 +321,15 @@ void __fastcall ComputePointsAtSets(unsigned count, unsigned unused, unsigned fi
                 tagBV *nv = FbvCreate(Pool1, bits);
                 T.pasSets[node->index] = nv;
                 for (tagPAS *p = node->pas; p; p = p->next) {
-                    FbvSetBit(nv, p->sym->bit);
+                    FbvSetBit(nv, p->sym->bit_3c);
                     if (p->sym->members)
-                        for (tagSYM *alias = p->sym->members->aliases; alias; alias = alias->next)
-                            FbvSetBit(nv, alias->bit);
+                        for (tagSYM *alias = ((SymSet *)p->sym->members)->aliases; alias; alias = alias->next)
+                            FbvSetBit(nv, alias->bit_3c);
                 }
                 if (node->sym->members) {
                     node->pas = AddToPas(node->pas, node->sym, 0);
-                    if (node->sym->bits)
-                        FbvOr(nv, node->sym->bits);
+                    if (node->sym->pointsTo)
+                        FbvOr(nv, node->sym->pointsTo);
                 }
                 node->pas = AddToPas(node->pas, T.tls_ec30, 0);
                 node->pas = AddToPas(node->pas, T.tls_ec34, 0);
@@ -384,28 +354,28 @@ void __fastcall ComputePointsAtSets(unsigned count, unsigned unused, unsigned fi
                 for (tagPAS *p = node->pas2; p; p = p->next) {
                     unsigned char flags = p->sym->flags;
                     if (!(flags & 2)) {
-                        if (p->sym->owner->next)
+                        if (p->sym->owner_sym->next)
                             SymSetAddrTaken(p->sym);
                         else
                             p->sym->flags = flags | 2;
-                        SbvSetBit(T.liveOutside, p->sym->owner->field_20);
+                        SbvSetBit(T.liveOutside, p->sym->owner_sym->index);
                     }
-                    FbvSetBit(nv, p->sym->bit);
+                    FbvSetBit(nv, p->sym->bit_3c);
                     if (p->sym->members)
-                        for (tagSYM *alias = p->sym->members->aliases; alias; alias = alias->next)
-                            FbvSetBit(nv, alias->bit);
+                        for (tagSYM *alias = ((SymSet *)p->sym->members)->aliases; alias; alias = alias->next)
+                            FbvSetBit(nv, alias->bit_3c);
                 }
                 if (node->sym->members) {
                     node->pas2 = AddToPas(node->pas2, node->sym, 0);
-                    if (node->sym->bits)
-                        FbvOr(nv, node->sym->bits);
+                    if (node->sym->pointsTo)
+                        FbvOr(nv, node->sym->pointsTo);
                 }
                 node->pas2 = AddToPas(node->pas2, T.tls_ec30, 0);
                 node->pas2 = AddToPas(node->pas2, T.tls_ec34, 0);
-                if (T.tls_ec34->bits)
-                    FbvOr(nv, T.tls_ec34->bits);
-                if (T.tls_ec30->bits)
-                    FbvOr(nv, T.tls_ec30->bits);
+                if (T.tls_ec34->pointsTo)
+                    FbvOr(nv, T.tls_ec34->pointsTo);
+                if (T.tls_ec30->pointsTo)
+                    FbvOr(nv, T.tls_ec30->pointsTo);
                 else
                     FbvOr(nv, T.pasSets[7]);
                 T.pasLists[node->index2] = node->pas2;
@@ -420,7 +390,7 @@ void __fastcall ComputePointsAtSets(unsigned count, unsigned unused, unsigned fi
         for (tagPAS *p = T.pasLists[T.removals->oldIndex]; p; p = p->next) {
             if (p->sym->kind != 0xe && p->sym->kind != 0xc) {
                 T.pasLists[index] = AddToPas(T.pasLists[index], p->sym, 0);
-                FbvSetBit(T.pasSets[index], p->sym->bit);
+                FbvSetBit(T.pasSets[index], p->sym->bit_3c);
             }
         }
         T.removals = T.removals->next;
@@ -438,8 +408,8 @@ void __fastcall ComputePointsAtSets(unsigned count, unsigned unused, unsigned fi
             tagSYM *sym = SymMakeUserVar(symbol);
             MarkAddrTaken(sym);
             T.pasLists[i] = AddToPas(T.pasLists[i], sym, 0);
-            sym->bits = T.pasSets[i];
-            sym->members = (SymSet *)T.pasLists[i];
+            sym->pointsTo = T.pasSets[i];
+            sym->members = T.pasLists[i];
             SbvSetBit(T.tls_ecfc, i);
         }
     }

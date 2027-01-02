@@ -1,27 +1,9 @@
+#include "symbol.h"
 class Tuple;
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;
-    unsigned char flags;
-    char field_a[0xe];
-    Tuple *def;
-};
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    char field_e[0x16];
-    tagSYM *sym;
-    struct Detail {
-        int field_0;
-        int code;
-    } *detail;
-    int field_2c;
-    Tuple *src;
-    Tuple *dst;
+// The record that a tuple of kind 20 points to at 0x28; the shared Tuple keeps that word as a pointer of another type.
+struct Detail {
+    int field_0;
+    int code;
 };
 int KilledBetween(Tuple *, Tuple *, Tuple *);
 
@@ -32,7 +14,7 @@ int CallKilledBetween(Tuple *start, Tuple *end)
         if (!(t->flags & 1))
             continue;
         if (t->kind == 14 || t->kind == 18 ||
-            (t->kind == 20 && t->opcode == 0x58f && t->detail->code == 16))
+            (t->kind == 20 && t->opcode == 0x58f && ((Detail *)t->reg)->code == 16))
             return 1;
         for (int i = 0; i < 2; ++i) {
             for (Tuple *p = i ? t->src : t->dst; p; p = p->next) {

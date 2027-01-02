@@ -6,6 +6,7 @@
 #include "bitvector.h"
 #include "context.h"
 #include "func.h"
+#include "symbol.h"
 struct tagSYMBOL;
 struct tagBLOCK;
 struct tagREGION;
@@ -27,17 +28,6 @@ struct tagSUBSYM {                              // what a symbol's field_4 point
     char pad_24[0x34 - 0x24];
     unsigned char kind;                         // +0x34
 };
-#pragma pack(push, 1)
-struct tagSYM {
-    int field_0;
-    tagSUBSYM *field_4;
-    unsigned char storage;                      // +8
-    char pad_9[0x37 - 9];
-    Tuple *label;                               // +0x37: of a label, its tuple
-    char pad_3b[0x64 - 0x3b];
-};
-#pragma pack(pop)
-
 
 struct tagFUNCBody { char pad[0x1c]; Tuple *first; };
 enum tagMEMPOOL { MEMPOOL_DEFAULT };
@@ -482,7 +472,7 @@ void __fastcall PogoMdPassProbeCookie(Tuple *cookie, Tuple *call)
     }
     if (((1 << cookie->kind) & 0x18) != 0) {
         if (cookie->kind == 3) {
-            tagSUBSYM *sub = cookie->sym->field_4;
+            tagSUBSYM *sub = (tagSUBSYM *)cookie->sym->field_4;
             if (sub && sub->kind == 1 && (sub->flags & 0x1000))
                 return;
         }

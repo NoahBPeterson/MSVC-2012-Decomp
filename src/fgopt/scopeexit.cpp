@@ -3,57 +3,10 @@
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) { bits = other.bits; }
-};
+#include "tuple.h"
+#include "symbol.h"
 class Tuple;
 struct tagGRAPHNODE;
-struct tagSYM {
-    char field_0[8];
-    unsigned char storage;
-    unsigned char field_9;
-    char field_a[2];
-    Tuple *uses;
-    char field_10[8];
-    Tuple *def;
-    char field_1c[0x1c];
-    unsigned flags;
-    int field_3c;
-    unsigned defs;
-    unsigned refs;
-};
-class Tuple {
-public:
-    int field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char marks;
-    char field_e[2];
-    TupleType type;
-    char field_14[4];
-    Tuple *prev;
-    unsigned flags;
-    int field_20;
-    tagSYM *sym;
-    union {
-        __int64 value;
-        struct {
-            tagSYM *reg;
-            int field_2c;
-        };
-    };
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-    Tuple *loop;
-    struct ScopeExit *exits;
-    int field_44;
-    unsigned short id;
-    static Tuple *FindPrev(Tuple *t, unsigned char kind);
-};
 #pragma pack(push, 1)
 #pragma pack(pop)
 struct tagARC {
@@ -95,7 +48,7 @@ Tuple *FgGetNextScopeExit(Tuple **at, long *scope, tagARC **arc, Tuple **exit)
             block = (tagGRAPHNODE *)t->reg;
         t = t->next;
     }
-    ScopeExit *entry = t->exits;
+    ScopeExit *entry = (ScopeExit *)t->field_40;
     while (entry->from != *scope)
         entry = entry->next;
     *at = entry->target;

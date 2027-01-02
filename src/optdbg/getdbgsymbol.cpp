@@ -2,6 +2,7 @@
 #include "fesymbol.h"
 #include "func.h"
 #include "tuple.h"
+#include "symbol.h"
 struct tagSYM;
 struct tagBLOCK;
 struct tagPROBEINFO;
@@ -58,14 +59,6 @@ struct InlinedFrame;
 #pragma pack(push, 1)
 #pragma pack(pop)
 namespace OptDbg { struct SymDefRangeInfo; struct InlineeInfo; }
-struct tagSYM {
-    int field_0;
-    tagSYMBOL *symbol;
-    char field_8[0x18];
-    int field_20;
-    char field_24[0x1c];
-    OptDbg::SymDefRangeInfo *info;
-};
 struct CV_LVARFLAGS {
     unsigned short fIsParam : 1;
     unsigned short rest : 15;
@@ -127,11 +120,11 @@ static __forceinline SymDefRangeInfo *Make(tagSYMBOL *symbol)
 // @ 0x101dcbf0 exact
 SymDefRangeInfo *CDbgInfoGenerator::GetDbgSymbol(tagSYM *sym)
 {
-    SymDefRangeInfo *info = sym->info;
+    SymDefRangeInfo *info = (SymDefRangeInfo *)sym->info_40;
     if (!info) {
         tagSYMBOL *symbol = sym->symbol;
         info = Make(symbol);
-        sym->info = info;
+        sym->info_40 = info;
     }
     return info;
 }

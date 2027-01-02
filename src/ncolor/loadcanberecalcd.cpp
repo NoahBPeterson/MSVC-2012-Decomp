@@ -3,16 +3,12 @@
 #include <intrin.h>
 #pragma intrinsic(_ReadWriteBarrier)
 #include "tuple.h"
+#include "symbol.h"
 #include "context.h"
 
 struct SymHome {
     char pad_0[0x38];
     unsigned candidate;                             // 0x38
-};
-struct tagSYM {
-    unsigned short type;                            // the register's type; its low 12 bits are the size
-    char pad_2[0xa];
-    SymHome *home;                                  // 0xc
 };
 struct tagNCOLLOAD {
     tagNCOLLOAD *next;
@@ -57,7 +53,7 @@ int NColHasLoadAtPoint(tagNCOLLIFETIME *, unsigned);
 tagREGION *MscGetNearestEnclosingTryRegion(Tuple *, tagREGION *);
 
 // The register has the operand's size.
-#define SAME_SIZE(op, reg) (!((unsigned short)((op)->type.bits ^ (reg)->type) & 0xfff))
+#define SAME_SIZE(op, reg) (!((unsigned short)((op)->type.bits ^ (reg)->type.bits) & 0xfff))
 
 static __forceinline CContext *State()
 {
@@ -68,7 +64,7 @@ static __forceinline CContext *State()
 
 static __forceinline tagNCOLLIFETIME *CandidateOf(tagSYM *sym)
 {
-    tagNCOLLIFETIME *lifetime = &State()->candidates[sym->home->candidate];
+    tagNCOLLIFETIME *lifetime = &State()->candidates[((SymHome *)sym->home)->candidate];
     __assume(lifetime != 0);
     return lifetime;
 }
@@ -138,7 +134,7 @@ int NColLoadCanBeRecalcd(tagNCOLLIFETIME *life, tagNCOLLOAD *load, unsigned def)
             continue;
         if (defsTracked)
             return 0;
-        tagNCOLLIFETIME *candidate = &State()->candidates[src->sym->home->candidate];
+        tagNCOLLIFETIME *candidate = &State()->candidates[((SymHome *)src->sym->home)->candidate];
         if (!candidate->regions) {
             if (load->atBlock || load->flag2 || load->flag8 || load->flag10)
                 return 0;

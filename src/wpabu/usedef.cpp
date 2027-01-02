@@ -1,22 +1,15 @@
 class Tuple;
-struct tagSYM {
-    char field_0[0x38];
-    Tuple *def;
-    Tuple *use;
-    int field_40;
-    unsigned char manyDefs : 1;
-    unsigned char manyUses : 1;
-};
+#include "symbol.h"
 
 // Remembers the only definition of a symbol; a second one clears it for good.
 // @ 0x10099810 forced 0,1,2,4,3
 void WpaBUAddDef(tagSYM *sym, Tuple *def)
 {
     if (!sym->manyDefs) {
-        if (!sym->def) {
-            sym->def = def;
+        if (!sym->def_38) {
+            sym->def_38 = def;
         } else {
-            sym->def = 0;
+            sym->def_38 = 0;
             sym->manyDefs = 1;
         }
     }

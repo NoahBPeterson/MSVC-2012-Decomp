@@ -3,33 +3,12 @@
 // (warn.obj).
 #include "module.h"
 #include "context.h"
+#include "symbol.h"
 struct tagFUNC;
 struct tagSYMBOL;
 struct tagCILMETASCOPE;
 struct DATABUF;
 struct tagSYM;
-
-class TupleType {
-public:
-    unsigned bits;                                  // bits 0..11: the size, bits 12..16: the base type
-};
-class Tuple {
-public:
-    char field_0[8];
-    int opcode;                                     // 0x08
-    unsigned char kind;                             // 0x0c
-    char field_d[3];
-    TupleType type;                                 // 0x10
-    char field_14[4];
-    long offset;                                    // 0x18: a label's offset in the code
-    char field_1c[8];
-    union { Tuple *field_24; tagSYM *sym; };        // 0x24
-    char field_28[4];
-    Tuple *label;                                   // 0x2c
-    char field_30[4];
-    Tuple *dst;                                     // 0x34
-    static Tuple *FindUse(Tuple *t, Tuple **iterator);
-};
 
 // ---- codew.obj ----
 
@@ -81,10 +60,10 @@ __declspec(noinline) long WvmCoGetLabelOffset(Tuple *tuple)
 {
     Tuple *label;
     if (tuple->kind == 0x1a)
-        label = tuple->label;
+        label = tuple->labelDst;
     else
-        label = tuple->field_24;
-    return label->offset;
+        label = tuple->field_24_tuple;
+    return label->field_18;
 }
 
 static __forceinline unsigned long ClassToken()
@@ -92,7 +71,7 @@ static __forceinline unsigned long ClassToken()
     return IMetaClassToken(&tlsContext.module->scope, (const unsigned short *)L"System.ClassReferenceNull");
 }
 
-// @ 0x100c4940 forced 0,1,2,3,4,5,6,7,8,9,10,12,11; counts entry=1000 bi@5.0=0:0:0 fill; speed off; reg _offset$1 ebx; reg _entry$1 edi; slot _tryEnd$1$5381 -28; slot _handlerEnd$1$5383 -4
+// @ 0x100c4940 forced 0,1,2,3,4,5,6,7,8,9,10,12,11; counts entry=1000 bi@5.0=0:0:0 fill; speed off; reg _offset$1 ebx; reg _entry$1 edi; slot _tryEnd$1$11772 -28; slot _handlerEnd$1$11774 -4
 void WvmEmitEITForEH(tagFUNC *, long offset, DATABUF *buf)
 {
     WvmEmitEITHeader(((unsigned &)tlsContext.tls_12424), buf);
@@ -118,7 +97,7 @@ void WvmEmitEITForEH(tagFUNC *, long offset, DATABUF *buf)
             if (handler) {
                 if (handler->filter) {
                     kind = 1;
-                    token = handler->filter->label->offset - offset;
+                    token = handler->filter->labelDst->field_18 - offset;
                     isClass = 0;
                     type = 0;
                 } else {
@@ -128,17 +107,17 @@ void WvmEmitEITForEH(tagFUNC *, long offset, DATABUF *buf)
                     type = handler->type;
                 }
                 tryEnd = WvmCoGetLabelOffset(guarded->end) - offset;
-                handlerStart = handler->start->offset - offset;
-                handlerEnd = handler->end->label->offset - offset;
+                handlerStart = handler->start->field_18 - offset;
+                handlerEnd = handler->end->labelDst->field_18 - offset;
             } else {
                 EitFinally *finally = clause->finally;
                 token = ClassToken();
                 kind = 2;
                 type = 0;
                 isClass = 1;
-                tryEnd = finally->start->offset - offset;
+                tryEnd = finally->start->field_18 - offset;
                 handlerStart = tryEnd;
-                handlerEnd = finally->end->label->offset - offset;
+                handlerEnd = finally->end->labelDst->field_18 - offset;
             }
         }
         WvmEmitEITRecord(kind, tryStart, tryEnd, handlerStart, handlerEnd, token, isClass, type, buf);
@@ -146,16 +125,6 @@ void WvmEmitEITForEH(tagFUNC *, long offset, DATABUF *buf)
 }
 
 // ---- warn.obj ----
-
-struct tagSYM {
-    char field_0[0xc];
-    tagSYM *root;                                   // 0x0c
-    char field_10[8];
-    Tuple *definition;                              // 0x18
-    char field_1c[8];
-    int size;                                       // 0x24
-    int offset;                                     // 0x28
-};
 
 int WrnIsPackedBitfieldIntrin(Tuple *t);
 int WrnIsMMIntrinProvidesDefOfArg(Tuple *t, Tuple *arg);

@@ -1,12 +1,8 @@
 // Whether a kind of CSE kill touches a symbol, and the components of an aggregate PAS.
 #include "context.h"
+#include "symbol.h"
 
 struct tagBV;
-struct tagSYM {
-    unsigned type;                                // bits 12..16: the base type
-    char pad_4[7];
-    unsigned char flags_b;                        // bit 5
-};
 struct Aggregate {
     Aggregate *next;
     unsigned pas;

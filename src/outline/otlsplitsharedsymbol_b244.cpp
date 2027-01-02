@@ -4,6 +4,9 @@
 #include "fesymbol.h"
 #include "tuple.h"
 #include "context.h"
+#include "symbol.h"
+#include "func.h"
+#include "block.h"
 struct tagFUNC;
 struct tagSYMTAB;
 struct tagBESYMTAB;
@@ -14,42 +17,10 @@ enum tagMEMPOOL { POOL_0 };
 struct tagCORSIG { int size; unsigned char data[1]; };
 
 
-struct tagSYM {
-    TupleType type;                     // +0
-    tagSYMBOL *symbol;                  // +4
-    unsigned char kind;                 // +8
-    unsigned char field_9;
-    unsigned char field_a;              // +0xa: bit 6 for a pointer into the managed heap
-    unsigned char field_b;
-    tagSYM *owner;                      // +0xc
-    tagSYM *next;                       // +0x10
-    char field_14[0x10];
-    unsigned size;                      // +0x24
-    char field_28[0x11];
-    unsigned char field_39, field_3a, field_3b, field_3c;
-    char field_3d[3];
-    tagSYM *copy;                       // +0x40
-};
-
-
 #pragma pack(push, 1)
 #pragma pack(pop)
 
 struct DebugScope { int level; tagSYMLIST *symbols; DebugScope *prev; DebugScope *next; };
-struct FlowBlock { char field_0[0x1c]; Tuple *first; };
-struct FlowGraph { FlowBlock *head; };
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    int field_4;
-    FlowGraph *graph;                   // +8
-    char field_c[0xc];
-    tagSYMTAB *symbols;                 // +0x18
-    char field_1c[0xc];
-    DebugScope *scopes;                 // +0x28
-    char field_2c[0xbc];
-    unsigned moreFlags;                 // +0xe8
-};
-
 
 namespace TypeSystem { tagRICHTYPE *GetType(tagMOD *, unsigned); }
 char *getmem(unsigned pool, unsigned size);
@@ -127,16 +98,16 @@ void OtlSplitSharedSymbol(tagSYM *sym, tagFUNC *from, tagFUNC *to, tagBESYMTAB *
     int managedPtr = tlsContext.managed ? (sym->field_a >> 6) & 1 : 0;
     int byAddress;
     unsigned base;
-    if (sym->field_3b || !symbol || sym->owner->next || (base = sym->type.BaseType()) == 6 || base == 7
-        || IsNamedVector(sym->type) || IsShortVector(sym->type, base) || managedPtr || sym->size != ((TupleType &)tlsContext.pointerType).size() || base == 5)
+    if (sym->byAddress || !symbol || sym->owner_sym->next || (base = sym->type.BaseType()) == 6 || base == 7
+        || IsNamedVector(sym->type) || IsShortVector(sym->type, base) || managedPtr || sym->size_u != ((TupleType &)tlsContext.pointerType).size() || base == 5)
         byAddress = 1;
     else
         byAddress = 0;
-    sym->field_3b = byAddress;
+    sym->byAddress = byAddress;
     for (tagSYM *member = sym->next; member; member = member->next) {
         member->field_39 = sym->field_39;
-        member->field_3a = sym->field_3a;
-        member->field_3b = sym->field_3b;
+        member->flags3a = sym->flags3a;
+        member->byAddress = sym->byAddress;
     }
 
     unsigned storage;
@@ -164,7 +135,7 @@ void OtlSplitSharedSymbol(tagSYM *sym, tagFUNC *from, tagFUNC *to, tagBESYMTAB *
         local->field_35_c = 0;
     }
     local->name = symbol && symbol->name ? pstrdup(symbol->name, POOL_0) : 0;
-    if (byAddress && !sym->field_3c && !managedPtr)
+    if (byAddress && !sym->field_3c_b && !managedPtr)
         local->field_3f |= 1;
     if (symbol && symbol->typeIndex) {
         if (byAddress) {
@@ -187,7 +158,7 @@ void OtlSplitSharedSymbol(tagSYM *sym, tagFUNC *from, tagFUNC *to, tagBESYMTAB *
     tagSYM *parameterSym = SymMakeUserVar(parameter);
     tlsContext.symtab = current;
     if (to->scopes)
-        db_to_be_emitted(&to->scopes->next->symbols, local);
+        db_to_be_emitted(&((DebugScope *)to->scopes)->next->symbols, local);
     tagSYM *member = sym;
     do {
         member->copy = localSym;
@@ -230,7 +201,7 @@ void OtlSplitSharedSymbol(tagSYM *sym, tagFUNC *from, tagFUNC *to, tagBESYMTAB *
                     m->field_b |= 0x10;
                     m = m->next;
                 } while (m);
-                sym->owner->symbol->addressTaken = 1;
+                sym->owner_sym->symbol->addressTaken = 1;
                 from->moreFlags |= 8;
             }
         }

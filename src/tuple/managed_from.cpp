@@ -1,38 +1,25 @@
 #include "module.h"
 #include "context.h"
-struct tagSYM {
-    char field_0[10];
-    unsigned char flags;
-    char field_b[9];
-    int lifetime;
-    char field_18[0x19];
-    unsigned char managed;
-};
-class Tuple {
-public:
-    char field_0[12];
-    unsigned char kind, flags, managed;
-    char field_f[21];
-    tagSYM *sym;
-    void set_isGcPtrRef(unsigned char);
-    static void SetManagedInfoFromTuple(Tuple *, Tuple *);
-    __forceinline bool HasSymbol() { return ((1u << kind) & 0xe) != 0; }
-};
+#include "symbol.h"
+#include "tuple.h"
+
+// Whether the kind of the tuple has a symbol (the file's own test, not the one in tuple.h).
+static __forceinline bool KindHasSymbol(const Tuple *t) { return ((1u << t->kind) & 0xe) != 0; }
 
 // @ 0x1008cac0 forced 0,4,5,6,7,9,10,11,12,13,14,8,1,2,3
 void Tuple::SetManagedInfoFromTuple(Tuple *dst, Tuple *src)
 {
     if (tlsContext.module->flags_398_u8 & 2) {
         dst->set_isGcPtrRef(src->flags >> 7);
-        if (src->HasSymbol() && dst->HasSymbol())
-            dst->sym->flags = (dst->sym->flags & ~0x40) | ((src->flags >> 1) & 0x40);
+        if (KindHasSymbol(src) && KindHasSymbol(dst))
+            dst->sym->gcFlags = (dst->sym->gcFlags & ~0x40) | ((src->flags >> 1) & 0x40);
     } else {
-        unsigned char value = (src->managed & 2) || (src->HasSymbol() && (src->sym->managed & 1));
+        unsigned char value = (src->allocationFlags & 2) || (KindHasSymbol(src) && (src->sym->managed & 1));
         value &= 1;
-        dst->managed = (dst->managed & ~2) | (value << 1);
-        if (dst->HasSymbol())
+        dst->allocationFlags = (dst->allocationFlags & ~2) | (value << 1);
+        if (KindHasSymbol(dst))
             dst->sym->managed = (dst->sym->managed & ~1) | value;
-        if (src->HasSymbol() && dst->HasSymbol())
+        if (KindHasSymbol(src) && KindHasSymbol(dst))
             dst->sym->lifetime = src->sym->lifetime;
     }
 }

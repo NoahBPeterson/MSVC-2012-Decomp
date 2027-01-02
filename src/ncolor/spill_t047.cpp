@@ -1,13 +1,8 @@
 // The spill list.
-#include "fleet/ncolor_internal_s003.h"
+#include "symbol.h"
+#include "tuple.h"
 #include "pool.h"
 #include "context.h"
-
-struct tagSYM {
-    unsigned bits;
-    char pad[8];
-    tagSYM *field_c;                                // 0xc
-};
 
 extern const TupleType g_103fa31c;
 extern const TupleType g_103fa318;
@@ -27,11 +22,11 @@ void NColAddToPhysregSpillList(tagSYM *sym, unsigned reg, unsigned position)
     if (!TupleType::EquivType(*(TupleType *)sym, *(TupleType *)&g_103fa314.bits) &&
         !TupleType::EquivType(*(TupleType *)sym, *(TupleType *)&g_103fa318.bits) &&
         !TupleType::EquivType(*(TupleType *)sym, *(TupleType *)&g_103fa31c.bits)) {
-        unsigned kind = (sym->bits >> 12) & 0x1f;
-        if (!(kind == 12 && ((unsigned short)sym->bits & 0xfff) <= 0x10) &&
-            !(kind == 13 && ((unsigned short)sym->bits & 0xfff) <= 0x10) &&
-            !(kind == 14 && ((unsigned short)sym->bits & 0xfff) <= 0x10))
-            s = sym->field_c;
+        unsigned kind = (sym->type.bits >> 12) & 0x1f;
+        if (!(kind == 12 && ((unsigned short)sym->type.bits & 0xfff) <= 0x10) &&
+            !(kind == 13 && ((unsigned short)sym->type.bits & 0xfff) <= 0x10) &&
+            !(kind == 14 && ((unsigned short)sym->type.bits & 0xfff) <= 0x10))
+            s = sym->symbol_c;
     }
     SpillNode *node = (SpillNode *)getmem(8, 16);
     node->sym = s;

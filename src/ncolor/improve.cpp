@@ -2,19 +2,12 @@
 // Trying to improve an allocation by using a gap in a physical register's availability.
 #include "block.h"
 #include "tuple.h"
+#include "symbol.h"
 #include "context.h"
 
 struct tagBV;
 struct ZoneExit;
 
-struct tagSYM {
-    unsigned bits;
-    char pad_4[8];
-    void *base;                                     // 0xc
-    char pad_10[0x14];
-    int size;                                       // 0x24
-    int offset;                                     // 0x28
-};
 struct tagNCOLLIFETIME {
     int field_0;
     tagSYM *sym;                                    // 0x4
@@ -276,7 +269,7 @@ tagSYM *NColTryToImproveAllocation(tagNCOLLIFETIME *life, tagNCOLREGION *region,
     tagSYM *reg = found->reg;
     NColAddWindowToRegAvail(reg, first, last);
     NColNewTupleRangesFromWindow(first, last, life, region, cost);
-    if (((unsigned short)reg->bits & 0xfff) != size)
+    if (((unsigned short)reg->type.bits & 0xfff) != size)
         reg = NColDesiredReg(reg, size, useable);
     return reg;
 }

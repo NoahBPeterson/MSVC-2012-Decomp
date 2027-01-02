@@ -3,6 +3,7 @@
 #include "fesymbol.h"
 #include "accessors.h"
 #include "context.h"
+#include "tuple.h"
 static __forceinline int Bit(unsigned flags, int at)
 {
     int found = flags >> at & 1;
@@ -86,7 +87,6 @@ static __forceinline BottomUpInformation *Bu(tagFUNCINFO *info)
     __assume(bu != (BottomUpInformation *)4);
     return bu;
 }
-class Tuple { public: static int QueryCallSsrSideEffect(tagSYMBOL *); };
 CHECKED_READ(info)
 // @ 0x1010ad40 forced 0,1,2,3,4,5,6,7,8,9,10,12,13,15,16,18,31,32,19,20,22,23,24,25,26,27,28,30,11,17,14,21/29
 int Tuple::QueryCallSsrSideEffect(tagSYMBOL *sym)

@@ -1,6 +1,7 @@
 // The value hash table of hash.obj: keys, the source list, the symbol lists and the assertion tables.
 #include "tuple.h"
 #include "context.h"
+#include "symbol.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -22,18 +23,6 @@ struct KillNode {
     KillNode *next;
     char pad_4[4];
     tagSYM *sym;
-};
-
-struct tagSYM {
-    char pad_0[0x1c];
-    DepList *field_1c;
-    unsigned long field_20;
-    tagSYM *field_24;
-    int field_28;
-    char pad_2c[0x10];
-    KillNode *field_3c;
-    char pad_40[4];
-    AssignNode *field_44;
 };
 
 struct tagHASHENTRY {
@@ -64,7 +53,7 @@ tagHASHENTRY *__fastcall HshFindEntry(unsigned int hash, unsigned long key, Tupl
 // @ 0x1015dcf0 forced 0,3,1,2,4,5; frame align pad
 void __fastcall HshAddToKillList(tagSYM *sym, tagSYM *kill)
 {
-    KillNode *node = sym->field_3c;
+    KillNode *node = (KillNode *)sym->field_3c;
     while (node) {
         if (node->sym == kill)
             return;
@@ -83,7 +72,7 @@ unsigned char __fastcall HshDependsOn(Tuple *a, Tuple *b)
     unsigned mask = 1u << a->kind;
     // Keep the register and address kind masks as separate tests.
     if ((mask & 6) || (_ReadWriteBarrier(), mask & 0x60)) {
-        DepList *defs = a->sym->field_1c;
+        DepList *defs = (DepList *)a->sym->field_1c_p;
         if (!defs)
             return 0;
         for (Tuple *t = defs->first; t; t = t->next) {

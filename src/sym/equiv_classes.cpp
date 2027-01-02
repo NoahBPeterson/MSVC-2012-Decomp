@@ -1,10 +1,6 @@
 #include "equiv_types.h"
 #include "context.h"
-
-struct tagFUNC {
-    char field_0[0x54];
-    signed char localAdjustment, paramAdjustment;
-};
+#include "func.h"
 
 // @ 0x10169a00 forced 0,1,2,3,4,5,6,7,9,10,11,12,8; reg maximum edi; reg end esi; reg s ecx; reg count eax; reg p edx; speed on
 unsigned SymGetMaxEquivClassCount()
@@ -44,7 +40,7 @@ __forceinline long offsetOf(const tagSYMBOL *symbol)
 // @ 0x1011ab50 forced 0,21,1,22,2,3,4,20,5,16,17,18,19~,6,12,13,14,11,15,7,8,9,10~; speed off; reg _local$1 ebx; reg _param$1 edi; reg _b$1 esi; reg _s$1 edx; reg t481 ecx; counts entry=0 bi@1.0=0:0:0 bi@5.0=0:0:0 fill
 void SymSetOffsets(tagFUNC *func)
 {
-    int local = func->localAdjustment, param = func->paramAdjustment;
+    int local = (signed char)func->field_54, param = func->paramAdjustment;
     CContext *state = &tlsContext;
     __assume(state != 0);
     for (SymBlock *b = ((SymTable *)state->symtab)->blocks; b; b = b->next) {

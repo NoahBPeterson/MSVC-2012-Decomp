@@ -1,7 +1,7 @@
 // Link symbols in enumeration order, reusing a common lifetime bit when possible.
 #include "bitvector.h"
 #include "context.h"
-struct tagSYM;
+#include "symbol.h"
 struct LifetimeNode {
     LifetimeNode *next;
     tagBV *bits;
@@ -11,11 +11,6 @@ struct SymInfo {
     LifetimeNode *lifetimes;
     tagSYM *next;
     unsigned long bit;
-};
-struct tagSYM {
-    char pad_0[0x34];
-    tagSYM *previous;
-    SymInfo *info;
 };
 
 unsigned long __fastcall SbvNext(tagBV *bv);
@@ -35,14 +30,14 @@ tagSYM *__fastcall SetUpSyms(tagSYM *sym, tagBV *bv, tagBV *bv2, int *out)
         tagSYM *s = state->tls_df9c[i];
         s->previous = sym;
         if (sym)
-            sym->info->next = s;
-        s->info->next = 0;
+            ((SymInfo *)sym->info)->next = s;
+        ((SymInfo *)s->info)->next = 0;
         sym = s;
 
         LifetimeNode *match;
         unsigned long bit;
         if (bv2->head) {
-            for (match = s->info->lifetimes; match; match = match->next) {
+            for (match = ((SymInfo *)s->info)->lifetimes; match; match = match->next) {
                 bit = SbvFirstBitCommon(match->bits, bv2);
                 if (bit != ~0ul)
                     break;
@@ -51,7 +46,7 @@ tagSYM *__fastcall SetUpSyms(tagSYM *sym, tagBV *bv, tagBV *bv2, int *out)
             match = 0;
         }
         if (match) {
-            s->info->bit = bit;
+            ((SymInfo *)s->info)->bit = bit;
         } else {
             SbvSetBit(bv2, cur);
             LifetimeNode *created = (LifetimeNode *)getmem(8, sizeof(LifetimeNode));
@@ -59,9 +54,9 @@ tagSYM *__fastcall SetUpSyms(tagSYM *sym, tagBV *bv, tagBV *bv2, int *out)
             bits->pool = 9;
             created->bits = bits;
             SbvSetBit(bits, cur);
-            created->next = s->info->lifetimes;
-            s->info->lifetimes = created;
-            s->info->bit = cur++;
+            created->next = ((SymInfo *)s->info)->lifetimes;
+            ((SymInfo *)s->info)->lifetimes = created;
+            ((SymInfo *)s->info)->bit = cur++;
         }
     }
     *out = cur;

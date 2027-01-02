@@ -3,21 +3,15 @@
 #include "wvm_opcodes.h"
 #include "context.h"
 #include "func.h"
+#include "symbol.h"
+#include "tuple.h"
 struct tagCILMETASCOPE;
 struct tagFUNC;
 struct tagMOD;
 struct tagSYMBOL;
-class Tuple;
 enum tagMEMPOOL { MP_DEFAULT };
 typedef void (__fastcall *InsertFn)(Tuple *, Tuple *);
 
-class TupleType {
-public:
-    unsigned bits;
-    unsigned BaseType() const { return (bits >> 12) & 31; }
-    TupleType(unsigned b) : bits(b) {}
-    TupleType(const TupleType &t) : bits(t.bits) {}
-};
 struct ExceptionInfo {
     unsigned field_0;                                // 0x0
     tagSYMBOL *symbol;                               // 0x4
@@ -29,46 +23,6 @@ struct BranchInfo {
     Tuple *target;                                   // 0x37
 };
 #pragma pack(pop)
-struct tagSYM {
-    char pad[0x38];
-    unsigned flags;                                  // 0x38
-};
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    unsigned opcode;
-    unsigned char kind, flags;
-    char pad_e[2];
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    char pad_1c[8];
-    union { tagSYM *sym; BranchInfo *branchInfo; };                                     // 0x24
-    int value;                                       // 0x28
-    int field_2c;
-    Tuple *src, *dst;
-    int field_38;
-    ExceptionInfo *info;                             // 0x3c
-
-    static Tuple *MakeExcept(unsigned long, TupleType);
-    static Tuple *MakePragma(unsigned long);
-    static Tuple *MakeTmpReg(TupleType);
-    static void AppendTmpregDst(Tuple *, Tuple *);
-    static Tuple *Copy(Tuple *, tagMEMPOOL);
-    static Tuple *MakeInstr(unsigned long, TupleType, InsertFn, Tuple *);
-    static Tuple *MakeReturn(unsigned long, TupleType, Tuple *, Tuple *, InsertFn, Tuple *);
-    static Tuple *MakeLabel(tagSYMBOL *);
-    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *, Tuple *, InsertFn, Tuple *);
-    static Tuple *MakeMbUnary(unsigned long, TupleType, Tuple *, Tuple *, Tuple *, InsertFn, Tuple *);
-    static Tuple *MakeIntConst(TupleType, __int64);
-    static void InsertAfter(Tuple *, Tuple *);
-    static void InsertBefore(Tuple *, Tuple *);
-    static void ReplaceBranchTarget(Tuple *, Tuple *, int);
-    static void ChangeToAddress(Tuple *);
-    static void Free(Tuple *);
-    void set_isGcPtrRef(unsigned char);
-};
 struct Block {
     char pad[0x1c];
     Tuple *first, *last;                             // 0x1c, 0x20
@@ -186,10 +140,10 @@ void MSILJmp(Tuple *, Tuple *);
 
 // Small readers. The original reads these fields from memory again at a use, or into another register than a read written
 // out in place would get.
-static __forceinline unsigned OpcodeOf(Tuple *t) { auto &opcode = t->opcode; return opcode; }
+static __forceinline unsigned OpcodeOf(Tuple *t) { auto &opcode = t->opcode_u32; return opcode; }
 static __forceinline Tuple *PrevOf(Tuple *t) { return t->prev; }
 static __forceinline unsigned char KindOf(Tuple *t) { return t->kind; }
-static __forceinline int ValueOf(Tuple *t) { return t->value; }
+static __forceinline int ValueOf(Tuple *t) { return t->intValue; }
 static __forceinline Tuple *DstOf(Tuple *t) { return t->dst; }
 static __forceinline CContext *State()
 {
@@ -290,12 +244,12 @@ void __fastcall MSILBytesToTuples(tagCILMETASCOPE *scope, tagFUNC *func, unsigne
     int fixRefs = 0;
     for (;;) {
         while (nMarkers && markers->offset <= initial - count) {
-            if (!(func->flags & 0x4000000) && markers->handler->opcode != 0x5b6) {
+            if (!(func->flags & 0x4000000) && markers->handler->opcode_u32 != 0x5b6) {
                 // With the call written into the assignment the pointers get other registers.
                 ExceptionInfo *info = (ExceptionInfo *)getmem(0, sizeof(ExceptionInfo));
-                markers->handler->info = info;
+                markers->handler->exceptInfo = (tagEXCEPTINFO *)info;
             }
-            switch (markers->handler->opcode) {
+            switch (markers->handler->opcode_u32) {
             case 0x56d: case 0x57d: ++depth; break;
             case 0x56e: case 0x57f: --depth; break;
             case 0x5b6:
@@ -307,7 +261,7 @@ void __fastcall MSILBytesToTuples(tagCILMETASCOPE *scope, tagFUNC *func, unsigne
                     markers->handler = Tuple::MakeInstr(0x6c1, g_103fa180, 0, 0);
                 } else {
                     Tuple *tmp = Tuple::MakeTmpReg(g_103fa184);
-                    tmp->sym->flags |= 2;
+                    tmp->sym->flags_38 |= 2;
                     Tuple::AppendTmpregDst(markers->handler, tmp);
                     Tuple *copy = Tuple::Copy(DstOf(markers->handler), MP_DEFAULT);
                     copy->prev = stack;
@@ -319,10 +273,10 @@ void __fastcall MSILBytesToTuples(tagCILMETASCOPE *scope, tagFUNC *func, unsigne
                     Tuple::InsertBefore(where, Tuple::MakePragma(0x5b7));
                     --pending;
                 }
-                markers->handler->info->field_0 = 0;
+                ((ExceptionInfo *)markers->handler->exceptInfo)->field_0 = 0;
                 {
                     // Read before the call, as in the original.
-                    ExceptionInfo *info = markers->handler->info;
+                    ExceptionInfo *info = (ExceptionInfo *)markers->handler->exceptInfo;
                     info->symbol = MSILMakeSsrFromToken(scope, markers->token);
                 }
                 break;
@@ -480,16 +434,16 @@ void __fastcall MSILBytesToTuples(tagCILMETASCOPE *scope, tagFUNC *func, unsigne
                 break;
             case 0x6ae: case 0x6af: {
                 int delta;                           // set in the call: the original reads it after the test of `depth`
-                if (depth && !MSILLeaveTargetToSameEHScope(delta = operand->value, offset, length, nMarkers, processed,
+                if (depth && !MSILLeaveTargetToSameEHScope(delta = operand->intValue, offset, length, nMarkers, processed,
                                                            markers)) {
                     Tuple *branch = MSILLoweredBranch(0x547, operand, where, offset, labels);
                     branch->flags |= 8;
                     if (MSILLeaveTargetToStartOfParentTry(delta, offset, length, nMarkers, processed, markers)) {
                         Tuple *start = 0;
-                        for (Tuple *t = branch->src->branchInfo->target; t; t = t->next) {
-                            if (t->opcode == 0x56d || t->opcode == 0x57d) {
+                        for (Tuple *t = ((BranchInfo *)branch->src->sym)->target; t; t = t->next) {
+                            if (t->opcode_u32 == 0x56d || t->opcode_u32 == 0x57d) {
                                 start = t;
-                            } else if (t->opcode != 0x586 && (t->flags & 1)) {
+                            } else if (t->opcode_u32 != 0x586 && (t->flags & 1)) {
                                 Tuple *target = Tuple::MakeLabel(funcnewlabel(func));
                                 Tuple::InsertAfter(start, target);
                                 Tuple::ReplaceBranchTarget(branch, target, 0);
@@ -555,9 +509,9 @@ void __fastcall MSILBytesToTuples(tagCILMETASCOPE *scope, tagFUNC *func, unsigne
                 break;
             case 0x627: case 0x63f: case 0x6ae: case 0x6af:
                 if (stack) {
-                    if (operand->value < 0)
+                    if (operand->intValue < 0)
                         assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\msil.c", 0x56c);
-                    MSILHandleNonEmptyStack(stack, operand->value + offset, &fixups, where);
+                    MSILHandleNonEmptyStack(stack, operand->intValue + offset, &fixups, where);
                     stack = 0;
                 }
                 MSILBranch(operand, where, offset, labels);

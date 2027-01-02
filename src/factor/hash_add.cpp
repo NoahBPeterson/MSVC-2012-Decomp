@@ -1,15 +1,6 @@
 #include "context.h"
+#include "tuple.h"
 struct FactorInfo;
-class Tuple {
-public:
-    char field_0[0x14];
-    FactorInfo *info;
-    union {
-        unsigned hash;
-        struct { unsigned short field_18; unsigned char cost; };
-    };
-    static int CmpInstrs(Tuple *, Tuple *);
-};
 struct FactorInfo {
     FactorInfo *next;
     Tuple *expr;
@@ -34,5 +25,5 @@ void FactHashAdd(Tuple *expr)
         p->next = ((FactorInfo **)tlsContext.tls_dc00)[bucket];
         ((FactorInfo **)tlsContext.tls_dc00)[bucket] = p;
     }
-    expr->info = p;
+    expr->field_14 = (int)p;
 }

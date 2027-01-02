@@ -5,6 +5,8 @@
 #include "bitvector.h"
 #include "accessors.h"
 #include "block.h"
+#include "tuple.h"
+#include "symbol.h"
 CHECKED_READ(kind)
 enum BASE_TYPE_ID_TYPE { BT_INVALID };
 extern const unsigned __int64 BIT_masks[64];
@@ -14,12 +16,6 @@ void FbvClrBit(tagBV *, unsigned long);
 unsigned long FbvNextEx(tagBV *, tagFBVNEXTPOS *);
 struct tagBLOCK;
 struct tagSYMLIST;
-struct tagSYM {
-    char pad[0x18];
-    int field_18;                       // 0x18
-    char pad_1c[0x34];
-    unsigned flags;                     // 0x50
-};
 struct CaseLabel {
     char pad[0x28];
     tagBLOCK *block;                    // 0x28
@@ -31,44 +27,24 @@ struct CaseRange {
     int low, high;                       // 0x10, 0x14
     CaseLabel *label;                    // 0x18
 };
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    unsigned opcode;
-    unsigned char kind;
-    char pad_d[3];
-    unsigned type;
-    int field_14;
-    Tuple *prev;
-    char pad_1c[8];
-    tagSYM *sym;                         // 0x24
-    tagSYMLIST *effects;                 // 0x28
-    int field_2c;
-    Tuple *src, *dst;
-    int field_38;
-    CaseLabel *target;                   // 0x3c
-    CaseRange *cases;                    // 0x40
-
-    // The mask is kept in a local for the original's `and` (docs/codegen.md).
-    __forceinline unsigned HasSymbol() const
-    {
-        unsigned mask = (1u << kind) & 6;
-        if (!mask)
-            return 0;
-        return mask;
-    }
-    __forceinline int DefinedSymbolMask() const
-    {
-        unsigned char k = kind;
-        __assume(this != 0);
-        int mask = (1 << k) & 6;
-        if (!mask)
-            return 0;
-        return mask;
-    }
-    __forceinline int NeedsDecl() const { return DefinedSymbolMask() && sym->field_18; }
-};
+// The mask is kept in a local for the original's `and` (docs/codegen.md).
+static __forceinline unsigned HasSymbol(const Tuple *t)
+{
+    unsigned mask = (1u << t->kind) & 6;
+    if (!mask)
+        return 0;
+    return mask;
+}
+static __forceinline int DefinedSymbolMask(const Tuple *t)
+{
+    unsigned char k = t->kind;
+    __assume(t != 0);
+    int mask = (1 << k) & 6;
+    if (!mask)
+        return 0;
+    return mask;
+}
+static __forceinline int NeedsDecl(const Tuple *t) { return DefinedSymbolMask(t) && t->sym->field_18; }
 struct Pred {
     char pad[8];
     tagBLOCK *block;
@@ -202,7 +178,7 @@ __declspec(noinline) unsigned char FbvTestBit(tagBV *bv, unsigned long bit)
 __declspec(noinline) int DPCCodeEmitter::IsTuplePtr(Tuple *t)
 {
     int result = 1;
-    if (((1 << t->kind) & 6) == 0 || (t->sym->flags & 1) == 0) {
+    if (((1 << t->kind) & 6) == 0 || (t->sym->flags_50_u & 1) == 0) {
         if (t->kind != 3)
             result = 0;
     }
@@ -217,7 +193,7 @@ void DPCCodeEmitter::GenMemoryOp(Tuple *t, unsigned, unsigned, BASE_TYPE_ID_TYPE
     GenVarUse(t->src, N, 0, 0);
 }
 
-// @ 0x1022d4b0 forced reg _k$1 dl; prio _cf$1 126; reg _left$1 ecx; prio _cmp$1 last; reg _cmp$1 edx; reg _compared$1 eax; prio t2038 first; prio t2016 last; prio s2280 last; spill s2293; cjoin _n$1$5832 _kind$1$5836; corder _cmp$1$5830 < _t$1$5845; slot _cmp$1$5830 -28; slot _mode$1$5853 -20; slot _dst$1 -20; prio _kind$1 last
+// @ 0x1022d4b0 forced reg _k$1 dl; prio _cf$1 126; reg _left$1 ecx; prio _cmp$1 last; reg _cmp$1 edx; reg _compared$1 eax; prio t2038 first; prio t2016 last; prio s2280 last; spill s2293; cjoin _n$1$12356 _kind$1$12360; corder _cmp$1$12354 < _t$1$12369; slot _cmp$1$12354 -28; slot _mode$1$12377 -20; slot _dst$1 -20; prio _kind$1 last
 void DPCCodeEmitter::GenBlock(tagBLOCK *block)
 {
     unsigned number = block->number_u;
@@ -246,20 +222,20 @@ void DPCCodeEmitter::GenBlock(tagBLOCK *block)
         SetCurrentTuple(t);
         switch (t->kind) {
         case 0x16:
-            if (field_f8 && t->opcode == 0x599) {
+            if (field_f8 && t->opcode_u32 == 0x599) {
                 SetCurrentTuple(sub_102342d0()->current);
                 GenSideEffects(t->effects);
                 SetCurrentTuple(t);
             }
             break;
         case 0x13: {
-            CaseLabel *fallback = t->target;
+            CaseLabel *fallback = (CaseLabel *)t->target;
             Tuple *selector = t->src;
             buf.Append("switch(");
             GenVarUse(selector, 1, 0, 0);
             Line(") {");
             SetCurrentTuple(sub_102342d0()->current);
-            for (CaseRange *r = t->cases; r; r = r->next) {
+            for (CaseRange *r = (CaseRange *)t->cases; r; r = r->next) {
                 unsigned n = r->label->block->number_u;
                 for (int i = r->low, high = r->high; i <= high; ++i) {
                     buf.Format("case %d:", i);
@@ -279,18 +255,18 @@ void DPCCodeEmitter::GenBlock(tagBLOCK *block)
         case 0x11: {
             int conditional = 0;
             int kind = cf->branchKind;
-            if (t->target || IsConditional(t->opcode)) {
+            if (t->target || IsConditional(t->opcode_u32)) {
                 Tuple *cmp = t->prev;
                 Tuple *compared;
-                if (cmp->opcode == 0x53d && (compared = cmp->src, compared->type != 0x5008) &&
+                if (cmp->opcode_u32 == 0x53d && (compared = cmp->src, compared->type.bits != 0x5008) &&
                     SymOf(t->src->next) == SymOf(cmp->dst) &&
                     !IsTuplePtr(*(Tuple *volatile *)&cmp->src) &&     // read again there
                     !IsTuplePtr(compared->next)) {
                     buf.Append("if ( ");
                     if (kind == 1)
-                        GenOpCmp(cmp, cmp->dst->NeedsDecl(), 1, 1);
+                        GenOpCmp(cmp, NeedsDecl(cmp->dst), 1, 1);
                     else
-                        GenOpCmp(cmp, cmp->dst->NeedsDecl(), 0, 1);
+                        GenOpCmp(cmp, NeedsDecl(cmp->dst), 0, 1);
                 } else {
                     buf.Append(" if ( ");
                     if (kind == 1)
@@ -300,7 +276,7 @@ void DPCCodeEmitter::GenBlock(tagBLOCK *block)
                 Line(") {");
                 conditional = 1;
             } else {
-                kind = t->opcode == 0x54e ? 1 : kind;
+                kind = t->opcode_u32 == 0x54e ? 1 : kind;
             }
             unsigned n = kind == 3 || kind == 2 || cf->successors == 1 ? cf->target : number + 1;
             if (flow[n].needsFlag)
@@ -333,8 +309,8 @@ void DPCCodeEmitter::GenBlock(tagBLOCK *block)
         }
         case 0x10: {
             Tuple *dst = t->dst;
-            if (dst->HasSymbol() && (dst->sym->flags & 1)) {
-                if (dst->NeedsDecl())
+            if (HasSymbol(dst) && (dst->sym->flags_50_u & 1)) {
+                if (NeedsDecl(dst))
                     GenVarDecl(dst, 1);
                 GenVarUse(dst, 0, 1, 0);
                 int close = GenAssignmentOperator(dst);
@@ -355,7 +331,7 @@ void DPCCodeEmitter::GenBlock(tagBLOCK *block)
                     buf.Append(")");
                 Line(";");
             }
-            if (dst->NeedsDecl())
+            if (NeedsDecl(dst))
                 GenVarDecl(dst, 0);
             int mode = field_e8 && t->field_2c ? 1 : 0;
             GenVarUse(dst, 0, 0, 0);
@@ -371,7 +347,7 @@ void DPCCodeEmitter::GenBlock(tagBLOCK *block)
             break;
         }
         case 0xc: case 0xd: case 0x12: {
-            unsigned op = t->opcode;
+            unsigned op = t->opcode_u32;
             Tuple *dst = t->dst;
             if (op == 0x510 || op == 0x525) {
                 Tuple *src = t->src;
@@ -380,23 +356,23 @@ void DPCCodeEmitter::GenBlock(tagBLOCK *block)
                     continue;
                 }
                 if (Read_kind(src) == 6) {
-                    if (dst->NeedsDecl()) {
+                    if (NeedsDecl(dst)) {
                         if (op == 0x510) {
-                            if (dst->sym->flags & 1)
+                            if (dst->sym->flags_50_u & 1)
                                 GenVarDecl(dst, 1);
                         } else if (op == 0x525) {
-                            if (dst->sym->flags & 4)
+                            if (dst->sym->flags_50_u & 4)
                                 GenVarDecl(dst, 1);
                         }
                     }
-                    if (dst->NeedsDecl())
+                    if (NeedsDecl(dst))
                         GenVarDecl(dst, 0);
                     GenMemoryOp<0>(t, 0, 0, BT_INVALID, 0);
                     break;
                 }
             }
             GenTagOp(t);
-            if (dst && !dst->NeedsDecl())
+            if (dst && !NeedsDecl(dst))
                 GenOp(t, 0);
             else
                 GenOp(t, 1);

@@ -1,19 +1,25 @@
 // PtInlAssertExpr: the assertion "left condition right" as instructions. An equality with a symbol of kind 3 to 6
 // becomes a copy; everything else a small list of its own that compares and asserts the result.
 #include "tuple.h"
+#include "symbol.h"
 #include "accessors.h"
 struct tagBLOCK;
-struct tagSYM { int field_0, field_4; unsigned char kind; int Kind() { __assume(this != 0); return kind; } };
 
 extern TupleType g_103ea4a0;    // the type of a condition
 
 CHECKED_READ(kind)
 
+static __forceinline int SymKind(tagSYM *sym)
+{
+    __assume(sym != 0);
+    return sym->kind;
+}
+
 // @ 0x1017dfb0 forced 0,6,7,1,5/2,3,4; conv ?MakeTmpQuestion@Tuple@@SIPAV1@KVTupleType@@PAV1@11EP6IX11@Z1@Z dead=0; frame align on; reg t338 eax
 Tuple *PtInlAssertExpr(Tuple *left, Tuple *right, unsigned char condition, tagBLOCK *)
 {
     if (condition == 1) {
-        if (left->sym->Kind() == 5 || left->sym->Kind() == 3 || left->sym->Kind() == 4 || left->sym->Kind() == 6)
+        if (SymKind(left->sym) == 5 || SymKind(left->sym) == 3 || SymKind(left->sym) == 4 || SymKind(left->sym) == 6)
             return Tuple::MakeUnary(0x510, left->type, left, right, 0, 0);
     }
     Tuple *head = Tuple::MakeBlock();

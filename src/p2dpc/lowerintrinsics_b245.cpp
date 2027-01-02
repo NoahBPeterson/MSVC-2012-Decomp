@@ -3,11 +3,8 @@
 // prologue of the shader defines under the name of the intrinsic.
 #include <vector>
 #include "pool.h"
-class TupleType {
-public:
-    unsigned bits;                       // 0x5008: a double
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
+#include "symbol.h"
+#include "tuple.h"
 #pragma pack(push, 1)
 struct CONSTANT {
     char field_0[0xe];
@@ -22,42 +19,6 @@ struct INITIALIZER {
     CONSTANTREF *value;                  // 0x37
 };
 #pragma pack(pop)
-class Tuple;
-struct tagSYM {
-    char field_0[4];
-    INITIALIZER *initializer;            // 0x4
-    char field_8[0x10];
-    Tuple *definition;                   // 0x18
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;                         // 0x4
-    unsigned long opcode;                // 0x8
-    unsigned char kind;                  // 0xc
-    char field_d[2];
-    unsigned char condition;             // 0xf
-    TupleType type;                      // 0x10
-    char field_14[0x10];
-    tagSYM *sym;                         // 0x24
-    int field_28, hasClasses;            // 0x2c
-    Tuple *src, *dst;                    // 0x30
-    char field_38[4];
-    char field_3c[0xc];
-    unsigned short intrinNum;            // 0x48
-
-    __forceinline unsigned IsSymbol() const { return (1u << kind) & 6; }
-    // The mask in a local keeps the full-width `and eax, 6` (docs/codegen.md).
-    __forceinline unsigned SymbolMask() const
-    {
-        unsigned mask = (1u << kind) & 6;
-        if (mask)
-            return mask;
-        return 0;
-    }
-    __forceinline bool IsDouble() const { return type.bits == 0x5008; }
-    static Tuple *FindUse(Tuple *, Tuple **);
-};
 extern TupleType g_103fa598;             // the type of an unsigned
 typedef std::vector<Tuple *, UTCPoolAllocator<8, Tuple *> > TupleVector;
 template<> void TupleVector::push_back(Tuple *const &);
@@ -67,6 +28,25 @@ struct EmissionInfo {
 };
 enum BASE_TYPE_ID_TYPE { BT_INVALID, BT_1 };
 #include "intrinfo.h"
+
+static __forceinline unsigned IsSymbol(const Tuple *t)
+{
+    return (1u << t->kind) & 6;
+}
+
+// The mask in a local keeps the full-width `and eax, 6` (docs/codegen.md).
+static __forceinline unsigned SymbolMask(const Tuple *t)
+{
+    unsigned mask = (1u << t->kind) & 6;
+    if (mask)
+        return mask;
+    return 0;
+}
+
+static __forceinline bool IsDouble(const Tuple *t)
+{
+    return t->type.bits == 0x5008;
+}
 
 __declspec(noinline) int sub_102348f0(unsigned short op)
 {
@@ -112,7 +92,7 @@ protected:
     }
 };
 
-// @ 0x10234c90 forced conv ??$GenMemoryOp@$01@DPCCodeEmitter@@IAEXPAVTuple@@IIW4BASE_TYPE_ID_TYPE@@I@Z dead=2,3,4,5; conv ??$GenMemoryOp@$02@DPCCodeEmitter@@IAEXPAVTuple@@IIW4BASE_TYPE_ID_TYPE@@I@Z dead=2,3,4,5; conv ?GenIntrinArgs@DPCCodeEmitter@@IAEXPAVTuple@@H@Z dead=2; prio _source$1 first; reg _source$1 esi; reg _this$1 ebx; spill _number$1; frame align pad; slot _arg$1$34211 -4; slot _number$1$34212 8
+// @ 0x10234c90 forced conv ??$GenMemoryOp@$01@DPCCodeEmitter@@IAEXPAVTuple@@IIW4BASE_TYPE_ID_TYPE@@I@Z dead=2,3,4,5; conv ??$GenMemoryOp@$02@DPCCodeEmitter@@IAEXPAVTuple@@IIW4BASE_TYPE_ID_TYPE@@I@Z dead=2,3,4,5; conv ?GenIntrinArgs@DPCCodeEmitter@@IAEXPAVTuple@@H@Z dead=2; prio _source$1 first; reg _source$1 esi; reg _this$1 ebx; spill _number$1; frame align pad; slot _arg$1$40633 -4; slot _number$1$40634 8
 void DPCCodeEmitter::LowerIntrinsics(int declare, Tuple *t)
 {
     unsigned short id = t->intrinNum;
@@ -149,7 +129,7 @@ void DPCCodeEmitter::LowerIntrinsics(int declare, Tuple *t)
         EndLine();
         int number = 0;
         for (Tuple *arg = t->src->next; arg; arg = arg->next, ++number) {
-            if (arg->SymbolMask() && arg->IsDouble()) {
+            if (SymbolMask(arg) && IsDouble(arg)) {
                 text.Format("double src%d", number);
                 text.Append((char *)"=");
                 GenDoubleAssignRhs(arg);
@@ -158,12 +138,12 @@ void DPCCodeEmitter::LowerIntrinsics(int declare, Tuple *t)
         }
         text.Append((char *)Intrin_attrs[id].name);
         text.Append((char *)"(\"");
-        text.AppendStringLiteral(t->src->sym->definition->src->sym->initializer->value->constant->characters);
+        text.AppendStringLiteral(((INITIALIZER *)t->src->sym->definition->src->sym->symbol)->value->constant->characters);
         text.Append((char *)"\"");
         int place = 0;
         for (Tuple *value = t->src->next; value; ++place, value = value->next) {
             text.Append((char *)", ");
-            if (value->IsSymbol() && value->IsDouble())
+            if (IsSymbol(value) && IsDouble(value))
                 text.Format("src%d", place);
             else
                 GenVarUse(value, 1, 0, 0);
@@ -194,10 +174,10 @@ void DPCCodeEmitter::LowerIntrinsics(int declare, Tuple *t)
         int close = 0;
         if (wrapped) {
             text.Append((char *)"{");
-            isDouble = dst->IsDouble();
+            isDouble = IsDouble(dst);
             int index = 0;
             for (Tuple *source = t->src; source; source = source->next, ++index) {
-                if (source->SymbolMask() && source->IsDouble()) {
+                if (SymbolMask(source) && IsDouble(source)) {
                     text.Format("double src%d", index);
                     text.Append((char *)"=");
                     GenDoubleAssignRhs(source);

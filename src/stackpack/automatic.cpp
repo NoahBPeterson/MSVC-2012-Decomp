@@ -4,19 +4,10 @@
 #include "fesymbol.h"
 #include "func.h"
 #include "context.h"
+#include "symbol.h"
+#include "tuple.h"
 #pragma pack(push, 1)
 #pragma pack(pop)
-
-struct tagSYM {
-    unsigned type;
-    tagSYMBOL *symbol;
-    unsigned char kind, flags, field_a, field_b;
-    tagSYM *equiv;
-    char field_10[0x14];
-    long size;
-};
-
-#include "tuple.h"
 
 struct Block {
     char field_0[0x1c];

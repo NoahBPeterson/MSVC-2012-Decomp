@@ -6,36 +6,11 @@
 #include "bitvector.h"
 #include "accessors.h"
 #include "context.h"
+#include "symbol.h"
+#include "tuple.h"
 
 CHECKED_READ(reg)
 
-struct tagSYM {
-    char pad[8];
-    unsigned char kind;
-    char pad_9[3];
-    tagSYM *root;
-    char pad_10[0x10];
-    unsigned regnum;
-    int width, offset;
-    char pad_2c[0xc];
-    unsigned index;                              // 0x38
-};
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    unsigned opcode;
-    unsigned char kind, flags;
-    char pad_e[2];
-    unsigned type;
-    int field_14;
-    Tuple *prev;
-    char pad_1c[8];
-    tagSYM *sym;
-    union { tagSYM *reg; tagBLOCK *block; };     // 0x28
-    int field_2c;
-    Tuple *src, *dst;
-};
 struct tagARC {
     tagARC *nextOut, *nextIn;
     tagBLOCK *from, *to;
@@ -117,7 +92,7 @@ static __forceinline int PoolOf(const tagBV *set)
 // An operand's size, computed anew wherever it is needed: held in a local, it is widened too early.
 static __forceinline unsigned short SizeOf(const Tuple *t)
 {
-    return t->type & 0xfff;
+    return t->type.Bytes();
 }
 
 static __forceinline tagSBV *LowerBound(tagBV *set, unsigned bit)
@@ -180,7 +155,7 @@ static __forceinline int GetExtent(CContext *state, Tuple *leaf, unsigned candid
                                     unsigned &bit, unsigned &first, unsigned &last)
 {
     tagSYM *sym = leaf->sym->root;
-    bit = sym->index;
+    bit = sym->index_38;
     tagSYM *reg = leaf->reg;
     if (!reg) {
         Life *life = &((Life *&)state->candidates)[bit];
@@ -220,8 +195,8 @@ void NColDoLiveness(tagFUNC *func, unsigned candidates, unsigned tupleCount)
         state->loopDepth[pos] = depth;
         state->zoneDepth[pos] = zoneDepth;
         if (!(t->flags & 1)) {
-            if (t->kind == 0x19 && t->block) {
-                tagBLOCK *b = t->block;
+            if (t->kind == 0x19 && t->bb) {
+                tagBLOCK *b = t->bb;
                 state->blockOf[pos] = ++block;
                 BlockData *data = &state->blockData[block];
                 data->first = pos;
@@ -253,7 +228,7 @@ void NColDoLiveness(tagFUNC *func, unsigned candidates, unsigned tupleCount)
                     continue;
                 tagSYM *root = leaf->sym->root;
                 if (!Read_reg(leaf)) {
-                    Life *life = &((Life *&)state->candidates)[root->index];
+                    Life *life = &((Life *&)state->candidates)[root->index_38];
                     if (!life->first) {
                         life->first = pos;
                         life->sym = root;
@@ -266,13 +241,13 @@ void NColDoLiveness(tagFUNC *func, unsigned candidates, unsigned tupleCount)
                     else
                         life->width = old < SizeOf(leaf) ? old : SizeOf(leaf);
                 } else if (!IgnorePhys(root, Read_reg(leaf))) {
-                    SpillRange *phys = &state->tls_f644[root->index];
+                    SpillRange *phys = &state->tls_f644[root->index_38];
                     if (!phys->first)
                         phys->first = pos;
                     phys->last = pos;
                     tagSYM *old = phys->reg;
                     if (!old || (Read_reg(leaf)->offset <= old->offset
-                                 && Read_reg(leaf)->offset + Read_reg(leaf)->width >= old->offset + old->width))
+                                 && Read_reg(leaf)->offset + Read_reg(leaf)->size >= old->offset + old->size))
                         phys->reg = Read_reg(leaf);
                 }
             }
@@ -290,7 +265,7 @@ void NColDoLiveness(tagFUNC *func, unsigned candidates, unsigned tupleCount)
     int any = 0;
     for (Tuple *t = func->blocks->last->last; t; t = t->prev) {
         if (!(t->flags & 1)) {
-            if (t->kind == 0x19 && t->block && block) {
+            if (t->kind == 0x19 && t->bb && block) {
                 BlockData *data = &state->blockData[--block];
                 data->kill = kill = NewSet();
                 data->defs = defs = NewSet();

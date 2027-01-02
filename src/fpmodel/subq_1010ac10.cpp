@@ -4,15 +4,10 @@
 #include "module.h"
 #include "func.h"
 #include "context.h"
+#include "symbol.h"
 
 enum FPMOperation {
     FPM_OPERATION_UNKNOWN = 0,
-};
-
-
-struct tagSYM {
-    char field_0[8];
-    tagMOD *mod;                    // +8
 };
 
 
@@ -124,7 +119,7 @@ unsigned char __fastcall FPMOperationIsAllowed(FPMOperation operation)
             return 1;
         return 0;
     case 27:
-        if ((func->bits & 0x10000) && !(func->sym_sym->mod->flags_398 & 0x80))
+        if ((func->bits & 0x10000) && !(((tagMOD *)func->sym_sym->field_8)->flags_398 & 0x80))
             return 1;
         return 0;
     case 28:
@@ -138,7 +133,7 @@ unsigned char __fastcall FPMOperationIsAllowed(FPMOperation operation)
             return 1;
         return 0;
     case 30:
-        if ((func->bits & 0x1000) && !(func->sym_sym->mod->flags_398 & 0x100))
+        if ((func->bits & 0x1000) && !(((tagMOD *)func->sym_sym->field_8)->flags_398 & 0x100))
             return 0;
         return 1;
     case 31:
@@ -160,7 +155,7 @@ unsigned char __fastcall FPMOperationIsAllowed(FPMOperation operation)
             return 1;
         return 0;
     case 35:
-        if (!(func->bits & 0x10000) && !(func->sym_sym->mod->flags_398 & 0x200))
+        if (!(func->bits & 0x10000) && !(((tagMOD *)func->sym_sym->field_8)->flags_398 & 0x200))
             return 0;
         return 1;
     case 36:

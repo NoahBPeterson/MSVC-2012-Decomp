@@ -1,6 +1,7 @@
 enum REGIONKIND { REGION_CATCH = 8 };
-#pragma pack(push, 1)
 class Tuple;
+#include "tuple.h"
+#pragma pack(push, 1)
 struct _eh_info {
     char field_0[0x18];
     int state;
@@ -29,15 +30,6 @@ struct Label {
     char field_0[0x37];
     Tuple *tuple;
 };
-class Tuple {
-public:
-    char field_0[0x1c];
-    tagREGION *region;
-    char field_20[4];
-    Label *label;
-    char field_28[8];
-    Tuple *src;
-};
 #pragma pack(pop)
 tagREGION *RgnFindContainingKind(tagREGION *region, REGIONKIND kind);
 Tuple *EhgUpdateEhState(int from, int to, _eh_info *info, Tuple *where);
@@ -47,5 +39,5 @@ Tuple *EhgUpdateEhState(int from, int to, _eh_info *info, Tuple *where);
 void EhInsertCatchRetState(Tuple *t)
 {
     _eh_info *info = RgnFindContainingKind(t->region, REGION_CATCH)->info->info->info->handler->info;
-    EhgUpdateEhState(info->state, -2, info, t->src->label->tuple);
+    EhgUpdateEhState(info->state, -2, info, ((Label *)t->src->field_24_ptr)->tuple);
 }

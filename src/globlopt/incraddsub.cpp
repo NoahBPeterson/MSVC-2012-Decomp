@@ -1,14 +1,10 @@
 // Find the add/sub tuple that increments a symbol.
 #include "tuple.h"
+#include "symbol.h"
 
 struct AddSubUse {
     int field_0;
     Tuple *add;                     // +4
-};
-
-struct tagSYM {
-    char field_0[0x5c];
-    AddSubUse *uses;                // +0x5c
 };
 
 struct AddSubHead {
@@ -25,7 +21,7 @@ struct LeafFields {
 // @ 0x10158a40 forced 0,1,2,4,5,6,8,3,7; shrinkwrap off
 Tuple *LoptFindIncrementAddSub(tagSYM *sym)
 {
-    AddSubUse *use = sym->uses;
+    AddSubUse *use = (AddSubUse *)sym->uses_5c;
     if (use->field_0 != 0)
         return 0;
     Tuple *add = use->add;

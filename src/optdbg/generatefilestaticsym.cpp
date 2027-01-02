@@ -6,37 +6,8 @@ struct tagBLOCK;
 struct tagPROBEINFO;
 #include "fesymbol.h"
 #include "func.h"
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    tagBLOCK *block;
-    int line;
-    union { tagSYM *sym; unsigned char size; };
-    union { int field_28; tagSYM *reg; tagBLOCK *start; tagPROBEINFO *probe; };
-    union { int field_2c; tagSYM *indirect; };
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-    int field_3c;
-    int field_40;
-    int field_44;
-    unsigned short intrinNum;
-};
+#include "symbol.h"
+#include "tuple.h"
 namespace CPPCollectionClasses {
 template<int Pool> class PooledMemoryAllocator {};
 template<class T, unsigned N, class A> class Array {
@@ -88,20 +59,6 @@ template<int Pool, class T> class UTCPoolAllocator {};
 struct tagLOCBLK;
 struct InlinedFrame;
 namespace OptDbg { struct SymDefRangeInfo; struct InlineeInfo; class CDbgInfoGenerator; }
-struct tagSYM {
-    int field_0;
-    tagSYMBOL *symbol;
-    unsigned char kind;
-    char field_9[0x17];
-    int field_20;
-    char field_24[0x14];
-    int field_38;
-    int field_3c;
-    OptDbg::SymDefRangeInfo *info;
-    int field_44;
-    int field_48;
-    char field_4c[0x18];
-};
 struct CV_LVARFLAGS {
     unsigned short fIsParam : 1;
     unsigned short rest : 15;

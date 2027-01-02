@@ -1,19 +1,6 @@
 // Raising the alignment of a symbol of the front end and of the symbols the back end made for it.
 #include "fesymbol.h"
-
-struct tagSYM {
-    char field_0[0xb];
-    unsigned char field_b_0 : 4;
-    unsigned char alignmentChanged : 1;  // 0x0b, bit 4
-    unsigned char field_b_5 : 3;
-    tagSYM *base;                        // 0x0c: what the symbol's offset counts from
-    tagSYM *next;                        // 0x10: the next symbol that shares the storage
-    char field_14[0x28 - 0x14];
-    int offset;                          // 0x28
-    char field_2c[4];
-    unsigned char align;                 // 0x30: the alignment as a power of two, plus one
-};
-
+#include "symbol.h"
 
 tagSYM *SSGetBESym(tagSYMBOL *);
 
@@ -36,7 +23,7 @@ static __forceinline tagSYM *NextOf(tagSYM *sym)
 
 static __forceinline void SetAlignment(tagSYM *sym, unsigned char align)
 {
-    sym->align = align;
+    sym->alignment = align;
     sym->alignmentChanged = 1;
 }
 
@@ -66,7 +53,7 @@ void ChangeSymbolAlignment(tagSYMBOL *symbol, unsigned align)
     do {
         sym->alignmentChanged = 1;
         unsigned value = (unsigned)(sym->offset - sym->base->offset) | align;
-        sym->align = Log2(value & ~(value - 1)) + 1;
+        sym->alignment = Log2(value & ~(value - 1)) + 1;
         sym = NextOf(sym);
     } while (sym);
 }

@@ -7,58 +7,13 @@ struct tagBV;
 struct tagSYM;
 class Tuple;
 
-class TupleType {
-public:
-    unsigned bits;                  // 0..11: size, 12..16: base type
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-};
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    unsigned opcode;                // +8
-    unsigned char kind;             // +0xc
-    TupleType type;                 // +0x10
-    char pad_14[0x10];
-    tagSYM *sym;                    // +0x24
-    union {
-        __int64 value;              // +0x28
-        unsigned offset;            // +0x28
-    };
-    Tuple *src;                     // +0x30
-    Tuple *dst;                     // +0x34
-    char pad_38[4];
-    unsigned char align;            // +0x3c
-
-    static void ChangeToExtract(Tuple *t);
-    static void ChangeToAddress(Tuple *t);
-    static Tuple *ChangeLeafType(Tuple *t, TupleType type);
-    static Tuple *MakeIntConst(TupleType type, __int64 value);
-    static Tuple *AppendSrc(Tuple *t, Tuple *src);
-    static void RemoveSrc(Tuple *t, Tuple *src);
-    static Tuple *UnlinkDst(Tuple *t, Tuple *dst);
-    static Tuple *ReplaceDst(Tuple *t, Tuple *old, Tuple *dst);
-    static Tuple *ReplaceAndUnlinkDst(Tuple *t, Tuple *old, Tuple *dst);
-    static void Remove(Tuple *t, int how = 0);
-    static Tuple *MakeTmpReg(TupleType type);
-    static void InsertAfter(Tuple *where, Tuple *t);
-    static Tuple *MakeIndir(unsigned long opcode, TupleType type, tagSYM *sym, long offset, Tuple *base, Tuple *index,
-                            unsigned displacement, unsigned char align);
-    static Tuple *MakeUnary(unsigned long opcode, TupleType type, Tuple *dst, Tuple *src,
-                            void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-};
+#include "tuple.h"
+#include "symbol.h"
 
 struct SymDecl {
     char pad_0[0x10];
     void *field_10;
 };
-struct tagSYM {
-    char pad_0[0xc];
-    SymDecl *decl;                  // +0xc
-    char pad_10[8];
-    Tuple *def;                     // +0x18: the one instruction that sets it
-};
-
 void SymSetSyDef(tagSYM *sym, Tuple *t);
 
 extern TupleType g_103e7930;             // the type of a 32-bit integer
@@ -94,7 +49,7 @@ static __forceinline void SetDef(Tuple *leaf, Tuple *instr)
 {
     if (IsSymLeaf(leaf) && leaf->sym->def) {
         tagSYM *sym = leaf->sym;
-        if (!sym->decl->field_10)
+        if (!((SymDecl *)sym->base)->field_10)
             sym->def = instr;
         else
             SymSetSyDef(sym, instr);
@@ -121,12 +76,12 @@ void GoptCanonicalizeMinMaxOpquestion(tagFUNC *func)
     Tuple *next;
     for (Tuple *t = func->blocks->first->first->next; t != end; t = next) {
         next = t->next;
-        if (t->opcode != 0x512 || !IsWord(t->type))
+        if (t->opcode_u32 != 0x512 || !IsWord(t->type))
             continue;
         if (t->src->kind != KIND_INDIR)
             continue;
         Tuple *base = t->src->src;
-        if (!IsSymLeaf(base) || !Def(Sym(base)) || Def(Sym(base))->opcode != 0x552)
+        if (!IsSymLeaf(base) || !Def(Sym(base)) || Def(Sym(base))->opcode_u32 != 0x552)
             continue;
         Tuple *op = Def(SymAgain(base));
         if (KindOf(Next(Src(op))) != KIND_ADDRESS || KindOf(Next(Next(Src(op)))) != KIND_ADDRESS)
@@ -136,11 +91,11 @@ void GoptCanonicalizeMinMaxOpquestion(tagFUNC *func)
         Tuple::ChangeLeafType(Next(Src(op)), t->type);
         Tuple::ChangeLeafType(Next(Next(Src(op))), t->type);
         op->type = t->type;
-        Tuple::AppendSrc(op, Tuple::MakeIntConst(AS_TYPE(g_103e7930.bits), t->src->offset));
+        Tuple::AppendSrc(op, Tuple::MakeIntConst(AS_TYPE(g_103e7930.bits), t->src->ivalLo));
         Tuple::AppendSrc(op, Tuple::MakeIntConst(AS_TYPE(g_103e7930.bits), Align(t->src)));
         Tuple *old = op->dst;
         SetDef(Tuple::ReplaceDst(op, old, Tuple::UnlinkDst(t, t->dst)), op);
-        Tuple::Remove(t);
+        Tuple::Remove(t, 0);
     }
 }
 
@@ -166,7 +121,7 @@ void GoptRevertMinMaxOpquestion(tagFUNC *func)
     Tuple *next;
     for (Tuple *t = func->blocks->first->first->next; t != end; t = next) {
         next = t->next;
-        if (t->opcode != 0x552)
+        if (t->opcode_u32 != 0x552)
             continue;
         Tuple *src = t->src;
         Tuple *second = Read_next(Read_next(src));
@@ -189,7 +144,7 @@ void GoptRevertMinMaxOpquestion(tagFUNC *func)
         Tuple *dst = t->dst;
         Tuple *address = Tuple::ReplaceAndUnlinkDst(t, dst, Tuple::MakeTmpReg(AS_TYPE(tlsContext.pointerType)));
         tagSYM *sym = address->sym;
-        if (!sym->decl->field_10)
+        if (!((SymDecl *)sym->base)->field_10)
             sym->def = t;
         else
             SymSetSyDef(sym, t);

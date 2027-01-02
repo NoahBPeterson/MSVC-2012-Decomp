@@ -1,82 +1,5 @@
 // Expands the string and memory compare intrinsics into a loop over the elements; the result is -1, 0 or 1.
-struct tagSYM;
-struct tagSYMBOL;
-struct tagBLOCK;
-struct tagPROBEINFO;
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(unsigned value) : bits(value) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition : 5;
-    TupleType type;
-    unsigned ssaState : 2;
-    unsigned ssaNumber : 30;
-    Tuple *prev;
-    tagBLOCK *block;
-    unsigned short line;
-    unsigned short field_22;
-    union { tagSYM *sym; unsigned char size; };
-    union { int field_28; tagSYM *reg; tagBLOCK *start; tagPROBEINFO *probe; };
-    union { int field_2c; tagSYM *indirect; };
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-    int field_3c;
-    int field_40;
-    int field_44;
-    unsigned short intrinNum;
-    static void Free(Tuple *);
-    static Tuple *UnlinkDst(Tuple *, Tuple *);
-    static void Unlink(Tuple *);
-    static void Remove(Tuple *, int);
-    static void RemoveSrc(Tuple *, Tuple *);
-    static Tuple *MakeTmpVar(TupleType);
-    static Tuple *MakeIndir(unsigned long, TupleType, tagSYM *, long, Tuple *, Tuple *, unsigned, unsigned char);
-    static Tuple *MakeTmpCompare(unsigned long, TupleType, Tuple *, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
-    static Tuple *MakeBranch(unsigned long, unsigned char, Tuple *, Tuple *, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
-    static Tuple *MakeLabel(tagSYMBOL *);
-    static Tuple *MakeBinary(unsigned long, TupleType, Tuple *, Tuple *, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
-    static void InsertAfter(Tuple *, Tuple *);
-    static void InsertBefore(Tuple *, Tuple *);
-    static void ChangeSDSUtoSDMU(Tuple *);
-    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
-    static Tuple *MakeIntConst(TupleType, __int64);
-};
-#pragma pack(push, 1)
-struct tagSYMLINK {
-    char field_0[0x10];
-    int field_10;
-};
-struct tagSYM {
-    int field_0;
-    int field_4;
-    unsigned char kind;             // 0x08
-    unsigned char field_9;
-    unsigned char field_a;
-    unsigned char field_b;
-    tagSYMLINK *owner;              // 0x0c
-    int field_10;
-    int field_14;
-    Tuple *def;                     // 0x18
-    int field_1c;
-    int number;                     // 0x20
-    char field_24[0x13];
-    tagSYMBOL *symbol;              // 0x37
-    char field_3b[9];
-    unsigned char flags_44;         // 0x44
-};
-#pragma pack(pop)
+#include "symbol.h"
 // Whether the leaf's kind is one of the kinds in the mask.
 static __forceinline int In(unsigned kind, int kinds)
 {
@@ -142,7 +65,7 @@ Tuple *MscCompare(tagFUNC *func, Tuple *t)
     Tuple::ChangeSDSUtoSDMU(def);
     Tuple *second = def->dst;
     unsigned pointerType = first->type.bits;        // as a TupleType it would be one of the first to get a register
-    Tuple *step = Tuple::MakeIntConst(pointerType, unit);
+    Tuple *step = Tuple::MakeIntConst(TupleType(pointerType), unit);
     Tuple *dst = t->dst;
     TupleType resultType = dst->type;
     if (In(dst->kind, 6) && dst->sym->def)
@@ -181,15 +104,15 @@ Tuple *MscCompare(tagFUNC *func, Tuple *t)
         compare = Tuple::MakeTmpCompare(OP_COMPARE, countType, count, one, Tuple::InsertBefore, end);
         Tuple::MakeBranch(OP_CBRANCH, 1, end, compare->dst, compare, Tuple::InsertBefore, end);
         Tuple::MakeBinary(OP_SUB, count->type, count, count, one, Tuple::InsertBefore, end);
-        one = Tuple::MakeIntConst(pointerType, 1);
-        Tuple::MakeBinary(OP_ADD, pointerType, first, first, one, Tuple::InsertBefore, end);
-        Tuple::MakeBinary(OP_ADD, pointerType, second, second, one, Tuple::InsertBefore, end);
+        one = Tuple::MakeIntConst(TupleType(pointerType), 1);
+        Tuple::MakeBinary(OP_ADD, TupleType(pointerType), first, first, one, Tuple::InsertBefore, end);
+        Tuple::MakeBinary(OP_ADD, TupleType(pointerType), second, second, one, Tuple::InsertBefore, end);
     } else {
         skip = Tuple::MakeLabel(funcnewlabel(func));
         compare = Tuple::MakeTmpCompare(OP_COMPARE, charType, left, Tuple::MakeIntConst(charType, 0), Tuple::InsertBefore, end);
         Tuple::MakeBranch(OP_CBRANCH, 1, end, compare->dst, compare, Tuple::InsertBefore, end);
-        Tuple::MakeBinary(OP_ADD, pointerType, first, first, step, Tuple::InsertBefore, end);
-        Tuple::MakeBinary(OP_ADD, pointerType, second, second, step, Tuple::InsertBefore, end);
+        Tuple::MakeBinary(OP_ADD, TupleType(pointerType), first, first, step, Tuple::InsertBefore, end);
+        Tuple::MakeBinary(OP_ADD, TupleType(pointerType), second, second, step, Tuple::InsertBefore, end);
     }
     Tuple::MakeBranch(OP_GOTO, 0, loop, 0, 0, Tuple::InsertBefore, end);
     Tuple::Unlink(t);

@@ -3,51 +3,8 @@
 #include "module.h"
 #include "fesymbol.h"
 #include "accessors.h"
+#include "symbol.h"
 #include "context.h"
-
-class TupleType {
-public:
-    unsigned bits;                                  // bits 0..11: the size in bytes
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned short Size() const { return bits & 0xfff; }
-};
-
-
-struct tagSYM {
-    TupleType type;
-    tagSYMBOL *symbol;                              // +4
-    char field_8;
-    unsigned char field_9;
-    char field_a[0x1a];
-    int field_24;
-    char field_28[8];
-    unsigned char alignment;                        // +0x30, log2 + 1
-};
-
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    unsigned long opcode;                           // +8
-    unsigned char kind;                             // +0xc
-    unsigned char field_d[3];
-    TupleType type;                                 // +0x10
-    char field_14[0x10];
-    tagSYM *sym;                                    // +0x24
-    __int64 value;                                  // +0x28
-    Tuple *src;                                     // +0x30
-    Tuple *dst;                                     // +0x34
-    int field_38;
-    unsigned char alignment;                        // +0x3c, log2 + 1
-
-    static Tuple *ReplaceSrc(Tuple *t, Tuple *src, Tuple *with);
-    static Tuple *MakeUnary(unsigned long op, TupleType type, Tuple *dst, Tuple *src,
-                            void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *MakeReg(unsigned long op, TupleType type, tagSYM *sym, tagSYM *);
-    static Tuple *MakeSym(unsigned long op, TupleType type, tagSYM *sym);
-    static void InsertBefore(Tuple *where, Tuple *t);
-};
-
 
 extern TupleType g_103fa7b8;                        // a pointer
 extern TupleType g_103fa7b4;
@@ -69,7 +26,11 @@ static __forceinline unsigned char AlignmentOf(tagSYM *s) { unsigned char a = s-
 // The volatile stands for an accessor that c2 did not merge: the original reads the member twice.
 static __forceinline tagSYMBOL *SymbolOf(tagSYM *s) { return *(tagSYMBOL *volatile *)&s->symbol; }
 static __forceinline bool IsKind1000(tagSYMBOL *s) { return s->kind == 1 && (s->flags & 0x1000); }
-CHECKED_READ(opcode)
+template<class T> static __forceinline unsigned long Read_opcode(T *p)
+{
+    __assume(p != 0);
+    return p->opcode_u32;
+}
 
 static __forceinline Tuple *AlignedAccess(Tuple *t, Tuple *opr, unsigned align, Replace replace)
 {
@@ -87,11 +48,11 @@ Tuple *LoMdReplaceOperand(Tuple *t, Tuple *opr, Replace replace)
         unsigned char alignment = AlignmentOf(sym);
         if (alignment && (tlsContext.module->flags_394 & 0x10000000)) {
             unsigned align = (unsigned)(1i64 << (unsigned char)(alignment - 1));
-            if (align < opr->type.Size())
+            if (align < (unsigned short)(opr->type.bits & 0xfff))
                 opr = AlignedAccess(t, opr, align, replace);
         }
-        if ((Read_opcode(t) == 0x13d || Read_opcode(t) == 0x13c) && sym->field_24 < 0x10)
-            t->opcode = MapOpcode(Read_opcode(t) == 0x13d ? 0x159 : 0x154);
+        if ((Read_opcode(t) == 0x13d || Read_opcode(t) == 0x13c) && sym->id_24 < 0x10)
+            t->opcode_u32 = MapOpcode(Read_opcode(t) == 0x13d ? 0x159 : 0x154);
         break;
     }
     case 3: {
@@ -103,9 +64,9 @@ Tuple *LoMdReplaceOperand(Tuple *t, Tuple *opr, Replace replace)
             opr = Tuple::ReplaceSrc(t, opr, tmp);
             break;
         }
-        unsigned short size = type.Size();
+        unsigned short size = (unsigned short)(type.bits & 0xfff);
         if (size == 8) {
-            if (opr->opcode == 0x4fc) {
+            if (opr->opcode_u32 == 0x4fc) {
                 if (Read_opcode(t) == 0x114)
                     break;
                 Tuple *tmp = LoMakeTmpVarReg(g_103fa7b8);
@@ -125,13 +86,13 @@ Tuple *LoMdReplaceOperand(Tuple *t, Tuple *opr, Replace replace)
             Tuple::MakeUnary(LoMOVorLEA(opr), g_103fa7b8, tmp, opr, Tuple::InsertBefore, t);
             opr = Tuple::ReplaceSrc(t, opr, Tuple::MakeReg(0x4fb, type, SymMakeEquiv(tmp->sym, type, size, 0), 0));
             if (Read_opcode(t) == 0x114)
-                t->opcode = MapOpcode(0x13b);
+                t->opcode_u32 = MapOpcode(0x13b);
         }
         break;
     }
     case 4: {
         TupleType type = opr->type;
-        unsigned short size = type.Size();
+        unsigned short size = (unsigned short)(type.bits & 0xfff);
         if (size != 8 && KindOf(t) != 0x11) {
             opr->type = g_103fa7b8;
             Tuple *tmp = LoMakeTmpVarReg(g_103fa7b8);
@@ -149,12 +110,12 @@ Tuple *LoMdReplaceOperand(Tuple *t, Tuple *opr, Replace replace)
     case 6:
         if (Read_opcode(t) < 0x15e || Read_opcode(t) > 0x15f) {
             unsigned align = (unsigned)(1i64 << (unsigned char)(opr->alignment - 1));
-            if (align < opr->type.Size() && (tlsContext.module->flags_394 & 0x10000000))
+            if (align < (unsigned short)(opr->type.bits & 0xfff) && (tlsContext.module->flags_394 & 0x10000000))
                 opr = AlignedAccess(t, opr, align, replace);
         }
         break;
     case 7:
-        if (opr->type.Size() > 4 && (opr->value > 0x7fffffff || opr->value < -0x7fffffffi64 - 1)) {
+        if ((unsigned short)(opr->type.bits & 0xfff) > 4 && (opr->value > 0x7fffffff || opr->value < -0x7fffffffi64 - 1)) {
             if (Read_opcode(t) == 0x13b && t->dst->kind == 1)
                 break;
             opr = LoMdLoadOprToReg(t, opr);
@@ -163,7 +124,7 @@ Tuple *LoMdReplaceOperand(Tuple *t, Tuple *opr, Replace replace)
     case 8: {
         tagSYM *sym = MscFloatConst(opr, true);
         opr = Tuple::ReplaceSrc(t, opr, Tuple::MakeSym(0x4fd, opr->type, sym));
-        sym->field_9 |= 4;
+        sym->fl5 |= 4;
         break;
     }
     }

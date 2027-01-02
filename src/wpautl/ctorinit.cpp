@@ -5,12 +5,8 @@
 #include "fesymbol.h"
 #include "func.h"
 #include "tuple.h"
+#include "symbol.h"
 
-
-struct tagSYM {
-    char pad[0xc];
-    int field_c;                                        // +0xc
-};
 
 struct Node1 {
     char pad[0x1c];
@@ -42,5 +38,5 @@ int __fastcall WpaIsCtorThisParam(tagFUNC *func, Tuple *t, tagSYM *sym)
         return 0;
     Tuple *found = t ? t : Tuple::FindNext((*(Node1 **)func->body)->start, 0x17);
     Mid *mid = (Mid *)found->field_2c;
-    return mid->inner->field_c == sym->field_c;
+    return mid->inner->field_c == sym->field_c_int;
 }

@@ -1,26 +1,7 @@
-class TupleType {
-public:
-    unsigned value;
-    unsigned short Size() const { return (unsigned short)value & 0xfff; }
-    unsigned Kind() const { return (value >> 12) & 0x1f; }
-    int Is128(unsigned kind) const { return Kind() == kind && Size() <= 16; }
-    static bool EquivType(const TupleType &a, const TupleType &b);
-};
-class Tuple;
+#include "symbol.h"
 struct Definition {
     char field_0[0x18];
     Tuple *instr;
-};
-class Tuple {
-public:
-    char field_0[0x10];
-    TupleType type;
-    int field_14;
-    Tuple *source;
-    char field_1c[8];
-    Definition *def;
-    char field_28[0xc];
-    Tuple *dst;
 };
 extern const TupleType g_103e7368;
 extern const TupleType g_103e736c;
@@ -31,8 +12,8 @@ extern const TupleType g_103e7370;
 Tuple *VECT_CgGetVectorSource(Tuple *t)
 {
     if (TupleType::EquivType(t->type, g_103e7370) || TupleType::EquivType(t->type, g_103e736c)
-        || TupleType::EquivType(t->type, g_103e7368) || (t->type.Kind() == 0xc && t->type.Size() <= 16)
-        || (t->type.Kind() == 0xd && t->type.Size() <= 16) || (t->type.Kind() == 0xe && t->type.Size() <= 16))
+        || TupleType::EquivType(t->type, g_103e7368) || (t->type.BaseType() == 0xc && t->type.Size() <= 16)
+        || (t->type.BaseType() == 0xd && t->type.Size() <= 16) || (t->type.BaseType() == 0xe && t->type.Size() <= 16))
         return t;
-    return t->def->instr->source->dst;
+    return ((Definition *)t->sym)->instr->source->dst;
 }

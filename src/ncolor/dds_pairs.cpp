@@ -2,6 +2,7 @@
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
+#include "symbol.h"
 #include "accessors.h"
 #include "context.h"
 
@@ -14,15 +15,6 @@ struct tagNCOLDDSSYM {
 struct tagPAS {
     tagPAS *next;
     tagSYM *sym;
-};
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind, flags;
-    tagSYM *root, *next;
-    char field_14[0x24];
-    union { tagNCOLDDSSYM *group; tagPAS *members; };
-    unsigned bits;
-    int eligible, primary;
 };
 
 extern const TupleType g_103e7370, g_103e736c, g_103e7368;
@@ -134,9 +126,9 @@ static __forceinline bool considerPair(Tuple *prev, Tuple *t)
     if (!x && !y)
         return false;
     tagSYM *dst = t->dst->sym;
-    if (!dst->eligible)
+    if (!dst->field_40)
         return false;
-    tagNCOLDDSSYM *group = dst->group;
+    tagNCOLDDSSYM *group = (tagNCOLDDSSYM *)dst->dds;
     if (!group) {
         NColDdsConsider(dst, x, y);
     } else {
@@ -192,24 +184,24 @@ void NColDdsDetermineCandidatePairs(tagFUNC *func)
             if (!bit)                               // all bits are taken
                 break;
             tagSYM *a = g->first, *b = g->second, *c = g->third;
-            if (a->bits || (b && b->bits) || (c && c->bits)) {
+            if (a->bit_3c || (b && b->bit_3c) || (c && c->bit_3c)) {
                 NColDdsDeleteCand(a);
                 continue;
             }
             if (b) {
                 NColDdsDeleteCand(b);
-                b->group = g;
+                b->dds = g;
             }
             if (c) {
                 NColDdsDeleteCand(c);
-                c->group = g;
+                c->dds = g;
             }
-            a->bits |= bit;
-            a->primary = 1;
+            a->bit_3c |= bit;
+            a->field_44 = 1;
             if (b)
-                b->bits |= bit;
+                b->bit_3c |= bit;
             if (c)
-                c->bits |= bit;
+                c->bit_3c |= bit;
         } while (g = g->next, bit <<= 1, g != &(*(PairState *)Tls()->tls_f6bc).end);
     }
     if (!bit)

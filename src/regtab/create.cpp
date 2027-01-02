@@ -1,13 +1,8 @@
 // build: ltcg /Ob1 /Ot /EHs-c-
 #include <new>
 #include <string.h>
+#include "symbol.h"
 
-struct tagSYM {
-    tagSYM() {}
-    char field_0[12];
-    tagSYM *base, *nextEquiv;
-    char field_14[80];
-};
 enum tagMEMPOOL { RegisterPool = 0 };
 char *getmem(unsigned, unsigned);
 __forceinline void *__cdecl operator new[](unsigned size, tagMEMPOOL pool)

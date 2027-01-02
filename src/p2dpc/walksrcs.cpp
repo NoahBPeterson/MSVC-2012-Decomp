@@ -1,3 +1,5 @@
+#include "symbol.h"
+
 // PointsToAnalysis: address-of propagation and preprocessing passes.
 class Tuple;
 struct tagSYM;
@@ -9,37 +11,18 @@ class PointsToAnalysis {
 
 struct tagBV;
 void SbvSetBit(tagBV *, unsigned long);
-struct tagSYM {
-    char pad[8];
-    unsigned char kind;
-    char pad_9[2];
-    unsigned char flags;                 // 0xb
-    tagSYM *base;
-    char pad_10[8];
-    Tuple *def;                          // 0x18
-    int field_1c;                        // 0x1c
-    unsigned key;                        // 0x20
-    char pad_24[0x18];
-    tagBV *pointsTo, *deps, *loads, *stores; // 0x3c..0x48
-};
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    unsigned opcode;
-    unsigned char kind;
-    char pad_d[0x17];
-    tagSYM *sym;                         // 0x24
-    __int64 integer;                     // 0x28
-    Tuple *src, *dst;
-    bool HasSymbol() const { return ((1u << kind) & 6) != 0; }
-};
 struct callStubInfo {
     char pad[0x8c];
     tagSYM *field_8c;                    // 0x8c
 };
 callStubInfo *sub_102342d0();
 int sub_10234a50(Tuple *);
+
+// Whether the operand names a symbol (kinds 1 and 2).
+static __forceinline bool HasSymbol(Tuple *t)
+{
+    return ((1u << t->kind) & 6) != 0;
+}
 
 // Whether one of the operands is the address of a symbol.
 static __forceinline int HasAddress(Tuple *operand)
@@ -54,7 +37,7 @@ static __forceinline int HasAddress(Tuple *operand)
 // @ 0x10237ac0 forced frame align on; reg _sym$1 edi; prio _target$1 first; prio _p$1 first; prio _sym$1 first; reg _op$1 esi; reg t354 eax; reg _found$1 edx; reg s21 ecx
 void PointsToAnalysis::WalkSrcs(tagSYM *target, Tuple *t, int store, int address)
 {
-    unsigned op = t->opcode;
+    unsigned op = t->opcode_u32;
     if (store) {
         if (HasAddress(t->src)) {
             tagSYM *dest = t->dst->sym;
@@ -73,14 +56,14 @@ void PointsToAnalysis::WalkSrcs(tagSYM *target, Tuple *t, int store, int address
         if (p->kind == 3) {
             SbvSetBit(target->pointsTo, p->sym->base->key);
             address = 1;
-        } else if (p->HasSymbol() && sub_10234a50(p)) {
+        } else if (HasSymbol(p) && sub_10234a50(p)) {
             tagSYM *sym = p->sym;
             if (sym->def) {
                 WalkSDSU(target, sym->def, store, address);
             } else {
-                if (address && sym->kind != 3 && !(sym->flags & 0x20) && op != 0x552)
+                if (address && sym->kind != 3 && !(sym->flags_b & 0x20) && op != 0x552)
                     continue;
-                if (sym->flags & 0x20)
+                if (sym->flags_b & 0x20)
                     address = 1;
                 TrackSym(sym);
                 if (store)

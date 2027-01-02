@@ -152,7 +152,7 @@ struct tagMOD {
     int field_374;                                             // 0x374
     int field_378;                                             // 0x378
     union { int field_37c; void *field_37c_void; };  // 0x37c
-    union { int field_380; void *field_380_void; };  // 0x380
+    union { int field_380; void *field_380_void, *fileHashes; };  // 0x380
     int field_384;                                             // 0x384
     union {  // 0x388 to the end, by offset
         unsigned char flags_388, flags_388_u8, ilFlags, field_388;

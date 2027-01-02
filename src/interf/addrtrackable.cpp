@@ -1,15 +1,9 @@
 // Dropping locals that are not address-trackable from the PAS records (interf.obj).
-#include "fleet/tuple_s062.h"
+#include "tuple.h"
+#include "symbol.h"
 #include "context.h"
 
 // A symbol: byte 9 holds flag bits, bit 4 is set on an address-trackable local.
-struct tagSYM {
-    int field_0;
-    int field_4;
-    unsigned char byte_8;
-    unsigned char flags;
-};
-
 struct PasSym {
     PasSym *next;
     tagSYM *sym;

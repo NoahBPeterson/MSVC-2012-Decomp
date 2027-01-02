@@ -6,28 +6,13 @@
 #include "module.h"
 #include "tuple.h"
 #include "context.h"
+#include "symbol.h"
 
 enum TyBaseType { };
 enum TyFEAlign { };
 
 
 struct tagSYMBOL;
-
-// A symbol or a register: the type word, its base (the parent register), the next symbol of
-// the same register, and for a register its number, size in bits and offset in bits.
-struct tagSYM {
-    unsigned type;                                      // 0x00
-    tagSYMBOL *field_4;                                  // 0x04
-    char field_8[4];                                    // 0x08
-    tagSYM *base;                                       // 0x0c
-    tagSYM *next;                                       // 0x10
-    char field_14[0xc];                                 // 0x14
-    int reg;                                            // 0x20
-    int size;                                           // 0x24
-    int offset;                                         // 0x28
-    char field_2c[0x38];                                // 0x2c
-};
-
 
 extern const int g_100068d8[4];
 extern const int g_100068e8[4];
@@ -74,7 +59,7 @@ static __forceinline tagSYM *SubReg(tagSYM *sym, int size, int offset)
     if ((sym->type == *(const unsigned *)&g_103ea52c || ((sym->type & 0x1f000) == 0xd000 && SizeOf(*(TupleType *)&sym->type) <= 16)) &&
         size <= 32) {
         _ReadWriteBarrier();                            // the original reads the table's address again here
-        sym = &Thread()->registers[sym->reg + 16];
+        sym = &Thread()->registers[sym->reg_int + 16];
     }
     for (tagSYM *sub = sym->base; ; sub = sub->next)
         if (size == sub->size && offset == sub->offset && !((sub->type ^ sym->type) & 0x1f000))

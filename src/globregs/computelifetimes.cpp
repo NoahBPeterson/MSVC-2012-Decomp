@@ -4,6 +4,7 @@
 #include "bitvector.h"
 #include "tuple.h"
 #include "block.h"
+#include "symbol.h"
 #include "accessors.h"
 #include "context.h"
 
@@ -40,22 +41,6 @@ struct Candidate {
 struct tagPAS {
     tagPAS *next;
     tagSYM *sym;
-};
-
-struct tagSYM {
-    char pad_0[8];
-    unsigned char kind;
-    char pad_9[3];
-    tagSYM *first;
-    tagSYM *next;
-    char pad_14[0x10];
-    int size;
-    int offset;
-    char pad_2c[8];
-    tagSYM *nextLive;
-    union { Candidate *candidate; tagPAS *members; };
-    tagSYM *base;
-    char pad_40[0x24];
 };
 
 struct SymbolPage {
@@ -351,16 +336,16 @@ static __forceinline void pruneAliases()
 {
     for (SymbolPage *page = tlsContext.symtab->pages; page; page = page->next) {
         for (tagSYM *sym = page->symbols; sym < page->end; ++sym) {
-            if (sym->kind == 0x10 || !sym->candidate || !sym->candidate->aliases)
+            if (sym->kind == 0x10 || !sym->candidate || !((Candidate *)sym->candidate)->aliases)
                 continue;
             for (tagSYM *s = sym->first; s; s = s->next) {
-                Candidate *c = s->candidate;
+                Candidate *c = (Candidate *)s->candidate;
                 if (c && c->number && !c->field_8)
-                    clearBit(sym->candidate->aliases, c->number);
+                    clearBit(((Candidate *)sym->candidate)->aliases, c->number);
             }
-            if (isEmpty(sym->candidate->aliases)) {
-                freeVector(sym->candidate->aliases);
-                sym->candidate->aliases = 0;
+            if (isEmpty(((Candidate *)sym->candidate)->aliases)) {
+                freeVector(((Candidate *)sym->candidate)->aliases);
+                ((Candidate *)sym->candidate)->aliases = 0;
             }
         }
     }
@@ -372,9 +357,9 @@ static __forceinline int newLifetime(tagSYM *sym, int number)
     Lifetime *lt = (Lifetime *)getmem(8, sizeof(Lifetime));
     lt->numbers = newSet();
     setBit<1>(lt->numbers, number);
-    lt->next = sym->candidate->groups;
-    sym->candidate->groups = lt;
-    sym->candidate->current = number;
+    lt->next = ((Candidate *)sym->candidate)->groups;
+    ((Candidate *)sym->candidate)->groups = lt;
+    ((Candidate *)sym->candidate)->current = number;
     return number + 1;
 }
 
@@ -382,8 +367,8 @@ static __forceinline tagSYM *addSymToList(tagSYM *list, tagSYM *sym)
 {
     sym->nextLive = list;
     if (list)
-        list->candidate->prev = sym;
-    sym->candidate->prev = 0;
+        ((Candidate *)list->candidate)->prev = sym;
+    ((Candidate *)sym->candidate)->prev = 0;
     return sym;
 }
 
@@ -396,15 +381,15 @@ static __declspec(noinline) tagSYM *AddSymToList(tagSYM *list, tagSYM *sym)
 
 static __forceinline void endLifetime(tagSYM *&active, tagSYM *sym)
 {
-    sym->candidate->current = 0;
+    ((Candidate *)sym->candidate)->current = 0;
     if (sym == active) {
         active = sym->nextLive;
         if (active)
-            active->candidate->prev = 0;
+            ((Candidate *)active->candidate)->prev = 0;
     } else {
-        sym->candidate->prev->nextLive = sym->nextLive;
+        ((Candidate *)sym->candidate)->prev->nextLive = sym->nextLive;
         if (sym->nextLive)
-            sym->nextLive->candidate->prev = sym->candidate->prev;
+            ((Candidate *)sym->nextLive->candidate)->prev =((Candidate *)sym->candidate)->prev;
     }
 }
 
@@ -429,29 +414,29 @@ static __forceinline void defineOperands(Tuple *dst, tagBV *use, tagBV *kill, ta
             if (dst->reg != &(*(tagSYM *)tlsContext.noreg))
                 continue;
             sym = dst->sym;
-            if (sym->base)
-                sym = sym->base;
+            if (sym->base_3c)
+                sym = sym->base_3c;
             if (sym->kind == 0xd) {
-                dst->reg = sym->candidate->reg;
+                dst->reg = ((Candidate *)sym->candidate)->reg;
                 dst->ud_link = 0;
                 continue;
             }
-            if (!sym->candidate->current) {
+            if (!((Candidate *)sym->candidate)->current) {
                 number = NewLifetime(sym, number);
                 active = AddSymToList(active, sym);
             }
-            dst->ud_link = (Tuple *)sym->candidate->current;
+            dst->ud_link = (Tuple *)((Candidate *)sym->candidate)->current;
             if (!(dst->operandFlags & 15))
                 endLifetime(active, sym);
-            clearBit(use, sym->candidate->number);
-            setBit<2>(kill, sym->candidate->number);
+            clearBit(use, ((Candidate *)sym->candidate)->number);
+            setBit<2>(kill, ((Candidate *)sym->candidate)->number);
             if (!hasOverlaps(sym))
                 continue;
         } else if (dst->kind == 2) {
             sym = dst->sym;
-            if (sym->candidate && sym->candidate->number) {
-                SbvClrBit(use, sym->candidate->number);
-                markBit(kill, sym->candidate->number);
+            if (sym->candidate && ((Candidate *)sym->candidate)->number) {
+                SbvClrBit(use, ((Candidate *)sym->candidate)->number);
+                markBit(kill, ((Candidate *)sym->candidate)->number);
             }
             if (!hasOverlaps(sym))
                 continue;
@@ -461,9 +446,9 @@ static __forceinline void defineOperands(Tuple *dst, tagBV *use, tagBV *kill, ta
 
         for (tagSYM *s = sym->first; s; s = s->next) {
             if (sym != s && covers(sym, s) &&
-                s->candidate && s->candidate->number) {
-                SbvClrBit(use, s->candidate->number);
-                SbvSetBit(kill, s->candidate->number);
+                s->candidate && ((Candidate *)s->candidate)->number) {
+                SbvClrBit(use, ((Candidate *)s->candidate)->number);
+                SbvSetBit(kill, ((Candidate *)s->candidate)->number);
             }
         }
     }
@@ -488,10 +473,10 @@ static __forceinline void usePas(unsigned index, tagBV *use, tagBV *loopRefs)
             }
             sym = item->sym;
         }
-        if (sym->candidate && sym->candidate->aliases) {
-            SbvOr(use, sym->candidate->aliases);
+        if (sym->candidate && ((Candidate *)sym->candidate)->aliases) {
+            SbvOr(use, ((Candidate *)sym->candidate)->aliases);
             if (loopRefs)
-                SbvOr(loopRefs, sym->candidate->aliases);
+                SbvOr(loopRefs, ((Candidate *)sym->candidate)->aliases);
         }
         item = item->next;
         if (!item && resume) {
@@ -510,20 +495,20 @@ static __forceinline void useOperands(Tuple *src, tagBV *use, tagBV *loopRefs, t
             if (src->reg != &(*(tagSYM *)tlsContext.noreg))
                 continue;
             tagSYM *sym = src->sym;
-            if (sym->base)
-                sym = sym->base;
+            if (sym->base_3c)
+                sym = sym->base_3c;
             if (sym->kind == 0xd) {
-                ++sym->candidate->current;
-                src->reg = sym->candidate->reg;
+                ++((Candidate *)sym->candidate)->current;
+                src->reg = ((Candidate *)sym->candidate)->reg;
                 src->ud_link = 0;
                 continue;
             }
-            if (Read_current(sym->candidate)) {
-                src->ud_link = (Tuple *)sym->candidate->current;
+            if (Read_current((Candidate *)sym->candidate)) {
+                src->ud_link = (Tuple *)((Candidate *)sym->candidate)->current;
             } else {
                 number = newLifetime(sym, number);
                 active = addSymToList(active, sym);
-                src->ud_link = (Tuple *)sym->candidate->current;
+                src->ud_link = (Tuple *)((Candidate *)sym->candidate)->current;
             }
             continue;
         }
@@ -531,10 +516,10 @@ static __forceinline void useOperands(Tuple *src, tagBV *use, tagBV *loopRefs, t
             tagSYM *sym = src->sym;
             for (tagSYM *s = sym->first; s; s = s->next) {
                 if (sym == s || (Read_offset(sym) < s->offset + s->size && s->offset < Read_offset(sym) + sym->size)) {
-                    if (s->candidate && s->candidate->number && s->candidate->field_8 > 0) {
-                        SbvSetBit(use, s->candidate->number);
+                    if (s->candidate && ((Candidate *)s->candidate)->number && ((Candidate *)s->candidate)->field_8 > 0) {
+                        SbvSetBit(use, ((Candidate *)s->candidate)->number);
                         if (loopRefs)
-                            SbvSetBit(loopRefs, s->candidate->number);
+                            SbvSetBit(loopRefs, ((Candidate *)s->candidate)->number);
                     }
                 }
             }
@@ -558,7 +543,7 @@ static __forceinline void useOperands(Tuple *src, tagBV *use, tagBV *loopRefs, t
 static __forceinline void joinLifetimes(tagSYM *active, tagBV *out)
 {
     for (tagSYM *sym = active; sym; sym = sym->nextLive) {
-        Candidate *c = sym->candidate;
+        Candidate *c = (Candidate *)sym->candidate;
         Lifetime **link = &c->groups;
         Lifetime *match = *link;
         while (match && !anyCommon(match->numbers, out))
@@ -586,7 +571,7 @@ static __forceinline void joinLifetimes(tagSYM *active, tagBV *out)
 static __forceinline void addAliases(tagBV *use, tagPAS *member)
 {
     for (; member; member = member->next) {
-        Candidate *c = member->sym->candidate;
+        Candidate *c = (Candidate *)member->sym->candidate;
         if (c && c->aliases)
             SbvOr(use, c->aliases);
     }
@@ -616,7 +601,7 @@ int ComputeLifetimes(tagBLOCK *entryBlock, int count)
 
         tagBV *in = b->numbersIn = newSet();
         for (tagSYM *s = active; s; s = s->nextLive)
-            setBit<3>(in, s->candidate->current);
+            setBit<3>(in, ((Candidate *)s->candidate)->current);
 
         tagBLOCK *next = b->prev;
         int connected = 0;
@@ -634,7 +619,7 @@ int ComputeLifetimes(tagBLOCK *entryBlock, int count)
 
         if (!connected) {
             for (tagSYM *s = active; s; s = s->nextLive)
-                s->candidate->current = 0;
+                ((Candidate *)s->candidate)->current = 0;
             if (!next->numbersOut)
                 next->numbersOut = newSet();
             active = SetUpSyms(0, next->reachOut, next->numbersOut, &number);

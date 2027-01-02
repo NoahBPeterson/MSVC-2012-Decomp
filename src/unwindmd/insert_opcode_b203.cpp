@@ -2,6 +2,7 @@
 #include "tuple.h"
 #include "context.h"
 #include "func.h"
+#include "symbol.h"
 
 enum _UNWIND_CODE_OPS {
     UWOP_PUSH_NONVOL = 0,
@@ -16,15 +17,6 @@ enum _UNWIND_CODE_OPS {
 
 // Numbers of the registers that can address the frame.
 enum { REG_AX = 1, REG_SP = 5, REG_R10 = 11, REG_R11 = 12 };
-
-struct tagSYM {
-    char field_0[8];
-    unsigned char storage;                  // +0x08: 1 is a register
-    char field_9[0x20 - 9];
-    unsigned long number;                   // +0x20
-    char field_24[8];
-    unsigned index;                         // +0x2c: the number in the instruction encoding
-};
 
 // A leaf (operand) or an instruction. An instruction's result is `dst`, its operand `src`.
 
@@ -64,11 +56,6 @@ struct FrameInfo {
     char field_0[0x20];
     unsigned long frameRegister;            // +0x20
 };
-struct RegisterSymbol {
-    tagSYM sym;
-    char field_30[0x64 - 0x30];
-};
-
 extern const unsigned long RegAttrib[];
 
 __declspec(noreturn) void assert(const unsigned short *file, int line);
@@ -154,7 +141,7 @@ static __forceinline void makeUnwindOp(tagWRAPRGN *region, int offset, _UNWIND_C
 
 // The cases stand in the order of their rare blocks. A case that fails leaves the switch: with `return 0` in each one, c2
 // gives the symbol of the base in case 0x141 another register.
-// @ 0x10113ff0 forced 0,1,2,3,25,11,12,4,5,6,7,21,22,35,36,53,54,55,56,83,84,85,86,87,88,91,10,8,29,30,31,50,51,52,26,39,40,63,64,65,66,67,80,81,13,14,15,43,44,45,46,74,75,76,111,112,114,148,149,150,167,168,173,142,143,144,145,132,16,17,18,19,20,47,48,49,32,33,34,174,176,169,170,101,102,103,104,89,90~,23,24,37,38,58,59,60,61,62,77,78,79,123,125,133,134,146,147,158,159,128,129,130,131,113,154,155,115,139,140,141,124,136,126,127,27,28,41,42,68,69,70,71,72,92,93,94,108,109,96,175,57,97,98,99,100,118,152,116,153,119,120,117,160,110,95/73,137,138,163,164,165,166,135,82,105,106,107,121,122,9,156,157,171,172,161,162,151; counts entry=100000 v@1=0:20000,1:10000,2:20000,4:10000,6:10000,8:10000,10:10000,12:10000 L143#2=1/99 L135#3=90/10 L135#4=9/1 fill; speed off; frame align on; conv ?UWMakeUnwindOp@@YIXPAUtagWRAPRGN@@HW4_UNWIND_CODE_OPS@@EQBD@Z dead=4; conv ?UWMakeUnwindOpShort@@YIXPAUtagWRAPRGN@@HW4_UNWIND_CODE_OPS@@EQBDI@Z dead=4; conv ?UWMakeUnwindOpLong@@YIXPAUtagWRAPRGN@@HW4_UNWIND_CODE_OPS@@EQBDI@Z dead=4; reg t1873 ecx; reg t1880 ecx; reg s2204 ecx; slot _bytes$2$10832 -12; order 9 6 < 15; order 14 10 < 12 < 13
+// @ 0x10113ff0 forced 0,1,2,3,25,11,12,4,5,6,7,21,22,35,36,53,54,55,56,83,84,85,86,87,88,91,10,8,29,30,31,50,51,52,26,39,40,63,64,65,66,67,80,81,13,14,15,43,44,45,46,74,75,76,111,112,114,148,149,150,167,168,173,142,143,144,145,132,16,17,18,19,20,47,48,49,32,33,34,174,176,169,170,101,102,103,104,89,90~,23,24,37,38,58,59,60,61,62,77,78,79,123,125,133,134,146,147,158,159,128,129,130,131,113,154,155,115,139,140,141,124,136,126,127,27,28,41,42,68,69,70,71,72,92,93,94,108,109,96,175,57,97,98,99,100,118,152,116,153,119,120,117,160,110,95/73,137,138,163,164,165,166,135,82,105,106,107,121,122,9,156,157,171,172,161,162,151; counts entry=100000 v@1=0:20000,1:10000,2:20000,4:10000,6:10000,8:10000,10:10000,12:10000 L143#2=1/99 L135#3=90/10 L135#4=9/1 fill; speed off; frame align on; conv ?UWMakeUnwindOp@@YIXPAUtagWRAPRGN@@HW4_UNWIND_CODE_OPS@@EQBD@Z dead=4; conv ?UWMakeUnwindOpShort@@YIXPAUtagWRAPRGN@@HW4_UNWIND_CODE_OPS@@EQBDI@Z dead=4; conv ?UWMakeUnwindOpLong@@YIXPAUtagWRAPRGN@@HW4_UNWIND_CODE_OPS@@EQBDI@Z dead=4; reg t1873 ecx; reg t1880 ecx; reg s2204 ecx; slot _bytes$2$11843 -12; order 9 6 < 15; order 14 10 < 12 < 13
 int UWInsertUnwindOpcode(tagFUNC *func, Tuple *t, tagWRAPRGN *region, int offset, int early)
 {
     unsigned long frameRegister = ((FrameInfo *)func->stackSym)->frameRegister;
@@ -184,7 +171,7 @@ int UWInsertUnwindOpcode(tagFUNC *func, Tuple *t, tagWRAPRGN *region, int offset
                 if (def->opcode == 0x13b && KindOf(def->dst) == 1) {
                     CContext *state = &tlsContext;
                     __assume(state != 0);
-                    if (Tuple::FindDstRegInterf(def, &((RegisterSymbol *&)state->registers)[REG_AX].sym))
+                    if (Tuple::FindDstRegInterf(def, &state->registers[REG_AX]))
                         break;
                 }
                 def = def->prev;
@@ -226,10 +213,10 @@ int UWInsertUnwindOpcode(tagFUNC *func, Tuple *t, tagWRAPRGN *region, int offset
         UWGetFuncLoc(t)->flags |= 0x10;
         int scale = 16;
         if (displacement < 0x100000)
-            makeOpShort(region, offset, UWOP_SAVE_XMM128, (unsigned char)t->src->reg->index,
+            makeOpShort(region, offset, UWOP_SAVE_XMM128, (unsigned char)t->src->reg->index_2c,
                                 displacement / scale);
         else
-            makeOpLong(region, offset, UWOP_SAVE_XMM128_FAR, (unsigned char)t->src->reg->index,
+            makeOpLong(region, offset, UWOP_SAVE_XMM128_FAR, (unsigned char)t->src->reg->index_2c,
                                displacement);
         if (!(func->flags & 0x80000))
             UWAddSaveItem(region->codes, MscGetCorrespondingXMMRegister(t->src->reg, 0)->number);
@@ -242,7 +229,7 @@ int UWInsertUnwindOpcode(tagFUNC *func, Tuple *t, tagWRAPRGN *region, int offset
             break;
         makeOp(region, offset, UWOP_SET_FPREG, 0);
         region->frameOffset = 0;
-        region->frameRegister = (unsigned char)t->dst->reg->index;
+        region->frameRegister = (unsigned char)t->dst->reg->index_2c;
         return 1;
 
     case 0x114: {                           // lea frame register, [sp + n]
@@ -268,7 +255,7 @@ int UWInsertUnwindOpcode(tagFUNC *func, Tuple *t, tagWRAPRGN *region, int offset
     case 0x81:                              // push
         if (isRegister(t->src) && (RegAttrib[t->src->reg->number] & 1)) {
             region->hasPush = 1;
-            makeUnwindOp(region, offset, UWOP_PUSH_NONVOL, t->src->reg->index);
+            makeUnwindOp(region, offset, UWOP_PUSH_NONVOL, t->src->reg->index_2c);
             return 1;
         }
         // fall through
@@ -309,10 +296,10 @@ int UWInsertUnwindOpcode(tagFUNC *func, Tuple *t, tagWRAPRGN *region, int offset
         UWGetFuncLoc(t)->flags |= 0x10;
         int scale = 8;
         if (displacement < 0x80000)
-            makeOpShort(region, offset, UWOP_SAVE_NONVOL, (unsigned char)t->src->reg->index,
+            makeOpShort(region, offset, UWOP_SAVE_NONVOL, (unsigned char)t->src->reg->index_2c,
                                 displacement / scale);
         else
-            makeOpLong(region, offset, UWOP_SAVE_NONVOL_FAR, (unsigned char)t->src->reg->index,
+            makeOpLong(region, offset, UWOP_SAVE_NONVOL_FAR, (unsigned char)t->src->reg->index_2c,
                                displacement);
         if (!(func->flags & 0x80000))
             UWAddSaveItem(region->codes, MscGetCorrespondingXMMRegister(t->src->reg, 0)->number);

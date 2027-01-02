@@ -1,14 +1,9 @@
 #include "flowblocks.h"
+#include "symbol.h"
 
 struct tagHASHENTRY {
     int field_0, opcode, field_8;
     Tuple *src;
-};
-struct tagSYM {
-    char field_0[0xa];
-    unsigned char flags_a;
-    char field_b[0x11];
-    tagHASHENTRY *entry;
 };
 
 int GCPropogateInstrGCRefs(Tuple *);
@@ -49,9 +44,9 @@ unsigned char GCHashEntryIsInteriorPointer(tagHASHENTRY *entry)
         return 1;
     if (((1u << right->kind) & 6) && (right->sym->flags_a & 0x40))
         return 1;
-    if (((1u << left->kind) & 6) && left->sym->entry && GCHashEntryIsInteriorPointer(left->sym->entry))
+    if (((1u << left->kind) & 6) && left->sym->field_1c_p && GCHashEntryIsInteriorPointer((tagHASHENTRY *)left->sym->field_1c_p))
         return 1;
-    if (((1u << right->kind) & 6) && right->sym->entry && GCHashEntryIsInteriorPointer(right->sym->entry))
+    if (((1u << right->kind) & 6) && right->sym->field_1c_p && GCHashEntryIsInteriorPointer((tagHASHENTRY *)right->sym->field_1c_p))
         return 1;
     return 0;
 }

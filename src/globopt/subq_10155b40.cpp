@@ -4,26 +4,14 @@
 // 2012 additions: the type is rebuilt with Init, the operands are swapped with SwapSrcs, and the profile
 // counts of the second branch are read through the pointer at +0x28.
 #include "fesymbol.h"
+#include "symbol.h"
+#include "tuple.h"
 #include "context.h"
 #pragma pack(push, 1)
 #pragma pack(pop)
 
-struct tagSYM {
-    char field_0[0x18];
-    class Tuple *def;                               // 0x18
-};
-
 enum TyBaseType { TY_UNSIGNED = 2 };
 enum TyFEAlign { TY_ALIGN_0 = 0 };
-
-class TupleType {
-    void Init(TyBaseType base, unsigned short size, TyFEAlign align);
-public:
-    unsigned bits;                                  // bits 12..16: the base type, 0..11: the size
-    __forceinline TupleType() {}
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    __forceinline TupleType(TyBaseType base, unsigned short size, TyFEAlign align) { Init(base, size, align); }
-};
 
 // The counts of a branch, from the profile.
 struct ProbeInfo {
@@ -40,48 +28,6 @@ enum {
     TK_BRANCH = 0x11,
     OPCMP = 0x53d,
     OPSUB = 0x52d,
-};
-
-class Tuple {
-public:
-    void *vtable;                                   // 0x00
-    Tuple *next;                                    // 0x04
-    unsigned long opcode;                           // 0x08
-    unsigned char kind;                             // 0x0c
-    unsigned char flags;                            // 0x0d
-    unsigned char field_e;                          // 0x0e
-    unsigned char cc : 5;                           // 0x0f: the condition code of a branch
-    unsigned char ccUnsigned : 1;
-    unsigned char field_f : 2;
-    TupleType type;                                 // 0x10
-    int field_14;                                   // 0x14
-    Tuple *prev;                                    // 0x18
-    unsigned operandFlags;                          // 0x1c
-    int field_20;                                   // 0x20
-    union {
-        tagSYM *sym;                                // 0x24
-        tagSYMBOL *symbol;
-    };
-    union {
-        void *field_28;
-        __int64 value;                              // 0x28: an integer constant's value
-        ProbeInfo *probe;                           //         a branch's profile counts
-    };
-    Tuple *src;                                     // 0x30
-    Tuple *dst;                                     // 0x34
-
-    static Tuple *FindUseSym(Tuple *t, tagSYM *sym, Tuple **out);
-    static Tuple *FindUse(Tuple *t, Tuple **out);
-    static int CmpLeafs(Tuple *a, Tuple *b);
-    static Tuple *MakeIntConst(TupleType type, __int64 value);
-    static Tuple *MakeTmpBinary(unsigned long opcode, TupleType type, Tuple *a, Tuple *b,
-                                void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *ReplaceSrc(Tuple *t, Tuple *oldSrc, Tuple *nw);
-    static void SwapSrcs(Tuple *t);
-    static void Remove(Tuple *t, int);
-    static void RemoveBranch(Tuple *t);
-    static tagBLOCK *FindBlock(Tuple *t);
-    static void InsertBefore(Tuple *where, Tuple *t);
 };
 
 // Here for the register it leaves alone.
@@ -119,7 +65,7 @@ static __forceinline bool HasDef(Tuple *t)
 static __forceinline unsigned long Opcode(Tuple *t)
 {
     __assume(t != 0);
-    return t->opcode;
+    return t->opcode_u32;
 }
 static __forceinline bool IsAssertion(Tuple *t)
 {
@@ -164,7 +110,7 @@ int GoptRangeCmpFold(Tuple *cmp, tagFUNC *f)
         return 0;
     ProbeInfo *probe;
     if (tlsContext.profileMode == 2) {
-        probe = br1->probe;
+        probe = (ProbeInfo *)br1->probe;
         if (probe->taken > probe->notTaken)
             return 0;
     }
@@ -248,7 +194,7 @@ int GoptRangeCmpFold(Tuple *cmp, tagFUNC *f)
     if (swapped)
         Tuple::SwapSrcs(cmp);
     if (tlsContext.profileMode == 2) {
-        ProbeInfo *probe2 = br2->probe;
+        ProbeInfo *probe2 = (ProbeInfo *)br2->probe;
         probe->taken += probe2->taken;
         probe->notTaken = probe2->notTaken;
         PogoFixCBranch(br1, 4);

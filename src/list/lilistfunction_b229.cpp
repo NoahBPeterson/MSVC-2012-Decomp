@@ -8,6 +8,7 @@
 struct DATABUF;
 struct tagSOURCEHASH;
 struct tagSYM;
+#include "symbol.h"
 enum tagMEMPOOL { LISTING_POOL = 8 };
 
 #pragma pack(push, 1)
@@ -30,10 +31,6 @@ struct Parameter {                              // of a function
     tagSYM *symbol;                             // +0x24
     struct RegisterOperand *reg;                // +0x28
 };
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;                         // +8
-};
 struct RegisterOperand {
     char field_0[0x20];
     int reg;                                    // +0x20
@@ -45,34 +42,6 @@ struct BranchCounts {
     char field_17[9];
     unsigned __int64 taken;                     // +0x20
     unsigned __int64 notTaken;                  // +0x28
-};
-
-class Tuple {
-public:
-    int field_0;
-    Tuple *next;                                // +4
-    unsigned opcode;                            // +8
-    unsigned char kind;                         // +0xc
-    unsigned char flags;                        // +0xd, 1: an instruction
-    char field_e[0x12];
-    unsigned short line;                        // +0x20
-    char field_22[6];
-    union {
-        tagBLOCK *block;
-        tagFUNC *function;
-        tagSYMBOL *symbol;
-        BranchCounts *counts;
-    };                                          // +0x28
-    union {
-        Parameter *parameters;
-        tagSYMBOL *label;
-    };                                          // +0x2c
-    char field_30[4];
-    Tuple *labels;                              // +0x34
-    int field_38;
-    void *condition;                            // +0x3c, of a branch
-
-    static Tuple *FindNextLabelOrInstrBB(Tuple *t);
 };
 
 struct tagARC {
@@ -192,9 +161,9 @@ static __forceinline int Decode(tagFUNC *f, Tuple *t, char *buffer, long *offset
 static __forceinline int IsBranch(Tuple *t)
 {
     return t->kind == 0x11
-        && (t->condition || t->opcode == 0x54d
-            || t->opcode > 0x5bb && t->opcode < 0x71d && t->opcode != 0x627 && t->opcode != 0x63f
-               && t->opcode != 0x6ae && t->opcode != 0x6af);
+        && (t->field_3c_ptr || t->opcode_u32 == 0x54d
+            || t->opcode_u32 > 0x5bb && t->opcode_u32 < 0x71d && t->opcode_u32 != 0x627 && t->opcode_u32 != 0x63f
+               && t->opcode_u32 != 0x6ae && t->opcode_u32 != 0x6af);
 }
 
 // The same body as in src/list/liprintinstr_b229.cpp, here for what it tells the link about its arguments and registers.
@@ -202,7 +171,7 @@ __declspec(noinline) Tuple *LiPrintInstr(tagFUNC *f, Tuple *t, long *offset)
 {
     char buffer[0x40];
     Tuple *last = t;
-    switch (t->opcode) {
+    switch (t->opcode_u32) {
     case 0x517:
     case 0x54e:
     case 0x58f:
@@ -210,7 +179,7 @@ __declspec(noinline) Tuple *LiPrintInstr(tagFUNC *f, Tuple *t, long *offset)
     }
     int length = 0;
     if (State()->module->listing_394) {
-        while (!State()->managed && (Opcode_dope[last->opcode] & 0x100)) {
+        while (!State()->managed && (Opcode_dope[last->opcode_u32] & 0x100)) {
             length += Decode(f, last, buffer, offset, length);
             last = last->next;
         }
@@ -230,7 +199,7 @@ __declspec(noinline) Tuple *LiPrintInstr(tagFUNC *f, Tuple *t, long *offset)
     }
     NewLine();
     if (State()->profileMode == 2 && IsBranch(t)) {
-        BranchCounts *counts = t->counts;
+        BranchCounts *counts = (BranchCounts *)t->branches;
         if (counts && (counts->flags & 0x10)) {
             unsigned __int64 total = counts->taken + counts->notTaken;
             LiStartComment();
@@ -309,8 +278,8 @@ void LiListFunction(tagFUNC *f)
     ((unsigned long &)State()->sourceLine) = printed;
     Tuple *next;
     for (Tuple *t = f->graph->first->head; t; t = next) {
-        if (State()->module->listBlocks && t->kind == 0x19 && t->block && t->block->number > 0)
-            LiPrintBlock(f, t->block, offset);
+        if (State()->module->listBlocks && t->kind == 0x19 && t->blockOf && t->blockOf->number > 0)
+            LiPrintBlock(f, t->blockOf, offset);
         if (t->flags & 1) {
             if (t->line)
                 printed = SetLine(f, t) ? 0 : printed;
@@ -336,7 +305,7 @@ void LiListFunction(tagFUNC *f)
             State()->tls_98a4->functionEnd(f);
             break;
         case 0x17: {
-            tagFUNC *function = t->function;
+            tagFUNC *function = (tagFUNC *)t->callee;
             unsigned isProfiled = IsProfiled(function->symbol);
             if (State()->managed) {
                 WvmMdFuncBegin(function);
@@ -368,7 +337,7 @@ void LiListFunction(tagFUNC *f)
                 LiPrint(" entered %I64u times", count);
                 NewLine();
             }
-            for (Parameter *p = t->parameters; p; p = p->next) {
+            for (Parameter *p = (Parameter *)t->parameters; p; p = p->next) {
                 if (p->kind == 1 && !(p->flags & 0x80) && p->symbol->kind != 1) {
                     LiStartComment();
                     State()->column += LiPrint(" ");
@@ -384,10 +353,10 @@ void LiListFunction(tagFUNC *f)
             break;
         }
         case 0x16:
-            if (t->opcode == 0x59f) {
+            if (t->opcode_u32 == 0x59f) {
                 NewLine();
                 LiStartComment();
-                tagSYMBOL *symbol = t->symbol;
+                tagSYMBOL *symbol = t->callee;
                 if (symbol->kind_4c == 0x20)
                     State()->column += LiPrint(" Scenario dead code below");
                 else

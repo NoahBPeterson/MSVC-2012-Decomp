@@ -3,15 +3,7 @@
 #include "func.h"
 #include "block.h"
 #include "context.h"
-
-class TupleType {
-public:
-    unsigned bits;                                  // 0x00
-    TupleType() : bits(0) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    int GetIndex() const;
-    int CanEnreg() const;
-};
+#include "tuple.h"
 
 struct tagSYMINFO {
     char field_0[4];
@@ -26,32 +18,6 @@ struct tagOPSYM {
     char field_10[8];
     int field_18;                                   // 0x18
 };
-
-class Tuple {
-public:
-    void *vtable;                                   // 0x00
-    Tuple *next;                                    // 0x04
-    int opcode;                                     // 0x08
-    unsigned char kind;                             // 0x0c
-    unsigned char flags;                            // 0x0d
-    char field_e[2];
-    TupleType type;                                 // 0x10
-    char field_14[8];
-    unsigned flags2;                                // 0x1c
-    Tuple *first;                                   // 0x20
-    tagOPSYM *sym;                                  // 0x24
-    void *field_28;                                 // 0x28
-    char field_2c[4];
-    Tuple *src;                                     // 0x30
-    Tuple *dst;                                     // 0x34
-    char field_38[4];
-    unsigned flags3;                                // 0x3c
-
-    static void __fastcall SetKind(Tuple *t, unsigned char kind);
-};
-
-
-
 
 unsigned char __fastcall TyMdCanEnReg(TupleType type);
 extern const int g_10002820[42];
@@ -97,14 +63,14 @@ void __fastcall GrgIdentifyCandidates(tagFUNC *func)
                     break;
             }
             if (op->kind == 2 && !(t->kind == 0xe && op == t->src)) {
-                tagOPSYM *sym = op->sym;
+                tagOPSYM *sym = (tagOPSYM *)op->sym;
                 if (!(op->flags2 & 0x100)
                     && (sym->info->field_4 != 0 || (sym->kind == 3 && sym->field_18 == 0))
                     && op->type.CanEnreg()
                     && sym->kind != 0xa && !tlsContext.managed && tlsContext.optimizing && !FWvmSafe.value) {
                     Tuple::SetKind(op, 1);
                     op->opcode = 0x4fb;
-                    op->field_28 = ((char *)tlsContext.noreg);
+                    op->reg_ptr = ((char *)tlsContext.noreg);
                 }
             }
             op = op->next;

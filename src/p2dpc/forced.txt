@@ -82,7 +82,7 @@ p2dpc/genarrayuse.cpp  ?GenArrayUse@DPCCodeEmitter@@IAEXPAUtagSYM@@IH@Z  1022d34
 p2dpc/helper.cpp  ?GenArrayUse@DPCCodeEmitter@@IAEXPAVTuple@@IH@Z  1022d3c0  frame align pad
 p2dpc/assignop.cpp  ?GenAssignmentOperator@DPCCodeEmitter@@IAEHPAVTuple@@@Z  1022d3e0  frame align pad
 p2dpc/base_reinterp.cpp  ?GenBaseTypeReinterpreter@DPCCodeEmitter@@IAEXW4BASE_TYPE_ID_TYPE@@@Z  1022d470  0,3,5,7,6,4,1,2,8; headmerge L4#1 off
-p2dpc/genblock.cpp  ?GenBlock@DPCCodeEmitter@@IAEXPAUtagBLOCK@@@Z  1022d4b0  reg _k$1 dl; prio _cf$1 126; reg _left$1 ecx; prio _cmp$1 last; reg _cmp$1 edx; reg _compared$1 eax; prio t2038 first; prio t2016 last; prio s2280 last; spill s2293; cjoin _n$1$5832 _kind$1$5836; corder _cmp$1$5830 < _t$1$5845; slot _cmp$1$5830 -28; slot _mode$1$5853 -20; slot _dst$1 -20; prio _kind$1 last
+p2dpc/genblock.cpp  ?GenBlock@DPCCodeEmitter@@IAEXPAUtagBLOCK@@@Z  1022d4b0  reg _k$1 dl; prio _cf$1 126; reg _left$1 ecx; prio _cmp$1 last; reg _cmp$1 edx; reg _compared$1 eax; prio t2038 first; prio t2016 last; prio s2280 last; spill s2293; cjoin _n$1$12356 _kind$1$12360; corder _cmp$1$12354 < _t$1$12369; slot _cmp$1$12354 -28; slot _mode$1$12377 -20; slot _dst$1 -20; prio _kind$1 last
 p2dpc/genbufferdecl.cpp  ?GenBufferDecl@HLSLEmitter@@AAEXXZ  1022e290  frame align on
 p2dpc/hlsl_emitter.cpp  ?GenBufferInterfaceClasses@HLSLEmitter@@AAEXXZ  1022e420  frame align pad
 p2dpc/genbuffermemopmacros.cpp  ?GenBufferMemOpMacros@DPCCodeEmitter@@IAEXXZ  1022ea50  frame align on
@@ -138,7 +138,7 @@ p2dpc/size.cpp  ?GetSymHLSLArraySize@DPCCodeEmitter@@KIIPAUtagSYM@@@Z  10234330 
 p2dpc/constant_operand.cpp  sub_10234380  10234380  0,1,2,5,7,8,9,6,4,3; reg _def$1 ecx
 p2dpc/passes.cpp  ?InitializeTags@PointsToAnalysis@@QAEXXZ  10234470  0,5,7,8,9,6,10,1,2,4,11,14,21,22,18,19,20,23,16,17,15,12,3,13; frame align on; counts entry=1000 fill; speed off
 p2dpc/line_markers.cpp  sub_10234540  10234540  conv ?MakeIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@1111GP6IX11@Z1@Z dead=0
-p2dpc/lowerintrinsics_b245.cpp  ?LowerIntrinsics@DPCCodeEmitter@@IAEXHPAVTuple@@@Z  10234c90  conv ??$GenMemoryOp@$01@DPCCodeEmitter@@IAEXPAVTuple@@IIW4BASE_TYPE_ID_TYPE@@I@Z dead=2,3,4,5; conv ??$GenMemoryOp@$02@DPCCodeEmitter@@IAEXPAVTuple@@IIW4BASE_TYPE_ID_TYPE@@I@Z dead=2,3,4,5; conv ?GenIntrinArgs@DPCCodeEmitter@@IAEXPAVTuple@@H@Z dead=2; prio _source$1 first; reg _source$1 esi; reg _this$1 ebx; spill _number$1; frame align pad; slot _arg$1$34211 -4; slot _number$1$34212 8
+p2dpc/lowerintrinsics_b245.cpp  ?LowerIntrinsics@DPCCodeEmitter@@IAEXHPAVTuple@@@Z  10234c90  conv ??$GenMemoryOp@$01@DPCCodeEmitter@@IAEXPAVTuple@@IIW4BASE_TYPE_ID_TYPE@@I@Z dead=2,3,4,5; conv ??$GenMemoryOp@$02@DPCCodeEmitter@@IAEXPAVTuple@@IIW4BASE_TYPE_ID_TYPE@@I@Z dead=2,3,4,5; conv ?GenIntrinArgs@DPCCodeEmitter@@IAEXPAVTuple@@H@Z dead=2; prio _source$1 first; reg _source$1 esi; reg _this$1 ebx; spill _number$1; frame align pad; slot _arg$1$40633 -4; slot _number$1$40634 8
 p2dpc/derefs.cpp  sub_10235210  10235210  frame align on
 p2dpc/passes.cpp  ?PostProcessBufAndTexInfoIntrinsics@PointsToAnalysis@@QAEXPAUtagFUNC@@@Z  10235440  frame align on; reg __tls_index$1 ecx; reg __tls_array$1 edx
 p2dpc/prepare_inline.cpp  ?PrepareForAddrOfAnalysis@PointsToAnalysis@@AAEXXZ  10235510  0,3,5,8,9,6,4,7,1,2; frame align pad; counts entry=1000 fill; speed off

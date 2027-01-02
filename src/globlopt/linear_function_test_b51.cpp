@@ -7,6 +7,7 @@
 #include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
+#include "symbol.h"
 struct tagSYM;
 
 
@@ -19,16 +20,6 @@ struct HashedValue {
     unsigned long opcode;           // 0x04
     TupleType type;                 // 0x08
     Tuple *operands;                // 0x0c
-};
-
-struct tagSYM {
-    char field_0[0x1c];
-    HashedValue *value;             // 0x1c
-    unsigned key;                   // 0x20
-    char field_24[0x10];
-    tagSYM *nextInitial;            // 0x34: the next one of tlsContext.tls_ddd0
-    char field_38[2];
-    unsigned short flags;           // 0x3a
 };
 
 struct BlockList {
@@ -120,7 +111,7 @@ void LoptLinearFunctionTestReplace(tagLOOP *loop, tagFUNC *func)
         tlsContext.line = (unsigned short)line;
         if ((unsigned short)line)
             tlsContext.sourceLine = (unsigned short)line + func->firstLine;
-        HashedValue *value = sym->value;
+        HashedValue *value = (HashedValue *)sym->value_1c;
         unsigned long opcode = value->opcode;
         TupleType type = value->type;
         Tuple *second = value->operands->next;

@@ -1,12 +1,6 @@
 #include "context.h"
+#include "symbol.h"
 extern const unsigned long RegAttrib[];
-
-struct tagSYM {
-    char pad[8];
-    unsigned char kind;              // +8
-    char pad2[0x17];
-    unsigned number;                 // +0x20
-};
 
 class Tuple;
 struct SsaUse {
@@ -17,27 +11,6 @@ struct SsaDefUses {
     unsigned count;                  // +0
     unsigned capacity;               // +4
     SsaUse *list;                    // +8
-};
-
-class Tuple {
-public:
-    void *vtable;                    // 0x00
-    Tuple *next;                     // 0x04
-    unsigned opcode;                 // 0x08
-    unsigned char kind;              // 0x0c
-    char pad[3];
-    unsigned short type;             // 0x10
-    unsigned short field_12;
-    unsigned field_14;               // 0x14: the SSA definition number above two flag bits
-    Tuple *ud_link;                  // 0x18
-    char pad2[0xc];
-    tagSYM *reg;                     // 0x28
-    char pad3[4];
-    Tuple *src;                      // 0x30
-    Tuple *dst;                      // 0x34
-
-    static Tuple *ReplaceDst(Tuple *t, Tuple *old, Tuple *dst);
-    static void Remove(Tuple *t, int flags);
 };
 
 void SsaRemoveAllUses(Tuple *t);
@@ -86,13 +59,13 @@ int PpSsaVmread(Tuple *t, Tuple **out)
         return 0;
     if (!CanRewriteDst(dst))
         return 0;
-    unsigned def = dst->field_14 >> 2;
+    unsigned def = dst->ssaBits >> 2;
     if (tlsContext.uses[def].count != 1)
         return 0;
     Tuple *use = tlsContext.uses[def].list->use;
-    if (use->opcode != 0x13b)
+    if (use->opcode_u32 != 0x13b)
         return 0;
-    if ((use->type ^ dst->type) & 0xfff)
+    if (((unsigned short)use->type.bits ^ (unsigned short)dst->type.bits) & 0xfff)
         return 0;
     if (use != t->next)
         return 0;

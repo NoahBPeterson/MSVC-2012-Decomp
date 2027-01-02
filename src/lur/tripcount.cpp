@@ -5,55 +5,12 @@
 #include "fesymbol.h"
 #include "block.h"
 #include "context.h"
+#include "tuple.h"
 enum TyBaseType { TY_INT = 1 };
 enum TyFEAlign { TY_ALIGN_DEFAULT = 0 };
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    TupleType(TyBaseType base, unsigned short size) { Init(base, size, TY_ALIGN_DEFAULT); }
-    static bool EquivType(const TupleType &a, const TupleType &b);
-    unsigned short Size() const { return (unsigned short)bits & 0xfff; }
-private:
-    void Init(TyBaseType base, unsigned short size, TyFEAlign align);
-};
 struct BranchInfo {
     int field_0[0x14];
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition : 5;
-    unsigned char field_f : 3;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    int field_1c;
-    int field_20;
-    tagSYMBOL *symbol;              // 0x24
-    union {
-        BranchInfo *info;           // 0x28: of a branch
-        __int64 value;              // 0x28: of a constant
-    };
-    Tuple *src;
-    Tuple *dst;
-    static int CmpLeafs(Tuple *a, Tuple *b);
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static Tuple *MakeIntConst(TupleType type, __int64 value);
-    static Tuple *MakeTmpReg(TupleType type);
-    static Tuple *MakeTmpUnary(unsigned long opcode, TupleType type, Tuple *src,
-                               void (*insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *MakeTmpCompare(unsigned long opcode, TupleType type, Tuple *a, Tuple *b,
-                                 void (*insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *MakeBranch(unsigned long opcode, unsigned char condition, Tuple *label, Tuple *flags, Tuple *setter,
-                             void (*insert)(Tuple *, Tuple *), Tuple *where);
 };
 #pragma pack(push, 1)
 #pragma pack(pop)
@@ -113,32 +70,32 @@ Tuple *LurInsertTripCountCode(tagLOOP *loop, tagBLOCK *block)
         first = Tuple::MakeTmpUnary(0x514, type, first, Tuple::InsertBefore, compare)->dst;
     if (!TupleType::EquivType(limit->type, wanted))
         limit = Tuple::MakeTmpUnary(0x514, type, limit, Tuple::InsertBefore, compare)->dst;
-    if (LurNeedDuplicateZeroTripTest(loop, test->condition, le, lt, ge, gt)) {
+    if (LurNeedDuplicateZeroTripTest(loop, test->cc, le, lt, ge, gt)) {
         Tuple *copy = Tuple::MakeTmpCompare(0x53d, compare->type, compare->src, compare->src->next, Tuple::InsertBefore,
                                             compare);
-        copy = Tuple::MakeBranch(branch->opcode, branch->condition, branch->src->symbol->label, copy->dst, copy,
+        copy = Tuple::MakeBranch(branch->opcode, branch->cc, branch->src->symbol->label, copy->dst, copy,
                                  Tuple::InsertBefore, compare);
         if (State()->profileMode == 2) {
-            copy->info = (BranchInfo *)getmem(0, sizeof(BranchInfo));
-            *copy->info = *branch->info;
+            copy->info = (tagSWITCHINFO *)getmem(0, sizeof(BranchInfo));
+            *(BranchInfo *)copy->info = *(BranchInfo *)branch->info;
         }
     }
     Tuple *t;
-    if (test->condition == le) {
+    if (test->cc == le) {
         t = LurGenBinary(0x52d, 0, limit, first, compare);
         t = LurGenBinary(0x52c, 0, step, t->dst, compare);
         t = LurGenBinary(0x534, count, t->dst, step, compare);
-    } else if (test->condition == lt) {
+    } else if (test->cc == lt) {
         t = LurGenBinary(0x52d, 0, limit, first, compare);
         __int64 value = step->value;
         t = LurGenBinary(0x52c, 0, Tuple::MakeIntConst(type, value - 1), t->dst, compare);
         t = LurGenBinary(0x534, count, t->dst, step, compare);
-    } else if (test->condition == ge) {
+    } else if (test->cc == ge) {
         Tuple *negated = Tuple::MakeIntConst(type, -step->value);
         t = LurGenBinary(0x52d, 0, first, limit, compare);
         t = LurGenBinary(0x52c, 0, negated, t->dst, compare);
         t = LurGenBinary(0x534, count, t->dst, negated, compare);
-    } else if (test->condition == gt) {
+    } else if (test->cc == gt) {
         Tuple *negated = Tuple::MakeIntConst(type, -step->value);
         t = LurGenBinary(0x52d, 0, first, limit, compare);
         __int64 value = negated->value;

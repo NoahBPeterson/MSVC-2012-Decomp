@@ -1,6 +1,7 @@
 // ip-except.obj: process a call instruction for interprocedural exception optimisation.
 #include "fesymbol.h"
 #include "bitvector.h"
+#include "tuple.h"
 
 extern "C" __declspec(dllimport) char *__cdecl strstr(const char *, const char *);
 
@@ -37,13 +38,6 @@ struct Flow { char field_0[0x24]; Block *block; };                  // 0x24
 struct Link2 { int field_0; Flow *flow; };
 struct Link1 { int field_0; Link2 *next; };
 
-class Tuple {
-public:
-    char field_0[0x30];
-    Link1 *field_30;                                    // 0x30
-    static tagSYMBOL *GetCallFeSym(Tuple *);
-};
-
 class ValidateNoWorkerWrite;
 template <class T, class Validator> class AccessControlled { public: T value; };
 
@@ -70,7 +64,7 @@ void ProcessCallInstruction(Tuple *t, CppEHRegionNode *node)
     } else if (!(sym->flags & 0x800)) {
         if (!IsDefined(sym)) {
             if (sym->name && strstr(sym->name, "_CxxThrowException")) {
-                Region *region = t->field_30->next->flow->block->owner->region;
+                Region *region = ((Link1 *)t->src)->next->flow->block->owner->region;
                 EHState *state;
                 if (region->kind == 3 && (state = region->scope->state) != 0) {
                     if (node->thrownStates == 0) {

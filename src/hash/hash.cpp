@@ -2,6 +2,7 @@
 // The value hash table of hash.obj: keys, the source list, the symbol lists and the assertion tables.
 #include "tuple.h"
 #include "context.h"
+#include "symbol.h"
 
 struct tagBV;
 struct tagFUNC;
@@ -21,18 +22,6 @@ struct KillNode {
     KillNode *next;
     char pad_4[4];
     tagSYM *sym;
-};
-
-struct tagSYM {
-    char pad_0[0x1c];
-    DepList *field_1c;
-    unsigned long field_20;
-    tagSYM *field_24;
-    int field_28;
-    char pad_2c[0x10];
-    KillNode *field_3c;
-    char pad_40[4];
-    AssignNode *field_44;
 };
 
 struct tagHASHENTRY {
@@ -74,11 +63,11 @@ void __fastcall HshAddToKillList(tagSYM *sym, tagSYM *kill);
 // @ 0x101ad580 forced 0,1,2,6,8,5,3,4,7
 void __fastcall HshRemoveFromAssignList(tagSYM *sym, tagSYM *kill)
 {
-    AssignNode *p = sym->field_44;
+    AssignNode *p = (AssignNode *)sym->field_44;
     if (!p)
         return;
     if (p->sym == kill) {
-        sym->field_44 = p->next;
+        (AssignNode *&)sym->field_44 = p->next;
         return;
     }
     for (; p->next; p = p->next) {
@@ -98,11 +87,11 @@ unsigned __fastcall HshGetLeafVal(Tuple *t)
         return 0;
     unsigned char k = t->kind;
     if (k <= 3)
-        return t->sym->field_20;
+        return t->sym->key;
     if (k == 4)
-        return (unsigned)t->sym->field_28;
+        return (unsigned)t->sym->number_28;
     if (k <= 6)
-        return t->sym->field_20;
+        return t->sym->key;
     if (k == 7)
         return *(unsigned char *)&t->field_28;
     if (k == 8)

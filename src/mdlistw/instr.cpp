@@ -3,21 +3,12 @@
 #include "wvm_opcodes.h"
 #include "context.h"
 #include "real_constant.h"
+#include "symbol.h"
+#include "tuple.h"
 struct tagSYMBOL;
 struct tagCALLSIGNATURE;
 struct SignatureRef { int field_0; tagCALLSIGNATURE *signature; };
 struct tagSYMLINK { int field_0; tagSYMBOL *symbol; };
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;                             // 0x08
-    tagSYMLINK *owner;                              // 0x0c
-    char field_10[0x18];
-    int number;                                     // 0x28
-};
-class TupleType {
-public:
-    unsigned bits;                                  // bits 12..16: the base type, below them the size
-};
 // The value of an integer constant.
 union IntValue {
     signed char i1;
@@ -28,23 +19,6 @@ union IntValue {
     unsigned u4;
     __int64 i8;
 };
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;                                     // 0x08
-    unsigned char kind;                             // 0x0c
-    char field_d[3];
-    TupleType type;                                 // 0x10
-    char field_14[0x10];
-    union { tagSYM *sym; tagSYMBOL *symbol; int real[1]; }; // 0x24
-    IntValue value;                                 // 0x28
-    Tuple *src;                                     // 0x30
-    int field_34;
-    int field_38;
-    SignatureRef *signature;                        // 0x3c
-};
-
 int __cdecl LiPrint(const char *format, ...);
 void LiSetColumn(int column);
 void LiPrintFeSym(tagSYMBOL *symbol);
@@ -75,53 +49,53 @@ int WvmMdPrintInstr(Tuple *instr, long *state)
             IntValue value;
             switch (src->type.bits) {
             case 0x1001:
-                value = src->value;
+                value = (IntValue &)src->value;
                 tlsContext.column += LiPrint("%d", value.i1);
                 LiSetColumn(0x28);
-                value = src->value;
+                value = (IntValue &)src->value;
                 tlsContext.column += LiPrint("; i8 0x%x", value.i1);
                 break;
             case 0x1002:
-                value = src->value;
+                value = (IntValue &)src->value;
                 tlsContext.column += LiPrint("%d", value.i2);
                 LiSetColumn(0x28);
-                value = src->value;
+                value = (IntValue &)src->value;
                 tlsContext.column += LiPrint("; i16 0x%x", value.i2);
                 break;
             case 0x1004:
-                value = src->value;
+                value = (IntValue &)src->value;
                 tlsContext.column += LiPrint("%d", value.i4);
                 LiSetColumn(0x28);
-                value = src->value;
+                value = (IntValue &)src->value;
                 tlsContext.column += LiPrint("; i32 0x%x", value.i4);
                 break;
             case 0x1008:
-                tlsContext.column += LiPrint("%I64d", src->value.i8);
+                tlsContext.column += LiPrint("%I64d", ((IntValue &)src->value).i8);
                 LiSetColumn(0x28);
-                tlsContext.column += LiPrint("; i64 0x%I64x", src->value.i8);
+                tlsContext.column += LiPrint("; i64 0x%I64x", ((IntValue &)src->value).i8);
                 break;
             case 0x2001:
-                value = src->value;
+                value = (IntValue &)src->value;
                 tlsContext.column += LiPrint("%d", value.u1);
                 LiSetColumn(0x28);
-                tlsContext.column += LiPrint("; u8 0x%x", src->value.i8);
+                tlsContext.column += LiPrint("; u8 0x%x", ((IntValue &)src->value).i8);
                 break;
             case 0x2002:
-                value = src->value;
+                value = (IntValue &)src->value;
                 tlsContext.column += LiPrint("%d", value.u2);
                 LiSetColumn(0x28);
-                tlsContext.column += LiPrint("; u16 0x%x", src->value.i8);
+                tlsContext.column += LiPrint("; u16 0x%x", ((IntValue &)src->value).i8);
                 break;
             case 0x2004:
-                value = src->value;
+                value = (IntValue &)src->value;
                 tlsContext.column += LiPrint("%d", value.u4);
                 LiSetColumn(0x28);
-                tlsContext.column += LiPrint("; u32 0x%x", src->value.i8);
+                tlsContext.column += LiPrint("; u32 0x%x", ((IntValue &)src->value).i8);
                 break;
             case 0x2008:
-                tlsContext.column += LiPrint("%I64u", src->value.i8);
+                tlsContext.column += LiPrint("%I64u", ((IntValue &)src->value).i8);
                 LiSetColumn(0x28);
-                tlsContext.column += LiPrint("; u64 0x%I64x", src->value.i8);
+                tlsContext.column += LiPrint("; u64 0x%I64x", ((IntValue &)src->value).i8);
                 break;
             default:
                 __assume(0);
@@ -129,7 +103,7 @@ int WvmMdPrintInstr(Tuple *instr, long *state)
             break;
         }
         case 6:
-            WvmMdPrintCallsig(instr->signature->signature);
+            WvmMdPrintCallsig(((SignatureRef *)instr->callDescr)->signature);
             break;
         case 4:
             LiPrintFeSym(src->symbol);
@@ -142,7 +116,7 @@ int WvmMdPrintInstr(Tuple *instr, long *state)
             tagSYMBOL *symbol = sym->owner->symbol;
             if (sym->kind == 3 || sym->kind == 4 || sym->kind == 5 || sym->kind == 6) {
                 if (WvmInstrForm[instr->opcode - WVM_FIRSTWVM] != FORM_NONE)
-                    tlsContext.column += LiPrint("%d", sym->number);
+                    tlsContext.column += LiPrint("%d", sym->number_28);
                 LiSetColumn(0x28);
                 if (symbol)
                     tlsContext.column += LiPrint("; ");

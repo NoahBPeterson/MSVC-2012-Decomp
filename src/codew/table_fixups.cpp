@@ -1,6 +1,7 @@
 #include "func.h"
 #include "context.h"
 #include "fesymbol.h"
+#include "tuple.h"
 struct CallInfo {
     char field_0[20];
     signed char kind;
@@ -8,18 +9,6 @@ struct CallInfo {
 struct CallTarget {
     char field_0[8];
     tagSYMBOL *symbol;
-};
-class Tuple {
-public:
-    char field_0[8];
-    unsigned opcode;
-    unsigned char kind;
-    char field_d[0x17];
-    tagSYMBOL *symbol;
-    char field_28[8];
-    Tuple *src;
-    char field_34[8];
-    CallTarget *target;
 };
 struct DATABUF {
     void Fixup(unsigned long, tagSYMBOL *, unsigned short);
@@ -50,15 +39,15 @@ void WvmCoGenCallFixup(Tuple *call, long offset, DATABUF *buf)
 {
     Tuple *src = call->src;
     int direct = src->kind == 4;
-    int special = call->opcode == 0x5f0 || call->opcode == 0x5f1;
+    int special = call->opcode_u32 == 0x5f0 || call->opcode_u32 == 0x5f1;
     // Both calls below take the same symbol and the compiler makes one of them; the original still tests this.
     int known = direct ? (((CallInfo *)src->symbol->info_54) && ((CallInfo *)src->symbol->info_54)->kind >= 0 && ((CallInfo *)src->symbol->info_54)->kind <= 5) : 0;
     if (Checked(direct)) {
         if (known)
-            buf->Fixup(offset, special ? src->symbol : call->target->symbol, 13);
+            buf->Fixup(offset, special ? src->symbol : ((CallTarget *)call->target)->symbol, 13);
         else
-            buf->Fixup(offset, special ? src->symbol : call->target->symbol, 13);
+            buf->Fixup(offset, special ? src->symbol : ((CallTarget *)call->target)->symbol, 13);
     } else {
-        buf->Fixup(offset, call->target->symbol, 13);
+        buf->Fixup(offset, ((CallTarget *)call->target)->symbol, 13);
     }
 }

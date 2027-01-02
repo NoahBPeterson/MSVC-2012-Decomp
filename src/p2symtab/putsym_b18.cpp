@@ -1,6 +1,7 @@
 // putsym (p2symtab.obj): puts a symbol into a symbol table.
 #include "module.h"
 #include "context.h"
+#include "fesymbol.h"
 extern "C" __declspec(dllimport) unsigned long __stdcall GetCurrentThreadId();
 extern "C" __declspec(dllimport) void __stdcall AcquireSRWLockExclusive(void *);
 extern "C" __declspec(dllimport) void __stdcall ReleaseSRWLockExclusive(void *);
@@ -37,35 +38,19 @@ public:
 };
 
 
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    tagSYMBOL *next;            // 0x00
-    char field_4[0x28 - 4];
-    unsigned long hash;         // 0x28
-    char field_2c[8];
-    unsigned char kind;         // 0x34
-    char field_35[6];
-    unsigned long : 5;          // 0x3b: not aligned
-    unsigned long ssrKind : 4;
-    unsigned long : 6;
-    unsigned long ssrFlag : 1;  // bit 15
-    unsigned long : 16;
-
-    // With the assertion after the read, the field is taken out before it is compared.
-    __forceinline unsigned getSsrKind()
-    {
-        unsigned value = ssrKind;
-        __assume(this != 0);
-        return value;
-    }
-    __forceinline unsigned getSsrFlag()
-    {
-        unsigned value = ssrFlag;
-        __assume(this != 0);
-        return value;
-    }
-};
-#pragma pack(pop)
+// With the assertion after the read, the field is taken out before it is compared.
+static __forceinline unsigned getSsrKind(tagSYMBOL *sym)
+{
+    unsigned value = sym->ssrKind;
+    __assume(sym != 0);
+    return value;
+}
+static __forceinline unsigned getSsrFlag(tagSYMBOL *sym)
+{
+    unsigned value = sym->ssrFlag;
+    __assume(sym != 0);
+    return value;
+}
 
 struct tagSYMTAB {
     tagSYMBOL *buckets[0x400];
@@ -124,7 +109,7 @@ tagSYMBOL *putsym(tagSYMTAB *table, tagSYMBOL *sym, PutSymFlags flags)
 
             if (State()->module->flags_388 & 1) {
                 unsigned kind = sym->kind;
-                if ((kind == 1 && sym->getSsrKind() == 2) || (kind == 4 && sym->getSsrFlag() == 0)) {
+                if ((kind == 1 && getSsrKind(sym) == 2) || (kind == 4 && getSsrFlag(sym) == 0)) {
                     tagSYMBOL *found = symtablook(table, sym->hash);
                     if (found) {
                         SsrFree(sym);
@@ -136,7 +121,7 @@ tagSYMBOL *putsym(tagSYMTAB *table, tagSYMBOL *sym, PutSymFlags flags)
 
             if (Ltcg.value) {
                 unsigned kind = sym->kind;
-                if ((kind == 1 && sym->getSsrKind() == 2) || (kind == 4 && sym->getSsrKind() == 4)) {
+                if ((kind == 1 && getSsrKind(sym) == 2) || (kind == 4 && getSsrKind(sym) == 4)) {
                     unsigned long key = sym->hash;
                     if (ModCheckLocalGlobalSsr(sym) != sym) {
                         sym = newsym(SSR_21, POOL_0);

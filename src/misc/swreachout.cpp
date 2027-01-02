@@ -1,25 +1,10 @@
 #include "func.h"
-struct tagBLOCK;
+#include "block.h"
 struct Edge {
     Edge *nextSucc;
     Edge *nextPred;
     tagBLOCK *from;
     tagBLOCK *to;
-};
-struct tagBLOCK {
-    tagBLOCK *next;
-    tagBLOCK *prev;
-    Edge *preds;
-    Edge *succs;
-    char field_10[8];
-    unsigned reachedOut : 1;
-    unsigned reachedIn : 1;
-    unsigned field_18_2 : 30;
-    char field_1c[0xc];
-    unsigned in;
-    unsigned out;
-    char field_30[0x88];
-    int number;
 };
 
 // Spreads each block's outgoing set through the loops of the flow graph, front to back.
@@ -27,16 +12,16 @@ struct tagBLOCK {
 void MscSWReachOut(tagFUNC *func)
 {
     for (tagBLOCK *b = func->graph->blocks; b; b = b->next) {
-        for (Edge *e = b->preds; e; e = e->nextPred) {
+        for (Edge *e = (Edge *)b->preds; e; e = e->nextPred) {
             tagBLOCK *last = e->from;
             if (last->reachedOut || last == b) {
-                b->out |= last->out;
+                b->out_2c |= last->out_2c;
                 continue;
             }
             tagBLOCK *first = b;
             for (;;) {
                 b->reachedOut = 1;
-                for (Edge *f = b->preds; f; f = f->nextPred) {
+                for (Edge *f = (Edge *)b->preds; f; f = f->nextPred) {
                     tagBLOCK *other = f->from;
                     if (!other->reachedOut && other->number > last->number)
                         last = other;
@@ -50,10 +35,10 @@ void MscSWReachOut(tagFUNC *func)
                 changed = 0;
                 tagBLOCK *end = last->next;
                 for (b = first; b != end; b = b->next) {
-                    unsigned old = b->out;
-                    for (Edge *f = b->preds; f; f = f->nextPred)
-                        b->out |= f->from->out;
-                    if (old != b->out)
+                    unsigned old = b->out_2c;
+                    for (Edge *f = (Edge *)b->preds; f; f = f->nextPred)
+                        b->out_2c |= f->from->out_2c;
+                    if (old != b->out_2c)
                         changed = 1;
                 }
             } while (changed);

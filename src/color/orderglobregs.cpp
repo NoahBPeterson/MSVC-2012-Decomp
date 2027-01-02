@@ -1,22 +1,12 @@
 // OrderGlobregs: walk the global register hash table of one register class and
 // order the symbols that are not yet split.
 #include "tuple.h"
+#include "symbol.h"
 #include "bitvector.h"
 #include <stddef.h>
 #include "context.h"
 
 
-struct tagSYM {
-    char pad_0[4];                                      // 0x00
-    TupleType *field_4;                                 // 0x04
-    char pad_8[1];                                      // 0x08
-    unsigned char flags;                                // 0x09
-    char pad_a[0x16];                                   // 0x0a..0x1f
-    unsigned globalRegno;                               // 0x20
-    tagBV *field_24;                                    // 0x24
-    char pad_28[0xc];                                   // 0x28..0x33
-    tagSYM *classNext;                                  // 0x34
-};
 
 struct tagFUNC;
 
@@ -39,14 +29,14 @@ tagBV *__fastcall OrderGlobregs(tagFUNC *, GLOBREGLASS_ENUM cls, tagBV *pred)
     for (int off = (int)offsetof(CContext, globregs); off < (int)(offsetof(CContext, globregs) + sizeof(tlsContext.globregs)); off += 4) {
         tagSYM *sym = *(tagSYM **)(ctx + off);
         while (sym) {
-            if ((int)RegClass[(sym->field_4->bits >> 12) & 0x1f] == (int)cls) {
-                if (sym->field_24->head == 0 && !(sym->flags & 2)) {
+            if ((int)RegClass[(((TupleType *)sym->field_4)->bits >> 12) & 0x1f] == (int)cls) {
+                if (sym->field_24_bv->head == 0 && !(sym->flags & 2)) {
                     sym->flags |= 2;
                     if (!pred) {
                         pred = BvAllocPbv(MEMPOOL_9);
                         pred->pool = 9;
                     }
-                    SbvSetBit(pred, sym->globalRegno);
+                    SbvSetBit(pred, sym->regnum);
                     InsertAdditionalSplitsOne(sym, bv);
                 }
                 head = InsertInList(sym, head);

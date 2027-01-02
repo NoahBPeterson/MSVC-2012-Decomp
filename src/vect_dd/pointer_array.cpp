@@ -1,19 +1,10 @@
 // build: ltcg /Ob1
 // The pool argument of Tuple::Copy is an enum in the public symbol.
+#include "tuple.h"
 enum tagMEMPOOL { DefaultPool = 0 };
 struct Subscript;
 struct Coefficient;
 struct VectInfo;
-class Tuple {
-public:
-    char field_0[0x14];
-    Subscript *subscripts;
-    char field_18[0x18];
-    Tuple *src;
-    char field_34[8];
-    VectInfo *info;
-    static Tuple *Copy(Tuple *, tagMEMPOOL);
-};
 struct VectInfo {
     char field_0[0x20];
     Tuple *iv;
@@ -62,11 +53,11 @@ Coefficient *DataDependence::DD_CreateNPushCoeff(Subscript *sub, Tuple *)
 // @ 0x101a10f0 exact
 void DataDependence::DD_ConvertPointerToArray(Tuple *ptr, Tuple *ref, Tuple *loop, Tuple *expr)
 {
-    ref->subscripts = 0;
+    ref->tail = 0;
     Subscript *index = DD_CreateNPushSubscript(ref);
     index->number = 1;
     index->coefficients = DD_CreateNPushCoeff(index, expr);
-    index->coefficients->iv = loop->info->iv;
+    index->coefficients->iv = ((VectInfo *)loop->condSetterList)->iv;
     Subscript *base = DD_CreateNPushSubscript(ref);
     base->number = 2;
     base->expression = Tuple::Copy(ptr->src, DefaultPool);

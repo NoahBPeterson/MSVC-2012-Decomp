@@ -9,6 +9,7 @@
 #include "block.h"
 #include "accessors.h"
 #include "context.h"
+#include "tuple.h"
 
 CHECKED_READ(prev)
 CHECKED_READ(last)
@@ -18,12 +19,6 @@ struct tagBLOCK;
 class Tuple;
 struct tagFUNC;
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
-
-class TupleType {
-public:
-    unsigned bits;
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
 #pragma pack(push, 1)
 #pragma pack(pop)
@@ -36,60 +31,6 @@ struct BranchListTuple {
     Tuple *branch;                                   // 0x10
 };
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition : 5;
-    unsigned char conditionFlags : 3;
-    TupleType type;                                  // 0x10
-    int field_14;
-    Tuple *prev;
-    int field_1c;
-    unsigned short line;
-    unsigned short field_22;
-    tagSYMBOL *sym;                                // 0x24
-    union {
-        __int64 value;                               // 0x28: of an integer constant
-        struct {
-            Tuple *branches;                         // 0x28: of a label
-            tagSYMBOL *symbol;                     // 0x2c: of a label
-        };
-    };
-    union {
-        Tuple *src;                                  // 0x30
-        BranchListTuple *refs;                       // 0x30: of a label
-    };
-    Tuple *dst;
-    char field_38[0x10];
-    unsigned short intrinNum;                        // 0x48
-
-    static Tuple *FindNextInstr(Tuple *t);
-    static Tuple *Copy(Tuple *t, tagMEMPOOL pool);
-    static Tuple *CopyUniqueList(Tuple *t, tagMEMPOOL pool);
-    static Tuple *Unlink(Tuple *t);
-    static void InsertAfter(Tuple *where, Tuple *t);
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static Tuple *MakeLabel(tagSYMBOL *symbol);
-    static tagBLOCK *FindBlock(Tuple *t);
-    static Tuple *ReplaceSrc(Tuple *t, Tuple *old, Tuple *leaf);
-    static void RemoveFromBranchList(Tuple *label, Tuple *branch);
-    static Tuple *AddToBranchList(Tuple *label, Tuple *branch);
-    static void ReplaceBranchTarget(Tuple *t, Tuple *dest, int);
-    static Tuple *MakeIntConst(TupleType type, __int64 value);
-    static Tuple *MakeTmpBinary(unsigned long opcode, TupleType type, Tuple *a, Tuple *b,
-                                void (*insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *MakeUnary(unsigned long opcode, TupleType type, Tuple *dst, Tuple *src,
-                            void (*insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *MakeBranch(unsigned long opcode, unsigned char condition, Tuple *label, Tuple *test, Tuple *setter,
-                             void (*insert)(Tuple *, Tuple *), Tuple *where);
-};
-
-enum { TUPLE_IS_INSTR = 1 };                         // Tuple::flags
 enum { KIND_BRANCH = 0x11, KIND_INTRINSIC = 0x12 };  // Tuple::kind
 enum { OP_ASSIGN = 0x510, OP_ADD = 0x52c, OP_JUMP = 0x547, INTRIN_PREFETCH = 0x20b };
 
@@ -146,7 +87,7 @@ __declspec(noinline) Tuple *LurPeelBody(tagLOOP *loop, Tuple *t, Tuple **out, Tu
         Tuple::Unlink(first);
         Tuple *saved = t->next;
         t->next = 0;
-        Tuple *copy = Tuple::CopyUniqueList(loop->header->first, MEMPOOL_DEFAULT);
+        Tuple *copy = Tuple::CopyUniqueList(loop->header->first, (Tuple **)MEMPOOL_DEFAULT);
         t->next = saved;
         Tuple::InsertAfter(loop->header->first, first);
         *out = LurDeriveBottomOfCopy(copy);
@@ -211,7 +152,7 @@ Tuple *__fastcall LurGuardAndPeel(tagFUNC *func, tagLOOP *loop, int count, Tuple
 
     Tuple *label = Tuple::MakeLabel(newlabel());
     label->branches = 0;
-    label->symbol->flags_47 |= 0x10;
+    label->labelSymbol->flags_47 |= 0x10;
     Tuple::InsertAfter(guard, label);
 
     // The loop's own test now compares the trip count with `count`, and jumps to the label.
@@ -219,18 +160,18 @@ Tuple *__fastcall LurGuardAndPeel(tagFUNC *func, tagLOOP *loop, int count, Tuple
     Tuple *compare = (*guardBranch)->prev;
     if (tlsContext.profileMode)
         PogoFixCBranch(*guardBranch, 3);
-    (*guardBranch)->condition = 3;
+    (*guardBranch)->cc = 3;
     Tuple *old = compare->src;
     Tuple::ReplaceSrc(compare, old, Tuple::Copy(tripCount, MEMPOOL_DEFAULT));
     Tuple::ReplaceSrc(compare, compare->src->next, Tuple::MakeIntConst(tripCount->type, count));
     unsigned bits = tripCount->type.bits;
     Tuple *branch = *guardBranch;                          // read before the store
     compare->type.bits = bits;
-    Tuple::RemoveFromBranchList(branch->src->sym->target_37, branch);
+    Tuple::RemoveFromBranchList(branch->src->symbol->target_37, branch);
     Tuple *target = (*guardBranch)->src;
-    tagSYMBOL *symbol = label->symbol;
+    tagSYMBOL *symbol = label->labelSymbol;
     Tuple *moved = *(Tuple *volatile *)guardBranch;        // loaded a second time in the original
-    target->sym = symbol;
+    target->symbol = symbol;
     Tuple::AddToBranchList(label, moved);
 
     Tuple *end = entry->last;
@@ -269,8 +210,8 @@ Tuple *__fastcall LurGuardAndPeel(tagFUNC *func, tagLOOP *loop, int count, Tuple
 
     if (reductions) {
         // The reductions are added up where the guard leaves the copies: that place must not have another way in.
-        Tuple *target = guardEnd->src->sym->target_37;
-        if (guardEnd != target->refs->branch || target->refs->next) {
+        Tuple *target = guardEnd->src->symbol->target_37;
+        if (guardEnd != ((BranchListTuple *)target->refs)->branch || ((BranchListTuple *)target->refs)->next) {
             tagBLOCK *exitBlock = Tuple::FindBlock(exitLabel);
             tagBLOCK *block = LurNewBlock(func, exitBlock, exitBlock);
             target = Tuple::MakeLabel(newlabel());

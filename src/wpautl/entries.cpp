@@ -2,6 +2,7 @@
 #include "callgraph.h"
 #include "fesymbol.h"
 #include "tuple.h"
+#include "symbol.h"
 
 struct tagBV;
 struct tagSSRTREE {
@@ -18,11 +19,6 @@ struct SymbolInfo {
     tagSYMBOL *symbol;
     char field_8[8];
     int field_10;
-};
-struct tagSYM {
-    TupleType type;
-    char field_4[8];
-    SymbolInfo *info;
 };
 
 class ValidateNoWorkerWrite;
@@ -67,7 +63,7 @@ int WpaEntryMightBeTrackable(tagSYMBOL *sym)
 // @ 0x100cea50 exact
 int WpaSymIsSafe(tagSYM *sym)
 {
-    tagSYMBOL *symbol = sym->info->symbol;
+    tagSYMBOL *symbol = ((SymbolInfo *)sym->base)->symbol;
     return symbol && symbol->kind == 1 && (symbol->attributes & 0x1e0) != 0x40 &&
            !(symbol->flags & 0x2000);
 }
@@ -76,7 +72,7 @@ int WpaSymIsSafe(tagSYM *sym)
 int WpaSymCanBeGlobConst(tagSYM *sym)
 {
     int result = 0;
-    SymbolInfo *info = sym->info;
+    SymbolInfo *info = (SymbolInfo *)sym->base;
     if (info->symbol && !info->field_10 && WpaSymbolCanBeGlobConst(info->symbol))
         result = 1;
     return result;

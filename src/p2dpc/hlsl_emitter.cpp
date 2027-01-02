@@ -3,16 +3,11 @@
 #include <map>
 #include <vector>
 #include "pool.h"
+#include "symbol.h"
+#include "tuple.h"
 enum BASE_TYPE_ID_TYPE { BT_INVALID };
 struct tagBLOCK;
 struct tagPROBEINFO;
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(unsigned value) : bits(value) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 extern TupleType g_103fa598;             // the default type of the shader's words
 struct SymbolInfo {
     char field_0[0x20];
@@ -21,30 +16,6 @@ struct SymbolInfo {
 struct SymbolOwner {
     int field_0;
     SymbolInfo *info;
-};
-struct tagSYM {
-    TupleType type;
-    char field_4[8];
-    SymbolOwner *owner;                  // 0xc
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    char field_14[0x1c];
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-    int field_3c;
-    int field_40;
-    int field_44;
-    unsigned short intrinNum;
 };
 struct ptrInfo {
     int isBuffer;
@@ -76,7 +47,7 @@ callStubInfo *sub_102342d0();
 // Is the symbol's memory shared by a thread group? The body is here because the caller relies on edx, which it leaves alone.
 __declspec(noinline) int sub_102348a0(tagSYM *sym)
 {
-    SymbolInfo *info = sym->owner->info;
+    SymbolInfo *info = ((SymbolOwner *)sym->owner)->info;
     return info ? info->flags & 0x10000000 : 0;
 }
 struct tagFUNC;
@@ -269,7 +240,7 @@ void HLSLEmitter::GenInterlockedOp(int indexed, tagSYM *sym, Tuple *t)
         GenMemResourceStoreStart(IndexOrNone(indexed, address), 0, 0);
         if (isSigned) {
             if (sym->type.bits == 0x1004)
-                GenReinterpreter(0x1004);
+                GenReinterpreter(TupleType(0x1004));
             else
                 GenReinterpreter(g_103fa598);
             text.Append<char *>("(");

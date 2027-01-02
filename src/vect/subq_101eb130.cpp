@@ -7,20 +7,7 @@
 #include <list>
 #include "context.h"
 #include "func.h"
-
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-
-struct tagSYM {
-    char pad_0[0x20];
-    unsigned long field_20;
-    char pad_24[0x1c];
-    tagSYM *field_40;
-};
+#include "symbol.h"
 
 struct tagSBVNEXTPOS {
     void *node;
@@ -29,31 +16,6 @@ struct tagSBVNEXTPOS {
 };
 
 struct VectInfo;
-
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    int field_18;
-    int field_1c;
-    int field_20;
-    union { int field_24; tagSYM *sym; };
-    int field_28;
-    int field_2c;
-    int field_30;
-    int field_34;
-    int field_38;
-    union { int field_3c; VectInfo *vectInfo; };
-
-    static Tuple *MakeSymSimple(tagSYM *sym);
-};
 
 // The vectoriser record behind Tuple::field_3c.
 struct VectInfo {
@@ -84,8 +46,8 @@ void __fastcall VNF_RemoveAllDoLoops(tagFUNC *func);
 
 // The bounds are written through reference accessors: the original takes the
 // address of the bound before it calls MakeSymSimple.
-inline Tuple *&Lower(Tuple *t) { return t->vectInfo->lowerBound; }
-inline Tuple *&Upper(Tuple *t) { return t->vectInfo->upperBound; }
+inline Tuple *&Lower(Tuple *t) { return ((VectInfo *)t->dst_3c)->lowerBound; }
+inline Tuple *&Upper(Tuple *t) { return ((VectInfo *)t->dst_3c)->upperBound; }
 
 __declspec(noinline) void __fastcall Vectorize_PAR_OutlineBeforeSplitSym(
     tagFUNC *func, tagSYM **ppSym1, tagSYM **ppSym2,
@@ -100,23 +62,23 @@ __declspec(noinline) void __fastcall Vectorize_PAR_OutlineBeforeSplitSym(
     func->blocks_28 = (tagLOCBLK *)head;
 
     Tuple *t = func->graph->first->marker->next->next->next;
-    *ppSym1 = sub_101e8070(t->vectInfo->lowerBound->type);
-    *ppSym2 = sub_101e8070(t->vectInfo->upperBound->type);
+    *ppSym1 = sub_101e8070(((VectInfo *)t->dst_3c)->lowerBound->type);
+    *ppSym2 = sub_101e8070(((VectInfo *)t->dst_3c)->upperBound->type);
     Lower(t) = Tuple::MakeSymSimple(*ppSym1);
     Upper(t) = Tuple::MakeSymSimple(*ppSym2);
-    tagSYM *ivSym = t->vectInfo->iv->sym;
+    tagSYM *ivSym = ((VectInfo *)t->dst_3c)->iv->sym;
     VNF_RemoveAllDoLoops(func);
 
-    SbvSetBit(tlsContext.parSyms, ivSym->field_20);
+    SbvSetBit(tlsContext.parSyms, ivSym->key);
     PAR_ReplaceSyms(func, tlsContext.parSyms);
     tagSBVNEXTPOS pos;
     for (unsigned long key = SbvNextEx(tlsContext.parSyms, &pos);
          key != (unsigned long)-1;
          key = SbvNextEx(0, &pos)) {
-        tagSYM *sym = SymKeyToSym(key)->field_40;
+        tagSYM *sym = SymKeyToSym(key)->base_40;
         list.push_back(sym);
     }
-    SbvClrBit(tlsContext.parSyms, ivSym->field_20);
+    SbvClrBit(tlsContext.parSyms, ivSym->key);
 }
 
 void __fastcall UseSyms(tagSYM *lower, tagSYM *upper);

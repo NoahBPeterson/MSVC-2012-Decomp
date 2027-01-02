@@ -13,60 +13,11 @@ static __forceinline int In(unsigned kind, int kinds)
         found = 1;
     return found;
 }
-#pragma pack(push, 4)
-enum tagMEMPOOL { POOL_NONE };
-struct tagSYM;
-struct tagBLOCK;
-struct tagPROBEINFO;
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    unsigned short Size() const { return bits & 0xfff; }
-    unsigned Base() const { return bits >> 12 & 0x1f; }
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    unsigned ssaKind : 2;
-    unsigned defNo : 30;
-    Tuple *prev;
-    union { tagBLOCK *block; unsigned leafFlags; };
-    unsigned short line;
-    unsigned short field_22;
-    union { tagSYM *sym; struct { unsigned char size; unsigned char state; }; };
-    union { __int64 number; struct tagPROBEINFO *probeInfo; struct { union { int field_28; tagSYM *reg; tagBLOCK *start; tagPROBEINFO *probe; };
-    union { int field_2c; tagBLOCK *phiBlock; tagSYM *indirect; };
-    }; };
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-    int field_3c;
-    int field_40;
-    int field_44;
-    unsigned short intrinNum;
-    static void InsertBefore(Tuple *, Tuple *);
-    static Tuple *AppendSrc(Tuple *, Tuple *);
-    static Tuple *ReplaceSrc(Tuple *, Tuple *, Tuple *);
-    static Tuple *MakeTmpVar(TupleType);
-    static Tuple *Copy(Tuple *, tagMEMPOOL);
-    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
-    static Tuple *MakeProbeWithInfo(tagPROBEINFO *);
-};
-#pragma pack(pop)
-struct tagSYM { int field_0; struct SEGMENT *segment; unsigned char kind; unsigned char bits9; unsigned char bitsA; char field_b; tagSYM *owner; tagSYM *field_10; char field_14[4]; Tuple *def; Tuple *use; unsigned number; char field_24[0x20]; unsigned char bits44; };
-
+#include "symbol.h"
 #include "func.h"
 #include "block.h"
 #include "accessors.h"
+enum tagMEMPOOL { POOL_NONE };
 CHECKED_READ(kind)
 CHECKED_READ(next)
 CHECKED_READ(src)
@@ -129,10 +80,10 @@ void PogoLowerValueProbes(tagFUNC *func)
             made->operation = operation;
             Tuple *value = leaf;
             TupleType type = g_103fa28c;
-            if (leaf->kind == 3 && leaf->type.Size() != type.Size()) {
-                SEGMENT *segment = leaf->sym->segment;
+            if (leaf->kind == 3 && leaf->type.size() != type.size()) {
+                SEGMENT *segment = (SEGMENT *)leaf->sym->field_4;
                 bool wide = segment && segment->kind == 1 && segment->flags & 0x1000;
-                if (!wide || leaf->type.Size() != 4) {
+                if (!wide || leaf->type.size() != 4) {
                     if (wide)
                         type = g_103fa290;
                     value = Tuple::Copy(leaf, (tagMEMPOOL)0);

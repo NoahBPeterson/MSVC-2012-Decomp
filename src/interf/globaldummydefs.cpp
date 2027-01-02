@@ -7,8 +7,7 @@
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
-
-CHECKED_READ(summary)
+#include "fesymbol.h"
 
 struct tagCALLGRAPHNODE;
 class ValidateNoWorkerWrite;
@@ -23,16 +22,13 @@ struct CallSummary {
     char pad_0[0x50];
     BottomUpInformation info;
 };
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    char pad_0[0x34];
-    unsigned char kind;
-    char pad_35[6];
-    unsigned attrs;
-    char pad_3f[25];
-    CallSummary *summary;
-};
-#pragma pack(pop)
+
+// The summary pointer sits at 0x58 of a symbol; fesymbol.h has it as an int there.
+template<class T> static __forceinline CallSummary *Read_summary(T *p)
+{
+    __assume(p != 0);
+    return (CallSummary *)p->field_58;
+}
 struct GlobalNode {
     GlobalNode *next;
     tagSYM *sym;

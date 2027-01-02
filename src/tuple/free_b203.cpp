@@ -2,6 +2,7 @@
 // Tuple::Free: gives a tuple back, and what belongs to it: operands, branch list entries, the lists of a switch or label.
 #include "fesymbol.h"
 #include "context.h"
+#include "tuple.h"
 
 class Tuple;
 struct tagSYM;
@@ -11,7 +12,7 @@ enum tagMEMPOOL { MP_HEAP = 0 };
 #pragma pack(push, 1)
 #pragma pack(pop)
 
-// What the vectoriser keeps for a loop.
+// What the vectoriser keeps for a loop. The header's Tuple::loop is a Tuple pointer, so the uses cast it.
 struct LoopInfo {
     Tuple *field_0, *field_4;
     char field_8[0xc];
@@ -20,36 +21,6 @@ struct LoopInfo {
     Tuple *field_1c;
     char field_20[0x54];
     Tuple *field_74, *field_78, *field_7c;
-};
-
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                    // 0x04
-    unsigned long opcode;           // 0x08
-    unsigned char kind, flags;      // 0x0c
-    unsigned char heap : 1;         // 0x0e
-    unsigned char condition;
-    Tuple *branch;                  // 0x10: of an entry of a label's branch list
-    Tuple *tail;                    // 0x14: of the first entry of such a list, its last one
-    Tuple *prev;                    // 0x18, the target of a case
-    unsigned operandFlags;          // 0x1c
-    unsigned short line, field_22;
-    tagSYMBOL *symbol;              // 0x24
-    tagBV *set;                     // 0x28
-    union { tagSYMBOL *labelSymbol; Tuple *parameters; };   // 0x2c
-    union { Tuple *src; Tuple *branches; };                 // 0x30
-    Tuple *dst;                     // 0x34
-    unsigned field_38;
-    union { Tuple *list; Tuple *target; LoopInfo *loop; };  // 0x3c
-    Tuple *cases;                   // 0x40
-    unsigned field_44;
-    unsigned short intrinNum;       // 0x48
-
-    static void Free(Tuple *t);
-    static void FreeList(Tuple *list);
-    static void SetKind(Tuple *t, unsigned char kind);
-    static void RemoveFromBranchList(Tuple *label, Tuple *branch);
 };
 
 extern const int TupKindSize[];
@@ -119,7 +90,7 @@ static __forceinline void FreeListInline(Tuple *list)
 }
 
 // The counts are measured in the original, but not the weights of the big switch: those are set by hand.
-// @ 0x100aa660 forced 0,1,2,3,4,54,55,56,61,62,63,64,65,67,72,73,77,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,47,48,49,50,51,98,102,114,115,34,35,32,33,46,97,68,69,70,71,74,78,79,83,87,88,52,39,40,66,5,6,7,41,42,43,116,44,45,117,119,59,36,37,38,118,103,104,108,112,113,99,53/60,89,90,91,100,101,105,106,107,109,110,111,57,58,75,76,80,81,82,84,85,86,92,93,94,95,96,30,31; frame align on; counts entry=6575936 bi@69.0=0:0:0 fill L3#1=6575937/0 L13#1=181000/590 L50#1=27053/54 L56#1=1/131 L68#1=132/0 switch@L6=5:181590,12:630948,17:71222,18:27107,19:132,20:61106,21:132,23:45035,26:120852,27:0,29:132,31:162,default:0,1:5437519 v@2=2:0,4:0,5:71222 v@3=1:55653,2:1587,4:8,6:341,7:3517; reg t1317 ecx; reg t1289 ecx; prio _linked$1#3 76; slot _prev$1$8458 -12; slot _linked$1$8459 -8; slot _prev$1$8466 -12; slot _linked$1$8467 -8; lines docs/forced/100aa660.txt
+// @ 0x100aa660 forced 0,1,2,3,4,54,55,56,61,62,63,64,65,67,72,73,77,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,47,48,49,50,51,98,102,114,115,34,35,32,33,46,97,68,69,70,71,74,78,79,83,87,88,52,39,40,66,5,6,7,41,42,43,116,44,45,117,119,59,36,37,38,118,103,104,108,112,113,99,53/60,89,90,91,100,101,105,106,107,109,110,111,57,58,75,76,80,81,82,84,85,86,92,93,94,95,96,30,31; frame align on; counts entry=6575936 bi@69.0=0:0:0 fill L3#1=6575937/0 L13#1=181000/590 L50#1=27053/54 L56#1=1/131 L68#1=132/0 switch@L6=5:181590,12:630948,17:71222,18:27107,19:132,20:61106,21:132,23:45035,26:120852,27:0,29:132,31:162,default:0,1:5437519 v@2=2:0,4:0,5:71222 v@3=1:55653,2:1587,4:8,6:341,7:3517; reg t1317 ecx; reg t1289 ecx; prio _linked$1#3 76; slot _prev$1$13927 -12; slot _linked$1$13928 -8; slot _prev$1$13935 -12; slot _linked$1$13936 -8; lines docs/forced/100aa660.txt
 void Tuple::Free(Tuple *t)
 {
     unsigned char kind = t->kind;
@@ -139,27 +110,27 @@ void Tuple::Free(Tuple *t)
         case 12: case 13: case 14: case 15: case 16:
             break;
         case 17: {
-            switch (t->opcode) {
+            switch (t->opcode_u32) {
             case 0x549: SehFreeOPFINALLYCALL(t); break;
             case 0x54a: SehFreeOPFINALLYRET(t); break;
             }
             if (t->src->kind == 4 && t->src->symbol->kind == 3 && LabelOf(t->src->symbol)) {
                 // RemoveFromBranchList(label, t), which the profile had inlined.
                 Tuple *label = LabelOf(t->src->symbol);
-                Tuple *ref = label->branches;
+                Tuple *ref = label->src;
                 Tuple *removed;
-                if (ref->branch == t) {
+                if ((Tuple *)ref->type.bits == t) {
                     Tuple *next = ref->next;
-                    label->branches = next;
+                    label->src = next;
                     if (next)
                         next->tail = ref->tail;
                     removed = ref;
                 } else {
-                    while (ref->next->branch != t)
+                    while ((Tuple *)ref->next->type.bits != t)
                         ref = ref->next;
                     removed = ref->next;
                     ref->next = removed->next;
-                    Tuple *head = label->branches;
+                    Tuple *head = label->src;
                     if (removed == head->tail)
                         head->tail = ref;
                 }
@@ -172,7 +143,7 @@ void Tuple::Free(Tuple *t)
         case 18:
             if (IntrinOf(t) == 0xba4) {
                 SetKind(t, 14);
-                t->opcode = MapOpcode(0x545);
+                t->opcode_u32 = MapOpcode(0x545);
             }
             break;
         case 19:
@@ -181,7 +152,7 @@ void Tuple::Free(Tuple *t)
             FreeList(t->cases);
             break;
         case 20:
-            switch (t->opcode) {
+            switch (t->opcode_u32) {
             case 0x579: EhFreeOPPUSHSTATE(t); break;
             case 0x57d: EhFreeOPEHTRY(t); break;
             case 0x58d: FreeList(t->list); break;
@@ -198,27 +169,27 @@ void Tuple::Free(Tuple *t)
             FreeList(t->parameters);
             continue;
         case 26:
-            FreeListInline<3>(t->branches);
+            FreeListInline<3>(t->src);
             t->labelSymbol->label = 0;
             if (t->dst)
                 FreeList(t->dst);
             continue;
         case 27:
-            if (t->set)
-                SbvFree(t->set);
+            if (t->splitSet)
+                SbvFree(t->splitSet);
             continue;
         case 29:
             RemoveFromBranchList(t->prev, t);
             continue;
         case 31:
-            Free(t->loop->field_0);
-            Free(t->loop->field_4);
-            if (PreviousOf(t->loop))
-                Free(PreviousOf(t->loop));
-            Free(t->loop->field_1c);
-            Free(t->loop->field_74);
-            Free(t->loop->field_78);
-            Free(t->loop->field_7c);
+            Free(((LoopInfo *)t->loop)->field_0);
+            Free(((LoopInfo *)t->loop)->field_4);
+            if (PreviousOf((LoopInfo *)t->loop))
+                Free(PreviousOf((LoopInfo *)t->loop));
+            Free(((LoopInfo *)t->loop)->field_1c);
+            Free(((LoopInfo *)t->loop)->field_74);
+            Free(((LoopInfo *)t->loop)->field_78);
+            Free(((LoopInfo *)t->loop)->field_7c);
             continue;
         default:
             __assume(0);

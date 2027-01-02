@@ -1,5 +1,6 @@
 #include "context.h"
 #include "fesymbol.h"
+#include "symbol.h"
 
 #pragma pack(push, 1)
 struct tagSYMBOL;
@@ -71,10 +72,6 @@ static __forceinline void SetKey(tagSYMBOL *sym, unsigned long key)
     }
 }
 
-struct tagSYM {
-    tagSYM *next;
-    tagSYMBOL *sym;
-};
 // The first released symbol of the temporary pool; the __assume keeps the test apart from the later read.
 static __forceinline tagSYMBOL *FirstFree()
 {
@@ -148,8 +145,8 @@ tagSYMBOL *__fastcall newnametabwithname(char *name, tagSYMTAB *tab, unsigned in
     }
     if (tab != &Symtab0 && sclass != 3) {
         tagSYM *node = (tagSYM *)getmem(0, 8);
-        node->sym = s;
-        node->next = state->tls_108c0;
+        node->symbol = s;
+        (tagSYM *&)node->type = state->tls_108c0;      // the link is the first word of the node
         state->tls_108c0 = node;
     }
     if (enter)

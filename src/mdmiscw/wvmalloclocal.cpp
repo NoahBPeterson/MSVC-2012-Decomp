@@ -2,29 +2,13 @@
 // Gives a local variable its number and adds its type to the signature of the locals.
 #include "module.h"
 #include "fesymbol.h"
+#include "symbol.h"
 #include "context.h"
 #pragma pack(push, 1)
 #pragma pack(pop)
 struct tagCORSIG {
     unsigned length;
     unsigned char bytes[1];
-};
-struct tagSYM {
-    unsigned type;
-    tagSYMBOL *symbol;
-    unsigned char kind;
-    unsigned char field_9;
-    unsigned char field_a;
-    unsigned char field_b;
-    tagSYM *owner;
-    char field_10[0x1c];
-    unsigned index;
-    int field_30;
-    tagSYM *next;
-    int field_38;
-    int field_3c;
-    unsigned uses;
-    char field_44[0x20];
 };
 extern "C" void *__cdecl memcpy(void *, const void *, unsigned);
 #pragma function(memcpy)
@@ -40,12 +24,12 @@ static __forceinline unsigned char *Read_buffer() { unsigned char **p = &tlsCont
 // @ 0x100efa30 forced 0,1,2,7,11,13,15,16,18,3,4,5,14,6,8,17/9,10,12
 void WvmAllocLocal(tagSYM *sym)
 {
-    tagSYMBOL *symbol = sym->owner->symbol;
+    tagSYMBOL *symbol = sym->owner_sym->symbol;
     unsigned need;
     if (symbol && (symbol->flags & 0x2000000))
         need = symbol->signature->length;
     else {
-        unsigned base = sym->owner->type >> 12 & 0x1f;
+        unsigned base = sym->owner_sym->type.bits >> 12 & 0x1f;
         if (base == 6 || base == 7)
             need = 5;
         else
@@ -61,7 +45,7 @@ void WvmAllocLocal(tagSYM *sym)
     if (Read_length() >= Read_capacity())
         assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\mdmiscw.c", 0x272);
     if (sym->kind == 3) {
-        sym->index = Read_locals();
+        sym->index_2c = Read_locals();
         tlsContext.wvmLocals++;
     } else
 {

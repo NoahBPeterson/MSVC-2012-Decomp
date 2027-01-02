@@ -3,6 +3,7 @@
 #include "block.h"
 #include "bitvector.h"
 #include "tuple.h"
+#include "symbol.h"
 #include "accessors.h"
 #include "context.h"
 
@@ -11,14 +12,6 @@ CHECKED_READ(kind)
 enum tagMEMPOOL { MP_9 = 9 };
 struct RegInfo {
     unsigned long index;
-};
-struct tagSYM {
-    unsigned type;
-    tagSYM *source;
-    char pad_8[0x18];
-    unsigned long number;
-    char pad_24[0x14];
-    RegInfo *info;
 };
 struct tagARC {
     tagARC *nextOut;
@@ -135,7 +128,7 @@ void __fastcall GrgAirlockEnterloads(tagFUNC *func, tagBLOCK *block, int useGlob
                 tagBV *entries = NewSet();
                 for (Tuple *t = airlock->first; t != airlock->end; t = t->next) {
                     if (t->opcode == 0x518) {
-                        unsigned long bit = useGlobregs ? t->dst->reg->number : t->dst->sym->info->index;
+                        unsigned long bit = useGlobregs ? t->dst->reg->number : ((RegInfo *)t->dst->sym->info)->index;
                         SbvSetBit(entries, bit);
                     }
                 }

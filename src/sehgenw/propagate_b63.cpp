@@ -1,8 +1,7 @@
 // sehgenw.obj: the pass that gives every tuple its exception-handling state.
 #include "func.h"
 #include "block.h"
-
-class Tuple;
+#include "tuple.h"
 
 struct FuncBlock {
     char field_0[0x1c];
@@ -14,30 +13,6 @@ struct FuncData {
 };
 
 
-class Tuple {
-public:
-    void *vtable;              // 0x00
-    Tuple *next;               // 0x04
-    int opcode;                // 0x08
-    unsigned char kind;        // 0x0c
-    unsigned char flags;       // 0x0d
-    unsigned char field_e;
-    unsigned char condition;
-    unsigned field_10;         // 0x10
-    int field_14;              // 0x14
-    Tuple *prev;               // 0x18
-    unsigned field_1c;         // 0x1c
-    unsigned short field_20;
-    unsigned short field_22;
-    int field_24;
-    int field_28;
-    int field_2c;              // 0x2c
-    Tuple *src;                // 0x30
-    Tuple *dst;                // 0x34
-    int field_38;
-    int field_3c;              // 0x3c
-    static Tuple *__fastcall FindNextInstr(Tuple *t);
-};
 
 // What an except tuple's field_3c points at.
 struct ExceptData {
@@ -99,9 +74,9 @@ void __fastcall WvmEhgPropagateEhState(tagFUNC *func)
                     }
                     state = u->field_2c;
                     for (p = t->src; p; p = p->next) {
-                        q = (Tuple *)p->field_10;
+                        q = (Tuple *)p->type.bits;
                         if (q->kind == 0x1d)
-                            q = (Tuple *)q->field_1c;
+                            q = (Tuple *)q->flags_1c;
                         if (q->opcode == 0x54d)
                             continue;
                         if (q->field_2c > state)

@@ -1,16 +1,11 @@
 // build: ltcg
 // Adds a field offset or an array index to the address on top of the reader's stack.
 #include "tuple.h"
+#include "symbol.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 struct tagSYMBOL;
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;
-    unsigned char : 7;
-    unsigned char addressTaken : 1;                 // a guess: set when the symbol is used at offset 0
-};
 struct tagTUPSTACK {
     tagTUPSTACK *next;
     Tuple *list;

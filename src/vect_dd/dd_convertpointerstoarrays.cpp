@@ -1,44 +1,12 @@
 #include "block.h"
 #include "accessors.h"
+#include "tuple.h"
+#include "symbol.h"
 CHECKED_READ(kind)
 // Turns the pointer references of a loop into array references when the pointer steps like an induction variable.
 struct tagFUNC;
 struct VectInfo;
 struct Subscript;
-struct tagSYM {
-    char field_0[0xc];
-    int number;
-    char field_10[8];
-    class Tuple *def;
-};
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-struct DDRefInfo;
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char field_f;
-    TupleType type;
-    Subscript *subscripts;
-    union { Tuple *ud_link; DDRefInfo *ref; };
-    tagBLOCK *block;
-    int line;
-    tagSYM *sym;
-    union { __int64 value; tagBLOCK *target; };
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-    VectInfo *info;
-};
 struct Coefficient {
     Coefficient *next;
     Tuple *iv;
@@ -94,7 +62,7 @@ static __forceinline bool HasDef(Tuple *leaf)
 static __forceinline bool IsLoopIv(Tuple *leaf)
 {
     return leaf->ud_link && leaf->ud_link->ud_link && IsKind(leaf->ud_link->ud_link->kind, 0x1f)
-        && leaf->ud_link == leaf->ud_link->ud_link->info->iv;
+        && leaf->ud_link == ((VectInfo *)leaf->ud_link->ud_link->field_3c_ptr)->iv;
 }
 class DataDependence {
     static Tuple *DD_ConvertPointersToArrays(tagFUNC *, Tuple *);
@@ -113,11 +81,11 @@ static __forceinline bool IsLoopKind(unsigned char kind)
 // @ 0x101646d0 forced 0,1,25,2,3,4,5,11,17,18,19,21,22,23,24,12,13,14,15,16,6,7,8,9,10/20
 Tuple *DataDependence::DD_ConvertPointersToArrays(tagFUNC *, Tuple *loop)
 {
-    if (!loop->info->converted) {
-        tagBLOCK *header = loop->info->head->target->next;
+    if (!((VectInfo *)loop->field_3c_ptr)->converted) {
+        tagBLOCK *header = ((VectInfo *)loop->field_3c_ptr)->head->labelBlock->next;
         if (DD_MarkSecondaryIVCode(header, loop)) {
-            tagBLOCK *end = loop->info->tail->target;
-            for (tagBLOCK *b = loop->info->head->target; b != end;) {
+            tagBLOCK *end = ((VectInfo *)loop->field_3c_ptr)->tail->labelBlock;
+            for (tagBLOCK *b = ((VectInfo *)loop->field_3c_ptr)->head->labelBlock; b != end;) {
                 for (Tuple *s = b->first->next; s != b->last; s = s->next) {
                     if (s->opcode == 0x512 && Read_kind(s->src) == 6 && In(Read_kind(s->src->src), 6) && !HasDef(s->src->src))
                         DD_PossiblyConvertPointerToArray(s->src, s, b, loop, header);
@@ -125,11 +93,11 @@ Tuple *DataDependence::DD_ConvertPointersToArrays(tagFUNC *, Tuple *loop)
                         DD_PossiblyConvertPointerToArray(s->dst, s, b, loop, header);
                 }
                 if (IsLoopKind(Read_ud(b->last)->kind))
-                    b = b->last->ud_link->next->target;
+                    b = b->last->ud_link->next->labelBlock;
                 else
                     b = b->next;
             }
         }
     }
-    return loop->info->result;
+    return ((VectInfo *)loop->field_3c_ptr)->result;
 }

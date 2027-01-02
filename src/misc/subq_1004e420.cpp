@@ -3,40 +3,7 @@
 // label is another one with the same destination. Without one the skipped code is one assignment.
 struct tagSYM;
 class Tuple;
-
-#pragma pack(push, 1)
-struct tagSYM {
-    char field_0[0xb];
-    unsigned char field_b;                          // 0x0b
-    char field_c[0xc];
-    Tuple *def;                                     // 0x18, the one instruction that defines it
-    char field_1c[0x1b];
-    Tuple *label;                                   // 0x37, the label a label symbol stands for
-};
-#pragma pack(pop)
-
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                                    // 0x04
-    int opcode;                                     // 0x08
-    unsigned char kind;                             // 0x0c
-    unsigned char flags;                            // 0x0d
-    unsigned char field_e;
-    unsigned char condition : 5;                    // 0x0f
-    Tuple *branch;                                  // 0x10, in a label's list of references: the branch that jumps there
-    int field_14;
-    Tuple *prev;                                    // 0x18
-    char field_1c[8];
-    tagSYM *sym;                                    // 0x24
-    int field_28;
-    int field_2c;
-    Tuple *src;                                     // 0x30
-    Tuple *dst;                                     // 0x34
-    int field_38;
-    int field_3c;                                   // 0x3c
-    static int HasBranchLabel(Tuple *t);
-};
+#include "symbol.h"
 
 struct QuestionInfo {
     Tuple *branch;                                  // 0x00
@@ -52,7 +19,7 @@ struct QuestionInfo {
     unsigned char condition;                        // 0x28
 };
 
-enum { KIND_REG = 1, KIND_SYM = 2, KIND_BRANCH = 0x11 };
+enum { KIND_SYM = 2, KIND_BRANCH = 0x11 };
 enum { OP_ASSIGN = 0x510, OP_528 = 0x528 };
 
 extern const unsigned char TupCCInverse[];
@@ -97,7 +64,7 @@ bool MscQuestionCanBuild(Tuple *t, QuestionInfo &info)
     if (t->flags & 8)
         return false;
     Tuple *label = t->src->sym->label;
-    unsigned char condition = TupCCInverse[t->condition];
+    unsigned char condition = TupCCInverse[t->cc];
     tagSYM *setter = t->src->next->sym;
     if (setter->def != PrevOf(t))
         return false;
@@ -111,7 +78,7 @@ bool MscQuestionCanBuild(Tuple *t, QuestionInfo &info)
         p = p->prev;
     if (IsGoto(p)) {
         for (Tuple *use = label->src; use; use = use->next) {
-            if (use->branch != t)
+            if ((Tuple *)use->type.bits != t)
                 return false;
         }
         end = p->src->sym->label;
