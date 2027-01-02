@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "mainmod.h"
+#include "accesscontrolled.h"
 
 
 // The header of the precompiled header's data: the sizes of its parts.
@@ -21,12 +22,7 @@ struct PchHeader {
     char field_44[0x14];
 };
 
-class ValidateNoWorkerWrite;
 class NoValidation;
-template <class T, class V> class AccessControlled {
-public:
-    T value;
-};
 extern AccessControlled<unsigned short *, ValidateNoWorkerWrite> Basename;
 extern AccessControlled<int, ValidateNoWorkerWrite> ECoff;
 extern AccessControlled<int, NoValidation> IsCorModule;

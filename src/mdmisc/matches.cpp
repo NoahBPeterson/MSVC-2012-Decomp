@@ -3,9 +3,8 @@
 #include "func.h"
 #include "sym.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 
 extern AccessControlled<long, ValidateNoWorkerWrite> StackThreshold;
 

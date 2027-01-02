@@ -4,6 +4,7 @@
 #include "context.h"
 #include "staticvalue.h"
 #include "module.h"
+#include "accesscontrolled.h"
 
 // The module's name record. The module keeps a pointer to it at 0x254 (tagMOD::files in module.h).
 struct tagMODULENAME {
@@ -12,29 +13,14 @@ struct tagMODULENAME {
 };
 
 
-
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled {
-public:
-    T value;
-};
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> g_103ea44c;
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> g_103ea448;
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> g_103ea440;
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> g_103ea43c;
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> g_103ea438;
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> g_103ea434;
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> g_103ea430;
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> g_103ea428;
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> g_103ea424;
 extern AccessControlled<int, ValidateNoWorkerWrite>
     AlignmentInfo, AlwaysOPfunctionTI, BitfieldoptSupported,

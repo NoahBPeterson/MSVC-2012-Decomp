@@ -1,6 +1,7 @@
 // The inheritance graph of the metadata types: adding a type with its bases.
 // build: ltcg /Oi /Zc:wchar_t-
 #include <wchar.h>
+#include "accesscontrolled.h"
 
 struct tagGRAPHNODE;
 struct tagGRAPHEDGE;
@@ -51,8 +52,6 @@ struct tagCILMETASCOPE {
     IMetaDataImport2 *import;
 };
 
-class ValidateNoWorkerWrite;
-template <class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> ExpectAssemblyLocations;
 
 char *getmem(unsigned pool, unsigned size);
@@ -98,7 +97,7 @@ __declspec(noinline) int IMetaResolveTypeRefImport(tagCILMETASCOPE *scope, unsig
 
 // The node of a type, made together with the nodes of its bases when it is not in the graph yet.
 // 0 for a type specification that has no usable parent.
-// @ 0x1013c750 forced 0,1,6,14,15,18,33,35,36,37,38,39,40,42,43,45,47,48,50,51,49,7,8,9,13,34,12,41,19,21,22,2,4,5,44,3,20,46/23,24,25,26,27,28,29,30,31,32,16,17,10,11; frame align pad; csplit _assembly$4549; corder _length$4550 < _name$4547
+// @ 0x1013c750 forced 0,1,6,14,15,18,33,35,36,37,38,39,40,42,43,45,47,48,50,51,49,7,8,9,13,34,12,41,19,21,22,2,4,5,44,3,20,46/23,24,25,26,27,28,29,30,31,32,16,17,10,11; frame align pad; csplit _assembly$4550; corder _length$4551 < _name$4548
 tagOONODE *sub_1013c750(tagOOHASH *hash, tagCILMETASCOPE *scope, unsigned token)
 {
     unsigned parent = 0;

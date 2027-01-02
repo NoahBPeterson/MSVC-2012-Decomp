@@ -4,6 +4,7 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 struct LabelTuple { char field_0[0x2c]; struct LabelSymbol *symbol; };
 #pragma pack(push, 1)
@@ -12,8 +13,6 @@ struct LabelSymbol {
     unsigned short flags;
 };
 #pragma pack(pop)
-class ValidateNoWorkerWrite {};
-template <class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 extern TupleType g_103fa5bc;
 extern TupleType g_103fa5c8;

@@ -1,9 +1,8 @@
 // build: /Ob1
 #include "type_builder.h"
 #include "pool.h"
+#include "accesscontrolled.h"
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoTypeOpt;
 
 // @ 0x100f8130 exact

@@ -2,6 +2,7 @@
 #include "rwlock.h"
 #include <stdlib.h>
 #include <string.h>
+#include "accesscontrolled.h"
 #pragma intrinsic(wcscmp)
 extern rwlock *global_symtab_lock;
 class AutoWriteLock {
@@ -35,15 +36,9 @@ extern LockedAccess<tagPCHFILELIST *, global_symtab_lock> PchList;
 
  // mapped IL bytes
 
-class ValidateNoWorkerWrite;
-template<class T, class Policy> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> g_103e7fb0;
-class ValidateNoWorkerWrite;
 extern AccessControlled<unsigned, ValidateNoWorkerWrite> g_103e7f9c;
-class ValidateNoWorkerWrite;
 extern AccessControlled<tagOBJMAPLIST *, ValidateNoWorkerWrite> g_103e7f98;
-class ValidateNoWorkerWrite;
 extern AccessControlled<tagOBJMAPLIST *, ValidateNoWorkerWrite> g_103e7f94;
 extern AccessControlled<unsigned, ValidateNoWorkerWrite> ILMapThreshold;
 unsigned roundUp(unsigned);

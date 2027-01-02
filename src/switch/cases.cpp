@@ -2,6 +2,7 @@
 #include "tuple.h"
 #include "pool.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 struct casenode_st {
     casenode_st *next;      // +0
@@ -31,8 +32,6 @@ static __forceinline bool Counted(Tuple *label)
     return counted;
 }
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
 // @ 0x10165830 forced 0,1,2,4,5,14,15,3,6/7,8,9,13,10,11,12

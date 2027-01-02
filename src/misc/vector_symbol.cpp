@@ -3,6 +3,7 @@
 #include "rwlock.h"
 #include "fesymbol.h"
 #include "context.h"
+#include "accesscontrolled.h"
 struct tagSYMTAB { void *field_0; };
 char *getmem(unsigned pool, unsigned size);
 
@@ -48,8 +49,6 @@ template<class T> struct VectorEntry {
     T value;
     tagSYMBOL *symbol;
 };
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<VectorEntry<tagXMMVALTYPE> *, ValidateNoWorkerWrite> g_103e800c;
 extern AccessControlled<VectorEntry<tagYMMVALTYPE> *, ValidateNoWorkerWrite> g_103e8014;
 

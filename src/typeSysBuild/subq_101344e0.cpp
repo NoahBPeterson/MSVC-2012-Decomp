@@ -4,6 +4,7 @@
 #include "inline_hash_b269.h"
 #include <string.h>
 #include "context.h"
+#include "accesscontrolled.h"
 
 struct tagMOD;
 struct tagBV;
@@ -215,8 +216,6 @@ template<> struct pair<int, long> {
 };
 }
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 
 namespace TypeSystem {
 #pragma pack(push, 1)

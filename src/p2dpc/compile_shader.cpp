@@ -4,6 +4,7 @@
 #include "bitvector.h"
 #include <string.h>
 #include "context.h"
+#include "accesscontrolled.h"
 #pragma intrinsic(strlen)
 struct ID3D10Blob {
     virtual long __stdcall QueryInterface(const void *, void **) = 0;
@@ -47,8 +48,6 @@ public:
 };
 extern SingletonPtr<D3DCompilerHandle *, global_symtab_lock, InitD3DCompilerHandle> d3dCompilerHandle;
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> DumpAmpShaderInfo;
 int IsDPDebugInfoGenerationEnabled();
 callStubInfo *sub_102342d0();

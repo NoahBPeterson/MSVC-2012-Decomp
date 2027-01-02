@@ -3,8 +3,8 @@
 #include "func.h"
 #include "sym.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
-template<class T, class V> class AccessControlled { public: T value; };
 
 // @ 0x101988d0 forced 0,1,4,5,2,3
 int __fastcall MdmRegArgInfoUpdate(tagFUNC *fn)

@@ -2,14 +2,13 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 static __forceinline CContext *State()
 {
     CContext *state = &tlsContext;
     __assume(state != 0);
     return state;
 }
-template <class T, class V> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 // Reads a field through a pointer that is known to be set.
 template <class T> static __forceinline tagSYM *SymOf(T *leaf) { __assume(leaf != 0); return leaf->sym; }

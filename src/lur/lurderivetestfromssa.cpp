@@ -1,6 +1,7 @@
 // Gives the loop test that a leaf's static single assignment link leads to, if it is one.
 #include "symbol.h"
 #include "tuple.h"
+#include "accesscontrolled.h"
 struct tagSYMLINK {
     int field_0;
     int field_4;
@@ -8,8 +9,6 @@ struct tagSYMLINK {
     void *field_c;
     int field_10;
 };
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 // Whether the leaf is a register or a local variable nobody else can change.
 static __forceinline bool HasSsaLink(Tuple *leaf)

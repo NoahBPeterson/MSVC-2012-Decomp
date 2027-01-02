@@ -4,9 +4,8 @@
 #include "module.h"
 #include "callgraph.h"
 #include "fesymbol.h"
-class ValidateNoWorkerWrite;
+#include "accesscontrolled.h"
 class ValidateNoWorkerAccess;
-template<class T, class V> class AccessControlled { public: T value; };
 struct tagBV;
 struct tagSSRTREE {
     tagBV *reads;

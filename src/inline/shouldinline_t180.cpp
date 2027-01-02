@@ -4,6 +4,7 @@
 #include "func.h"
 #include "inl_b226.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 struct tagCALLGRAPHNODE;
 #pragma pack(push, 1)
@@ -31,8 +32,6 @@ struct FuncEntry {
     unsigned char isBusy : 1;                           // 0x0c
 };
 
-class ValidateNoWorkerWrite {};
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass, PogoMasterFlag;
 
 class MTDependencyGraph {

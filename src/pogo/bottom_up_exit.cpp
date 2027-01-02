@@ -4,6 +4,7 @@
 #include "symlist.h"
 #include "fesymbol.h"
 #include "context.h"
+#include "accesscontrolled.h"
 struct tagCALLGRAPHNODE;
 
 #pragma pack(push, 1)
@@ -38,8 +39,6 @@ struct tagPOGOCALLSITE {
 };
 
 enum tagMEMPOOL { POOL_0 = 0, POOL_8 = 8 };
-template<class T, class V> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;     // 1: instrument, 2: optimise with a profile
 extern AccessControlled<int, ValidateNoWorkerWrite> FPogoAnyVirtualCallees;

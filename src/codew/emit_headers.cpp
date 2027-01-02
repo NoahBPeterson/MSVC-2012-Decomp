@@ -3,6 +3,7 @@
 #include "func.h"
 #include <intrin.h>
 #include "context.h"
+#include "accesscontrolled.h"
 struct tagMOD;
 #pragma pack(push, 1)
 #pragma pack(pop)
@@ -10,8 +11,6 @@ struct DATABUF {
     void Write(const char *, unsigned);
     void Fixup(unsigned long, tagSYMBOL *, unsigned short);
 };
-class ValidateNoWorkerWrite {};
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<void (__fastcall *)(tagSYMBOL *), ValidateNoWorkerWrite> pob_outputsymbol;
 // As in weakentry.cpp, the linked accessor preserves ecx across the call.
 __declspec(noinline) unsigned long SSMarkWasUsed(tagSYMBOL *sym)

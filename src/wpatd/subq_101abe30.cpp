@@ -7,15 +7,7 @@
 #include "func.h"
 #include "symbol.h"
 #include "tuple.h"
-
-
-class ValidateNoWorkerWrite;
-template<class T, class Policy> class AccessControlled { public: T value; };
-
-
-
-
-
+#include "accesscontrolled.h"
 
 
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;

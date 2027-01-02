@@ -7,10 +7,9 @@
 #include "accessors.h"
 #include <map>
 #include "context.h"
+#include "accesscontrolled.h"
 
 struct tagBV;
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoWinRTOpts;
 unsigned char FbvTestBit(tagBV *, unsigned long);
 void SsaOptimize(tagFUNC *, int, int, int);

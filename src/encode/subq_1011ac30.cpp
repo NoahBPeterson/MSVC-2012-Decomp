@@ -4,9 +4,8 @@
 #include "symlist.h"
 #include "context.h"
 #include "func.h"
+#include "accesscontrolled.h"
 struct tagSYMBOL;
-class ValidateNoWorkerWrite;
-template<class T, class Policy> class AccessControlled { public: T value; };
 
 struct tagEHSTATE {
     int field_0;

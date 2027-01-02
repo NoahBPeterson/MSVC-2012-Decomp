@@ -3,6 +3,7 @@
 #include "fesymbol.h"
 #include "symbol.h"
 #include "bitvector.h"
+#include "accesscontrolled.h"
 
 typedef unsigned long BVWORD;
 struct tagPOGODATASET {
@@ -17,8 +18,6 @@ struct tagPOGODATASET {
     tagBV *params;
     int *remainders;
 };
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoInlineThreshold;
 tagPOGODATASET *PogoPrepAllocateDataSet(tagCALLGRAPHNODE *, unsigned long);
 void PogoPrepComputeStaticLiveInstCG(tagCALLGRAPHNODE *);

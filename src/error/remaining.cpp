@@ -3,6 +3,7 @@
 #include <stdarg.h>
 #include "context.h"
 #include "module.h"
+#include "accesscontrolled.h"
 
 // The warning-level map lives in the thread state; the lookup is the STL
 // map<tagMOD*, WARNING_TABLE>::operator[] with the pool-48 allocator, and the
@@ -123,8 +124,6 @@ void __cdecl fatalnoexit(int code, ...)
     va_end(args);
 }
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass, Ltcg, Fcvtcil;
 int GetWarnLevel(int);
 __declspec(noreturn) void assert(const unsigned short *, int);

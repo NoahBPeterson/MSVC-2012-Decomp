@@ -2,16 +2,13 @@
 #include "symbol.h"
 #include "fesymbol.h"
 #include "tuple.h"
+#include "accesscontrolled.h"
 struct tagFUNC;
 
 #pragma pack(push, 1)
 #pragma pack(pop)
 
 
-
-
-class ValidateNoWorkerWrite;
-template <class T, class V> class AccessControlled { public: T value; };
 extern TupleType g_103f34e4;
 extern TupleType g_103f35ec;
 

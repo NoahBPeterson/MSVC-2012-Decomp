@@ -3,12 +3,11 @@
 #include "module.h"
 #include "fesymbol.h"
 #include "context.h"
+#include "accesscontrolled.h"
 struct tagSYMBOL;
 struct TextVariants {
     tagSYMBOL *dead, *separate, *eh;
 };
-class ValidateNoWorkerWrite;
-template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 extern rwlock *global_symtab_lock;
 class AutoWriteLock {

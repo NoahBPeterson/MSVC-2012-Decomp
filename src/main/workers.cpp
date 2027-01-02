@@ -3,6 +3,7 @@
 #include "workers.h"
 #include <new>
 #include <stdlib.h>
+#include "accesscontrolled.h"
 
 class rwlock {};
 
@@ -28,8 +29,6 @@ T *HeapAllocate()
 // @ 0x100f23a0 forced frame align pad
 template ThreadPool *HeapAllocate<ThreadPool>();
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 struct MEMALLO {
     typedef std::vector<MEMALLO *, UTCPoolAllocator<48, MEMALLO *> > Allocators;
     static AccessControlled<Allocators *, ValidateNoWorkerWrite> allocators;

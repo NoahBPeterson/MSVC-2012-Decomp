@@ -3,6 +3,7 @@
 #include "partial_inline.h"
 #include "context.h"
 #include "module.h"
+#include "accesscontrolled.h"
 
 #pragma pack(push, 4)
 struct tagFBVNEXTPOS {
@@ -22,8 +23,6 @@ struct tagPGDPARTIALINLINEESRECORD {
     PartialEntry entries[1];
 };
 struct ModuleProfile { void *database; };
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<tagBLOCKLIST *, ValidateNoWorkerWrite> g_103fa220;
 
 unsigned long FbvNextEx(tagBV *, tagFBVNEXTPOS *);

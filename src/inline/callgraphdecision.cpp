@@ -6,13 +6,12 @@
 #include "callgraph.h"
 #include "func.h"
 #include "context.h"
+#include "accesscontrolled.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 #pragma pack(push, 1)
 class Tuple;
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 
 extern AccessControlled<int, ValidateNoWorkerWrite> OptRef;
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;

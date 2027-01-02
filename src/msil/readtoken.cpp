@@ -1,6 +1,7 @@
 // MSIL byte-code readers for the operands that name something: a metadata token, and an address in the image.
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 struct tagCILMETASCOPE;
 struct tagSYMBOL;
 
@@ -12,8 +13,6 @@ struct RVAMapElem {
     tagSYMBOL *symbol;                                // +0xc
     int token;                                        // +0x10
 };
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<RVAMapElem *, ValidateNoWorkerWrite> g_103fa174;
 
 // The state of the MSIL reader in the thread's block, seen from +8 there.

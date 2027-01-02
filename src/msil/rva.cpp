@@ -1,9 +1,9 @@
 // msil.obj: MSIL branches, RVA mapping and stack copying.
 #include "tuple.h"
+#include "accesscontrolled.h"
 struct tagLABELOFFSETLIST;
 
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
-
 
 
 struct tagCILMETASCOPE {
@@ -24,8 +24,6 @@ struct _IMAGE_SECTION_HEADER {
     unsigned virtAddr;
 };
 
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<RVAMapStruct *, ValidateNoWorkerWrite> g_103fa16c;
 extern AccessControlled<int, ValidateNoWorkerWrite> g_103fa170;
 

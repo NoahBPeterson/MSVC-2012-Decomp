@@ -4,6 +4,7 @@
 #include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 struct tagSSRTREE;
 
@@ -100,8 +101,6 @@ __declspec(noinline) tagSSRTREE *SsrTreeAddTreeToTree(tagSSRTREE *tree, tagBV *a
     return tree;
 }
 
-class ValidateNoWorkerWrite;
-template <class T, class Validate> struct AccessControlled { T value; };
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 
 // The body of src/gs/realvalue.cpp, which never reads this: the original passes nothing.

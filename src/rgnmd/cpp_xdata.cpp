@@ -1,11 +1,7 @@
 #include "module.h"
 #include "regions.h"
 #include "context.h"
-class ValidateNoWorkerWrite;
-template<class T, class Policy> class AccessControlled {
-public:
-    T value;
-};
+#include "accesscontrolled.h"
 extern AccessControlled<int, ValidateNoWorkerWrite> UseOldHandlers;
 struct initil;
 enum INIT_TYPE { handlerReference = 0x12 };

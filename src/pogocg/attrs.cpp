@@ -1,5 +1,6 @@
 // Attribute determination (pogocg.obj).
 #include "callgraph.h"
+#include "accesscontrolled.h"
 struct tagSYMBOL;
 struct PathInfo {
     char field_0[8];
@@ -13,8 +14,6 @@ struct tagCALLGRAPHEDGE {
 };
 #pragma pack(push, 1)
 #pragma pack(pop)
-class ValidateNoWorkerWrite;
-template<class T, class Policy> class AccessControlled { public: T value; };
 struct _iobuf;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 extern AccessControlled<_iobuf *, ValidateNoWorkerWrite> PogoLogFile;

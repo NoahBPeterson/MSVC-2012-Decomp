@@ -5,13 +5,12 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 struct ProfileOperands {
     char field_0[0x20];
     Tuple *field_20, *field_24, *field_28, *field_2c;
 };
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 tagPAS *ItfGetPas(unsigned);
 

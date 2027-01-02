@@ -4,6 +4,7 @@
 #include "module.h"
 #include "fesymbol.h"
 #include "context.h"
+#include "accesscontrolled.h"
 static __forceinline int Bit(unsigned flags, int at)
 {
     int found = flags >> at & 1;
@@ -14,8 +15,6 @@ static __forceinline int Bit(unsigned flags, int at)
 struct tagCILMETASCOPE;
 #pragma pack(push, 1)
 #pragma pack(pop)
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> DeferredDiagnosticPragma;
 extern "C" int __cdecl memcmp(const void *, const void *, unsigned);
 #pragma function(memcmp)

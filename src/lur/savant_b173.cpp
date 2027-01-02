@@ -6,15 +6,10 @@
 #include "context.h"
 #include "typemap.h"
 #include "fesymbol.h"
+#include "accesscontrolled.h"
 
 struct tagFUNC;
 struct tagSYMBOL;
-class ValidateNoWorkerWrite {};
-template <class T, class V> class AccessControlled {
-    T value;
-public:
-    __forceinline operator T() const { return value; }
-};
 
 struct FuncDescr {
     char field_0[4];
@@ -96,7 +91,7 @@ void WvmLoOperand(tagFUNC *func, Tuple *t)
         tagSYM *user = SymMakeUserVar(t->symbol);
         if (t->opcode_u32 != 0x505)
             return;
-        if (!ClrCallIL && !(CurrentThread()->module->field_398 & 1)) {
+        if (!ClrCallIL.value && !(CurrentThread()->module->field_398 & 1)) {
             tagSYMBOL *symbol = user->symbol;
             FuncDescr *descr = (FuncDescr *)symbol->descriptor;
             if (!(descr != 0 && descr->field_14 >= 0 && descr->field_14 <= 5)) {

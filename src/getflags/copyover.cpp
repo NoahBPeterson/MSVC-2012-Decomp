@@ -1,9 +1,8 @@
 // build: /Zc:wchar_t-
 // Copies the argument vector into a buffer of its own and returns the end of the copy.
+#include "accesscontrolled.h"
 typedef unsigned short WChar;
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<WChar **, ValidateNoWorkerWrite> Argv;
 extern AccessControlled<WChar *, ValidateNoWorkerWrite> g_103f98a0[50];                       // room for the arguments and what the flags add
 __declspec(noreturn) void assert(const WChar *, int);

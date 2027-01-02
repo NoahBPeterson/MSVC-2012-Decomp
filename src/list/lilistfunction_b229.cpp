@@ -10,6 +10,7 @@ struct DATABUF;
 struct tagSOURCEHASH;
 struct tagSYM;
 #include "symbol.h"
+#include "accesscontrolled.h"
 enum tagMEMPOOL { LISTING_POOL = 8 };
 
 #pragma pack(push, 1)
@@ -72,13 +73,6 @@ void WvmMdFuncBegin(tagFUNC *f);
 void LiMdFuncBegin(tagFUNC *f);
 void freemem(tagMEMPOOL pool);
 
-class ValidateNoWorkerWrite;
-template<class T, class Validate> class AccessControlled {
-public:
-    operator T() const { return value; }
-private:
-    T value;
-};
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 extern const char *const PogoProbeFlavorNames[];
 extern const char *const RegName[];
@@ -307,7 +301,7 @@ void LiListFunction(tagFUNC *f)
                 offset = f->symbol->offset;
                 LiMdFuncBegin(function);
             }
-            if (PogoMasterFlag == 1 && !(function->flags & 0x80000) && isProfiled) {
+            if (PogoMasterFlag.value == 1 && !(function->flags & 0x80000) && isProfiled) {
                 unsigned flags = function->symbol->pogoFlags;
                 if (flags & 0x400) {
                     LiStartComment();

@@ -1,10 +1,9 @@
 // build: /Zc:wchar_t-
 // Whether two tuples have matching pragmas.
 #include "tuple.h"
+#include "accesscontrolled.h"
 
 extern __declspec(noreturn) void __fastcall assert(const unsigned short *msg, int line);
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 
 // @ 0x101c2050 exact

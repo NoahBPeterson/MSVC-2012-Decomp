@@ -1,10 +1,9 @@
 #include "module.h"
 #include <stdio.h>
 #include "context.h"
+#include "accesscontrolled.h"
 struct tagListFuncTable;
 extern const tagListFuncTable LiMdWvmFuncTable, LiMdNativeFuncTable;
-class ValidateNoWorkerWrite;
-template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<const char *, ValidateNoWorkerWrite> TextName, DataName, ConstName, BssName;
 
 // @ 0x100f8630 forced 0,1,3,4,2

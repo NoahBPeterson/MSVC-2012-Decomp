@@ -5,6 +5,7 @@
 #include <string.h>
 #include <wchar.h>
 #include "context.h"
+#include "accesscontrolled.h"
 
 struct tagSOURCEHASH;
 
@@ -13,8 +14,6 @@ struct tagSOURCEHASH;
 
 
 // A global that worker threads may not write.
-class ValidateNoWorkerWrite {};
-template<typename T, typename V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 
 __declspec(noreturn) void assert(const unsigned short *, int);

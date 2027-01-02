@@ -1,9 +1,8 @@
 // Restricting a compare operand to the 32-bit signed-integer form.
 #include "tuple.h"
 #include "sym.h"
+#include "accesscontrolled.h"
 
-class ValidateNoWorkerWrite {};
-template <class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 
 extern const TupleType g_103e7fc0, g_103e7fcc, g_103e7fd0;

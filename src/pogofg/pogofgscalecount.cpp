@@ -1,7 +1,6 @@
 // Scales a count to the profile's total, as a log scale when the new colouring is on.
 #include "context.h"
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
+#include "accesscontrolled.h"
 extern AccessControlled<int, ValidateNoWorkerWrite> UseNewColor;
 #include "accessors.h"
 CHECKED_READ(tls_10860)

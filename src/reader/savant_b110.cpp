@@ -7,6 +7,7 @@
 #include "tuple.h"
 #include "context.h"
 #include "fesymbol.h"
+#include "accesscontrolled.h"
 
 // A module of the linker's symbol table.
 struct tagMOD;
@@ -15,12 +16,6 @@ struct tagMOD;
 
 // The backend symbol (tagSYM).
 
-class ValidateNoWorkerWrite;
-template <class T, class V> class AccessControlled {
-public:
-    T value;
-};
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> g_103ea430;
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 extern AccessControlled<int, ValidateNoWorkerWrite> Fcvtcil;

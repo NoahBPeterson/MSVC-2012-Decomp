@@ -1,6 +1,7 @@
 // ModReplaceL2Ssr from mod.obj: puts a symbol into the place of another one in the module's symbol table.
 #include "context.h"
 #include "fesymbol.h"
+#include "accesscontrolled.h"
 
 struct tagMODULE {
     char field_0[0x398];
@@ -11,8 +12,6 @@ struct tagL2SYMTAB { tagSYMBOL *buckets[0x4000]; };
 struct tagL2REPLACEDSYMTAB { tagSYMBOL *buckets[0x200]; };
 extern tagL2SYMTAB L2Symtab;
 extern tagL2REPLACEDSYMTAB L2ReplacedSymtab;
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 struct tagMOD;
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> g_103e81b4;               // the module whose symbols are kept in a list
 

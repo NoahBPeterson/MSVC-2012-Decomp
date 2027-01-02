@@ -1,6 +1,5 @@
 // Maps a part of a file for reading and gives the size of that part; frees older maps when memory is short.
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
+#include "accesscontrolled.h"
 extern AccessControlled<int, ValidateNoWorkerWrite> g_fLowMemForFileMapping;
 extern AccessControlled<int, ValidateNoWorkerWrite> g_fRetryOnFileMapFailure;
 extern AccessControlled<int (*)(), ValidateNoWorkerWrite> pfn_FreeOneMappedFile;

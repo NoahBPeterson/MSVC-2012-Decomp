@@ -2,6 +2,7 @@
 // front-end symbol map.
 #include "fesymbol.h"
 #include "context.h"
+#include "accesscontrolled.h"
 #pragma pack(push, 1)
 struct initil {
     int kind;
@@ -14,8 +15,6 @@ struct initil {
 };
 #pragma pack(pop)
 
-class ValidateNoWorkerWrite;
-template <class T, class V> class AccessControlled { public: T value; };
 template <class T> class InterlockedCounter { public: volatile T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 extern InterlockedCounter<unsigned long> L2Key;

@@ -1,8 +1,7 @@
 #include "context.h"
 #include "fesymbol.h"
 #include "module.h"
-class ValidateNoWorkerWrite {};
-template <typename T, typename V> class AccessControlled { public: T value; };
+#include "accesscontrolled.h"
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 
 struct SymExtra { char field_0[0xfe]; unsigned char field_fe; };

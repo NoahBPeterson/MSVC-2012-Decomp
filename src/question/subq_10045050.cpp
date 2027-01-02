@@ -3,13 +3,8 @@
 #include "tuple.h"
 #include "context.h"
 #include "patterns.h"
+#include "accesscontrolled.h"
 
-class ValidateNoWorkerWrite {};
-template <class T, class V> class AccessControlled {
-    T value;
-public:
-    __forceinline operator T() const { return value; }
-};
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 typedef Tuple *(*Pattern)(Tuple *, unsigned *, int);
 extern Pattern const g_100060c4[3];
@@ -34,7 +29,7 @@ int __fastcall QuesNoJumpsNeeded(Tuple *t)
     Tuple *l;
     Tuple *d;
 
-    if (((unsigned &)tlsContext.optimizing) == 0 || FWvmSafe != 0)
+    if (((unsigned &)tlsContext.optimizing) == 0 || FWvmSafe.value != 0)
         return 0;
     if (!IsInt(t->src->sym->def->type) && (t->field_3c_u8 == 1 || t->field_3c_u8 == 2))
         return 0;

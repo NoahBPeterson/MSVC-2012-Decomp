@@ -2,11 +2,7 @@
 // Opens the IL map of a module, from either the binary header or the file.
 #include "module.h"
 #include "context.h"
-class ValidateNoWorkerWrite {};
-template <class T, class V> class AccessControlled {
-public:
-    T value;
-};
+#include "accesscontrolled.h"
 
 extern AccessControlled<unsigned short *, ValidateNoWorkerWrite> Basename;
 

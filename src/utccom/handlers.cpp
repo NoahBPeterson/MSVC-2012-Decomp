@@ -1,10 +1,9 @@
 // XObjHandler6 methods (utccom.obj).
 #include "utccom.h"
+#include "accesscontrolled.h"
 void *__fastcall LtcgProcessIlObj(unsigned short *, unsigned long, unsigned long, unsigned long long);
 void __fastcall LtcgInitCodegen();
 
-class ValidateNoWorkerWrite;
-template <class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FcvtcilLoadingPch;
 extern AccessControlled<int, ValidateNoWorkerWrite> FDoingCodeGen;
 

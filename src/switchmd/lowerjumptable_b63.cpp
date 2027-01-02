@@ -6,6 +6,7 @@
 #include "accessors.h"
 #include "context.h"
 #include "tuple.h"
+#include "accesscontrolled.h"
 
 struct tagSYM;
 struct tagSYMBOL;
@@ -29,8 +30,6 @@ struct CaseNode {
 
 extern TupleType g_103fa86c;
 extern TupleType g_103fa868;
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> ImageBaseSsr;
 tagSYM *__fastcall SymMakeUserVar(tagSYMBOL *);
 

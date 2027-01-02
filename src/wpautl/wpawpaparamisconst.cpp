@@ -2,8 +2,7 @@
 // Whether the whole-program analysis found a parameter constant, and its place in the function's table of constants.
 #include "callgraph.h"
 #include "fesymbol.h"
-class ValidateNoWorkerWrite;
-template<class T, class Policy> class AccessControlled { public: T value; };
+#include "accesscontrolled.h"
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag, Ltcg;
 
 struct tagCONSTPARAMINFO {

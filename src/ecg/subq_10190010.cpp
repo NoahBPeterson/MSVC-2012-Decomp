@@ -7,6 +7,7 @@
 // inlines are __forceinline: with a profile forced, c2 leaves the library's own inline members as calls.
 #include "callgraphedge.h"
 #include "callgraph.h"
+#include "accesscontrolled.h"
 template <int Pool, class T> class UTCPoolAllocator { };
 
 namespace std {
@@ -72,8 +73,6 @@ public:
 
 struct tagRICHTYPE;
 
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<unsigned, ValidateNoWorkerWrite> g_103e72b0;      // generation counter
 
 struct CalleeLink {

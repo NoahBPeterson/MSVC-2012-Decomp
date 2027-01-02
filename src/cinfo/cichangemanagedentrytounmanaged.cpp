@@ -3,6 +3,7 @@
 #include "callgraph.h"
 #include "fesymbol.h"
 #include "context.h"
+#include "accesscontrolled.h"
 static __forceinline int Bit(unsigned flags, int at)
 {
     int found = flags >> at & 1;
@@ -19,8 +20,6 @@ void ModRemoveFromEeList(tagSYMBOL *);
 void SsrSegmap(tagSYMBOL *, int);
 unsigned long SSMarkWasUsed(tagSYMBOL *);
 void coff_symbol(tagSYMBOL *);
-class ValidateNoWorkerWrite {};
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 static __forceinline bool IsStorage(tagSYMBOL *segment, int wanted)

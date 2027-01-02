@@ -3,17 +3,8 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
+#include "accesscontrolled.h"
 
-
-
-
-class ValidateNoWorkerWrite {};
-
-template <class T, class V>
-class AccessControlled {
-public:
-    T value;
-};
 
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 void __fastcall PogoInlineUndoPartialInlinee(tagSYMBOL *);
@@ -40,7 +31,6 @@ struct SymForCg {
 #pragma pack(pop)
 
 enum WPA_PHASE { WPAP_BEGIN, WPAP_TWO = 2 };
-
 
 
 void __fastcall WpaSetSymNoRestrict(tagSYM *sym, WPA_PHASE phase);

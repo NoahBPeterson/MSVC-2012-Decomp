@@ -1,12 +1,11 @@
 // Initializes the .rtc$IMZ and .rtc$TMZ sections for runtime checks.
+#include "accesscontrolled.h"
 struct tagSYMBOL;
 
 unsigned long __fastcall newkey();
 tagSYMBOL *__fastcall newseg(const char *name, char *cls, unsigned long key, int align, int flags);
 tagSYMBOL *__fastcall seginit(tagSYMBOL *seg);
 
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> g_103e79bc;
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> g_103e79c0;
 

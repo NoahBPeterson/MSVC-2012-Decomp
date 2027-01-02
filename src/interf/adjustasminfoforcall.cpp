@@ -7,6 +7,7 @@
 #include "bitvector.h"
 #include "accessors.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 CHECKED_READ(node)
 
@@ -28,8 +29,6 @@ struct SymList {
 };
 enum tagMEMPOOL { Pool8 = 8 };
 struct tagCALLGRAPHNODE;
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 tagBV *__fastcall BvAllocPbv(tagMEMPOOL pool);
 void __fastcall SsrTreePopulateBvSyms(tagSSRTREE *tree, tagBV *bv);

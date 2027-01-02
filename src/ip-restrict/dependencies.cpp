@@ -1,9 +1,8 @@
 // Restrict analysis dependencies and their pooled construction.
 #include "nodes.h"
 #include <new>
+#include "accesscontrolled.h"
 
-class ValidateNoWorkerWrite;
-template<class T, class Validator> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg, Fcvtcil;
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 unsigned SSGetIsWpaNoRestrict(tagSYMBOL *);

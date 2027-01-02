@@ -8,6 +8,7 @@
 #include <stdarg.h>
 #include "context.h"
 #include "fesymbol.h"
+#include "accesscontrolled.h"
 
 #pragma pack(push, 1)
 struct SymbolMethod {               // the managed-code half of a symbol
@@ -21,11 +22,6 @@ struct tagCILMETASCOPE;
 struct tagSYM;
 
 class NoValidation;
-template <class T, class Validate> class AccessControlled {
-    T value;
-public:
-    __forceinline operator T() const { return value; }
-};
 extern AccessControlled<int, NoValidation> IsCorModule;
 
 char *IMetaMakePrettyName(const unsigned short *type, const unsigned short *method);
@@ -68,7 +64,7 @@ tagSYMBOL *__cdecl GetCorMethodSym(const unsigned short *name, const unsigned sh
         nm = pretty;
     }
     tagSYMBOL *e = libentry(nm, 0, 0);
-    if (IsCorModule && (e->flags & 0x200000) == 0) {
+    if (IsCorModule.value && (e->flags & 0x200000) == 0) {
         // the method of the symbol is kept at +0x54 (field_54_symbol)
         unsigned char *blob = (unsigned char *)_alloca(0x400);
         unsigned token;

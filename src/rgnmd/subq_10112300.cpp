@@ -6,6 +6,7 @@
 #include "context.h"
 #include "tuple.h"
 #include "symbol.h"
+#include "accesscontrolled.h"
 
 struct tagSYMBOL;
 struct tagREGION;
@@ -31,8 +32,6 @@ void __fastcall LoFinalRunAtEnd(tagFUNC *);
 tagSYMBOL *__fastcall newlabel();
 
 extern TupleType g_103fa848;
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 
 // Tuple 0x13b after `where`: a physical register gets the address at an offset from register 5 (ebp).

@@ -3,6 +3,7 @@
 #include "module.h"
 #include "fesymbol.h"
 #include "context.h"
+#include "accesscontrolled.h"
 namespace TypeSystem { struct Vftable; }
 struct tagRICHTYPE {
     char field_0[0x20];
@@ -14,8 +15,6 @@ tagSYMBOL *newsym(tagSSR_TYPE, tagMEMPOOL);
 char *pstrdup(const char *, tagMEMPOOL);
 unsigned long newkey();
 unsigned long SSSetKey(tagSYMBOL *, unsigned long);
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
 
 char *getmem(unsigned pool, unsigned size);

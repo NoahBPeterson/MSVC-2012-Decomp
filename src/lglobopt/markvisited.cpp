@@ -4,7 +4,7 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-
+#include "accesscontrolled.h"
 
 
 struct tagVALTABLEENTRY {
@@ -15,13 +15,6 @@ struct tagVALTABLEENTRY {
 struct tagSYMLIST;
 
 extern const unsigned long RegAttrib[];
-class ValidateNoWorkerWrite;
-template<class T, class Validate> class AccessControlled {
-public:
-    operator T() const { return value; }
-private:
-    T value;
-};
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 
 void __fastcall LgoMarkTreeRecurseSrc(Tuple *, Tuple *, tagTUPLIST **);
@@ -54,7 +47,7 @@ static __forceinline bool IsTracked(Tuple *leaf)
 {
     __assume(leaf != 0);
     unsigned char kind = leaf->kind;
-    if (NoCodeGenPass) {
+    if (NoCodeGenPass.value) {
         if (kind == 1)
             return true;
         if (kind == 2 && (leaf->sym->flags_44 & 4))

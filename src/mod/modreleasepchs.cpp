@@ -5,6 +5,7 @@ class rwlock;
 #include "module.h"
 struct tagPCHFILELIST;
 #include <stdlib.h>
+#include "accesscontrolled.h"
 struct tagPCHFILELIST {
     tagPCHFILELIST *next;
     unsigned short *name;
@@ -31,8 +32,6 @@ public:
 extern LockedAccess<tagPCHFILELIST *, global_symtab_lock> PchList;
 extern LockedAccess<tagFILEMAPLIST *, global_symtab_lock> FileMapList;
 extern LockedAccess<tagFILEMAPLIST *, global_symtab_lock> FileMapListEnd;
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 void ilmap_close(tagILMAP *);
 int LtcgUnmapAFile(tagFILEMAPLIST *);

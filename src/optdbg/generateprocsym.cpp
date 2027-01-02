@@ -6,6 +6,7 @@
 #include "func.h"
 #include <string.h>
 #include <stddef.h>
+#include "accesscontrolled.h"
 #pragma intrinsic(strlen, memset)
 
 struct tagINLINEINFO { char field_0[0x50]; BottomUpInformation bottomUp; };   // 0x50
@@ -16,8 +17,6 @@ public:
     void Append(const T *const items, unsigned n);
 };
 }
-class ValidateNoWorkerWrite {};
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> EmitIDRefProcSym;
 
 namespace OptDbg { class CDbgInfoGenerator; }

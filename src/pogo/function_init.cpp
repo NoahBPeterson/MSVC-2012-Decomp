@@ -3,6 +3,7 @@
 #include "callgraph.h"
 #include "fesymbol.h"
 #include "context.h"
+#include "accesscontrolled.h"
 #pragma pack(push, 1)
 #pragma pack(pop)
 enum { CGN_800 = 0x800, CGN_NO_DECISIONS = 0x10000 };
@@ -32,8 +33,6 @@ struct PGDFunctionHeader {
 };
 struct tagPGDFUNCRECORD;
 
-template<class T, class V> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;     // 1: instrument, 2: optimise with a profile

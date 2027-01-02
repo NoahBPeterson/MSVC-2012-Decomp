@@ -8,6 +8,7 @@
 #include <intrin.h>
 #include "context.h"
 #include "fesymbol.h"
+#include "accesscontrolled.h"
 
 struct tagSYMBOL;
 
@@ -15,11 +16,6 @@ struct tagSYMBOL;
 
 struct tagMOD;
 
-class ValidateNoWorkerWrite;
-template <class T, class Policy> class AccessControlled {
-public:
-    T value;
-};
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 

@@ -16,6 +16,7 @@ struct tagGOPTLIST;
 struct s_realt;
 class Tuple;
 #include "fesymbol.h"
+#include "accesscontrolled.h"
 
 enum tagMEMPOOL { POOL_0 };
 enum FPMOperation { FPM_0 };
@@ -160,8 +161,6 @@ struct tagCONSTTUPLE {                          // a constant operand
 #pragma pack(pop)
 
 
-
-
 struct tagSYMCHUNK {
     tagSYMCHUNK *next;
     tagSYM *end;
@@ -181,11 +180,6 @@ struct tagINTR_INFO {
 
 // The compiler's state, one block for each thread.
 struct tagCALLGRAPHNODE;
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled {
-public:
-    T value;
-};
 
 // A register operand as the free list hands it out.
 struct TupleBase {

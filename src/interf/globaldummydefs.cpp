@@ -8,13 +8,9 @@
 #include "accessors.h"
 #include "context.h"
 #include "fesymbol.h"
+#include "accesscontrolled.h"
 
 struct tagCALLGRAPHNODE;
-class ValidateNoWorkerWrite;
-template<class T, class Policy> class AccessControlled {
-public:
-    T value;
-};
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 
 struct tagSSRTREE;

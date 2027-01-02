@@ -9,6 +9,7 @@
 #include "tuple.h"
 #include "symbol.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 struct tagBV;
 
@@ -23,12 +24,6 @@ struct BlockData {
     char pad_28[0xc];
 };
 
-class ValidateNoWorkerWrite;
-template<class T, class Policy> class AccessControlled {
-public:
-    T value;
-    __forceinline operator T() const { return value; }
-};
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
 tagNCOLREGION *NColSearchForRegionWithGap(unsigned, unsigned, unsigned, tagBV *, tagNCOLLIFETIME **, unsigned *, unsigned *, tagSYM *);
@@ -228,7 +223,7 @@ __declspec(noinline) void NColSubtractWindowFromRegion(tagNCOLLIFETIME *life, ta
 tagSYM *NColTryToImproveAllocation(tagNCOLLIFETIME *life, tagNCOLREGION *region, tagBV *useable,
                                    unsigned first, unsigned last, int *cost, int always)
 {
-    if (!tlsContext.optimizing || FWvmSafe)
+    if (!tlsContext.optimizing || FWvmSafe.value)
         return 0;
     tagSYM *sym = life->sym;
     unsigned size = sym->size;

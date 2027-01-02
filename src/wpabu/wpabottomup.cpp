@@ -3,10 +3,9 @@
 #include "callgraph.h"
 #include "fesymbol.h"
 #include "context.h"
+#include "accesscontrolled.h"
 #pragma pack(push, 1)
 #pragma pack(pop)
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 struct tagSYMLIST;
 #pragma pack(push, 1)
 #pragma pack(pop)

@@ -3,14 +3,13 @@
 #include "module.h"
 #include "fesymbol.h"
 #include "context.h"
+#include "accesscontrolled.h"
 enum tagSSR_TYPE { SSR_1 = 1 };
 enum tagMEMPOOL { POOL_27 = 0x27 };
 tagSYMBOL *newsym(tagSSR_TYPE, tagMEMPOOL);
 char *pstrdup(const char *, tagMEMPOOL);
 unsigned long newkey();
 unsigned long SSSetKey(tagSYMBOL *, unsigned long);
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
 namespace TypeSystem {
 class Builder {

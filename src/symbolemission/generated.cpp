@@ -1,6 +1,5 @@
 #include "fesymbol.h"
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
+#include "accesscontrolled.h"
 struct tagMOD;
 class SymbolEmission {
 public:

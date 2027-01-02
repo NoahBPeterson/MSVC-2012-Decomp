@@ -3,11 +3,10 @@ extern "C" void _ReadWriteBarrier();
 // Copy propagation: which expressions can be copied into which.
 #include "globopt.h"
 #include "accessors.h"
+#include "accesscontrolled.h"
 
 extern int IMetaIsByRefOrPinned(tagCORSIG *sig);
 extern int IMetaIsPtrOrByRef(tagCORSIG *sig);
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
 // @ 0x101c35f0 exact

@@ -1,8 +1,7 @@
 // Starts the object file and runs the per-module setup of segment initialisers and line info.
 #include "module.h"
 #include "context.h"
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
+#include "accesscontrolled.h"
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 class SymbolEmission {

@@ -1,10 +1,9 @@
 #include "func.h"
 #include "block.h"
 #include "context.h"
+#include "accesscontrolled.h"
 class Tuple;
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 class SymbolEmission {
 public:

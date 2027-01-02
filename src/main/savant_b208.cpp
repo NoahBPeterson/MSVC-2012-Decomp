@@ -11,9 +11,8 @@
 #include <string.h>
 #include <malloc.h>
 #include "context.h"
+#include "accesscontrolled.h"
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 template <size_t N> int sprintf_s(char (&buffer)[N], const char *format, ...);
 
 struct tagCALLGRAPHNODE;
@@ -22,8 +21,6 @@ struct tagOBJMAPLIST;
 
 #pragma pack(push, 1)
 #pragma pack(pop)
-
-
 
 
 extern volatile long AbortInProgress;

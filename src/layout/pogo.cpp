@@ -5,14 +5,10 @@
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
+#include "accesscontrolled.h"
 extern "C" unsigned char _interlockedbittestandset(long volatile *, long);
 #pragma intrinsic(_interlockedbittestandset)
 
-class ValidateNoWorkerWrite {};
-template <class T, class V> class AccessControlled {
-public:
-    T value;
-};
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoDataLayout;
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 
@@ -35,10 +31,6 @@ struct tagSYMLINK {
     tagSYMBOL *symbol;              // +4
     unsigned char sclass;           // +8
 };
-
-
-
-
 
 
 // The layout graph: one node for each function, the edges are calls.

@@ -1,5 +1,6 @@
 // build: ltcg /GS /Zc:wchar_t- /EHs-c- /Ob1
 #include "activation.h"
+#include "accesscontrolled.h"
 extern "C" __declspec(dllimport) long __stdcall LoadLibraryShim(const unsigned short *,
     const unsigned short *, void *, HINSTANCE__ **);
 
@@ -86,8 +87,6 @@ long LoadALinkLibrary(HINSTANCE__ **module)
 struct IALink : ClrUnknown {
     virtual long __stdcall Init(ClrUnknown *, void *) = 0;
 };
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<IALink *, ValidateNoWorkerWrite> g_103f9984;
 extern AccessControlled<HINSTANCE__ *, ValidateNoWorkerWrite> g_103f9988;
 struct IMetaUnknown;

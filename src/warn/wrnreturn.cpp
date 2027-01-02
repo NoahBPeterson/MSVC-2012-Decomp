@@ -7,6 +7,7 @@
 #include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
+#include "accesscontrolled.h"
 struct tagSYM;
 enum tagMEMPOOL;
 tagBV *BvAllocPbv(tagMEMPOOL);
@@ -15,8 +16,6 @@ int WrnMarkReturnBlocks(tagFUNC *, tagBV *);
 void WrnReturnEmitWarning(tagFUNC *, int);
 void WrnInjectReturn0(tagFUNC *, tagBLOCK *, int, tagBV *);
 tagSYM *EntryHasReturnUDT(Tuple *);
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Wrn4715;
 // @ 0x10070cc0 forced 0,1,2,4,5,22,23,6,10,12,13,11,14,16,19,20,17,21,15,18/3,7,8,9
 void WrnReturn(tagFUNC *func)

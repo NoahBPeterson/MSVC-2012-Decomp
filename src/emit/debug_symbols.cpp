@@ -3,7 +3,7 @@
 #include "module.h"
 #include "fesymbol.h"
 #include "context.h"
-template<class T, class V> class AccessControlled { public: T value; };
+#include "accesscontrolled.h"
 struct PooledMemoryAllocatorFreelist;
 enum tagMEMPOOL;
 extern "C" tagSYMBOL *__fastcall DbgGetDebugSSectionForSymbol(tagSYMBOL *sym, int);

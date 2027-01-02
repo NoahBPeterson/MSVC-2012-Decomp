@@ -5,12 +5,10 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 enum TyBaseType { };
 enum TyFEAlign { };
-
-
-
 
 
 __declspec(noreturn) void __fastcall assert(const unsigned short *expr, int line);
@@ -123,8 +121,6 @@ struct VARIANT {
 };
 enum { VT_UI4 = 0x13 };
 
-class ValidateNoWorkerWrite;
-template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 extern AccessControlled<int, ValidateNoWorkerWrite> g_103f9990;
 

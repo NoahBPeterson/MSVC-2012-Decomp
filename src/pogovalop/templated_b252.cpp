@@ -3,6 +3,7 @@
 #include "probeinfo.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 struct tagPROBEINFO;
 
 // A case of a switch, or a range of values between two cases that go to the default target.
@@ -41,8 +42,6 @@ struct tagFUNCSYM {
     FuncFlags *flags;                               // 0x58
 };
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
 char *getmem(unsigned, unsigned);

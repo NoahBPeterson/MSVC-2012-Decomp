@@ -3,6 +3,7 @@
 #include "module.h"
 #include "fesymbol.h"
 #include "context.h"
+#include "accesscontrolled.h"
 template<int Pool, class T> class UTCPoolAllocator;
 namespace std {
 template<class T> struct char_traits;
@@ -22,8 +23,6 @@ public:
 enum tagMEMPOOL { POOL_4 = 4, POOL_8 = 8 };
 struct tagSYMTAB;
 struct tagSYMLIST;
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> IsaAvailableSymbol;
 extern tagSYMTAB Symtab0;

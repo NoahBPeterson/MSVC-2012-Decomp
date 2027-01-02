@@ -1,10 +1,9 @@
 // Console detection.
+#include "accesscontrolled.h"
 struct _iobuf { char filler[0x20]; };
 int __fastcall IsConsoleInternal(_iobuf *);
 extern "C" __declspec(dllimport) _iobuf *__cdecl __iob_func(void);
 
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> g_103f3894;              // set once stdout has been checked
 extern AccessControlled<int, ValidateNoWorkerWrite> g_103f389c;              // the cached result
 

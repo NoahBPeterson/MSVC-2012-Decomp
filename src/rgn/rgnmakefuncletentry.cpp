@@ -3,6 +3,7 @@
 #include "fesymbol.h"
 #include "func.h"
 #include "context.h"
+#include "accesscontrolled.h"
 enum tagMEMPOOL { SymbolPool = 4 };
 enum tagSSR_TYPE { SSR_FUNCTION = 4, SSR_LABEL = 14 };
 #pragma pack(push, 1)
@@ -20,8 +21,6 @@ tagSYMBOL *extract_base_text_segm(tagSYMBOL *);
 tagSYMBOL *build_ehtext_segm(tagSYMBOL *);
 tagSYMBOL *get_assocseg(tagSYMBOL *, tagSYMBOL *, tagFUNC *);
 void SsrSegmap(tagSYMBOL *, int);
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 // @ 0x101164f0 forced 0,2,3,5,8,9,10,11,13,1,4,12/6,7
 tagSYMBOL *RgnMakeFuncletEntry(char *name, tagSYMBOL *base, int)

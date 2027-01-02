@@ -5,13 +5,8 @@
 // constant leaf is told by bit 2 at +0x44 of its symbol.
 #include "symbol.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled {
-public:
-    T value;
-    __forceinline operator T() const { return value; }
-};
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 
 struct tagOPTRENAME;
@@ -39,7 +34,7 @@ tagOPTRENAME *SsaOptTos(int n, Tuple *t)
 {
     unsigned char kind = t->kind;
     bool special;
-    if (NoCodeGenPass)
+    if (NoCodeGenPass.value)
         special = kind == 1 || (kind == 2 && (t->sym->flags_44 & 4));
     else
         special = kind == 1 || (kind == 2 && notRenamed(t->sym));

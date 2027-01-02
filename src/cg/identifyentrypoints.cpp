@@ -1,8 +1,7 @@
 #include "callgraph.h"
 #include "fesymbol.h"
+#include "accesscontrolled.h"
 struct tagBV;
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 void FbvZeroAll(tagBV *bv);
 void FbvSetBit(tagBV *bv, unsigned long bit);

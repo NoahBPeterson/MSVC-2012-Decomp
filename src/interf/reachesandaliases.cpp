@@ -9,6 +9,7 @@
 #include "accessors.h"
 #include "context.h"
 #include "fesymbol.h"
+#include "accesscontrolled.h"
 
 extern "C" void *__cdecl memset(void *, int, unsigned);
 
@@ -214,8 +215,6 @@ struct tagINTR_INFO {
 };
 extern const tagINTR_INFO Intrin_attrs[];
 struct tagCALLGRAPHNODE;
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 extern TupleType g_103f3874;                    // the type of a symbol set
 extern TupleType g_103e7a9c;                    // the type of an instruction without a value

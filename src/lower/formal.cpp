@@ -5,6 +5,7 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -12,10 +13,6 @@ extern "C" void _ReadWriteBarrier();
 #pragma pack(pop)
 
 
-
-
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
 void MscStructParam(tagFUNC *func, Tuple *entry);

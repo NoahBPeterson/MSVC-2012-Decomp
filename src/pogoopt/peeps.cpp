@@ -4,6 +4,7 @@
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 #pragma pack(push, 1)
 struct LABELSYM { char pad_0[0x37]; Tuple *target; };
@@ -17,8 +18,6 @@ struct PROFILECOUNTS {
     __int64 notTaken;
 };
 struct _iobuf;
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 
 Tuple *__fastcall FgMakeGoto(Tuple *, Tuple *);
 unsigned long __fastcall LinVirtualToPhysicalLine(unsigned long);

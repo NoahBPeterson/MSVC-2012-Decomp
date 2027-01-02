@@ -4,6 +4,7 @@
 #include "bitvector.h"
 #include <string.h>
 #include "context.h"
+#include "accesscontrolled.h"
 
 struct tagLOOP;
 
@@ -12,8 +13,6 @@ struct ProfileInfo {
     char field_0[0x48];
     __int64 count;                  // 0x48
 };
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 struct ProfileSummary;
 extern AccessControlled<ProfileSummary *, ValidateNoWorkerWrite> g_103fa244;
 

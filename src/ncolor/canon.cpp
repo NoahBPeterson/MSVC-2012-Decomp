@@ -8,6 +8,7 @@
 #include <malloc.h>
 #include <string.h>
 #include "context.h"
+#include "accesscontrolled.h"
 #pragma intrinsic(strlen)
 
 struct tagSYM;
@@ -91,8 +92,6 @@ public:
 };
 
 static __forceinline CContext *State() { CContext *state = &tlsContext; __assume(state != 0); return state; }
-class ValidateNoWorkerWrite;
-template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe, UseCands;
 extern "C" __declspec(dllimport) int __cdecl sprintf_s(char *, unsigned, const char *, ...);
 int SymGarbageCollection(tagFUNC *);

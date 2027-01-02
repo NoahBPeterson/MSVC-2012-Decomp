@@ -1,16 +1,11 @@
 // Creates compiler-synthesized special symbols for the current module.
 #include "context.h"
+#include "accesscontrolled.h"
 struct tagMOD;
 struct tagSYMBOL;
 
-class ValidateNoWorkerWrite {};
 
 // A class, not a struct: the original's mangled ModListHead has V, not U.
-template <class T, class V>
-class AccessControlled {
-public:
-    T value;
-};
 
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
 

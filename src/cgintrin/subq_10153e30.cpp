@@ -5,11 +5,10 @@
 struct tagSYMBOL;
 enum TyBaseType { IntegerType = 1, UnsignedType = 2 };
 #include "tuple.h"
+#include "accesscontrolled.h"
 
 enum { KIND_CONST = 7 };                           // Tuple::kind
 
-class ValidateNoWorkerWrite;
-template <class T, class Validator> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 extern TupleType g_103fa5dc, g_103fa5e8;
 

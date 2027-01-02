@@ -3,12 +3,10 @@
 // to the 17.00 names (Module is TLS at 0x850, flags at +0x394, Listing at g_103e7f64).
 #include "list.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 void __fastcall LiInit();
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<char, ValidateNoWorkerWrite> chMdComment;
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> g_103e7f64;                  // Listing
 extern const char COMPILER_VERSION[];
 

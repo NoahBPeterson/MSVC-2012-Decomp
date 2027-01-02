@@ -7,9 +7,8 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 struct tagCALLGRAPHNODE;
-class ValidateNoWorkerWrite {};
-template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 __declspec(noinline) bool BottomUpInformation::CanWriteRealValue()
 {

@@ -11,14 +11,11 @@
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
+#include "accesscontrolled.h"
 CHECKED_READ(kind)
 
 // A symbol of the compiler's own tables. Only the fields these functions read.
 
-template <class T, class V> class AccessControlled {
-public:
-    T value;
-};
 
 void FgBuildBasicBlocks(tagFUNC *func);
 void FgAddAllArcs(tagFUNC *func);

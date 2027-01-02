@@ -1,7 +1,6 @@
 #include <string.h>
+#include "accesscontrolled.h"
 struct tagRICHTYPE { unsigned id; };
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern const char *g_10304000[];
 namespace TypeSystem {
 extern AccessControlled<int, ValidateNoWorkerWrite> fTypesAreClosedByDefault;

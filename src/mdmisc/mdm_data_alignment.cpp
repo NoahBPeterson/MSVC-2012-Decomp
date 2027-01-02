@@ -3,6 +3,7 @@
 
 struct field_0c_block;
 #include "fesymbol.h"
+#include "accesscontrolled.h"
 
 #pragma pack(push, 1)
 struct field_0c_block {
@@ -15,8 +16,6 @@ struct field_0c_block {
 };
 #pragma pack(pop)
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 
 extern AccessControlled<int, ValidateNoWorkerWrite> AlignmentInfo;
 

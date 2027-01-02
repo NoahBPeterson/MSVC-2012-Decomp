@@ -1,6 +1,7 @@
 // build: ltcg /Ob1
 // Clears field_24 on every aggregate type in TypeSystem::typeTable.
 
+#include "accesscontrolled.h"
 struct tagRICHTYPE {
     unsigned id;
     unsigned kind : 8;
@@ -9,7 +10,6 @@ struct tagRICHTYPE {
     int field_24; // 0x24
 };
 
-class ValidateNoWorkerWrite {};
 
 template <int Pool, class T> class UTCPoolAllocator {
 public:
@@ -33,12 +33,6 @@ public:
 };
 }
 
-template <class T, class V> class AccessControlled {
-    T ptr;
-public:
-    T operator->() const { return ptr; }
-    operator T() const { return ptr; }
-};
 
 namespace TypeSystem {
 typedef std::vector<tagRICHTYPE *, UTCPoolAllocator<34, tagRICHTYPE *> > TypeTable;
@@ -63,7 +57,7 @@ __declspec(noinline) int IsAggregateType(tagRICHTYPE *type)
 // @ 0x1018e380 forced 0,4,1,3,2,5; corder _end$ < _it$
 void ClearAggregateTypeExtensions()
 {
-    TypeTable *table = typeTable;
+    TypeTable *table = typeTable.value;
     for (TypeCursor p = FirstOf(table);; ++p) {
         TypeTable::const_iterator end = table->end(), it = At(p);
         if (!(it != end))
@@ -71,7 +65,7 @@ void ClearAggregateTypeExtensions()
         tagRICHTYPE *type = *p;
         if (IsAggregateType(type)) {
             type->field_24 = 0;
-            table = typeTable; // read again after the store, which could have changed it
+            table = typeTable.value; // read again after the store, which could have changed it
         }
     }
 }

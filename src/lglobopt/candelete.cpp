@@ -4,7 +4,7 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-
+#include "accesscontrolled.h"
 
 
 struct tagVALTABLEENTRY {
@@ -14,13 +14,6 @@ struct tagVALTABLEENTRY {
 };
 
 extern const unsigned long RegAttrib[];
-class ValidateNoWorkerWrite;
-template<class T, class Validate> class AccessControlled {
-public:
-    operator T() const { return value; }
-private:
-    T value;
-};
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 
 static __forceinline int RegMaskOf(unsigned char kind)
@@ -50,7 +43,7 @@ static __forceinline bool LocalOnly(tagSYM *sym)
 }
 static __forceinline bool IsTracked(Tuple *leaf, unsigned char kind)
 {
-    if (NoCodeGenPass) {
+    if (NoCodeGenPass.value) {
         if (kind == 1)
             return true;
         if (kind == 2 && (leaf->sym->flags_44 & 4))

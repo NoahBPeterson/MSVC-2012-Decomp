@@ -8,6 +8,7 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 struct tagWPARANGEDESC;
 
@@ -17,14 +18,6 @@ struct tagWPARANGEPARAMINFO {
 };
 
 
-
-
-
-
-
-
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<tagWPARANGEDESC **, ValidateNoWorkerWrite> g_103f9860;         // WpaSSARangeTab
 extern const unsigned long RegAttrib[];
 char *__fastcall getmem(unsigned pool, unsigned size);

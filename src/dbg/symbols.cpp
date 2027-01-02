@@ -3,9 +3,8 @@
 #include "symtab.h"
 #include <cstring>
 #include "context.h"
+#include "accesscontrolled.h"
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> EmitIDRefProcSym;
 
 tagSSR_TYPE SsrGetKind(tagSYMBOL *);

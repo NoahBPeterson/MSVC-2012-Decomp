@@ -5,6 +5,7 @@
 #include "symbol.h"
 #include "flowblocks.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 struct tagINTR_INFO {
     __int64 attributes;
@@ -16,8 +17,6 @@ int MscWantToCSEIntrin(Tuple *);
 int SduTreeQuerySideEffect(Tuple *);
 void sub_101c2c80(Tuple *, Tuple *);
 
-template <class T, class V> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> GenFiber;
 
 // The body of a callee, so that the link knows here too that it reads one argument. Its own file is misc/intrinsics.cpp.

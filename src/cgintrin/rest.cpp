@@ -2,13 +2,12 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 typedef unsigned short wchar16;
 
 typedef void (*Insertion)(Tuple *, Tuple *);
 
 
-class ValidateNoWorkerWrite;
-template <class T, class Validator> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 extern TupleType g_103fa5c4, g_103fa5e4, g_103fa5e8, g_103fa608; // types of constants, operands and the flags
 

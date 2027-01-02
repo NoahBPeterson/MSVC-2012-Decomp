@@ -3,6 +3,7 @@
 #include "block.h"
 #include "context.h"
 #include "fesymbol.h"
+#include "accesscontrolled.h"
 class Tuple;
 struct InputState { int field_0[9]; };
 struct tagBESYMTAB;
@@ -14,8 +15,6 @@ struct OutlinedProc {               // of a procedure that was split off
     unsigned char optLevel;
 };
 struct tagCALLGRAPHNODE;
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 void FgBuildNullFlowGraph(tagFUNC *, Tuple *, Tuple *, int);
 extern "C" long _InterlockedExchangeAdd(long volatile *, long);

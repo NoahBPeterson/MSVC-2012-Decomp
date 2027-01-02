@@ -4,6 +4,7 @@
 #include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 // @ 0x10112630 forced 0,1,2,4,5,3
 void SsaMarkIndirPhi(Tuple *phi, Tuple *operand)
@@ -315,5 +316,4 @@ int SsaOptHshEa(Tuple *t)
     return tlsContext.tls_114a4;
 }
 
-template<class T, class V> class AccessControlled { public: T value; };
 

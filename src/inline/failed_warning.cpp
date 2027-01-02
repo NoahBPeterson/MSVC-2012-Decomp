@@ -1,11 +1,7 @@
 #include "fesymbol.h"
 #include "tuple.h"
 #include "context.h"
-class ValidateNoWorkerWrite {};
-template<class T, class V> class AccessControlled {
-public:
-    T value;
-};
+#include "accesscontrolled.h"
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 struct InlineInfo {
     char field_0[0x4a];

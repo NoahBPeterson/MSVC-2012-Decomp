@@ -1,8 +1,7 @@
 // build: ltcg /Ob1
 #include "context.h"
 #include "fesymbol.h"
-class ValidateNoWorkerWrite;
-template<class T, class Policy> class AccessControlled { public: T value; };
+#include "accesscontrolled.h"
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe, Ltcg;
 
 #pragma pack(push, 1)

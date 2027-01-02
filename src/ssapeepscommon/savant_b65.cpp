@@ -10,12 +10,8 @@
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
-class ValidateNoWorkerWrite {};
-template <class T, class V> class AccessControlled {
-public:
-    T value;
-};
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 
 struct tagSYMBOL;

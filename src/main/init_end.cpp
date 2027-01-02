@@ -4,9 +4,8 @@
 #include <excpt.h>
 #include <string.h>
 #include "context.h"
+#include "accesscontrolled.h"
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 struct _EXCEPTION_POINTERS;
 int ExceptFilter(unsigned long, _EXCEPTION_POINTERS *);
 __declspec(noreturn) void assert(const unsigned short *, int);

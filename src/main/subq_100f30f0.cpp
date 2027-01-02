@@ -3,6 +3,7 @@
 // prints the summary of the times. The std classes are declared by hand so that their members stay calls.
 #include "pool.h"
 #include <utility>
+#include "accesscontrolled.h"
 
 struct tagSYMBOL;
 struct tagCALLGRAPHNODE;
@@ -89,8 +90,6 @@ struct MEMALLO {
     static void __fastcall ReserveMemoryAllocatorSlots(unsigned long count);
 };
 
-class ValidateNoWorkerWrite;
-template <class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<WorkQueue *, ValidateNoWorkerWrite> g_WorkQueue;
 extern AccessControlled<MTDependencyGraph *, ValidateNoWorkerWrite> g_MTDependencyGraph;
 extern AccessControlled<ThreadPool *, ValidateNoWorkerWrite> g_ThreadPool;

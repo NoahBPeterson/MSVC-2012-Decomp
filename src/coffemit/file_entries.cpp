@@ -1,4 +1,5 @@
 #include "fesymbol.h"
+#include "accesscontrolled.h"
 struct tagIFILE;
 #pragma pack(push, 1)
 #pragma pack(pop)
@@ -17,8 +18,6 @@ struct tagIFILE {
     tagIFILE *next;
     tagSYMBOL *section;
 };
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<void *(__fastcall *)(unsigned), ValidateNoWorkerWrite> g_103e6fb4;
 extern AccessControlled<tagIFILE *, ValidateNoWorkerWrite> g_103e6ff0;
 extern AccessControlled<tagIFILE *, ValidateNoWorkerWrite> g_103e6fec;

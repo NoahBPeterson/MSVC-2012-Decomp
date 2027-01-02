@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t-
 // Combining segments of the layout graph.
+#include "accesscontrolled.h"
 struct tagCALLGRAPHNODE;
 struct tagLOGNODE {
     int field_0;
@@ -41,8 +42,6 @@ struct tagLOGGRAPH {
 __declspec(noreturn) void assert(const unsigned short *, int);
 #define SOURCE_FILE L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\layout.c"
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<tagLOGGRAPH *, ValidateNoWorkerWrite> LogGraph;
 
 // @ 0x10212d90 forced 0,3,5,6,7,8,9,11,10,2,4,1; reg _a$1 esi

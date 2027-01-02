@@ -1,7 +1,6 @@
 #include "module.h"
 #include "context.h"
-class ValidateNoWorkerWrite;
-template<class T, class Policy> class AccessControlled { public: T value; };
+#include "accesscontrolled.h"
 extern AccessControlled<int, ValidateNoWorkerWrite> CilToObjPass;
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
 typedef void (__fastcall *EndCallback)();

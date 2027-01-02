@@ -8,6 +8,7 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "bitvector.h"
+#include "accesscontrolled.h"
 
 struct tagSYMLINK {
     int field_0;
@@ -16,8 +17,6 @@ struct tagSYMLINK {
     void *field_c;
     int field_10;
 };
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 namespace InterProceduralRestrictAnalysis {
 class RestrictnessNode {};
 class FunctionRestrictnessNode : public RestrictnessNode {};

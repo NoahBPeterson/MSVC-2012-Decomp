@@ -7,11 +7,10 @@
 #include "context.h"
 #include "fesymbol.h"
 #include "func.h"
+#include "accesscontrolled.h"
 struct tagSYMBOL;
 struct tagSYMTAB { int field_0; };
 struct tagFUNC;
-class ValidateNoWorkerWrite;
-template<class T, class Policy> class AccessControlled { public: T value; };
 
 #pragma pack(push, 1)
 struct initil {

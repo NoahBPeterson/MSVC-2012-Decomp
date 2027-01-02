@@ -1,12 +1,11 @@
 #include "module.h"
 #include "fesymbol.h"
 #include "context.h"
+#include "accesscontrolled.h"
 struct SizeConflict {
     SizeConflict *next;
     tagSYMBOL *first, *second;
 };
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 struct DiffSizeNode;
 extern AccessControlled<DiffSizeNode *, ValidateNoWorkerWrite> g_103e7f68;
 unsigned short *und_namew(tagSYMBOL *, int);

@@ -8,10 +8,9 @@
 #include "tuple.h"
 #include "symbol.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
-class ValidateNoWorkerWrite;
 class ValidateNoWorkerAccess;
-template <class T, class V> class AccessControlled { public: T value; };
 
 // The front-end symbol, as the WPA code sees it.
 struct tagSYMENTRY {

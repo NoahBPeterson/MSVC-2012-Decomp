@@ -2,6 +2,7 @@
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 // What a branch's target operand (a kind-4 tuple) points at: a label symbol.
 #pragma pack(push, 1)
@@ -130,9 +131,6 @@ struct tagCOFF_VIRTSECT {
 
 DATABUF *IfileAllocFixedBuf(unsigned long, int);
 extern "C" void *__cdecl memset(void *, int, unsigned);
-class ValidateNoWorkerWrite;
-template<class T, class Policy> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<void *(__fastcall *)(unsigned), ValidateNoWorkerWrite> g_103e6fb4;
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 extern AccessControlled<unsigned, ValidateNoWorkerWrite> g_103e6fe8;

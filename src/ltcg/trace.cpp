@@ -1,8 +1,7 @@
 // Ltcg status reporting, mbyte tracing, and comdat queries.
 #include "fesymbol.h"
+#include "accesscontrolled.h"
 
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> g_103e7f74;        // next free byte in the mbyte buffer
 extern AccessControlled<char *, ValidateNoWorkerWrite> g_103e7f88;      // mbyte buffer
 extern AccessControlled<int, ValidateNoWorkerWrite> g_103e7f8c;        // mbyte tracing enabled

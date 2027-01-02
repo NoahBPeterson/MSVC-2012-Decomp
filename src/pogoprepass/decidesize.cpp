@@ -1,15 +1,11 @@
 // Decide which functions are compiled for speed: those above the speed threshold of the dynamic instruction count.
 #include "callgraph.h"
+#include "accesscontrolled.h"
 struct ProfileSummary {
     char field_0[0x48];
     __int64 hotCount;               // 0x48, dynInst of the last node inside the hot region
 };
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled {
-public:
-    T value;
-};
 extern AccessControlled<unsigned long, ValidateNoWorkerWrite> PogoPrepNodeCount;
 extern AccessControlled<__int64, ValidateNoWorkerWrite> PogoPrepTotalDynInst;
 extern AccessControlled<__int64, ValidateNoWorkerWrite> PogoPrepTotalStaInst;

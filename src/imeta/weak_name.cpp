@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t-
 #include <wchar.h>
+#include "accesscontrolled.h"
 
 struct tagCILMETASCOPE {
     char field_0[0x34];
@@ -13,7 +14,6 @@ struct tagASSEMBLYLIST {
     tagASSEMBLYLIST *next;
 };
 class NoValidation;
-template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<tagASSEMBLYLIST *, NoValidation> AssemblyList;
 char *getmem(unsigned, unsigned);
 

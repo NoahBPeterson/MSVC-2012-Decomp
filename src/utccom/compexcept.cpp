@@ -1,9 +1,8 @@
 // The filter used by the COM wrappers in utccom: decide whether an SEH exception is worth reporting.
 #include "context.h"
+#include "accesscontrolled.h"
 struct _EXCEPTION_POINTERS;
 extern volatile long AbortInProgress;
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> DontTrapExceptions;
 void __fastcall DisplayExceptionInformation(unsigned long, _EXCEPTION_POINTERS *);
 

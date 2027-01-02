@@ -5,6 +5,7 @@
 #include "func.h"
 #include "fesymbol.h"
 #include "context.h"
+#include "accesscontrolled.h"
 extern "C" void *__cdecl memset(void *, int, unsigned);
 #pragma intrinsic(memset)
 extern "C" void _ReadWriteBarrier();
@@ -81,8 +82,6 @@ public:
     Tuple *dst;                                         // 0x34
 };
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> ClrCallIL;
 extern const unsigned long SymAddressOpcode[];
 extern const int Vex_Opcodes[];

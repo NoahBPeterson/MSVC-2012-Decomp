@@ -3,8 +3,7 @@
 #include "func.h"
 #include "fesymbol.h"
 #include "context.h"
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
+#include "accesscontrolled.h"
 extern AccessControlled<int, ValidateNoWorkerWrite> FrameChain;
 static __forceinline int HasDynamicStack(tagFUNC *func)
 {

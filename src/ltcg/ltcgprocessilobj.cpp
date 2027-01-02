@@ -6,6 +6,7 @@
 #include <fcntl.h>
 #include "context.h"
 #include "staticvalue.h"
+#include "accesscontrolled.h"
 struct tagMOD;
 struct ModuleInfo {
     char field_0[8];
@@ -13,14 +14,9 @@ struct ModuleInfo {
 };
 extern volatile long AbortInProgress;
 
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> FcvtcilLoadingPch;
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> Fcvtcil;
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> P2IsCOM;
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 extern AccessControlled<unsigned char, ValidateNoWorkerWrite> ModuleGeneratesCode;
 extern AccessControlled<unsigned long, ValidateNoWorkerWrite> LtcgModuleCount;

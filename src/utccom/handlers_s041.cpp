@@ -1,7 +1,6 @@
 // COM handlers that forward into the LTCG object model.
 #include "utccom.h"
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
+#include "accesscontrolled.h"
 extern AccessControlled<int, ValidateNoWorkerWrite> FDoingCodeGen;
 void __fastcall LtcgInitCodegen();
 void __fastcall LtcgMarkImportedSyms(unsigned long long *, int);

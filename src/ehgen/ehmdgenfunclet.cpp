@@ -3,6 +3,7 @@
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 struct tagEHFUNCLET {
     tagEHFUNCLET *next;
     int kind;                       // 0x04
@@ -32,8 +33,6 @@ struct tagEHINFO {
     tagEHSTATE *state;              // 0x04
 };
 enum FG_MERGE_ENUM { FG_MERGE_NONE };
-class ValidateNoWorkerWrite {};
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 void MscConvertVolatileOps(tagFUNC *);

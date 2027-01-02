@@ -7,6 +7,7 @@
 #include "accessors.h"
 #include "context.h"
 #include "fesymbol.h"
+#include "accesscontrolled.h"
 
 struct tagSYM;
 struct tagSYMBOL;
@@ -191,11 +192,6 @@ static __forceinline void RemoveHere(Tuple *t)
     Tuple::Free(t);
 }
 
-template<class T, class V> class AccessControlled {
-public:
-    T value;
-};
-class ValidateNoWorkerWrite {};
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 extern AccessControlled<int, ValidateNoWorkerWrite> FPogoNtoskrnl;
 extern AccessControlled<int, ValidateNoWorkerWrite> FPogoKmode;

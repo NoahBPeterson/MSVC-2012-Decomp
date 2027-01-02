@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 #include "rwlock.h"
+#include "accesscontrolled.h"
 extern rwlock *ErrorReportingLock;
 
 // Keep the constructor visible so LTCG can omit the unused file and line.
@@ -24,8 +25,6 @@ struct __declspec(uuid("c0c21495-7642-4e6b-8181-94ca7789b241")) ILinkNotify2 : I
     virtual void __stdcall slot_0c() = 0;
     virtual long __stdcall UpdateStatus(unsigned long, unsigned long) = 0;
 };
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<IUnknown *, ValidateNoWorkerWrite> pLinkerIUnknown;
 
 class InitLinkNotify {

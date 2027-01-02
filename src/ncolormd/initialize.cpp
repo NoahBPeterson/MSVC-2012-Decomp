@@ -2,9 +2,8 @@
 // Each is an owned copy allocated from pool 5 (pool 4 for the anti-preference sets of r12/rbp/r13),
 // with the class's register numbers set. The integer classes leave the register-number aliases out.
 #include "bitvector.h"
+#include "accesscontrolled.h"
 
-class ValidateNoWorkerWrite {};
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<tagBV *, ValidateNoWorkerWrite> NColMdIntQWordRegsMasterBv, NColMdIntDWordRegsMasterBv, NColMdIntWordRegsMasterBv, NColMdIntByteRegsMasterBv;
 extern AccessControlled<tagBV *, ValidateNoWorkerWrite> NColMdMMXRegsMasterBv, NColMdYMMX256RegsMasterBv, NColMdXMMX128RegsMasterBv, NColMdXMMX64RegsMasterBv;
 extern AccessControlled<tagBV *, ValidateNoWorkerWrite> NColMdXMMX32RegsMasterBv, NColMdXMMXI128RegsMasterBv, NColMdXMMXI64RegsMasterBv, NColMdXMMXI32RegsMasterBv;

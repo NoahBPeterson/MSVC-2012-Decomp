@@ -2,8 +2,7 @@
 // Name of the default runtime library for the /M* switches (misc.obj).
 #include "module.h"
 #include "context.h"
-class ValidateNoWorkerWrite;
-template<class T, class Policy> class AccessControlled { public: T value; };
+#include "accesscontrolled.h"
 extern AccessControlled<int, ValidateNoWorkerWrite> LibD, LibL, LibLd, LibDd, LibTd, LibT;
 
 char *__fastcall default_lib()

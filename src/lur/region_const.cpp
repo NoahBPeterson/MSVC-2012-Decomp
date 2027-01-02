@@ -4,18 +4,10 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 enum LUR_ANALYSIS_RESULT { LUR_OK = 0, LUR_KILLED = 0x1d, LUR_MAY_CHANGE = 0x1e };
 
 
-
-
-
-
-class ValidateNoWorkerWrite;
-template<class T, class Validate> class AccessControlled {
-public:
-    T value;
-};
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 
 int LurStillInLoop(tagLOOP *loop, Tuple *t);

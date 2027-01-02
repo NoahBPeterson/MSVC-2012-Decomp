@@ -1,6 +1,7 @@
 // Marks an external entry and everything it calls as referenced.
 #include "fesymbol.h"
 #include "context.h"
+#include "accesscontrolled.h"
 struct tagMOD;
 struct tagCALLEE {
     tagCALLEE *next;
@@ -21,8 +22,6 @@ static __forceinline int MarkInModule(tagSYMBOL *s)
     return s && s->module == tlsContext.module && ModMarkSymAsReferenced(s, 0);
 }
 
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<unsigned char, ValidateNoWorkerWrite> ModuleGeneratesCode;
 void ModMarkSubsidiariesAsReferenced(tagSYMBOL *);
 int InlCanInlineDllImport(tagSYMBOL *, int);

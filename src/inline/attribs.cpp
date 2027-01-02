@@ -1,14 +1,9 @@
 // Checking the attributes of an inlinee after canonicalisation.
 #include "context.h"
+#include "accesscontrolled.h"
 struct tagFUNC;
 class Tuple;
 
-class ValidateNoWorkerWrite {};
-template <class T, class V> class AccessControlled {
-    T value_;
-public:
-    operator T() const { return value_; }
-};
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 void __fastcall PogoInlineWarn(tagFUNC *f, Tuple *t, char *msg);
 
@@ -17,7 +12,7 @@ int __fastcall InlCheckInlineeAttribsPostCanon(tagFUNC *f, Tuple *t, int a, int 
 {
     if (a == 0 || b == 0)
         return 1;
-    if (NoCodeGenPass == 0 && tlsContext.profileMode == 2)
+    if (NoCodeGenPass.value == 0 && tlsContext.profileMode == 2)
         PogoInlineWarn(f, t, "EH/UDT conflict");
     return 0;
 }

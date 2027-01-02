@@ -5,6 +5,7 @@
 #include "fesymbol.h"
 #include "callgraph.h"
 #include "context.h"
+#include "accesscontrolled.h"
 struct tagMOD;
 struct tagCALLGRAPHEDGE;
 
@@ -20,18 +21,11 @@ struct initil {
 };
 
 
-
-
 struct tagGLOBALSTATE {
     char field_0[0x398];
     unsigned flags_398;         // 0x398
 };
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled {
-public:
-    T value;
-};
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 

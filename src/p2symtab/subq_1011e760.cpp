@@ -3,6 +3,7 @@
 #include "module.h"
 #include "fesymbol.h"
 #include "context.h"
+#include "accesscontrolled.h"
 extern "C" void *__cdecl memset(void *, int, unsigned);
 
 enum INIT_TYPE {
@@ -28,8 +29,6 @@ struct initil {
 #pragma pack(pop)
 struct tagSYMTAB;
 
-class ValidateNoWorkerWrite;
-template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 
 // Reading through accessors like these, c2 compares a field in memory and loads it again for its use, as the original does.

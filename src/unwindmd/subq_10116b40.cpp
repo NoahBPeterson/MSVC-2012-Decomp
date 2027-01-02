@@ -4,6 +4,7 @@
 #include "func.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 struct tagSEGDSCR;
 struct tagFUNCLOC;
@@ -39,8 +40,6 @@ struct tagSEGDSCR {
 #pragma pack(pop)
 
 
-class ValidateNoWorkerWrite;
-template <class V, class Policy> class AccessControlled { public: V value; };
 class SymbolEmission {
 public:
     static AccessControlled<bool, ValidateNoWorkerWrite> DeferSymbolEmission;

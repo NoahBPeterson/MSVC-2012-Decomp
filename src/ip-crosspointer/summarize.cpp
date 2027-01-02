@@ -2,10 +2,9 @@
 #include "func.h"
 #include "module.h"
 #include "context.h"
+#include "accesscontrolled.h"
 void FgBuildFlowGraphMinimal(tagFUNC *, bool);
 void FgFreeExistingGraph(tagFUNC *);
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 class CallGraph;
 struct tagCALLGRAPHNODE;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag, Ltcg;

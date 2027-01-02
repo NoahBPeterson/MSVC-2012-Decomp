@@ -1,12 +1,11 @@
 // Writing the COFF fake comment (coffemit.obj).
 #include "context.h"
+#include "accesscontrolled.h"
 extern "C" unsigned int __cdecl strlen(const char *);
 #pragma intrinsic(strlen)
 
 struct tagIFILE;
 struct tagSYMBOL;
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<tagIFILE *, ValidateNoWorkerWrite> g_103e6fc8;
 tagIFILE* __fastcall IfileCreate(int, int, tagSYMBOL*);
 void __fastcall IfilePutNbytes(const char*, unsigned, int);

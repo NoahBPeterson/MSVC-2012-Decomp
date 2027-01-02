@@ -4,15 +4,12 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 enum WPA_PHASE { WPAP_BEGIN, WPAP_BOTTOMUP = 2 };
 
 struct tagFUNC;
 
-
-
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 
 int WpaSymCanBeRestrict(tagSYM *);
 int WpaTupCanConsiderRestrictSym(Tuple *);

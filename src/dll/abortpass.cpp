@@ -1,4 +1,5 @@
 // Aborting the current compiler pass.
+#include "accesscontrolled.h"
 extern "C" __declspec(dllimport) void *__stdcall CreateEventW(void *, int, int, const wchar_t *);
 extern "C" __declspec(dllimport) unsigned long __stdcall QueueUserAPC(void (__stdcall *)(unsigned long), void *, unsigned long);
 extern "C" __declspec(dllimport) unsigned long __stdcall WaitForSingleObject(void *, unsigned long);
@@ -8,8 +9,6 @@ extern "C" long __cdecl _InterlockedOr(volatile long *, long);
 extern "C" void __fastcall WriteMessage(const char *);
 __declspec(noreturn) void HardTerminate();
 extern "C" void __stdcall AbortCompileAPC(unsigned long);
-template<class T, class V> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<void *, ValidateNoWorkerWrite> MainThread;
 extern volatile long AbortInProgress;
 extern AccessControlled<void *, ValidateNoWorkerWrite> g_103e7080;    // the event that says that the main thread has stopped

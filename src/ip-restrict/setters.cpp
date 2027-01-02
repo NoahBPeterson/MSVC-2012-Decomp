@@ -1,10 +1,9 @@
 // build: ltcg /Ob1
 #include "callgraph.h"
 #include "nodes.h"
+#include "accesscontrolled.h"
 
 struct tagBV;
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg, PogoMasterFlag;
 void SbvSetBit(tagBV *, unsigned long);
 void SbvClrBit(tagBV *, unsigned long);

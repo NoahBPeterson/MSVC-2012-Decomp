@@ -2,6 +2,7 @@
 // build: /Zc:wchar_t-
 // SectionPutNbytes: appends bytes to the current section's Ifile and keeps its checksum up to date.
 #include "context.h"
+#include "accesscontrolled.h"
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -29,8 +30,6 @@ struct tagCOFF_VIRTSECT {
     unsigned long field_1c;  // 0x1c
 };
 
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<void *(__fastcall *)(unsigned), ValidateNoWorkerWrite> g_103e6fb4;
 DATABUF *IfileAllocFixedBuf(unsigned long, int);
 void *p2malloc(unsigned);

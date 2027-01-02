@@ -9,8 +9,7 @@
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
-
-
+#include "accesscontrolled.h"
 
 
 // The code that runs when an exception leaves the statement: an instruction list of its own.
@@ -49,8 +48,6 @@ static __forceinline RvoInstr *Rvo(Tuple *t) { return (RvoInstr *)t; }
 enum { OP_ASSIGN = 0x525, OP_ASM = 0x555, OP_EXCEPT_NONE = 0x577, OP_EXCEPT = 0x579 };
 enum { FUNC_HAS_EH = 0x1a00000, FUNC_HAS_ASM = 0x40 };
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 extern TupleType g_103e816c;
 

@@ -2,6 +2,7 @@
 #include "fesymbol.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 #pragma pack(push, 1)
 #pragma pack(pop)
@@ -50,8 +51,6 @@ TupleType MscFunctionReturnType(tagSYMBOL *symbol)
     return p2type(symbol->typeFlags & 31, symbol->typeIndex_44, 0, 0);
 }
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> IsaAvailableSymbol, SecurityCookie;
 struct tagSYMTAB;
 extern tagSYMTAB Symtab0;

@@ -5,6 +5,7 @@
 #include <stddef.h>
 extern "C" __declspec(dllimport) int __stdcall WideCharToMultiByte(unsigned, unsigned long, const wchar_t *, int, char *, int, const char *, int *);
 #include <malloc.h>
+#include "accesscontrolled.h"
 namespace CPPCollectionClasses {
 template <int N> class PooledMemoryAllocator;
 template <class T, int N, class Alloc> struct Array {
@@ -18,8 +19,6 @@ template <class T, int N, class Alloc> struct Array {
 };
 }
 typedef CPPCollectionClasses::Array<unsigned char, 1024, CPPCollectionClasses::PooledMemoryAllocator<0> > ByteArray;
-class ValidateNoWorkerWrite {};
-template <class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> EmitIDRefProcSym;
 void sub_1023f940(wchar_t *name);                   // the module's GUID as an identifier
 

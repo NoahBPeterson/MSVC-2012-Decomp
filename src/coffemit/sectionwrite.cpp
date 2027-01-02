@@ -1,8 +1,7 @@
 // build: /GS /Zc:wchar_t-
 // Writes a section's header to the object file; a long name goes into the string table.
+#include "accesscontrolled.h"
 typedef struct _iobuf FILE;
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<_iobuf *, ValidateNoWorkerWrite> g_103e6fa8;
 extern AccessControlled<void (__fastcall *)(int, const unsigned short *, int), ValidateNoWorkerWrite> g_103e6fb8;
 extern "C" __declspec(dllimport) unsigned __cdecl fwrite(const void *, unsigned, unsigned, FILE *);

@@ -1,4 +1,5 @@
 #include "context.h"
+#include "accesscontrolled.h"
 struct tagRICHTYPE;
 struct tagMOD;
 struct tagSYMBOL;
@@ -10,11 +11,6 @@ struct tagILTREE {
     tagILTREE *left, *right;
 };
 struct tagNODE { char field_0[0x34]; tagILTREE *tree; };
-class ValidateNoWorkerWrite {};
-template<class T, class V> class AccessControlled {
-public:
-    T value;
-};
 namespace TypeSystem {
     class Builder {
     public:

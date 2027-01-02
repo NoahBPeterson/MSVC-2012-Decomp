@@ -3,6 +3,7 @@
 #include "fesymbol.h"
 #include <string.h>
 #include "context.h"
+#include "accesscontrolled.h"
 #pragma function(memset)
 
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
@@ -91,7 +92,6 @@ public:
     unsigned char field_41;
 };
 
-template <class T, class V> class AccessControlled { public: T value; };
 extern TupleType g_103fa17c, g_103fa180, g_103fa184;
 
 TupleType p2type(unsigned base, unsigned long size, unsigned short, unsigned short);

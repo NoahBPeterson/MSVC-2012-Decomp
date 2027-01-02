@@ -2,10 +2,9 @@
 // Prints formatted text to the listing, or to the buffer of the current symbol while symbols are put off.
 #include <stdarg.h>
 #include "context.h"
+#include "accesscontrolled.h"
 struct _iobuf;
 struct tagMOD;
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 class SymbolEmission {
 public:
     static AccessControlled<bool, ValidateNoWorkerWrite> DeferSymbolEmission;

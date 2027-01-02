@@ -4,7 +4,7 @@
 #include "bitvector.h"
 #include <stddef.h>
 #include "context.h"
-
+#include "accesscontrolled.h"
 
 
 struct tagLOOP;
@@ -13,11 +13,6 @@ struct tagSYM;
 enum tagMEMPOOL { MEMPOOL_8 = 8, MEMPOOL_9 = 9 };
 enum FPMOperation { FPM_OP_10 = 10 };
 
-class ValidateNoWorkerWrite {};
-template <typename T, typename Validator> class AccessControlled {
-public:
-    T value;
-};
 
 // The compiler's per-thread state begins 8 bytes into the thread block.
 

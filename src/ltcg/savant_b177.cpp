@@ -2,13 +2,11 @@
 // build: ltcg
 
 #include <string.h>
+#include "accesscontrolled.h"
 #pragma intrinsic(strlen)
 
       // mbyte tracing enabled
 
-class ValidateNoWorkerWrite;
-template <class T, class V> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> g_103e7f8c;
 extern AccessControlled<int, ValidateNoWorkerWrite> DirectivesAreUTF8;
 

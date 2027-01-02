@@ -2,9 +2,8 @@
 // then hand the function list to the per-function pipeline.
 #include "module.h"
 #include "context.h"
-class ValidateNoWorkerWrite;
+#include "accesscontrolled.h"
 class ValidateNoWorkerRead;
-template <class T, class V> class AccessControlled { public: T value; };
 template <class T, class V> class RaceToWrite { public: T value; };
 template <class T> class InterlockedCounter { public: T value; };
 

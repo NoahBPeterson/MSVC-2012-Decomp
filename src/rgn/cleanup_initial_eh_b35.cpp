@@ -3,9 +3,8 @@
 #include "tuple.h"
 #include "context.h"
 #include "func.h"
+#include "accesscontrolled.h"
 
-class ValidateNoWorkerWrite;
-template <class T, class V> class AccessControlled { public: T value; };
 
 struct tagREGIONLIST;
 struct tagREGION {

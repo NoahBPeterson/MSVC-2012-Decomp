@@ -2,9 +2,8 @@
 // build: /GS /Zc:wchar_t-
 #include <excpt.h>
 #include <string.h>
+#include "accesscontrolled.h"
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 struct HINSTANCE__;
 struct _EXCEPTION_RECORD {
     unsigned long code, flags;

@@ -3,6 +3,7 @@
 #include "fesymbol.h"
 #include "bitvector.h"
 #include "tuple.h"
+#include "accesscontrolled.h"
 
 extern "C" __declspec(dllimport) char *__cdecl strstr(const char *, const char *);
 
@@ -32,8 +33,6 @@ struct Flow { char field_0[0x24]; Block *block; };                  // 0x24
 struct Link2 { int field_0; Flow *flow; };
 struct Link1 { int field_0; Link2 *next; };
 
-class ValidateNoWorkerWrite;
-template <class T, class Validator> class AccessControlled { public: T value; };
 
 namespace InterProceduralExceptionOptimization {
 extern AccessControlled<unsigned char, ValidateNoWorkerWrite> TreatExternalCallsOptimistically;

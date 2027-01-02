@@ -3,8 +3,7 @@
 #include "fesymbol.h"
 #include "func.h"
 #include "paraminfo.h"
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
+#include "accesscontrolled.h"
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 char *getmem(unsigned pool, unsigned size);
 
@@ -29,7 +28,6 @@ struct tagWPARANGEPARAMINFO {
     unsigned char param;
     tagWPARANGEDESC *range;
 };
-
 
 
 tagCALLGRAPHNODE *WpaChkEntryCG(tagSYMBOL *sym);

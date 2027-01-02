@@ -5,6 +5,7 @@
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
+#include "accesscontrolled.h"
 
 enum tagMEMPOOL { MEMPOOL_NONE = 0, MEMPOOL_18 = 0x18 };
 enum SSACLASS { SSACLASS_ALIASED = 1, SSACLASS_2 = 2, SSACLASS_UNALIASED = 3 };
@@ -12,9 +13,6 @@ enum SSA_CONTEXT { SSA_CONTEXT_1 = 1, SSA_CONTEXT_2 = 2 };
 
 struct tagSYM;
 struct tagBLOCK;
-
-
-
 
 
 struct tagSYMBOL;
@@ -35,8 +33,6 @@ struct tagOPTRENAME {
 struct tagSBV;
 struct tagBV { tagSBV *head; unsigned char pool; };
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 
 extern const unsigned long RegAttrib[];             // bit 2: a register that is never renamed

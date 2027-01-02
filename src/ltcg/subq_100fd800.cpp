@@ -4,6 +4,7 @@
 class rwlock;
 #include "context.h"
 #include "module.h"
+#include "accesscontrolled.h"
 #pragma intrinsic(wcscmp)
 
 struct tagFILEMAPLIST {
@@ -25,8 +26,6 @@ public:
 };
 extern LockedAccess<tagFILEMAPLIST *, global_symtab_lock> FileMapList, FileMapListEnd;
 
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<unsigned, ValidateNoWorkerWrite> g_103e7fac;          // the number of the next mapped file
 
 char *FMapFile(wchar_t *name, unsigned *size, unsigned length, unsigned offset);

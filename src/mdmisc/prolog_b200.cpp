@@ -5,8 +5,7 @@
 #include "fesymbol.h"
 #include "func.h"
 #include "context.h"
-class ValidateNoWorkerWrite;
-template <class T, class V> class AccessControlled { public: T value; };
+#include "accesscontrolled.h"
 
 enum TyBaseType { TY_MULTIBYTE = 0xc };
 enum TyFEAlign { TY_ALIGN_DEFAULT = 0 };

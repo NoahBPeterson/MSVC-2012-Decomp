@@ -9,9 +9,8 @@
 #include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
-class ValidateNoWorkerWrite;
-template <class T, class V> class AccessControlled { public: T value; };
 
 struct tagMEMREFALIGNPARAMINFO {
     unsigned char param;                            // 0x00: counted from 1; 0 ends the list

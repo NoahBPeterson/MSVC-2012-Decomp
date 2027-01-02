@@ -1,6 +1,7 @@
 // lower.obj: a signed division, remainder or both (0x534, 0x535, 0x536) by a power of two, made from shifts and masks.
 // build: ltcg
 #include "context.h"
+#include "accesscontrolled.h"
 
 struct tagSYM;
 struct tagSYMBOL;
@@ -53,12 +54,6 @@ struct tagSYM {
     Tuple *field_18;                // 0x18: of a flags register, the tuple that sets it
 };
 
-class ValidateNoWorkerWrite;
-template <class T, class Validator> class AccessControlled {
-public:
-    T value;
-    __forceinline operator T() const { return value; }
-};
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
 extern TupleType g_103fa6fc;        // of the flags
@@ -103,10 +98,10 @@ static __forceinline Tuple *MakeSignAndLowBits(TupleType type, __int64 &power)
     return Tuple::MakeIntConst(type, (1i64 << (size * 8 - 1)) | power);
 }
 
-// @ 0x1014d5f0 forced 0,1,2,3,4,18,11,12,13,14,28,29,30,43,44,53,32,45,34,39,46,47,48,40,24,25,6,5,9,10,16,17,26,27,23,7,8,15,19,20,21,55,31,35,36,37,38,52,54,33,41,49/22,50,51,42; frame align pad; speed off; counts entry=1000 fill; reg _size$1 eax; reg s1804 edx; order 5 12 < 8
+// @ 0x1014d5f0 forced 0,1,2,3,4,18,11,12,13,14,28,29,30,43,44,53,32,45,34,39,46,47,48,40,24,25,6,5,9,10,16,17,26,27,23,7,8,15,19,20,21,55,31,35,36,37,38,52,54,33,41,49/22,50,51,42; frame align pad; speed off; counts entry=1000 fill; reg _size$1 eax; reg s1803 edx; order 5 12 < 8
 Tuple *LoDivOrRemByPow2(Tuple *t)
 {
-    int safe = tlsContext.optimizing && !FWvmSafe;
+    int safe = tlsContext.optimizing && !FWvmSafe.value;
     Tuple *src = t->src;
     TupleType type = t->type;
     int isSigned = type.BaseType() == 1;

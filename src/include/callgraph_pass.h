@@ -1,7 +1,6 @@
 #pragma once
 #include "callgraph_solver.h"
-class ValidateNoWorkerWrite;
-template<class T, class Policy> class AccessControlled { public: T value; };
+#include "accesscontrolled.h"
 template<int Pool, class T> class UTCPoolAllocator {};
 template<int Pool, class T> T *Allocate();
 enum tagMEMPOOL { DeadCatchPool = 5, SolverPool = 43, ExceptionPool = 44, RestrictPool = 45 };

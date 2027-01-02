@@ -3,6 +3,7 @@
 #include <string.h>
 #include <new>
 #include "context.h"
+#include "accesscontrolled.h"
 
 struct BinaryLocation {
     tagSYMBOL *symbol;
@@ -26,8 +27,6 @@ void LexicalBlockUpdateBlockBinaryLocation(tagLOCBLK *block, tagSYMBOL *sym, uns
     }
 }
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 class MTDependencyGraph {
 public:
     char field_0[8];

@@ -4,19 +4,12 @@
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
-
-
+#include "accesscontrolled.h"
 
 
 CHECKED_READ(sym)
 CHECKED_READ(kind)
 
-class ValidateNoWorkerWrite {};
-template <class T, class V> class AccessControlled {
-    T value;
-public:
-    operator T() const { return value; }
-};
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
 unsigned long LoMoveOpcode(TupleType type);
@@ -97,7 +90,7 @@ static __forceinline bool IsInMemory(Tuple *t)
     return Read_sym(t)->storage == 4 || Read_sym(t)->storage == 5 || Read_sym(t)->storage == 3 || Read_sym(t)->storage == 6;
 }
 
-// @ 0x10146e50 forced 0,6,14,20,26,27,28,29,30,31,54,55,21,24,25,23,15,18,19,1,2,3,4,16,17,51,52,7,8,9,11,12,13,5,33,34,35,36,40,41,44,45,46,47,37,38,42,49,22,39,43/10,32,48,50,53; reg _state$1 eax; reg t498 eax; order 4 5 < 4
+// @ 0x10146e50 forced 0,6,14,20,26,27,28,29,30,31,54,55,21,24,25,23,15,18,19,1,2,3,4,16,17,51,52,7,8,9,11,12,13,5,33,34,35,36,40,41,44,45,46,47,37,38,42,49,22,39,43/10,32,48,50,53; reg _state$1 eax; reg t466 eax; order 4 5 < 4
 unsigned long LoMOVorLEA(Tuple *t)
 {
     if (Read_kind(t) == 3 && IsInMemory(t))
@@ -108,7 +101,7 @@ unsigned long LoMOVorLEA(Tuple *t)
     TupleType type = t->type;
     unsigned char alignment;
     if (Read_kind(t) == 6) {
-        if (!tlsContext.optimizing || FWvmSafe)
+        if (!tlsContext.optimizing || FWvmSafe.value)
             return LoUnalignedMoveOpcode(type);
         alignment = t->alignment;
     } else if (Read_kind(t) == 2) {

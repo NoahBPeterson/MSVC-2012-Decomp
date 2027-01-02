@@ -3,6 +3,7 @@
 #include "fesymbol.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 // ---- dbg.obj ----
 
@@ -216,5 +217,4 @@ int __fastcall ModSymbolsNotCompatible(tagSYMBOL *a, tagSYMBOL *b)
 
 // ---- reader.obj ----
 
-template<class T, class V> struct AccessControlled { T value; };
 

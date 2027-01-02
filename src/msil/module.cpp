@@ -4,6 +4,7 @@
 #include "tuple.h"
 #include <string.h>
 #include "context.h"
+#include "accesscontrolled.h"
 
 typedef unsigned short Word;
 typedef unsigned long Dword;
@@ -91,8 +92,6 @@ struct RVAMapStruct {
     char field_8[24];
 };
 
-template <class T, class V> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 struct RVAMapElem;
 extern AccessControlled<RVAMapStruct *, ValidateNoWorkerWrite> g_103fa16c;
 extern AccessControlled<RVAMapElem *, ValidateNoWorkerWrite> g_103fa174;
@@ -102,11 +101,8 @@ void MSILInitRvaMapElem(tagCILMETASCOPE *);
 void MSILAddRVA(Dword, int);
 void IMetaExeReadInit(tagCILMETASCOPE *, Word *, void *, Dword);
 char *getmem(unsigned, unsigned);
-class ValidateNoWorkerWrite;
-class ValidateNoWorkerWrite;
 struct RVAMapElem;
 extern AccessControlled<RVAMapElem *, ValidateNoWorkerWrite> g_103fa178;
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> g_103fa170;
 extern AccessControlled<Dword, ValidateNoWorkerWrite> P2_Start_Key;
 template <class T> class InterlockedCounter { public: T value; };

@@ -5,6 +5,7 @@
 #include "func.h"
 #include "symbol.h"
 #include "tuple.h"
+#include "accesscontrolled.h"
 struct tagCILMETASCOPE;
 struct tagFUNC;
 struct tagSYMBOL;
@@ -59,8 +60,6 @@ typedef Tuple *(__fastcall *OperandReader)(tagCILMETASCOPE *, unsigned char **, 
 extern const OperandReader g_100211c8[];
 extern const unsigned g_100217e0[225];
 extern const unsigned g_10021758[33];
-class ValidateNoWorkerWrite;
-template <class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> MSILLowered;
 extern TupleType g_103fa180, g_103fa184, g_103fa188, g_103fa18c, g_103fa190, g_103fa194;
 extern TupleType g_103fa198, g_103fa19c, g_103fa1a0, g_103fa1a4, g_103fa1a8;

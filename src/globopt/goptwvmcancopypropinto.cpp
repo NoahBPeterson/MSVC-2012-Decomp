@@ -1,7 +1,7 @@
 // Copy propagation: which expressions can be copied into which.
 #include "globopt.h"
+#include "accesscontrolled.h"
 
-template<class T, class V> class AccessControlled { public: T value; };
 
 static __forceinline bool IsRef(Tuple *x) { int base = x->type.BaseType(); return base == 6 || base == 7; }
 // @ 0x101c3640 exact

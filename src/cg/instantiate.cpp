@@ -2,8 +2,7 @@
 #include "callgraphedge.h"
 #include "fesymbol.h"
 #include "callgraph.h"
-class ValidateNoWorkerWrite;
-template<class T, class Policy> class AccessControlled { public: T value; };
+#include "accesscontrolled.h"
 template<class T> class WorkQueueBase {
 public:
     void Enqueue(T);

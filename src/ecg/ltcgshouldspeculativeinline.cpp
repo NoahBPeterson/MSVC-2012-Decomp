@@ -3,10 +3,9 @@
 #include "fesymbol.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 int __fastcall InlMightInlineEntry(tagSYMBOL *, tagSYMBOL *);
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<unsigned, ValidateNoWorkerWrite> LTCGSpeculativeInliningMaxCalleeInstructions;
 
 // Whether the callee is small and simple enough. An inline function of its own: with these tests written out in the

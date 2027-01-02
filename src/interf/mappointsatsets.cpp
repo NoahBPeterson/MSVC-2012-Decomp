@@ -6,6 +6,7 @@
 #include "bitvector.h"
 #include <string.h>
 #include "context.h"
+#include "accesscontrolled.h"
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -102,8 +103,6 @@ static __forceinline CContext *State()
 }
 
 extern const unsigned __int64 BIT_masks[];
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> g_103e7a94;
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> g_103e7a98;
 extern "C" __declspec(dllimport) int __cdecl isdigit(int);

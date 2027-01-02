@@ -8,6 +8,7 @@
 #include "context.h"
 #include "symbol.h"
 #include "tuple.h"
+#include "accesscontrolled.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -23,11 +24,6 @@ struct tagCALLGRAPHNODE;
 struct _eh_info;
 typedef _eh_info *StatePointer;
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled {
-public:
-    T value;
-};
 
 class BottomUpInformation {
 public:

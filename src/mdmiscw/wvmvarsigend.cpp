@@ -2,14 +2,13 @@
 #include "module.h"
 #include "fesymbol.h"
 #include "context.h"
+#include "accesscontrolled.h"
 struct tagCILMETASCOPE;
 enum tagMEMPOOL {};
 extern "C" void *__cdecl memcpy(void *, const void *, unsigned);
 #pragma function(memcpy)
 #define READER(name, member) static __forceinline unsigned Read_##name() { unsigned *p = &tlsContext.member; __assume(p != 0); return *p; }
 READER(locals, wvmLocals)
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 unsigned long CorSigCompressData(unsigned long, void *);
 tagSYMBOL *symlook(unsigned long, tagMOD *);

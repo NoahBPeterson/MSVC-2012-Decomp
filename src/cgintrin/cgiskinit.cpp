@@ -1,11 +1,10 @@
 // Expands SKINIT, whose one operand is in a fixed register and which reads and writes all memory.
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 extern TupleType g_103fa5c4;
 extern TupleType g_103fa5ec;
 extern TupleType g_103fa608;
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 Tuple *CgiLoadPrecolored(unsigned long, TupleType, Tuple *, Tuple *);
 // @ 0x1024ef00 forced frame align pad

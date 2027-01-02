@@ -7,9 +7,8 @@
 #include "context.h"
 struct tagSSRTREE;
 #include "accessors.h"
+#include "accesscontrolled.h"
 struct tagCALLGRAPHNODE;
-class ValidateNoWorkerWrite;
-template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 enum FPMOperation { FPM_OP_29 = 0x1d };
 unsigned char FPMOperationIsAllowed(FPMOperation);

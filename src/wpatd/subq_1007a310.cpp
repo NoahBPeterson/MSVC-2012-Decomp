@@ -4,6 +4,7 @@
 #include "func.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 struct tagWPACONSTINFO {
     unsigned char kind;             // +0
@@ -19,9 +20,6 @@ struct BLOCK {
     Tuple *end;                     // +0x20
 };
 
-class ValidateNoWorkerWrite;
-template <class T, class V> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<tagWPACONSTINFO *, ValidateNoWorkerWrite> g_103f985c;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 

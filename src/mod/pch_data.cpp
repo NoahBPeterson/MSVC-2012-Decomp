@@ -1,6 +1,7 @@
 // build: /Zc:wchar_t- /Ob1
 #include "module.h"
 #include "context.h"
+#include "accesscontrolled.h"
 struct tagFILEMAPLIST;
 struct tagOBJMAPLIST;
 struct tagPCHFILELIST {
@@ -13,8 +14,6 @@ struct tagPCHFILELIST {
     int field_20;
     char *signature;
 };
-class ValidateNoWorkerWrite;
-template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 extern "C" __declspec(dllimport) unsigned long __stdcall GetLastError();
 void ModPchAdjustPath(tagPCHFILELIST *);

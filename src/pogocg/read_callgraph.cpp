@@ -3,17 +3,12 @@
 #include "callgraphedge.h"
 #include "fesymbol.h"
 #include "accessors.h"
+#include "accesscontrolled.h"
 
 struct tagCALLGRAPHNODE;
 enum tagMEMPOOL;
 enum { POOL_READ = 8, POOL_POGO = 0x14 };               // tagMEMPOOL values
 
-class ValidateNoWorkerWrite {};
-template <class T, class V> class AccessControlled {
-    T value;
-public:
-    __forceinline operator T() const { return value; }
-};
 
 struct FoldedParam { int field_0[2]; };
 // What inlining a call would save, in the compiler and in the database.
@@ -143,7 +138,7 @@ void PogoCgReadPGDCallgraphInfo()
         tagCALLGRAPHNODE *node = symbol->node;
         __assume(node != 0);
         unsigned last = 0;
-        if (Ltcg) {
+        if (Ltcg.value) {
             node->field_d3 = record->field_14;
             node->field_d7 = record->field_18;
             node->field_cb = record->field_10;
@@ -176,7 +171,7 @@ void PogoCgReadPGDCallgraphInfo()
                     site->savings = 0;
             }
         }
-        if (PogoIncrementalAllowed) {
+        if (PogoIncrementalAllowed.value) {
             node->id = record->id;
             for (tagCALLGRAPHEDGE *edge = node->callees; edge; edge = edge->nextCallee)
                 for (tagCALLGRAPHCALLSITE *site = edge->sites; site; site = site->next)
@@ -203,6 +198,6 @@ void PogoCgReadPGDCallgraphInfo()
             }
         }
     }
-    if (PogoIncrementalAllowed)
+    if (PogoIncrementalAllowed.value)
         PogoDbCloseCallGraph();
 }

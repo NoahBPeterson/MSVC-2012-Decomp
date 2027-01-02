@@ -4,6 +4,7 @@
 #include "module.h"
 #include "fesymbol.h"
 #include "context.h"
+#include "accesscontrolled.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 extern "C" void *__cdecl memset(void *, int, unsigned);
@@ -29,8 +30,6 @@ struct tagIFILE {
     DATABUF *tail;              // 0x00
 };
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<void (__fastcall *)(tagSYMBOL *), ValidateNoWorkerWrite> obj_setcurrent;
 extern AccessControlled<int, ValidateNoWorkerWrite> BGIEnabled, Ltcg;
 

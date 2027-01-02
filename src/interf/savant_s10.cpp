@@ -11,6 +11,7 @@
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 extern const BitWord BIT_masks[];
 
@@ -75,8 +76,6 @@ struct AliasInfo {          // what a symbol's info pointer points to
     char pad_8[0xc];
 };
 
-template<class T, class V> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> g_103e7a98;
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> g_103e7a94;
 
@@ -437,5 +436,4 @@ unsigned __fastcall AllocateSymAliasInfoStructs(int mergeAliases)
 
 // ---- ComputeAddressTaken ----
 
-class ValidateNoWorkerWrite;
 

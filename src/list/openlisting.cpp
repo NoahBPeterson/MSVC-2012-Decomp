@@ -2,10 +2,9 @@
 // build: /Zc:wchar_t-
 #include "module.h"
 #include <stdio.h>
+#include "accesscontrolled.h"
 
 
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> g_103e7f50;                      // the module whose listing is open
 struct _iobuf;
 extern AccessControlled<_iobuf *, ValidateNoWorkerWrite> g_103e7f54;                        // its file

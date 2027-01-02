@@ -1,11 +1,9 @@
 // Copies bytes over part of a data buffer, in the temporary file when the buffer was moved there.
 #include "fesymbol.h"
+#include "accesscontrolled.h"
 typedef struct _iobuf FILE;
 
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<_iobuf *, ValidateNoWorkerWrite> g_103e6ff8;
-class ValidateNoWorkerWrite;
 extern AccessControlled<void (__fastcall *)(int, const unsigned short *, int), ValidateNoWorkerWrite> g_103e6fb8;
 extern "C" __declspec(dllimport) unsigned __cdecl fwrite(const void *, unsigned, unsigned, FILE *);
 extern "C" __declspec(dllimport) unsigned __cdecl fread(void *, unsigned, unsigned, FILE *);

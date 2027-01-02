@@ -4,13 +4,13 @@
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
+#include "accesscontrolled.h"
 struct tagSYM;
 struct tagSYMBOL;
 class Tuple;
 enum tagMEMPOOL { MEMPOOL_0 = 0, MEMPOOL_1 = 1 };
 enum TyBaseType { TYBT_UNKNOWN = 0 };
 enum TyFEAlign { TYFEA_DEFAULT = 0 };
-
 
 
 struct tagBV {
@@ -30,8 +30,6 @@ enum {
 };
 
 
-class ValidateNoWorkerWrite;
-template <class T, class Validator> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 extern const __int64 Opcode_dope[];
 extern const unsigned long SymExtractOpcode[];

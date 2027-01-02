@@ -2,10 +2,9 @@
 #include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
+#include "accesscontrolled.h"
 struct tagSSRTREE { int field_0; tagBV *bits; };
-class ValidateNoWorkerWrite;
 class ValidateNoWorkerAccess;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass, WpaBUPass, PogoMasterFlag;
 extern AccessControlled<tagSSRTREE *, ValidateNoWorkerWrite> WpaModConservativeSummarySideEffect;
 extern AccessControlled<tagSSRTREE *, ValidateNoWorkerWrite> WpaRefConservativeSummarySideEffect;

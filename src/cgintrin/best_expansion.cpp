@@ -2,6 +2,7 @@
 #include "module.h"
 #include "memory_args.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 // Reads the kind into a register before the compare.
 static __forceinline int IsKind(Tuple *t, int wanted)
@@ -11,8 +12,6 @@ static __forceinline int IsKind(Tuple *t, int wanted)
     return kind == wanted;
 }
 
-class ValidateNoWorkerWrite;
-template <class T, class Validator> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
 unsigned __int64 CgiFindMemIntrinBlockSizeInBytes(unsigned short op, Tuple *t, Tuple **const args);

@@ -8,6 +8,7 @@
 #include <stddef.h>
 #include "context.h"
 #include "func.h"
+#include "accesscontrolled.h"
 
 struct REGIONNODE;
 struct tagREGION;
@@ -119,8 +120,6 @@ char *__fastcall getmem(unsigned, unsigned);
 int __fastcall PogoOptCanonBlock(tagFUNC *, tagBLOCK *, int);
 int __fastcall FgNumberBlocksHelper(tagFLOWGRAPH *, tagSYMBOL *, int);
 char *__fastcall PogoOptExtractSegName(tagSYMBOL *, int);
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<unsigned short *, ValidateNoWorkerWrite> PogoLogFilename;
 // The body from pogo/pogo.cpp, here so the linked build sees that it leaves edx alone.
 __declspec(noinline) int __fastcall PogoCollectStatistics()

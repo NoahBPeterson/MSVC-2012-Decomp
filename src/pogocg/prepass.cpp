@@ -5,6 +5,7 @@
 #include "fesymbol.h"
 #include "func.h"
 #include "context.h"
+#include "accesscontrolled.h"
 struct tagCALLGRAPHNODE {
     char pad_00[0xfc];
     unsigned int flags_lo : 2;    // 0xfc
@@ -43,8 +44,6 @@ int __fastcall MscCheckAsm(tagFUNC *func);
 #pragma pack(push, 1)
 #pragma pack(pop)
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass, FWvmSafe;
 
 // The flags of the PGD function, copied out as a struct. The assertion after the copy keeps it a 16-bit value of its own.

@@ -4,14 +4,13 @@
 #include "bitvector.h"
 #include "context.h"
 #include "accessors.h"
+#include "accesscontrolled.h"
 CHECKED_READ(kind)
 CHECKED_READ(tls_ec48)
 struct tagINDIR {
     unsigned set;
     int field_4[3];
 };
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 unsigned char SbvTestBit(tagBV *bv, unsigned long bit);
 // @ 0x1019abf0 forced 0,1,2,3,4,5,6,7,8,9,16,17,12,14,15,13,10,11

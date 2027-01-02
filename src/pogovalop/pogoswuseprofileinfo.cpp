@@ -1,9 +1,8 @@
 // Turns the profile of a switch into the cases to test early, and logs them.
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 struct _iobuf;
-template<class T, class V> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<_iobuf *, ValidateNoWorkerWrite> PogoLogFile;
 struct casenode_st { casenode_st *next; char field_4[4]; __int64 low; __int64 high; Tuple *target; char field_1c[0xc]; __int64 count; char field_30[0x14]; unsigned noLow : 1; unsigned noHigh : 1; unsigned isRange : 1; };
 struct SWITCHCOUNT { __int64 count; };

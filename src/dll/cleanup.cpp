@@ -1,10 +1,9 @@
 // build: ltcg /Zc:wchar_t- /GS
+#include "accesscontrolled.h"
 void DestroyThreadPool();
 void assert(const unsigned short *, int);
 // The 42 wide characters end immediately before another string in the image.
 typedef void (__cdecl *ExitFunction)();
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 class ValidateNoWorkerAccess;
 extern AccessControlled<int, ValidateNoWorkerWrite> g_103e7084;
 extern AccessControlled<ExitFunction, ValidateNoWorkerAccess> g_103e7088[128];

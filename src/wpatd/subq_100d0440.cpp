@@ -7,6 +7,7 @@
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
+#include "accesscontrolled.h"
 
 #pragma pack(push, 1)
 #pragma pack(pop)
@@ -19,8 +20,6 @@ struct tagSSRTREE {
     int field_0;
     tagBV *bits;                    // 4
 };
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<tagSSRTREE *, ValidateNoWorkerWrite> WpaModConservativeSummarySideEffect;
 extern AccessControlled<tagSSRTREE *, ValidateNoWorkerWrite> WpaRefConservativeSummarySideEffect;
 extern const unsigned long SymExtractOpcode[];

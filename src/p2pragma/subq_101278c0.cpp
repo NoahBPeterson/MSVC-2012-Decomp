@@ -3,6 +3,7 @@
 // character for each operand.
 #include "context.h"
 #include "module.h"
+#include "accesscontrolled.h"
 extern "C" void *__cdecl memcpy(void *, const void *, unsigned);
 
 struct IL_INFO {
@@ -37,8 +38,6 @@ struct tagNODE {
     char kind;                  // 0x2c
 };
 
-class ValidateNoWorkerWrite;
-template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> LinenumbersAre32bit, DeferredDiagnosticPragma;
 // The link of this one file puts the thread state at 0x90: the padding brings the members to the original's offsets.
 struct pool_header {

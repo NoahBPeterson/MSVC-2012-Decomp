@@ -9,6 +9,7 @@
 #include "context.h"
 #include "func.h"
 #include "module.h"
+#include "accesscontrolled.h"
 
 struct tagSYMTAB;
 enum tagMEMPOOL;
@@ -172,8 +173,6 @@ struct tagSYMTAB {
 
 extern tagSYMTAB Symtab0;
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 template<class T, class V> class RaceToWrite { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 
@@ -273,7 +272,6 @@ typedef void (__fastcall *Visitor)(void *, tagSYMBOL *);
 
 struct tagBV;
 
-class ValidateNoWorkerWrite;
 class ValidateNoWorkerAccess;
 class ValidateNoWorkerRead;
 

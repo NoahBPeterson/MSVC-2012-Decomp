@@ -4,15 +4,13 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 
 extern const TupleType g_103e7368, g_103e736c, g_103e7370;
 
 
-
 struct tagSYMBOL;
-class ValidateNoWorkerWrite {};
-template <class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> STls;
 extern const int g_1001b2dc[5];                            // displacement size (0, 1 or 4) -> mod bits
 

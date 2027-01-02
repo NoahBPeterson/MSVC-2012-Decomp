@@ -3,6 +3,7 @@
 #include "fesymbol.h"
 #include "func.h"
 #include "context.h"
+#include "accesscontrolled.h"
 extern "C" __declspec(dllimport) void *__cdecl memcpy(void *, const void *, unsigned);
 extern "C" unsigned __cdecl strlen(const char *);
 extern "C" void *__cdecl memset(void *, int, unsigned);
@@ -271,12 +272,8 @@ public:
     }
 };
 
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<BTree<10, tagCOFF_SYM> *, ValidateNoWorkerWrite> g_103e6fe4;
-class ValidateNoWorkerWrite;
 extern AccessControlled<BTree<10, tagCOFF_VIRTSECT> *, ValidateNoWorkerWrite> g_103e6fdc;
-class ValidateNoWorkerWrite;
 extern AccessControlled<void *(__fastcall *)(unsigned), ValidateNoWorkerWrite> g_103e6fb4;
 tagSTRINGTABLEITEM *CoffAllocSTI(unsigned long *index);
 void RemoveOrPatchReloc(tagSYMBOL *sym, unsigned long index, int, int);

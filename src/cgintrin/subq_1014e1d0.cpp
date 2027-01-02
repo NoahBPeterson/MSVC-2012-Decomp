@@ -4,6 +4,7 @@
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 enum tagMEMPOOL { MEMPOOL_0 = 0 };
 
@@ -14,8 +15,6 @@ enum tagMEMPOOL { MEMPOOL_0 = 0 };
 typedef void (*Insertion)(Tuple *, Tuple *);
 
 
-class ValidateNoWorkerWrite;
-template <class T, class Validator> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 // The types of a pointer, a constant, the two characters and the flags.
 extern TupleType g_103fa5bc, g_103fa5e8, g_103fa5cc, g_103fa5c8, g_103fa608;

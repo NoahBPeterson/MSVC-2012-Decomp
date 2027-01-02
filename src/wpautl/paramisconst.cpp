@@ -1,9 +1,8 @@
+#include "accesscontrolled.h"
 struct tagCONSTPARAMINFO {
     unsigned char number;
     char field_1[0x17];
 };
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 
 // 1 when a parameter is in a function's list of parameters that are always the same constant.

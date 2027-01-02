@@ -6,6 +6,7 @@
 #include "flowblocks.h"
 #include "context.h"
 #include "symbol.h"
+#include "accesscontrolled.h"
 
 struct Expression {
     int field_0;
@@ -13,8 +14,6 @@ struct Expression {
     int field_8;
     Tuple *operands;
 };
-class ValidateNoWorkerWrite;
-template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> GoptLoopOptimizeThreshold;
 
 enum tagMEMPOOL { LoopPool = 8 };

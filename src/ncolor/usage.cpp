@@ -6,6 +6,7 @@
 #include "fleet/ncolor_internal_s003.h"
 #include "accessors.h"
 #include "context.h"
+#include "accesscontrolled.h"
 CHECKED_READ(flags)
 CHECKED_READ(end)
 
@@ -20,8 +21,6 @@ static __forceinline CContext *State()
     return state;
 }
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
 int NColIsFoldableSingleton(tagNCOLREGION *, tagNCOLLIFETIME *);

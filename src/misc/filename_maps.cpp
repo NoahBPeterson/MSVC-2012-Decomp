@@ -1,6 +1,5 @@
+#include "accesscontrolled.h"
 struct tagFILENAMEMAP;
-class ValidateNoWorkerWrite;
-template<class T, class Policy> class AccessControlled { public: T value; };
 typedef AccessControlled<tagFILENAMEMAP *, ValidateNoWorkerWrite> FileNameMap;
 
 extern FileNameMap PchMap, PdbMap, WinmdMap;

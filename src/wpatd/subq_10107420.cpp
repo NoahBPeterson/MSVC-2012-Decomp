@@ -7,6 +7,7 @@
 #include "func.h"
 #include "symbol.h"
 #include "tuple.h"
+#include "accesscontrolled.h"
 
 struct s_realt;
 struct tagWPACONSTINFO {
@@ -28,8 +29,6 @@ struct tagBV {
     char pool;
 };
 enum tagMEMPOOL { MEMPOOL_WPA_BV = 9 };
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag, Ltcg;
 extern const unsigned long RegAttrib[];
 extern AccessControlled<tagWPACONSTINFO *, ValidateNoWorkerWrite> g_103f985c;                     // what is known of each SSA name's value

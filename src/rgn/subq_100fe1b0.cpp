@@ -6,6 +6,7 @@
 #include "pool.h"
 #include <set>
 #include "context.h"
+#include "accesscontrolled.h"
 
 struct tagLOCBLK {
     short id;                        // 0x00
@@ -33,8 +34,6 @@ struct tagREGION {
     std::set<tagLOCBLK *, std::less<tagLOCBLK *>, UTCPoolAllocator<0, tagLOCBLK *> > *locBlks; // 0x54
 };
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
 typedef std::set<tagLOCBLK *, std::less<tagLOCBLK *>, UTCPoolAllocator<0, tagLOCBLK *> > LocBlkSet;

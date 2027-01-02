@@ -5,10 +5,9 @@ class rwlock;
 #include <stdlib.h>
 #include "context.h"
 #include "module.h"
+#include "accesscontrolled.h"
 
-class ValidateNoWorkerWrite;
 class NoValidation;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Argc;
 extern AccessControlled<unsigned short **, ValidateNoWorkerWrite> Argv;
 

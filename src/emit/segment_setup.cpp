@@ -1,8 +1,7 @@
 #include "module.h"
 #include "fesymbol.h"
 #include "context.h"
-class ValidateNoWorkerWrite;
-template<class T, class Policy> class AccessControlled { public: T value; };
+#include "accesscontrolled.h"
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> GlobalSegments, GlobalSegmentTail;
 extern AccessControlled<const char *, ValidateNoWorkerWrite> TextName;
 extern AccessControlled<unsigned long, ValidateNoWorkerWrite> Seg_align;

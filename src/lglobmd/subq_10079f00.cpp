@@ -7,19 +7,13 @@
 #include "bitvector.h"
 #include "accessors.h"
 #include "symbol.h"
+#include "accesscontrolled.h"
 
 struct tagSYM;
 
 
-
-
-
-
-
 enum tagMEMPOOL { MEMPOOL_8 = 8 };
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 tagBV *__fastcall BvAllocPbv(tagMEMPOOL pool);
 void __fastcall SbvFree(tagBV *);

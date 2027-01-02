@@ -2,6 +2,7 @@
 // @ 0x100f6340 forced 0,2,3,4,6,7,8,9,10,11,12,14,13,5,1
 // build: ltcg
 #include <stdio.h>
+#include "accesscontrolled.h"
 struct IfileState {
     char field_0[0x4d];
     unsigned char flags;
@@ -29,8 +30,6 @@ struct tagCOFF_PHYSSECT {
 struct tagCOFF_VIRTSECT {
     tagCOFF_PHYSSECT *section;
 };
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 struct _iobuf;
 extern AccessControlled<_iobuf *, ValidateNoWorkerWrite> g_103e6fa8;
 extern AccessControlled<long, ValidateNoWorkerWrite> g_103e6fc0;

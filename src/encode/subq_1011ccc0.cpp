@@ -8,13 +8,12 @@
 #include <string.h>
 #include <intrin.h>
 #include "context.h"
+#include "accesscontrolled.h"
 
 struct tagSYMBOL;
 struct tagSYMTAB;
 enum tagMEMPOOL { POOL_0 };
 enum PutSymFlags { PUTSYM_0 };
-class ValidateNoWorkerWrite;
-template <class T, class V> class AccessControlled { public: T value; };
 
 
 #pragma pack(push, 1)

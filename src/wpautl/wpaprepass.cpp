@@ -3,6 +3,7 @@
 #include "pool.h"
 #include <map>
 #include "context.h"
+#include "accesscontrolled.h"
 struct tagMOD;
 struct tagSYMLIST;
 struct tagLOGGRAPH;
@@ -19,11 +20,8 @@ template<> WarningMap::map(const WarningMap &);
 typedef std::_Tree_alloc<false, std::_Tree_base_types<std::pair<tagMOD *const, WARNING_TABLE>, WarningAllocator> > WarningAlloc;
 template<> void WarningAlloc::_Freeheadnode(WarningAlloc::_Nodeptr);
 
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 struct tagSYMBOL;
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> Eentry_list;
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoPagePacker;
 void ResetContext() throw();

@@ -2,9 +2,8 @@
 // build: ltcg /Zc:wchar_t-
 #include "managed.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
-template <class T, class Validate> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 extern TupleType g_103fa108;
 

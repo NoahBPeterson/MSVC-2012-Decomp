@@ -2,15 +2,11 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
+#include "accesscontrolled.h"
 
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
 
 
-
-
-
-class ValidateNoWorkerWrite;
-template<class T, class Validate> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 __declspec(noreturn) void assert(const unsigned short *file, int line);
 Tuple *LurGenBinary(unsigned long opcode, Tuple *dst, Tuple *a, Tuple *b, Tuple *where);

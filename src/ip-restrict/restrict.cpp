@@ -7,6 +7,7 @@ struct tagCALLGRAPHEDGE;
 #include "callgraphedge.h"
 #include "callgraph.h"
 #include "restrict_solver.h"
+#include "accesscontrolled.h"
 namespace InterProceduralRestrictAnalysis {
 class RestrictToRestrictDependencyEdge {
 public:
@@ -45,8 +46,6 @@ public:
     EdgeIterator endRealCalleeEdge(tagCALLGRAPHNODE *);
 };
 
-class ValidateNoWorkerWrite;
-template <class T, class Validator> class AccessControlled { public: T value; };
 extern AccessControlled<CallGraph *, ValidateNoWorkerWrite> CallGraphInstance;
 
 // Bodies for the link, which decides from them how the caller below is written: begin and end do not read the

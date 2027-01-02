@@ -6,6 +6,7 @@
 #include "pool.h"
 #include <map>
 #include <string.h>
+#include "accesscontrolled.h"
 
 enum tagMEMPOOL { Permanent };
 struct callStubInfo {
@@ -117,11 +118,6 @@ struct DATABUF {
     long used;                           // 0x4
     long size;                           // 0x8
     void Write(const char *data, unsigned size);
-};
-class ValidateNoWorkerWrite;
-template<class T, class Validate> class AccessControlled {
-public:
-    T value;
 };
 class SymbolEmission {
 public:

@@ -4,6 +4,7 @@
 #include "fesymbol.h"
 #include "callgraph.h"
 #include "context.h"
+#include "accesscontrolled.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 // Writes the POGO call graph, virtual call targets, and inline savings to the PGD database.
@@ -29,8 +30,6 @@ struct tagINLSAVINGS {
 };
 
 
-
-
 #pragma pack(pop)
 
 struct initil {
@@ -45,13 +44,6 @@ enum INIT_TYPE {
     INIT_TYPE_2 = 2
 };
 
-class ValidateNoWorkerWrite {};
-
-template <class T, class V>
-class AccessControlled {
-public:
-    T value;
-};
 
 extern "C" {
 __declspec(dllimport) void __stdcall PogoDbSetLogicalModule(unsigned long id);

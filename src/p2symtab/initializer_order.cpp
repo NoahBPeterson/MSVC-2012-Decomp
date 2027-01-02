@@ -1,10 +1,9 @@
 #include "fesymbol.h"
 #include "context.h"
 #include "module.h"
+#include "accesscontrolled.h"
 struct tagFILEMAPLIST;
 struct tagOBJMAPLIST;
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> Eentry_list;
 extern AccessControlled<int, ValidateNoWorkerWrite> Fcvtcil;

@@ -6,6 +6,7 @@
 #include "symbol.h"
 #include <malloc.h>
 #include "context.h"
+#include "accesscontrolled.h"
 
 struct tagBV;
 struct tagNCOLPHYSREGAVAILS;
@@ -24,12 +25,6 @@ struct tagNCOLUSEBENEFITS {
 };
 enum { NEVER = 0x7fffffff };
 
-class ValidateNoWorkerWrite;
-template <class T, class V> class AccessControlled {
-    T value;
-public:
-    __forceinline operator T() const { return value; }
-};
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
 char *getmem(unsigned pool, unsigned size);
@@ -140,13 +135,13 @@ void NColProcessCandidate(tagNCOLLIFETIME *life)
     tagNCOLUSEBENEFITS *benefits = 0;
     Tuple *def = FirstDefinition(life);
 
-    if (tlsContext.optimizing && !FWvmSafe && def) {
+    if (tlsContext.optimizing && !FWvmSafe.value && def) {
         if (life->defs->next)
             life->flags |= LIFE_MANY_DEFS;
         if (!FindUseBenefits(life, def, sym, &readsRegister, &benefits))
             NColCheckCanUseLoadedMemOpr(life);
     }
-    if (tlsContext.optimizing && !FWvmSafe)
+    if (tlsContext.optimizing && !FWvmSafe.value)
         tlsContext.extraRegs = NColIdentifyExtraPhysAvail(life);
     else
         tlsContext.extraRegs = 0;

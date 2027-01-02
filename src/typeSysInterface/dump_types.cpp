@@ -1,6 +1,7 @@
 // Dumping the type table to a file (typeSysInterface.obj).
 #define WIN32_LEAN_AND_MEAN
 #include <stdio.h>
+#include "accesscontrolled.h"
 
 struct _iobuf;
 
@@ -8,11 +9,6 @@ extern "C" __declspec(dllimport) struct _iobuf *__cdecl _fsopen(const char *, co
 extern "C" __declspec(dllimport) int __cdecl printf(const char *, ...);
 extern "C" __declspec(dllimport) int __cdecl fclose(struct _iobuf *);
 
-class ValidateNoWorkerWrite {};
-template <class T, class V> class AccessControlled {
-public:
-    T value;
-};
 
 namespace TypeSystem {
 extern AccessControlled<char, ValidateNoWorkerWrite> typeDumpFileName[260];

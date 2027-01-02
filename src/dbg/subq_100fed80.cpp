@@ -3,10 +3,9 @@
 // module's symbol-table header bytes to the debug buffer.
 #include "module.h"
 #include "buffer.h"
+#include "accesscontrolled.h"
 
 
-class ValidateNoWorkerWrite {};
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Fcvtcil;
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 extern const char COMPILER_NAME[];

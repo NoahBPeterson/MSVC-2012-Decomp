@@ -4,11 +4,10 @@
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 struct tagSYMBOL;
 extern TupleType g_103fa5bc;
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
 tagSYM *RegGetSubReg(tagSYM *, int bits, int offset);

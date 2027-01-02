@@ -6,6 +6,7 @@
 #include "func.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 struct tagFUNC;
 struct BuiNoReturn {
@@ -54,8 +55,6 @@ int  __fastcall InlMightInlineEntry(tagSYMBOL *, tagSYMBOL *);
 void __fastcall PogoCgWriteCallGraph();
 void __fastcall PogoCloseDatabase();
 char *__fastcall getmem(unsigned, unsigned);
-template <class T, class V> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 struct _iobuf;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 extern AccessControlled<_iobuf *, ValidateNoWorkerWrite> PogoLogFile;

@@ -8,9 +8,8 @@
 #include "context.h"
 #include "symbol.h"
 #include "tuple.h"
+#include "accesscontrolled.h"
 struct tagBV;
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 

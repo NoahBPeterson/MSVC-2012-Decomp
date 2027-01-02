@@ -3,6 +3,7 @@
 #include "context.h"
 #include "func.h"
 #include "fesymbol.h"
+#include "accesscontrolled.h"
 #pragma intrinsic(_ReadWriteBarrier)
 
 struct tagBV;
@@ -41,8 +42,6 @@ struct RegisterSets {
     tagBV *qword, *dword, *word, *byte;
 };
 
-class ValidateNoWorkerWrite {};
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 extern TupleType g_103fa33c, g_103fa324;
 

@@ -1,15 +1,12 @@
 #include "symlist.h"
 #include "fesymbol.h"
+#include "accesscontrolled.h"
 struct tagMOD;
 template <class T> T *MscListNew(int pool, T **freeList);
 
 
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> g_103e81b4;
-class ValidateNoWorkerWrite;
 extern AccessControlled<tagSYMLIST *, ValidateNoWorkerWrite> g_103e81ac;
-class ValidateNoWorkerWrite;
 extern AccessControlled<tagSYMLIST *, ValidateNoWorkerWrite> g_103e81a8;
 
 // Remembers a function or variable of the module being read.

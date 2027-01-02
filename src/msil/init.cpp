@@ -4,6 +4,7 @@
 #include "module.h"
 #include <stdio.h>
 #include <string.h>
+#include "accesscontrolled.h"
 #pragma function(memcpy)
 #pragma intrinsic(strlen)
 
@@ -68,8 +69,6 @@ struct RVAMapElem {
     tagSYMBOL *symbol;
     unsigned long token;
 };
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<RVAMapElem *, ValidateNoWorkerWrite> g_103fa174;                        // the tokens with an RVA, by RVA
 
 __declspec(noreturn) void assert(const unsigned short *, int);

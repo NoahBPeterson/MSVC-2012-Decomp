@@ -2,6 +2,7 @@
 #include "symlist.h"
 #include "fesymbol.h"
 #include "context.h"
+#include "accesscontrolled.h"
 struct tagMOD;
 struct _tag_NSYMLIST {
     unsigned count;
@@ -10,8 +11,6 @@ struct _tag_NSYMLIST {
     unsigned pool;
 };
 struct tagMOD;
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
 extern AccessControlled<int, ValidateNoWorkerWrite> g_103e799c;
 extern _tag_NSYMLIST g_103e7964;

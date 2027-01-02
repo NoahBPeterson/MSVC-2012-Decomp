@@ -5,6 +5,7 @@
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
+#include "accesscontrolled.h"
 struct tagSYMLINK {
     int field_0;
     int field_4;
@@ -12,8 +13,6 @@ struct tagSYMLINK {
     void *field_c;
     int field_10;
 };
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 enum WPA_PHASE { WPAP_BEGIN, WPAP_BOTTOMUP = 2 };
 struct ReturnList {
     ReturnList *next;

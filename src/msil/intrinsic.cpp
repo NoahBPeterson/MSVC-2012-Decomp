@@ -3,6 +3,7 @@
 #include <new>
 #include <string.h>
 #include "context.h"
+#include "accesscontrolled.h"
 
 enum tagMEMPOOL { MP_DEFAULT };
 class Tuple;
@@ -132,8 +133,6 @@ Tuple *Tuple::MakeTmpIntrinsic(unsigned long, TupleType type, Tuple *a, Tuple *b
     return instr;
 }
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> GenFiber;
 extern TupleType g_103fa81c;
 

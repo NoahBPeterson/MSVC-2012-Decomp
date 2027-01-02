@@ -2,6 +2,7 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 
 struct tagOPTRENAME;
@@ -18,8 +19,6 @@ struct tagOPTRENAME {
 };
 
 extern const unsigned long RegAttrib[];
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 
 char *getmem(unsigned pool, unsigned size);

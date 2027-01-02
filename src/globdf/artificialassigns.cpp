@@ -6,6 +6,7 @@
 #include "symbol.h"
 #include "accessors.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 struct tagBV;
 struct tagBLOCK;
@@ -13,8 +14,6 @@ struct tagSYM;
 
 enum TyBaseType { TY_BASE_SIGNED = 1 };
 enum TyFEAlign { TY_FE_ALIGN_DEFAULT = 0 };
-
-
 
 
 struct SymInfo {
@@ -36,11 +35,6 @@ struct FuncCode {
     CodeList *list;
 };
 
-class ValidateNoWorkerWrite;
-template<class T, class Validate> class AccessControlled {
-public:
-    T value;
-};
 
 void GdfInsertArtificialAssign(tagFUNC *func, Tuple *t, tagBLOCK *block);
 Tuple *GoptFindCopyInitValue(tagFUNC *func, tagSYM *sym, TupleType type, int flag);

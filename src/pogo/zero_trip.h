@@ -5,11 +5,11 @@
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
+#include "accesscontrolled.h"
 struct tagSYMBOL;
 struct tagCALLGRAPHNODE;
 class Tuple;
 struct tagCALLGRAPHEDGE;
-
 
 
 // Where the probe's code came from.
@@ -46,10 +46,6 @@ enum { KIND_CALL = 0xe, KIND_INTRINSIC = 0x12, KIND_PROBE = 0x14 };
 enum { OPPROBE = 0x58f, OP_56E = 0x56e, OP_571 = 0x571, OP_573 = 0x573, OP_57E = 0x57e };
 
 
-
-
-template<class T, class V> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 
 extern const TupleType g_103fa1f0;

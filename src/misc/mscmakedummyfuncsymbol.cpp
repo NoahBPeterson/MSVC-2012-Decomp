@@ -1,6 +1,7 @@
 #include "fesymbol.h"
 #include "bitvector.h"
 #include "accessors.h"
+#include "accesscontrolled.h"
 CHECKED_READ(node)
 enum tagMEMPOOL { MP_4 = 4, MP_5 = 5 };
 enum tagSSR_TYPE { SSR_14 = 14 };
@@ -47,8 +48,6 @@ int SSMarkIsInstantiate(tagSYMBOL *);
 tagBV *BvAllocPbv(tagMEMPOOL);
 tagSYMBOL *putsym(tagSYMTAB *, tagSYMBOL *, PutSymFlags);
 extern tagSYMTAB Symtab0;
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> MscInitializerDummyFuncSymbol;
 // @ 0x100f1ae0 forced conv ?CanWriteRealValue@BottomUpInformation@@AAE_NXZ dead=0
 void MscMakeDummyFuncSymbol()

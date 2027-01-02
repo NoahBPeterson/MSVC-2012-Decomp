@@ -10,6 +10,7 @@
 #include <list>
 #include <vector>
 #include "context.h"
+#include "accesscontrolled.h"
 
 struct tagRICHTYPE;
 struct VirtualCall;
@@ -39,8 +40,6 @@ struct tagMODIFIER {
 };
 #pragma pack(pop)
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 
 namespace TypeSystem {
 

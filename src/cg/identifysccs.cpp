@@ -1,16 +1,13 @@
 #include "callgraphnode.h"
+#include "accesscontrolled.h"
 struct tagCGNLIST {
     int fields[3];
 };
 
 
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> g_103e5f50;
-class ValidateNoWorkerWrite;
 struct tagCGNSCC;
 extern AccessControlled<tagCGNSCC *, ValidateNoWorkerWrite> CGNodeSccs;
-class ValidateNoWorkerWrite;
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 void CgNodeStackInit(tagCGNLIST *stack, unsigned long size);
 void CgIdentifySccNode(tagCALLGRAPHNODE *node, tagCGNLIST *stack);

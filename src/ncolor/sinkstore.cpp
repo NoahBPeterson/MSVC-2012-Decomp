@@ -7,13 +7,8 @@
 #include "tuple.h"
 #include "context.h"
 #include "block.h"
+#include "accesscontrolled.h"
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled {
-public:
-    T value;
-    __forceinline operator T() const { return value; }
-};
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
 struct tagBLOCK;
@@ -95,7 +90,7 @@ char *__fastcall getmem(unsigned int, unsigned int);
 // @ 0x100c7270 forced 0,1,2,3,4,5,6,7,8,37,38,9,10,11,20,21,22,23,24,25,26,27,28,29,31,32,33,34,35,36,12,18,13,15,16,17,19,14,30; frame align pad; cse L55#5 off; reg t495 edx; reg t498 edx; order 18 7 < 8 < 9 < 10 < 11 < 12 < 13
 Tuple *__fastcall NColAttemptToSinkStore(Tuple *t, unsigned int tupNum, tagNCOLREGION *region, tagNCOLLIFETIME *life, Tuple *store)
 {
-    if (!tlsContext.optimizing || FWvmSafe)
+    if (!tlsContext.optimizing || FWvmSafe.value)
         return t;
 
     if (store) {

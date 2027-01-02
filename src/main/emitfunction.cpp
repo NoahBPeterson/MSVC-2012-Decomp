@@ -5,8 +5,7 @@
 #include "bottomup.h"
 #include "func.h"
 #include "context.h"
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
+#include "accesscontrolled.h"
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe, PogoMasterFlag;
 extern volatile long AbortInProgress;
 extern "C" void __fastcall ExitPass(unsigned long);

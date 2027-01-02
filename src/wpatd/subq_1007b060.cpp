@@ -9,14 +9,9 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 struct tagMEMREFALIGNPARAMINFO;
-class ValidateNoWorkerWrite;
-template <class T, class V> class AccessControlled { public: T value; };
-
-
-
-
 
 
 struct tagMEMREFALIGNPARAMINFO {

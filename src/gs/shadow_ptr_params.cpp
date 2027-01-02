@@ -10,9 +10,8 @@
 #include "tuple.h"
 #include "bottomup.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
-class ValidateNoWorkerWrite {};
-template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
 void LoRecordGSShadowFormalParams(tagFUNC *);

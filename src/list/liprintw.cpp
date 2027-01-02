@@ -2,11 +2,7 @@
 // Prints a formatted wide string to the listing, in UTF-8 or the current code page.
 #include "module.h"
 #include "context.h"
-class ValidateNoWorkerWrite;
-template <class T, class Policy> class AccessControlled {
-public:
-    T value;
-};
+#include "accesscontrolled.h"
 typedef unsigned short wchar;
 struct _iobuf {
     char *next;

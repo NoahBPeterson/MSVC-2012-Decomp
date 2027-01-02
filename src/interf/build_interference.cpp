@@ -10,6 +10,7 @@
 #include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 struct RemovedTuple {
     RemovedTuple *next;
@@ -33,8 +34,6 @@ struct tagBLOCKLIST;
 struct tagSETJMPLIST;
 enum tagMEMPOOL { PERMANENT = 0, INTERF = 8, TEMP = 9 };
 struct tagCALLGRAPHNODE;
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 
 void __fastcall WpaBottomUpLocalProcessFunc(tagFUNC *);

@@ -1,5 +1,6 @@
 #include "sbv.h"
 #include "fesymbol.h"
+#include "accesscontrolled.h"
 struct tagBV;
 struct tagRICHTYPE;
 namespace TypeSystem {
@@ -8,8 +9,6 @@ public:
     tagSYMBOL *LookUpSymbol(unsigned long number);
 };
 }
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 namespace TypeSystem { extern AccessControlled<Builder *, ValidateNoWorkerWrite> builder; }
 unsigned long SbvNextEx(tagBV *bv, tagSBVNEXTPOS *pos);
 tagRICHTYPE *ECGInvasionAnalysisGetEscapingTypeClosure(tagRICHTYPE *type, tagBV *types, int);

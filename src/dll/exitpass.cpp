@@ -1,11 +1,10 @@
 // build: ltcg
 // Compiler DLL pass-exit handling.
 #include "context.h"
+#include "accesscontrolled.h"
 
 extern "C" __declspec(dllimport) void __stdcall RaiseException(unsigned long, unsigned long, unsigned long, void *);
 extern "C" __declspec(dllimport) void *__stdcall SetEvent(void *);
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<void *, ValidateNoWorkerWrite> g_103e7080;
 
 // Stand-in for ExitCleanup (0x100fad00): cdecl taking int, which LTCG passes in ecx.

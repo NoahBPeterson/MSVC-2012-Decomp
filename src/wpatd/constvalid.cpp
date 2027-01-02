@@ -1,9 +1,8 @@
+#include "accesscontrolled.h"
 struct SsaValue {
     unsigned char kind;
     char field_1[15];
 };
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 struct tagWPACONSTINFO;
 extern AccessControlled<tagWPACONSTINFO *, ValidateNoWorkerWrite> g_103f985c;
 

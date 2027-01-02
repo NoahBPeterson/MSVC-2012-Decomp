@@ -1,13 +1,9 @@
 // build: ltcg
 // Frees the pools of every allocator, at the end of the compilation.
+#include "accesscontrolled.h"
 struct MEMALLO;
 void realfreeallpools(MEMALLO *allocator);
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled {
-public:
-    T value;
-};
 
 #pragma warning(disable: 4483)          // __identifier with a string
 // The class of a lambda in the original, under the name the compiler gave it. It captures nothing. A class with this name

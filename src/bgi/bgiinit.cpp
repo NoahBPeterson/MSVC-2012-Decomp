@@ -2,9 +2,8 @@
 #include "module.h"
 #include "context.h"
 #include "fesymbol.h"
+#include "accesscontrolled.h"
 struct _tag_NSYMLIST { unsigned count; void *head; void *tail; unsigned pool; };
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
 extern AccessControlled<int, ValidateNoWorkerWrite> BGIEnabled;
 extern _tag_NSYMLIST g_103e7954;

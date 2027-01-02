@@ -2,6 +2,7 @@
 // Reads the function of a DPC invocation and runs the front half of the back end over it.
 #include "context.h"
 #include "func.h"
+#include "accesscontrolled.h"
 struct tagSYMBOL;
 struct tagFLOWGRAPH;
 
@@ -35,8 +36,6 @@ unsigned FgDoEarlyLateFlowOptsOnce(tagFUNC *func);
 void DPPointsToAnalysis(tagFUNC *func);
 
 extern volatile long AbortInProgress;
-class ValidateNoWorkerWrite;
-template <class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
 // Before each pass: leave when another thread gave up.

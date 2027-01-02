@@ -2,6 +2,7 @@
 // Lowering: give a formal argument its register, and store the register where the function expects the argument.
 #include "module.h"
 #include "context.h"
+#include "accesscontrolled.h"
 class Tuple;
 enum tagMEMPOOL { MP_HEAP = 0 };
 
@@ -71,8 +72,6 @@ public:
 };
 
 struct tagFUNC;
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
 // What is compiled for.

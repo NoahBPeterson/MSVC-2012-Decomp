@@ -1,10 +1,9 @@
 // build: ltcg /Ob1 /Zc:wchar_t-
 #include "fesymbol.h"
+#include "accesscontrolled.h"
 
 #pragma pack(push, 1)
 #pragma pack(pop)
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 template<class T> class WorkQueueBase {
 public:
     void Enqueue(T);

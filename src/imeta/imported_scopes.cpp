@@ -1,5 +1,6 @@
 // build: /Oi /Zc:wchar_t-
 #include <wchar.h>
+#include "accesscontrolled.h"
 
 struct Import {
     virtual void __stdcall slot0() = 0;
@@ -32,9 +33,7 @@ struct comment {
     int kind;
     char *text;
 };
-class ValidateNoWorkerWrite;
 class NoValidation;
-template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<tagASSEMBLYLIST *, NoValidation> AssemblyList;
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 extern AccessControlled<comment *, ValidateNoWorkerWrite> Comment_list;

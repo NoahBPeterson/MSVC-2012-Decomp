@@ -6,16 +6,12 @@
 #include "accessors.h"
 #include "context.h"
 #include "symbol.h"
+#include "accesscontrolled.h"
 
 class Tuple;
 struct tagSYMTAB;
 
-class ValidateNoWorkerWrite;
 class NoValidation;
-template<class T, class V> class AccessControlled {
-public:
-    T value;
-};
 
 #pragma pack(push, 1)
 struct SymbolInfo {

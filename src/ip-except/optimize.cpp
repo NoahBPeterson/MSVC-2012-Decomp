@@ -3,11 +3,10 @@
 #include "fesymbol.h"
 #include "exception_solver.h"
 #include "context.h"
+#include "accesscontrolled.h"
 struct tagBV;
 enum tagMEMPOOL { RegionPool = 8 };
 void freemem(tagMEMPOOL);
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
 namespace InterProceduralExceptionOptimization {

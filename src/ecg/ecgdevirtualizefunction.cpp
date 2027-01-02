@@ -7,6 +7,7 @@
 #include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
+#include "accesscontrolled.h"
 struct tagRICHTYPE;
 struct TypeModifier {
     unsigned flags;
@@ -40,8 +41,6 @@ struct tagVirtualCalleeMapEntry {
     union { TemporaryCallee *callees; tagSYMBOL *second; };
     unsigned flags;
 };
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 int ECGDontSelfDevirtualize(tagFUNC *);
 int LTCGCanSpeculativelyInline(Tuple *);

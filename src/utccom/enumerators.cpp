@@ -5,6 +5,7 @@
 #include <string.h>
 #include "utccom.h"
 #include "nextcoffsym.h"
+#include "accesscontrolled.h"
 
 struct _EXCEPTION_POINTERS;
 int ComExceptFilter(unsigned long, _EXCEPTION_POINTERS *);
@@ -22,8 +23,6 @@ public:
     T *Foreach(bool);
     T *Find(unsigned);
 };
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<BTree<10, tagCOFF_PHYSSECT> *, ValidateNoWorkerWrite> g_103e6fe0;                          // the sections of the object being made
 
 // Freed objects of each class, kept for the next one.

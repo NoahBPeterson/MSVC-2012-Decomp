@@ -5,8 +5,7 @@
 #include "func.h"
 #include "tuple.h"
 #include "context.h"
-class ValidateNoWorkerWrite;
-template <class T, class V> class AccessControlled { public: T value; };
+#include "accesscontrolled.h"
 struct Block {
     char field_0[0x1c];
     Tuple *first;                           // 0x1c

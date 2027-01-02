@@ -4,6 +4,7 @@
 #include "callgraph.h"
 #include "func.h"
 #include "accessors.h"
+#include "accesscontrolled.h"
 
 CHECKED_READ(module)
 
@@ -20,8 +21,6 @@ struct tagCGCALL {
     unsigned char isSymbol : 1;                      // +0xa
 };
 
-class ValidateNoWorkerWrite;
-template <class T, class Policy> class AccessControlled { public: T value; operator T() const { return value; } };
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 
 tagSYMBOL *symlook(unsigned long key, tagMOD *module);
@@ -35,7 +34,7 @@ static __forceinline unsigned IsManaged(tagSYMBOL *s) { return s->managed; }
 int WvmContainsSecurityCheckedCall(tagFUNC *func)
 {
     tagSYMBOL *sym = func->symbol;
-    if (CGnodes) {
+    if (CGnodes.value) {
         for (tagCGCALL *edge = CgFindNode(sym)->rawCalls; edge; edge = edge->next) {
             tagSYMBOL *callee;
             if (edge->isSymbol)

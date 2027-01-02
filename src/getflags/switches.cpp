@@ -1,9 +1,8 @@
 // The switches of the back end: cl.exe passes its own on in these words, and `/d2...` hands one over as it stands. crack_cmd() compares a
 // word with the names: # stands for the rest of the word (or the next one), * for anything. substr() then does what the entry says.
 #include "option_list.h"
+#include "accesscontrolled.h"
 
-class ValidateNoWorkerWrite {};
-template <class T, class V> class AccessControlled { public: T value; };
 
 enum SwitchKind {
     SET = 1,                // the variable becomes 1

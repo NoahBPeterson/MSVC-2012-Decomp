@@ -5,6 +5,7 @@
 // an assert instead of ICE.
 #include <wchar.h>
 #include <string.h>
+#include "accesscontrolled.h"
 #pragma intrinsic(wcslen)
 
 struct ILMAP {
@@ -29,8 +30,6 @@ struct tagFILENAMEMAP {
     wchar_t *to;     // 0x08
 };
 
-template<class T, class V> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<tagFILENAMEMAP *, ValidateNoWorkerWrite> PchMap;
 
 unsigned short *__fastcall p2wcsdup(const unsigned short *s);

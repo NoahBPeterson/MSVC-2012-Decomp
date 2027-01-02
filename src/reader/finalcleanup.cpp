@@ -7,6 +7,7 @@
 #include "func.h"
 #include "accessors.h"
 #include "context.h"
+#include "accesscontrolled.h"
 CHECKED_READ(next)
 CHECKED_READ(dst)
 CHECKED_READ(sym)
@@ -172,8 +173,6 @@ static __forceinline CContext *State()
     return state;
 }
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass, FWvmSafe, PogoMasterFlag;
 extern TupleType g_103ea4b8, g_103ea4bc;

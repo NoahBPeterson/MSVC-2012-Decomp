@@ -5,6 +5,7 @@
 #include "fesymbol.h"
 #include "symbol.h"
 #include "bitvector.h"
+#include "accesscontrolled.h"
 
 typedef unsigned long BVWORD;
 struct tagPOGODATASET {
@@ -27,8 +28,6 @@ static __forceinline tagSYMBOL *CalledAt(tagCALLGRAPHNODE *node, int at)
     return 0;
 }
 struct tagFBVNEXTPOS { int field_0[5]; };
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 unsigned long FbvNextEx(tagBV *, tagFBVNEXTPOS *);
 tagCALLGRAPHEDGE *PogoCgFindCallGraphCallee(tagCALLGRAPHNODE *, tagSYMBOL *);

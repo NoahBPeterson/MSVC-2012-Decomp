@@ -1,13 +1,8 @@
 // Decide whether prefetches are worth inserting for the pointers of a loop (lur.obj).
 #include "loop.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
-template <class T, class V> class AccessControlled {
-    T value;
-public:
-    operator T() const { return value; }
-};
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> NoPrefetch;
 
 void __fastcall LurInsertPrefetchsForPointers(tagLOOP *l, int distance);
@@ -15,7 +10,7 @@ void __fastcall LurInsertPrefetchsForPointers(tagLOOP *l, int distance);
 // @ 0x10088650 forced 0,1,2,3,4,8,16,17,18,19,20,21,23,24,25,26,27,28,29,5,6,7,22/9,10,11,12,13,14,15; frame align pad
 void __fastcall LurInsertPrefetchs(tagLOOP *l, __int64 a, __int64 b, __int64 c)
 {
-    if (tlsContext.managed != 0 || tlsContext.favorSpeed == 0 || NoPrefetch != 0 || (l->flags_4c & 0x10))
+    if (tlsContext.managed != 0 || tlsContext.favorSpeed == 0 || NoPrefetch.value != 0 || (l->flags_4c & 0x10))
         return;
 
     if (c != 0 && c < 6)

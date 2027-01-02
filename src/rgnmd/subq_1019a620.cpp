@@ -1,11 +1,10 @@
 // Emits the .xdata initialiser records for the SEH handlers of a function's regions.
 #include "context.h"
 #include "func.h"
+#include "accesscontrolled.h"
 struct tagSYMBOL;
 struct tagFUNCLOC;
 class Tuple;
-class ValidateNoWorkerWrite;
-template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> UseOldHandlers;
 
 class MTDependencyGraph {

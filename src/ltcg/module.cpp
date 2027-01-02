@@ -1,6 +1,7 @@
 // build: /Ob1
 #include "module.h"
 #include "context.h"
+#include "accesscontrolled.h"
 struct DiffSizeNode;
 
 extern tagMOD MainMod;
@@ -13,11 +14,7 @@ void build_Text_seg();
 void build_Symbols_seg();
 void build_Types_seg();
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<DiffSizeNode *, ValidateNoWorkerWrite> g_103e7f68;
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> g_103e81b8;
 extern AccessControlled<unsigned, ValidateNoWorkerWrite> AllocationGranularity;
 

@@ -18,6 +18,7 @@ struct SymInfo {
 // ---------------------------------------------------------------------------------------------------------------
 #include <stdlib.h>
 #include <string.h>
+#include "accesscontrolled.h"
 
 // A symbol: only what this file reads. The pointer at 0xb2 sits unaligned.
 
@@ -26,12 +27,6 @@ extern "C" __declspec(dllimport) void *__stdcall InterlockedPushEntrySList(void 
 // ---------------------------------------------------------------------------------------------------------------
 // InlineeIsTooBig (inline.obj): whether the inliner's cost estimate for one inlinee passes its volume.
 // ---------------------------------------------------------------------------------------------------------------
-class ValidateNoWorkerWrite {};
-template <class T, class V> class AccessControlled {
-public:
-    T value;
-    operator T() const { return value; }
-};
 extern AccessControlled<int, ValidateNoWorkerWrite> InliningVolume;
 int __fastcall GoptIntCmpEval(__int64 a, __int64 b, int c, unsigned int d, unsigned char e);
 

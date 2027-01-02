@@ -5,17 +5,13 @@
 enum TyFEAlign { TY_ALIGN_DEFAULT = 0 };
 #include "accessors.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 CHECKED_READ(dst)
 
 // The machine's registers as symbols: the condition codes and one part of them (the part that inc and dec set, it seems).
 struct RegisterSyms { char pad[0x89e4]; tagSYM flags; tagSYM flagsPart; };
 
-class ValidateNoWorkerWrite {};
-template<class T, class V> class AccessControlled {
-public:
-    T value;
-};
 extern AccessControlled<int, ValidateNoWorkerWrite> BGIEnabled;
 extern TupleType g_103fa65c;
 unsigned long __fastcall MapOpcode(unsigned long op);

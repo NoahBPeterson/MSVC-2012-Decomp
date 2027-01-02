@@ -3,19 +3,9 @@
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
+#include "accesscontrolled.h"
 
 
-
-
-
-
-
-class ValidateNoWorkerWrite;
-template<class T, class Validate>
-class AccessControlled {
-public:
-    T value;
-};
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 
 extern const unsigned long RegAttrib[];     // bit 2: a register the compiler does not follow

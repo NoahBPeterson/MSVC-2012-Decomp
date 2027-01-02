@@ -1,8 +1,7 @@
 // Says whether the function's prolog may be shrink-wrapped.
 #include "func.h"
 #include "context.h"
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
+#include "accesscontrolled.h"
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 // @ 0x10178310 forced 0,9,10,1,2,3,4,5,6,7,8; frame align pad; reg t200 edx
 int MdmCanShrinkWrap(tagFUNC *func)

@@ -9,6 +9,7 @@
 #include "bitvector.h"
 #include "context.h"
 #include "func.h"
+#include "accesscontrolled.h"
 
 class Tuple;
 struct tagSYMLIST;
@@ -19,9 +20,7 @@ struct tagSYMPOOL;
 struct tagBESYMTAB;
 struct tagBESYMLIST;
 
-class ValidateNoWorkerWrite;
 class ValidateNoWorkerAccess;
-template<class T, class V> class AccessControlled { public: T value; operator T() const { return value; } };
 
 
 struct CGNODE {
@@ -35,8 +34,6 @@ struct SSR_FUNC {
     char pad_0[0x58];
     CGNODE *cg;                     // 0x58
 };
-
-
 
 
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
@@ -84,12 +81,12 @@ void __fastcall WpaTDEnterFunc(tagFUNC *f)
     WpaTDCollectOriginallyRefdScalars(f, f->graph->first->first, scalars);
     if ((cg->field_b2 & 3) == 0) {
         if (WpaEntryIsTrackable((tagSYMBOL *)e)) {
-            if (PogoMasterFlag != 1)
+            if (PogoMasterFlag.value != 1)
                 WpaGenConstParamInfoUse(f);
             WpaGenConstGlobInfoUse(f);
         } else if (is_entrypoint_helper((tagSYMBOL *)e, 1)) {
-            if (!WpaSymbolIsListMember(WpaEntryPointsBeingAddrTaken, (tagSYMBOL *)e))
-                WpaGenEntryPointConstGlobInfoUse(f, WpaInitializedTrackableGlobals);
+            if (!WpaSymbolIsListMember(WpaEntryPointsBeingAddrTaken.value, (tagSYMBOL *)e))
+                WpaGenEntryPointConstGlobInfoUse(f, WpaInitializedTrackableGlobals.value);
         }
     }
     WpaKillImplicitConstGlobs((tagSYMBOL *)e, scalars);
@@ -116,10 +113,10 @@ void __fastcall WpaTDEnterFunc(tagFUNC *f)
             }
         }
     }
-    if (PogoMasterFlag != 1 && tlsContext.optimizing != 0 && FWvmSafe == 0)
+    if (PogoMasterFlag.value != 1 && tlsContext.optimizing != 0 && FWvmSafe.value == 0)
         OptFuncExpr(f, 2);
     WpaTDEnterTupList(f, f->graph->first->first, &tracked);
-    if (tlsContext.optimizing != 0 && FWvmSafe == 0) {
+    if (tlsContext.optimizing != 0 && FWvmSafe.value == 0) {
         WpaTDPrepareSSA(f, tracked);
         SsaOptimize(f, 0, 1, 0, 0, 0, 0);
         SsaPrunePhis(f);

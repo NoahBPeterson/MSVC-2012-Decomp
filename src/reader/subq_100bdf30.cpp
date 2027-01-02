@@ -6,6 +6,7 @@
 #include "fesymbol.h"
 #include "func.h"
 #include "context.h"
+#include "accesscontrolled.h"
 struct warning_struct {
     short code, level;
 };
@@ -56,8 +57,6 @@ struct tagNODE {
     warning_struct *warnings;                           // 0x28
     short pragma;                                       // 0x2c
 };
-class ValidateNoWorkerWrite {};
-template<class T, class V> class AccessControlled { public: T value; };
 struct tagLINERANGE {
     tagLINERANGE *next, *prev;
     unsigned long start, end;

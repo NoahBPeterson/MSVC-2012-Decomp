@@ -3,6 +3,7 @@
 #include "rwlock_inline.h"
 #include "fesymbol.h"
 #include "context.h"
+#include "accesscontrolled.h"
 struct tagMOD;
 struct tagIFILE;
 
@@ -125,10 +126,7 @@ public:
     }
 };
 
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<BTree<10, tagCOFF_VIRTSECT> *, ValidateNoWorkerWrite> g_103e6fdc;
-class ValidateNoWorkerWrite;
 extern AccessControlled<void *(__fastcall *)(unsigned), ValidateNoWorkerWrite> g_103e6fb4;        // allocates
 
 __declspec(noreturn) void assert(const unsigned short *, int);

@@ -2,6 +2,7 @@
 #include "module.h"
 #include "fesymbol.h"
 #include "staticvalue.h"
+#include "accesscontrolled.h"
 
 
 #pragma pack(push, 1)
@@ -15,8 +16,6 @@ struct CorMethodInfo {
 #pragma pack(pop)
 
 class NoValidation;
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 
 extern AccessControlled<tagSYMBOL *, NoValidation> WvmSsrCallUnwindDtor;
 extern AccessControlled<tagSYMBOL *, NoValidation> WvmSsrCallUnwindVecDtor;

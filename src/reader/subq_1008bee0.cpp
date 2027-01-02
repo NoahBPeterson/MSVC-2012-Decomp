@@ -7,6 +7,7 @@
 #include "context.h"
 #include "module.h"
 #include "symbol.h"
+#include "accesscontrolled.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 struct tagILMAP;
@@ -14,12 +15,6 @@ struct tagCORSIG;
 class Tuple;
 struct tagCILMETASCOPE;
 
-class ValidateNoWorkerWrite;
-template <class T, class Validate> class AccessControlled {
-public:
-    T value;
-    __forceinline operator const T &() const { return value; }
-};
 extern AccessControlled<int, ValidateNoWorkerWrite> GeneralizedOPthunkx;
 extern TupleType g_103ea4b0;                            // a pointer
 extern TupleType g_103ea4b8;                            // void
@@ -185,7 +180,7 @@ void RdrOpThunkX(tagILMAP *map, tagTUPSTACK **stackPointer, int count, tagFUNC *
         long offset = (long)displacement->value;
         Tuple::Free(displacement);
         Tuple *delta = RdrPopArgSrc(&args);
-        if (!GeneralizedOPthunkx)
+        if (!GeneralizedOPthunkx.value)
             MakePointerSized(delta);
         Tuple *target = RdrPopArgSrc(&args);
         Tuple *baseOffset, *tableOffset;                // of a base that is found through its table
@@ -366,7 +361,7 @@ void RdrOpThunkX(tagILMAP *map, tagTUPSTACK **stackPointer, int count, tagFUNC *
     case 1: {
         Tuple *target = RdrPopArgSrc(&args);
         Tuple *delta = RdrPopArgSrc(&args);
-        if (!GeneralizedOPthunkx)
+        if (!GeneralizedOPthunkx.value)
             MakePointerSized(delta);
         Tuple *adjust = Tuple::MakeBinary(0x52d, thisArg->type, thisArg, thisArg, delta, 0, 0);
         Tuple::MakeBranch(0x547, 0, target, 0, 0, Tuple::InsertListAfter, adjust);

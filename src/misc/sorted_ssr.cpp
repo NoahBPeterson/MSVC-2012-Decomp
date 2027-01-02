@@ -1,6 +1,5 @@
 #include "fesymbol.h"
-class ValidateNoWorkerWrite {};
-template<class T, class V> class AccessControlled { public: T value; };
+#include "accesscontrolled.h"
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 #pragma pack(push, 1)
 #pragma pack(pop)

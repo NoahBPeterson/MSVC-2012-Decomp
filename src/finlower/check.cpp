@@ -7,23 +7,15 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 struct tagPAS;
 // A list of the symbols that a memory reference may touch. A symbol of kind 0xc is itself such a list.
-
-
-
-
 
 
 // Accessors with an assertion: the compiler reads the field again at each use.
 static __forceinline Tuple *SrcOf(Tuple *t) { __assume(t != 0); return t->src; }
 static __forceinline unsigned char KindOf(Tuple *t) { unsigned char kind = t->kind; __assume(t != 0); return kind; }
 
-class ValidateNoWorkerWrite;
-template <class T, class Validate> class AccessControlled {
-public:
-    T value;
-};
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 extern const unsigned long RegAttrib[];
 

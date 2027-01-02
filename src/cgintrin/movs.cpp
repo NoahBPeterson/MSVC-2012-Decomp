@@ -2,6 +2,7 @@
 // build: ltcg
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 
 Tuple *__fastcall LoForceOprToType(Tuple *arg, TupleType type, Tuple *instr);
@@ -22,8 +23,6 @@ Tuple *__fastcall CgiMovsOtherOpCaller(unsigned long op, TupleType type, Tuple *
 }
 
 extern TupleType g_103fa5e8;
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
 // @ 0x1024d7d0 exact

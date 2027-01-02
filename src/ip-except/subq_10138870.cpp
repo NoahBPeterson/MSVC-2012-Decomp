@@ -6,12 +6,11 @@
 #include "callgraph.h"
 #include "bitvector.h"
 #include "exception_solver.h"
+#include "accesscontrolled.h"
 void SbvFreeList(tagBV *);
 unsigned long SbvNextEx(tagBV *, tagSBVNEXTPOS *);
 void SbvOr(tagBV *, tagBV *);
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 
 namespace InterProceduralExceptionOptimization { class CppEHRegionNode; }
 struct ExceptionSummary {

@@ -1,6 +1,5 @@
+#include "accesscontrolled.h"
 struct comment;
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<void (__fastcall *)(comment *), ValidateNoWorkerWrite> pob_comment;
 void coff_ltcg_comment(comment *c);
 void LtcgWriteMbyte(const char *p, int n);

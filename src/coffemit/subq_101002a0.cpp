@@ -3,6 +3,7 @@
 // Adapted from the 2005 source (MSVC-2005-Decomp/c2/coffemit.c:54).
 #include "module.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 struct COFF_INIT {
     unsigned short version;    // 0
@@ -17,12 +18,6 @@ struct COFF_INIT {
     unsigned char field_20;    // 0x20
 };
 
-template <class T, class Policy> class AccessControlled {
-public:
-    T value;
-    operator T() const { return value; }
-};
-class ValidateNoWorkerWrite;
 struct _iobuf;
 extern AccessControlled<_iobuf *, ValidateNoWorkerWrite> g_103e6fa8;          // the object file
 extern AccessControlled<void *(__fastcall *)(unsigned), ValidateNoWorkerWrite> g_103e6fb4;      // allocates
@@ -30,20 +25,12 @@ extern AccessControlled<void (__fastcall *)(int, const unsigned short *, int), V
 extern AccessControlled<unsigned long (__fastcall *)(), ValidateNoWorkerWrite> g_103e6fbc;      // the time stamp
 extern AccessControlled<unsigned long, ValidateNoWorkerWrite> g_103e6fa4;
 
-class ValidateNoWorkerWrite;
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> g_103e6fd8;
-class ValidateNoWorkerWrite;
 extern AccessControlled<unsigned, ValidateNoWorkerWrite> g_103e6fc4;
-class ValidateNoWorkerWrite;
 extern AccessControlled<long, ValidateNoWorkerWrite> g_103e6fc0;
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> g_103e6fb0;
-class ValidateNoWorkerWrite;
 extern AccessControlled<unsigned long, ValidateNoWorkerWrite> g_103e6fac;
-class ValidateNoWorkerWrite;
 extern AccessControlled<unsigned char, ValidateNoWorkerWrite> g_103e6fa2;
-class ValidateNoWorkerWrite;
 extern AccessControlled<unsigned short, ValidateNoWorkerWrite> g_103e6fa0;
 extern AccessControlled<int, ValidateNoWorkerWrite> CilToObjPass, Ltcg, Fcvtcil;
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
@@ -91,14 +78,14 @@ int __fastcall CoffInit(COFF_INIT *ci)
     g_103e6fb8.value = (void (__fastcall *)(int, const unsigned short *, int))ci->field_14;
     g_103e6fbc.value = (unsigned long (__fastcall *)())ci->field_18;
     g_103e6fa2.value = ci->field_20;
-    if (CilToObjPass)
+    if (CilToObjPass.value)
         g_103e6fc0.value = LtcgGetCilObjHeaderSize();
     else
         g_103e6fc0.value = 0;
     g_103e6fcc.value = (BTree<10, tagSTRINGTABLEITEM> *)Allocate<10, BTree<10, tagCOFF_PHYSSECT> >(7, 9, 1);
     g_103e6fdc.value = (BTree<10, tagCOFF_VIRTSECT> *)(Allocate<10, BTree<10, tagCOFF_PHYSSECT> >(7, 8, 1));
     g_103e6fe0.value = Allocate<10, BTree<10, tagCOFF_PHYSSECT> >(7, 8, 1);
-    g_103e6fe4.value = Allocate<10, BTree<10, tagCOFF_SYM> >(6, Ltcg && !Fcvtcil ? 0xe : 0xa);
+    g_103e6fe4.value = Allocate<10, BTree<10, tagCOFF_SYM> >(6, Ltcg.value && !Fcvtcil.value ? 0xe : 0xa);
     g_103e6fc4.value = 0;
     g_103e6fd8.value = 0;
     tlsContext.tls_58e8 = 0;
@@ -111,21 +98,21 @@ int __fastcall CoffInit(COFF_INIT *ci)
 
     unsigned long feat = 0;
     tagMOD *mod;
-    for (mod = ModListHead; mod; mod = mod->next) {
+    for (mod = ModListHead.value; mod; mod = mod->next) {
         tlsContext.moduleName = mod->name_4_char;
         if (!(mod->field_398_u & 1))
             break;
     }
     if (!mod)
         feat |= 2;
-    for (mod = ModListHead; mod; mod = mod->next) {
+    for (mod = ModListHead.value; mod; mod = mod->next) {
         tlsContext.moduleName = mod->name_4_char;
         if (mod->field_388_u & 8)
             break;
     }
     if (!mod)
         feat |= 4;
-    for (mod = ModListHead; mod; mod = mod->next) {
+    for (mod = ModListHead.value; mod; mod = mod->next) {
         tlsContext.moduleName = mod->name_4_char;
         if ((mod->field_398_u & 8) && !(mod->field_398_u & 0x80000000)) {
             feat |= 8;
@@ -133,21 +120,21 @@ int __fastcall CoffInit(COFF_INIT *ci)
         }
     }
     feat |= 0x80000090;
-    for (mod = ModListHead; mod; mod = mod->next) {
+    for (mod = ModListHead.value; mod; mod = mod->next) {
         tlsContext.moduleName = mod->name_4_char;
         if (!(mod->field_398_u & 0x4000))
             break;
     }
     if (!mod)
         feat |= 0x40000000;
-    for (mod = ModListHead; mod; mod = mod->next) {
+    for (mod = ModListHead.value; mod; mod = mod->next) {
         tlsContext.moduleName = mod->name_4_char;
         if (!(mod->field_394_16_1))
             break;
     }
     if (!mod)
         feat |= 0x100;
-    for (mod = ModListHead; mod; mod = mod->next) {
+    for (mod = ModListHead.value; mod; mod = mod->next) {
         tlsContext.moduleName = mod->name_4_char;
         if (!(mod->field_394 & 0x20000))
             break;

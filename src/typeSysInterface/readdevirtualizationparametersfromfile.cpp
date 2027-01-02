@@ -1,11 +1,10 @@
 // Reads the type ids and names that stay open for devirtualization from the parameter file.
 #include <stdio.h>
 #include <string.h>
+#include "accesscontrolled.h"
 #pragma intrinsic(strcmp)
 struct tagBV;
 struct tagRICHTYPE { unsigned id; };
-class ValidateNoWorkerWrite {};
-template <class T, class V> class AccessControlled { public: T value; };
 void SbvSetBit(tagBV *, unsigned long);
 extern char g_103faa00[];
 namespace TypeSystem {

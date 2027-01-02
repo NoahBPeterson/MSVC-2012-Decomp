@@ -1,7 +1,6 @@
 #include "fesymbol.h"
+#include "accesscontrolled.h"
 
-class ValidateNoWorkerWrite {};
-template <typename T, typename V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 
 extern "C" __declspec(dllimport) int * __stdcall PogoDbGetLogicalModule();

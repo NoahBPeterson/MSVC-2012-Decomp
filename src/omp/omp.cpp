@@ -4,7 +4,7 @@
 #include "fesymbol.h"
 #include "tuple.h"
 #include "context.h"
-
+#include "accesscontrolled.h"
 
 
 struct SymList { tagSYM *next; };
@@ -25,8 +25,6 @@ void OmpAddIntConstArg(Tuple *, TupleType, __int64);
 Tuple *OmpMakeInnerLoopAssume(unsigned char, tagSYM *, tagSYM *);
 Tuple *RdrAddCvts(Tuple **, TupleType, Tuple **);
 
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
 static __forceinline void SetLocals(Tuple *t, tagSYM *locals)
@@ -155,7 +153,6 @@ extern const tagOMPHELPER OmpHelperArray[];
 extern const unsigned long SymExtractOpcode[];
 extern const OMPHELPER_ENUM g_1001cc68[][2];    // atomic update of a float: by operator, double
 extern const OMPHELPER_ENUM g_1001cb48[][2][4]; // of an integer: by operator, unsigned, log2 of the size
-class ValidateNoWorkerWrite;
 extern AccessControlled<long, ValidateNoWorkerWrite> g_103e81d8;               // numbers the call symbols
 extern TupleType g_103e81e0;
 

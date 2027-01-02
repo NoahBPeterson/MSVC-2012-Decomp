@@ -11,6 +11,7 @@ struct tagMOD;
 #pragma pack(pop)
 struct tagPCHFILELIST;
 #include <string.h>
+#include "accesscontrolled.h"
 struct tagPCHFILELIST {
     tagPCHFILELIST *next;
     unsigned short *name;
@@ -28,8 +29,6 @@ public:
     T value;
 };
 extern LockedAccess<tagPCHFILELIST *, global_symtab_lock> PchList;
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 void *p2malloc(unsigned);
 unsigned short *p2wcsdup(const unsigned short *);

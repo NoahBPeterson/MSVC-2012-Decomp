@@ -1,13 +1,9 @@
 #include "managed.h"
 #include "context.h"
+#include "accesscontrolled.h"
 struct tagWVMOVERLAY {
     tagWVMOVERLAY *next;
     tagSYM *current, *pending;
-};
-class ValidateNoWorkerWrite;
-template<class T, class Policy> class AccessControlled {
-public:
-    T value;
 };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 void WvmAllocUnrefLocal(tagSYMBOL *);

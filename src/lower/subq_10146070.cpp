@@ -4,6 +4,7 @@
 #include "func.h"
 #include "accessors.h"
 #include "context.h"
+#include "accesscontrolled.h"
 
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
@@ -61,12 +62,6 @@ public:
     static Tuple *MakeUnary(unsigned long, TupleType, Tuple *, Tuple *, Insert, Tuple *);
 };
 
-class ValidateNoWorkerWrite {};
-template <class T, class V> class AccessControlled {
-    T value;
-public:
-    __forceinline operator T() const { return value; }
-};
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
 extern TupleType g_103fa7a8;       // the type of a shift count
@@ -155,7 +150,7 @@ static __forceinline int IsConstant(Tuple *t)
 static __forceinline unsigned long AndOpcode(Tuple *t)
 {
     unsigned long opcode = 0xa;
-    if (tlsContext.optimizing && !FWvmSafe) {
+    if (tlsContext.optimizing && !FWvmSafe.value) {
         Tuple *src = t->src;
         if (IsSymbol(src) && IsConstant(src->next)) {
             if (Value(Read_next(src)) == 0xff) {

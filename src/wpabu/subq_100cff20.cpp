@@ -4,6 +4,7 @@
 #include "fesymbol.h"
 #include "accessors.h"
 #include "symbol.h"
+#include "accesscontrolled.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -26,8 +27,6 @@ struct SwitchCase {
     long high;                      // 0x14
 };
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 extern const unsigned char TupCCReverse[];

@@ -4,8 +4,7 @@
 #include "fesymbol.h"
 #include <string.h>
 #include "context.h"
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
+#include "accesscontrolled.h"
 extern AccessControlled<tagMOD *, ValidateNoWorkerWrite> ModListHead;
 long datalloc(tagSYMBOL *);
 int to_be_emitted(tagSYMBOL *, int);

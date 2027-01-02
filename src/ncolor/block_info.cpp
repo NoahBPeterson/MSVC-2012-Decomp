@@ -2,6 +2,7 @@
 #include "func.h"
 #include "block.h"
 #include "context.h"
+#include "accesscontrolled.h"
 struct tagSYMBOL;
 struct tagHOTZONE;
 struct tagNCOLTUPNUMLIST;
@@ -14,8 +15,6 @@ struct ClusterSlot {
 struct tagNCOLMINLIVE {
     char fields[0x10];
 };
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 char *getmem(unsigned, unsigned);
 void FgBuildFlowGraphMinimal(tagFUNC *, bool);

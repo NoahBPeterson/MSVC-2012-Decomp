@@ -1,3 +1,4 @@
+#include "accesscontrolled.h"
 struct _iobuf;
 struct tagCOFF_PHYSSECT {
     char field_0[0x1c];
@@ -16,10 +17,7 @@ struct CilSection {
 };
 #pragma pack(pop)
 
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<CilSection *, ValidateNoWorkerWrite> g_103e7f90;
-class ValidateNoWorkerWrite;
 extern AccessControlled<BTree<10, tagCOFF_PHYSSECT> *, ValidateNoWorkerWrite> g_103e6fe0;
 void UtcCOMWriteCilObjHeader(_iobuf *, unsigned long, unsigned long, unsigned long, unsigned long);
 

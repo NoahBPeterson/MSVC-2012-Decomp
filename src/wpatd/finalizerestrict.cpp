@@ -3,9 +3,8 @@
 // knows which registers they leave alone: entry stays in ecx and the second set in edx across all of them.
 #include "callgraph.h"
 #include "fesymbol.h"
+#include "accesscontrolled.h"
 struct tagBV;
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 

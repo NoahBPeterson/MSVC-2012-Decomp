@@ -3,9 +3,8 @@
 #include "tuple.h"
 #include "context.h"
 #include "block.h"
+#include "accesscontrolled.h"
 
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
 struct tagNCOLREGION;

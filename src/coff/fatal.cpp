@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t-
 // The COFF writer's fatal error exit.
+#include "accesscontrolled.h"
 class rwlock;
 extern rwlock *global_symtab_lock;
 
@@ -9,18 +10,12 @@ enum COFF_ERROR {
     ce_14 = 14,
 };
 
-class ValidateNoWorkerWrite;
 
 unsigned short *__fastcall __NMSG_TEXT(unsigned);
 __declspec(noreturn) void __fastcall io_fatal(int, unsigned short *, unsigned short *);
 void __fastcall assert(const unsigned short *, int);
 
 // Wrappers whose first member is the guarded value.
-template <class T, class V>
-class AccessControlled {
-public:
-    T value;
-};
 
 template <class T, rwlock *&Lock>
 class LockedAccess {

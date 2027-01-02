@@ -1,5 +1,6 @@
 // build: /EHs-c-
 #include "rwlock.h"
+#include "accesscontrolled.h"
 struct tagSYMBOL;
 char *getmem(unsigned, unsigned);
 extern rwlock *global_symtab_lock;
@@ -25,8 +26,6 @@ template<class T> struct VectorEntry {
     T value;
     tagSYMBOL *symbol;
 };
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<VectorEntry<tagXMMVALTYPE> *, ValidateNoWorkerWrite> g_103e800c;
 extern AccessControlled<VectorEntry<tagYMMVALTYPE> *, ValidateNoWorkerWrite> g_103e8014;
 

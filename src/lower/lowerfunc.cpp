@@ -9,6 +9,7 @@
 #include "bitvector.h"
 #include "context.h"
 #include "func.h"
+#include "accesscontrolled.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -24,8 +25,6 @@ enum tagMEMPOOL { MEMPOOL_9 = 9 };
 struct RegionItem { char field_0[0x14]; unsigned char flags; };
 struct RegionList { RegionItem *item; RegionList *next; };
 
-class ValidateNoWorkerWrite;
-template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> RTC_GZFlag;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 extern TupleType g_103fa6fc;

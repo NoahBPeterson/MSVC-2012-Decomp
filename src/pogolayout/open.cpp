@@ -1,6 +1,7 @@
 // Functions still open; notes record what differs.
 // The structures are declared here with the names pogolayoutaffinity.cpp uses (the shared header names the fields
 // of a component by offset only).
+#include "accesscontrolled.h"
 struct tagPOGOCOMP;
 
 // A weighted edge between two components.
@@ -26,13 +27,6 @@ struct tagPOGOCOMP {
 
 struct tagCALLGRAPHNODE;
 
-class ValidateNoWorkerWrite {};
-
-template <class T, class V>
-class AccessControlled {
-public:
-    T value;
-};
 
 extern AccessControlled<unsigned long, ValidateNoWorkerWrite> PogoPrepNodeCount;
 extern AccessControlled<tagCALLGRAPHNODE **, ValidateNoWorkerWrite> g_103fa260;   // the nodes, PogoPrepNodeCount of them

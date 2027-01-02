@@ -1,14 +1,13 @@
 #include "fesymbol.h"
 #include "func.h"
 #include "context.h"
+#include "accesscontrolled.h"
 struct tagSYMTAB;
 struct KeyList {
     unsigned long key;
     int field_4;
     KeyList *next;
 };
-class ValidateNoWorkerWrite {};
-template<class T, class Policy> class AccessControlled { public: T value; };
 class SymbolEmission {
 public:
     static AccessControlled<bool, ValidateNoWorkerWrite> DeferSymbolEmission;

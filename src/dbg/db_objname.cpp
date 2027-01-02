@@ -3,6 +3,7 @@
 #include "fesymbol.h"
 #include "module.h"
 #include <string.h>
+#include "accesscontrolled.h"
 struct tagMOD;
 namespace CPPCollectionClasses {
 template<int N> class PooledMemoryAllocator {};
@@ -64,8 +65,6 @@ protected:
 };
 }
 #pragma intrinsic(strlen)
-class ValidateNoWorkerWrite;
-template<class T, class P> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Self_build;
 extern "C" __declspec(dllimport) wchar_t *__cdecl _wfullpath(wchar_t *, const wchar_t *, unsigned);
 extern "C" __declspec(dllimport) int __stdcall WideCharToMultiByte(unsigned, unsigned long, const wchar_t *, int, char *, int, const char *, int *);

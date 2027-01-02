@@ -6,14 +6,13 @@
 #include "fesymbol.h"
 #include "tuple.h"
 #include "context.h"
+#include "accesscontrolled.h"
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 
 enum tagMEMPOOL { PoolZero };
 struct tagSYMBOL;
 struct tagCALLGRAPHNODE;
-
-
 
 
 struct tagPGDVALUEPROBERECORD {
@@ -32,7 +31,6 @@ struct tagPGDVALUEDATARECORD {
     __int64 value;
     __int64 count;
 };
-
 
 
 typedef void (__fastcall *Insert)(Tuple *, Tuple *);
@@ -54,8 +52,6 @@ Tuple *__fastcall OptInstrExpr(Tuple *);
 void __fastcall PogoAnnotateValueBranch(Tuple *branch, __int64 notTaken, __int64 taken);
 int __cdecl PogoWriteLog(const char *fmt, ...);
 
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> FPogoDataSetsRead;                              // set once the data sets were read
 
 // The thread's state; part of it is an object of its own at +8.

@@ -6,7 +6,7 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-
+#include "accesscontrolled.h"
 
 
 struct tagVALTABLEENTRY {
@@ -17,8 +17,6 @@ struct tagVALTABLEENTRY {
 
 void VtInit(tagVALTABLEENTRY **table);
 
-class ValidateNoWorkerWrite;
-template<class T, class Validator> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 extern const unsigned long RegAttrib[];
 

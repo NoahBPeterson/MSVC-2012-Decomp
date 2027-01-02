@@ -9,12 +9,8 @@
 #include "tuple.h"
 #include "context.h"
 #include "mainmod.h"
+#include "accesscontrolled.h"
 
-class ValidateNoWorkerWrite {};
-template<class T, class V> class AccessControlled {
-public:
-    T value;
-};
 
 extern AccessControlled<int, ValidateNoWorkerWrite> MSILLowered;
 extern AccessControlled<int, ValidateNoWorkerWrite> InlineLog;

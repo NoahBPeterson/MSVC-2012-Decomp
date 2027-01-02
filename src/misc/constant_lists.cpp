@@ -1,6 +1,7 @@
 // build: /EHs-c-
 #include "rwlock.h"
 #include "real_constant.h"
+#include "accesscontrolled.h"
 
 struct tagSYMBOL;
 char *getmem(unsigned, unsigned);
@@ -26,8 +27,6 @@ template<class T> struct VectorEntry {
     T value;
     tagSYMBOL *symbol;
 };
-template <class T, class Validation> class AccessControlled { public: T value; };
-class ValidateNoWorkerWrite;
 extern AccessControlled<FloatEntry *, ValidateNoWorkerWrite> g_103e8008;
 
 // @ 0x100f40b0 forced frame align pad; conv ??0AutoWriteLock@@QAE@PAVrwlock@@PADH@Z dead=2,3
