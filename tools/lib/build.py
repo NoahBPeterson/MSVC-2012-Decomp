@@ -70,12 +70,13 @@ _tree, _names = {}, {}
 def _sources(root):
     """{path in lower case: path} of everything under src/: the compiler does not tell cases apart."""
     if root not in _tree:
-        _tree[root] = {}
+        tree = {}
         for d, _s, fs in os.walk(os.path.join(root, "src")):
             r = os.path.relpath(d, root).replace(os.sep, "/")
             for f in fs:
                 if not f.endswith(".txt"):
-                    _tree[root][(r + "/" + f).lower()] = r + "/" + f
+                    tree[(r + "/" + f).lower()] = r + "/" + f
+        _tree[root] = tree       # only now that it is whole: other threads read it (gate.py builds with several)
     return _tree[root]
 
 
