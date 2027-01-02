@@ -1,6 +1,7 @@
 // src/pogo/pogo.h as fleet session s021 wrote it; its files build with this one
 // Types and declarations for pogo.obj (the profile-guided optimisation support).
 #pragma once
+#include "probeinfo.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "tuple.h"
@@ -60,17 +61,6 @@ extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 extern AccessControlled<_iobuf *, ValidateNoWorkerWrite> PogoLogFile;
 extern "C" void __declspec(dllimport) __stdcall PogoDbCloseFunction();
 
-struct tagPROBEINFO {
-    tagPOGOCALLSITE *callsite;                      // 0
-    int field_4;
-    unsigned field_8;                               // 8
-    int field_c;
-    int field_10;                                   // 0x10
-    unsigned char field_14;                         // 0x14
-    int field_18[0xc];
-    unsigned char field_48;                         // 0x48
-};
-
 struct tagPOGOBRANCHINFO {
     int field_0[3];
     POGOBRANCHSTATUS status;                        // 0xc
@@ -99,7 +89,6 @@ struct FuncFlags {
     int field_0[0x3f];
     int flags;                                          // 0xfc
 };
-
 
 // A probe's data, as kept on a tuple (Tuple::field_28).
 struct PogoProbeData {

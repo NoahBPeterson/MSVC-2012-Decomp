@@ -112,7 +112,7 @@ void PogoFgScaleCountsPropagation(tagFUNC *func)
         if (HasCountedSucc(done->last)) {
             tagPROBEINFO *probe = done->last->last->prev->probe;
             tagARC *out = FgAddArc(func, done->last, after);
-            out->count = probe->notTaken;
+            out->count = probe->branch.notTaken;
             out->counted = 1;
         } else {
             tagARC *out = FgAddArc(func, done->last, after);
@@ -249,15 +249,15 @@ void PogoFgCreateScaledZeroCounts(tagFUNC *func, tagBLOCK *first, tagBLOCK *last
             tagARC *taken;
             tagARC *notTaken;
             FgTakenNotTaken(block, &taken, &notTaken);
-            probe->taken = taken->count;
-            probe->notTaken = notTaken->count;
+            probe->branch.taken = taken->count;
+            probe->branch.notTaken = notTaken->count;
         } else if (t->kind == KIND_SWITCH) {
             for (tagARC *arc = block->succs; arc; arc = arc->nextOut)
                 arc->flags &= ~ARC_SEEN;
             for (SwitchCase *item = (SwitchCase *)t->cases; item; item = item->next)
                 item->counts->probability = NextArcTo(block, item->label)->count;
             if (t->condition_3c)
-                t->probe->defaultProbability = NextArcTo(block, t->condition_3c)->count;
+                t->probe->value.defaultProbability = NextArcTo(block, t->condition_3c)->count;
         }
     }
 }

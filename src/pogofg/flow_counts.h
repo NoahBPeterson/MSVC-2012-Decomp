@@ -7,6 +7,7 @@
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
+#include "probeinfo.h"
 
 struct tagBLOCK;
 struct tagSYMBOL;
@@ -37,54 +38,6 @@ struct ProbeCounters {
     __int64 *values;                                    // 0x1c
     unsigned *callProbes;                               // 0x20
     char field_24[0x1c];
-};
-// What a profile knows about a branch or a switch; a pragma tuple has the first fields only.
-struct tagPROBEINFO {
-    ProbeCounters *counters;
-    int kind;                                           // 0x4
-    int id;                                             // 0x8
-    int field_c;
-    union {
-        int merged;                                     // 0x10: 3 for a branch whose counts were put together
-        unsigned *valueCount;                           //       of a switch: how many values were counted
-    };
-    union {
-        struct {
-            unsigned char copy;                         // 0x14: which copy of the branch it is
-            unsigned char field_15;
-            unsigned short flags;                       // 0x16
-        };
-        int callCopy;                                   // 0x14: of a call
-    };
-    union {
-        int field_18;
-        __int64 fixedCount;                             // 0x18: of a probe that needs no counter
-        struct {
-            __int64 **valueCounts;                      // 0x18: how often each of the values came
-            __int64 *total;                             // 0x1c: how often a switch ran
-        };
-    };
-    union {
-        __int64 taken;                                  // 0x20
-        struct {
-            int switchKind;                             //       SWITCH_CASES_ONLY or another number
-            int switchFlags;                            // 0x24
-        };
-    };
-    __int64 notTaken;                                   // 0x28
-    __int64 defaultCount;                               // 0x30: of a switch
-    __int64 defaultProbability;                         // 0x38
-    __int64 field_40;
-    unsigned char field_48;
-    unsigned char filled : 1;                           // 0x49: notTaken holds the count of the calls that left
-    unsigned char isCall : 1;
-    unsigned char field_49_2 : 1;
-    unsigned char field_49_3 : 1;
-    unsigned char field_49_4 : 1;
-    unsigned char simulated : 1;                        // the block is split here for an exception
-    unsigned char mayThrow : 1;
-    unsigned char field_49_7 : 1;
-    unsigned char field_4a;
 };
 
 #pragma pack(push, 1)

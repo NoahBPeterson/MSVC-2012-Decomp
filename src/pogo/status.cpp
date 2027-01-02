@@ -4,12 +4,12 @@
 // @ 0x10207380 forced frame align pad
 void __fastcall PogoSetBranchStatusDammit(tagPROBEINFO *pi, POGOBRANCHSTATUS status)
 {
-    if (pi->field_10 <= 2) {
+    if (pi->branch.type <= 2) {
         tagPOGOBRANCHINFO *info = PogoLookupBranchInfo(pi);
         if (info)
             info->status = status;
         else
-            PogoAddBranchStatus(pi->callsite, pi->field_8, pi->field_14,
-                                (POGOBRANCHTYPE)pi->field_10, status, 0);
+            PogoAddBranchStatus(pi->callsite, pi->id, pi->branch.copy,
+                                pi->branch.type, status, 0);
     }
 }

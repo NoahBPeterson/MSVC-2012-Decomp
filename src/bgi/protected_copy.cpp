@@ -1,5 +1,6 @@
 // build: ltcg
 // Copies a parameter that an overrun could change into a local variable that is safe from it.
+#include "probeinfo.h"
 #include "fesymbol.h"
 #include "func.h"
 #include <stdio.h>
@@ -38,8 +39,6 @@ struct tagSYM {
     char field_31[7];
     tagSYM *copy;                                   // 0x38: the safe variable
 };
-#pragma pack(push, 1)
-#pragma pack(pop)
 
 class Tuple {
 public:
@@ -72,10 +71,6 @@ public:
     static Tuple *AppendDst(Tuple *, Tuple *);
 };
 
-struct tagPROBEINFO {
-    char field_0[0x49];
-    unsigned char flags;
-};
 struct SYMBOLNODE {
     SYMBOLNODE *next;
     tagSYMBOL *symbol;
@@ -240,7 +235,7 @@ tagSYMBOL *BGIMakeProtectedCopy(tagFUNC *fn, Tuple *, tagSYM *sym, Tuple *leaf, 
             }
             if (tlsContext.profileMode && (PogoMdIntrinIsCall(0xac) || CgiIntrinProducesFlow(0xac))) {
                 tlsContext.graphChanges = 1;
-                PogoSetCallIntrInfo(call, 0)->flags |= 0x20;
+                PogoSetCallIntrInfo(call, 0)->call.flags_49 |= 0x20;
             }
         } else {
             __int64 bytes = ByteSize(type.bits);

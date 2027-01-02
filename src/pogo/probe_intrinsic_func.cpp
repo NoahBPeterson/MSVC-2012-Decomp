@@ -84,7 +84,7 @@ void __fastcall PogoProbeIntrinsicFunc(Tuple *start, tagPROBEINFO *info, int)
                 next->field_28 = 0;
             if (t->kind == KIND_BRANCH && IsRealBranch(t)) {
                 tagPROBEINFO *probe = PogoSetBranchInfo(t, PBT_INTRINSIC, id);
-                probe->branch.site = site++;
+                probe->branch.copy = site++;
                 if (State()->profileMode == 2) {
                     PogoSetBranchStatusDammit(probe, PBS_NONE);
                     if (site == 1 && info->call.flag_100) {

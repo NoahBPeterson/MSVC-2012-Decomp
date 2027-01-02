@@ -1,17 +1,12 @@
 // Profile-guided loop unrolling: guarding and peeling a loop.
 // The structures here have more fields than the ones in pogolur.h.
+#include "probeinfo.h"
 #include "block.h"
 #include "context.h"
 #include "loop.h"
 #include "tuple.h"
 struct tagPROBELABELINFO {
     __int64 value;
-};
-struct tagPROBEINFO {
-    char pad_0[0x16];
-    unsigned short flags;                       // +0x16
-    char pad_18[0x28 - 0x18];
-    __int64 count;                              // +0x28
 };
 enum POGOBRANCHTYPE { PBT_3 = 3 };
 
@@ -21,7 +16,7 @@ void __fastcall PogoPlaceScaleProbes(Tuple *, Tuple *);
 tagPROBELABELINFO *__fastcall PogoSetLabelInfo(Tuple *t, __int64 value);
 tagPROBEINFO *__fastcall PogoSetBranchInfo(Tuple *t, POGOBRANCHTYPE type, unsigned int extra);
 
-// @ 0x10213500 forced shrinkwrap off; reg t172 edx; reg t95 ecx; reg t134 ecx; reg t137 eax
+// @ 0x10213500 forced shrinkwrap off; reg t222 edx; reg t137 ecx; reg t199 ecx; reg t197 eax
 void __fastcall PogoLurGuardAndPeel(tagLOOP *loop, int count, Tuple *label)
 {
     if (count) {
@@ -38,8 +33,8 @@ void __fastcall PogoLurGuardAndPeel(tagLOOP *loop, int count, Tuple *label)
         *tlsContext.tls_1089c -= tlsContext.tls_108a0 * info->value;
         Tuple *branch = (Tuple *)(unsigned long)label->refs->type;
         tagPROBEINFO *probe = PogoSetBranchInfo(branch, PBT_3, 0);
-        probe->count = loop->field_c->count;
-        probe->flags |= 0x10;
+        probe->branch.notTaken = loop->field_c->count;
+        probe->branch.flags |= 0x10;
         PogoLurUpdateLoopBranch(label);
         PogoPlaceScaleProbes(label->prev, branch->next);
     }

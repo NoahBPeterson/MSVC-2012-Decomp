@@ -1,5 +1,6 @@
 // build: ltcg
 // Gives the counts of the profile to a flow graph that was read from the database: to its blocks, its arcs and its calls.
+#include "probeinfo.h"
 #include "arc.h"
 #include "func.h"
 #include <string.h>
@@ -9,36 +10,6 @@
 struct tagGRAPHNODE;
 struct tagGRAPHEDGE;
 
-struct ValueCount {
-    unsigned count;                                     // 0x00
-};
-struct ValueRecords {
-    __int64 *values;                                    // 0x00
-};
-// What an indirect call was made to.
-struct TargetProbe {
-    int field_0[4];
-    ValueCount *valueCount;                             // 0x10
-    ValueRecords *targets;                              // 0x14, each plus 1
-    ValueRecords *hits;                                 // 0x18, how often each was called
-};
-struct tagPROBEINFO {
-    int field_0[2];
-    int first;                                          // 0x08, the number of the probe's first counter
-    int field_c;
-    int field_10;
-    unsigned char copy;                                 // 0x14, which copy of the branch it is
-    char field_15[3];
-    TargetProbe *targets;                               // 0x18, of an indirect call
-    __int64 *total;                                     // 0x1c, how often a switch ran
-    __int64 taken;                                      // 0x20
-    __int64 notTaken;                                   // 0x28; of a call: the calls that did not come back
-    __int64 defaultCount;                               // 0x30, of a switch
-    int field_38[2];
-    __int64 fixedCount;                                 // 0x40, -1: none
-    unsigned short site;                                // 0x48
-    unsigned short flags;                               // 0x4a
-};
 struct tagBLOCK;
 // A call of a block.
 struct ProbeLink {
@@ -106,10 +77,10 @@ __declspec(noinline) void PogoPrepSetFGCount(tagBLOCK *block, __int64 count)
 
 __declspec(noinline) int PogoGetCallInfoCount(tagPROBEINFO *probe, POGOCALLPROBETYPES type, __int64 *out)
 {
-    if (!PogoGetProfileCount(probe->first + probe->site * 2 + type, out))
+    if (!PogoGetProfileCount(probe->id + probe->call.copy * 2 + type, out))
         return 0;
-    if (probe->flags & 0x10) {
-        __int64 value = probe->fixedCount;
+    if (probe->call.flags_4a & 0x10) {
+        __int64 value = probe->call.count;
         if (value == -1)
             return 0;
         *out = value;
@@ -138,24 +109,24 @@ void PogoPrepAnnotateFlowGraph(tagFLOWGRAPH *graph)
             __int64 enteredCount = entered;
             if (link->isEH) {
                 FPogoHasEH.Set(1);
-                PogoGetProfileCount(probe->first, &leftCount);
+                PogoGetProfileCount(probe->id, &leftCount);
                 if (!block->counted && link == ((BlockProbes *)block->field_24)->calls) {
                     ((BlockProbes *)block->field_24)->startsWithEH = 1;
                     entered = leftCount;
                 }
             } else {
-                TargetProbe *targets = probe->targets;
+                tagPROBEINFO *targets = probe->call.targets;
                 if (targets) {
                     entered = 0;
-                    unsigned n = targets->valueCount->count;
+                    unsigned n = *targets->value.count;
                     if (n) {
-                        __int64 *value = targets->hits->values;
+                        __int64 *value = *targets->value.counts;
                         do {
                             entered += *value++;
                         } while (--n);
                     }
                 } else {
-                    if (!PogoIsCallProbe(probe->first))
+                    if (!PogoIsCallProbe(probe->id))
                         continue;
                     if (!PogoGetCallInfoCount(probe, CALL_ENTERED, &enteredCount))
                         continue;
@@ -171,7 +142,7 @@ void PogoPrepAnnotateFlowGraph(tagFLOWGRAPH *graph)
                 tlsContext.blockEntered[block->number_u] = 1;
                 PogoPrepSetFGCount(block, entered);
             }
-            probe->notTaken = entered - left;
+            probe->branch.notTaken = entered - left;
         }
         BlockProbes *probes = (BlockProbes *)block->field_24;
         switch (probes->kind) {
@@ -180,19 +151,19 @@ void PogoPrepAnnotateFlowGraph(tagFLOWGRAPH *graph)
             tagARC *notTaken, *taken;
             FgTakenNotTaken(block, &first, &second);
             tagPROBEINFO *branch = probes->probe;
-            int known = PogoGetProfileCount(branch->first + branch->copy * 2, &branch->taken);
+            int known = PogoGetProfileCount(branch->id + branch->branch.copy * 2, &branch->branch.taken);
             taken = first;
             if (known && !taken->counted) {
                 taken->counted = 1;
-                taken->count = branch->taken;
+                taken->count = branch->branch.taken;
             }
-            int index = branch->copy * 2 + 1;
-            index += branch->first;
-            known = PogoGetProfileCount(index, &branch->notTaken);
+            int index = branch->branch.copy * 2 + 1;
+            index += branch->id;
+            known = PogoGetProfileCount(index, &branch->branch.notTaken);
             notTaken = second;
             if (known && !notTaken->counted) {
                 notTaken->counted = 1;
-                notTaken->count = branch->notTaken;
+                notTaken->count = branch->branch.notTaken;
             }
             if (taken->counted && notTaken->counted && !block->counted)
                 {
@@ -205,11 +176,11 @@ void PogoPrepAnnotateFlowGraph(tagFLOWGRAPH *graph)
             tagPROBEINFO *probe = probes->probe;
             if (probes->defaultBlock) {
                 tagARC *arc = FindArc(block, probes->defaultBlock);
-                arc->count = probe->defaultCount;
+                arc->count = probe->value.defaultCount;
                 arc->counted = 1;
             }
             if (!block->counted) {
-                block->count = *probe->total;
+                block->count = *probe->value.totals;
                 block->counted = 1;
             }
             for (SwitchCase *c = ((BlockProbes *)block->field_24)->cases; c; c = c->next) {

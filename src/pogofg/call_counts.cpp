@@ -29,10 +29,10 @@ __declspec(noinline) int PogoIsCallProbe(unsigned index)
 }
 __declspec(noinline) int PogoGetCallInfoCount(tagPROBEINFO *probe, POGOCALLPROBETYPES type, __int64 *out)
 {
-    if (!PogoGetProfileCount(probe->id + probe->field_48 * 2 + type, out))
+    if (!PogoGetProfileCount(probe->id + probe->call.copy * 2 + type, out))
         return 0;
-    if (probe->field_4a & 0x10) {
-        __int64 value = probe->field_40;
+    if (probe->call.flags_4a & 0x10) {
+        __int64 value = probe->call.count;
         if (value == -1)
             return 0;
         *out = value;
@@ -43,7 +43,7 @@ __declspec(noinline) int PogoGetCallInfoCount(tagPROBEINFO *probe, POGOCALLPROBE
 CHECKED_READ(probe)
 static __forceinline int CounterOf(tagPROBEINFO *probe)
 {
-    int counter = probe->id + probe->field_48 * 2;
+    int counter = probe->id + probe->call.copy * 2;
     __assume(probe != 0);
     return counter;
 }
@@ -63,7 +63,7 @@ int PogoFgSimulateSEHFlow(tagFUNC *func)
             switch ((unsigned long)t->opcode) {
             case 0x18: {
                 tagPROBEINFO *probe = t->probe;
-                if (probe && probe->mayThrow && !probe->filled) {
+                if (probe && probe->call.mayThrow && !probe->call.filled) {
                     block = PogoFgI64SplitBlock(func, block, t);
                     changed = 1;
                 }
@@ -71,9 +71,9 @@ int PogoFgSimulateSEHFlow(tagFUNC *func)
             }
             case 0x549: {
                 tagPROBEINFO *probe = t->probe;
-                ((ProbeCounters *&)tlsContext.callsite) = probe->counters;
-                probe->isCall = PogoIsCallProbe(probe->id);
-                if (probe->isCall) {
+                tlsContext.callsite = probe->callsite;
+                probe->call.isCall = PogoIsCallProbe(probe->id);
+                if (probe->call.isCall) {
                     tlsContext.tls_10884 = 1;
                     Tuple *entered = Tuple::MakeProbeWithInfo(PogoAllocProbeInfoFromPool(PROBE_COUNT, 0));
                     tagPROBEINFO *enteredProbe = Read_probe(entered);
@@ -84,7 +84,7 @@ int PogoFgSimulateSEHFlow(tagFUNC *func)
                     leftProbe->id = CounterOf(probe) + 1;
                     Tuple::InsertAfter(t, left);
                     block = PogoFgI64SplitBlock(func, block, t);
-                    probe->simulated = 1;
+                    probe->call.noProbes = 1;
                     changed = 1;
                     block->preds->flags |= ARC_IGNORED;
                     FgChangeSource(FindArc(block, t->label_30->symbol->label->prev->bb), block->prev, func);
@@ -169,16 +169,16 @@ static __forceinline int IsNoReturnCall(Tuple *t)
 }
 
 // Reads what the profile counted at `t`, a call or an intrinsic, and gives it to the block.
-// @ 0x1020bd20 forced prio _number$1 first; reg t463 edx; prio _t$1 last; cjoin _mayNotReturn$15548 _returned$2$15606; prio t478 last; prio t482 last
+// @ 0x1020bd20 forced prio _number$1 first; reg t495 edx; prio _t$1 last; cjoin _mayNotReturn$15745 _returned$2$15803; prio t510 last; prio t514 last
 void PogoFgGatherCallIntrinCounts(tagBLOCK *block, Tuple *t, tagPROBEINFO *probe)
 {
     int number = block->number;
     __int64 left = 0;
-    if (probe->simulated)
+    if (probe->call.noProbes)
         return;
     int noReturn = IsNoReturnCall(t);
-    if (probe->filled) {
-        if (!probe->isCall)
+    if (probe->call.filled) {
+        if (!probe->call.isCall)
             return;
         if (noReturn) {
             tlsContext.tls_1086c[number] = 0;
@@ -186,17 +186,17 @@ void PogoFgGatherCallIntrinCounts(tagBLOCK *block, Tuple *t, tagPROBEINFO *probe
             tlsContext.blockLeft[number] = 0;
             return;
         }
-        tlsContext.tls_10878[number] += probe->notTaken;
+        tlsContext.tls_10878[number] += probe->branch.notTaken;
         tlsContext.tls_1086c[number] = 1;
         return;
     }
     if (!tlsContext.tls_1087c) {
-        probe->isCall = PogoIsCallProbe(probe->id);
-        if (!probe->isCall) {
-            probe->filled = 1;
+        probe->call.isCall = PogoIsCallProbe(probe->id);
+        if (!probe->call.isCall) {
+            probe->call.filled = 1;
             return;
         }
-    } else if (probe->field_4a & 2) {
+    } else if (probe->call.flags_4a & 2) {
         return;
     }
     __int64 entered;
@@ -220,10 +220,10 @@ void PogoFgGatherCallIntrinCounts(tagBLOCK *block, Tuple *t, tagPROBEINFO *probe
             returned = 0;
         tlsContext.blockLeft[number] = returned;
         if (!tlsContext.tls_1087c) {
-            probe->notTaken = calls - returned;
-            probe->filled = 1;
+            probe->branch.notTaken = calls - returned;
+            probe->call.filled = 1;
         }
     }
-    tlsContext.tls_10878[number] += probe->notTaken;
+    tlsContext.tls_10878[number] += probe->branch.notTaken;
     tlsContext.tls_1086c[number] = 1;
 }

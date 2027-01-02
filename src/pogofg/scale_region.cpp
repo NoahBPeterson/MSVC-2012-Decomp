@@ -13,8 +13,8 @@ __declspec(noinline) __int64 PogoNonReturnCount(Tuple *first, Tuple *last)
     for (Tuple *t = first; t != last->next; t = t->next)
         if (t->flags & TUPLE_IS_INSTR) {
             tagPROBEINFO *probe = t->probe;
-            if (probe && probe->kind == PROBE_INTRINSIC && !probe->simulated)
-                count += probe->notTaken;
+            if (probe && probe->kind == PROBE_INTRINSIC && !probe->call.noProbes)
+                count += probe->branch.notTaken;
         }
     return count;
 }
@@ -66,30 +66,30 @@ void PogoFgScaleRegion(tagFUNC *func, tagBLOCK *before, tagBLOCK *after)
         else if (tlsContext.blockEntered[number])
             tlsContext.blockLeft[number] = Scale(Read_blockLeft(&tlsContext)[number], to, from);
         for (Tuple *t = block->first->next; t != block->last; t = t->next) {
-            if (t->kind == KIND_CALL && t->probe && t->probe->filled) {
+            if (t->kind == KIND_CALL && t->probe && t->probe->call.filled) {
                 tagPROBEINFO *probe = t->probe;
-                probe->notTaken = Scale(probe->notTaken, to, from);
+                probe->branch.notTaken = Scale(probe->branch.notTaken, to, from);
             } else if (t->kind == KIND_INTRINSIC && PogoMdIntrinIsCall(Read_intrinsic(t))) {
                 tagPROBEINFO *probe = t->probe;
-                probe->notTaken = Scale(probe->notTaken, to, from);
+                probe->branch.notTaken = Scale(probe->branch.notTaken, to, from);
             } else if (t->kind == KIND_SWITCH) {
                 tagPROBEINFO *probe = t->probe;
-                if (probe->switchKind == SWITCH_CASES_ONLY)
+                if (probe->value.kind == SWITCH_CASES_ONLY)
                     continue;
-                __int64 total = ScaleTo(&probe->defaultCount, to, from);
+                __int64 total = ScaleTo(&probe->value.defaultCount, to, from);
                 for (SwitchCase *item = (SwitchCase *)t->cases; item; item = item->next) {
                     item->counts->count = Scale(item->counts->count, to, from);
                     total += item->counts->count;
                 }
-                *probe->total = total;
-                for (unsigned i = 0; i < *probe->valueCount; i++) {
-                    __int64 *counts = *probe->valueCounts;
+                *probe->value.totals = total;
+                for (unsigned i = 0; i < *probe->value.count; i++) {
+                    __int64 *counts = *probe->value.counts;
                     counts[i] = Scale(counts[i], to, from);
                 }
             } else if (t->kind == KIND_BRANCH && MayFallThrough(t) && t->opcode != OP_JUMP_IF) {
                 tagPROBEINFO *probe = t->probe;
-                probe->taken = Scale(probe->taken, to, from);
-                probe->notTaken = Scale(probe->notTaken, to, from);
+                probe->branch.taken = Scale(probe->branch.taken, to, from);
+                probe->branch.notTaken = Scale(probe->branch.notTaken, to, from);
             }
         }
         for (tagARC *arc = block->succs; arc; arc = arc->nextOut)

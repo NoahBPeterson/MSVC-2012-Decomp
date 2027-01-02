@@ -1,27 +1,15 @@
 // Counts the instructions and probes of a function and lists the functions it calls and the ranges of its probes.
+#include "probeinfo.h"
 #include "callgraph.h"
 #include "fesymbol.h"
 #include "block.h"
 struct tagBLOCK;
 struct tagBV;
 struct tagFLOWGRAPH;
-#pragma pack(push, 1)
-#pragma pack(pop)
 enum tagMEMPOOL { MP_POGO = 0x14 };
 struct ProbeRange {
     int first;
     int count;
-};
-struct tagPROBEINFO {
-    int field_0[2];
-    int first;                      // 0x08
-    int field_c;
-    unsigned site;                  // 0x10
-    unsigned char count;
-    unsigned char field_15;
-    unsigned short flags;           // 0x16
-    int field_18[3];
-    unsigned char valueFlags;       // 0x24
 };
 struct ProbeLink {
     tagPROBEINFO *probe;
@@ -57,15 +45,15 @@ void PogoPrepStaticInfo(tagCALLGRAPHNODE *node, tagFLOWGRAPH *graph)
     for (tagBLOCK *block = graph->first; block; block = block->next) {
         instructions += ((BlockProbes *)block->trace)->instructions;
         for (ProbeLink *link = ((BlockProbes *)block->trace)->calls; link; link = link->next)
-            if (link->probe->site != ~0u && link->probe->site > last)
-                last = link->probe->site;
+            if (link->probe->call.callSiteId != ~0u && link->probe->call.callSiteId > last)
+                last = link->probe->call.callSiteId;
         switch (((BlockProbes *)block->trace)->kind) {
         case 0:
-            if (((BlockProbes *)block->trace)->probe->flags & 0x800)
+            if (((BlockProbes *)block->trace)->probe->branch.flags & 0x800)
                 probes++;
             break;
         case 2:
-            if (((BlockProbes *)block->trace)->probe->valueFlags & 1)
+            if (((BlockProbes *)block->trace)->probe->value.flags & 1)
                 probes++;
             break;
         }
@@ -87,7 +75,7 @@ void PogoPrepStaticInfo(tagCALLGRAPHNODE *node, tagFLOWGRAPH *graph)
             if (symbols)
                 for (ProbeLink *link = ((BlockProbes *)block->trace)->calls; link; link = link->next)
                     if (!(link->flags & 1)) {
-                        unsigned site = link->probe->site;
+                        unsigned site = link->probe->call.callSiteId;
                         if (link->callee) {
                             tagSYMBOL *callee = PogoCgMapPogoSymIdToSsr(link->callee);
                             if (callee)
@@ -97,17 +85,17 @@ void PogoPrepStaticInfo(tagCALLGRAPHNODE *node, tagFLOWGRAPH *graph)
             switch (((BlockProbes *)block->trace)->kind) {
             case 0: {
                 tagPROBEINFO *probe = ((BlockProbes *)block->trace)->probe;
-                if (probe->flags & 0x800) {
-                    node->profile->probes[at].first = probe->first;
-                    node->profile->probes[at].count = probe->count;
+                if (probe->branch.flags & 0x800) {
+                    node->profile->probes[at].first = probe->id;
+                    node->profile->probes[at].count = probe->branch.copy;
                     at++;
                 }
                 break;
             }
             case 2: {
                 tagPROBEINFO *probe = ((BlockProbes *)block->trace)->probe;
-                if (probe->valueFlags & 1) {
-                    node->profile->probes[at].first = probe->first;
+                if (probe->value.flags & 1) {
+                    node->profile->probes[at].first = probe->id;
                     node->profile->probes[at].count = -1;
                     at++;
                 }

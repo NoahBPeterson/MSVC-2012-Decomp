@@ -127,10 +127,10 @@ int PogoFgGatherCounts(tagFUNC *func)
         while (t != block->last) {
             tagPROBEINFO *probe;
             if ((t->flags & TUPLE_IS_INSTR) && (probe = t->probe) != 0) {
-                ((ProbeCounters *&)tlsContext.callsite) = probe->counters;
+                tlsContext.callsite = probe->callsite;
                 switch (probe->kind) {
                 case PROBE_FIXED: {
-                    count = t->probe->fixedCount;
+                    count = t->probe->placed.count;
                     if (0) { // the other counts of a block are read from the profile, and join here
                 case 0:
                 case 1:
@@ -143,7 +143,7 @@ int PogoFgGatherCounts(tagFUNC *func)
                         block->count = count;
                         block->counted = 1;
                     } else if (block->counted) {
-                        if (t->probe->field_18 & 2) {
+                        if (t->probe->placed.flags & 2) {
                             if (count > block->count && !PogoUsingSweepDataOrPGCSpaceOverflowed)
                                 tlsContext.badCounts = 1;
                         } else if (tlsContext.tls_1086c[block->number]) {

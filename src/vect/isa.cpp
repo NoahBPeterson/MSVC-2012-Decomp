@@ -1,4 +1,5 @@
 // Vectoriser: a run-time test in front of a vector loop for the instruction set that it needs.
+#include "probeinfo.h"
 #include "symbol.h"
 #include "block.h"
 #include "tuple.h"
@@ -18,13 +19,6 @@ enum { OP_COMPARE = 0x53d, OP_BRANCH = 0x546 };
 
 
 
-struct tagPROBEINFO {
-    char field_0[0x16];
-    unsigned short flags;               // 0x16
-    char field_18[8];
-    __int64 taken;                      // 0x20
-    __int64 count;                      // 0x28
-};
 
 
 struct ArchExtensionSupport {           // what the command line lets the compiler use
@@ -75,9 +69,9 @@ bool VECT_IsaRuntimeChecks(tagFUNC *func, Tuple *loop, Tuple *scalarLoop, ISA_AV
                                       test->marker);
     if (tlsContext.profileMode == 2) {
         tagPROBEINFO *info = PogoSetBranchInfo(branch, PogoBranchOther, 0);
-        info->count = block->count;
-        info->flags |= 0x10;
-        info->taken = info->count > 0 ? 1 : 0;
+        info->branch.notTaken = block->count;
+        info->branch.flags |= 0x10;
+        info->branch.taken = info->branch.notTaken > 0 ? 1 : 0;
         PogoSetBranchProb(branch);
     }
     return true;

@@ -1,17 +1,11 @@
 // Adds the counts of the branches and calls of a merged copy into the matching instructions of the kept one.
+#include "probeinfo.h"
 #include "arc.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 struct tagPROBEINFO;
-struct tagPROBEINFO {
-    char field_0[0x20];
-    __int64 taken;
-    __int64 notTaken;
-    char field_30[0x19];
-    unsigned char flags;
-};
 #define IS_CBRANCH_OP(op) \
     ((op) == 0x54d || ((op) > 0x5bb && (op) < 0x71d && (op) != 0x627 && (op) != 0x63f && \
                         (op) != 0x6ae && (op) != 0x6af))
@@ -31,14 +25,14 @@ void PogoFgFixMerge(Tuple *from, Tuple *fromEnd, Tuple *to, Tuple *toEnd, Tuple 
             tagPROBEINFO *a = from->probe;
             tagPROBEINFO *b = to->probe;
             if (a) {
-                b->taken += a->taken;
-                b->notTaken += a->notTaken;
+                b->branch.taken += a->branch.taken;
+                b->branch.notTaken += a->branch.notTaken;
             }
         } else if (from->kind == 0xe) {
             tagPROBEINFO *a = from->probe;
             tagPROBEINFO *b = to->probe;
-            if (a && b && (a->flags & 1) && (b->flags & 1) && (a->flags & 2) && (b->flags & 2))
-                b->notTaken += a->notTaken;
+            if (a && b && (a->call.flags_49 & 1) && (b->call.flags_49 & 1) && (a->call.flags_49 & 2) && (b->call.flags_49 & 2))
+                b->branch.notTaken += a->branch.notTaken;
         }
         do
             from = from->next;

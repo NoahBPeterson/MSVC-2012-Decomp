@@ -10,6 +10,7 @@
 // The original copies a TupleType in line.
 #define TUPLETYPE_COPY __forceinline
 #include "callgraphnode.h"
+#include "probeinfo.h"
 #include "symlist.h"
 #include "arc.h"
 #include "symbol.h"         // tagSYM; tuple.h
@@ -33,7 +34,6 @@ struct tagINDIRADDRESS {
     int field_0, opcode, field_8;
     tagSYM *base;
 };
-struct tagPROBEINFO { int field_0, code; };
 struct VectorPools {
     tagSBV *first[47];
     tagSBV *last[47];
@@ -865,7 +865,7 @@ static __forceinline bool IsNote(Tuple *t)
 {
     if (t->field_25 == 1 || t->field_25 == 2 || t->field_25 == 0x12)
         return true;
-    if (t->kind == 0x14 && t->opcode == 0x58f && t->probe->code == 5)
+    if (t->kind == 0x14 && t->opcode == 0x58f && t->probe->kind == 5)
         return true;
     return t->opcode == 0x5a0;
 }

@@ -1,4 +1,5 @@
 // Turns the probes of an instrumented function into code, and writes what each of them counts to the program database.
+#include "probeinfo.h"
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
@@ -42,22 +43,6 @@ enum POGO_PROBE_FLAVORS { PPF_1 = 1 };
 enum { WRITE_AFTER = 0x20000000, WRITE_SHARED = 0x40000000, WRITE_SWITCH = 0x40000000 };
 
 enum { PROBE_NEEDS_CODE = 1, PROBE_ONCE = 4 };
-struct tagPROBEINFO {
-    int field_0;
-    int kind;                                           // 0x4   _pogo_probe_type
-    unsigned id;                                        // 0x8
-    int field_c;
-    unsigned long counter;                              // 0x10
-    int field_14;
-    union {
-        int flags;                                      // 0x18
-        Tuple *selector;                                //       of a pair of counters
-    };
-    Tuple *first;                                       // 0x1c
-    Tuple *second;                                      // 0x20
-    unsigned secondId;                                  // 0x24
-    unsigned long secondCounter;                        // 0x28
-};
 struct tagPOGOVALUEPROBE {
     int field_0[8];
     tagPOGOVALUETEMPLATE *values;                       // 0x20
@@ -140,7 +125,7 @@ static __forceinline int IsProbe(Tuple *t)
     return t->kind == KIND_PRAGMA && t->opcode == OP_PROBE;
 }
 
-// @ 0x10204dd0 forced conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; conv ?PogoMdLowerPathProbe@@YIXPAUtagFUNC@@PAVTuple@@@Z dead=0; conv ?PogoMdLowerValueProbe@@YIPAVTuple@@PAV1@0W4POGO_VECTOR_ENUM@@@Z dead=2; frame align pad; csplit _next$1; slot _values$1$11467 -8; slot _entry$1$11465 -24; slot _next$1$11450 -24; slot _entryCounter$1$11440 -28; slot _flavor$1$11445 -36; slot _written$1$11446 -44; slot _value$1$11468 -12; reg s1507 edx; reg t1299 edx; reg _value$1 edx
+// @ 0x10204dd0 forced conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; conv ?PogoMdLowerPathProbe@@YIXPAUtagFUNC@@PAVTuple@@@Z dead=0; conv ?PogoMdLowerValueProbe@@YIPAVTuple@@PAV1@0W4POGO_VECTOR_ENUM@@@Z dead=2; frame align pad; csplit _next$1; slot _values$1$11719 -8; slot _entry$1$11717 -24; slot _next$1$11702 -24; slot _entryCounter$1$11692 -28; slot _flavor$1$11697 -36; slot _written$1$11698 -44; slot _value$1$11720 -12; reg s1507 edx; reg t1299 edx; reg _value$1 edx
 void PogoLowerProbeTuples(tagFUNC *func)
 {
     unsigned long entryCounter = 0;
@@ -173,31 +158,31 @@ void PogoLowerProbeTuples(tagFUNC *func)
             case PROBE_EXCEPT_ENTRY:
                 if (!entryCounter)
                     entryCounter = PogoDbAllocEntryProbeId();
-                t->probe->counter = entryCounter;
+                t->probe->placed.counter = entryCounter;
                 break;
             case PROBE_CALL:
             case PROBE_CALL_AFTER:
             case PROBE_EXCEPT:
-                if (t->probe->flags & PROBE_NEEDS_CODE)
+                if (t->probe->placed.flags & PROBE_NEEDS_CODE)
                     previous = codeBetween ? 0 : previous;
                 if (previous) {
-                    t->probe->counter = previous->probe->counter;
+                    t->probe->placed.counter = previous->probe->placed.counter;
                     shared[t->probe->id] = 1;
-                } else if (!t->probe->counter) {
-                    t->probe->counter = PogoDbAllocSimpleProbeId();
+                } else if (!t->probe->placed.counter) {
+                    t->probe->placed.counter = PogoDbAllocSimpleProbeId();
                 }
                 break;
             case PROBE_ASSIGNED:
             case PROBE_ASSIGNED_AFTER:
-                t->probe->counter = PogoDbAllocSimpleProbeId();
-                t->probe->secondCounter = PogoDbAllocSimpleProbeId();
-                PogoMdLowerMultiProbe(t->probe->selector, t->probe->first, t->probe->counter);
-                PogoMdLowerMultiProbe(t->probe->selector, t->probe->second, t->probe->secondCounter);
+                t->probe->placed.counter = PogoDbAllocSimpleProbeId();
+                t->probe->placed.secondCounter = PogoDbAllocSimpleProbeId();
+                PogoMdLowerMultiProbe(t->probe->placed.selector, t->probe->placed.first, t->probe->placed.counter);
+                PogoMdLowerMultiProbe(t->probe->placed.selector, t->probe->placed.second, t->probe->placed.secondCounter);
                 break;
             case PROBE_VALUE:
             case PROBE_SWITCH:
             case PROBE_VALUE_10:
-                t->probe->counter = PogoDbAllocValueProbeId();
+                t->probe->placed.counter = PogoDbAllocValueProbeId();
                 break;
             case PROBE_MULTI:
                 Tuple::Remove(t, 0);
@@ -247,7 +232,7 @@ void PogoLowerProbeTuples(tagFUNC *func)
             || type == PROBE_ASSIGNED_AFTER) {
             for (ProbeList *entry = heads[type]; entry; entry = entry->next) {
                 Tuple *t = entry->probe;
-                if ((type == PROBE_CALL || type == PROBE_CALL_AFTER || type == PROBE_EXCEPT) && (Probe(t)->flags & PROBE_ONCE)) {
+                if ((type == PROBE_CALL || type == PROBE_CALL_AFTER || type == PROBE_EXCEPT) && (Probe(t)->placed.flags & PROBE_ONCE)) {
                     if (written[Probe(t)->id])
                         continue;
                     written[Probe(t)->id] = 1;
@@ -259,11 +244,11 @@ void PogoLowerProbeTuples(tagFUNC *func)
                     how |= WRITE_AFTER;
                 unsigned long line = PogoLineNumber(func, t);
                 if (type == PROBE_CALL || type == PROBE_CALL_AFTER || type == PROBE_EXCEPT) {
-                    PogoDbWriteSimpleProbeInfo((unsigned short)line, (unsigned short)t->probe->id, t->probe->counter, how);
+                    PogoDbWriteSimpleProbeInfo((unsigned short)line, (unsigned short)t->probe->id, t->probe->placed.counter, how);
                 } else {
-                    PogoDbWriteSimpleProbeInfo((unsigned short)line, (unsigned short)t->probe->id, t->probe->counter, how);
-                    PogoDbWriteSimpleProbeInfo((unsigned short)line, (unsigned short)t->probe->secondId,
-                                               t->probe->secondCounter, how);
+                    PogoDbWriteSimpleProbeInfo((unsigned short)line, (unsigned short)t->probe->id, t->probe->placed.counter, how);
+                    PogoDbWriteSimpleProbeInfo((unsigned short)line, (unsigned short)t->probe->placed.secondId,
+                                               t->probe->placed.secondCounter, how);
                 }
             }
         }
@@ -274,13 +259,13 @@ void PogoLowerProbeTuples(tagFUNC *func)
             for (ProbeList *entry = heads[type]; entry; entry = entry->next) {
                 Tuple *t = entry->probe;
                 if (flavor)
-                    t->probe->counter += PogoDbValueProbeOffset();
+                    t->probe->placed.counter += PogoDbValueProbeOffset();
                 unsigned long how = 0;
                 if (type == PROBE_SWITCH)
                     how = WRITE_SWITCH;
                 unsigned long line = PogoLineNumber(func, t);
                 PogoDbWriteValueProbeInfo((unsigned short)line, (unsigned short)t->probe->id,
-                                          t->probe->counter, (unsigned short)t->probe->flags, how);
+                                          t->probe->placed.counter, (unsigned short)t->probe->placed.flags, how);
             }
         }
     }

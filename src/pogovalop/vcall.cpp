@@ -1,5 +1,6 @@
 // build: ltcg
 // Split a profiled virtual call into a checked direct call and its fallback.
+#include "probeinfo.h"
 #include "fesymbol.h"
 class Tuple;
 struct tagPROBEINFO;
@@ -41,14 +42,6 @@ Tuple *SduTreeRoot(Tuple *);
 Tuple *SduMoveExpr(Tuple *);
 
 extern TupleType g_103fa290;
-struct tagPROBEINFO {
-    char field_0[0x10];
-    int field_10;
-    char field_14[0x2c];
-    __int64 count;
-    unsigned short field_48;
-    unsigned char flags;
-};
 enum _pogo_probe_type { DirectCall = 0x12 };
 tagPROBEINFO *PogoAllocProbeInfoFromPool(_pogo_probe_type, int);
 void PogoAnnotateValueBranch(Tuple *, __int64, __int64);
@@ -163,9 +156,9 @@ void __fastcall PogoInsertVCallCheck(Tuple *call, tagPROBEINFO *info, tagSYMBOL 
     Tuple *direct = Tuple::Copy(call, PoolZero);
     tagPROBEINFO *probe = PogoAllocProbeInfoFromPool(DirectCall, 0);
     direct->probe = probe;
-    probe->flags |= 2;
-    probe->count = hits;
-    probe->field_10 = info->field_10;
+    probe->call.flags_4a |= 2;
+    probe->call.count = hits;
+    probe->call.callSiteId = info->call.callSiteId;
     Tuple::InsertSrc1(direct, Tuple::UseLeaf(address));
     Tuple::InsertBefore(where, direct);
 

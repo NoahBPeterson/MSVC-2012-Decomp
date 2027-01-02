@@ -1,32 +1,10 @@
 // build: ltcg /Ob1
+#include "probeinfo.h"
 #include "fleet/pogoinline_s056.h"
 #include "context.h"
 #include "pgdstreams.h"
 
-struct TargetCounts {
-    char pad_0[0x10];
-    unsigned *size;
-    __int64 **keys;
-    __int64 **counts;
-};
 
-struct tagPROBEINFO {
-    char pad_0[8];
-    unsigned base;
-    int field_c;
-    unsigned short site;
-    unsigned short field_12;
-    unsigned char branch;
-    char pad_15[3];
-    TargetCounts *targets;
-    char pad_1c[0xc];
-    __int64 nonreturn;
-    char pad_30[0x10];
-    __int64 callCount;
-    unsigned char call;
-    unsigned char field_49;
-    unsigned char flags;
-};
 
 struct ProbeLink {
     tagPROBEINFO *probe;
@@ -75,24 +53,24 @@ int PogoGetProfileCount(unsigned index, __int64 *out)
 
 int PogoGetCallInfoCount(tagPROBEINFO *probe, POGOCALLPROBETYPES type, __int64 *out)
 {
-    if (!PogoGetProfileCount(probe->base + 2 * probe->call + type, out))
+    if (!PogoGetProfileCount(probe->id + 2 * probe->call.copy + type, out))
         return 0;
-    if (probe->flags & 0x10) {
-        if (probe->callCount == -1)
+    if (probe->call.flags_4a & 0x10) {
+        if (probe->call.count == -1)
             return 0;
-        *out = probe->callCount;
+        *out = probe->call.count;
     }
     return 1;
 }
 
 void PogoSetCallInfoCount(tagPROBEINFO *probe, POGOCALLPROBETYPES type, __int64 count)
 {
-    tlsContext.callsite->table->counts[probe->base + probe->call * 2 + type] = count;
+    tlsContext.callsite->table->counts[probe->id + probe->call.copy * 2 + type] = count;
 }
 
 void PogoSetBranchInfoCount(tagPROBEINFO *probe, POGOARCTYPES arc, __int64 count)
 {
-    tlsContext.callsite->table->counts[probe->base + probe->branch * 2 + arc] = count;
+    tlsContext.callsite->table->counts[probe->id + probe->branch.copy * 2 + arc] = count;
 }
 
 static __forceinline void selectCounts(tagPOGODATASET *ds)
@@ -141,18 +119,18 @@ void __fastcall PogoInlineSplitCountsBlock(tagBLOCK *block, tagPOGODATASET *from
         if (link->flags & 1)
             continue;
         tagPROBEINFO *probe = link->probe;
-        TargetCounts *targets = probe->targets;
-        unsigned short site = probe->site;
+        tagPROBEINFO *targets = probe->call.targets;
+        unsigned short site = probe->call.callSiteId;
         if (targets) {
             if (!blockWeight(block) || !from->field_34)
                 continue;
-            for (unsigned i = 0; i < *((TargetCounts *)from->field_34)->size; ++i) {
-                for (unsigned j = 0; j < *targets->size; ++j) {
-                    TargetCounts *source = (TargetCounts *)from->field_34;
-                    if ((*source->keys)[i] == (*targets->keys)[j]) {
-                        __int64 part = (*targets->counts)[j] * splitCount / blockWeight(block);
-                        (*source->counts)[i] -= part;
-                        (*((TargetCounts *)to->field_34)->counts)[i] += part;
+            for (unsigned i = 0; i < *((tagPROBEINFO *)from->field_34)->value.count; ++i) {
+                for (unsigned j = 0; j < *targets->value.count; ++j) {
+                    tagPROBEINFO *source = (tagPROBEINFO *)from->field_34;
+                    if ((*source->value.values)[i] == (*targets->value.values)[j]) {
+                        __int64 part = (*targets->value.counts)[j] * splitCount / blockWeight(block);
+                        (*source->value.counts)[i] -= part;
+                        (*((tagPROBEINFO *)to->field_34)->value.counts)[i] += part;
                         break;
                     }
                 }
@@ -175,7 +153,7 @@ void __fastcall PogoInlineSplitCountsBlock(tagBLOCK *block, tagPOGODATASET *from
                 part = first * splitCount / blockWeight(block);
                 PogoSetCallInfoCount(probe, CallBefore, first - part);
                 first = part;
-                if (probe->nonreturn)
+                if (probe->call.nonReturn)
                     part = second * splitCount / blockWeight(block);
                 PogoSetCallInfoCount(probe, CallAfter, second - part);
                 second = part;
@@ -196,20 +174,20 @@ void __fastcall PogoInlineSplitCountsBlock(tagBLOCK *block, tagPOGODATASET *from
     for (CountedArc *arc = (CountedArc *)block->outgoing; arc; arc = arc->next)
         total += arc->count;
     if (total) {
-        if (PogoGetProfileCount(branch->base + 2 * branch->branch + 1, &first)) {
+        if (PogoGetProfileCount(branch->id + 2 * branch->branch.copy + 1, &first)) {
             PogoSetBranchInfoCount(branch, ArcSecond, (total - splitCount) * first / total);
             selectCounts(to);
             second = splitCount * first / total;
             PogoSetBranchInfoCount(branch, ArcSecond, second);
             selectCounts(from);
         }
-        unsigned index = branch->base + 2 * branch->branch;
+        unsigned index = branch->id + 2 * branch->branch.copy;
         if (PogoGetProfileCount(index, &first)) {
             if (PogoGetProfileCount(index + 1, &second)) {
                 second = total - splitCount - second;
                 PogoSetBranchInfoCount(branch, ArcFirst, second);
                 selectCounts(to);
-                PogoGetProfileCount(branch->base + 2 * branch->branch + 1, &second);
+                PogoGetProfileCount(branch->id + 2 * branch->branch.copy + 1, &second);
                 PogoSetBranchInfoCount(branch, ArcFirst, splitCount - second);
             } else {
                 PogoSetBranchInfoCount(branch, ArcFirst, (total - splitCount) * first / total);

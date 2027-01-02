@@ -49,7 +49,7 @@ __int64 PogoFgAirlockCount(tagARC *arc, tagBLOCK *block)
         if (last->opcode == OP_JUMP_IF)
             return block->count;
         tagPROBEINFO *probe = last->probe;
-        return FgIsTakenArc(arc, block) ? probe->taken : probe->notTaken;
+        return FgIsTakenArc(arc, block) ? probe->branch.taken : probe->branch.notTaken;
     }
     tagPROBEINFO *probe = last->probe;
     if (!probe)
@@ -58,7 +58,7 @@ __int64 PogoFgAirlockCount(tagARC *arc, tagBLOCK *block)
     Tuple *other = Tuple::FindPrev(last->condition_3c, KIND_BLOCK);
     tagBLOCK *to = arc->destination;
     if (to == other->bb)
-        count = probe->defaultCount;
+        count = probe->value.defaultCount;
     for (SwitchCase *item = (SwitchCase *)last->cases; item; item = item->next)
         if (to == Tuple::FindPrev(item->label, KIND_BLOCK)->bb)
             count += item->counts->count;
@@ -102,32 +102,32 @@ void PogoFgFixJccToJcc(Tuple *branch, Tuple *target, int chain)
             __assume(label != 0);                   // invented: gives the symbol's pointer the original's register
             branch = Tuple::FindNextLabelOrInstrBB(label);
             tagPROBEINFO *other = branch->probe;
-            if (other->taken < probe->taken) {
-                if (other->merged == 3) {
+            if (other->branch.taken < probe->branch.taken) {
+                if (other->branch.type == 3) {
                     Tuple *t = branch;
                     do {
-                        other->notTaken -= probe->taken;
+                        other->branch.notTaken -= probe->branch.taken;
                         t = Tuple::FindNext(t, KIND_BRANCH);
                         other = t ? t->probe : 0;
-                    } while (other->merged == 3);
-                    if (other->taken >= probe->taken) {
-                        other->taken -= probe->taken;
+                    } while (other->branch.type == 3);
+                    if (other->branch.taken >= probe->branch.taken) {
+                        other->branch.taken -= probe->branch.taken;
                         continue;
                     }
                 }
-                probe->notTaken = other->notTaken;
-                probe->taken = other->taken;
-                other->taken = 0;
+                probe->branch.notTaken = other->branch.notTaken;
+                probe->branch.taken = other->branch.taken;
+                other->branch.taken = 0;
             } else {
-                other->taken -= probe->taken;
+                other->branch.taken -= probe->branch.taken;
             }
         } while (branch->label_30->symbol->label != target);
     } else {
         tagPROBEINFO *other = target->probe;
-        if (State()->flakyCounts && other->notTaken < probe->taken)
-            other->notTaken = 0;
+        if (State()->flakyCounts && other->branch.notTaken < probe->branch.taken)
+            other->branch.notTaken = 0;
         else
-            other->notTaken -= probe->taken;
+            other->branch.notTaken -= probe->branch.taken;
     }
 }
 
@@ -150,10 +150,10 @@ void PogoFgPushCountsUp(Tuple *t, __int64 count)
             t->bb->count += count;
         } else if (t->kind == KIND_BRANCH && (t->condition_3c || IsConditionalOpcode(t)) && !(t->flags & TUPLE_FLAG_8)) {
             tagPROBEINFO *probe = t->probe;
-            probe->notTaken += count;
-            CheckCount(probe->notTaken);
-            probe->taken -= count;
-            CheckCount(probe->taken);
+            probe->branch.notTaken += count;
+            CheckCount(probe->branch.notTaken);
+            probe->branch.taken -= count;
+            CheckCount(probe->branch.taken);
             return;
         } else if (t->kind == KIND_LABEL ||
                    (t->kind == KIND_BRANCH && !(t->condition_3c || IsConditionalOpcode(t)))) {
@@ -174,7 +174,7 @@ void PogoFgHandleTRE(tagBLOCK *block, Tuple *call, Tuple *)
     tagPROBEINFO *probe = call->probe;
     if (tlsContext.profileMode == 2) {
         __int64 calls, entries;
-        ((ProbeCounters *&)tlsContext.callsite) = probe->counters;
+        tlsContext.callsite = probe->callsite;
         PogoGetCallInfoCount(probe, CALL_COUNT, &calls);
         ((ProbeCounters *&)tlsContext.callsite) = &(*(ProbeCounters *)tlsContext.ownSite);
         PogoGetProfileCount(0, &entries);
@@ -191,6 +191,6 @@ void PogoFgHandleTRE(tagBLOCK *block, Tuple *call, Tuple *)
     if (IsConditional(branch) && branch->opcode == OP_JUMP_IF && !(branch->flags & TUPLE_FLAG_8))
         branch = Tuple::FindNextInstr(branch);
     if (IsConditional(branch) && branch->opcode != OP_JUMP_IF)
-        branch->probe->flags |= 0x40;
+        branch->probe->branch.flags |= 0x40;
     call->probe = 0;
 }

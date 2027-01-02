@@ -1,4 +1,5 @@
 // The counts of a profiled switch, put on its block and the arcs to its cases.
+#include "probeinfo.h"
 #include "arc.h"
 #include "block.h"
 #include "context.h"
@@ -23,15 +24,6 @@ struct SwitchCase {
 };
 
 // What the probe of a switch carries.
-struct tagPROBEINFO {
-    char pad_0[0x1c];
-    __int64 *total;                      // 0x1c, how often the switch ran
-    int kind;                            // 0x20, 4: the cases are counted, the switch itself is not
-    char pad_24[4];
-    Tuple *switchTuple;                  // 0x28
-    char pad_2c[4];
-    __int64 defaultCount;                // 0x30
-};
 
 struct tagGRAPHEDGE;
 struct tagGRAPHNODE;
@@ -44,27 +36,27 @@ void __fastcall PogoFgGatherSwitchCounts(tagBLOCK *block, Tuple *t, tagPROBEINFO
 {
     int n = block->number;
     if (t->opcode == 0x103)
-        t = probe->switchTuple;
-    if (probe->kind != 4) {
+        t = probe->branch.probe;
+    if (probe->value.kind != 4) {
         if (t->defaultLabel) {
             tagARC *arc = FIND(block, (Label *)t->defaultLabel);
             if (arc) {
-                arc->count = probe->defaultCount;
+                arc->count = probe->value.defaultCount;
                 arc->counted = 1;
             }
         }
         if (!block->counted) {
-            block->count = *probe->total;
+            block->count = *probe->value.totals;
             block->counted = 1;
             if (tlsContext.tls_1086c[n])
                 block->count += tlsContext.tls_10878[n];
         } else if (tlsContext.blockEntered[n]) {
-            if (tlsContext.blockLeft[n] != *probe->total)
+            if (tlsContext.blockLeft[n] != *probe->value.totals)
                 tlsContext.badCounts = 1;
         } else if (tlsContext.tls_1086c[n]) {
-            if (block->count - tlsContext.tls_10878[n] != *probe->total)
+            if (block->count - tlsContext.tls_10878[n] != *probe->value.totals)
                 tlsContext.badCounts = 1;
-        } else if (block->count != *probe->total) {
+        } else if (block->count != *probe->value.totals) {
             tlsContext.badCounts = 1;
         }
     }

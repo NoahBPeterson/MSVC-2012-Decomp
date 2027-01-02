@@ -147,7 +147,7 @@ static __forceinline int WriteSwitch(Tuple *branch)
         tagPROBEINFO *start = branch->probe;
         int defaultBlock = otherwise ? otherwise->bb->number : -1;
         int isValue = (branch->type.bits & 0x1f000) == 0x1000;
-        PogoDbWriteFlowGraphSwitch(start->id, isValue, defaultBlock, count, start->switchFlags & 1);
+        PogoDbWriteFlowGraphSwitch(start->id, isValue, defaultBlock, count, start->value.flags & 1);
         for (ProfiledCase *written = cases; written; written = written->next) {
             if (!written->target)
                 PogoDbWriteFlowGraphSwitchData(written->value, -1);
@@ -259,7 +259,7 @@ void PogoFgWriteFinalFG(tagFUNC *func)
                 last = last->prev;
             if (IsConditional(last) && last->opcode != OP_JUMP_IF) {
                 tagPROBEINFO *probe = last->probe;
-                int merged = probe->merged;
+                int merged = probe->branch.type;
                 if (merged > 2) {
                     if (merged == 3)
                         PogoDbWriteFlowGraphFallThrough();
@@ -267,8 +267,8 @@ void PogoFgWriteFinalFG(tagFUNC *func)
                         PogoDbWriteFlowGraphDummy();
                 } else {
                     tagBLOCK *to = last->label_30->symbol->label->bb;
-                    PogoDbWriteFlowGraphCond(probe->id, probe->copy, merged, PogoGetBranchStatus(probe), to->number,
-                                             (probe->flags >> 11) & 1);
+                    PogoDbWriteFlowGraphCond(probe->id, probe->branch.copy, merged, PogoGetBranchStatus(probe), to->number,
+                                             (probe->branch.flags >> 11) & 1);
                 }
             } else if (last->kind == KIND_RETURN || last->opcode == OP_RETURN) {
                 PogoDbWriteFlowGraphReturn();
@@ -304,7 +304,7 @@ void PogoFgWriteFinalFG(tagFUNC *func)
                     if (!symbol) {
                         name = "<Indirect Call>";
                     } else {
-                        if (probe->field_49_4) {
+                        if (probe->call.flag_10) {
                             flags = 0x40000000;
                         } else if (MayBeThunk(symbol)) {
                             if (!PogoNoMDSThunks && (symbol->flags & 0x10))
@@ -314,8 +314,8 @@ void PogoFgWriteFinalFG(tagFUNC *func)
                         }
                         name = symbol->name;
                     }
-                    unsigned long function = PogoDbLookupFunctionRef(name, probe->field_49_2, flags);
-                    PogoDbWriteFlowGraphCall(probe->id, probe->merged, function, probe->callCopy);
+                    unsigned long function = PogoDbLookupFunctionRef(name, probe->call.forceInline, flags);
+                    PogoDbWriteFlowGraphCall(probe->id, probe->branch.type, function, probe->call.valueId);
                 } else if (IsProbePragma(t)) {
                     if (t->probe->kind == PROBE_CALL)
                         PogoDbWriteFlowGraphCall(t->probe->id, -1, -1, 0);

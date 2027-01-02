@@ -1,5 +1,6 @@
 // build: ltcg
 // Whether a call may be inlined in a function that has a profile.
+#include "probeinfo.h"
 #include "callgraphcallsite.h"
 #include "fesymbol.h"
 #include "callgraph.h"
@@ -18,16 +19,6 @@ struct tagPOGOCALLSITE {
 };
 
 // What a call tuple carries.
-struct tagPROBEINFO {
-    tagPOGOCALLSITE *callsite;                          // 0x0
-    int field_4[3];
-    unsigned id;                                        // 0x10: the call's number in its function
-    char field_14[0x4a - 0x14];
-    unsigned char : 1;                                  // 0x4a
-    unsigned char madeDirect : 1;                       //       a virtual call
-    unsigned char noCounts : 1;                         //       inlined without counts of its own
-    unsigned char : 5;
-};
 struct PGDFunctionHeader {
     char field_0[0x14];
     unsigned short hasDataSets : 1;                     // 0x14
@@ -75,7 +66,7 @@ __declspec(noinline) int PogoIsScaledInlinee(tagPROBEINFO *probe, tagSYMBOL *sym
         return 1;
     if (!probe)
         return 0;
-    return probe->madeDirect;
+    return probe->call.madeDirect;
 }
 __declspec(noinline) int PogoShouldNormalInline(tagSYMBOL *symbol, tagPROBEINFO *, int *always)
 {
@@ -138,10 +129,10 @@ int PogoAllowInline(tagFUNC *func, Tuple *call, int *always, int *partial)
     if (!PogoLocateFunction(inlinee, 1, inlinee->module)) {
         PogoPrint(LOG_ALL, "ERR:\tinline candidate %s in ", und_name_aux(inlinee, 0, 1));
         const char *caller = und_name_aux(func->symbol, 0, 1);
-        PogoPrint(LOG_ALL, "%s (call site %d) was not profiled\n", caller, probe->id);
+        PogoPrint(LOG_ALL, "%s (call site %d) was not profiled\n", caller, probe->call.callSiteId);
         return 0;
     }
-    if (probe->noCounts && PogoShouldNormalInline(inlinee, probe, always))
+    if (probe->call.noCounts && PogoShouldNormalInline(inlinee, probe, always))
         return 1;
 
     int uncounted = *always = inlinee->forceInline;
@@ -156,13 +147,13 @@ int PogoAllowInline(tagFUNC *func, Tuple *call, int *always, int *partial)
         }
         tagCALLGRAPHEDGE *edge = PogoCgFindCallGraphCallee(caller, inlinee);
         tagCALLGRAPHCALLSITE *site;
-        if (edge && (site = PogoCgFindCallGraphCallSite(edge, probe->id))) {
+        if (edge && (site = PogoCgFindCallGraphCallSite(edge, probe->call.callSiteId))) {
             if (site->path == -1) {
                 PogoPrint(LOG_ALL, "WRN:\t%s in ", und_name_aux(inlinee, 0, 1));
                 PogoPrint(LOG_ALL, "%s is not a Pogo inline candidate (recursion?)\n", und_name_aux(func->symbol, 0, 1));
                 uncounted = 1;
                 path = 0;
-                probe->noCounts = 1;
+                probe->call.noCounts = 1;
             } else {
                 path = probe->callsite->path + site->path;
             }
@@ -172,13 +163,13 @@ int PogoAllowInline(tagFUNC *func, Tuple *call, int *always, int *partial)
                       und_name_aux(func->symbol, 0, 1));
             uncounted = 1;
             path = 0;
-            probe->noCounts = 1;
+            probe->call.noCounts = 1;
         }
     } else {
         path = 0;
     }
     if (uncounted && !PogoShouldNormalInline(inlinee, probe, always)) {
-        probe->noCounts = 0;
+        probe->call.noCounts = 0;
         return 0;
     }
 
@@ -187,7 +178,7 @@ int PogoAllowInline(tagFUNC *func, Tuple *call, int *always, int *partial)
             if (!*always)
                 return 0;
             PogoLocateDataSet(0);
-            probe->noCounts = 1;
+            probe->call.noCounts = 1;
             return 1;
         }
         *partial = SSGetEEAlwaysPartialInline(inlinee) && PogoInlineReadPartialInlinee(inlinee, path);

@@ -13,6 +13,7 @@ static __forceinline int In(unsigned kind, int kinds)
         found = 1;
     return found;
 }
+#include "probeinfo.h"
 #include "symbol.h"
 #include "func.h"
 #include "block.h"
@@ -21,7 +22,6 @@ enum tagMEMPOOL { POOL_NONE };
 CHECKED_READ(kind)
 CHECKED_READ(next)
 struct SEGMENT { char field_0[0x20]; unsigned flags; char field_24[0x10]; unsigned char kind; };
-struct tagPROBEINFO { int field_0; int kind; int id; char field_c[0xc]; int operation; };
 enum _pogo_probe_type { PROBE_NONE };
 extern TupleType g_103fa28c;
 extern TupleType g_103fa290;
@@ -76,7 +76,7 @@ void PogoLowerValueProbes(tagFUNC *func)
                 operation = 7;
                 break;
             }
-            made->operation = operation;
+            made->placed.flags = operation;
             Tuple *value = leaf;
             TupleType type = g_103fa28c;
             if (leaf->kind == 3 && leaf->type.size() != type.size()) {

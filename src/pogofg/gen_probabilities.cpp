@@ -57,9 +57,9 @@ void PogoFgGenProbabilities(tagFUNC *func)
                 continue;
             switch (probe->kind) {
             case PROBE_INTRINSIC: {
-                __int64 part = probe->notTaken * ONE / count;
-                count -= probe->notTaken;
-                probe->defaultCount = part;
+                __int64 part = probe->branch.notTaken * ONE / count;
+                count -= probe->branch.notTaken;
+                probe->value.defaultCount = part;
                 break;
             }
             case PROBE_SWITCH:
@@ -82,16 +82,16 @@ void PogoFgGenProbabilities(tagFUNC *func)
             __int64 left = ONE;
             tagPROBEINFO *probe = last->probe;
             if (tlsContext.dummyFlow) {
-                count = *probe->total;
+                count = *probe->value.totals;
                 if (!count)
                     continue;
-            } else if (*probe->total != count) {
+            } else if (*probe->value.totals != count) {
                 tlsContext.badCounts = 1;
             }
             CaseCounts *likely = 0;
             if (last->condition_3c) {
-                __int64 probability = probe->defaultCount * ONE / count;
-                probe->defaultProbability = probability;
+                __int64 probability = probe->value.defaultCount * ONE / count;
+                probe->value.defaultProbability = probability;
                 left = ONE - probability;
             }
             for (SwitchCase *item = (SwitchCase *)last->cases; item; item = item->next) {
@@ -108,7 +108,7 @@ void PogoFgGenProbabilities(tagFUNC *func)
                 if (likely)
                     likely->probability += left;
                 else
-                    probe->defaultProbability += left;
+                    probe->value.defaultProbability += left;
             }
         }
     }

@@ -1,10 +1,9 @@
 // build: ltcg
 // Turns the profile of a switch into a list of cases, and takes out those worth a test of their own.
+#include "probeinfo.h"
 #include "tuple.h"
 #include "context.h"
 struct tagPROBEINFO;
-
-
 
 // A case of a switch, or a range of values between two cases that go to the default target.
 struct casenode_st {
@@ -31,21 +30,6 @@ struct tagPOGOVALUEPROBE {
     int valueId;
     int id;
     casenode_st *cases;                             // 0x14: first the default case, then the others in order
-};
-
-struct tagPROBEINFO {
-    char field_0[4];
-    int type;                                       // 0x4
-    char field_8[8];
-    unsigned *count;                                // 0x10
-    __int64 **values;                               // 0x14
-    __int64 **counts;                               // 0x18
-    __int64 *totals;                                // 0x1c
-    int kind;                                       // 0x20
-    int field_24;
-    casenode_st *cases;                             // 0x28
-    int field_2c;
-    __int64 defaultCount;                           // 0x30
 };
 
 struct FuncFlags {
@@ -93,7 +77,7 @@ __declspec(noinline) void PogoSwUnlinkCase(casenode_st *node)
 static __forceinline void ClearLast(tagPROBEINFO *info, unsigned count)
 {
     __assume(info != 0);
-    (*info->counts)[count - 1] = 0;
+    (*info->value.counts)[count - 1] = 0;
 }
 
 // @ 0x1021cde0 forced frame align pad; reg _probe$1#1 edx; order 33 9 < 3; order 15 4 < 1; reg _wanted$1 esi; reg _i$1 ebx
@@ -106,15 +90,15 @@ casenode_st *PogoSwUseTemplatedProfileInfo(tagPOGOVALUEPROBE *probe, Tuple *sw)
     __int64 defaultCount = 0;
     casenode_st *prev = probe->cases;
     casenode_st *node = prev->next;
-    __int64 remaining = *info->totals;
+    __int64 remaining = *info->value.totals;
     __int64 total = remaining;
     Tuple *defaultTarget = prev->target;
 
     // Give every case its count, and put a node between two cases where the profile saw other values.
     unsigned index = 1;
-    for (unsigned i = 0; i < *info->count; i++) {
-        unsigned value = (unsigned)(*info->values)[i];
-        __int64 count = (*info->counts)[i];
+    for (unsigned i = 0; i < *info->value.count; i++) {
+        unsigned value = (unsigned)(*info->value.values)[i];
+        __int64 count = (*info->value.counts)[i];
         while (value > index * 2) {
             if (!node) {
                 tlsContext.profileMode = 0;
@@ -195,7 +179,7 @@ casenode_st *PogoSwUseTemplatedProfileInfo(tagPOGOVALUEPROBE *probe, Tuple *sw)
             ranges--;
             PogoSwAdjustForRemovedCase(node, 1);
             PogoSwUnlinkCase(node);
-            (*info->counts)[0] = 0;
+            (*info->value.counts)[0] = 0;
         } else {
             lowCount = 0;
             aboveLow = node->after + node->count;
@@ -210,7 +194,7 @@ casenode_st *PogoSwUseTemplatedProfileInfo(tagPOGOVALUEPROBE *probe, Tuple *sw)
             ranges--;
             PogoSwAdjustForRemovedCase(node, 1);
             PogoSwUnlinkCase(node);
-            ClearLast(info, *info->count);
+            ClearLast(info, *info->value.count);
         } else {
             highCount = 0;
             belowHigh = node->count + node->before;
@@ -228,14 +212,14 @@ casenode_st *PogoSwUseTemplatedProfileInfo(tagPOGOVALUEPROBE *probe, Tuple *sw)
         unsigned wanted = cases / 3;
         if (wanted > 5)
             wanted = 5;
-        unsigned count = *info->count;
+        unsigned count = *info->value.count;
         if (count == 1) {
             margin = 0;
-        } else if (info->kind == 2) {
+        } else if (info->value.kind == 2) {
             __int64 most = 0;
             for (unsigned i = 0; i < count; i++)
-                if ((*info->counts)[i] > most)
-                    most = (*info->counts)[i];
+                if ((*info->value.counts)[i] > most)
+                    most = (*info->value.counts)[i];
             if (most - average < average)
                 break;
             if (most * 10000 / left <= 5000)
@@ -245,14 +229,14 @@ casenode_st *PogoSwUseTemplatedProfileInfo(tagPOGOVALUEPROBE *probe, Tuple *sw)
         PogoSwQuickSortCounts(info, 0, count - 1);
         __int64 taken = 0;
         for (unsigned i = 0; wanted; i++, wanted--) {
-            if (i >= *info->count)
+            if (i >= *info->value.count)
                 break;
-            __int64 often = (*info->counts)[i];
+            __int64 often = (*info->value.counts)[i];
             if (often - average < margin)
                 break;
             if (often * 10000 / total <= 1000)
                 break;
-            unsigned value = (unsigned)(*info->values)[i];
+            unsigned value = (unsigned)(*info->value.values)[i];
             casenode_st *p = probe->cases->next;
             while (p->value != value)
                 p = p->next;
@@ -280,12 +264,12 @@ casenode_st *PogoSwUseTemplatedProfileInfo(tagPOGOVALUEPROBE *probe, Tuple *sw)
             last->next = 0;
     } while (0);
 
-    info->defaultCount = defaultCount;
-    *info->totals = left;
+    info->value.defaultCount = defaultCount;
+    *info->value.totals = left;
     for (casenode_st *p = probe->cases->next; p; p = p->next)
         if (p->target == defaultTarget)
             PogoSwUnlinkCase(p);
-    info->cases = probe->cases;
+    info->value.cases = probe->cases;
     PogoSwExpandTemplate(info, probe->cases);
     return first;
 }

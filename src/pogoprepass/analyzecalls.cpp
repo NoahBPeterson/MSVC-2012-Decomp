@@ -1,5 +1,6 @@
 // Which calls of a function could be inlined, noted by call site for the profile's inlining decisions.
 #include "callgraphnode.h"
+#include "probeinfo.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
@@ -22,10 +23,6 @@ struct FunctionProfile {
 };
 #pragma pack(pop)
 
-struct tagPROBEINFO {
-    char field_0[0x10];
-    unsigned site;                                      // 0x10, the number of the call site, from 1
-};
 struct Region {
     char field_0[0x20];
     Tuple *first;                                       // 0x20
@@ -86,7 +83,7 @@ void PogoPrepAnalyzeCallSites(tagFUNC *func)
     for (tagBLOCK *block = func->graph->first; block; block = block->next) {
         for (Tuple *t = block->first->next; t != block->last; t = t->next) {
             if (t->kind == 0xe) {
-                unsigned site = t->probe->site;
+                unsigned site = t->probe->call.callSiteId;
                 if (!site || site > node->profile->symbolCount)
                     continue;
                 tagSYMBOL *symbol = Tuple::GetCallFeSym(t);

@@ -1,4 +1,5 @@
 // After the flow graph has its counts: each profiled branch gets how often it was taken and not taken.
+#include "probeinfo.h"
 #include "arc.h"
 #include "func.h"
 #include "block.h"
@@ -13,14 +14,7 @@ template<class T> static __forceinline unsigned Read_opcode(T *p)
     return p->opcode_u32;
 }
 
-struct tagPROBEINFO {
-    char pad_0[0x16];
-    unsigned short flags_16;             // 0x16, 0x10: the record has its counts already
-};
-
 enum { KIND_BRANCH = 0x11, OPGOTO = 0x54d };
-
-
 
 enum POGOBRANCHSTATUS { PBS_4 = 4 };
 
@@ -54,7 +48,7 @@ void __fastcall PogoAnnotateBranches(tagFUNC *func)
         Tuple *t = block->last->prev;
         if (t->kind != KIND_BRANCH || !(t->condSetter || IS_CBRANCH_OP(Read_opcode(t))) || Read_opcode(t) == OPGOTO)
             continue;
-        if (t->probe->flags_16 & 0x10)
+        if (t->probe->branch.flags & 0x10)
             continue;
         tagARC *taken, *notTaken;
         if (PogoGetBranchStatus(t->probe) == PBS_4 && !block->successors->nextOut) {

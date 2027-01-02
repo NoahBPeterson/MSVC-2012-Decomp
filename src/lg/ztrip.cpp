@@ -1,5 +1,6 @@
 // build: ltcg
 // Loop rotation: the zero-trip test.
+#include "probeinfo.h"
 #include "arc.h"
 #include "loop.h"
 #include "func.h"
@@ -17,19 +18,10 @@ struct tagPOGOBRANCHINFO;
 enum POGOBRANCHTYPE { POGO_BRANCH_COND = 1 };
 enum POGOBRANCHSTATUS { POGO_STATUS_NONE };
 
-struct tagPROBEINFO {
-    tagPOGOCALLSITE *site;          // 00
-    char field_4[4];
-    unsigned id;                    // 08
-    char field_c[4];
-    unsigned count;                 // 10
-};
-
 struct tagPOGOBRANCHINFO {
     char field_0[0x14];
     int field_14;                   // 14
 };
-
 
 #pragma pack(push, 1)
 struct LABELSYM {
@@ -43,8 +35,6 @@ struct FLAGSYM {
     char field_0[0x18];
     Tuple *def;                     // 18
 };
-
-
 
 enum {
     TK_BRANCH = 0x11,
@@ -239,7 +229,7 @@ int __fastcall LgZtripTest1(tagLOOP *loop, tagFUNC *func)
     if (ProfileMode() == 2) {
         Tuple *end = head->last;
         tagPROBEINFO *probe = (tagPROBEINFO *)end->prev->pragmaData;
-        if (!PogoLookupBranchInfoFromData(probe->site, probe->id, 1, (POGOBRANCHTYPE)probe->count)) {
+        if (!PogoLookupBranchInfoFromData(probe->callsite, probe->id, 1, (POGOBRANCHTYPE)probe->branch.type)) {
             tagPOGOBRANCHINFO *info = PogoLookupBranchInfo(probe);
             if (info && info->field_14 == 0 && PogoBranchStatusIsLive(PogoGetBranchStatus(probe)))
                 return 0;

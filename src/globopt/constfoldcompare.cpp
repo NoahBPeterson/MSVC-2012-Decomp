@@ -7,6 +7,7 @@
 // operands (or the operands the copy came from), its branch is redirected to the side that is known to be taken.
 // With copy propagation allowed, the successor's compare is rebuilt on fresh operands and folded when
 // propagation turns both sides into constants.
+#include "probeinfo.h"
 #include "goptlist.h"
 #include "arc.h"
 #include "fesymbol.h"
@@ -39,14 +40,6 @@ struct tagPOGOCALLSITE {
     tagPOGOBRANCHINFO **branches;                   // +0x18
     char field_1c[0x18];
     unsigned short branchBuckets;                   // +0x34
-};
-struct tagPROBEINFO {
-    tagPOGOCALLSITE *site;
-    int field_4;
-    int id;                                         // +8
-    int field_c;
-    int state;                                      // +0x10: up to 2: the kind of branch; 5: a branch that is gone
-    unsigned char copy;                             // +0x14
 };
 struct tagBV;
 struct tagLOOP;
@@ -130,13 +123,13 @@ __declspec(noinline) tagPOGOBRANCHINFO *PogoLookupBranchInfoFromData(tagPOGOCALL
 }
 __declspec(noinline) tagPOGOBRANCHINFO *PogoLookupBranchInfo(tagPROBEINFO *probe)
 {
-    return PogoLookupBranchInfoFromData(probe->site, probe->id, probe->copy, (POGOBRANCHTYPE)probe->state);
+    return PogoLookupBranchInfoFromData(probe->callsite, probe->id, probe->branch.copy, (POGOBRANCHTYPE)probe->branch.type);
 }
 __declspec(noinline) POGOBRANCHSTATUS PogoGetBranchStatus(tagPROBEINFO *probe)
 {
-    if (probe->state == 5)
+    if (probe->branch.type == 5)
         return BRANCH_DEAD;
-    if (probe->state > 2)
+    if (probe->branch.type > 2)
         return BRANCH_NORMAL;
     tagPOGOBRANCHINFO *info = PogoLookupBranchInfo(probe);
     if (!info)

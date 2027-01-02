@@ -44,10 +44,10 @@ void PogoFgGatherBranchCounts(tagBLOCK *block, Tuple *t, tagPROBEINFO *probe)
         Tuple *target = t->label_30;
         if (target->kind != 4 || target->symbol->symbolClass != 4)
             return;
-        arc->count = probe->notTaken;
+        arc->count = probe->branch.notTaken;
         arc->counted = 1;
         tlsContext.tls_1086c[number] = 1;
-        tlsContext.tls_10878[number] += probe->taken;
+        tlsContext.tls_10878[number] += probe->branch.taken;
         return;
     }
     tagARC *taken, *notTaken;
@@ -55,29 +55,29 @@ void PogoFgGatherBranchCounts(tagBLOCK *block, Tuple *t, tagPROBEINFO *probe)
     int firstDead = 0;
     tagARC *first, *second;
     FgTakenNotTaken(block, &taken, &notTaken);
-    if (probe->flags & COUNTS_KNOWN) {
-        __int64 count = probe->taken;
+    if (probe->branch.flags & COUNTS_KNOWN) {
+        __int64 count = probe->branch.taken;
         second = notTaken;
         first = taken;
-        notTaken->count = probe->notTaken;
+        notTaken->count = probe->branch.notTaken;
         notTaken->counted = 1;
         first->count = count;
         first->counted = 1;
-    } else if (probe->merged == 5) {
+    } else if (probe->branch.type == 5) {
         first = taken;
         second = notTaken;
-        if (probe->flags & 1) {
+        if (probe->branch.flags & 1) {
             first->count = 0;
             first->counted = 1;
-            probe->flags &= ~1;
+            probe->branch.flags &= ~1;
         } else {
             second->count = 0;
             second->counted = 1;
-            probe->flags &= ~2;
+            probe->branch.flags &= ~2;
         }
     } else {
         tagARC *other;
-        if (probe->flags & BACK_BRANCH) {
+        if (probe->branch.flags & BACK_BRANCH) {
             for (other = block->preds; other; other = other->nextIn) {
                 tagBLOCK *from = other->source;
                 if (from->number > number && FbvTestBit((struct tagBV *)from->dominators, number) &&
@@ -137,14 +137,14 @@ void PogoFgGatherBranchCounts(tagBLOCK *block, Tuple *t, tagPROBEINFO *probe)
             return;
         }
         __int64 count;
-        if (PogoGetProfileCount(probe->id + probe->copy * 2, &count)) {
+        if (PogoGetProfileCount(probe->id + probe->branch.copy * 2, &count)) {
             first->count = count;
             first->counted = 1;
         } else if (firstDead) {
             first->count = 0;
             first->counted = 1;
         }
-        if (PogoGetProfileCount(probe->id + (probe->copy * 2 + 1), &count)) {
+        if (PogoGetProfileCount(probe->id + (probe->branch.copy * 2 + 1), &count)) {
             second->count = count;
             second->counted = 1;
         } else if (secondDead && !firstDead) {

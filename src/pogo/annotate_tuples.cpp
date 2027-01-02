@@ -1,6 +1,7 @@
 // build: ltcg
 // Gives every tuple of a function that Pogo counts its probe information and its number. The numbers have to come out the
 // same when the program is instrumented and when it is optimised.
+#include "probeinfo.h"
 #include "callgraphcallsite.h"
 #include "callgraphedge.h"
 #include "func.h"
@@ -45,29 +46,6 @@ struct tagPOGOCALLSITE {
     int nextValueId;                                    // 0x28
     int field_2c[2];
     unsigned short functionCount;                       // 0x34
-};
-struct tagPROBEINFO {
-    tagPOGOCALLSITE *callsite;                          // 0x0
-    int kind;                                           // 0x4   _pogo_probe_type
-    unsigned id;                                        // 0x8
-    int field_c;
-    union {
-        POGOBRANCHTYPE branchType;                      // 0x10
-        int callNumber;                                 //       of a call: counted from the function's start
-        Tuple *label;                                   //       of a region
-    };
-    union {
-        unsigned char site;                             // 0x14
-        int valueId;                                    //       of a call through a pointer
-    };
-    int flags_18;                                       // 0x18
-    char field_1c[0x49 - 0x1c];
-    unsigned char : 2;                                  // 0x49
-    unsigned char forceInline : 1;
-    unsigned char isCandidate : 1;
-    unsigned char flag_10 : 1;
-    unsigned char noProbes : 1;
-    unsigned char : 2;
 };
 
 #pragma pack(push, 1)
@@ -232,23 +210,23 @@ void PogoAnnotateTuples(tagFUNC *func)
             }
             ++calls;
             tagPROBEINFO *probe = PogoSetCallIntrInfo(t, PogoAllocIDs(4));
-            probe->callNumber = calls;
+            probe->call.callSiteId = calls;
             tagSYMBOL *callee = Tuple::GetCallFeSym(t);
             if (!callee) {
-                probe->valueId = PogoAllocValueIDs(1);
-                PogoAddValueProbe(t, probe->valueId);
+                probe->call.valueId = PogoAllocValueIDs(1);
+                PogoAddValueProbe(t, probe->call.valueId);
             } else if (Block()->profileMode == 1 && node) {
                 tagCALLGRAPHEDGE *edge = PogoCgFindCallGraphCallee(node, callee);
                 if (edge) {
                     tagCALLGRAPHCALLSITE *site = PogoCgFindCallGraphCallSite(edge, calls);
                     if (PogoAlwaysInline(callee)) {
-                        probe->noProbes = 1;
+                        probe->call.noProbes = 1;
                     } else {
-                        probe->flag_10 = edge->callee->flag_800;
-                        probe->forceInline = callee->inlineKind == 5 || callee->inlineKind == 3 || IsInline(callee);
+                        probe->call.flag_10 = edge->callee->flag_800;
+                        probe->call.forceInline = callee->inlineKind == 5 || callee->inlineKind == 3 || IsInline(callee);
                         if (site->path != -1 && !NoCodeGenPass.value) {
                             if (edge->callee->mayInline && InlCallTupleIsCandidate(t, func, func->flag_4000000, 0, 1))
-                                probe->isCandidate = 1;
+                                probe->call.isCandidate = 1;
                             else
                                 site->path = -1;
                         }
@@ -263,7 +241,7 @@ void PogoAnnotateTuples(tagFUNC *func)
             t->probe = PogoAllocProbeInfoFromPool(PROBE_INFO_REGION, 0);
             for (tagREGION *region = ((tagREGION *&)Block()->tries); region; region = region->next) {
                 if (region->kind == 2 && region->entry == t) {
-                    t->probe->label = region->handler->label;
+                    t->probe->placed.label = region->handler->label;
                     break;
                 }
             }
@@ -272,12 +250,12 @@ void PogoAnnotateTuples(tagFUNC *func)
             int id = intrinsic;
             if ((unsigned short)id == INTRIN_B94) {
                 PogoSetExceptInfo(t, PogoAllocIDs(1));
-                t->probe->flags_18 |= 8;
+                t->probe->placed.flags |= 8;
             } else if (PogoMdIntrinIsCall(intrinsic) || CgiIntrinProducesFlow(intrinsic)) {
                 if (CgiIntrinProducesFlow(intrinsic))
                     Block()->graphChanges = 1;
                 ++calls;
-                PogoSetCallIntrInfo(t, PogoAllocIDs(4))->callNumber = calls;
+                PogoSetCallIntrInfo(t, PogoAllocIDs(4))->call.callSiteId = calls;
             }
         } else if (kind == KIND_LABEL) {
             if (PogoLabelNeedsExceptProbe(t)) {
@@ -294,7 +272,7 @@ void PogoAnnotateTuples(tagFUNC *func)
             if (t->flags & TUPLE_IS_INSTR) {
                 tagPROBEINFO *probe = t->probe;
                 if (probe && probe->kind == PROBE_INFO_BRANCH)
-                    PogoAddBranchStatus(probe->callsite, probe->id, probe->site, probe->branchType, PBS_NONE, 0);
+                    PogoAddBranchStatus(probe->callsite, probe->id, probe->branch.copy, probe->branch.type, PBS_NONE, 0);
             }
         }
     }

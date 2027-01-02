@@ -1,5 +1,6 @@
 // Pogo value-profile optimisation: reading the value counts, choosing the value an instruction is specialised
 // for, and the test for that value. The remaining passes are still being reconstructed.
+#include "probeinfo.h"
 #include "symbol.h"
 #include "func.h"
 #include "fesymbol.h"
@@ -32,21 +33,6 @@ struct tagPGDVALUEDATARECORD {
     __int64 count;
 };
 
-struct tagPROBEINFO {
-    int field_0;
-    int field_4;
-    unsigned first;                                 // 0x8
-    int field_c;
-    unsigned *count;                                // 0x10
-    __int64 **values;                               // 0x14
-    __int64 **counts;                               // 0x18
-    __int64 *totals;                                // 0x1c
-    unsigned kind;                                  // 0x20
-    int field_24;
-    unsigned set;                                   // 0x28  which of the two value sets the chosen value is in
-    unsigned index;                                 // 0x2c  and where
-    __int64 ratio;                                  // 0x30  its share of the total, in 1/100000000
-};
 
 
 typedef void (__fastcall *Insert)(Tuple *, Tuple *);
@@ -134,18 +120,18 @@ void __fastcall PogoValReadValueCountsEx(tagPROBEINFO **results)
         tagPROBEINFO *info = results[probe->index];
         if (!info)
             continue;
-        unsigned idx = probe->index - info->first;
+        unsigned idx = probe->index - info->id;
         unsigned read;
         if (count->bits & 1)
             data = PogoPrepReadValueCountAux(count, &read);
         else
             read = count->bits >> 1;
         unsigned n = read;
-        info->count[idx] = n;
-        info->kind = probe->kind;
+        info->value.count[idx] = n;
+        info->value.kind = probe->kind;
         if (n) {
-            info->values[idx] = (__int64 *)getmem(0, n * 8);
-            info->counts[idx] = (__int64 *)getmem(0, n * 8);
+            info->value.values[idx] = (__int64 *)getmem(0, n * 8);
+            info->value.counts[idx] = (__int64 *)getmem(0, n * 8);
         }
         unsigned i = 0;
         __int64 total = 0;
@@ -153,8 +139,8 @@ void __fastcall PogoValReadValueCountsEx(tagPROBEINFO **results)
             data = 0;
             unsigned j = 0;
             while ((data = PogoDbReadValueProbeData(data, count)) != 0) {
-                info->values[idx][j] = data->value;
-                info->counts[idx][j] = data->count;
+                info->value.values[idx][j] = data->value;
+                info->value.counts[idx][j] = data->count;
                 j++;
                 if (data->count) {
                     total += data->count;
@@ -167,13 +153,13 @@ void __fastcall PogoValReadValueCountsEx(tagPROBEINFO **results)
             }
         } else {
             for (; i < n; i++) {
-                info->values[idx][i] = data->value;
-                info->counts[idx][i] = data->count;
+                info->value.values[idx][i] = data->value;
+                info->value.counts[idx][i] = data->count;
                 total += data->count;
                 data++;
             }
         }
-        info->totals[idx] = total;
+        info->value.totals[idx] = total;
     }
 }
 
@@ -188,21 +174,21 @@ void __fastcall PogoAnalyzeValueProbe(tagFUNC *func, Tuple *t)
     unsigned set, index;
     unsigned i;
     if (t->opcode_u32 != 0x52e) {
-        for (i = 0; i < info->count[0]; i++) {
-            if (info->values[0][i] == 0) {
-                best = info->counts[0][i];
+        for (i = 0; i < info->value.count[0]; i++) {
+            if (info->value.values[0][i] == 0) {
+                best = info->value.counts[0][i];
                 set = 0;
                 index = i;
                 break;
             }
         }
-        for (i = 0; i < info->count[1]; i++) {
-            __int64 v = info->values[1][i];
+        for (i = 0; i < info->value.count[1]; i++) {
+            __int64 v = info->value.values[1][i];
             if (v == 0x7fffffff)
                 continue;
             if (v == 0)
                 continue;
-            __int64 c = info->counts[1][i];
+            __int64 c = info->value.counts[1][i];
             if (c > best) {
                 best = c;
                 set = 1;
@@ -211,8 +197,8 @@ void __fastcall PogoAnalyzeValueProbe(tagFUNC *func, Tuple *t)
         }
     } else {
         for (unsigned s = 0; s < 2; s++) {
-            for (i = 0; i < info->count[s]; i++) {
-                __int64 v = info->values[s][i];
+            for (i = 0; i < info->value.count[s]; i++) {
+                __int64 v = info->value.values[s][i];
                 if (v == 0x7fffffff)
                     continue;
                 if (v != 0) {
@@ -221,7 +207,7 @@ void __fastcall PogoAnalyzeValueProbe(tagFUNC *func, Tuple *t)
                     if (v & (v - 1))
                         continue;
                 }
-                __int64 c = info->counts[s][i];
+                __int64 c = info->value.counts[s][i];
                 if (c > best) {
                     best = c;
                     set = s;
@@ -232,14 +218,14 @@ void __fastcall PogoAnalyzeValueProbe(tagFUNC *func, Tuple *t)
     }
     if (best == 0)
         return;
-    __int64 ratio = best * 100000000 / info->totals[set];
+    __int64 ratio = best * 100000000 / info->value.totals[set];
     if (ratio == 0)
         return;
     if (!PogoMdShouldOptimizeValueProbe(t, ratio))
         return;
-    info->ratio = ratio;
-    info->set = set;
-    info->index = index;
+    info->value.ratio = ratio;
+    info->value.set = set;
+    info->value.index = index;
     t->probe = info;
 }
 
