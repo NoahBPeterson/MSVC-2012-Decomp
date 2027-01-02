@@ -1,45 +1,14 @@
 // Emitting a switch as compares and branches, one case after the other.
 // @ 0x10164fd0 forced 0,11,19,1,2,7,8,9,10,20,23,3,14,5,6,12,13,18,24,25,26,27,28,29,44,30,31,33,35,36,4/17,15,16,21,39,40,41,32,45,42,34,43,37,38,22; frame align on; conv ?MakeSwitch@Tuple@@SIPAV1@KVTupleType@@PAV1@11P6IX11@Z1@Z dead=4; speed off; copyprop L19#2 off; counts entry=1000 fill
+#define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
 #include "context.h"
+#include "tuple.h"
 struct tagPROBEINFO {
     int field_0;
     int kind;                       // +4
     int field_8[5];
     __int64 *counts;                // +1c
     int size;                       // +20
-};
-
-class TupleType {
-public:
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    __forceinline bool IsSigned() const { return (bits & 0x1f000) == 0x1000; }
-    unsigned bits;
-};
-
-class Tuple {
-public:
-    typedef void (__fastcall *Insert)(Tuple *, Tuple *);
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    int kindAndFlags;
-    TupleType type;                 // +10
-    int field_14[7];
-    Tuple *src;                     // +30
-    Tuple *dst;                     // +34
-    int field_38[3];
-    int field_44;
-    int field_48, field_4c;
-    unsigned char isSparse : 1;     // +50
-    unsigned char noDefault : 1;
-
-    static void InsertListAfter(Tuple *where, Tuple *list);
-    static Tuple *MakeIntConst(TupleType type, __int64 value);
-    static Tuple *MakeTmpCompare(unsigned long op, TupleType type, Tuple *a, Tuple *b, Insert insert, Tuple *where);
-    static Tuple *MakeBranch(unsigned long op, unsigned char cond, Tuple *target, Tuple *flags, Tuple *compare,
-                             Insert insert, Tuple *where);
-    static Tuple *MakeSwitch(unsigned long op, TupleType type, Tuple *src, Tuple *defaultLabel, Tuple *list,
-                             Insert insert, Tuple *where);
 };
 
 struct casenode_st {
@@ -65,6 +34,8 @@ void __fastcall SwMakeCaseList(Tuple *sw, casenode_st *list, long count);
 tagPROBEINFO *__fastcall PogoSetSwitchBranchInfo(Tuple *branch);
 void __fastcall PogoAnnotateValueBranch(Tuple *branch, __int64 taken, __int64 notTaken);
 tagPROBEINFO *__fastcall PogoAnnotateValueOpFromPool(Tuple *t, __int64 count, unsigned pool, int flag);
+
+static __forceinline bool IsSigned(const TupleType &type) { return (type.bits & 0x1f000) == 0x1000; }
 
 Tuple *__fastcall SwLinearSearch(casenode_st *list, Tuple *defaultLabel, long count, Tuple *value, Tuple *where,
                                  __int64 total, __int64 defaultCount)
@@ -127,7 +98,7 @@ Tuple *__fastcall SwLinearSearch(casenode_st *list, Tuple *defaultLabel, long co
                 }
             }
             __int64 high = list->high;
-            if (high == -1 && value->type.IsSigned()) {
+            if (high == -1 && IsSigned(value->type)) {
                 high = 0;
                 cond = 3;
             } else {

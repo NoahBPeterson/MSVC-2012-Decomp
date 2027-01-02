@@ -1,7 +1,9 @@
 // build: ltcg /Ob1 /EHs-c-
 // vect_dd.obj: writes the run-time overlap checks in front of a loop, one pair of address ranges at a time.
+#define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
 #include "block.h"
 #include "context.h"
+#include "tuple.h"
 
 // The parts of the C++ library's containers that the function uses. They are written out here because the small
 // members have to be __forceinline: a build with profile counts inlines no other kind. The bodies of the larger
@@ -130,16 +132,6 @@ enum TyFEAlign { TY_ALIGN_DEFAULT = 0 };
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
 enum POGOBRANCHTYPE { PogoBranchDefault, PogoBranchTaken, PogoBranchNotTaken, PogoBranchOther };
 
-class TupleType {
-    void Init(TyBaseType base, unsigned short size, TyFEAlign align);
-public:
-    unsigned bits;                                  // bits 0..11 the size in bytes, 12..16 the base type
-    __forceinline TupleType(TyBaseType base, unsigned short size, TyFEAlign align = TY_ALIGN_DEFAULT) { Init(base, size, align); }
-    __forceinline explicit TupleType(unsigned b) : bits(b) {}
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    __forceinline unsigned short Size() const { return (unsigned short)bits & 0xfff; }
-    static bool EquivType(const TupleType &a, const TupleType &b);
-};
 
 // The third argument is not used, so the whole-program link passes whatever ecx holds.
 __declspec(noinline) void TupleType::Init(TyBaseType base, unsigned short size, TyFEAlign)
@@ -148,7 +140,7 @@ __declspec(noinline) void TupleType::Init(TyBaseType base, unsigned short size, 
 }
 
 // A second caller, so that the link does not take the base type for a constant.
-__declspec(noinline) void SetSignedType(TupleType *type, unsigned short size) { *type = TupleType(TY_SIGNED, size); }
+__declspec(noinline) void SetSignedType(TupleType *type, unsigned short size) { *type = TupleType(TY_SIGNED, size, TY_ALIGN_DEFAULT); }
 
 // Its body is here because the link sees that it changes neither type: the original keeps both in registers.
 __declspec(noinline) bool TupleType::EquivType(const TupleType &a, const TupleType &b)
@@ -166,37 +158,6 @@ struct tagPROBEINFO {
 };
 
 struct LoopInfo;
-class Tuple {
-public:
-    typedef void (*Inserter)(Tuple *, Tuple *);
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind, flags, field_e, condition;
-    TupleType type;                                 // 0x10
-    int field_14;
-    Tuple *prev;
-    unsigned operandFlags;                          // 0x1c
-    int field_20, field_24, field_28, field_2c;
-    Tuple *src, *dst;                               // 0x30, 0x34
-    int field_38;
-    LoopInfo *loop;                                 // 0x3c
-
-    static Tuple *FindPrevOpcode(Tuple *, unsigned long);
-    static Tuple *Copy(Tuple *, tagMEMPOOL);
-    static Tuple *UseLeaf(Tuple *);
-    static Tuple *ChangeLeafType(Tuple *, TupleType);
-    static Tuple *MakeTmpVar(TupleType);
-    static Tuple *MakeIntConst(TupleType, __int64);
-    static Tuple *MakeBinary(unsigned long, TupleType, Tuple *, Tuple *, Tuple *, Inserter, Tuple *);
-    static Tuple *MakeTmpBinary(unsigned long, TupleType, Tuple *, Tuple *, Inserter, Tuple *);
-    static Tuple *MakeTmpUnary(unsigned long, TupleType, Tuple *, Inserter, Tuple *);
-    static Tuple *MakeTmpCompare(unsigned long, TupleType, Tuple *, Tuple *, Inserter, Tuple *);
-    static Tuple *MakeBranch(unsigned long, unsigned char, Tuple *, Tuple *, Tuple *, Inserter, Tuple *);
-    static Tuple *MakeLabel(tagSYMBOL *);
-    static void InsertBefore(Tuple *, Tuple *);
-    static tagBLOCK *FindBlock(Tuple *);
-};
 
 struct LoopInfo {
     Tuple *lower;
@@ -299,16 +260,16 @@ bool DataDependence::DD_AppendRuntimeChecks(tagFUNC *func, Tuple *loop, Tuple *s
 {
     bool added = false;
     TupleVector branches;
-    Tuple *where = Tuple::FindPrevOpcode(loop->loop->start, 0x535);
+    Tuple *where = Tuple::FindPrevOpcode(((LoopInfo *)loop->loop)->start, 0x535);
     // The copy keeps `it` itself in a register: only a copy's address goes to operator!=.
     for (DDRefList::iterator it = checks->pairs->begin(), end = checks->pairs->end(); DDRefList::iterator(it) != end;
          ++it) {
         DDRefPair pair = it._Ptr->_Myval;
         tagDDSortedReferences *a = pair.first;
         tagDDSortedReferences *b = pair.second;
-        Tuple *lower = Tuple::Copy(loop->loop->lower, MEMPOOL_DEFAULT);
-        Tuple *upper = Tuple::Copy(loop->loop->upper, MEMPOOL_DEFAULT);
-        LoopInfo *info = loop->loop;
+        Tuple *lower = Tuple::Copy(((LoopInfo *)loop->loop)->lower, MEMPOOL_DEFAULT);
+        Tuple *upper = Tuple::Copy(((LoopInfo *)loop->loop)->upper, MEMPOOL_DEFAULT);
+        LoopInfo *info = (LoopInfo *)loop->loop;
         if (!IsCondition(info, 5) && !IsCondition(info, 6)) {
             TupleType type(upper->type.bits);
             Tuple *last = Tuple::MakeTmpVar(type);
@@ -344,8 +305,8 @@ bool DataDependence::DD_AppendRuntimeChecks(tagFUNC *func, Tuple *loop, Tuple *s
                 negativeB = true;
         }
 
-        TupleType indexType(loop->loop->iv->type.bits);
-        TupleType pointerType(TY_POINTER, baseA->type.Size());
+        TupleType indexType(((LoopInfo *)loop->loop)->iv->type.bits);
+        TupleType pointerType(TY_POINTER, baseA->type.Size(), TY_ALIGN_DEFAULT);
         Tuple *lowConstA = Tuple::MakeIntConst(indexType, lowA);
         Tuple *highConstA = Tuple::MakeIntConst(indexType, highA);
         Tuple *lowConstB = Tuple::MakeIntConst(indexType, lowB);
@@ -399,6 +360,6 @@ bool DataDependence::DD_AppendRuntimeChecks(tagFUNC *func, Tuple *loop, Tuple *s
             PogoSetBranchProb(branch);
         }
     }
-    loop->loop->hasRuntimeChecks = added;
+    ((LoopInfo *)loop->loop)->hasRuntimeChecks = added;
     return added;
 }

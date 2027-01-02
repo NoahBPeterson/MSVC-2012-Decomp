@@ -5,6 +5,7 @@
 #include "bitvector.h"
 #include "accessors.h"
 #include "context.h"
+#include "symbol.h"
 extern const BitWord BIT_masks[];
 extern const BitWord BIT_clear_masks[];
 
@@ -27,21 +28,6 @@ struct tagGRINFO {
     int useCount, field_c;
     Tuple *firstUse;
 };
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind, flags, flags_a, field_b;
-    tagSYM *equiv, *nextEquiv;
-    char field_14[12];
-    unsigned long number;
-    long size, offset;
-    tagBLOCK *firstBlock, *lastBlock;
-    int field_34;
-    union { tagGRINFO *regInfo; tagPAS *members; };
-    tagSYM *parent;
-    char field_40[8];
-    int position;
-};
-
 CHECKED_READ(line)
 
 // The register of a register operand; its accessor asserts the kind.
@@ -180,8 +166,8 @@ static __forceinline void readAliases(tagBV *set, unsigned index)
             }
             sym = p->sym;
         }
-        if (sym->regInfo && sym->regInfo->aliases)
-            SbvOr(set, sym->regInfo->aliases);
+        if ((tagGRINFO *)sym->field_38_p && ((tagGRINFO *)sym->field_38_p)->aliases)
+            SbvOr(set, ((tagGRINFO *)sym->field_38_p)->aliases);
         p = p->next;
         if (!p && group) {
             p = group->next;
@@ -196,8 +182,8 @@ static __forceinline void clearCovered(tagBV *live, tagSYM *sym, tagSYM *first)
 {
     for (tagSYM *p = first; p; p = p->nextEquiv) {
         if (sym != p && sym->offset <= p->offset && sym->offset + sym->size >= p->offset + p->size &&
-            p->regInfo && p->regInfo->id)
-            SbvClrBit(live, p->regInfo->id);
+            (tagGRINFO *)p->field_38_p && ((tagGRINFO *)p->field_38_p)->id)
+            SbvClrBit(live, ((tagGRINFO *)p->field_38_p)->id);
     }
 }
 
@@ -205,8 +191,8 @@ static __forceinline void readOverlaps(tagBV *live, tagSYM *sym)
 {
     for (tagSYM *p = sym->equiv; p; p = p->nextEquiv) {
         if (sym == p || (sym->offset < p->offset + p->size && p->offset < sym->offset + sym->size)) {
-            if (p->regInfo && p->regInfo->id && p->regInfo->useCount > 0)
-                SbvSetBit(live, p->regInfo->id);
+            if ((tagGRINFO *)p->field_38_p && ((tagGRINFO *)p->field_38_p)->id && ((tagGRINFO *)p->field_38_p)->useCount > 0)
+                SbvSetBit(live, ((tagGRINFO *)p->field_38_p)->id);
         }
     }
 }
@@ -244,8 +230,8 @@ void RewriteAsGlobregs(tagFUNC *func, tagSYM **globregs)
                 tagSYM *overlapping;
                 if (KindOf(op) == KIND_REG && RegOf(op) == &(*(tagSYM *)tlsContext.noreg)) {
                     sym = op->sym;
-                    if (sym->parent)
-                        sym = sym->parent;
+                    if (sym->parent_3c)
+                        sym = sym->parent_3c;
                     tagSYM *reg = globregs[op->candidate];
                     op->reg = reg;
                     reg->position = position;
@@ -253,21 +239,21 @@ void RewriteAsGlobregs(tagFUNC *func, tagSYM **globregs)
                     // need an EXIT if live or forced by the operand or symbol.
                     if (t->opcode_u32 == 0x518) {
                         op->candidate = 0;
-                    } else if (SbvTestBit(live, sym->regInfo->id) ||
+                    } else if (SbvTestBit(live, ((tagGRINFO *)sym->field_38_p)->id) ||
                                (op->operandFlags & 0x2000) || (sym->equiv->flags_a & 1)) {
                         op->candidate = 0;
                         Tuple *exit = CmdInsertExit(sym, reg, t);
                         if ((op->operandFlags & 0x2000) || (sym->equiv->flags_a & 1))
                             exit->dst->operandFlags |= 0x2000;
                     }
-                    clearBit(live, sym->regInfo->id);
+                    clearBit(live, ((tagGRINFO *)sym->field_38_p)->id);
                     if (!sym->equiv->nextEquiv)
                         continue;
                     overlapping = sym->equiv;
                 } else if (KindOf(op) == KIND_SYM) {
                     sym = op->sym;
-                    if (sym->regInfo && sym->regInfo->id)
-                        SbvClrBit(live, sym->regInfo->id);
+                    if ((tagGRINFO *)sym->field_38_p && ((tagGRINFO *)sym->field_38_p)->id)
+                        SbvClrBit(live, ((tagGRINFO *)sym->field_38_p)->id);
                     if (!sym->equiv->nextEquiv)
                         continue;
                     overlapping = sym->equiv;

@@ -2,40 +2,11 @@
 // instruction can.
 #include "module.h"
 #include "tuple.h"
+#include "symbol.h"
 #include "context.h"
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
-
-#pragma pack(push, 1)
-struct tagSYM {
-    int field_0;                    // 0x00
-    tagSYM *field_4;                // 0x04, in a base symbol: what it was made from
-    unsigned char kind;             // 0x08
-    unsigned char field_9;          // 0x09, flags
-    unsigned char field_a;
-    unsigned char field_b;
-    tagSYM *base;                   // 0x0c
-    int field_10;
-    int field_14;
-    union { Tuple *definition; unsigned alignMask; };   // 0x18
-    int field_1c;                   // 0x1c
-    int field_20;
-    int size;                       // 0x24
-    int offset;                     // 0x28, in the base symbol
-    int field_2c;
-    int field_30;
-    int field_34;                   // 0x34
-    unsigned char field_38;         // 0x38
-    unsigned char highGarbage;      // 0x39: how many high bits nobody needs
-    unsigned char field_3a;         // 0x3a
-    union {
-        struct { unsigned storage : 5; unsigned access : 4; unsigned : 23; };   // 0x3b
-        unsigned field_3b;
-    };
-};
-#pragma pack(pop)
-
 
 static __forceinline int IsSymbolOperand(Tuple *t)
 {
@@ -98,14 +69,14 @@ static __forceinline tagSYM *BaseSym(Tuple *t)
 
 static __forceinline unsigned Storage(tagSYM *sym)
 {
-    unsigned v = sym->storage;
+    unsigned v = sym->storage_3b;
     __assume(sym != 0);
     return v;
 }
 
 static __forceinline unsigned Access(tagSYM *sym)
 {
-    unsigned v = sym->access;
+    unsigned v = sym->access_3b;
     __assume(sym != 0);
     return v;
 }
@@ -116,7 +87,7 @@ static __forceinline Tuple *Definition(tagSYM *sym)
     return sym->definition;
 }
 
-// @ 0x10144250 forced 0,20,21,22,23,30,24,25,26,31,51,57,58,33,34,35,36,37,38,39,46,50~,1,2,3,4,32,5,6,7,40,41,42,43,44,45,47,48,27,28,29,8,9,10,12,14,18,19,15,17,16/11,13,49,52,53,54,55,56; counts entry=0 bi@29.0=0:0:0 fill; speed off; reg _n$1 ebx; reg _sym$1 edx; reg _t$1 esi; reg _result$1 edi; reg s736 eax; spill s736; reg t586 eax; corder _limit$1$10737 < _t$1$10738; tailmerge L70,L72#1 off; order 1 6 < 5
+// @ 0x10144250 forced 0,20,21,22,23,30,24,25,26,31,51,57,58,33,34,35,36,37,38,39,46,50~,1,2,3,4,32,5,6,7,40,41,42,43,44,45,47,48,27,28,29,8,9,10,12,14,18,19,15,17,16/11,13,49,52,53,54,55,56; counts entry=0 bi@29.0=0:0:0 fill; speed off; reg _n$1 ebx; reg _sym$1 edx; reg _t$1 esi; reg _result$1 edi; reg s736 eax; spill s736; reg t586 eax; corder _limit$1$11726 < _t$1$11727; tailmerge L70,L72#1 off; order 1 6 < 5
 int __fastcall SzoLeafChangeable(Tuple *t, int n)
 {
     unsigned char kind = t->kind;
@@ -143,7 +114,7 @@ int __fastcall SzoLeafChangeable(Tuple *t, int n)
         } else {
             sym = t->sym;
             if (sym && n > ((unsigned short)t->type.bits & 0xfff) && sym->kind != 3 && sym->kind != 4 && sym->kind != 5 && sym->kind != 6) {
-                tagSYM *origin = sym->base->field_4;
+                tagSYM *origin = sym->base->base_4;
                 int limit = sym->base->size;
                 if (sym->offset + n > limit) {
                     if (origin && (Access(origin) == 3 || Access(origin) == 2))
@@ -164,15 +135,15 @@ int __fastcall SzoLeafChangeable(Tuple *t, int n)
         if (tlsContext.module->flags_398 & 0x78000000) {
             if (((1 << KindOf(t)) & 6) && sym->definition)
                 return 1;
-            if (sym && (sym->field_9 & 2) && sym->offset + n > sym->base->size)
+            if (sym && (sym->flags & 2) && sym->offset + n > sym->base->size)
                 return 0;
         }
         return 1;
     }
     case 2: {
         int result = 0;
-        if ((t->opcode == 0x4fc && !tlsContext.managed && !(tlsContext.rtcStackVerify && (t->sym->field_9 & 2)) &&
-            !((tlsContext.module->flags_398 & 0x78000000) && (t->sym->field_9 & 2)))
+        if ((t->opcode == 0x4fc && !tlsContext.managed && !(tlsContext.rtcStackVerify && (t->sym->flags & 2)) &&
+            !((tlsContext.module->flags_398 & 0x78000000) && (t->sym->flags & 2)))
                 ? n >= Size(t) || !(t->operandFlags & 0x100)
                 : n <= Size(t) && !(t->operandFlags & 0x100)) {
             _ReadWriteBarrier();
@@ -217,7 +188,7 @@ int __fastcall SzoInstrChangeable(Tuple *t, int n)
             return 0;
         if (base->kind != 4 && base->kind != 3 && base->kind != 5 && base->kind != 6)
             return 0;
-        tagSYM *origin = base->field_4;
+        tagSYM *origin = base->base_4;
         if (origin) {
             if (Storage(origin) == 6)
                 return 0;

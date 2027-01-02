@@ -5,6 +5,7 @@
 #include "func.h"
 #include "block.h"
 #include "context.h"
+#include "symbol.h"
 
 class Tuple;
 
@@ -13,23 +14,6 @@ struct FuncInfo {
     BottomUpInformation bottomUp;  // 0x50
 };
 
-#pragma pack(push, 1)
-struct tagSYM {
-    char pad_0[0x20];
-    unsigned char flags;           // 0x20: 0x80 is a function declared not to return
-    char pad_21[0x34 - 0x21];
-    unsigned char kind;            // 0x34: 4 is a function
-    unsigned char labelKind;       // 0x35
-    char pad_36;
-    Tuple *label;                  // 0x37: of a branch target, its label tuple
-    unsigned long bits;            // 0x3b: bit 15, compiled already
-    int field_3f;                  // 0x3f: of a label; FgRemoveJumpToNextInstr asks for it
-    char pad_43[4];
-    unsigned short isUserLabel : 1;// 0x47
-    char pad_49[0x58 - 0x49];
-    FuncInfo *info;                // 0x58
-};
-#pragma pack(pop)
 struct tagSYMBOL;
 enum tagMEMPOOL { POOL_0 };
 
@@ -48,54 +32,7 @@ enum {
     KIND_16 = 0x16,
     KIND_END = 0x18,
     KIND_19 = 0x19,
-    KIND_LABEL = 0x1a,
 };
-
-class Tuple {
-public:
-    void *vtable;                  // 0x00
-    Tuple *next;                   // 0x04
-    int opcode;                    // 0x08
-    unsigned char kind;            // 0x0c
-    unsigned char isInstr : 1;     // 0x0d
-    unsigned char bits_d : 2;
-    unsigned char pinned : 1;      // a branch that must stay
-    unsigned char field_e;         // 0x0e
-    unsigned char field_f;         // 0x0f
-    unsigned type;                 // 0x10
-    int field_14;                  // 0x14
-    Tuple *prev;                   // 0x18
-    int field_1c;                  // 0x1c
-    int field_20;                  // 0x20
-    union {
-        tagSYM *sym;               // 0x24 of an operand
-        unsigned char segment;     // 0x24 of an instruction: hot, cold or not run
-    };
-    CallCounts *counts;            // 0x28
-    tagSYM *labelSym;              // 0x2c
-    Tuple *src;                    // 0x30
-    Tuple *dst;                    // 0x34
-    int field_38;                  // 0x38
-    int field_3c;                  // 0x3c: set on a branch that tests a condition
-
-    static int HasBranchLabel(Tuple *t);
-    static int HasFallThrough(Tuple *t);
-    static Tuple *FindPrev(Tuple *t, unsigned char kind);
-    static Tuple *FindNext(Tuple *t, unsigned char kind);
-    static Tuple *FindPrevLabelOrInstr(Tuple *t);
-    static Tuple *FindPrevLabelOrInstrBB(Tuple *t);
-    static Tuple *MakeLabel(tagSYMBOL *sym);
-    static Tuple *Copy(Tuple *t, tagMEMPOOL pool);
-    static void InsertBefore(Tuple *at, Tuple *t);
-    static void InsertAfter(Tuple *at, Tuple *t);
-    static void InsertListAfter(Tuple *at, Tuple *first, Tuple *last);
-    static void MoveRangeBefore(Tuple *at, Tuple *first, Tuple *last);
-    static void Remove(Tuple *t, int);
-    static void Free(Tuple *t);
-};
-
-
-
 
 tagSYMBOL *newlabel();
 void PogoFgSetSegmentLoc(tagFUNC *f);
@@ -117,7 +54,7 @@ __declspec(noinline) int Tuple::HasBranchLabel(Tuple *t)
     int found = 0;
     unsigned char kind = src->kind;
     __assume(kind != 0);
-    if (kind == KIND_SYMREF && src->sym->kind == 3 && src->sym->label)
+    if (kind == KIND_SYMREF && src->sym->kind_34 == 3 && src->sym->label)
         found = 1;
     return found;
 }
@@ -191,7 +128,7 @@ static __forceinline bool IsConditional(Tuple *t, unsigned char kind)
 
 static __forceinline int IsUserLabel(Tuple *label)
 {
-    int isUserLabel = label->labelSym->isUserLabel;
+    int isUserLabel = ((tagSYM *)label->labelSym)->isUserLabel;
     __assume(label != 0);
     return isUserLabel;
 }
@@ -228,7 +165,7 @@ static __forceinline int FavorsSpeedAgain()
 
 static __forceinline unsigned char SegmentOf(Tuple *t)
 {
-    unsigned char segment = t->segment;
+    unsigned char segment = t->section;
     __assume(t != 0);
     return segment;
 }
@@ -242,20 +179,20 @@ static __forceinline unsigned Segments()
 
 static __forceinline bool IsDeclaredNoReturn(tagSYM *sym)
 {
-    return (sym->flags & 0x80) != 0;
+    return (sym->flags_20_b & 0x80) != 0;
 }
 
 static __forceinline int IsCompiled(tagSYM *sym)
 {
-    if (sym->kind != 4)
+    if (sym->kind_34 != 4)
         return 0;
-    int compiled = (sym->bits >> 15) & 1;
+    int compiled = (sym->field_3b_u >> 15) & 1;
     return compiled;
 }
 
 static __forceinline FuncInfo *InfoOf(tagSYM *sym)
 {
-    return sym->info;
+    return (FuncInfo *)sym->field_58;
 }
 
 static __forceinline tagSYM *SymOf(Tuple *t)
@@ -357,7 +294,7 @@ static __forceinline bool FindTailEnd(Tuple *target, Tuple *&last, int &sawLabel
             return false;
         case KIND_LABEL: {
             sawLabel = 1;
-            unsigned char labelKind = last->labelSym->labelKind;
+            unsigned char labelKind = ((tagSYM *)last->labelSym)->labelKind;
             if (labelKind == 0x53 || labelKind == 0x56) {
                 sawSpecialLabel = 1;
                 return false;
@@ -394,7 +331,7 @@ __declspec(noinline) int FgRemoveJumpToNextInstr(Tuple *jump, Tuple **out)
         if (t->kind != KIND_LABEL)
             continue;
         if (t != jump->src->sym->label) {
-            if (t->labelSym->field_3f)
+            if (*(int *)&((tagSYM *)t->labelSym)->flags3f)
                 crossedLabel = 1;
             continue;
         }
@@ -424,7 +361,7 @@ static __forceinline bool IsProfiled(Tuple *t)
         if ((KindOf(t) == KIND_14 && t->opcode == 0x58f) || KindOf(t) == KIND_CALL || t->opcode == 0x595)
             return true;
     }
-    if (ProfileMode() == 2 && KindOf(t) == KIND_CALL && t->counts && t->counts->count)
+    if (ProfileMode() == 2 && KindOf(t) == KIND_CALL && t->probeInfo && ((CallCounts *)t->probeInfo)->count)
         return true;
     return false;
 }

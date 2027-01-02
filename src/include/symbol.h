@@ -189,7 +189,6 @@ struct tagSYM {
                 tagGOPTLIST *defs, *uses_5c, *list_5c, *aliasRefs;
                 void *uses_5c_p;
                 Tuple *candidate_5c, *intrinDef;
-                struct { char pad_5d_[1]; unsigned short priority_5d; };
             };
             union { tagGOPTLIST *uses, *folded, *list_60, *increments, *defs_60; Tuple *use_60; unsigned short flags_60; };
         };
@@ -199,6 +198,10 @@ struct tagSYM {
         struct { char to_37_symbol_37[3]; tagSYMBOL *symbol_37; };
         struct { char to_3b_level[7]; union { int level, state; }; };
         struct { char to_3b_field_3b_u[7]; unsigned field_3b_u; };
+        struct { char to_3b_bits[7]; unsigned storage_3b : 5; unsigned access_3b : 4; unsigned : 6; unsigned bit_15 : 1; };
+        struct { char to_47_bits[0x13]; unsigned short isUserLabel : 1; unsigned short : 1; unsigned short field_47_2 : 1; unsigned short isHandler : 1; };
+        struct { char to_47[0x13]; unsigned short field_47; };
+        struct { char to_5d[0x29]; unsigned short priority_5d; };
         struct { char to_3a_bits[6]; unsigned short flag_3a_0 : 1; unsigned short isInductionVariable : 1; unsigned short field_3a_2 : 1;
             unsigned short : 4; unsigned short flag_3a_7 : 1; };
         struct { char to_44_bits[0x10]; unsigned char manyDefs : 1; unsigned char manyUses : 1; };

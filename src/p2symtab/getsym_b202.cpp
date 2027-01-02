@@ -2,6 +2,8 @@
 // getsym (p2symtab.obj): reads the symbol records of a module, or of one function, from the IL and enters them into
 // the symbol tables.
 #include "module.h"
+#include "fesymbol.h"
+#include "func.h"
 #include "symbol.h"
 #include "context.h"
 #include "staticvalue.h"
@@ -15,7 +17,6 @@ public:
 };
 struct tagILMAP;
 struct tagSYMTAB;
-struct tagSYMBOL;
 enum PutSymFlags { PUT_DEFAULT = 0 };
 
 enum Linkage { LINK_1 = 1, LINK_2, LINK_AUTO, LINK_4, LINK_5, LINK_6, LINK_7 };
@@ -24,86 +25,14 @@ struct FunctionInfo {                                   // of a function symbol
     char field_0[0x14];
     signed char special;                                // 0x14, 8, 9, 16: the C++ unwind helpers
 };
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0xc];
-    tagSYMBOL *segment;                                 // 0x0c
-    char field_10[0xc];
-    long size;                                          // 0x1c
-    unsigned flags;                                     // 0x20
-    char field_24[4];
-    unsigned long key;                                  // 0x28
-    char field_2c[8];
-    unsigned char kind;                                 // 0x34
-    char field_35;
-    unsigned char field_36_0 : 3;                       // 0x36
-    unsigned char listed : 1;                           // 0x36, 8: is in the block's list
-    unsigned char field_36_4 : 1;
-    unsigned char permanent : 1;                        // 0x36, 0x20
-    unsigned char field_36_6 : 2;
-    char field_37[4];
-    unsigned type : 5;                                  // 0x3b
-    unsigned storage : 4;
-    unsigned field_3b_9 : 1;
-    unsigned imported : 1;                              // 0x3b, 0x400
-    unsigned field_3b_11 : 4;
-    unsigned defined : 1;                               // 0x3b, 0x8000
-    unsigned field_3b_16 : 16;
-    unsigned char field_3f_0 : 1;
-    unsigned char linkage : 3;                          // 0x3f
-    unsigned char field_3f_4 : 1;
-    unsigned char field_3f_5 : 3;
-    union {
-        struct {
-            unsigned char field_40 : 4;
-            unsigned char alignCode : 4;                // 0x40
-            unsigned char field_41;
-            unsigned char field_42 : 5;
-            unsigned char alignFixed : 1;               // 0x42, 0x20
-            unsigned char field_42_6 : 2;
-        };
-        struct {                                        // a segment
-            char field_40s[3];
-            unsigned long segmentAlign;                 // 0x43
-        };
-        struct {                                        // a function
-            char field_40f[4];
-            long returnSize;                            // 0x44
-        };
-        struct {                                        // a block
-            char field_40b[9];
-            unsigned char blockKind;                    // 0x49
-            char field_4a[2];
-            unsigned char segmentKind;                  // 0x4c
-        };
-    };
-    char field_4d[7];
-    FunctionInfo *info;                                 // 0x54
-    char field_58[4];
-    unsigned functionFlags;                             // 0x5c
-    char field_60[4];
-    int order;                                          // 0x64
-    char field_68[0x18];
-    tagSYMBOL *nextEntry;                               // 0x80, the list of entry points, in the order of `order`
-    tagSYMBOL **previousEntry;                          // 0x84
-
-    __forceinline unsigned LinkageOf() const { unsigned value = linkage; __assume(value <= 7); return value; }
-    __forceinline unsigned KindOf() const { unsigned value = kind; return value; }
-    __forceinline unsigned StorageOf() const { unsigned value = storage; __assume(value <= 15); return value; }
-    __forceinline unsigned TypeOf() const { unsigned value = type; __assume(value <= 31); return value; }
-    __forceinline unsigned IsDefined() const { unsigned value = defined; __assume(value <= 1); return value; }
-    __forceinline unsigned IsImported() const { unsigned value = imported; __assume(value <= 1); return value; }
-    __forceinline unsigned IsAlignFixed() const { unsigned value = alignFixed; __assume(value <= 1); return value; }
-    __forceinline unsigned IsPermanent() const { unsigned value = permanent; __assume(value <= 1); return value; }
-};
-#pragma pack(pop)
-struct tagFUNC {
-    tagSYMBOL *symbol;                                  // 0x00
-    char field_4[0x14];
-    tagSYMTAB *symtab;                                  // 0x18
-    char field_1c[0xc];
-    struct BlockSymbols *blocks;                        // 0x28
-};
+static __forceinline unsigned LinkageOf(tagSYMBOL *sym) { unsigned value = sym->linkage; __assume(value <= 7); return value; }
+static __forceinline unsigned KindOf(tagSYMBOL *sym) { unsigned value = sym->kind; return value; }
+static __forceinline unsigned StorageOf(tagSYMBOL *sym) { unsigned value = sym->storage_3b; __assume(value <= 15); return value; }
+static __forceinline unsigned TypeOf(tagSYMBOL *sym) { unsigned value = sym->typeKind_3b; __assume(value <= 31); return value; }
+static __forceinline unsigned IsDefined(tagSYMBOL *sym) { unsigned value = sym->defined; __assume(value <= 1); return value; }
+static __forceinline unsigned IsImported(tagSYMBOL *sym) { unsigned value = sym->imported; __assume(value <= 1); return value; }
+static __forceinline unsigned IsAlignFixed(tagSYMBOL *sym) { unsigned value = sym->alignFixed; __assume(value <= 1); return value; }
+static __forceinline unsigned IsPermanent(tagSYMBOL *sym) { unsigned value = sym->permanent; __assume(value <= 1); return value; }
 struct SymbolList {
     SymbolList *next;
     tagSYMBOL *symbol;
@@ -232,7 +161,7 @@ static __forceinline char *PoolAlloc(unsigned size)
 static __forceinline int OrderOf(tagSYMBOL *sym)
 {
     __assume(sym != 0);
-    return sym->order;
+    return sym->assignedID;
 }
 static __forceinline int SpecialOf(FunctionInfo *info)
 {
@@ -258,16 +187,16 @@ static __forceinline bool IsShared(tagSYMBOL *sym)
 }
 
 // The size field of an aggregate that is one vector register says which: this gives it its type and its real size.
-template<long tagSYMBOL::*Size> static __forceinline void NormalizeVector(tagSYMBOL *sym)
+template<int tagSYMBOL::*Size> static __forceinline void NormalizeVector(tagSYMBOL *sym)
 {
     switch (sym->*Size) {
     case 8: break;
-    case 0x10: sym->type = 0x13; sym->*Size = 0x10; break;
-    case 0x11: sym->type = 0x12; sym->*Size = 0x10; break;
-    case 0x12: sym->type = 0x11; sym->*Size = 0x10; break;
-    case 0x1d: sym->type = 0x14; sym->*Size = 0x20; break;
-    case 0x1e: sym->type = 0x16; sym->*Size = 0x20; break;
-    case 0x1f: sym->type = 0x15; sym->*Size = 0x20; break;
+    case 0x10: sym->typeKind_3b = 0x13; sym->*Size = 0x10; break;
+    case 0x11: sym->typeKind_3b = 0x12; sym->*Size = 0x10; break;
+    case 0x12: sym->typeKind_3b = 0x11; sym->*Size = 0x10; break;
+    case 0x1d: sym->typeKind_3b = 0x14; sym->*Size = 0x20; break;
+    case 0x1e: sym->typeKind_3b = 0x16; sym->*Size = 0x20; break;
+    case 0x1f: sym->typeKind_3b = 0x15; sym->*Size = 0x20; break;
     default: __assume(0);
     }
 }
@@ -275,7 +204,7 @@ template<long tagSYMBOL::*Size> static __forceinline void NormalizeVector(tagSYM
 // MdmParamAlignment (mdmisc/paramalign.cpp), inlined.
 static __forceinline unsigned long ParamAlignment(tagSYMBOL *sym)
 {
-    switch (sym->type) {
+    switch (sym->typeKind_3b) {
     case 13:
     case 17:
     case 18:
@@ -314,7 +243,7 @@ static __forceinline void ChangeAlignment(tagSYMBOL *sym, unsigned char logAlign
 static __forceinline void AlignParam(tagSYMBOL *sym)
 {
     unsigned long size = ParamAlignment(sym);
-    if (sym->IsAlignFixed()) {
+    if (IsAlignFixed(sym)) {
         sym->alignCode = AlignmentLog<1>(size);
         if (SSGetBESym(sym))
             SymChangeAlignment(SSGetBESym(sym)->base, AlignmentLog<2>(size) + 1);
@@ -358,16 +287,16 @@ void getsym(tagILMAP *map, tagFUNC *func)
     }
     ConditionalLock lock(global_symtab_lock, global);
     if ((tlsContext.module->flags & 0x1000) && func)
-        ((BlockSymbols * &)tlsContext.tls_10734) = func->blocks;
+        ((BlockSymbols * &)tlsContext.tls_10734) = (BlockSymbols *)func->blocks_28;
     while (tagSYMBOL *sym = readsym(map, inlined, func == 0, 0)) {
         tagSYMBOL *entered; unsigned linkage;
-        switch (sym->KindOf()) {
+        switch (KindOf(sym)) {
         case 0xd:                                       // a block begins
             if (tlsContext.module->flags & 0x1000) {
                 ((BlockSymbols * &)tlsContext.tls_10734)->next = (BlockSymbols *)getmem(0, sizeof(BlockSymbols));
                 ((BlockSymbols * &)tlsContext.tls_10734) = ((BlockSymbols * &)tlsContext.tls_10734)->next;
                 ((BlockSymbols * &)tlsContext.tls_10734)->symbols = 0;
-                ((BlockSymbols * &)tlsContext.tls_10734)->kind = sym->blockKind;
+                ((BlockSymbols * &)tlsContext.tls_10734)->kind = sym->field_49;
             }
             if (((ScopeSymbols * &)tlsContext.scope)) {
                 ((ScopeSymbols *)tlsContext.scope)->next = (ScopeSymbols *)PoolAlloc(sizeof(ScopeSymbols));
@@ -382,17 +311,17 @@ void getsym(tagILMAP *map, tagFUNC *func)
         case 0x20:
             continue;
         case 1:                                         // a variable
-            if (sym->KindOf() == 1 && !sym->segment && IsShared(sym) &&
-                (sym->StorageOf() == 1 || sym->StorageOf() == 4) && sym->LinkageOf() != 4) {
+            if (KindOf(sym) == 1 && !sym->segment && IsShared(sym) &&
+                (StorageOf(sym) == 1 || StorageOf(sym) == 4) && LinkageOf(sym) != 4) {
                 if (sym->flags & 0x480)
                     sym->linkage = 2;
                 else
                     sym->linkage = 6;
             }
             sym->field_3f_4 = 0;
-            if (sym->TypeOf() == 13)
+            if (TypeOf(sym) == 13)
                 NormalizeVector<&tagSYMBOL::size>(sym);
-            if (sym->LinkageOf() == LINK_AUTO && !tlsContext.managed &&
+            if (LinkageOf(sym) == LINK_AUTO && !tlsContext.managed &&
                 (sym->size > 8 || sym->size <= 0 || (sym->size & (sym->size - 1)))) {
                 // An aggregate argument that does not fit a register comes as a pointer.
                 if (sym->flags & 0x40000000) {
@@ -406,26 +335,26 @@ void getsym(tagILMAP *map, tagFUNC *func)
                     ((SizedSymbol *)tlsContext.addressed)->symbol = sym;
                 }
                 sym->size = 8;
-                sym->type = 3;
+                sym->typeKind_3b = 3;
                 sym->flags |= 8;
             }
-            if (inlined && !(sym->KindOf() == 1 && (sym->LinkageOf() == LINK_AUTO || sym->LinkageOf() == LINK_1))) {
+            if (inlined && !(KindOf(sym) == 1 && (LinkageOf(sym) == LINK_AUTO || LinkageOf(sym) == LINK_1))) {
                 entered = symtablook(&Symtab0, sym->key);
                 if (!entered)
                     entered = putsym(&Symtab0, sym, PUT_DEFAULT);
             } else
                 entered = putsym(table, sym, PUT_DEFAULT);
-            if (entered->StorageOf() != 4 && entered->StorageOf() != 2 &&
-                (entered->LinkageOf() == 2 || entered->LinkageOf() == 4 || entered->LinkageOf() == 6 || entered->LinkageOf() == 5) &&
+            if (StorageOf(entered) != 4 && StorageOf(entered) != 2 &&
+                (LinkageOf(entered) == 2 || LinkageOf(entered) == 4 || LinkageOf(entered) == 6 || LinkageOf(entered) == 5) &&
                 !(entered->flags & 0x480) && (entered->flags & 0x60) != 0x20 &&
                 (!(entered->flags & 0x200000) || !(entered->flags & 0x1000000)) &&
-                !(entered->KindOf() == 1 && (entered->flags & 0x4000)))
-                to_be_emitted(entered, entered->IsPermanent());
+                !(KindOf(entered) == 1 && (entered->flags & 0x4000)))
+                to_be_emitted(entered, IsPermanent(entered));
             SsrSegmap(entered, !func && Ltcg.value && !NoCodeGenPass.value);
-            linkage = entered->LinkageOf();
-            if (linkage == LINK_1 && !entered->IsAlignFixed() && AlignmentInfo.value)
+            linkage = LinkageOf(entered);
+            if (linkage == LINK_1 && !IsAlignFixed(entered) && AlignmentInfo.value)
                 SetAlignCode(entered, AlignmentLog<0>(MdmSizeBasedAlignment(entered->size, 1 << entered->alignCode)));
-            if (entered->KindOf() == 1 && (entered->flags & 0x4000)) {
+            if (KindOf(entered) == 1 && (entered->flags & 0x4000)) {
                 if (sym == entered)
                     SsrAddToDynamicInit(entered);
             } else if (linkage != LINK_AUTO && (linkage == 6 || !(entered->flags & 0x480))) {
@@ -435,38 +364,38 @@ void getsym(tagILMAP *map, tagFUNC *func)
                 AlignParam(entered);
             break;
         case 4:                                         // a function
-            if (sym->TypeOf() == 13)
-                NormalizeVector<&tagSYMBOL::returnSize>(sym);
+            if (TypeOf(sym) == 13)
+                NormalizeVector<&tagSYMBOL::returnSize_int>(sym);
             entered = putsym(table, sym, PUT_DEFAULT);
             if (sym != entered)
                 break;
             if (tlsContext.profileMode == 2 && !Ltcg.value)
                 PogoSetFunctionSegment(entered);
             SsrSegmap(entered, Ltcg.value);
-            if (PogoMasterFlag.value && entered->IsDefined() && entered->IsImported())
+            if (PogoMasterFlag.value && IsDefined(entered) && IsImported(entered))
                 PogoCgTrackImportEntry(entered);
-            if (entered->KindOf() == 4 && entered->IsDefined() && !entered->IsImported()) {
+            if (KindOf(entered) == 4 && IsDefined(entered) && !IsImported(entered)) {
                 static StaticValue<tagSYMBOL **> g_10304040;                  // where the last entry point went into the list
-                if (Ltcg.value || !g_10304040.value || OrderOf(*g_10304040.value) > entered->order)
+                if (Ltcg.value || !g_10304040.value || OrderOf(*g_10304040.value) > (int)entered->assignedID)
                     g_10304040.value = &Eentry_list.value;
                 if (!Ltcg.value)
-                    while (*g_10304040.value && OrderOf(*g_10304040.value) < entered->order)
+                    while (*g_10304040.value && OrderOf(*g_10304040.value) < (int)entered->assignedID)
                         g_10304040.value = &(*g_10304040.value)->nextEntry;
                 tagSYMBOL **link = &entered->nextEntry;
                 tagSYMBOL *next = *link = *g_10304040.value;
-                entered->previousEntry = g_10304040.value;
+                entered->prevLink = g_10304040.value;
                 if (next)
-                    next->previousEntry = link;
+                    next->prevLink = link;
                 *g_10304040.value = entered;
             }
-            if (entered->IsDefined()) {
+            if (IsDefined(entered)) {
                 switch (tlsContext.module->linkMode) {
                 case 0:
-                    entered->functionFlags &= ~0x40;
+                    entered->flags_5c &= ~0x40;
                     break;
                 case 1:
-                    if (!(entered->functionFlags & 0x2080))
-                        entered->functionFlags &= ~0x40;
+                    if (!(entered->flags_5c & 0x2080))
+                        entered->flags_5c &= ~0x40;
                     break;
                 case -1:
                 case 2:
@@ -476,29 +405,29 @@ void getsym(tagILMAP *map, tagFUNC *func)
                 }
             }
             if ((tlsContext.module->managedFlags & 2) && (entered->flags & 0x200000)) {
-                switch (SpecialOf(entered->info)) {
+                switch (SpecialOf((FunctionInfo *)entered->info_54)) {
                 case 8:
                     WvmSsrCallUnwindDtor.value = entered;
-                    entered->info->special = 6;
+                    ((FunctionInfo *)entered->info_54)->special = 6;
                     break;
                 case 9:
                     WvmSsrCallUnwindDelDtor.value = entered;
-                    entered->info->special = 6;
+                    ((FunctionInfo *)entered->info_54)->special = 6;
                     break;
                 case 16:
                     WvmSsrCallUnwindVecDtor.value = entered;
-                    entered->info->special = 6;
+                    ((FunctionInfo *)entered->info_54)->special = 6;
                     break;
                 }
             }
             if ((tlsContext.module->managedFlags & 2) && !(tlsContext.module->managedFlags & 1) && entered->defined &&
-                !(entered->info && entered->info->special >= 0 && entered->info->special <= 5) && !entered->imported)
+                !(entered->info_54 && ((FunctionInfo *)entered->info_54)->special >= 0 && ((FunctionInfo *)entered->info_54)->special <= 5) && !entered->imported)
                 CiEmitM2NandN2Mentries(entered);
             break;
         case 9:                                         // a segment
             seginit(sym);
-            if (sym->segmentKind == 0 || sym->segmentKind == 0x1b || sym->segmentKind == 0x20 || sym->segmentKind == 0x1f)
-                sym->segmentAlign = Seg_align.value;
+            if (sym->segmentKind_4c == 0 || sym->segmentKind_4c == 0x1b || sym->segmentKind_4c == 0x20 || sym->segmentKind_4c == 0x1f)
+                sym->alignment_u = Seg_align.value;
             entered = symadd(sym, 0);
             break;
         case 3:
@@ -512,12 +441,12 @@ void getsym(tagILMAP *map, tagFUNC *func)
             assert((const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\p2symtab.c", 0x3fe);
         }
         BlockSymbols *block = ((BlockSymbols * &)tlsContext.tls_10734);
-        if (block && (tlsContext.module->flags & 0x1000) && !entered->listed) {
-            entered->listed = 1;
+        if (block && (tlsContext.module->flags & 0x1000) && !entered->listed_36) {
+            entered->listed_36 = 1;
             SymbolList *entry = NewEntry(entered); entry->next = block->symbols; block->symbols = entry;
         }
         if (((ScopeSymbols * &)tlsContext.scope)) {
-            switch (entered->KindOf()) {
+            switch (KindOf(entered)) {
             case 1:
             case 7:
             case 8:

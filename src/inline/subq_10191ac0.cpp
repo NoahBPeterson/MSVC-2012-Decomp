@@ -1,74 +1,24 @@
 // build: /Zc:wchar_t-
 // Puts the callee's return value where the call used its result (inline.obj).
-//
-// The declarations are this file's own and not those of rewrite_b177.h, because FindUseSym has to be noalias here.
 
-struct tagSYM;
 struct s_realt;
 
-class TupleType {
-public:
-    unsigned bits;                                  // bits 0..11: the size
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    static bool EquivType(const TupleType &a, const TupleType &b);
-    __forceinline unsigned short Size() const { return bits & 0xfff; }
-};
+// The original has the type word's copy in line.
+#define TUPLETYPE_COPY __forceinline
+// noalias: the original was linked as a whole program and knew that FindUseSym does not keep the address of `use`.
+// Without it c2 stores the new `use` before it reads the symbol whose kind it tests, and not after the first test.
+#define TUPLE_FINDUSE __declspec(noalias)
+#include "symbol.h"
+#include "tuple.h"
 
-enum { KIND_REG = 1, KIND_SYM, KIND_DATA_ADDR, KIND_CODE_ADDR, KIND_INT_CONST = 7, KIND_FLOAT_CONST };
+enum { KIND_SYM = 2, KIND_DATA_ADDR, KIND_CODE_ADDR, KIND_INT_CONST = 7, KIND_FLOAT_CONST };
 enum { OP_REG = 0x4fb, OP_AUTO_SYM, OP_STATIC_SYM };
-
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char isGcPtrRef;                       // bit 7
-    unsigned char field_e[2];
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    union {
-        unsigned operandFlags;
-        struct { unsigned field_1c : 8; unsigned isVolatile : 1; };
-    };
-    int line;
-    union { tagSYM *sym; unsigned short rangeNumber; s_realt *real; };
-    __int64 value;
-    Tuple *src;
-    Tuple *dst;
-
-    // noalias: the original was linked as a whole program and knew that this function does not keep the address of `use`.
-    // Without it c2 stores the new `use` before it reads the symbol whose kind it tests, and not after the first test.
-    static __declspec(noalias) Tuple *FindUseSym(Tuple *t, tagSYM *sym, Tuple **use);
-    static Tuple *FindMemRef(Tuple *t, Tuple *use, Tuple **found);
-    static Tuple *ReplaceAndUnlinkSrc(Tuple *t, Tuple *a, Tuple *b);
-    static Tuple *ReplaceSrc(Tuple *t, Tuple *a, Tuple *b);
-    static Tuple *ReplaceDst(Tuple *t, Tuple *a, Tuple *b);
-    static void Free(Tuple *t);
-    static void Unlink(Tuple *t);
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static int HasVolatile(Tuple *t);
-    static Tuple *MakeSym(unsigned long op, TupleType type, tagSYM *sym);
-    static Tuple *MakeReg(unsigned long op, TupleType type, tagSYM *sym, tagSYM *base);
-    static Tuple *MakeIntConst(TupleType type, __int64 value);
-    static Tuple *MakeFloatConst(TupleType type, s_realt *value);
-    void set_isGcPtrRef(unsigned char v);
-};
-
-struct tagSYM {
-    TupleType type;
-    void *symbol;
-    unsigned char kind;                             // 0x08
-    unsigned char field_9[3];
-    tagSYM *base;                                   // 0x0c
-    int field_10[2];
-    Tuple *def;                                     // 0x18
-};
 
 Tuple *MoveExpr(Tuple *t, int line);
 tagSYM *SymMakeEquiv(tagSYM *sym, TupleType type, unsigned long size, long offset);
 void assert(const unsigned short *file, int line);
+
+static __forceinline unsigned short SizeOf(const TupleType *type) { return type->bits & 0xfff; }
 
 static __forceinline int IsRegOrSym(Tuple *t) { return (1 << t->kind) & 6; }
 static __forceinline bool IsKind3Or4(tagSYM *sym) { return sym->kind == 3 || sym->kind == 4; }
@@ -92,7 +42,7 @@ Tuple *SubstituteReturnExpr(Tuple *instr, Tuple *&value)
             result = Tuple::ReplaceAndUnlinkSrc(owner, use, from);
             Tuple::Free(use);
         } else {
-            tagSYM *sym = SymMakeEquiv(from->sym, use->type, use->type.Size(), 0);
+            tagSYM *sym = SymMakeEquiv(from->sym, use->type, SizeOf(&use->type), 0);
             Tuple *current = value;
             unsigned char kind = KindOf(current);
             TupleType leafType = use->type;
@@ -120,7 +70,7 @@ Tuple *SubstituteReturnExpr(Tuple *instr, Tuple *&value)
         if (use->operandFlags & 0x80) {
             use = Tuple::FindMemRef(owner, use, &found);
             unsigned long op = IsKind3Or4(from->sym) || IsKind5Or6(from->sym) ? OP_AUTO_SYM : OP_STATIC_SYM;
-            Tuple *leaf = Tuple::MakeSym(op, use->type, SymMakeEquiv(from->sym, use->type, use->type.Size(), 0));
+            Tuple *leaf = Tuple::MakeSym(op, use->type, SymMakeEquiv(from->sym, use->type, SizeOf(&use->type), 0));
             leaf->isVolatile = Tuple::HasVolatile(use);
             (found == owner->dst ? Tuple::ReplaceDst : Tuple::ReplaceSrc)(owner, use, leaf);
             Tuple::Free(value);
@@ -135,7 +85,7 @@ Tuple *SubstituteReturnExpr(Tuple *instr, Tuple *&value)
         TupleType &type = use->type;
         if (!TupleType::EquivType(from->type, type)) {
             Tuple *leaf = Tuple::MakeIntConst(type, from->value);
-            if (value->isGcPtrRef & 0x80)
+            if (value->flags_d & 0x80)
                 leaf->set_isGcPtrRef(1);
             Tuple::ReplaceSrc(owner, use, leaf);
             Tuple::Free(value);

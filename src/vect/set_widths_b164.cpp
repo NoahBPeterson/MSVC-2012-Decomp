@@ -1,5 +1,7 @@
 // Vectoriser: writes the number of elements of the chosen vector width into the loop's recorded instructions.
 class Tuple;
+#define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
+#include "tuple.h"
 
 // The parts of the library's list that the loop below uses. The original inlined all of them but `!=`, which it calls:
 // that one is only declared here.
@@ -41,36 +43,9 @@ struct TupleList : TupleListVal {
     __forceinline iterator end() { return iterator(_Myhead); }
 };
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-};
-
 struct LoopInfo {
     char field_0[0xe0];
     TupleList *steps;               // 0xe0
-};
-
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    char field_14[0x14];
-    __int64 value;                  // 0x28
-    Tuple *src;                     // 0x30
-    Tuple *dst;
-    int field_38;
-    LoopInfo *loop;                 // 0x3c
-    static Tuple *MakeIntConst(TupleType type, __int64 value);
-    static Tuple *ReplaceSrc(Tuple *instr, Tuple *old, Tuple *leaf);
 };
 
 int VECT_GetOperationWidth(Tuple *, unsigned, int);
@@ -79,7 +54,7 @@ int VECT_GetOperationWidth(Tuple *, unsigned, int);
 // @ 0x101eab50 forced counts entry=1000 bi@17.0=0:0:0 fill; speed off; frame align pad; reg second ecx; corder _end$2707 < _here$2805; reg head eax
 void sub_101eab50(Tuple *loop, int width)
 {
-    TupleListVal::_Node *head = loop->loop->steps->_Myhead;
+    TupleListVal::_Node *head = ((LoopInfo *)loop->field_3c)->steps->_Myhead;
     TupleList::iterator end(head);
     for (TupleList::iterator it(head->_Next); it != end; ++it) {
         Tuple *instr = *it;

@@ -1,6 +1,7 @@
 // build: ltcg /GS
 // WvmFinLowerExcept: the last step of lowering managed exception handling. The markers around the handlers become entries
 // of the table of clauses, returns inside a clause become jumps to a common return, and what cannot be reached goes.
+#define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
 #include "module.h"
 #include "fesymbol.h"
 #include "func.h"
@@ -8,6 +9,7 @@
 #include <malloc.h>
 #include "accessors.h"
 #include "context.h"
+#include "tuple.h"
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -17,77 +19,11 @@ struct tagEXCEPTINFO;
 struct ExceptRecord;
 struct tagSEHINFO;
 
-class TupleType {
-public:
-    unsigned bits;
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
 #pragma pack(push, 1)
 #pragma pack(pop)
 
-class Tuple {
-public:
-    typedef void (__fastcall *Insert)(Tuple *, Tuple *);
-
-    void *vtable;
-    Tuple *next;                        // 0x04
-    unsigned opcode;                    // 0x08
-    unsigned char kind;                 // 0x0c
-    unsigned char flags;                // 0x0d
-    char field_e[2];
-    TupleType type;                     // 0x10
-    int field_14;
-    Tuple *prev;                        // 0x18
-    tagBLOCK *block;                    // 0x1c
-    unsigned short line;                // 0x20
-    unsigned short field_22;
-    union {
-        tagSYMBOL *sym;                 // 0x24: of an operand
-        struct {
-            unsigned char visited;      // 0x24: of a label
-            unsigned char visitedAgain; // 0x25: of a label
-        };
-    };
-    int field_28;
-    tagSYMBOL *symbol;                  // 0x2c: of a label; of a branch, its exception state
-    Tuple *src;                         // 0x30
-    Tuple *dst;                         // 0x34
-    int field_38;
-    union {
-        ExceptRecord *info;             // 0x3c: of a handler's marker
-        tagSEHINFO *seh;                // 0x3c: of a marker of a __try
-        Tuple *exitLabel;               // 0x3c: of a scope exit
-        int level;                      // 0x3c: of a goto out of a scope
-        void *scope;                    // 0x3c
-    };
-    int field_40;
-    unsigned short field_44;            // 0x44
-
-    static Tuple *FindNextInstr(Tuple *t);
-    static Tuple *FindPrevInstr(Tuple *t);
-    static Tuple *FindNextLabelOrInstr(Tuple *t);
-    static Tuple *FindPrevLabelOrInstr(Tuple *t);
-    static Tuple *FindNextBB(Tuple *t, unsigned char kind);
-    static Tuple *FindOrMakeAnAdjacentLabel(Tuple *t);
-    static Tuple *CopyUniqueList(Tuple *t, Tuple **p);
-    static void Unlink(Tuple *t);
-    static void Free(Tuple *t);
-    static void Remove(Tuple *t, int how);
-    static void RemoveBranch(Tuple *t);
-    static void RemoveSwitch(Tuple *t);
-    static void RemoveLabel(Tuple *t);
-    static void InsertAfter(Tuple *where, Tuple *t);
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static void InsertListAfter(Tuple *where, Tuple *list, Tuple *tail);
-    static Tuple *MakeInstr(unsigned long opcode, TupleType type, Insert insert, Tuple *where);
-    static Tuple *MakeBranch(unsigned long opcode, unsigned char condition, Tuple *label, Tuple *test, Tuple *setter,
-                             Insert insert, Tuple *where);
-    static Tuple *MakeReturn(unsigned long opcode, TupleType type, Tuple *unused, Tuple *source, Insert insert,
-                             Tuple *where);
-};
-
-enum { TUPLE_IS_INSTR = 1, KIND_BRANCH = 0x11, KIND_LABEL = 0x1a };
+enum { KIND_BRANCH = 0x11 };
 
 struct tagTUPLIST {
     tagTUPLIST *next;
@@ -271,9 +207,9 @@ static __forceinline void SetLine(tagFUNC *func, Tuple *t)
         tlsContext.sourceLine = LineOf(t) + func->firstLine;
 }
 
-static __forceinline Tuple *TargetOf(Tuple *branch) { return branch->src->sym->label; }
+static __forceinline Tuple *TargetOf(Tuple *branch) { return branch->src->symbol->label; }
 
-static __forceinline void SetUsed(Tuple *label) { label->symbol->flags_47 |= 1; }
+static __forceinline void SetUsed(Tuple *label) { label->labelSymbol->flags_47 |= 1; }
 
 CHECKED_READ(clauses)
 
@@ -304,7 +240,7 @@ static __forceinline void Drop(Tuple *t)
 static __forceinline Tuple *BeforeMarker(tagFUNC *func, Tuple *t)
 {
     Tuple *prev = Tuple::FindPrevLabelOrInstr(t);
-    if (prev && prev->kind == KIND_LABEL && prev->symbol->refs > 0) {
+    if (prev && prev->kind == KIND_LABEL && prev->labelSymbol->refs > 0) {
         MscSetSkipLinenumber(func);
         prev = Tuple::MakeInstr(0x6c0, g_103f99c4, Tuple::InsertAfter, prev);
         SetLine(func, t);
@@ -329,12 +265,12 @@ static __forceinline int IsJump(unsigned opcode)
 
 static __forceinline int IsPlainJump(Tuple *t)
 {
-    return t->kind == KIND_BRANCH && !t->info && IsJump(t->opcode);
+    return t->kind == KIND_BRANCH && !((ExceptRecord *)t->field_3c_ptr) && IsJump(t->opcode_u32);
 }
 // The same, but the original tests these two opcodes first in the last loops.
 static __forceinline int IsJumpOn(Tuple *t)
 {
-    return t->kind == KIND_BRANCH && !t->info && (t->opcode == 0x6ae || t->opcode == 0x627 || IsJump(t->opcode));
+    return t->kind == KIND_BRANCH && !((ExceptRecord *)t->field_3c_ptr) && (t->opcode_u32 == 0x6ae || t->opcode_u32 == 0x627 || IsJump(t->opcode_u32));
 }
 
 // target holds a label, the end of a list and the instruction a jump leads to. It has no value at first; the original loads
@@ -356,7 +292,7 @@ void __fastcall WvmFinLowerExcept(tagFUNC *func)
     for (Tuple *t = func->graph->first->first->next; t != end; t = next) {
         next = t->next;
         SetLine(func, t);
-        switch (t->opcode) {
+        switch (t->opcode_u32) {
         case 0x54d:
             Tuple::RemoveBranch(t);
             break;
@@ -364,27 +300,27 @@ void __fastcall WvmFinLowerExcept(tagFUNC *func)
         case 0x551: {                   // the exit of a scope
             Tuple *prev = Tuple::FindPrevInstr(t);
             target = Tuple::FindPrevInstr(t);
-            if (prev->opcode != 0x587 && prev->opcode != 0x570 && prev->opcode != 0x58c && target->opcode != 0x6ae) {
+            if (prev->opcode_u32 != 0x587 && prev->opcode_u32 != 0x570 && prev->opcode_u32 != 0x58c && target->opcode_u32 != 0x6ae) {
                 Tuple *exit;
                 if ((func->flags & 0x4000000) && prev->seh->kind == 2)
                     exit = prev->seh->target;
-                else if (prev->opcode == 0x57f && prev->info->tryInfo->exit)
-                    exit = target->info->tryInfo->exit->target;
+                else if (prev->opcode_u32 == 0x57f && ((ExceptRecord *)prev->field_3c_ptr)->tryInfo->exit)
+                    exit = ((ExceptRecord *)target->field_3c_ptr)->tryInfo->exit->target;
                 else
                     exit = t;
                 t = Tuple::MakeBranch(0x6ae, 0, exit->exitLabel, 0, 0, Tuple::InsertAfter, t);
-                t->field_44 = g_103fa134.bits;
+                *(unsigned short *)&t->field_44 = g_103fa134.bits;
             }
             target = Tuple::FindOrMakeAnAdjacentLabel(t);
             SetUsed(target);
-            ExceptRecord *info = prev->info;
-            switch (prev->opcode) {
+            ExceptRecord *info = ((ExceptRecord *)prev->field_3c_ptr);
+            switch (prev->opcode_u32) {
             case 0x56e:
                 ((tagSEHINFO *)info)->end = target;
                 break;
             case 0x570:
             case 0x572:
-                ((tagSEHINFO *)info)->field_30 = target->symbol;
+                ((tagSEHINFO *)info)->field_30 = target->labelSymbol;
                 break;
             case 0x57f:
                 info->tryInfo->end = target;
@@ -415,14 +351,14 @@ void __fastcall WvmFinLowerExcept(tagFUNC *func)
         case 0x56f:
         case 0x571: {
             Tuple *label = Tuple::FindOrMakeAnAdjacentLabel(Tuple::FindPrevLabelOrInstr(t));
-            t->seh->field_1c = label->symbol;
+            t->seh->field_1c = label->labelSymbol;
             SetUsed(label);
             break;
         }
 
         case 0x570:
         case 0x587:
-            Tuple::MakeReturn(0x6ad, g_103f99c4, 0, 0, Tuple::InsertBefore, t);
+            Tuple::MakeReturn(0x6ad, g_103f99c4, 0, 0, (void (*)(Tuple *, Tuple *))Tuple::InsertBefore, t);
         case 0x572:
         case 0x589: {
             tagEIT *entry = (tagEIT *)getmem(0, sizeof(tagEIT));
@@ -443,24 +379,24 @@ void __fastcall WvmFinLowerExcept(tagFUNC *func)
 
         case 0x578: {                   // a goto out of a scope
             Tuple *branch = Tuple::FindNextBB(t, KIND_BRANCH);
-            if (branch->opcode == 0x54c)
+            if (branch->opcode_u32 == 0x54c)
                 break;
             // Nothing uses what this finds.
             for (Tuple *p = TargetOf(branch)->next; p; p = p->next) {
-                if (p->opcode == 0x57f || p->opcode == 0x589 || p->opcode == 0x56e || p->opcode == 0x572)
+                if (p->opcode_u32 == 0x57f || p->opcode_u32 == 0x589 || p->opcode_u32 == 0x56e || p->opcode_u32 == 0x572)
                     break;
                 _ReadWriteBarrier();        // the opcode is read again below
-                if (BranchMask(p) && p->opcode != 0x54d)
+                if (BranchMask(p) && p->opcode_u32 != 0x54d)
                     p = TargetOf(p);
             }
             SetLine(func, branch);
             Tuple *label = SehGetScopeGotoLabel(branch, TargetOf(branch), t->level, 0);
-            Tuple::MakeBranch(0x6ae, 0, label->symbol->label, 0, 0, Tuple::InsertAfter, branch);
+            Tuple::MakeBranch(0x6ae, 0, label->labelSymbol->label, 0, 0, Tuple::InsertAfter, branch);
             break;
         }
 
         case 0x57d: {                   // the start of a try
-            _eh_try_info *info = t->info->tryInfo;
+            _eh_try_info *info = ((ExceptRecord *)t->field_3c_ptr)->tryInfo;
             Tuple *label = Tuple::FindOrMakeAnAdjacentLabel(BeforeMarker(func, t));
             info->start = label;
             SetUsed(label);
@@ -469,7 +405,7 @@ void __fastcall WvmFinLowerExcept(tagFUNC *func)
         }
 
         case 0x57e: {                   // the start of a catch
-            tagEXCEPTINFO *info = t->info->handler;
+            tagEXCEPTINFO *info = ((ExceptRecord *)t->field_3c_ptr)->handler;
             if (info->hasBody) {
                 Tuple *list = Strip(info->func->graph->first->first);
                 target = list;
@@ -478,11 +414,11 @@ void __fastcall WvmFinLowerExcept(tagFUNC *func)
                 Drop(target);
                 Tuple::InsertListAfter(t->prev, list, 0);
             }
-            tagSYMBOL *start = Tuple::FindOrMakeAnAdjacentLabel(Tuple::FindPrevLabelOrInstr(t))->symbol;
+            tagSYMBOL *start = Tuple::FindOrMakeAnAdjacentLabel(Tuple::FindPrevLabelOrInstr(t))->labelSymbol;
             info->start = start;
             start->flags_47 |= 1;
             start->field_35 = 0x56;
-            TCFpushCatch((tagEXCEPTINFO *)t->info);
+            TCFpushCatch((tagEXCEPTINFO *)((ExceptRecord *)t->field_3c_ptr));
             break;
         }
 
@@ -491,8 +427,8 @@ void __fastcall WvmFinLowerExcept(tagFUNC *func)
             break;
 
         case 0x586: {                   // the start of a finally
-            _finally_info *info = t->info->finallyInfo;
-            tagSYMBOL *start = Tuple::FindOrMakeAnAdjacentLabel(Tuple::FindPrevLabelOrInstr(t))->symbol;
+            _finally_info *info = ((ExceptRecord *)t->field_3c_ptr)->finallyInfo;
+            tagSYMBOL *start = Tuple::FindOrMakeAnAdjacentLabel(Tuple::FindPrevLabelOrInstr(t))->labelSymbol;
             info->start = start;
             start->flags_47 |= 1;
             start->field_35 = 0x56;
@@ -503,13 +439,13 @@ void __fastcall WvmFinLowerExcept(tagFUNC *func)
         case 0x58a: {                   // a filter: its body goes here
             tagEIT *entry = (tagEIT *)getmem(0, sizeof(tagEIT));
             entry->isFilter = 1;
-            entry->scope = t->info->filter->tryStart->info->tryInfo->start;
+            entry->scope = ((ExceptRecord *)((ExceptRecord *)t->field_3c_ptr)->filter->tryStart->field_3c_ptr)->tryInfo->start;
             Tuple *label = Tuple::FindOrMakeAnAdjacentLabel(t);
             entry->end = label;
             Tuple::MakeBranch(0x6ae, 0, label, 0, 0, Tuple::InsertBefore, t);
-            Tuple *list = Tuple::CopyUniqueList(t->info->filter->func->graph->first->first, 0);
-            if (FilterOf(t->info)->maxStack > func->maxStack)
-                func->maxStack = FilterOf(t->info)->maxStack;
+            Tuple *list = Tuple::CopyUniqueList(((ExceptRecord *)t->field_3c_ptr)->filter->func->graph->first->first, 0);
+            if (FilterOf(((ExceptRecord *)t->field_3c_ptr))->maxStack > func->maxStack)
+                func->maxStack = FilterOf(((ExceptRecord *)t->field_3c_ptr))->maxStack;
             list = Strip(list);
             entry->handler = list;
             target = list;
@@ -525,13 +461,13 @@ void __fastcall WvmFinLowerExcept(tagFUNC *func)
         }
 
         case 0x58b: {
-            _finally_info *info = t->info->finallyInfo;
+            _finally_info *info = ((ExceptRecord *)t->field_3c_ptr)->finallyInfo;
             tagEIT *entry = (tagEIT *)getmem(0, sizeof(tagEIT));
             entry->isFilter = 1;
             Tuple *label = Tuple::FindOrMakeAnAdjacentLabel(info->last);
             entry->end = label;
-            entry->scope = t->info;
-            entry->scope = t->info->tryInfo->start;
+            entry->scope = ((ExceptRecord *)t->field_3c_ptr);
+            entry->scope = ((ExceptRecord *)t->field_3c_ptr)->tryInfo->start;
             entry->handler = info->start->label;
             SetUsed(label);
             SetUsed(entry->handler);
@@ -541,7 +477,7 @@ void __fastcall WvmFinLowerExcept(tagFUNC *func)
         }
 
         case 0x58c:
-            Tuple::MakeReturn(0x6ad, g_103f99c4, 0, 0, Tuple::InsertBefore, t);
+            Tuple::MakeReturn(0x6ad, g_103f99c4, 0, 0, (void (*)(Tuple *, Tuple *))Tuple::InsertBefore, t);
             PopClause();
             break;
 
@@ -566,7 +502,7 @@ void __fastcall WvmFinLowerExcept(tagFUNC *func)
     end = func->graph->last->last;
     for (Tuple *t = func->graph->first->first->next; t != end; t = next) {
         next = t->next;
-        switch (t->opcode) {
+        switch (t->opcode_u32) {
         case 0x547:
             WvmFinLoEhBranches(t);
             break;
@@ -577,7 +513,7 @@ void __fastcall WvmFinLowerExcept(tagFUNC *func)
         case 0x57e:
         case 0x586:
         case 0x58b:
-            t->opcode = MapOpcode(0x4f6);
+            t->opcode_u32 = MapOpcode(0x4f6);
         case 0x54b:
         case 0x54c:
         case 0x54e:
@@ -601,7 +537,7 @@ void __fastcall WvmFinLowerExcept(tagFUNC *func)
         case 0x6ae:
             break;
         default:
-            if (t->kind == KIND_BRANCH && t->symbol)
+            if (t->kind == KIND_BRANCH && t->labelSymbol)
                 WvmFinLoEhBranches(t);
             break;
         }
@@ -617,19 +553,19 @@ void __fastcall WvmFinLowerExcept(tagFUNC *func)
     // Nothing after a jump, a return or the end of a filter is reached before the next label.
     for (Tuple *t = func->graph->first->first; t; t = t->next) {
         Tuple *last;
-        if (t->opcode == 0x621) {
+        if (t->opcode_u32 == 0x621) {
             last = t;
-        } else if (t->opcode == 0x58a) {
+        } else if (t->opcode_u32 == 0x58a) {
             Tuple *stop = t->next;
-            while (stop->opcode != 0x6ad)
+            while (stop->opcode_u32 != 0x6ad)
                 stop = stop->next;
             Tuple *after = Tuple::FindNextLabelOrInstr(stop);
             Tuple::Remove(t, 0);
             t = after;
-            if (after->symbol->refs)
+            if (after->labelSymbol->refs)
                 continue;
             last = after;
-        } else if (t->opcode == 0x6ae) {
+        } else if (t->opcode_u32 == 0x6ae) {
             // Does it end in a loop of jumps?
             Tuple *label = TargetOf(t);
             while (!MarkOf(label)) {
@@ -667,13 +603,13 @@ void __fastcall WvmFinLowerExcept(tagFUNC *func)
 
         for (;;) {
             target = Tuple::FindNextLabelOrInstr(last);
-            if (!target || target->opcode == 0x58a)
+            if (!target || target->opcode_u32 == 0x58a)
                 break;
-            if ((target->flags & TUPLE_IS_INSTR) && !(target->opcode == 0x6ae && target->next->opcode == 0x58a)) {
+            if ((target->flags & TUPLE_IS_INSTR) && !(target->opcode_u32 == 0x6ae && target->next->opcode_u32 == 0x58a)) {
                 Tuple::Remove(target, 0);
                 continue;
             }
-            if (target->kind != KIND_LABEL || target->symbol->refs || (target->symbol->flags_47 & 1))
+            if (target->kind != KIND_LABEL || target->labelSymbol->refs || (target->labelSymbol->flags_47 & 1))
                 break;
             Tuple::RemoveLabel(target);
         }

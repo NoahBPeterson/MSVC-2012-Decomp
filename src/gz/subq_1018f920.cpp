@@ -4,73 +4,17 @@
 // gz.obj: insert the /RTCu runtime checks into a function: a flag per tracked local,
 // cleared at its scope pragma, set before every definition and tested before every use
 // that no definition reaches.
+#define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
 #include "func.h"
 #include "block.h"
 #include "bitvector.h"
 #include <malloc.h>
 #include "accessors.h"
 #include "context.h"
+#include "symbol.h"
 
 struct tagSYMBOL;
 enum tagMEMPOOL { MEMPOOL_0 = 0, MEMPOOL_8 = 8 };
-
-class TupleType {
-public:
-    unsigned bits;
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    static bool EquivType(const TupleType &a, const TupleType &b);
-    __forceinline unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-};
-
-class Tuple {
-public:
-    void *vtable;                                   // 0x00
-    Tuple *next;                                    // 0x04
-    int opcode;                                     // 0x08
-    unsigned char kind;                             // 0x0c
-    unsigned char flags;                            // 0x0d
-    unsigned char field_e;                          // 0x0e
-    unsigned char condition;                        // 0x0f
-    TupleType type;                                 // 0x10
-    int field_14;                                   // 0x14
-    Tuple *prev;                                    // 0x18
-    unsigned field_1c;                              // 0x1c
-    unsigned short line;                            // 0x20
-    unsigned short field_22;                        // 0x22
-    union { int field_24; struct tagSYM *sym; };    // 0x24
-    struct SCOPELOCAL *locals;                      // 0x28
-    int field_2c;                                   // 0x2c
-    Tuple *src;                                     // 0x30
-    Tuple *dst;                                     // 0x34
-    int field_38;                                   // 0x38
-    Tuple *field_3c;                                // 0x3c
-    unsigned char get_kind();
-    unsigned long get_opcode();
-    static void InsertBefore(Tuple *, Tuple *);
-    static void InsertAfter(Tuple *, Tuple *);
-    static Tuple *MakeIntConst(TupleType, __int64);
-    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *, Tuple *,
-                            void (__fastcall *)(Tuple *, Tuple *), Tuple *);
-    static Tuple *MakeUserVar(tagSYMBOL *);
-    static Tuple *FindDstSym(Tuple *, struct tagSYM *);
-};
-
-struct tagSYM {
-    TupleType type;                                 // 0x00
-    tagSYMBOL *symbol;                              // 0x04
-    unsigned char kind;                             // 0x08
-    unsigned char field_9;
-    unsigned char field_a;
-    unsigned char field_b;
-    tagSYM *base;                                   // 0x0c
-    tagSYM *equivNext;                              // 0x10
-    int field_14;                                   // 0x14
-    Tuple *def;                                     // 0x18
-    int field_1c;                                   // 0x1c
-    unsigned key;                                   // 0x20
-    int size;                                       // 0x24
-    int offset;                                     // 0x28
-};
 
 
 struct SCOPELOCAL {
@@ -177,7 +121,7 @@ static __forceinline bool IsUncheckedType(Tuple *t)
     int same = TupleType::EquivType(t->type, g_103e79c8);
     if (same)
         return true;
-    return (t->type.BaseType() == 6 || t->type.BaseType() == 7) && SizeOf(t) == 1;
+    return (t->type.Base() == 6 || t->type.Base() == 7) && SizeOf(t) == 1;
 }
 
 void __fastcall RtcUninitMakeChecks(tagFUNC *f)
@@ -206,8 +150,8 @@ void __fastcall RtcUninitMakeChecks(tagFUNC *f)
             tlsContext.sourceLine = Read_line(cur) + f->baseLine;
         if (cur->kind == 0x16 && cur->opcode == 0x598) {
             // the pragma that opens a scope: clear the flags of its locals
-            for (SCOPELOCAL *local = cur->locals; local; local = local->next) {
-                for (tagSYM *member = SSGetBESym(local->symbol); member; member = member->equivNext) {
+            for (SCOPELOCAL *local = (SCOPELOCAL *)cur->locals; local; local = local->next) {
+                for (tagSYM *member = SSGetBESym(local->symbol); member; member = member->nextEquiv) {
                     if (member->key <= Read_tls_e0bc(&tlsContext)) {
                         int flag = indexOf[member->key];
                         if (flag != -1 && FbvTestBit(tracked, flag))
@@ -219,7 +163,7 @@ void __fastcall RtcUninitMakeChecks(tagFUNC *f)
         } else if (cur->flags & 1) {
             Tuple *inner;
             if (cur->kind == 0x15 && cur->opcode == 0x555)
-                inner = cur->field_3c;
+                inner = cur->list;
             else
                 inner = cur;
             do {
@@ -268,7 +212,7 @@ void __fastcall RtcUninitMakeChecks(tagFUNC *f)
                                 }
                             }
                         } else if (kind == 3) {
-                            for (tagSYM *part = leaf->sym->base; part; part = part->equivNext) {
+                            for (tagSYM *part = leaf->sym->base; part; part = part->nextEquiv) {
                                 if (part->key <= tlsContext.tls_e0bc && indexOf[part->key] != -1
                                     && FbvTestBit(tracked, indexOf[part->key]))
                                     RtcUninitDef(cur, indexOf[part->key], part);
@@ -282,7 +226,7 @@ void __fastcall RtcUninitMakeChecks(tagFUNC *f)
                             depth++;
                         if (leaf->kind == 2) {
                             tagSYM *defined = SymbolOf(leaf);
-                            for (tagSYM *other = defined->base; other; other = other->equivNext) {
+                            for (tagSYM *other = defined->base; other; other = other->nextEquiv) {
                                 if (other->key <= tlsContext.tls_e0bc
                                     && (defined == other || (defined->offset < other->size + other->offset
                                                          && other->offset < defined->size + defined->offset))

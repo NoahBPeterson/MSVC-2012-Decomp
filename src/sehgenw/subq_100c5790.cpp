@@ -1,27 +1,18 @@
 // build: ltcg /Zc:wchar_t-
 // WvmEHTransformUnmanagedHandler: turns a C++ catch handler of code compiled to MSIL into a filter funclet, which asks
 // the C runtime whether the exception fits, and the handler itself.
+#define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include <intrin.h>
 #include "context.h"
+#include "tuple.h"
 
 class Tuple;
 struct tagSYM;
 struct tagSYMTAB;
 typedef void (__fastcall *Insert)(Tuple *, Tuple *);
-
-class TupleType {
-public:
-    union {
-        unsigned bits;
-        unsigned short low;
-    };
-    __forceinline TupleType() : bits(0) {}
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    __forceinline unsigned short Size() const { unsigned short size = low; size &= 0xfff; return size; }
-};
 
 #pragma pack(push, 1)
 #pragma pack(pop)
@@ -32,53 +23,6 @@ struct HandlerInfo {
     int index;                          // 0x14: counted from 1; negative when the try block has been transformed
 };
 
-enum { KIND_LABEL = 0x1a };
-
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                        // 0x04
-    unsigned long opcode;               // 0x08
-    unsigned char kind;                 // 0x0c
-    char field_d[3];
-    TupleType type;                     // 0x10
-    int field_14;
-    Tuple *prev;                        // 0x18
-    int field_1c;
-    unsigned short line;                // 0x20
-    unsigned short field_22;
-    int field_24;
-    int field_28;
-    tagSYMBOL *label;                   // 0x2c
-    Tuple *src;                         // 0x30
-    Tuple *dst;                         // 0x34
-    int field_38;
-    HandlerInfo *handler;               // 0x3c
-
-    static Tuple *MakeLabel(tagSYMBOL *symbol);
-    static Tuple *MakeExcept(unsigned long op, TupleType type);
-    static Tuple *MakeTmpReg(TupleType type);
-    static Tuple *MakeTmpVar(TupleType type);
-    static Tuple *MakeIntConst(TupleType type, __int64 value);
-    static Tuple *MakeSym(unsigned long op, TupleType type, tagSYM *sym);
-    static Tuple *MakeUserAddr(tagSYMBOL *symbol);
-    static Tuple *MakeDataAddr(unsigned long op, tagSYM *sym);
-    static Tuple *MakeUnary(unsigned long op, TupleType type, Tuple *dst, Tuple *src, Insert insert, Tuple *where);
-    static Tuple *MakeTmpUnary(unsigned long op, TupleType type, Tuple *src, Insert insert, Tuple *where);
-    static Tuple *MakeBinary(unsigned long op, TupleType type, Tuple *dst, Tuple *a, Tuple *b, Insert insert,
-                             Tuple *where);
-    static Tuple *MakeTmpBinary(unsigned long op, TupleType type, Tuple *a, Tuple *b, Insert insert, Tuple *where);
-    static Tuple *MakeTmpCompare(unsigned long op, TupleType type, Tuple *a, Tuple *b, Insert insert, Tuple *where);
-    static Tuple *MakeBranch(unsigned long op, unsigned char condition, Tuple *target, Tuple *flags, Tuple *setter,
-                             Insert insert, Tuple *where);
-    static Tuple *MakeIntrinsic(unsigned long op, TupleType type, Tuple *a, Tuple *b, Tuple *c, Tuple *d, Tuple *e,
-                                unsigned short number, Insert insert, Tuple *where);
-    static Tuple *AppendSrc(Tuple *t, Tuple *leaf);
-    static Tuple *FindNextInstr(Tuple *t);
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static void InsertAfter(Tuple *where, Tuple *t);
-    static void InsertListAfter(Tuple *where, Tuple *list, Tuple *tail);
-};
 
 
 struct _eh_try_info {
@@ -137,7 +81,7 @@ static __forceinline Tuple *MakeNull(TupleType &type)
 // @ 0x100c5790 forced 0,1,3,4,41,6,7,9,20,21,42,10,11,12,13,44,45,46,47,34,48,36,49,38,39,29,30,31,32,33,5,22,23,43,24,25,26,27,28,14,40,15,16,17,18,50,2,53,54,55,37/51,52,19,8,56,35; conv ?WvmEhMakeCrtCall@@YIPAVTuple@@PAV1@HP6IX00@Z0@Z dead=2; conv ?MakeIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@1111GP6IX11@Z1@Z dead=0; frame align on; counts entry=1000 bi@25.0=0:0:0 bi@621.0=0:0:0 fill; speed off; reg _at$1 ecx; prio _leaf$2 64; prio t2208 7; reg t2181 ecx
 void WvmEHTransformUnmanagedHandler(Tuple *t, _eh_try_info *tryInfo, _catch_info *info)
 {
-    int index = t->handler->index - 1;
+    int index = ((HandlerInfo *)t->field_3c)->index - 1;
     int needsCode = 1;
     int isCatchAll = 0;
     if (!tlsContext.storageMade) {
@@ -207,10 +151,10 @@ void WvmEHTransformUnmanagedHandler(Tuple *t, _eh_try_info *tryInfo, _catch_info
 
     if (!isCatchAll) {
         Tuple *end = tryInfo->end;
-        if (end->handler->index > 0) {
+        if (((HandlerInfo *)end->field_3c)->index > 0) {
             // The storage of this handler lies behind that of the handlers inside it.
             SET_LINE(end);
-            end->handler->index = -1 - index;
+            ((HandlerInfo *)end->field_3c)->index = -1 - index;
             int inside = tlsContext.handlerCount - index - 1;
             if (inside) {
                 Tuple *offset;
@@ -250,7 +194,7 @@ void WvmEHTransformUnmanagedHandler(Tuple *t, _eh_try_info *tryInfo, _catch_info
         Tuple::InsertListAfter(fits, result, 0);
     } else {
         // The handler registers the exception itself, and the filter only looks whether it was thrown again.
-        t->handler->index = -1 - index;
+        ((HandlerInfo *)t->field_3c)->index = -1 - index;
         Tuple *start = tryInfo->end->prev;
         Tuple *body = t->next->next;
         SET_LINE(start);

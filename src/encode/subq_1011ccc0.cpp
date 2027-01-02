@@ -4,11 +4,11 @@
 #include "block.h"
 #include "fesymbol.h"
 #include "func.h"
+#include "tuple.h"
 #include <string.h>
 #include <intrin.h>
 #include "context.h"
 
-class Tuple;
 struct tagSYMBOL;
 struct tagSYMTAB;
 enum tagMEMPOOL { POOL_0 };
@@ -34,30 +34,6 @@ struct ExceptRecord {
     char pad_0[8];
     tagSYMBOL *symbol;                  // 0x08
 };
-
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                        // 0x04
-    unsigned long opcode;               // 0x08
-    unsigned char kind;                 // 0x0c
-    char pad_d[0x13];
-    unsigned short line;                // 0x20
-    char pad_22[2];
-    union { tagSYMBOL *symbol; SymbolRef *ref; };          // 0x24
-    union { tagSYMBOL *target; tagSYMBOL **function; };    // 0x28
-    union { tagSYMBOL *label; SymbolRef *base; };          // 0x2c
-    Tuple *src;                         // 0x30
-    Tuple *dst;                         // 0x34
-    char pad_38[4];
-    ExceptRecord *record;               // 0x3c
-
-    static Tuple *MakeLabel(tagSYMBOL *symbol);
-    static void Remove(Tuple *t, int keep);
-    static void InsertAfter(Tuple *where, Tuple *t);
-    static Tuple *FindNextLabelOrInstr(Tuple *t);
-};
-
 
 struct tagSYMLIST;
 
@@ -95,7 +71,7 @@ tagSYMBOL *putsym(tagSYMTAB *table, tagSYMBOL *symbol, PutSymFlags flags);
 int our_ltoa(long value, char *text, int size, int radix);
 
 enum { OP_CALL = 0x74, OP_ADDRESS = 0x506, OP_LABEL = 0x59e, OP_LABEL_HERE = 0x59f };
-enum { KIND_EXCEPT = 0xe, KIND_LABEL_PRAGMA = 0x16, KIND_FUNCTION_START = 0x17, KIND_LABEL = 0x1a };
+enum { KIND_EXCEPT = 0xe, KIND_LABEL_PRAGMA = 0x16, KIND_FUNCTION_START = 0x17 };
 enum { OPERAND_REG = 2, OPERAND_SYM = 3, OPERAND_ADDRESS = 4, OPERAND_MEMORY = 5, OPERAND_INDIRECT = 6 };
 enum { STORAGE_DATA = 1, STORAGE_LABEL = 3, STORAGE_FUNCTION = 4 };
 enum { SYMBOL_LABEL_2 = 2, SYMBOL_LABEL_5A = 0x5a };
@@ -210,7 +186,7 @@ static __forceinline void MarkFunction(tagSYMBOL *symbol)
 static __forceinline tagSYMBOL *BaseSymbol(Tuple *leaf)
 {
     tagSYMBOL *symbol = 0;
-    SymbolRef *base = leaf->base;
+    SymbolRef *base = (SymbolRef *)leaf->indirectSym;
     if (base)
         symbol = base->use->symbol;
     __assume(leaf != 0);
@@ -262,7 +238,7 @@ void EncProcessSymbols(tagFUNC *func)
             if (t->opcode != OP_LABEL)
                 break;
             {
-                tagSYMBOL *target = t->target;
+                tagSYMBOL *target = t->callee;
                 Tuple *label;
                 if (target->label)
                     label = Tuple::MakeLabel(CopyLabelSymbol(func, target, copies));
@@ -282,12 +258,12 @@ void EncProcessSymbols(tagFUNC *func)
                 to_be_emitted(t->label, WasEmitted(t->label));
             break;
         case KIND_FUNCTION_START:
-            to_be_emitted(*t->function, WasEmitted(*t->function));
+            to_be_emitted(*(tagSYMBOL **)t->callee, WasEmitted(*(tagSYMBOL **)t->callee));
             break;
         case 0xc: case 0xd: case 0xe: case 0xf: case 0x10: case 0x11: case 0x12: case 0x13: case 0x14: case 0x15:
         case 0x1f: {
             if (tlsContext.managed && t->kind == KIND_EXCEPT)
-                to_be_emitted(t->record->symbol, WasEmitted(t->record->symbol));
+                to_be_emitted(((ExceptRecord *)t->callSite)->symbol, WasEmitted(((ExceptRecord *)t->callSite)->symbol));
             int pass = 0;
             for (Tuple *leaf = t->dst; leaf || (!pass++ && (leaf = t->src) != 0); leaf = leaf->next) {
                 tagSYMBOL *used;
@@ -300,7 +276,7 @@ void EncProcessSymbols(tagFUNC *func)
                 switch (kind) {
                 case OPERAND_REG - OPERAND_REG:
                 case OPERAND_SYM - OPERAND_REG:
-                    ref = leaf->ref;
+                    ref = (SymbolRef *)leaf->ref;
                     used = ref->use->symbol;
                     break;
                 case OPERAND_MEMORY - OPERAND_REG:

@@ -1,24 +1,12 @@
 #include "tuple.h"
 #include "accessors.h"
+#include "symbol.h"
 
 enum tagMEMPOOL { NoPool = 0 };
 enum { };                        // Tuple::kind
 enum { };                       // Tuple::flags
 
-struct tagSYM;
-
-
 // Declared here for Copy, which tuple.h has with an int.
-
-#pragma pack(push, 1)
-struct tagSYM {
-    char field_0[0x28];
-    int field_28;                                  // 0x28: the variable the symbol belongs to
-    char field_2c[0x1b];
-    unsigned short field_47_0 : 2;                 // 0x47
-    unsigned short field_47_2 : 1;
-};
-#pragma pack(pop)
 
 extern TupleType g_103fa5dc;
 
@@ -70,7 +58,7 @@ void CgiAddPrefetchWForLockCmpXchg(Tuple *instr, Tuple **args)
             if (!load)
                 return;
             tagSYM *target = Read_indirectSym(t);
-            if (!target || label->field_28 != target->field_28)
+            if (!target || label->offset != target->offset)
                 return;
             if (ItfKilledInRange(t, instr->prev, address->src))
                 return;

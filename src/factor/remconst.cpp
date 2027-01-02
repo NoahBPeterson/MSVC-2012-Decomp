@@ -1,6 +1,9 @@
 // build: /Zc:wchar_t-
 // factor.obj: the constant factors of the factoring pass. (The assert's file name is a wide string: assert takes
 // const unsigned short *, hence /Zc:wchar_t-.)
+// TupleType's constructor from base and size is not forced in line here.
+#define TUPLETYPE_MAKE
+#include "tuple.h"
 
 enum {
     OPMUL = 0x52e,
@@ -16,33 +19,8 @@ enum TyBaseType { TySigned = 1, TyUnsigned = 2 };
 enum TyFEAlign { TyAlignDefault = 0 };
 enum { TY_BASE_MASK = 0x1f000, TY_BASE_SIGNED = TySigned << 12, TY_BASE_UNSIGNED = TyUnsigned << 12 };
 
-class TupleType {
-    void Init(TyBaseType, unsigned short, TyFEAlign);
-public:
-    unsigned bits;                                  // bits 0..11 the size, 12..16 the base type
-    // A copy constructor of its own: TupleType arguments are copy-constructed in their stack slot.
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    // Init never reads its alignment argument, and the original's calls leave it out (the marker's conv line).
-    TupleType(TyBaseType base, unsigned short size, TyFEAlign align) { Init(base, size, align); }
-    unsigned short size() const { return (unsigned short)bits & 0xfff; }
-};
-
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                                    // 0x04
-    unsigned long opcode;                           // 0x08
-    unsigned char kind;                             // 0x0c: KIND_INT_CONST for an integer constant
-    char field_d[3];
-    TupleType type;                                 // 0x10
-    char field_14[0x28 - 0x14];
-    __int64 value;                                  // 0x28: an integer constant's value
-    Tuple *src;                                     // 0x30: the operands, linked through next
-    static Tuple *MakeIntConst(TupleType type, __int64 value);
-    static __int64 FixIval(__int64 value, TupleType type);
-    // tuple.h's accessor. Its byte copy is why FactRemConst tests factor's kind in a register.
-    unsigned char get_kind() { return kind; }
-};
+// tuple.h's accessor. Its byte copy is why FactRemConst tests factor's kind in a register.
+inline unsigned char Tuple::get_kind() { return kind; }
 
 Tuple *FactGetFactor(Tuple *expr);
 Tuple *OptIdentityCst(unsigned long opcode, TupleType type);
@@ -113,11 +91,11 @@ int FactIsConstFactor(Tuple *expr, Tuple *a, Tuple *b, unsigned long opcode)
             __int64 count = b->src->next->value;
             __int64 cv = a->value;
             if (opcode == OPSHL)
-                return expr->opcode == OPAND ? 1 : (count < 32 ? (cv >> count) << count : 0) == cv;
+                return expr->opcode_u32 == OPAND ? 1 : (count < 32 ? (cv >> count) << count : 0) == cv;
             __int64 shifted = Tuple::FixIval(count < 32 ? cv << count : 0, b->type);
             if ((b->type.bits & TY_BASE_MASK) == TY_BASE_SIGNED)
                 return shifted >> count == cv;
-            return expr->opcode == OPAND ? 1 : (__int64)((unsigned __int64)shifted >> count) == cv;
+            return expr->opcode_u32 == OPAND ? 1 : (__int64)((unsigned __int64)shifted >> count) == cv;
         }
     }
     __int64 x = FactGetFactor(a)->value;

@@ -1,65 +1,13 @@
 // build: ltcg
 // Lower a comparison: choose the compare opcode and fix up the condition code for swapped or floating operands.
+#define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
 #include "func.h"
 #include "module.h"
 #include "fesymbol.h"
 #include "context.h"
-class Tuple;
-class TupleType {
-public:
-    unsigned bits;                                  // bits 0..11: size, 12..16: base type
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    __forceinline TupleType &operator=(const TupleType &other) { bits = other.bits; return *this; }
-    __forceinline unsigned Base() const { return bits >> 12 & 0x1f; }
-    __forceinline unsigned short Size() const { return (unsigned short)bits & 0xfff; }
-};
-
-#pragma pack(push, 1)
-#pragma pack(pop)
-// A symbol, or a register: those stand in a table, 0x64 bytes each.
-struct tagSYM {
-    char field_0[0x18];
-    Tuple *def;                                     // 0x18: its one definition
-    char field_1c[0x48];
-};
-#pragma pack(push, 4)
-struct s_realt { double value; };
-#pragma pack(pop)
-
-class Tuple {
-public:
-    int vtable;
-    Tuple *next;                                    // 0x04
-    unsigned long opcode;                           // 0x08
-    unsigned char kind, flags, field_e;             // 0x0c
-    unsigned char condition : 5;                    // 0x0f
-    unsigned char unordered : 1;
-    unsigned char field_f_6 : 2;
-    TupleType type;                                 // 0x10
-    int field_14;
-    Tuple *prev;
-    unsigned operandFlags;
-    unsigned short line, field_22;
-    union { tagSYM *sym; tagSYMBOL *symbol; s_realt real; struct { int field_24; tagSYM *reg; }; };     // 0x24
-    int field_2c;
-    Tuple *src;                                     // 0x30
-    Tuple *dst;                                     // 0x34
-    int field_38;
-    int field_3c;
-
-    static Tuple *FindUseSym(Tuple *t, tagSYM *sym, Tuple **leaf);
-    static void SwapSrcs(Tuple *t);
-    static Tuple *AppendDst(Tuple *t, Tuple *dst);
-    static Tuple *AppendSrc(Tuple *t, Tuple *src);
-    static Tuple *UnlinkSrc(Tuple *t, Tuple *src);
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static void InsertAfter(Tuple *where, Tuple *t);
-    static Tuple *MakeBranch(unsigned long op, unsigned char cc, Tuple *target, Tuple *, Tuple *setter,
-                             void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *MakeInstr(unsigned long op, TupleType type, void (__fastcall *insert)(Tuple *, Tuple *),
-                            Tuple *where);
-    static Tuple *MakeLabel(tagSYMBOL *symbol);
-};
+#include "tuple.h"
+#include "symbol.h"
+#include "real_constant.h"
 
 enum FPMOperation { FPM_3 = 3 };
 
@@ -72,9 +20,9 @@ unsigned long MapOpcode(unsigned long opcode);
 // A copy of src/peeps/condcode.cpp: with its body the link knows that it leaves ecx alone.
 __declspec(noinline) unsigned char CCPTupCondcode(Tuple *t)
 {
-    switch (t->opcode) {
+    switch (t->opcode_u32) {
     case 0xff: case 0x100: case 0x546:
-        return t->condition;
+        return t->cc;
     case 0x27: case 0x27b: return 2;
     case 0x26: case 0x27a: return 1;
     case 0x2a: case 0x27e: return 11;
@@ -144,7 +92,7 @@ static __forceinline unsigned char KindOf(Tuple *t)
     return kind;
 }
 
-static __forceinline int IsUnordered(Tuple *t) { return t->unordered; }
+static __forceinline int IsUnordered(Tuple *t) { return t->field_f_20; }
 
 static __forceinline tagSYM *FlagsReg() { return &tlsContext.registers[0x161]; }
 
@@ -157,14 +105,14 @@ Tuple *LoCmp(Tuple *t)
     Tuple *leaf;
     Tuple *use = Tuple::FindUseSym(t, t->dst->sym, &leaf);
     int keepOrder;
-    unsigned long op = use->opcode;
+    unsigned long op = use->opcode_u32;
     if (op == 2 || op > 0x109 && (op <= 0x10c || op == 0x21b))
         keepOrder = 1;
     else
         keepOrder = 0;
 
     if (1 << type.Base() & 0x1e) {
-        t->opcode = MapOpcode(0x32);
+        t->opcode_u32 = MapOpcode(0x32);
         if (!keepOrder && t->src->kind == 7) {
             Tuple::SwapSrcs(t);
             CCPChangeCC(use, TupCCReverse[CCPTupCondcode(use)]);
@@ -178,7 +126,7 @@ Tuple *LoCmp(Tuple *t)
         cmp = (type.Size() == 4) + 0x57;
     else
         cmp = (type.Size() == 4) + 0x2a5;
-    t->opcode = MapOpcode(cmp);
+    t->opcode_u32 = MapOpcode(cmp);
 
     if (tlsContext.module->flags_394 & 0x80000000 && !FPMOperationIsAllowed(FPM_3)) {
         // A second branch for operands that are not ordered.
@@ -216,7 +164,7 @@ Tuple *LoCmp(Tuple *t)
         Tuple *src = t->src;
         int swap = src->kind == 8 && KindOf(src->next) != 6;
         swap |= IsKind(src, 6);
-        if (src->kind == 6 && KindOf(src->next) == 8 && _FMcompare(1, &src->next->real, &Flzero) && tlsContext.func->loops_int
+        if (src->kind == 6 && KindOf(src->next) == 8 && _FMcompare(1, (const s_realt *)&src->next->real, &Flzero) && tlsContext.func->loops_int
             && tlsContext.func->flags_e4 & 0x8000 && tlsContext.realConstants <= 1)
             swap = 0;
         if (swap) {

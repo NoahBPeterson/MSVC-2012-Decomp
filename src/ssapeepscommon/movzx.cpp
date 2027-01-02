@@ -2,50 +2,16 @@
 // sign-extended already. Reconstructed from the disassembly of ssapeepscommon.obj.
 #include "accessors.h"
 #include "context.h"
+#include "tuple.h"
+#include "symbol.h"
 
 // Tuple::kind and tagSYM::kind
-enum { KIND_REG = 1, KIND_CONST = 7 };
+enum { KIND_CONST = 7 };
 
 // Tuple::opcode
 enum { OP_AND = 0x0a, OP_MOVZX = 0x13b, OP_MOVSX8 = 0x160, OP_MOVSX16 = 0x161, OP_MOVSX = 0x162, OP_SHR = 0x28a };
 
-class TupleType {
-public:
-    unsigned bits;                  // bits 0..11 the size, 12..16 the base type
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned short Size() const { return (unsigned short)bits & 0xfff; }
-    int ByteCount() const { return (unsigned short)bits & 0xfff; }
-};
-
-struct tagSYM {
-    char pad_0[8];
-    unsigned char kind;             // 0x08
-    unsigned char flags;            // 0x09
-    char pad_a[2];
-    tagSYM *root;                   // 0x0c: the register that contains this one
-    char pad_10[0x10];
-    unsigned number;                // 0x20
-    char pad_24[0x64 - 0x24];
-};
-
-class Tuple {
-public:
-    void *vtable;                   // 0x00
-    Tuple *next;                    // 0x04
-    unsigned opcode;                // 0x08
-    unsigned char kind;             // 0x0c
-    char pad_d[3];
-    TupleType type;                 // 0x10
-    char pad_14[4];
-    Tuple *prev;                    // 0x18: of an operand, its instruction
-    char pad_1c[0x24 - 0x1c];
-    tagSYM *sym;                    // 0x24: the variable that the register holds
-    union {
-        struct { tagSYM *reg; Tuple *field_2c; Tuple *src; Tuple *dst; };   // 0x28
-        __int64 value;              // 0x28
-    };
-    static Tuple *__fastcall ChangeLeafType(Tuple *, TupleType);
-};
+static __forceinline int ByteCount(const TupleType &type) { return (unsigned short)type.bits & 0xfff; }
 CHECKED_READ(next)
 CHECKED_READ(kind)
 CHECKED_READ(reg)
@@ -120,7 +86,7 @@ int __fastcall PpSsaMOVZX(Tuple *t, Tuple **out)
     unsigned extension = 0;
     unsigned wider = 0;
     unsigned limit;
-    switch (t->opcode) {
+    switch (t->opcode_u32) {
     case OP_MOVSX8:
         limit = 0x80;
         extension = OP_MOVSX8;
@@ -138,16 +104,16 @@ int __fastcall PpSsaMOVZX(Tuple *t, Tuple **out)
     defType = (unsigned short)def->type.bits;
     if ((unsigned short)(defType & 0xfff) < t->type.Size())
         return 0;
-    if (def->opcode != extension && def->opcode != wider) {
-        if (def->opcode == OP_AND) {
+    if (def->opcode_u32 != extension && def->opcode_u32 != wider) {
+        if (def->opcode_u32 == OP_AND) {
             if (!IsConst(Read_next(def->src)))
                 return 0;
             if ((unsigned __int64)Read_next(def->src)->value >= limit)
                 return 0;
-        } else if (def->opcode == OP_SHR) {
+        } else if (def->opcode_u32 == OP_SHR) {
             if (!IsConst(Read_next(def->src)))
                 return 0;
-            if (src->type.ByteCount() * 8 + Read_next(def->src)->value != SizeAgain(defType) * 8)
+            if (ByteCount(src->type) * 8 + Read_next(def->src)->value != SizeAgain(defType) * 8)
                 return 0;
         } else {
             return 0;
@@ -156,10 +122,10 @@ int __fastcall PpSsaMOVZX(Tuple *t, Tuple **out)
     if (src->kind == KIND_REG && src->sym && (src->sym->root->flags & 0x20))
         return 0;
 
-    t->opcode = MapOpcode(OP_MOVZX);
+    t->opcode_u32 = MapOpcode(OP_MOVZX);
     Tuple::ChangeLeafType(t->src, t->type);
     Tuple *leaf = t->src;
-    leaf->reg = RegGetSubReg(&tlsContext.registers[leaf->reg->root->number], t->type.ByteCount() * 8, 0);
+    leaf->reg = RegGetSubReg(&tlsContext.registers[leaf->reg->root->number], ByteCount(t->type) * 8, 0);
     *out = t;
     return 1;
 }

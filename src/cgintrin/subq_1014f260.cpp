@@ -3,69 +3,14 @@
 #include "fesymbol.h"
 #include "accessors.h"
 
-struct tagSYM;
-class Tuple;
+// The types' constructor is a real function here, and Init is noalias as the whole-program link knows it: calls leave the
+// types this has filled in alone.
+#define TUPLETYPE_INIT __declspec(noalias)
+#define TUPLETYPE_MAKE
+#include "symbol.h"
+
 enum TyBaseType { UnsignedType = 2 };
 enum TyFEAlign { DefaultAlign = 0 };
-
-class TupleType {
-    // noalias as the whole-program link knows it: calls leave the types this has filled in alone.
-    __declspec(noalias) void Init(TyBaseType, unsigned short size, TyFEAlign);
-public:
-    union {
-        unsigned bits;                              // bits 0..11: the size, bits 12..16: the base type
-        unsigned short lowBits;
-    };
-    TupleType(TyBaseType base, unsigned short size) { Init(base, size, DefaultAlign); }
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-
-#pragma pack(push, 1)
-#pragma pack(pop)
-struct SymbolBase {
-    char field_0[0x10];
-    int field_10;
-};
-struct tagSYM {
-    char field_0[0xc];
-    SymbolBase *base;                               // 0xc
-    char field_10[8];
-    Tuple *def;                                     // 0x18
-};
-
-typedef void (*Insertion)(Tuple *, Tuple *);
-
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;                                     // 0x8
-    unsigned char kind;
-    char field_d[2];
-    unsigned char condition : 5;                    // 0xf
-    TupleType type;                                 // 0x10
-    char field_14[0x10];
-    union { tagSYM *sym; tagSYMBOL *label; };       // 0x24
-    unsigned __int64 value;                         // 0x28
-    Tuple *src;                                     // 0x30
-    Tuple *dst;
-    int field_38, field_3c;
-
-    static Tuple *AppendDst(Tuple *, Tuple *);
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static Tuple *MakeBinary(unsigned long, TupleType, Tuple *dst, Tuple *, Tuple *, Insertion, Tuple *where);
-    static Tuple *MakeBranch(unsigned long, unsigned char condition, Tuple *label, Tuple *flags, Tuple *compare,
-                             Insertion, Tuple *where);
-    static Tuple *MakeIndir(unsigned long, TupleType, tagSYM *base, long offset, Tuple *, Tuple *, unsigned pasIndex,
-                            unsigned char);
-    static Tuple *MakeIntConst(TupleType, __int64);
-    static Tuple *MakeLabel(tagSYMBOL *);
-    static Tuple *MakePhysReg(unsigned long reg, TupleType);
-    static Tuple *MakePhysRegTmpReg(unsigned long reg, TupleType);
-    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *dst, Tuple *, Insertion, Tuple *where);
-    static void RemoveBranch(Tuple *);
-    static Tuple *ReplaceSrc(Tuple *, Tuple *old, Tuple *);
-};
 
 extern TupleType g_103fa5bc, g_103fa608;            // the types of a pointer and of the flags
 extern const unsigned char TupCCUnsigned[];
@@ -107,7 +52,7 @@ __declspec(noinline) unsigned char CCPTupCondcode(Tuple *t)
 {
     switch ((unsigned long)t->opcode) {
     case 0xff: case 0x100: case 0x546:
-        return t->condition;
+        return t->cc;
     case 0x27: case 0x27b: return 2;
     case 0x26: case 0x27a: return 1;
     case 0x2a: case 0x27e: return 11;
@@ -130,7 +75,7 @@ __declspec(noinline) unsigned char CCPTupCondcode(Tuple *t)
     return 0;
 }
 
-// @ 0x1014f260 forced 0,1,2,3,4,5,6,7,9,10,23,24,26,27,28,29,30,31,32,33,34,51,56,57,58,59,60,61,62,63,64,65,66,68,69,70,74,75,82,83,84,52,53,54,55,8,25,76,77,78,73,72,71,35,37,38,40,46,47,48,49,50,39,41,42,44,11,12,13,14,15,16,17,18,19,20,22,45,43,67/21,36,79,81,80; frame align on; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; conv ?MakePhysRegTmpReg@Tuple@@SIPAV1@KVTupleType@@@Z dead=0; csplit _arg$1; reg _end$1#3 edx; reg t1084 edx; corder _rest$2$6960 < _end$1$6911; slot tv1076 -20; slot tv1075 -16; slot $T6959 -12; slot $T6958 -8; slot _wholeType$6358 -8; slot _b$1$6898 -8; slot tv1178 -12
+// @ 0x1014f260 forced 0,1,2,3,4,5,6,7,9,10,23,24,26,27,28,29,30,31,32,33,34,51,56,57,58,59,60,61,62,63,64,65,66,68,69,70,74,75,82,83,84,52,53,54,55,8,25,76,77,78,73,72,71,35,37,38,40,46,47,48,49,50,39,41,42,44,11,12,13,14,15,16,17,18,19,20,22,45,43,67/21,36,79,81,80; frame align on; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; conv ?MakePhysRegTmpReg@Tuple@@SIPAV1@KVTupleType@@@Z dead=0; csplit _arg$1; reg _end$1#3 edx; reg t1084 edx; corder _rest$2$13375 < _end$1$13326; slot tv1076 -20; slot tv1075 -16; slot $T13374 -12; slot $T13373 -8; slot _wholeType$12748 -8; slot _b$1$13313 -8; slot tv1178 -12
 Tuple *CgiMemcmpUnroll(Tuple *instr, Tuple **args, int size, int unaligned, int use, Tuple *compare, Tuple *consumer)
 {
     TupleType type = instr->type;
@@ -148,7 +93,7 @@ Tuple *CgiMemcmpUnroll(Tuple *instr, Tuple **args, int size, int unaligned, int 
     Tuple *right = LoMakeTmpVarReg(g_103fa5bc);
     Tuple::MakeUnary(LoMOVorLEA(args[1]), g_103fa5bc, right, args[1], Tuple::InsertBefore, instr);
     unsigned rightPas = MscGetSrcNPasIndex(instr, 2);
-    unsigned __int64 count = args[2]->value;
+    unsigned __int64 count = args[2]->val64;
     Tuple *result = 0;
     unsigned __int64 piece = (__int64)(unaligned ? 8 : size);
 
@@ -172,7 +117,7 @@ Tuple *CgiMemcmpUnroll(Tuple *instr, Tuple **args, int size, int unaligned, int 
         use = USE_DIFFERENCE;
     }
 
-    Tuple *differ = use == USE_JUMP_IF_NOT_EQUAL ? consumer->src->label->label : Tuple::MakeLabel(newlabel());
+    Tuple *differ = use == USE_JUMP_IF_NOT_EQUAL ? consumer->src->feSym->label : Tuple::MakeLabel(newlabel());
     Tuple *last;
     unsigned __int64 rest = count * (__int64)size;
     for (; piece >= (unsigned __int64)(__int64)size; piece >>= 1) {
@@ -199,7 +144,7 @@ Tuple *CgiMemcmpUnroll(Tuple *instr, Tuple **args, int size, int unaligned, int 
                     break;
                 case 4:
                     // 0x161 or 0x13b; the sum keeps the size a 16-bit value, as the original has it.
-                    opcode = (type.lowBits & 0xfff) > 4 ? 0x26 : 0;
+                    opcode = ((unsigned short)type.bits & 0xfff) > 4 ? 0x26 : 0;
                     opcode += 0x13b;
                     break;
                 default:
@@ -222,7 +167,7 @@ Tuple *CgiMemcmpUnroll(Tuple *instr, Tuple **args, int size, int unaligned, int 
                 last = Tuple::MakeBinary(0x32, pieceType, flags, value, b, Tuple::InsertBefore, instr);
                 flags->sym->def = last;
                 if (use == USE_JUMP_IF_EQUAL && rest <= piece)
-                    Tuple::MakeBranch(0xff, 1, consumer->src->label->label, flags, last, Tuple::InsertBefore, instr);
+                    Tuple::MakeBranch(0xff, 1, consumer->src->feSym->label, flags, last, Tuple::InsertBefore, instr);
                 else
                     Tuple::MakeBranch(0xff, 2, differ, flags, last, Tuple::InsertBefore, instr);
             }

@@ -2,18 +2,9 @@
 #include "fesymbol.h"
 #include "block.h"
 #include <string.h>
+#include "symbol.h"
 
 struct tagBV;
-
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned short Size() const { return bits & 0xfff; }
-    static bool EquivType(const TupleType &a, const TupleType &b);
-};
-
 
 // One storage record of a symbol; the records of a symbol form a list.
 struct SymStorage {
@@ -24,45 +15,7 @@ struct SymStorage {
     SymStorage *next;               // 0x10
 };
 
-struct tagSYM {
-    union {
-        int field_0;
-        struct { int pad; tagSYMBOL *symbol; };
-    };
-    int field_8;
-    SymStorage *storage;            // 0xc
-    char field_10[0x10];
-    unsigned long number;           // 0x20
-    tagSYMBOL *function;            // 0x24
-    char field_28[0x15];
-    unsigned char field_3d;
-};
-
 struct LoopInfo;
-
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    int field_1c;
-    int field_20;
-    tagSYMBOL *symbol;              // 0x24
-    union { __int64 value; tagBLOCK *block; };
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-    LoopInfo *loop;                 // 0x3c
-    static __int64 FixIval(__int64 value, TupleType type);
-};
-
 
 struct LoopInfo {
     char field_0[0x24];
@@ -98,13 +51,16 @@ static __forceinline const char *NameOf(tagSYMBOL *symbol)
     return symbol->name;
 }
 
+// The size in bytes, from the low bits of the type word.
+static unsigned short SizeOf(const TupleType &type) { return type.bits & 0xfff; }
+
 // Makes a new local variable of the type.
 // @ 0x101e8070 exact
 tagSYM *sub_101e8070(TupleType type)
 {
-    tagSYM *sym = SymMakeUserVar(newname(iltype(type), type.Size(), 3, MEMPOOL_0, 4, 0));
+    tagSYM *sym = SymMakeUserVar(newname(iltype(type), SizeOf(type), 3, MEMPOOL_0, 4, 0));
     sym->field_3d = 1;
-    SymStorage *first = sym->storage;
+    SymStorage *first = (SymStorage *)sym->base;
     for (SymStorage *s = first; s; s = s->next)
         s->kind = 5;
     SSMarkWasUsed(first->symbol);
@@ -116,7 +72,7 @@ tagSYM *sub_101e8070(TupleType type)
 bool sub_101e80d0(tagSYM *sym, Tuple *loop)
 {
     unsigned long number = sym->number;
-    LoopInfo *info = loop->loop;
+    LoopInfo *info = (LoopInfo *)loop->loop;
     if (SbvTestBit(info->field_60, number))
         return false;
     if (SbvTestBit(info->field_64, number))
@@ -142,7 +98,7 @@ bool sub_101e8100(Tuple *t)
 // @ 0x101e8150 exact
 bool sub_101e8150(Tuple *loop)
 {
-    for (Tuple *t = loop->loop->first; t; t = t->next) {
+    for (Tuple *t = ((LoopInfo *)loop->loop)->first; t; t = t->next) {
         if ((t->flags & 1) && KindOf(t) == 0xe && SymbolOf(t->src) && NameOf(SymbolOf(t->src)) &&
             strstr(NameOf(SymbolOf(t->src)), "C2VectParallel"))
             return true;

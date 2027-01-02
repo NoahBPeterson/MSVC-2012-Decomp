@@ -1,43 +1,8 @@
 // Lowering a switch whose cases are close together: a chain of subtractions and branches.
 // @ 0x10155690 forced 0,1,2,3,4,18,10,11,12,13,14,15,16,19,20,24,25,23,17~,5,6,8/9,21,22,26,7; counts entry=1000 fill bi@21.0=0:0:0; speed off; reg t438 eax
+#define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
 #include "context.h"
-class TupleType {
-public:
-    unsigned bits;
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-};
-
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                    // +4
-    int opcode;
-    int kindAndFlags;
-    TupleType type;                 // +10
-    int field_14, field_18, field_1c, field_20, field_24;
-    struct ProbeInfo *probe;        // +28
-    int field_2c;
-    Tuple *src;                     // +30
-    Tuple *dst;                     // +34
-    int field_38;
-    Tuple *defaultLabel;            // +3c
-    struct casenode_st *cases;      // +40
-    int field_44, field_48, field_4c;
-    unsigned char switchFlags;      // +50, bit 2: no default
-
-    typedef void (__fastcall *Insert)(Tuple *, Tuple *);
-    static void InsertAfter(Tuple *where, Tuple *t);
-    static Tuple *AppendDst(Tuple *t, Tuple *dst);
-    static Tuple *MakePhysReg(unsigned long reg, TupleType type);
-    static Tuple *MakeIntConst(TupleType type, __int64 value);
-    static Tuple *MakeUnary(unsigned long op, TupleType type, Tuple *dst, Tuple *src, Insert insert, Tuple *where);
-    static Tuple *MakeBinary(unsigned long op, TupleType type, Tuple *dst, Tuple *a, Tuple *b, Insert insert,
-                             Tuple *where);
-    static Tuple *MakeTmpCompare(unsigned long op, TupleType type, Tuple *a, Tuple *b, Insert insert, Tuple *where);
-    static Tuple *MakeBranch(unsigned long op, unsigned char cond, Tuple *target, Tuple *flags, Tuple *compare,
-                             Insert insert, Tuple *where);
-    static void RemoveSwitch(Tuple *t);
-};
+#include "tuple.h"
 
 struct ProbeInfo {
     char field_0[0x1c];
@@ -67,10 +32,10 @@ Tuple *__fastcall SwMdLowerSubSwitch(Tuple *t)
     __int64 total = 0;
     __int64 seen = 0;
     if (tlsContext.profileMode == 2)
-        total = *t->probe->total;
+        total = *((ProbeInfo *)t->probe)->total;
     Tuple *tmp = LoMakeTmpVarReg(t->type);
     Tuple *last = Tuple::MakeUnary(0x13b, t->type, tmp, t->src, Tuple::InsertAfter, t);
-    casenode_st *node = t->cases;
+    casenode_st *node = (casenode_st *)t->cases;
     while (node) {
         if (!node->prev && (t->switchFlags & 2))
             break;

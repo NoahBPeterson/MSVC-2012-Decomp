@@ -5,40 +5,9 @@
 struct tagSYMBOL;
 enum TyBaseType { IntegerType = 1, UnsignedType = 2 };
 enum TyFEAlign { DefaultAlign = 0 };
-class TupleType {
-    void Init(TyBaseType, unsigned short size, TyFEAlign);
-public:
-    unsigned bits;
-    TupleType(TyBaseType base, int size) { Init(base, size, DefaultAlign); }
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
+#include "tuple.h"
 
 enum { KIND_CONST = 7 };                           // Tuple::kind
-
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                                   // 0x04
-    int opcode;
-    unsigned char kind;                            // 0x0c
-    char field_d[3];
-    TupleType type;                                // 0x10
-    char field_14[0x14];
-    __int64 value;                                 // 0x28
-    Tuple *src;
-    Tuple *dst;                                    // 0x34
-
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static void InsertAfter(Tuple *where, Tuple *t);
-    static Tuple *AppendDst(Tuple *, Tuple *);
-    static Tuple *ChangeToCall(Tuple *, unsigned long opcode, Tuple *address, unsigned char);
-    static Tuple *MakeMultiSrc(unsigned long, TupleType, Tuple *dst, Tuple *, Tuple *, Tuple *, Tuple *,
-                               void (*insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *MakeSymSet(unsigned);
-    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *dst, Tuple *, void (*insert)(Tuple *, Tuple *),
-                            Tuple *where);
-    static Tuple *MakeUserAddr(tagSYMBOL *);
-};
 
 class ValidateNoWorkerWrite;
 template <class T, class Validator> class AccessControlled { public: T value; };
@@ -113,8 +82,9 @@ Tuple *CgiMemset(Tuple *instr, Tuple **const args, int *isCall, int)
             Tuple::AppendDst(result, Tuple::MakeSymSet(MscGetDstPasIndex(instr)));
             break;
         case 3: {
-            TupleType type(UnsignedType, CgiGetBlockIntrinArgAlign(address, alignment, 8,
-                                                                   Read_kind(args[1]) == KIND_CONST));
+            // Kept in an int: the constructor takes an unsigned short, and passing the call to it gives other code.
+            int align = CgiGetBlockIntrinArgAlign(address, alignment, 8, Read_kind(args[1]) == KIND_CONST);
+            TupleType type(UnsignedType, align);
             result = CgiMakeAlignedStringInstrConstCount(0x20f, type, address, fill, count, instr,
                                                          MscGetDstPasIndex(instr), 0);
             break;

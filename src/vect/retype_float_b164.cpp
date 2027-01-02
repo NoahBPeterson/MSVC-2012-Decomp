@@ -2,17 +2,9 @@
 // Vectoriser: computes in single precision what the loop computes in double precision and then shortens.
 #include <float.h>
 
-struct tagSYM;
-class TupleType {
-public:
-    union {
-        unsigned bits;
-        struct { unsigned short size : 12; unsigned short base : 4; };
-    };
-    TupleType() {}
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    static bool EquivType(const TupleType &a, const TupleType &b);
-};
+// The copy is in line here, as in the original.
+#define TUPLETYPE_COPY __forceinline
+#include "symbol.h"
 
 // A floating-point constant as the back end keeps it.
 #pragma pack(push, 4)
@@ -21,58 +13,6 @@ struct s_realt {
     short precision;
 };
 #pragma pack(pop)
-
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    unsigned opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *instr;                   // 0x18: the instruction of a result
-    int field_1c;
-    int field_20;
-    union {
-        tagSYM *sym;                // 0x24
-        s_realt real;               // 0x24: of a floating-point constant (kind 8)
-    };
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-    int field_3c;
-    int field_40;
-    int field_44;
-    unsigned short intrinNum;       // 0x48
-    static Tuple *UnlinkSrc(Tuple *, Tuple *);
-    static Tuple *UnlinkDst(Tuple *, Tuple *);
-    static Tuple *FindUse(Tuple *, Tuple **);
-    static Tuple *ReplaceAndUnlinkSrc(Tuple *, Tuple *, Tuple *);
-    static Tuple *ReplaceAndUnlinkDst(Tuple *, Tuple *, Tuple *);
-    static void RemoveEx(Tuple *);
-};
-
-struct SymStorage {
-    char field_0[0x10];
-    SymStorage *next;
-};
-
-struct tagSYM {
-    TupleType type;
-    int field_4;
-    int field_8;
-    SymStorage *storage;            // 0xc
-    int field_10;
-    int field_14;
-    Tuple *definition;              // 0x18
-    int field_1c;
-    int field_20;
-    int size;                       // 0x24
-    int offset;                     // 0x28
-};
 
 enum ISA_AVAILABILITY { ISA_NONE = 0 };
 class VectorOpcodeTable {
@@ -153,7 +93,7 @@ static __forceinline void SetIntrinsic(Tuple *t, unsigned number)
 // `convert` shortens a double to a single. When its operand comes from an operation the vectoriser also has for
 // singles, and all the operands of that operation are singles made longer or constants, the operation itself is done
 // in single precision and the conversions go.
-// @ 0x101ea580 forced spill t831; frame align pad; spill use; corder _use$1$3408 < _width$1$3402; reg s504 eax; reg s510 eax
+// @ 0x101ea580 forced spill t831; frame align pad; spill use; corder _use$1$9862 < _width$1$9856; reg s504 eax; reg s510 eax
 void sub_101ea580(Tuple *convert, int width, ISA_AVAILABILITY &isa)
 {
     s_realt real;
@@ -166,12 +106,12 @@ void sub_101ea580(Tuple *convert, int width, ISA_AVAILABILITY &isa)
     if (!IsSymKind(from->kind) || !Definition(from->sym))
         return;
     Tuple *op = Definition(from->sym);
-    switch (op->opcode) {
+    switch (op->opcode_u32) {
     case 0x52c:
     case 0x52d:
     case 0x52e:
     case 0x534:
-        if (!vectorOpcodeTable.exists(op->opcode, type, width, isa))
+        if (!vectorOpcodeTable.exists(op->opcode_u32, type, width, isa))
             return;
         break;
     case 0x553:
@@ -194,7 +134,7 @@ void sub_101ea580(Tuple *convert, int width, ISA_AVAILABILITY &isa)
             if (!IsSymKind(kind) || !Definition(leaf->sym))
                 return;
             Tuple *def = Definition(leaf->sym);
-            if (def->opcode != 0x514)
+            if (def->opcode_u32 != 0x514)
                 return;
             if (!IsSingle(def->src) && !TupleType::EquivType(def->src->type, g_103f38a0))
                 return;
@@ -209,7 +149,7 @@ void sub_101ea580(Tuple *convert, int width, ISA_AVAILABILITY &isa)
         next = s->next;
         if (op->kind == 0x12)
             s = s->sym->definition->src;
-        if (s->kind == 8 && s->type.size == 8)
+        if (s->kind == 8 && s->type.size() == 8)
             OptDoubleConstMakeSingle(s);
         if (IsSymKind(s->kind) && Definition(s->sym)) {
             Tuple *def = Definition(s->sym);
@@ -234,10 +174,10 @@ void sub_101ea580(Tuple *convert, int width, ISA_AVAILABILITY &isa)
     Tuple *result = convert->dst;
     Tuple::UnlinkDst(convert, result);
     Tuple::ReplaceAndUnlinkDst(op, op->dst, result);
-    op->dst->instr = op;
+    op->dst->def = op;
     Tuple *dst = op->dst;
     if (IsSymKind(dst->kind) && Definition(dst->sym)) {
-        if (dst->sym->storage->next == 0)
+        if (dst->sym->base->next == 0)
             SymOf(dst)->definition = op;
         else
             SymSetSyDef(SymOf(dst), op);
@@ -275,7 +215,7 @@ bool VectorOpcodeTable::exists(unsigned long key, TupleType type, int width, ISA
 
 static __forceinline bool SymsOverlap(tagSYM *a, tagSYM *b)
 {
-    return a == b || (a->storage == b->storage && a->offset < b->size + b->offset && b->offset < a->size + a->offset);
+    return a == b || (a->base == b->base && a->offset < b->size + b->offset && b->offset < a->size + a->offset);
 }
 
 Tuple *Tuple::FindUse(Tuple *t, Tuple **use)
@@ -311,12 +251,12 @@ int _FMr8_rt(const double *, s_realt *);
 
 unsigned char OptDoubleConstCanMakeSingle(Tuple *t, s_realt *out)
 {
-    if (t->real.value > -FLT_MAX && t->real.value < FLT_MAX) {
+    if (((s_realt *)t->real)->value > -FLT_MAX && ((s_realt *)t->real)->value < FLT_MAX) {
         float single;
         s_realt narrowed;
         double widened;
         s_realt roundtrip;
-        s_realt real = t->real;
+        s_realt real = *(s_realt *)t->real;
         _FMrt_r4(&real, &single);
         _FMr4_rt(&single, &narrowed);
         _FMrt_r8(&narrowed, &widened);

@@ -1,24 +1,22 @@
 // build: ltcg /GS /Zc:wchar_t-
 // Tuple::GetCallSignature: the types of a call's arguments and result, entered in the table of signatures (tuple.obj).
+#define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
 #include "fesymbol.h"
 #include "module.h"
+#include "tuple.h"
+#include "symbol.h"
 enum { TYBT_STRUCT = 6, TYBT_BLOCK = 7, TYBT_GCREF = 0xc };                 // base types: 7 is also "no value"
 enum { KIND_CALL = 0xe, KIND_INTRINSIC = 0x12, KIND_ENTRY = 0x17 };         // kinds of tuples
-class TupleType {
-public:
-    unsigned bits;                                  // bits 0..11: the size, bits 12..16: the base type
-    // __forceinline: the original has all of these in line, and without the word c2 leaves some of them as calls here.
-    __forceinline TupleType() {}
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    // The address is never null; saying so makes c2 compute the new size on its own instead of folding it into this.
-    __forceinline void SetSize(unsigned short size)
-    {
-        __assume(this != 0);
-        bits = (bits & ~0xfff) | (size & 0xfff);
-    }
-    __forceinline unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-    __forceinline unsigned short Size() const { return (unsigned short)(bits & 0xfff); }
-};
+// The address is never null; saying so makes c2 compute the new size on its own instead of folding it into this.
+static __forceinline void SetTypeSize(TupleType &type, unsigned short size)
+{
+    __assume(&type != 0);
+    type.bits = (type.bits & ~0xfff) | (size & 0xfff);
+}
+static __forceinline unsigned short TypeSizeOf(const TupleType &type)
+{
+    return (unsigned short)(type.bits & 0xfff);
+}
 extern TupleType g_103f3874;        // no value
 extern TupleType g_103f3880;        // a reference the garbage collector follows
 
@@ -44,48 +42,6 @@ struct tagFUNCINFO {
     signed char convention;         // +0x14
 };
 #pragma pack(pop)
-struct tagSYM {
-    char field_0[0xa];
-    unsigned char flags;            // 0x40: holds a reference the garbage collector follows
-    char field_b[0xd];
-    Tuple *definition;              // +0x18
-    char field_1c[8];
-    int size;                       // +0x24
-};
-
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    unsigned opcode;
-    unsigned char kind;
-    unsigned char flags;
-    char field_e[2];
-    TupleType type;
-    char field_14[8];
-    unsigned operandFlags;
-    char field_20[4];
-    union { tagSYM *sym; tagSYMBOL *symbol; };
-    union { tagSYMBOL **symbols; int value; };
-    Tuple *parameters;
-    Tuple *src;
-    Tuple *dst;
-    char field_38[4];
-    tagSYMBOL *callSite;
-    char field_40[8];
-    unsigned short intrinNum;
-
-    unsigned char get_kind();
-    // As in SetSize: the read stays apart from the comparison, as in the original.
-    __forceinline unsigned short get_intrinNum() const
-    {
-        __assume(this != 0);
-        return intrinNum;
-    }
-    static tagCALLSIGNATURE *EnterCallSignature(unsigned char convention, int count, tagCALLSIGNATURETYPE result,
-                                                tagCALLSIGNATURETYPE *args);
-    static tagCALLSIGNATURE *GetCallSignature(Tuple *t);
-};
 // With its body here the compiler knows, as the whole-program link did, which registers the call leaves alone.
 __declspec(noinline) unsigned char Tuple::get_kind() { return kind; }
 TupleType p2type(unsigned kind, unsigned long size, unsigned short, unsigned short);
@@ -101,6 +57,12 @@ static __forceinline int IsSymbol(Tuple *t)
     int mask = (1 << kind) & 6;
     return mask;
 }
+// The read stays apart from the comparison, as in the original.
+static __forceinline unsigned short IntrinNumOf(const Tuple *t)
+{
+    __assume(t != 0);
+    return t->intrinNum;
+}
 // The tuple that defines a symbol's value. An operand that is a symbol has one; saying so keeps this a read of its own.
 static __forceinline Tuple *DefinitionOf(Tuple *t)
 {
@@ -109,7 +71,7 @@ static __forceinline Tuple *DefinitionOf(Tuple *t)
 }
 static __forceinline bool IsStructure(const TupleType &type)
 {
-    return type.BaseType() == TYBT_BLOCK || type.BaseType() == TYBT_STRUCT;
+    return type.Base() == TYBT_BLOCK || type.Base() == TYBT_STRUCT;
 }
 
 // What the callee sees: no unsigned integers, none smaller than 4 bytes.
@@ -117,7 +79,7 @@ static __forceinline void WidenInteger(TupleType &type)
 {
     if ((type.bits & 0x1f000) == 0x2000)
         type.bits = (type.bits & ~0x1f000) | 0x1000;
-    if ((type.bits & 0x1f000) == 0x1000 && type.Size() < 4)
+    if ((type.bits & 0x1f000) == 0x1000 && TypeSizeOf(type) < 4)
         type.bits = (type.bits & ~0xfff) | 4;
 }
 
@@ -129,7 +91,7 @@ template<class T> static __forceinline void RoundStructure(TupleType &type, T &s
         int rounded = (size + 3) & ~3;
         if (size >= 0x1000 || rounded < 0x1000) {
             size = rounded;
-            type.SetSize((type.Size() + 3) & ~3);
+            SetTypeSize(type, (TypeSizeOf(type) + 3) & ~3);
         }
     }
 }
@@ -150,7 +112,7 @@ tagCALLSIGNATURE *Tuple::GetCallSignature(Tuple *t)
         if (value && IsSymbol(value)) {
             resultType = value->type;
             if (IsStructure(resultType))
-                resultSize = value->kind == 2 ? value->sym->size : resultType.Size();
+                resultSize = value->kind == 2 ? value->sym->size : TypeSizeOf(resultType);
         } else if (t->flags & 0x80) {
             resultType = g_103f3880;
         } else {
@@ -175,14 +137,14 @@ tagCALLSIGNATURE *Tuple::GetCallSignature(Tuple *t)
                 resultType = g_103f3874;
             } else {
                 if (IsStructure(t->type) && kind == TYBT_STRUCT && resultSize == 1)
-                    resultSize = t->type.Size();
+                    resultSize = TypeSizeOf(t->type);
                 resultType = p2type(kind, resultSize, 0, 0);
             }
         }
         break;
     }
     case KIND_ENTRY: {
-        tagSYMBOL *function = *t->symbols;
+        tagSYMBOL *function = *(tagSYMBOL **)t->symbols;
         arg = t->parameters;
         if (function->flags & 0x200000) {
             signed char convention = function->info_54->convention;
@@ -207,7 +169,7 @@ tagCALLSIGNATURE *Tuple::GetCallSignature(Tuple *t)
         if (value && IsSymbol(value)) {
             resultType = value->type;
             if (IsStructure(resultType))
-                resultSize = value->kind == 2 ? value->sym->size : resultType.Size();
+                resultSize = value->kind == 2 ? value->sym->size : TypeSizeOf(resultType);
         } else {
             resultType = g_103f3874;
         }
@@ -223,27 +185,27 @@ tagCALLSIGNATURE *Tuple::GetCallSignature(Tuple *t)
     for (; arg; arg = arg->next) {
         if (!IsSymbol(arg) || (arg->operandFlags & 0x80))
             continue;
-        if (IsSymbol(arg) && DefinitionOf(arg) && DefinitionOf(arg)->opcode == 0x553)
+        if (IsSymbol(arg) && DefinitionOf(arg) && DefinitionOf(arg)->opcode_u32 == 0x553)
             continue;
         int size = 0;
         TupleType type;
         if (count >= 0x401)
             assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\tuple.c", 0x19a3);
-        if (IsSymbol(arg) && (arg->sym->flags & 0x40)) {
+        if (IsSymbol(arg) && (arg->sym->flags_a & 0x40)) {
             type = g_103f3880;
         } else {
             type = arg->type;
             if (IsStructure(type))
-                size = type.Size();
+                size = TypeSizeOf(type);
             if (t->get_kind() == KIND_ENTRY) {
                 size = arg->sym->size;
             } else {
                 Tuple *definition = DefinitionOf(arg);
-                if (definition->opcode == 0x50d && IsSymbol(definition->src) &&
+                if (definition->opcode_u32 == 0x50d && IsSymbol(definition->src) &&
                     DefinitionOf(definition->src)) {
                     Tuple *source = DefinitionOf(definition->src);
-                    if (source && source->kind == KIND_INTRINSIC && source->get_intrinNum() == 0xba0)
-                        size = source->src->next->sym->definition->src->value;
+                    if (source && source->kind == KIND_INTRINSIC && IntrinNumOf(source) == 0xba0)
+                        size = source->src->next->sym->definition->src->intValue;
                 }
             }
         }

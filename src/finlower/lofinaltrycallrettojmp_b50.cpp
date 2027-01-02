@@ -1,31 +1,15 @@
 // finlower.obj: a call followed only by the return becomes a jump to the callee.
 // build: ltcg
+#define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
 #include "func.h"
 #include "block.h"
 #include "context.h"
+#include "symbol.h"
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
-class Tuple;
-
-enum {
-    KIND_REG = 1,                   // a register operand
-    KIND_LABEL = 0x1a,
-};
-
-enum { TUPLE_IS_INSTR = 1 };        // Tuple::flags
-
 enum tagMEMPOOL { MEMPOOL_ZERO = 0 };
-
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;             // 0x08
-    char field_9[3];
-    tagSYM *field_c;                // 0x0c
-    char field_10[0x10];
-    unsigned number;                // 0x20: of a register
-};
 
 
 
@@ -40,62 +24,6 @@ struct LabelInfo {
 struct Options {
     char field_0[0x394];
     unsigned field_394;             // 0x394
-};
-
-class TupleType {
-public:
-    unsigned bits;
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-};
-
-// tuple.h has no declarations of TransferSrcs and Volatilize, and 0x48 is an int here.
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                    // 0x04
-    int opcode;                     // 0x08
-    unsigned char kind;             // 0x0c
-    unsigned char flags;            // 0x0d
-    unsigned char field_e[2];
-    TupleType type;                 // 0x10
-    int field_14;
-    Tuple *prev;                    // 0x18
-    int field_1c;
-    unsigned short line;            // 0x20
-    unsigned short field_22;
-    tagSYM *sym;                    // 0x24
-    tagSYM *reg;                    // 0x28
-    union {
-        tagSYM *indirectSym;        // 0x2c: of a memory operand
-        struct LabelInfo *label;    //       of a label
-    };
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-    unsigned char field_38;         // 0x38
-    char field_39[7];
-    int field_40;                   // 0x40
-    int field_44;                   // 0x44
-    int stackArgSize;               // 0x48: of a call
-
-    static Tuple *FindNext(Tuple *t, unsigned char kind);
-    static Tuple *FindSrcRegInterf(Tuple *t, tagSYM *sym);
-    static Tuple *FindDstRegInterf(Tuple *t, tagSYM *sym);
-    static tagSYM *GetParameter(Tuple *t, int n);
-    static Tuple *Copy(Tuple *t, tagMEMPOOL pool);
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static Tuple *MakePhysReg(unsigned long reg, TupleType type);
-    static Tuple *MakeSym(unsigned long opcode, TupleType type, tagSYM *sym);
-    static Tuple *MakeUnary(unsigned long opcode, TupleType type, Tuple *dst, Tuple *src,
-                            void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *MakeBranch(unsigned long opcode, unsigned char cond, Tuple *target, Tuple *b, Tuple *c,
-                             void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *ReplaceSrc(Tuple *t, Tuple *old, Tuple *src);
-    static Tuple *ReplaceDst(Tuple *t, Tuple *old, Tuple *dst);
-    static Tuple *UnlinkSrc(Tuple *t, Tuple *src);
-    static void TransferSrcs(Tuple *to, Tuple *from);
-    static int HasVolatile(Tuple *t);
-    static Tuple *Volatilize(Tuple *t, int on);
-    static void Remove(Tuple *t, int how);
 };
 
 class ValidateNoWorkerWrite;
@@ -162,9 +90,9 @@ __declspec(noinline) void Tuple::TransferSrcs(Tuple *to, Tuple *from)
         to->src = from->src;
     else
         last->next = from->src;
-    unsigned char flags = from->field_38;
+    unsigned char flags = from->flags_38;
     from->src = 0;
-    to->field_38 |= flags & 1;
+    to->flags_38 |= flags & 1;
 }
 
 // @ 0x1016cba0 forced 0,1,2,3,12,6,7,8,9,10,34,13,14,5,15,68,69,70,95,96,67,35,36,37,11,16,17,18,19,43,44,81,82,45,109,71,75,76,73,47,83,80,20,21,22,23,28,30,57,58,59,94,31,33,29,4~,72~,38,39,40,41,60,42,61,62,63,64,65,66,92,100,103,101,102,104,93,24,51,52,53,86,87,88,105,106,107,25,50,26,55,48,27,49,46,89,90,91,108~,84,54,85,56,74/77,78,79,97,98,99,110,111,32; conv ?csize@@YIHPAUtagFUNC@@PAVTuple@@@Z dead=0; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; counts entry=100000 bi@1.0=0:0:0 bi@53.0=0:0:0 bi@85.0=0:0:0 bi@141.0=0:0:0 bi@217.0=0:0:0 bi@253.0=0:0:0 bi@261.0=0:0:0 fill; speed off; spill k0; prio _same$1 first; reg _slot$1#1 ecx; reg _line$1 ecx; reg __tls_index$1#1 ebx; reg __tls_array$1 ecx; reg _last$2 edx; corder _last$ < _func$1; reg _last$1 eax; frame align pad; reg t905 edx
@@ -179,7 +107,7 @@ bool __fastcall LoFinalTryCallRetToJmp(Tuple *t, tagFUNC *func)
         }
         if (KindOf(p) != KIND_LABEL)
             break;
-        if (p->label->references)
+        if (((LabelInfo *)p->indirectSym)->references)
             labels = true;
         p = p->prev;
     }
@@ -196,7 +124,7 @@ bool __fastcall LoFinalTryCallRetToJmp(Tuple *t, tagFUNC *func)
             if (!(tail->flags & TUPLE_IS_INSTR))
                 continue;
             Tuple *dst = tail->dst;
-            if (dst && KindOf(dst) == KIND_REG && dst->reg->field_c->number == 3)
+            if (dst && KindOf(dst) == KIND_REG && dst->reg->base->number == 3)
                 return false;
         }
     }

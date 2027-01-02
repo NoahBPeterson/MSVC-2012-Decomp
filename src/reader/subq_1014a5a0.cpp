@@ -5,6 +5,7 @@
 #include "module.h"
 #include "func.h"
 #include "context.h"
+#include "fesymbol.h"
 enum tagMEMPOOL { MP_HEAP = 0 };
 enum TyBaseType { TY_FLOAT = 5, TY_STRUCT = 6, TY_VECTOR = 7 };
 enum { RFT_NORMAL = 0, RFT_CONSTRUCTOR = 1, RFT_VIRTUAL = 2, RFT_THUNK = 4 };
@@ -86,39 +87,8 @@ struct SymMetadata {
     char field_0[0x14];
     signed char kind;                                   // 0x14
 };
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    int field_0;
-    char *name;                                         // 0x04
-    char field_8[0x18];
-    unsigned flags;                                     // 0x20
-    int field_24;
-    unsigned hash;                                      // 0x28
-    char field_2c[8];
-    unsigned char kind;                                 // 0x34, 4: a function
-    unsigned char field_35;
-    unsigned char flags_36;                             // 0x36
-    char field_37[4];
-    unsigned bits;                                      // 0x3b
-    char field_3f[0xd];
-    union {
-        unsigned flags_4c;                              // 0x4c
-        struct {
-            unsigned : 4;
-            unsigned attr4 : 1;
-            unsigned attr5 : 1;
-            unsigned : 26;
-        };
-    };
-    char field_50[4];
-    SymMetadata *metadata;                              // 0x54
-    tagCALLGRAPHNODE *node;                             // 0x58
-    unsigned flags_5c;                                  // 0x5c
-
-    // A bit as a value, not a test of the member.
-    __forceinline unsigned Bit(int bit) { unsigned value = (bits >> bit) & 1; return value; }
-};
-#pragma pack(pop)
+// A bit as a value, not a test of the member.
+static __forceinline unsigned SymbolBit(tagSYMBOL *symbol, int bit) { unsigned value = (symbol->bits >> bit) & 1; return value; }
 
 struct tagNODE {
     int op;                                             // 0x00
@@ -378,7 +348,7 @@ static __forceinline unsigned HasFunctionBit15(tagSYMBOL *s)
 {
     int kind = s->kind;
     __assume(kind < 0x40);
-    return kind == 4 && s->Bit(15);
+    return kind == 4 && SymbolBit(s, 15);
 }
 static __forceinline unsigned char KindOf(Tuple *t)
 {
@@ -487,7 +457,7 @@ static __forceinline tagSYMBOL *IndirectSymbol(Tuple *callee)
 {
     if (IsKind(callee, 0x1e)) {
         tagSYMBOL *symbol = callee->sym->symbols->symbol;
-        if (symbol && symbol->Bit(10))
+        if (symbol && SymbolBit(symbol, 10))
             return symbol;
     }
     return 0;
@@ -498,7 +468,7 @@ static __forceinline tagSYMBOL *GetCallFeSym(Tuple *callee)
         return callee->symbol;
     if (IsKind(callee, 0x1e)) {
         tagSYMBOL *symbol = callee->sym->symbols->symbol;
-        if (symbol && symbol->Bit(10))
+        if (symbol && SymbolBit(symbol, 10))
             return symbol;
     }
     return 0;
@@ -778,7 +748,7 @@ template<bool Inlined> static __forceinline bool IsNoReturn(tagSYMBOL *function)
 {
     if (function->flags & 0x80)
         return true;
-    if (function->kind == 4 && function->Bit(15)) {
+    if (function->kind == 4 && SymbolBit(function, 15)) {
         tagCALLGRAPHNODE *node = function->node;
         if (node->bottomUp.get_ipIsNoReturn<Inlined>())
             return true;
@@ -1082,7 +1052,7 @@ void RdrFunction(tagILMAP *ilmap, tagTUPSTACK **pstack, tagNODE *node, int nest,
                     calleeChecked = 0;
                     node->convention = conv & ~3;
                 } else {
-                    switch (MetadataKindOf(symbol->metadata)) {
+                    switch (MetadataKindOf((SymMetadata *)symbol->field_54)) {
                     case 0:
                     case 2: {
                         // The callee's address goes through intrinsic 0xbb0.
@@ -1136,7 +1106,7 @@ void RdrFunction(tagILMAP *ilmap, tagTUPSTACK **pstack, tagNODE *node, int nest,
         if (!(funcFlags & 0x100)) {
             tagSYMBOL *target;
             if (!(KindOf(call->src) == KIND_SYMBOL && (target = Tuple::GetCallFeSym(call)) && IsFunctionSym(target) && HasFunctionBit15(target) &&
-                  !target->Bit(10) && target->Bit(21)))
+                  !SymbolBit(target, 10) && SymbolBit(target, 21)))
                 func->flags_e4 = funcFlags | 0x100;
         }
         call->calleeChecked = calleeChecked;
@@ -1229,7 +1199,7 @@ void RdrFunction(tagILMAP *ilmap, tagTUPSTACK **pstack, tagNODE *node, int nest,
             call->helper = helper;
         } else {
             call->helper = helper;
-            if (!(state->module->flags_398_u8 & 1) && helper && state->funcSymbol->Bit(20) && call->kind == KIND_INTRINSIC &&
+            if (!(state->module->flags_398_u8 & 1) && helper && SymbolBit(state->funcSymbol, 20) && call->kind == KIND_INTRINSIC &&
                 NeedsFunction(intrinsic))
                 helper->flags_36 |= 2;
             if (call->kind == KIND_INTRINSIC && intrinsic == 0x21b && state->managed)

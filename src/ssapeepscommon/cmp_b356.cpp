@@ -3,39 +3,13 @@
 //
 // Linked by itself: the original relies on what the link sees in two callees, whose bodies are repeated below:
 // RegGetSubRegIfCan leaves edx alone, and PpSsaFindDef does not keep its output pointer.
+#define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
 #include "context.h"
 class Tuple;
+#include "symbol.h"
 
 enum TyBaseType { TY_BASE_DEFAULT = 0 };
 enum TyFEAlign { TY_ALIGN_DEFAULT = 0 };
-
-class TupleType {
-public:
-    union {
-        unsigned bits;              // 0x00
-        struct { unsigned short size : 12; unsigned short base : 4; unsigned short align; };
-        struct { unsigned size_ : 12; unsigned kind : 5; unsigned rest : 15; };
-    };
-    __forceinline TupleType() : bits(0) {}
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    __forceinline TupleType(TyBaseType base, unsigned short type, TyFEAlign align) { Init(base, type, align); }
-private:
-    void Init(TyBaseType, unsigned short, TyFEAlign);
-};
-
-struct tagSYM {
-    TupleType type;                 // 0x00
-    char field_4[4];                // 0x04
-    unsigned char kind;             // 0x08
-    char field_9[3];                // 0x09
-    tagSYM *base;                   // 0x0c
-    tagSYM *next;                   // 0x10
-    char field_14[0xc];             // 0x14
-    unsigned number;                // 0x20
-    int size;                       // 0x24
-    int offset;                     // 0x28
-    char field_2c[0x64 - 0x2c];
-};
 
 struct SsaUse {
     void *sym;                      // 0x00
@@ -46,24 +20,6 @@ struct SsaDefUses {
     unsigned count;                 // 0x00
     unsigned capacity;              // 0x04
     SsaUse *list;                   // 0x08
-};
-
-class Tuple {
-public:
-    void *vtable;                   // 0x00
-    Tuple *next;                    // 0x04
-    unsigned opcode;                // 0x08
-    unsigned char kind;             // 0x0c
-    char field_d[3];                // 0x0d
-    TupleType type;                 // 0x10
-    struct { unsigned defKind : 2; unsigned defNo : 30; }; // 0x14
-    union { Tuple *prev; Tuple *udLink; }; // 0x18: for an operand, its definition
-    char field_1c[0xc];             // 0x1c
-    union { struct { tagSYM *reg; int field_2c; }; __int64 value; }; // 0x28
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-
-    static __int64 __fastcall FixIval(__int64, TupleType);
 };
 
 unsigned long __fastcall MapOpcode(unsigned long);
@@ -90,7 +46,7 @@ void __fastcall PpSsaTupReplaceSrc(Tuple *, Tuple *, Tuple *);
 __declspec(noinline) tagSYM *__fastcall RegGetSubRegIfCan(tagSYM *reg, int size, int offset)
 {
     for (tagSYM *s = reg->base; s; s = s->next)
-        if (size == s->size && offset == s->offset && s->type.kind == reg->type.kind)
+        if (size == s->size && offset == s->offset && s->type.Base() == reg->type.Base())
             return s;
     return 0;
 }
@@ -130,11 +86,11 @@ __forceinline void NarrowDef(Tuple *def, Tuple *use, TupleType type)
     DstOf(def)->type = type;
     Tuple *dst = DstOf(def);
     unsigned number = dst->reg->base->number;
-    use->reg = dst->reg = RegGetSubReg(&tlsContext.registers[number], type.size << 3, 0);
-    def->opcode = MapOpcode(0x13b);
+    use->reg = dst->reg = RegGetSubReg(&tlsContext.registers[number], type.Size() << 3, 0);
+    def->opcode_u32 = MapOpcode(0x13b);
 }
 
-// @ 0x1007ec40 forced 0,5,14,15,16,34,35,36,6,7,37,38,53,54,55,83,60,2,3,4,28,29,30,31,32,33,50,51,52,75,76,89,9,10,11,12,13,17,18,23,25,26,27,43,44,45,73,74,87,88,72,47,48,49,61,62,63,66,77,78,85,68,69,70,59,39,40,41,42,90,91,71~,46,8,19,21,22,64,65,1,20,24/56,57,58,81,82,67,84,79,80,86; speed off; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; counts entry=1000000 total=1000 fill; frame align pad; reg _src1$1#2 ecx; reg _src2$1#1 ecx; reg _isSigned$1#1 edi; reg t809 eax; reg t834 eax
+// @ 0x1007ec40 forced 0,5,14,15,16,34,35,36,6,7,37,38,53,54,55,83,60,2,3,4,28,29,30,31,32,33,50,51,52,75,76,89,9,10,11,12,13,17,18,23,25,26,27,43,44,45,73,74,87,88,72,47,48,49,61,62,63,66,77,78,85,68,69,70,59,39,40,41,42,90,91,71~,46,8,19,21,22,64,65,1,20,24/56,57,58,81,82,67,84,79,80,86; speed off; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; counts entry=1000000 total=1000 fill; frame align pad; reg _src1$1#2 ecx; reg _src2$1#1 ecx; reg _isSigned$1#1 edi; reg t841 eax; reg t866 eax
 int __fastcall PpSsaCmp(Tuple *t, Tuple **out)
 {
     Tuple *src1 = t->src;
@@ -154,7 +110,7 @@ int __fastcall PpSsaCmp(Tuple *t, Tuple **out)
             return 0;
         if (UseCount(dst) != 1)
             return 0;
-        switch (def1->opcode) {
+        switch (def1->opcode_u32) {
         case 0x15b: case 0x15c: case 0x15d:
             isSigned = 0;
             break;
@@ -175,7 +131,7 @@ int __fastcall PpSsaCmp(Tuple *t, Tuple **out)
             return 0;
         if (UseCount(dst) != 1)
             return 0;
-        switch (def2->opcode) {
+        switch (def2->opcode_u32) {
         case 0x15b: case 0x15c: case 0x15d:
             isSigned = 0;
             break;
@@ -188,13 +144,13 @@ int __fastcall PpSsaCmp(Tuple *t, Tuple **out)
     }
 
     int narrow = 0;
-    TupleType type;
+    TupleType type(0);
     if (def1) {
         if (def2) {
-            if (def1->opcode != def2->opcode)
+            if (def1->opcode_u32 != def2->opcode_u32)
                 return 0;
             TupleType size1 = def1->src->type;
-            if (def2->src->type.size != size1.size)
+            if (def2->src->type.Size() != size1.Size())
                 return 0;
             if (def1->src->kind != 1 && KindOf(def2->src) != 1)
                 narrow = 1;
@@ -208,7 +164,7 @@ int __fastcall PpSsaCmp(Tuple *t, Tuple **out)
             return 0;
         type = def2->src->type;
     }
-    if (type.size > t->type.size)
+    if (type.Size() > t->type.Size())
         type = t->type;
 
     unsigned def = t->dst->defNo;
@@ -232,18 +188,18 @@ int __fastcall PpSsaCmp(Tuple *t, Tuple **out)
     }
 
     if (src1->kind == 7) {
-        if (ValueOf(src1) != Tuple::FixIval(ValueOf(src1), TupleType((TyBaseType)(isSigned ? 2 : 1), type.size, TY_ALIGN_DEFAULT)))
+        if (ValueOf(src1) != Tuple::FixIval(ValueOf(src1), TupleType((TyBaseType)(isSigned ? 2 : 1), type.Size(), TY_ALIGN_DEFAULT)))
             return 0;
     }
     if (src2->kind == 7) {
-        if (ValueOf(src2) != Tuple::FixIval(ValueOf(src2), TupleType((TyBaseType)(isSigned ? 2 : 1), type.size, TY_ALIGN_DEFAULT)))
+        if (ValueOf(src2) != Tuple::FixIval(ValueOf(src2), TupleType((TyBaseType)(isSigned ? 2 : 1), type.Size(), TY_ALIGN_DEFAULT)))
             return 0;
     }
     if (narrow) {
         Tuple *src = t->src;
-        if (!RegGetSubRegIfCan(src->reg, type.size, 0))
+        if (!RegGetSubRegIfCan(src->reg, type.Size(), 0))
             return 0;
-        if (!RegGetSubRegIfCan(src->next->reg, type.size, 0))
+        if (!RegGetSubRegIfCan(src->next->reg, type.Size(), 0))
             return 0;
     }
 

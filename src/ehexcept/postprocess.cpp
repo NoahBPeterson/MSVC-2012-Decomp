@@ -2,6 +2,7 @@
 // It joins neighbouring destructor actions, puts labels and scope exits around the try, catch and finally regions, and
 // moves the code that follows a return from a catch in front of the end of the try.
 // build: ltcg
+#define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
@@ -14,6 +15,8 @@ CHECKED_READ(except)
 
 class Tuple;
 struct tagSOURCEHASH;
+#include "symbol.h"
+#include "tuple.h"
 
 #pragma pack(push, 1)
 struct CompilandInfo {
@@ -21,16 +24,6 @@ struct CompilandInfo {
     struct SourceInfo { int field_0, field_4; } *source;    // b2
 };
 #pragma pack(pop)
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;         // 08
-};
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() : bits(0) {}
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
 struct _eh_info {
     _eh_info *hashNext, *next, *stackNext, *original;
@@ -85,48 +78,6 @@ struct ExceptData {
 };
 enum { EXCEPT_NO_STACK = 1 };   // the try is not on the stack of open ones
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                // 04
-    unsigned long opcode;       // 08
-    unsigned char kind;         // 0c
-    unsigned char flags;        // 0d
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;             // 10
-    int field_14;
-    Tuple *prev;                // 18
-    int field_1c;
-    unsigned short line;        // 20
-    unsigned short field_22;
-    union { tagSYM *sym; tagSYMBOL *symbol; };      // 24
-    int field_28;
-    tagSYMBOL *label;           // 2c
-    Tuple *src;                 // 30
-    Tuple *dst;                 // 34
-    int field_38;
-    ExceptData *except;         // 3c
-
-    typedef void (__fastcall *Insert)(Tuple *, Tuple *);
-    static Tuple *MakeBranch(unsigned long, unsigned char, Tuple *, Tuple *, Tuple *, Insert, Tuple *);
-    static Tuple *MakeLabel(tagSYMBOL *);
-    static Tuple *MakeExcept(unsigned long, TupleType);
-    static Tuple *MakeLabelRef(Tuple *, int);
-    static Tuple *AddToBranchList(Tuple *, Tuple *);
-    static Tuple *ReplaceSrc(Tuple *, Tuple *, Tuple *);
-    static void InsertAfter(Tuple *, Tuple *);
-    static void InsertBefore(Tuple *, Tuple *);
-    static void InsertListAfter(Tuple *, Tuple *);
-    static void MoveBefore(Tuple *, Tuple *);
-    static void MoveRangeBefore(Tuple *, Tuple *, Tuple *);
-    static void Remove(Tuple *, int);
-    static void Unlink(Tuple *);
-    static void FreeList(Tuple *);
-    static Tuple *FindNextOpcode(Tuple *, unsigned long);
-    static Tuple *FindNextInstr(Tuple *);
-    static Tuple *FindPrevInstr(Tuple *);
-};
 struct TupleList {
     TupleList *next;
     Tuple *tuple;
@@ -143,6 +94,7 @@ char *getmem(unsigned, unsigned);
 tagSYMBOL *newlabel();
 Tuple *ExceptMakeScopeExit(Tuple::Insert, Tuple *, Tuple *);
 _eh_try_info *ehtry_pop();
+
 // As in returnfromcatch.cpp: the caller relies on edx over the call.
 __declspec(noinline) int TupIsReturnFromCatch(Tuple *t)
 {
@@ -204,10 +156,10 @@ static __forceinline unsigned char StorageOf(const tagSYMBOL *symbol)
 static __forceinline void EndCatch(Tuple *t, _eh_try_info *region, _catch_info *&last)
 {
     Tuple *end = Tuple::MakeExcept(0x589, g_103fa54c);
-    end->except = (ExceptData *)getmem(0, sizeof(ExceptData));
-    end->except->info = t->except->info;
-    end->except->handler = last;
-    end->except->tryInfo = region;
+    end->except = (tagEXCEPTINFO *)getmem(0, sizeof(ExceptData));
+    ((ExceptData *)end->except)->info = ((ExceptData *)t->except)->info;
+    ((ExceptData *)end->except)->handler = last;
+    ((ExceptData *)end->except)->tryInfo = region;
     LinkBefore(t, end);
 }
 
@@ -282,10 +234,10 @@ void __fastcall postprocess_CxxEH(tagFUNC *func, int phase)
                 line = t->line;
             continue;
         }
-        switch (t->opcode) {
+        switch (t->opcode_u32) {
         case 0x57d: {
-            _eh_try_info *region = t->except->tryInfo;
-            if (!(t->except->flags & EXCEPT_NO_STACK)) {
+            _eh_try_info *region = ((ExceptData *)t->except)->tryInfo;
+            if (!(((ExceptData *)t->except)->flags & EXCEPT_NO_STACK)) {
                 region->outer = tlsContext.openTries;
                 tlsContext.openTries = region;
             }
@@ -294,8 +246,8 @@ void __fastcall postprocess_CxxEH(tagFUNC *func, int phase)
         }
 
         case 0x57e: {
-            _eh_try_info *region = t->except->tryInfo;
-            _catch_info *handler = t->except->handler;
+            _eh_try_info *region = ((ExceptData *)t->except)->tryInfo;
+            _catch_info *handler = ((ExceptData *)t->except)->handler;
             if (handler == region->first) {
                 unsigned short last = LineAfter(t) == line ? Tuple::FindPrevInstr(t)->line : line;
                 Tuple *branch = Tuple::MakeBranch(0x547, 0, region->label->label, 0, 0, Tuple::InsertBefore, t);
@@ -318,7 +270,7 @@ void __fastcall postprocess_CxxEH(tagFUNC *func, int phase)
         }
 
         case 0x57f: {
-            _eh_try_info *region = t->except->tryInfo;
+            _eh_try_info *region = ((ExceptData *)t->except)->tryInfo;
             if (tlsContext.managed) {
                 _catch_info *last = region->last;
                 if (last) {
@@ -342,15 +294,15 @@ void __fastcall postprocess_CxxEH(tagFUNC *func, int phase)
             label->next = t;
             t->next = next;
             next->prev = t;
-            if (!(t->except->flags & EXCEPT_NO_STACK))
+            if (!(((ExceptData *)t->except)->flags & EXCEPT_NO_STACK))
                 ehtry_pop();
             break;
         }
 
         case 0x586:
         case 0x58b: {
-            _eh_try_info *region = t->except->tryInfo;
-            _finally_info *finally = t->except->finally;
+            _eh_try_info *region = ((ExceptData *)t->except)->tryInfo;
+            _finally_info *finally = ((ExceptData *)t->except)->finally;
             Tuple *label = Tuple::MakeLabel(newlabel());
             region->end = label;
             LinkBefore(t, label);
@@ -361,8 +313,8 @@ void __fastcall postprocess_CxxEH(tagFUNC *func, int phase)
 
         case 0x587:
         case 0x58c: {
-            _eh_try_info *region = t->except->tryInfo;
-            _finally_info *finally = t->except->finally;
+            _eh_try_info *region = ((ExceptData *)t->except)->tryInfo;
+            _finally_info *finally = ((ExceptData *)t->except)->finally;
             Tuple *label = Tuple::MakeLabel(newlabel());
             finally->end = label;
             LinkBefore(t, label);
@@ -379,23 +331,23 @@ void __fastcall postprocess_CxxEH(tagFUNC *func, int phase)
             for (Tuple *p = end->next; p; p = after) {
                 after = p->next;
                 if ((p->flags & 1) && p->opcode == 0x57b) {
-                    ExceptData *data = t->except;
-                    if (data->state != Read_except(p)->state)
+                    ExceptData *data = (ExceptData *)t->except;
+                    if (data->state != ((ExceptData *)Read_except(p))->state)
                         break;
-                    data->count += Read_except(p)->count;
-                    DtorAction *action = t->except->actions;
+                    data->count += ((ExceptData *)Read_except(p))->count;
+                    DtorAction *action = ((ExceptData *)t->except)->actions;
                     while (DtorAction *following = action->next)
                         action = following;
-                    action->next = Read_except(p)->actions;
-                    _eh_list *tail = t->except->states->tail;
-                    tail->next = Read_except(p)->states;
-                    Read_except(p)->states->prev = tail;
-                    t->except->states->tail = Read_except(p)->states->tail;
+                    action->next = ((ExceptData *)Read_except(p))->actions;
+                    _eh_list *tail = ((ExceptData *)t->except)->states->tail;
+                    tail->next = ((ExceptData *)Read_except(p))->states;
+                    ((ExceptData *)Read_except(p))->states->prev = tail;
+                    ((ExceptData *)t->except)->states->tail = ((ExceptData *)Read_except(p))->states->tail;
                     Tuple::Remove(end, 0);
                     while (after->opcode != 0x57c)
                         after = after->next;
                     end = after;
-                    end->except->action = t;
+                    ((ExceptData *)end->except)->action = t;
                     after = end->next;
                     next = after;
                     Tuple::Remove(p, 0);
@@ -428,7 +380,7 @@ void __fastcall postprocess_CxxEH(tagFUNC *func, int phase)
                     Tuple *endTry = stop;
                     do
                         endTry = Tuple::FindNextOpcode(endTry, 0x57f);
-                    while (region != endTry->except->tryInfo);
+                    while (region != ((ExceptData *)endTry->except)->tryInfo);
                     if (stop->opcode != 0x547)
                         stop = Tuple::FindNextInstr(stop);
                     Tuple *where;

@@ -1,28 +1,20 @@
 // build: ltcg /Ob1
 // Read a managed procedure into a flow graph.
+// TupleType's constructor from base and size is only __inline here.
+#define TUPLETYPE_MAKE
 #include "module.h"
 #include "context.h"
+#include "fesymbol.h"
+#include "func.h"
+#include "symbol.h"
+#include "tuple.h"
 struct tagCORSIG;
 struct COMLINEINFO;
 struct tagCOMEHMARKER;
 struct MethodInfo { char pad[0x10]; unsigned long token; };
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    char pad[0x20];
-    unsigned flags;
-    char pad_24[0x17];
-    unsigned type;                                     // 0x3b
-    char pad_3f[0x15];
-    MethodInfo *method;                                // 0x54
-    char pad_58[10];
-    unsigned short formals;                            // 0x62
-    void *field_64;                                    // 0x64
-    unsigned Kind() { unsigned kind = type & 31; __assume(kind <= 31); return kind; }
-    short FormalCount() { return (short)formals; }
-    unsigned long Token() { return method->token; }
-};
-#pragma pack(pop)
-class Tuple;
+static __forceinline unsigned KindOfSymbol(tagSYMBOL *sym) { unsigned kind = sym->typeInfo & 31; __assume(kind <= 31); return kind; }
+static __forceinline short FormalCount(tagSYMBOL *sym) { return (short)sym->formals; }
+static __forceinline unsigned long TokenOf(tagSYMBOL *sym) { return ((MethodInfo *)sym->tokens)->token; }
 struct Block { char pad[0x1c]; Tuple *first; };
 struct Blocks { Block *first, *last; };
 struct SymList { SymList *next; tagSYMBOL *symbol; };
@@ -34,40 +26,15 @@ struct Scope {
     Scope *next;                                       // 0xc
     char pad[8];
 };
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    int field_4;
-    Blocks *blocks;
-    char pad_c[12];
-    char *field_18;                                    // 0x18
-    int field_1c;
-    unsigned flags;
-    int field_24;
-    Scope *scopes;                                     // 0x28
-    char pad_2c[0x1c];
-    unsigned lineBase;
-    char pad_4c[0x88];
-    tagSYMBOL **locals, **args;                        // 0xd4, 0xd8
-    char pad_dc[8];
-    unsigned flags2;                                   // 0xe4
-    union {
-        unsigned flags3;
-        struct { unsigned : 14; unsigned initLocals : 1, : 1, bit16 : 1; };
-    };
-    char pad_ec[0x20];
-};
 struct Options { char pad[0x398]; unsigned char flags; };
 enum TyBaseType { TY_INT = 1 };
 enum TyFEAlign { TY_DEFAULT = 0 };
-class TupleType {
-    void Init(TyBaseType, unsigned short, TyFEAlign);
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(TyBaseType base, unsigned short size) { Init(base, size, TY_DEFAULT); }
-    unsigned short Size() const { unsigned short size = bits & 0xfff; __assume(size <= 0xfff); return size; }
-    TupleType(const TupleType &t) : bits(t.bits) {}
-};
+static __forceinline unsigned short SizeOfType(const TupleType *type)
+{
+    unsigned short size = type->bits & 0xfff;
+    __assume(size <= 0xfff);
+    return size;
+}
 
 class ValidateNoWorkerWrite;
 template <class T, class V> class AccessControlled { public: T value; };
@@ -79,53 +46,14 @@ void IMetaGetFuncData(tagCILMETASCOPE *, void *, unsigned long, unsigned **, uns
 void IMetaExtractDebugInfo(tagCILMETASCOPE *, unsigned long, COMLINEINFO **, unsigned *, char ***, unsigned, int);
 unsigned MSILBuildLocalSyms(tagFUNC *, unsigned *, unsigned *, tagCORSIG **, int, int, char **);
 
-struct tagSYM { TupleType type; char pad[6]; unsigned char flags; };
-typedef void (__fastcall *Insert)(Tuple *, Tuple *);
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    unsigned opcode;
-    unsigned char kind, flags;
-    char pad_e[2];
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    unsigned flags2;
-    int field_20;
-    tagSYM *sym;
-    SymList *symbols;
-    union { Tuple *args; Scope *scope; };
-    Tuple *src, *dst;
-    static Tuple *MakeIntConst(TupleType, __int64);
-    static Tuple *MakeFloatConst(TupleType, struct s_realt *);
-    static Tuple *MakeSym(unsigned long, TupleType, tagSYM *);
-    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *, Tuple *, Insert, Tuple *);
-    static Tuple *MakeDataAddr(unsigned long, tagSYM *);
-    static Tuple *MakeTmpUnary(unsigned long, TupleType, Tuple *, Insert, Tuple *);
-    static Tuple *MakeIntrinsic(unsigned long, TupleType, Tuple *, Tuple *, Tuple *, Tuple *, Tuple *,
-                                unsigned short, Insert, Tuple *);
-    static Tuple *MakeLabel(tagSYMBOL *);
-    static Tuple *MakeCodeAddr(unsigned long, tagSYMBOL *);
-    static Tuple *MakeBranch(unsigned long, unsigned char, Tuple *, Tuple *, Tuple *, Insert, Tuple *);
-    static Tuple *MakePragma(unsigned long);
-    static Tuple *MakeBlock();
-    static void InsertListAfter(Tuple *, Tuple *, Tuple *);
-    static void InsertBefore(Tuple *, Tuple *);
-    static void InsertAfter(Tuple *, Tuple *);
-    static Tuple *MakeEntry(tagFUNC *);
-    static Tuple *MakeExit(tagFUNC *);
-    static Tuple *MakeUserVar(tagSYMBOL *);
-    void set_isGcPtrRef(unsigned char);
-};
 void LinResetInfo();
 void FgBuildNullFlowGraph(tagFUNC *, Tuple *, Tuple *, int);
 
 static __forceinline void AppendFormal(tagFUNC *func, int index, Tuple *entry, Tuple *&last)
 {
     Tuple *arg = Tuple::MakeUserVar(func->args[index]);
-    if (func->args[index]->Kind() == 12) {
-        arg->sym->flags |= 0x40;
+    if (KindOfSymbol(func->args[index]) == 12) {
+        arg->sym->gcFlags |= 0x40;
         arg->set_isGcPtrRef(1);
     }
     arg->flags2 |= 0x40;
@@ -188,7 +116,7 @@ __declspec(noinline) void IMetaExtractDebugInfo(tagCILMETASCOPE *scope, unsigned
 
 static __forceinline Tuple *FirstCode(tagFUNC *func)
 {
-    Tuple *t = func->blocks->first->first;
+    Tuple *t = ((Blocks *)func->blocks)->first->first;
     for (; t; t = t->next)
         if ((t->flags & 1) || t->kind == 0x1a)
             return t;
@@ -215,10 +143,10 @@ tagFUNC *MSILReadProc(tagMOD *mod, tagSYMBOL *sym)
         void *eh;
         COMLINEINFO *lineData;
         char **localNames;
-        IMetaGetFuncData(&mod->scope, sym->field_64, sym->Token(),
+        IMetaGetFuncData(&mod->scope, (void *)sym->assignedID, TokenOf(sym),
                          &argTypes, &argSizes, &argSigs, &localTypes, &localSizes, &localSigs,
                          &localsCount, &bytes, &count, &initFlag, &markerCount, &eh, 0);
-        IMetaExtractDebugInfo(&mod->scope, sym->Token(), &lineData, &linesCount, &localNames, localsCount, 0);
+        IMetaExtractDebugInfo(&mod->scope, TokenOf(sym), &lineData, &linesCount, &localNames, localsCount, 0);
         nLocals = localsCount;
         markers = eh;
         nMarkers = markerCount;
@@ -239,8 +167,8 @@ tagFUNC *MSILReadProc(tagMOD *mod, tagSYMBOL *sym)
     tagFUNC *func = (tagFUNC *)getmem(0, sizeof(tagFUNC));
     tlsContext.tls_dcd0 = func;
     func->symbol = sym;
-    func->field_18 = getmem(0, 0x1000);
-    func->initLocals = init;
+    func->symtab = (tagSYMTAB *)getmem(0, 0x1000);
+    func->e8_14 = init;
     Scope *args, *locals;
     if (mod->flags & 0x1000) {
         Scope *root = (Scope *)getmem(0, sizeof(Scope));
@@ -250,14 +178,14 @@ tagFUNC *MSILReadProc(tagMOD *mod, tagSYMBOL *sym)
         locals->kind = 2;
         root->next = args;
         args->next = locals;
-        func->scopes = root;
+        func->scopes = (tagLOCBLK *)root;
     } else {
         args = 0;
         locals = 0;
     }
     if (!newMain) {
         localSize = MSILBuildLocalSyms(func, localTypes, localSizes, localSigs, nLocals, 1, names);
-        MSILBuildLocalSyms(func, argTypes, argSizes, argSigs, sym->FormalCount(), 0, 0);
+        MSILBuildLocalSyms(func, argTypes, argSizes, argSigs, FormalCount(sym), 0, 0);
     }
     ((unsigned &)tlsContext.tls_dcac) = 1;
     tlsContext.sourceLine = 0;
@@ -273,18 +201,18 @@ tagFUNC *MSILReadProc(tagMOD *mod, tagSYMBOL *sym)
     Tuple::InsertAfter(first, entry);
     Tuple *exit = Tuple::MakeExit(func);
     Tuple::InsertBefore(end, exit);
-    if (sym->FormalCount() > 0) {
+    if (FormalCount(sym) > 0) {
         Tuple *last = 0;
         if ((sym->flags & 0x1c) == 12 && !(((Options *)tlsContext.module)->flags & 2)) {
-            for (int i = sym->FormalCount() - 1; i >= 0; --i)
+            for (int i = FormalCount(sym) - 1; i >= 0; --i)
                 AppendFormal(func, i, entry, last);
         } else {
-            for (int i = 0; i < sym->FormalCount(); ++i)
+            for (int i = 0; i < FormalCount(sym); ++i)
                 AppendFormal(func, i, entry, last);
         }
         if (args) {
             SymList *list = 0;
-            for (int a = 0; a < sym->FormalCount(); ++a) {
+            for (int a = 0; a < FormalCount(sym); ++a) {
                 SymList *node = (SymList *)getmem(0, sizeof(SymList));
                 node->symbol = func->args[a];
                 node->next = list;
@@ -294,7 +222,7 @@ tagFUNC *MSILReadProc(tagMOD *mod, tagSYMBOL *sym)
         }
     }
     ((TupleType &)tlsContext.pointerType) = g_103fa1ac;
-    ((TupleType &)tlsContext.pointerType) = TupleType(TY_INT, ((TupleType &)tlsContext.pointerType).Size());
+    ((TupleType &)tlsContext.pointerType) = TupleType(TY_INT, SizeOfType(&(TupleType &)tlsContext.pointerType));
     tagSYMBOL *labelSym = funcnewlabel(func);
     Tuple *label = Tuple::MakeLabel(labelSym);
     Tuple::InsertBefore(exit, label);
@@ -311,16 +239,16 @@ tagFUNC *MSILReadProc(tagMOD *mod, tagSYMBOL *sym)
         list = item;
     }
     Tuple *beginScope = Tuple::MakePragma(0x598);
-    beginScope->symbols = list;
+    beginScope->symbols = (tagSYMLIST *)list;
     Tuple::InsertAfter(entry, beginScope);
     if (locals) {
-        beginScope->scope = locals;
+        beginScope->args = (Tuple *)locals;
         locals->symbols = list;
     }
     Tuple *endScope = Tuple::MakePragma(0x599);
-    endScope->symbols = list;
+    endScope->symbols = (tagSYMLIST *)list;
     Tuple::InsertBefore(label, endScope);
-    endScope->scope = locals;
+    endScope->args = (Tuple *)locals;
 
     if (tlsContext.tls_12400 && init && nLocals) {
         tlsContext.line = 0;
@@ -338,7 +266,7 @@ tagFUNC *MSILReadProc(tagMOD *mod, tagSYMBOL *sym)
                     Tuple *zero = Tuple::MakeTmpUnary(0x50d, g_103fa184, Tuple::MakeIntConst(g_103fa184, 0),
                                                       Tuple::InsertBefore, where);
                     Tuple *len = Tuple::MakeTmpUnary(0x50d, g_103fa184,
-                                                     Tuple::MakeIntConst(g_103fa184, ty.Size()),
+                                                     Tuple::MakeIntConst(g_103fa184, SizeOfType(&ty)),
                                                      Tuple::InsertBefore, where);
                     Tuple::MakeIntrinsic(0, g_103fa180, 0, addr->dst, zero->dst, len->dst, 0, 0xad,
                                          Tuple::InsertBefore, where);
@@ -357,7 +285,7 @@ tagFUNC *MSILReadProc(tagMOD *mod, tagSYMBOL *sym)
         tlsContext.tls_dd00 = 1;
         tlsContext.optimizing = 0;
         tlsContext.tls_dcf8 = 0;
-    } else if (!(func->flags3 & 2) && !(func->flags2 & 0x4800000)) {
+    } else if (!(func->flags3 & 2) && !(func->flags & 0x4800000)) {
         tlsContext.tls_dd00 = 0;
         tlsContext.optimizing = 1;
         tlsContext.tls_dcf8 = 1;
@@ -373,7 +301,7 @@ tagFUNC *MSILReadProc(tagMOD *mod, tagSYMBOL *sym)
     if (localSize > 40000 || func->bit16)
         tlsContext.tls_dcf8 = 0;
     tlsContext.optimizeG = 1;
-    func->flags |= 0x11080;
+    func->bits |= 0x11080;
     if (tlsContext.hasPragma)
         MSILReorderEh(func);
     return func;

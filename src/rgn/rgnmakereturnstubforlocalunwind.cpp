@@ -8,23 +8,9 @@ enum tagMEMPOOL { PoolZero };
 class Tuple;
 struct tagSYMBOL;
 
-class TupleType {
-public:
-    union {
-        unsigned bits;             // bits 0..11: size, bits 12..16: base type
-        unsigned short width : 12;
-    };
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    __forceinline unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-    __forceinline unsigned short size() const { return width; }
-    __forceinline bool IsMultiByte() const { return BaseType() == 6 || BaseType() == 7; }
-    __forceinline bool IsRegisterSized() const;
-};
-
-struct tagSYM {
-    char field_0[0x18];
-    Tuple *def;                    // 0x18
-};
+// The copy is in line in the original.
+#define TUPLETYPE_COPY __forceinline
+#include "symbol.h"
 
 // What this function reads and writes of a label's symbol.
 #pragma pack(push, 1)
@@ -36,45 +22,6 @@ struct LabelSym {
     unsigned short field_47 : 1;   // 0x47
 };
 #pragma pack(pop)
-
-typedef void (__fastcall *Insert)(Tuple *, Tuple *);
-
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                   // 0x04
-    unsigned long opcode;          // 0x08
-    int field_c;
-    TupleType type;                // 0x10
-    int field_14;
-    Tuple *prev;                   // 0x18
-    char field_1c[8];
-    union {
-        tagSYM *sym;               // 0x24
-        LabelSym *target;
-    };
-    int field_28;
-    LabelSym *labelSym;            // 0x2c
-    Tuple *src;                    // 0x30
-    Tuple *dst;                    // 0x34
-
-    static Tuple *__fastcall MakeUserVar(tagSYMBOL *);
-    static Tuple *__fastcall MakeUnary(unsigned long, TupleType, Tuple *, Tuple *, Insert, Tuple *);
-    static Tuple *__fastcall MakeMbUnary(unsigned long, TupleType, Tuple *, Tuple *, Tuple *, Insert, Tuple *);
-    static Tuple *__fastcall MakeIntConst(TupleType, __int64);
-    static Tuple *__fastcall ReplaceSrc(Tuple *, Tuple *, Tuple *);
-    static Tuple *__fastcall FindPrevInstr(Tuple *);
-    static int __fastcall HasFallThrough(Tuple *);
-    static Tuple *__fastcall MakeBranch(unsigned long, unsigned char, Tuple *, Tuple *, Tuple *, Insert, Tuple *);
-    static Tuple *__fastcall MakeLabel(tagSYMBOL *);
-    static Tuple *__fastcall FindNextLabelOrInstr(Tuple *);
-    static Tuple *__fastcall FindNextLabelOrInstrBB(Tuple *);
-    static void __fastcall InsertBefore(Tuple *, Tuple *);
-    static void __fastcall InsertAfter(Tuple *, Tuple *);
-    static Tuple *__fastcall MakeLabelRef(Tuple *, int);
-    static void __fastcall ReplaceBranchTarget(Tuple *, Tuple *, int);
-    static void __fastcall MoveAfter(Tuple *, Tuple *);
-};
 
 int __fastcall iltype(TupleType);
 tagSYMBOL *__fastcall newname(unsigned, long, unsigned short, tagMEMPOOL, int, unsigned long);
@@ -96,26 +43,26 @@ static __forceinline bool isPowerOfTwo(unsigned nonzero)
 }
 
 // A multi-byte type that a register can hold.
-__forceinline bool TupleType::IsRegisterSized() const
+static __forceinline bool IsRegisterSized(const TupleType *type)
 {
-    return (BaseType() == 6 || BaseType() == 7) && size() != 0 && size() <= 8
-        && isPowerOfTwo(size()) && !IsWvm(&tlsContext);
+    return (type->BaseType() == 6 || type->BaseType() == 7) && type->ShortSize() != 0 && type->ShortSize() <= 8
+        && isPowerOfTwo(type->ShortSize()) && !IsWvm(&tlsContext);
 }
 
 // @ 0x101e4300 forced frame align on; conv ?MakeLabelRef@Tuple@@SIPAV1@PAV1@H@Z dead=1; reg t477 ecx
 Tuple *__fastcall RgnMakeReturnStubForLocalUnwind(Tuple *unwind, Tuple *ret, Tuple *after)
 {
-    Tuple *var = Tuple::MakeUserVar(newname(iltype(ret->type), ret->type.size(), 1, PoolZero, 4, 0));
+    Tuple *var = Tuple::MakeUserVar(newname(iltype(ret->type), ret->type.ShortSize(), 1, PoolZero, 4, 0));
     Tuple *top = SduTreeTop(unwind);
-    if (ret->type.IsMultiByte() && !ret->type.IsRegisterSized())
+    if (ret->type.IsMultiByte() && !IsRegisterSized(&ret->type))
         Tuple::MakeMbUnary(0x525, ret->type, var, ret->src,
-                           Tuple::MakeIntConst(g_103f3360, (int)ret->type.size()), Tuple::InsertAfter, top);
+                           Tuple::MakeIntConst(g_103f3360, (int)ret->type.ShortSize()), Tuple::InsertAfter, top);
     else
         Tuple::MakeUnary(0x510, ret->type, var, ret->src, Tuple::InsertAfter, top);
     Tuple::ReplaceSrc(ret, ret->src, var);
 
     Tuple *def = unwind->src->sym->def;
-    Tuple *target = def->src->target->label;
+    Tuple *target = ((LabelSym *)def->src->sym)->label;
     Tuple *prev = Tuple::FindPrevInstr(target);
     Tuple *where;
     if (Tuple::HasFallThrough(prev))
@@ -123,8 +70,8 @@ Tuple *__fastcall RgnMakeReturnStubForLocalUnwind(Tuple *unwind, Tuple *ret, Tup
     else
         where = prev;
     Tuple *label = Tuple::MakeLabel(newlabel());
-    label->labelSym->field_3b = -1;
-    label->labelSym->field_47 = 1;
+    ((LabelSym *)label->labelSym)->field_3b = -1;
+    ((LabelSym *)label->labelSym)->field_47 = 1;
     Tuple::InsertBefore(Tuple::FindNextLabelOrInstr(where), label);
     Tuple *old = def->src;
     Tuple::ReplaceSrc(def, old, Tuple::MakeLabelRef(label, 0));
@@ -133,7 +80,7 @@ Tuple *__fastcall RgnMakeReturnStubForLocalUnwind(Tuple *unwind, Tuple *ret, Tup
     Tuple *next = Tuple::FindNextLabelOrInstrBB(after->prev);
     if (next) {
         result = next;
-        if (next->opcode == 0x547) {
+        if (next->opcode_u32 == 0x547) {
             Tuple::ReplaceBranchTarget(next, label, 0);
             result = next->next;
         }

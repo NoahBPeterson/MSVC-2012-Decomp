@@ -5,6 +5,9 @@
 // Four callees stand in this file under their own names because the link used what it knew of them: FindSrcSym leaves edx
 // alone, LoptCalcDirectionAndStep and FindUse only store through the pointers they get, so the locals behind those pointers
 // are read once and share stack slots with later values.
+// The copy is in line in the original.
+#define TUPLETYPE_COPY __forceinline
+#include "symbol.h"
 #include "loop.h"
 #include "block.h"
 #include "context.h"
@@ -14,81 +17,14 @@ struct tagBV;
 
 enum tagMEMPOOL { MEMPOOL_0 = 0 };
 
-class TupleType {
-public:
-    union {
-        unsigned bits;
-        struct {
-            unsigned size : 12;
-            unsigned base : 5;
-        };
-    };
-    __forceinline TupleType() {}
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-};
-
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    unsigned operandFlags;
-    unsigned short line;
-    unsigned short field_22;
-    union {
-        tagSYM *sym;
-        struct {
-            unsigned char field_24;
-            unsigned char defState;                 // 0x25: LOPT_IV_STEP for the instructions of an induction variable
-        };
-    };
-    union {
-        struct {
-            int low;
-            int high;
-        };
-        __int64 value;                             // of an integer constant
-    };
-    Tuple *src;
-    Tuple *dst;
-
-    TupleType &get_tupleType();
-    static Tuple *__fastcall MakeSym(unsigned long op, TupleType type, tagSYM *sym);
-    static void __fastcall Free(Tuple *t);
-    static Tuple *__fastcall Copy(Tuple *t, tagMEMPOOL pool);
-    static Tuple *__fastcall ReplaceSrc(Tuple *t, Tuple *old, Tuple *nw);
-    static Tuple *__fastcall FindUse(Tuple *t, Tuple **out);
-    static Tuple *__fastcall FindSrcSym(Tuple *t, tagSYM *sym);
-    static int __fastcall CmpLeafs(Tuple *a, Tuple *b);
-    static void __fastcall ReverseCBranch(Tuple *t);
-};
-
 struct DefNode {
     DefNode *next;
     Tuple *instr;
 };
 
-struct tagSYM {
-    TupleType type;
-    char pad_4[8];
-    void *base;                                     // 0xc
-    char pad_10[0x14];
-    int size;                                       // 0x24
-    int offset;                                     // 0x28
-    char pad_2c[0x30];
-    DefNode *defs;                                  // 0x5c
-};
-
 static __forceinline bool Overlaps(const tagSYM *a, const tagSYM *b)
 {
-    return a == b || (a->base == b->base && a->offset < b->size + b->offset && b->offset < a->size + a->offset);
+    return a == b || (a->base_p == b->base_p && a->offset < b->size + b->offset && b->offset < a->size + a->offset);
 }
 
 // As in findsrcsym.cpp.
@@ -187,7 +123,7 @@ __declspec(noinline) void LoptCalcDirectionAndStep(unsigned char *dir, unsigned 
 // As in dominate.cpp.
 __declspec(noinline) int LoptHasDominateDef(Tuple *t, tagSYM *sym)
 {
-    for (DefNode *p = sym->defs; p; p = p->next)
+    for (DefNode *p = (DefNode *)sym->defs; p; p = p->next)
         if (GoptInstrDominates(p->instr, t))
             return 1;
     return 0;
@@ -212,7 +148,7 @@ static __forceinline unsigned short width(const TupleType &type)
 static __forceinline void setWidth(TupleType &type, unsigned short size)
 {
     __assume(size <= 0xfff);
-    type.size = size;
+    type.sizeBits = size;
 }
 
 static __forceinline __int64 constantValue(Tuple *c)
@@ -241,7 +177,7 @@ void __fastcall LoptLFTRCmp(Tuple *cmp, tagLOOP *loop, tagFUNC *func)
     int stepOp = 0;
     unsigned char found = 0;
     Tuple *increment;
-    for (DefNode *d = sym->defs; d; d = d->next) {
+    for (DefNode *d = (DefNode *)sym->defs; d; d = d->next) {
         Tuple *def = d->instr;
         if (def->defState == LOPT_IV_STEP) {
             increment = def->prev;
@@ -279,7 +215,7 @@ void __fastcall LoptLFTRCmp(Tuple *cmp, tagLOOP *loop, tagFUNC *func)
     do {
         tagSYM *newSym = ind->sym;
         TupleType type = cmp->type;
-        if (newSym->type.base == BASE_SIGNED) {
+        if (newSym->type.baseBits == BASE_SIGNED) {
             Tuple *leaf = Tuple::MakeSym(OP_USER_VAR, newSym->type, newSym);
             leaf->operandFlags |= 0x40;
             Tuple *init = LoptGetIVInitialValue(leaf, loop);
@@ -309,7 +245,7 @@ void __fastcall LoptLFTRCmp(Tuple *cmp, tagLOOP *loop, tagFUNC *func)
             // The operand FindUse hands back is not used; the slot of `term` takes it.
             Tuple::ReverseCBranch(Tuple::FindUse(cmp, &term));
             type = newSym->type;
-            if (cmp->get_tupleType().base == BASE_UNSIGNED && type.base == BASE_SIGNED
+            if (cmp->get_tupleType().baseBits == BASE_UNSIGNED && type.baseBits == BASE_SIGNED
                 && GoptGetCondCode(cmp) == 6) {
                 Tuple *value = LoptCalcRegionConstantValue(bound, loop);
                 if (value->kind == KIND_INT_CONST && constantValue(value) == 0) {

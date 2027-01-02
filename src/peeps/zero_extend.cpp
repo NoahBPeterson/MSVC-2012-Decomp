@@ -1,5 +1,8 @@
 // Widening a zero-extended value when the defining instruction can be changed in place.
+// The small functions of a type are real functions here.
+#define TUPLETYPE_MAKE
 #include "accessors.h"
+#include "symbol.h"
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
@@ -8,61 +11,9 @@ enum TyBaseType { TY_BASE_0 = 0 };
 enum TyFEAlign { TY_ALIGN_DEFAULT = 0 };
 enum tagMEMPOOL { POOL_0 = 0 };
 
-class TupleType {
-public:
-    TupleType(TyBaseType base, unsigned short size, TyFEAlign align) { Init(base, size, align); }
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned short Size() const { return (unsigned short)(bits & 0xfff); }
-    TyBaseType Base() const { return (TyBaseType)((bits >> 12) & 0x1f); }
-    unsigned bits;                                  // bits 0..11: the size; 12..16: the base type
-
-private:
-    void Init(TyBaseType, unsigned short, TyFEAlign);
-};
-
 struct tagLIVEINFO {
     char pad_0[0x44];
     int uses;                                       // 0x44
-};
-struct tagSYM {
-    TupleType type;                                 // 0x00
-    int field_4;
-    unsigned char storage;                          // 0x08
-    char pad_9[3];
-    tagLIVEINFO *live;                              // 0x0c
-    int field_10;
-    int field_14;
-    int field_18;                                   // 0x18
-    int field_1c;
-    int field_20;
-    int size;                                       // 0x24
-    char pad_28[0x20];
-    int field_48;                                   // 0x48
-};
-
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                                    // 0x04
-    unsigned long opcode;                           // 0x08
-    unsigned char kind;                             // 0x0c
-    unsigned char flags;                            // 0x0d
-    unsigned char field_e;
-    unsigned char field_f;
-    TupleType type;                                 // 0x10
-    int field_14;
-    Tuple *prev;                                    // 0x18
-    char pad_1c[8];
-    tagSYM *sym;                                    // 0x24
-    char pad_28[8];
-    Tuple *src;                                     // 0x30
-    Tuple *dst;                                     // 0x34
-
-    static Tuple *__fastcall FindDstSym(Tuple *, tagSYM *);
-    static Tuple *__fastcall ReplaceDstMemOpt(Tuple *, Tuple *, Tuple *);
-    static Tuple *__fastcall ReplaceSrcMemOpt(Tuple *, Tuple *, Tuple *);
-    static Tuple *__fastcall Copy(Tuple *, tagMEMPOOL);
-    static void __fastcall Remove(Tuple *, int);
 };
 
 int __fastcall ItfKilledInRange(Tuple *, Tuple *, Tuple *);
@@ -99,7 +50,7 @@ Tuple *__fastcall PpZeroExtendPeep(Tuple *t)
     Tuple *found = 0;
     _ReadWriteBarrier();
     Tuple *dst = Read_dst(t);
-    if (dstKind && IsLocal(dst->sym) && dst->sym->live->uses == 0) {
+    if (dstKind && IsLocal(dst->sym) && ((tagLIVEINFO *)dst->sym->ptr_c)->uses == 0) {
         Tuple::Remove(t, 0);
         return result;
     }
@@ -123,17 +74,17 @@ Tuple *__fastcall PpZeroExtendPeep(Tuple *t)
         }
         def = def->prev;
     }
-    if (found && (def->opcode == 0x13b || (def->opcode > 0x15f && def->opcode <= 0x162))
-        && (def->opcode == t->opcode || found->type.Size() == sym->size)
+    if (found && (def->opcode_u32 == 0x13b || (def->opcode_u32 > 0x15f && def->opcode_u32 <= 0x162))
+        && (def->opcode == t->opcode || found->type.size() == sym->size)
         && Read_kind(Read_src(def)) != 7 && !ItfKilledInRange(def, t->prev, Read_src(def))) {
-        TyBaseType base = sym->type.Base();
+        TyBaseType base = (TyBaseType)sym->type.BaseType();
         __assume(base != 0x20);
-        TupleType made(base, t->dst->type.Size(), TY_ALIGN_DEFAULT);
+        TupleType made(base, t->dst->type.size(), TY_ALIGN_DEFAULT);
         if (sym->size >= sym->field_48) {
             found = Tuple::Copy(found, POOL_0);
             TupleType type(made);
             PpRetypeTmpVar(found, type);
-            if (def->type.Size() < type.Size()) {
+            if (def->type.size() < type.size()) {
                 Tuple *old = Read_dst(def);
                 Tuple::ReplaceDstMemOpt(def, old, Tuple::Copy(found, POOL_0));
                 def->opcode = MapOpcode(PpZeroExtendPeepGetOpCode((unsigned short &)def->src->type.bits & 0xfff));

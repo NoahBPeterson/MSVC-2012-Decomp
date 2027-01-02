@@ -1,6 +1,10 @@
 // build: ltcg
 // Before the vectoriser commits a loop: finds the scalar definitions outside the loop that its instructions read, and
 // makes a vector temporary for each.
+// TupleType's copy is in line in rare blocks too.
+#define TUPLETYPE_COPY __forceinline
+#include "tuple.h"
+#include "symbol.h"
 #include "block.h"
 #include "bitvector.h"
 #include "context.h"
@@ -8,45 +12,8 @@
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
-struct tagSYM;
 enum tagMEMPOOL { MEMPOOL_0 };
-enum { TUPLE_IS_INSTR = 1 };            // Tuple::flags
-
-// Tuple and TupleType as in loopinfo.h, but with members that are inlined in rare blocks too.
-class TupleType {
-public:
-    unsigned bits;                      // bits 12..16: the base type
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    __forceinline TupleType(const volatile TupleType &other) : bits(other.bits) {}
-    __forceinline unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-};
-
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;                     // 0x10
-    int field_14;                       // the number of an SSA definition, above two flag bits
-    Tuple *prev;                        // of an operand: its definition; of a definition: its instruction
-    unsigned operandFlags;
-    unsigned short line;
-    unsigned short field_22;
-    tagSYM *sym;                        // 0x24
-    union { tagBLOCK *block; tagSYM *reg; };
-    int field_2c;
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-    struct PromoteLoop *loop;           // 0x3c: of a loop's tuple
-
-    static Tuple *MakeTmpVar(TupleType type);
-};
-
+struct PromoteLoop;
 
 struct tagFUNC;
 enum ISA_AVAILABILITY { ISA_NONE };
@@ -137,22 +104,6 @@ struct PromoteLoop {
     tagBV *field_64;
 };
 
-struct SymbolInfo {
-    char field_0[0x20];
-    int number;
-};
-
-struct tagSYM {
-    char field_0[8];
-    unsigned char regClass;         // 0x08
-    char field_9[3];
-    SymbolInfo *root;               // 0x0c
-    char field_10[8];
-    Tuple *def;                     // 0x18
-    int field_1c;
-    int number;                     // 0x20
-};
-
 #define READ_THEN_CHECK(name, field) \
     template<class T> static __forceinline auto name(T *p) -> decltype(p->field) \
     { \
@@ -172,7 +123,7 @@ static __forceinline Tuple *InstructionOf(Tuple *definition)
     return instruction;
 }
 
-static __forceinline tagBLOCK *BlockOf(Tuple *label) { return label->block; }
+static __forceinline tagBLOCK *BlockOf(Tuple *label) { return label->blockOf; }
 
 // The block after `block` in a loop; an inner loop's tuple at the end of the block leads to the block behind it.
 static __forceinline tagBLOCK *NextBlock(tagBLOCK *block)
@@ -203,15 +154,18 @@ static __forceinline bool IsInductionVariable(Tuple *leaf)
 {
     Tuple *setter;
     return IsKindIn(KindOf(leaf), 6) && !HasDefinition(leaf, KindOf(leaf)) && (setter = leaf->prev) != 0 && InstructionAgain(setter) &&
-           KindOf(InstructionOf(setter)) == 0x1f && setter == LoopOf(InstructionAgain(setter))->iv;
+           KindOf(InstructionOf(setter)) == 0x1f && setter == ((PromoteLoop *)LoopOf(InstructionAgain(setter)))->iv;
 }
 
 static __forceinline bool IsSpecialRegister(Tuple *leaf, unsigned char kind)
 {
-    return kind == 1 && leaf->reg && leaf->reg->regClass == 1 && (RegAttrib[leaf->reg->number] & 4);
+    return kind == 1 && leaf->reg && leaf->reg->regClass == 1 && (RegAttrib[leaf->reg->number_int] & 4);
 }
 
-static __forceinline bool IsWide(TupleType &type) { return type.BaseType() == 6 || type.BaseType() == 7; }
+static __forceinline bool IsWide(TupleType &type) { return type.Base() == 6 || type.Base() == 7; }
+
+// A copy that reads the type again.
+static __forceinline TupleType Reread(const volatile TupleType &type) { return TupleType(type.bits); }
 
 // @ 0x101749d0 forced 0,1,4,5,11,6,7,8,10,2,3~,12,13,14,15,16,17,18,24,25,26,27,28,20,21,22,23,29,30,31,32,39,40,41,44,45,46,47,48,49,50,51,19,56,57,52,58,54,55,42,43,53,9/33,34,35,36,37,38; speed off; conv ?exists@VectorOpcodeTable@@QBE_NKVTupleType@@HAAW4ISA_AVAILABILITY@@@Z dead=0; recalc k6#1 off; prio _map$1 last; reg t939 ecx; reg s1075 eax; frame align pad; counts entry=1000 @53=1 @54=9 @29=1 @30=99 @37=1 @38=3 @117=9 @118=1 @61=1 @62=99 fill
 void VECT_ScalarPromote_BeforeCommit(tagFUNC *, Tuple *loop, int width, ISA_AVAILABILITY &isa)
@@ -223,7 +177,7 @@ void VECT_ScalarPromote_BeforeCommit(tagFUNC *, Tuple *loop, int width, ISA_AVAI
     tlsContext.tls_f5d0 = set;
     _ReadWriteBarrier();                // the store comes before the reads below
 
-    PromoteLoop *info = LoopOf(loop);
+    PromoteLoop *info = (PromoteLoop *)LoopOf(loop);
     tagBLOCK *end = BlockOf(info->last);
     for (tagBLOCK *block = BlockOf(info->first); block != end; block = NextBlock(block)) {
         for (Tuple *t = block->start->next; t != block->end; t = t->next) {
@@ -252,16 +206,16 @@ void VECT_ScalarPromote_BeforeCommit(tagFUNC *, Tuple *loop, int width, ISA_AVAI
                     continue;
                 bool invariant = VECT_ScalarIsInvariantUserVar(leaf, loop);
                 tagSYM *sym = leaf->sym;
-                PromoteLoop *sets = LoopOf(loop);
-                bool inFirst = SbvTestBit(sets->field_60, sym->root->number) != 0;
-                bool inSecond = SbvTestBit(sets->field_64, sym->root->number) != 0;
+                PromoteLoop *sets = (PromoteLoop *)LoopOf(loop);
+                bool inFirst = SbvTestBit(sets->field_60, sym->root->number_int) != 0;
+                bool inSecond = SbvTestBit(sets->field_64, sym->root->number_int) != 0;
                 if (!invariant && (inFirst || inSecond))
                     continue;
                 unsigned version = (unsigned)def->field_14 >> 2;
                 int key = version;                // what find() is given the address of
                 PromoteMap *map = VECT_CgMdUseSetIntrinsic(t, leaf) ? ((PromoteMap *&)tlsContext.forSet) : ((PromoteMap *&)tlsContext.byVersion);
                 if (map->find(key) == map->end()) {
-                    TupleType vector = VECT_CgVectorizeType((const volatile TupleType &)type, width, 0);
+                    TupleType vector = VECT_CgVectorizeType(Reread(type), width, 0);
                     Tuple *value = Tuple::MakeTmpVar(vector);
                     map->insert(NumberedPair(version, TuplePair(def, value)));
                     SbvSetBit(tlsContext.tls_f5d0, version);

@@ -3,70 +3,15 @@
 // temporary in front of the call. Where the argument's expression is substituted for the formal, that assignment goes
 // away; every other formal becomes a local variable of the caller, which the assignment sets. The variables kept that
 // way are bracketed by a pair of scope pragmas.
+#define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
 #include "module.h"
 #include "fesymbol.h"
 #include "accessors.h"
 #include "context.h"
+#include "symbol.h"
 
-struct tagSYM;
 struct tagSYMTAB;
 struct tagCORSIG;
-class Tuple;
-
-class TupleType {
-public:
-    unsigned bits;                                 // bits 0..11: the size, 12..16: the base type
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    __forceinline unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-    __forceinline unsigned short Size() const { return (unsigned short)bits & 0xfff; }
-};
-
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                                   // 0x4
-    int opcode;                                    // 0x8
-    unsigned char kind;                            // 0xc
-    unsigned char flags;
-    unsigned short field_e;
-    TupleType type;                                // 0x10
-    int field_14;
-    union { Tuple *prev; Tuple *ud_link; };        // 0x18
-    unsigned operandFlags;                         // 0x1c
-    unsigned short line;                           // 0x20
-    unsigned short field_22;
-    union { tagSYM *sym; unsigned short rangeNumber; }; // 0x24
-    struct tagSYMLIST *scopeSymbols;               // 0x28: of a scope pragma
-    int field_2c;
-    Tuple *src;                                    // 0x30
-    Tuple *dst;                                    // 0x34
-    int field_38;
-    struct tagTUPLELIST *marked;                   // 0x3c: the tuples a marklist entry stands for, or -1
-    int field_40;
-    int field_44;
-    unsigned short intrinNum;                      // 0x48
-
-    __forceinline bool IsOp(int op) const { return opcode == op; }
-    __forceinline tagSYM *DstSym() const { return dst->sym; }
-
-    static Tuple *FindSrcSym(Tuple *t, tagSYM *sym);
-    static void RemoveSrc(Tuple *t, Tuple *src);
-    static void RemoveMemRefRegs(Tuple *t, Tuple *mem);
-    static void RemoveDst(Tuple *t, Tuple *dst);
-    static Tuple *ReplaceDst(Tuple *t, Tuple *old, Tuple *dst);
-    static Tuple *ReplaceAndUnlinkDst(Tuple *t, Tuple *old, Tuple *dst);
-    static Tuple *InsertBeforeSrc(Tuple *t, Tuple *before, Tuple *src);
-    static void InsertAfter(Tuple *where, Tuple *t);
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static void Unlink(Tuple *t);
-    static void Remove(Tuple *t, int);
-    static void Free(Tuple *t);
-    static Tuple *MakeSym(unsigned long opcode, TupleType type, tagSYM *sym);
-    static Tuple *MakeDataAddr(unsigned long opcode, tagSYM *sym);
-    static Tuple *MakePragma(unsigned long opcode);
-    static Tuple *MakeTmpUnary(unsigned long opcode, TupleType type, Tuple *src,
-                               void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-};
 
 struct tagTUPLELIST {
     Tuple *tuple;
@@ -77,24 +22,6 @@ enum tagMEMPOOL { MEMPOOL_0 = 0 };
 
 #pragma pack(push, 1)
 #pragma pack(pop)
-
-struct tagSYM {
-    TupleType type;
-    tagSYMBOL *symbol;                             // 0x4
-    unsigned char kind;                            // 0x8: 3 temporary, 4 local, 5 formal
-    unsigned char field_9;
-    unsigned char field_a;
-    unsigned char field_b;
-    tagSYM *base;                                  // 0xc
-    tagSYM *nextEquiv;                             // 0x10
-    int field_14;
-    Tuple *definition;                             // 0x18
-    int field_1c;
-    int field_20;
-    int size;                                      // 0x24
-    char field_28[8];
-    unsigned char alignment;                       // 0x30: log2 + 1
-};
 
 // One formal, and what the call passes for it.
 struct tagARGMAP {
@@ -164,7 +91,7 @@ static __forceinline unsigned KindMask(Tuple *leaf, unsigned kinds)
 }
 static __forceinline unsigned IntegerMask(const TupleType &type)
 {
-    unsigned mask = (1u << type.BaseType()) & 0x1e;
+    unsigned mask = (1u << type.Base()) & 0x1e;
     __assume(mask <= 0x1e);
     return mask;
 }
@@ -182,7 +109,7 @@ __declspec(noinline) int MdmPutShorteningConverts()
 // wider than the argument (or narrower too, on a machine whose code generator puts in the shortening conversions).
 static __forceinline int NeedsConversion(Tuple *t, tagSYM *const &sym)
 {
-    if (IntegerMask(t->type) && ((1u << sym->type.BaseType()) & 0x1e)) {
+    if (IntegerMask(t->type) && ((1u << sym->type.Base()) & 0x1e)) {
         if (MdmPutShorteningConverts() && t->type.Size() > sym->size)
             return 1;
         if (t->type.Size() < sym->size)
@@ -261,10 +188,19 @@ __declspec(noinline) void Tuple::Remove(Tuple *t, int)
     Free(t);
 }
 
+static __forceinline tagSYM *DstSym(Tuple *t)
+{
+    return t->dst->sym;
+}
+static __forceinline bool IsOp(Tuple *t, int op)
+{
+    return t->opcode == op;
+}
+
 // Take the argument's temporary out of the call.
 static __forceinline void RemoveArgument(Tuple *call, Tuple *assignment)
 {
-    Tuple::RemoveSrc(call, Tuple::FindSrcSym(call, assignment->DstSym()));
+    Tuple::RemoveSrc(call, Tuple::FindSrcSym(call, DstSym(assignment)));
 }
 
 // @ 0x10060930 forced frame align on; speed off; counts entry=1000 fill L7#1=3/7 L10#1=3/7 L11#1=9/1 L17#1=8/2 L21#1=999/1 L32#1=1/0 L38#1=1/0 L48#1=1/0 L55#1=1/9 L66#1=1/0 L75#1=9/1 L80#1=9/1 L84#2=1/0 L106#1=4/6 L107#1=99/1 L109#1=17/3 L111#1=19/1 L123#1=999/1 L130#1=3/7 L136#1=99/1 L138#1=8/2 L144#1=1/0; reg _leaf$1 esi; cse L84#6 off; cse L86#2 off; reg _next$1 esi; reg _value$1 ecx; reg _temporary$1 eax; lines docs/forced/10060930.txt
@@ -338,7 +274,7 @@ Tuple *ActualsToFormals(Tuple *call, tagARGMAP *map, Tuple *where, Tuple *end, t
             if (NeedsConversion(assignment, formal)) {
                 assignment->opcode = MapOpcode(0x514);
                 RemoveArgument(call, map->assignment);
-                SymFree(map->assignment->DstSym());
+                SymFree(DstSym(map->assignment));
                 Tuple::ReplaceDst(map->assignment, map->assignment->dst, Tuple::MakeSym(0x4fc, formal->type, formal));
                 map->assignment->type = formal->type;
                 continue;
@@ -348,7 +284,7 @@ Tuple *ActualsToFormals(Tuple *call, tagARGMAP *map, Tuple *where, Tuple *end, t
                 opcode = 0x525;
             assignment->opcode = MapOpcode(opcode);
             RemoveArgument(call, map->assignment);
-            SymFree(map->assignment->DstSym());
+            SymFree(DstSym(map->assignment));
             if (map->assignment->opcode == 0x525) {
                 Tuple *leaf = map->assignment->src;
                 if (KindMask(leaf, 6) && Read_definition(leaf->sym)
@@ -394,8 +330,8 @@ Tuple *ActualsToFormals(Tuple *call, tagARGMAP *map, Tuple *where, Tuple *end, t
             }
             if (where == map->assignment)
                 where = where->prev;
-            RemoveSrcHere(call, Tuple::FindSrcSym(call, map->assignment->DstSym()));
-            SymFree(map->assignment->DstSym());
+            RemoveSrcHere(call, Tuple::FindSrcSym(call, DstSym(map->assignment)));
+            SymFree(DstSym(map->assignment));
             DropFromMarklist(marks, map->assignment);
             RemoveHere(map->assignment);
             SymFree(map->formal->base);
@@ -419,7 +355,7 @@ Tuple *ActualsToFormals(Tuple *call, tagARGMAP *map, Tuple *where, Tuple *end, t
         close->line = 0;
         close->rangeNumber = 1;
         close->scopeSymbols = scope;
-        while (!end->IsOp(0x593))
+        while (!IsOp(end, 0x593))
             end = end->prev;
         Tuple::InsertBefore(end, close);
     }

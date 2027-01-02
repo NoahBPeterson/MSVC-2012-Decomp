@@ -2,8 +2,10 @@
 // VNF_TransformToTuple: turns a loop that the vectoriser kept in its own form back into tuples: the step of the
 // induction variable, the test and branch at the bottom, the three lists of the loop's tuples in their place, and the
 // zero-trip test in front.
+#define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
 #include "fesymbol.h"
 #include "block.h"
+#include "symbol.h"
 #include <xutility>
 #include <utility>
 #include <intrin.h>
@@ -15,75 +17,8 @@ struct tagPROBEINFO;
 struct tagSYM;
 struct LoopRecord;
 
-class TupleType {
-public:
-    unsigned bits;
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-};
-
-class Tuple {
-public:
-    typedef void (__fastcall *Insert)(Tuple *, Tuple *);
-
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition : 5;        // 0xf
-    unsigned char field_f_20 : 1;
-    unsigned char field_f_40 : 2;
-    TupleType type;                     // 0x10
-    unsigned ssaBits;                   // 0x14: the definition number, above two flags
-    union { Tuple *prev; Tuple *ud_link; };
-    unsigned operandFlags;              // 0x1c
-    int field_20;
-    tagSYM *sym;                        // 0x24
-    union {
-        __int64 value;                  // 0x28: a constant's
-        tagPROBEINFO *probe;            // a branch's
-        tagBLOCK *block;                // a block's or a label's
-    };
-    Tuple *src;                         // 0x30
-    Tuple *dst;
-    int field_38;
-    LoopRecord *loopInfo;               // 0x3c: a loop tuple's
-
-    void set_ssa_DefNo(unsigned value);
-    void set_wasZeroTripTested(unsigned char value);
-    static Tuple *Copy(Tuple *t, enum tagMEMPOOL pool);
-    static Tuple *FindNextOpcode(Tuple *t, unsigned long opcode);
-    static Tuple *MakeIntConst(TupleType type, __int64 value);
-    static Tuple *MakeTmpReg(TupleType type);
-    static Tuple *MakeLabel(tagSYMBOL *sym);
-    static Tuple *MakeBinary(unsigned long op, TupleType type, Tuple *dst, Tuple *a, Tuple *b, Insert insert, Tuple *where);
-    static Tuple *MakeUnary(unsigned long op, TupleType type, Tuple *dst, Tuple *a, Insert insert, Tuple *where);
-    static Tuple *MakeBranch(unsigned long op, unsigned char condition, Tuple *label, Tuple *src, Tuple *setter,
-                             Insert insert, Tuple *where);
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static void InsertAfter(Tuple *where, Tuple *t);
-    static void InsertListBefore(Tuple *where, Tuple *first, Tuple *last);
-    static void InsertListAfter(Tuple *where, Tuple *first, Tuple *last);
-    static Tuple *UnlinkDst(Tuple *t, Tuple *dst);
-    static void Unlink(Tuple *t);
-    static void Free(Tuple *t);
-    static tagBLOCK *FindBlock(Tuple *t);
-    static Tuple *ChangeToReg(Tuple *t, tagSYM *reg);
-    static Tuple *ChangeToSym(Tuple *t);
-    static void ChangeSDSUtoSDMU(Tuple *t);
-    static Tuple *ReplaceSrc(Tuple *t, Tuple *old, Tuple *replacement);
-};
-
 enum tagMEMPOOL { POOL_0 };
 
-
-struct tagSYM {
-    char field_0[0xc];
-    tagSYMBOL *symbol;
-    char field_10[8];
-    Tuple *definition;                  // 0x18
-};
 
 
 // The map of the loop's values, as far as this file uses it: names and layout are the library's. The original calls
@@ -216,7 +151,7 @@ __declspec(noinline) tagBLOCK *Tuple::FindBlock(Tuple *t)
 {
     do {
         if (t->kind == 0x19)
-            return t->block;
+            return t->blockOf;
         t = t->prev;
     } while (t);
     return 0;
@@ -233,7 +168,7 @@ __declspec(noinline) Tuple *__fastcall VNF_UnrollLoop(tagFUNC *, Tuple *loop)
 // The original loads these fields again after each test of them, which the __assume gives.
 static __forceinline Tuple *DefinitionOf(tagSYM *sym) { __assume(sym != 0); return sym->definition; }
 static __forceinline Tuple *BodyLastOf(LoopRecord *r) { __assume(r != 0); return r->bodyLast; }
-static __forceinline LoopRecord *InfoOf(Tuple *t) { __assume(t != 0); return t->loopInfo; }
+static __forceinline LoopRecord *InfoOf(Tuple *t) { __assume(t != 0); return (LoopRecord *)t->field_3c; }
 static __forceinline Tuple *UpperOf(LoopRecord *r) { __assume(r != 0); return r->field_84; }
 static __forceinline Tuple *ZeroTripUpperOf(LoopRecord *r) { __assume(r != 0); return r->field_88; }
 static __forceinline ValueMap::NodePtr HeadOf(ValueMap *map) { __assume(map != 0); return map->head; }
@@ -252,7 +187,7 @@ static __forceinline SsaUse *UsesOf(unsigned defNo)
 
 static __forceinline void SetDefinition(tagSYM *sym, Tuple *def)
 {
-    if (sym->symbol->syms)
+    if (sym->symbol_c_symbol->syms)
         SymSetSyDef(sym, def);
     else
         sym->definition = def;
@@ -381,7 +316,7 @@ Tuple *__fastcall VNF_TransformToTuple(tagFUNC *func, Tuple *t)
     Tuple *label = InfoOf(t)->bodyFirst->next;
     if (label->kind != 0x1a) {
         label = Tuple::MakeLabel(newlabel());
-        label->block = InfoOf(t)->bodyFirst->block;
+        label->blockOf = InfoOf(t)->bodyFirst->blockOf;
         Tuple::InsertAfter(InfoOf(t)->bodyFirst, label);
     }
     Tuple *a = VNF_ConvertSrc(Tuple::Copy(start, POOL_0), OperandTypeOf(InfoOf(t)), last);

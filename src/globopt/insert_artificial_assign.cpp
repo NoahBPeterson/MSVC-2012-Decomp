@@ -1,17 +1,18 @@
 // build: ltcg
 // globdf.obj: GdfInsertArtificialAssign. The layouts are the field offsets read off the disassembly of c2.dll 17.00.61030.
 
+#define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
 #include "block.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "accessors.h"
 #include "context.h"
+#include "symbol.h"
 #include <stddef.h>
-CHECKED_READ(aux)
+CHECKED_READ(field_28)
 CHECKED_READ(definition)
 CHECKED_READ(dst)
 CHECKED_READ(field_0)
-CHECKED_READ(field_37)
 CHECKED_READ(kind)
 CHECKED_READ(label)
 CHECKED_READ(line)
@@ -32,87 +33,18 @@ struct tagBV {
     int field_4;                   // 0x04
 };
 
-// Tuple kinds.
-enum { KIND_CONST = 7, KIND_BRANCH = 0x11, KIND_BLOCK = 0x19, KIND_LABEL = 0x1a };
+// Tuple kinds (KIND_BLOCK and KIND_LABEL come from tuple.h).
+enum { KIND_CONST = 7, KIND_BRANCH = 0x11 };
 enum { OP_ASSIGN = 0x510, OP_ADD = 0x52c, OP_SUB = 0x52d, OP_COMPARE = 0x53d, OP_SWITCH = 0x550, OP_CONDSET = 0x552 };
 enum { MASK_SYMBOLS = 6, MASK_REFERENCES = 0x18, MASK_CONSTANTS = 0x180 };    // sets of kinds, as 1 << kind
 
 enum tagMEMPOOL { MEMPOOL_ZERO = 0 };
-
-struct tagSYM;
-class Tuple;
-
-class TupleType {
-public:
-    unsigned bits;                 // bits 0..11: size, bits 12..16: base type
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
 // The label's or the block's record; +8 is its bit vector.
 struct SymAux {
     char pad_0[8];
     tagBV *field_8;                // 0x08
 };
-
-#pragma pack(push, 1)
-
-
-struct tagSYM {
-    TupleType type;                // 0x00
-    tagSYMBOL *symbol;             // 0x04
-    unsigned char storage;         // 0x08
-    char field_9[0xf];
-    Tuple *definition;             // 0x18
-    char field_1c[0x1b];
-    Tuple *field_37;               // 0x37
-};
-
-
-
-class Tuple {
-public:
-    void *vtable;                  // 0x00
-    Tuple *next;                   // 0x04
-    unsigned long opcode;          // 0x08
-    unsigned char kind;            // 0x0c
-    char field_d[2];
-    unsigned char condition;       // 0x0f
-    TupleType type;                // 0x10
-    int field_14;                  // 0x14
-    Tuple *prev;                   // 0x18
-    int field_1c;
-    unsigned short line;           // 0x20
-    unsigned short field_22;
-    tagSYM *sym;                   // 0x24
-    union {                        // 0x28
-        __int64 value;
-        SymAux *aux;
-        struct {
-            int valueLo;
-            tagSYMBOL *label;      // 0x2c
-        };
-    };
-    Tuple *src;                    // 0x30
-    Tuple *dst;                    // 0x34
-    int field_38;
-    unsigned char field_3cB;       // 0x3c
-    char field_3d[3];
-    int field_40;                  // 0x40
-    char field_44[0x14];
-
-    static Tuple *__fastcall FindUseSym(Tuple *, tagSYM *, Tuple **);
-    static Tuple *__fastcall FindNextInstr(Tuple *);
-    static Tuple *__fastcall FindPrev(Tuple *, unsigned char);
-    static int __fastcall CmpLeafs(Tuple *, Tuple *);
-    static Tuple *__fastcall Copy(Tuple *, tagMEMPOOL);
-    static __int64 __fastcall FixIval(__int64, TupleType);
-    static Tuple *__fastcall MakeIntConst(TupleType, __int64);
-    static Tuple *__fastcall MakeUnary(unsigned long, TupleType, Tuple *, Tuple *,
-                                      void (__fastcall *)(Tuple *, Tuple *), Tuple *);
-    static void __fastcall InsertAfter(Tuple *, Tuple *);
-};
-
-#pragma pack(pop)
 
 tagSYM *__fastcall HshEnterAssign(Tuple *t, unsigned char kind);
 
@@ -266,10 +198,10 @@ void __fastcall GdfInsertArtificialAssign(tagFUNC *func, Tuple *t, tagBLOCK *blo
         Tuple *id;
         SymAux *aux;
         if (cc == 1) {
-            id = Read_field_37(Read_sym(use->src));
-            aux = Read_aux(id);
+            id = Read_label(Read_sym(use->src));
+            aux = (SymAux *)Read_field_28(id);
             if (!aux)
-                aux = Tuple::FindPrev(id, KIND_BLOCK)->aux;
+                aux = (SymAux *)Tuple::FindPrev(id, KIND_BLOCK)->field_28;
         } else {
             aux = (SymAux *)block->next;
             id = block->next->marker;
@@ -351,7 +283,7 @@ void __fastcall GdfInsertArtificialAssign(tagFUNC *func, Tuple *t, tagBLOCK *blo
             if (u->type.bits != u->field_14)
                 continue;
             Tuple *where = u->prev;
-            tagBV *bv = where->aux->field_8;
+            tagBV *bv = ((SymAux *)where->field_28)->field_8;
             if (!bv)
                 continue;
             if (bv->field_4)

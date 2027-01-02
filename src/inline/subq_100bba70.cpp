@@ -7,6 +7,7 @@
 #include "func.h"
 #include "block.h"
 #include "accessors.h"
+#include "symbol.h"
 #include "context.h"
 
 extern "C" void _ReadWriteBarrier(void);        // makes the line be read again after its first store
@@ -15,15 +16,6 @@ struct tagTUPLELIST;
 struct tagSYM;
 class Tuple;
 
-
-struct tagSYM {
-    char field_0[4];
-    tagSYMBOL *symbol;              // 0x04
-    char field_8[4];
-    tagSYM *base;                   // 0x0c
-    char field_10[8];
-    Tuple *definition;              // 0x18: the single definition of an expression temporary
-};
 
 struct Pragma {
     char field_0[0x35];
@@ -38,46 +30,6 @@ struct RegionEnd {
     char field_4[0xc];
     Region *region;                 // 0x10
 };
-
-class Tuple {
-public:
-    char field_0[4];
-    Tuple *next;                    // 0x04
-    int opcode;                     // 0x08
-    unsigned char kind;             // 0x0c
-    unsigned char flags;            // 0x0d
-    char field_e[0x18 - 0xe];
-    Tuple *prev;                    // 0x18
-    char field_1c[4];
-    unsigned short line;            // 0x20
-    char field_22[2];
-    union {
-        tagSYM *sym;                // 0x24
-        tagSYMBOL *symbol;
-        unsigned short stackDepth;  // of an instruction
-    };
-    union {
-        __int64 value;              // 0x28, of a constant
-        tagBLOCK *block;
-        int inlineDepth;
-        struct {
-            int field_28;
-            Pragma *pragma;         // 0x2c
-        };
-    };
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-    char field_38[4];
-    union {
-        Tuple *asmOperands;         // 0x3c
-        RegionEnd *regionEnd;
-    };
-    char field_40[8];
-    unsigned char callFlags;        // 0x48
-
-    static void Free(Tuple *);
-};
-
 
 struct tagCANDIDATES {
     tagCANDIDATES *next;            // 0x00
@@ -266,7 +218,7 @@ tagCANDIDATES *GetInlineCandidates(tagFUNC *func, int *count, int inlineFlag, in
                     Tuple::Free(t);
                 }
             } else if (kind == 0x1a) {
-                if (KindOf(t->pragma) == 0x54) {
+                if (KindOf((Pragma *)t->field_2c) == 0x54) {
                     Tuple *p;
                     do {
                         p = next;
@@ -274,9 +226,9 @@ tagCANDIDATES *GetInlineCandidates(tagFUNC *func, int *count, int inlineFlag, in
                     } while (p->opcode != 0x580);
                 }
             } else if (kind == 0x19) {
-                if (t->block && useCounts) {
-                    blockCount = t->block->count;
-                    loopDepth = t->block->loopDepth_s;
+                if (t->blockOf && useCounts) {
+                    blockCount = t->blockOf->count;
+                    loopDepth = t->blockOf->loopDepth_s;
                 }
             }
             continue;
@@ -349,7 +301,7 @@ tagCANDIDATES *GetInlineCandidates(tagFUNC *func, int *count, int inlineFlag, in
                 }
                 continue;
             }
-            if (t->callFlags & 1)
+            if (t->callFlags48 & 1)
                 continue;
             tagSYMBOL *callee = CalleeOf(t);
             int candidate = InlCallTupleIsCandidate(t, func, inlineFlag, inlineDepth, 0);
@@ -411,7 +363,7 @@ tagCANDIDATES *GetInlineCandidates(tagFUNC *func, int *count, int inlineFlag, in
                 ++inTry;
                 break;
             case 0x57e:
-                if (t->regionEnd->label != t->regionEnd->region->label)
+                if (((RegionEnd *)t->field_3c)->label != ((RegionEnd *)t->field_3c)->region->label)
                     break;
             case 0x56f: case 0x573:
                 ++inHandler;

@@ -1,6 +1,7 @@
 // build: ltcg
 // Restoring the callee-saved registers before a return.
 #include "context.h"
+#include "func.h"
 
 // A symbol; the first ones, in the thread's register table, are the physical registers.
 struct tagSYM {
@@ -11,26 +12,6 @@ struct tagSYM {
     char field_24[0x2c - 0x24];
     int encoding;
     char field_30[0x64 - 0x30];
-};
-
-struct tagFUNC {
-    char field_0[0x58];
-    int field_58;               // the frame register
-    char field_5c[0x70 - 0x5c];
-    int field_70;
-    tagSYM *field_74;
-    tagSYM *field_78;
-    tagSYM *field_7c;
-    tagSYM *field_80;
-    char field_84[0x98 - 0x84];
-    int field_98;
-    char field_9c[1];
-    unsigned char field_9d;
-    unsigned char field_9e[0xac - 0x9e];
-    unsigned field_ac;          // the registers that are saved with a move, one bit each
-    char field_b0[0xe4 - 0xb0];
-    unsigned field_e4;
-    unsigned field_e8;
 };
 
 class TupleType {
@@ -65,8 +46,8 @@ Tuple *MdmRestoreFloatReg(tagFUNC *func, unsigned long reg, Tuple *where, int of
 // As in frame.cpp: the caller relies on it leaving func and reg alone.
 __declspec(noinline) int MdmIsOneOfFrameRegs(tagFUNC *func, unsigned long reg)
 {
-    return reg == func->field_58 || reg == func->field_74->field_20 || reg == func->field_7c->field_20 ||
-           ((func->field_e8 & 0x4000000) && reg == 6);
+    return reg == func->frameReg || reg == func->frameRegister->field_20 || reg == func->reg7c->field_20 ||
+           ((func->flags2 & 0x4000000) && reg == 6);
 }
 
 static __forceinline tagSYM *RegTable()
@@ -96,7 +77,7 @@ static __forceinline Tuple *PopRegisters(tagFUNC *func, Tuple *last, int pops, i
         return last;
     for (unsigned popped = 0x10; popped >= 1; --popped) {
         if ((RegAttrib[popped] & 3) == 1 && (RegTable()[popped].flags & 0x10) &&
-            !(func->field_ac & SavedBitAt(popped)) && !MdmIsOneOfFrameRegs(func, popped) && pops > 0) {
+            !(func->savedRegs_u & SavedBitAt(popped)) && !MdmIsOneOfFrameRegs(func, popped) && pops > 0) {
             --pops;
             last = LoMakePopReg(popped, last);
             last->opcode = MapOpcode(0x80);
@@ -110,10 +91,10 @@ Tuple *__fastcall RestoreCallees(tagFUNC *func, Tuple *where, int moves)
 {
     Tuple *result = where;
 
-    if (func->field_e4 & 0x80000) {
+    if (func->flags & 0x80000) {
         CContext *state = &tlsContext;
         __assume(state != 0);
-        unsigned long reg = func->field_80->field_20;
+        unsigned long reg = func->base->field_20;
         if (!(state->registers[reg].flags & 0x10))
             result = MdmMakePopReg(reg, result);
     }
@@ -121,7 +102,7 @@ Tuple *__fastcall RestoreCallees(tagFUNC *func, Tuple *where, int moves)
     int count = 0;              // registers restored with a move
     for (unsigned counted = 0x10; counted >= 1; --counted) {
         if ((RegAttrib[counted] & 3) == 1 && (RegTable()[counted].flags & 0x10) && !MdmIsOneOfFrameRegs(func, counted)) {
-            if (func->field_ac & SavedBitAt(counted))
+            if (func->savedRegs_u & SavedBitAt(counted))
                 ++count;
             else
                 ++pops;
@@ -129,32 +110,32 @@ Tuple *__fastcall RestoreCallees(tagFUNC *func, Tuple *where, int moves)
     }
     result = PopRegisters(func, result, pops, moves, count);
 
-    if (func->field_74->field_20 != 5 && func->field_74 != func->field_78)
-        result = MdmMakePopReg(func->field_74->field_20, result);
-    if (func->field_e8 & 0x10000000) {
+    if (func->frameRegister->field_20 != 5 && func->frameRegister != func->reg78)
+        result = MdmMakePopReg(func->frameRegister->field_20, result);
+    if (func->flags2 & 0x10000000) {
         result = Tuple::MakeUnary(0x1d4, g_103fa804, Tuple::MakePhysReg(2, g_103fa808), Tuple::MakePhysReg(5, g_103fa808),
                                   Tuple::InsertAfter, result);
         Tuple::AppendDst(result, Tuple::MakePhysReg(5, g_103fa808));
     }
-    if (func->field_78->field_20 != 5)
-        result = MdmMakePopReg(func->field_78->field_20, result);
-    if (func->field_58)
-        result = MdmMakePopReg(func->field_58, result);
-    if (func->field_e8 & 0x4000000) {
+    if (func->reg78->field_20 != 5)
+        result = MdmMakePopReg(func->reg78->field_20, result);
+    if (func->frameReg)
+        result = MdmMakePopReg(func->frameReg, result);
+    if (func->flags2 & 0x4000000) {
         tagSYM *esi = &tlsContext.registers[6];
-        if (func->field_7c != esi && func->field_74 != esi && func->field_78 != esi)
+        if (func->reg7c != esi && func->frameRegister != esi && func->reg78 != esi)
             result = MdmMakePopReg(6, result);
     }
 
     Tuple *tail = where->prev;
-    int offset = func->field_70;
+    int offset = func->frameSize_int;
     if (count) {
         for (unsigned moved = 1; moved <= 0x10; ++moved) {
             if ((RegAttrib[moved] & 3) == 1 && (tlsContext.registers[moved].flags & 0x10) &&
-                (func->field_ac & SavedBit(moved)) && !MdmIsOneOfFrameRegs(func, moved)) {
+                (func->savedRegs_u & SavedBit(moved)) && !MdmIsOneOfFrameRegs(func, moved)) {
                 if (moves) {
                     tail = MdmRestoreIntReg(func, moved, tail,
-                        offset + (func->field_9e[func->field_9d - moves] + 1 + func->field_98) * 8);
+                        offset + (func->homes[func->homeCount - moves] + 1 + func->pushedRegs) * 8);
                     --moves;
                 } else {
                     offset -= 8;
@@ -166,9 +147,9 @@ Tuple *__fastcall RestoreCallees(tagFUNC *func, Tuple *where, int moves)
     if (moves) {
         for (unsigned restored = 1; restored <= 0x10; ++restored) {
             if ((RegAttrib[restored] & 3) == 1 && (tlsContext.registers[restored].flags & 0x10) &&
-                !(func->field_ac & SavedBit(restored)) && !MdmIsOneOfFrameRegs(func, restored) && moves) {
-                int slot = func->field_9e[func->field_9d - moves];
-                tail = MdmRestoreIntReg(func, restored, tail, offset + (func->field_98 + 1 + slot) * 8);
+                !(func->savedRegs_u & SavedBit(restored)) && !MdmIsOneOfFrameRegs(func, restored) && moves) {
+                int slot = func->homes[func->homeCount - moves];
+                tail = MdmRestoreIntReg(func, restored, tail, offset + (func->pushedRegs + 1 + slot) * 8);
                 --moves;
             }
         }

@@ -1,5 +1,10 @@
 // Makes DllMain call the profiling runtime when the DLL is unloaded: its counts are written before it is gone.
-#include "probe_info.h"
+#include "accessors.h"
+#include "access.h"
+#include "context.h"
+#include "symbol.h"
+#include "func.h"
+#include "block.h"
 
 static const tagMEMPOOL PoolZero = (tagMEMPOOL)0;
 
@@ -22,17 +27,19 @@ struct SymbolOwner {
     char field_0[0x10];
     int isAliased;                                      // 0x10
 };
-struct tagSYM {
-    char field_0[0xc];
-    SymbolOwner *owner;                                 // 0xc
-    char field_10[8];
-    Tuple *def;                                         // 0x18  the tuple that sets it, when there is one
-};
 void __fastcall SymSetSyDef(tagSYM *, Tuple *);
+tagSYMBOL *__fastcall newlabel();
 tagSYMBOL *__fastcall libentry(const char *name, int, unsigned long);
 extern TupleType g_103fa1f8;                            // int
 extern TupleType g_103fa1fc;                            // void
 extern AccessControlled<int, ValidateNoWorkerWrite> FPogoNoDllMainCallback;
+
+static __forceinline CContext *State()
+{
+    CContext *state = &tlsContext;
+    __assume(state != 0);
+    return state;
+}
 
 // The parameters of a function hang on its entry tuple.
 static __forceinline Tuple *SecondParameter(Tuple *entry) { return ((Tuple *)entry->field_2c)->next; }
@@ -101,7 +108,7 @@ void __fastcall PogoInsertPogoRTCallFromDllMain(tagFUNC *func)
         // The return value now lives across a call: its single definition no longer holds.
         for (Tuple *src = t->src; src; src = src->next)
             if (IsKindIn(src->kind, KIND_IS_LEAF) && src->sym->def) {
-                if (!src->sym->owner->isAliased)
+                if (!((SymbolOwner *)src->sym->owner)->isAliased)
                     src->sym->def = 0;
                 else
                     SymSetSyDef(src->sym, 0);

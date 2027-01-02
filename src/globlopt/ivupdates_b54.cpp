@@ -3,6 +3,9 @@
 #include "func.h"
 #include "accessors.h"
 #include "context.h"
+// The copy is in line here.
+#define TUPLETYPE_COPY __forceinline
+#include "symbol.h"
 
 struct tagSYM;
 struct tagBV;
@@ -16,52 +19,6 @@ enum TyFEAlign { TY_ALIGN_0 = 0 };
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
-class TupleType {
-    void Init(TyBaseType base, unsigned short size, TyFEAlign align);
-public:
-    union {
-        unsigned bits;
-        struct {
-            unsigned size : 12;
-            unsigned base : 5;
-            unsigned align : 15;
-        };
-    };
-    __forceinline TupleType() {}
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    __forceinline TupleType(TyBaseType base, unsigned short size, TyFEAlign align) { Init(base, size, align); }
-};
-
-class Tuple {
-public:
-    void *vtable;                   // 0x00
-    Tuple *next;                    // 0x04
-    unsigned long opcode;           // 0x08
-    unsigned char kind;             // 0x0c
-    unsigned char field_d[3];
-    TupleType type;                 // 0x10
-    int field_14;
-    Tuple *prev;                    // 0x18
-    void *block;                    // 0x1c
-    unsigned short line;            // 0x20
-    unsigned short field_22;
-    tagSYM *sym;                    // 0x24
-    __int64 constValue;             // 0x28
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-
-    typedef void (__fastcall *Insert)(Tuple *, Tuple *);
-    static Tuple *MakeSym(unsigned long, TupleType, tagSYM *);
-    static int CmpLeafs(Tuple *, Tuple *);
-    static Tuple *Copy(Tuple *, tagMEMPOOL);
-    static void InsertAfter(Tuple *, Tuple *);
-    static void InsertBefore(Tuple *, Tuple *);
-    static Tuple *MakeTmpBinary(unsigned long, TupleType, Tuple *, Tuple *, Insert, Tuple *);
-    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *, Tuple *, Insert, Tuple *);
-    static Tuple *MakeTmpUnary(unsigned long, TupleType, Tuple *, Insert, Tuple *);
-    static Tuple *ChangeLeafType(Tuple *, TupleType);
-};
-
 // The expression that defines a symbol.
 struct LoptDef {
     int field_0;
@@ -74,17 +31,6 @@ struct LoptUse {
     LoptUse *next;                  // 0x00
     Tuple *t;                       // 0x04
 };
-
-struct tagSYM {
-    char pad_0[0x18];
-    Tuple *assign;                  // 0x18  the tuple that assigns it
-    LoptDef *def;                   // 0x1c
-    char pad_20[0x14];
-    tagSYM *nextMade;               // 0x34  the next symbol LoptMakeIVorRC made, -1 at the end
-    char pad_38[0x24];
-    tagGOPTLIST *uses;              // 0x5c
-};
-
 
 __declspec(noreturn) void assert(const unsigned short *file, int line);
 
@@ -123,7 +69,7 @@ CHECKED_READ(kind)
 CHECKED_READ(src)
 CHECKED_READ(line)
 CHECKED_READ(assign)
-CHECKED_READ(def)
+CHECKED_READ(field_1c_p)
 
 static __forceinline unsigned long OpcodeOf(Tuple *t)
 {
@@ -134,7 +80,7 @@ static __forceinline unsigned long OpcodeOf(Tuple *t)
 
 static __forceinline unsigned BaseOf(Tuple *t)
 {
-    unsigned base = t->type.base;
+    unsigned base = t->type.baseBits;
     __assume(t != 0);
     return base;
 }
@@ -149,7 +95,7 @@ static __forceinline int IsSymLeaf(Tuple *t)
 
 static __forceinline bool DefOf(Tuple *t)
 {
-    return IsSymLeaf(t) && t->sym->def;
+    return IsSymLeaf(t) && t->sym->field_1c_p;
 }
 
 static __forceinline Tuple *SrcOf(Tuple *t)
@@ -188,7 +134,7 @@ void LoptInsertIVUpdates(tagFUNC *func, unsigned short line)
         ((unsigned &)tlsContext.line) = line;
         if (line)
             ((unsigned &)tlsContext.sourceLine) = func->firstLine + line;
-        LoptDef *made = sym->def;
+        LoptDef *made = (LoptDef *)sym->field_1c_p;
         TupleType type = made->type;
         unsigned long op = LoptTranslateOpcode(made->opcode);
         Tuple *step = made->src;
@@ -211,9 +157,9 @@ void LoptInsertIVUpdates(tagFUNC *func, unsigned short line)
         }
         Tuple::MakeUnary(0x510, type, iv, value->dst, Tuple::InsertBefore, tlsContext.initializerPlace);
 
-        for (LoptUse *use = base->kind == 2 ? (LoptUse *)base->sym->uses : 0; use; use = use->next) {
+        for (LoptUse *use = base->kind == 2 ? (LoptUse *)base->sym->uses_5c : 0; use; use = use->next) {
             Tuple *t = use->t;
-            type.base = BaseOf(t);
+            type.baseBits = BaseOf(t);
             iv = Tuple::Copy(iv, MEMPOOL_0);
             iv->type = type;
             Tuple *where = t;
@@ -226,7 +172,7 @@ void LoptInsertIVUpdates(tagFUNC *func, unsigned short line)
             unsigned long inner;
             bool distribute;
             if (OpcodeOf(t) == 0x510 && (src = t->src, IsSymLeaf(src)) && DefOf(src)) {
-                LoptDef *def = Read_def(src->sym);
+                LoptDef *def = (LoptDef *)Read_field_1c_p(src->sym);
                 inner = def->opcode;
                 switch (inner) {
                 case 0x514:
@@ -259,7 +205,7 @@ void LoptInsertIVUpdates(tagFUNC *func, unsigned short line)
                 d = LoptForceSrcType(op, Read_src(old)->next, type);
                 distribute = true;
             } else if (OpcodeOf(t) == 0x52c || OpcodeOf(t) == 0x52d) {
-                LoptDef *def = t->dst->sym->def;
+                LoptDef *def = (LoptDef *)t->dst->sym->field_1c_p;
                 d = def->src;
                 inner = def->opcode;
                 if (LoptIsInductionVariable(d)) {
@@ -291,7 +237,7 @@ void LoptInsertIVUpdates(tagFUNC *func, unsigned short line)
                 assign = Tuple::MakeUnary(0x510, type, iv, made, Tuple::InsertAfter, where);
                 HshEnterAssign(assign, 1);
             }
-            sym->uses = GoptListPush(sym->uses, assign);
+            sym->uses_5c = GoptListPush(sym->uses_5c, assign);
         }
     }
 }

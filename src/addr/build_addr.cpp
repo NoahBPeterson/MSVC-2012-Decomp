@@ -5,117 +5,21 @@
 
 #include "accessors.h"
 #include "context.h"
-struct tagSYM;
-struct SymInfo {
-    char field_0[0x10];
-    int field_10;
-};
-
 class Tuple;
 
-struct tagSYM {
-    char field_0[0xa];
-    unsigned char flags_a;
-    char field_b;
-    union {
-        SymInfo *info;          // 0x0c
-        tagSYM *root;           // the symbol of which this one is a part
-    };
-    char field_10[8];
-    Tuple *def;                 // 0x18
-    char field_1c[0x8];
-    long size;                  // 0x24
-    long offset;                // 0x28: inside the root
-    char field_2c[0x18];
-    int field_44;
-};
+#define TUPLETYPE_COPY __forceinline    // the file's own copy constructor was forced in line
+#include "symbol.h"
 
 struct RegInfo {
     char field_0[8];
     unsigned char field_8;
 };
 
-class TupleType {
-public:
-    union {
-        unsigned bits;
-        unsigned short size;                    // bits 0..11: the size in bytes
-    };
-    __forceinline TupleType() {}
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    __forceinline unsigned short Size() const { return size & 0xfff; }
-};
-
-// The bits of an operand's flags word (0x1c) that this function touches.
-struct OperandBits {
-    unsigned scale : 4;         // log2 of the index's scale
-    unsigned field_4 : 2;
-    unsigned field_6 : 1;
-    unsigned field_7 : 1;
-    unsigned field_8 : 1;
-    unsigned field_9 : 1;
-    unsigned segment : 3;
-    unsigned field_13 : 1;
-};
-
 // Operand kinds.
 enum {
-    KIND_REG = 1,
     KIND_SYM = 3,
     KIND_MEM = 6,
     KIND_CONST = 7,
-};
-
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned short field_e;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    OperandBits bits;           // 0x1c
-    int field_20;
-    tagSYM *sym;                // 0x24
-    union {
-        __int64 value;          // 0x28: an integer constant
-        struct {
-            RegInfo *reg;       // 0x28
-            int field_2c;
-        };
-    };
-    Tuple *src;                 // 0x30
-    Tuple *dst;                 // 0x34
-    int offset;                 // 0x38
-    unsigned char field_3c;
-
-    static int HasVolatile(Tuple *t);
-    static void Free(Tuple *t);
-    static void Remove(Tuple *t, int how);
-    static Tuple *AppendSrc(Tuple *t, Tuple *src);
-    static Tuple *ReplaceSrc(Tuple *t, Tuple *old, Tuple *nw);
-    static void RemoveSrc(Tuple *t, Tuple *src);
-    static void SwapSrcs(Tuple *t);
-    static Tuple *FindUse(Tuple *t, Tuple **out);
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static Tuple *MakeIntConst(TupleType type, __int64 value);
-    static Tuple *MakeIndir(unsigned long op, TupleType type, tagSYM *sym, long off, Tuple *base, Tuple *index,
-                            unsigned int n, unsigned char info);
-    static Tuple *MakeEa(unsigned long op, TupleType type, tagSYM *sym, long off, Tuple *base, Tuple *index);
-    static Tuple *MakeSym(unsigned long op, TupleType type, tagSYM *sym);
-    static Tuple *MakeDataAddr(unsigned long op, tagSYM *sym);
-    static Tuple *ChangeLeafType(Tuple *t, TupleType type);
-    static Tuple *MakeUnary(unsigned long op, TupleType type, Tuple *dst, Tuple *src,
-                            void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *MakeBinary(unsigned long op, TupleType type, Tuple *dst, Tuple *a, Tuple *b,
-                             void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *MakeTmpUnary(unsigned long op, TupleType type, Tuple *src,
-                               void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *MakeTmpBinary(unsigned long op, TupleType type, Tuple *a, Tuple *b,
-                                void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
 };
 
 class ValidateNoWorkerWrite;
@@ -160,19 +64,19 @@ static __forceinline unsigned char Kind(const Tuple *t)
 }
 static __forceinline unsigned Segment(const Tuple *t)
 {
-    unsigned value = t->bits.segment;
+    unsigned value = t->segmentPrefix;
     __assume(value < 8);
     return value;
 }
 static __forceinline unsigned Field8(const Tuple *t)
 {
-    unsigned value = t->bits.field_8;
+    unsigned value = t->flag_8;
     __assume(value < 2);
     return value;
 }
 static __forceinline unsigned Field13(const Tuple *t)
 {
-    unsigned value = t->bits.field_13;
+    unsigned value = t->flag_13;
     __assume(value < 2);
     return value;
 }
@@ -752,25 +656,25 @@ void BuildAddr(Tuple *t, Tuple *a, Tuple *ref, __int64 offset,
 
     unsigned long op;           // the kind of operand
     if (base) {
-        base->bits.field_6 = 0;
+        base->isAddress = 0;
         base->next = 0;
         if (base->kind == KIND_SYM) {
             if (index) {
-                index->bits.field_6 = 0;
+                index->isAddress = 0;
                 index->next = 0;
                 op = 0x500;             // symbol + index * scale
             } else {
                 op = 0x4fc;             // symbol
             }
         } else if (index) {
-            index->bits.field_6 = 0;
+            index->isAddress = 0;
             index->next = 0;
             op = 0x4ff;                 // base + index * scale
         } else {
             op = 0x4fe;                 // base
         }
     } else if (index) {
-        index->bits.field_6 = 0;
+        index->isAddress = 0;
         index->next = 0;
         if (scale > 1) {
             op = 0x501;                 // index * scale
@@ -789,7 +693,7 @@ void BuildAddr(Tuple *t, Tuple *a, Tuple *ref, __int64 offset,
         switch (op) {
         case 0x4f7:
             if (FITS_INT32(offset)) {
-                ref->src->bits.field_7 = 0;
+                ref->src->singleUse = 0;
                 Tuple::RemoveSrc(t, ref->src);
                 ref->src = 0;
                 ref->offset = (int)offset;
@@ -799,7 +703,7 @@ void BuildAddr(Tuple *t, Tuple *a, Tuple *ref, __int64 offset,
                 Tuple *load = Tuple::MakeUnary(0x13b, reg->type, reg, Tuple::MakeIntConst(reg->type, offset),
                                                Tuple::InsertBefore, t);
                 tagSYM *sym = reg->sym;
-                if (sym->info->field_10)
+                if (sym->base->field_10)
                     SymSetSyDef(sym, load);
                 else
                     sym->def = load;
@@ -809,8 +713,8 @@ void BuildAddr(Tuple *t, Tuple *a, Tuple *ref, __int64 offset,
             if (SymCheckEquiv(base->sym, (long)offset)) {
                 tagSYM *sym = SymMakeEquiv(base->sym, ref->type, refSize, (long)offset);
                 Tuple *operand = Tuple::MakeSym(0x4fc, ref->type, sym);
-                operand->bits.field_13 = Field13(ref);
-                operand->bits.field_8 = Field8(ref);
+                operand->flag_13 = Field13(ref);
+                operand->flag_8 = Field8(ref);
                 replace(t, ref, operand);
                 Tuple::Free(base);
             } else {
@@ -820,26 +724,26 @@ void BuildAddr(Tuple *t, Tuple *a, Tuple *ref, __int64 offset,
             }
             break;
         case 0x4fe: {
-            unsigned char info = ref->field_3c;
+            unsigned char info = ref->field_3c_u8;
             Tuple *operand = Tuple::MakeIndir(0x4fe, ref->type, 0, 0, base, 0, (unsigned)ref->reg,
                                               info);
             SET_OFFSET(operand, offset, t);
-            operand->bits.segment = Segment(ref);
-            operand->bits.field_13 = Field13(ref);
-            operand->bits.field_8 = Field8(ref);
+            operand->segmentPrefix = Segment(ref);
+            operand->flag_13 = Field13(ref);
+            operand->flag_8 = Field8(ref);
             replace(t, ref, operand);
             break;
         }
         case 0x4ff:
             if (scale > 1 || base->kind == KIND_REG || index->kind == KIND_REG) {
-                unsigned char info = ref->field_3c;
+                unsigned char info = ref->field_3c_u8;
                 Tuple *operand = Tuple::MakeIndir(0x4ff, ref->type, 0, 0, base, index, (unsigned)ref->reg,
                                                   info);
                 SET_OFFSET(operand, offset, t);
-                operand->bits.scale = SCALE_LOG(scale);
-                operand->bits.segment = Segment(ref);
-                operand->bits.field_13 = Field13(ref);
-                operand->bits.field_8 = Field8(ref);
+                operand->scale = SCALE_LOG(scale);
+                operand->segmentPrefix = Segment(ref);
+                operand->flag_13 = Field13(ref);
+                operand->flag_8 = Field8(ref);
                 replace(t, ref, operand);
             } else {
                 Tuple *source = ref->src;
@@ -853,26 +757,26 @@ void BuildAddr(Tuple *t, Tuple *a, Tuple *ref, __int64 offset,
             }
             break;
         case 0x500: {
-            unsigned char info = ref->field_3c;
+            unsigned char info = ref->field_3c_u8;
             Tuple *operand = Tuple::MakeIndir(0x500, ref->type, base->sym, 0, 0, index, (unsigned)ref->reg,
                                               info);
             SET_OFFSET(operand, offset, t);
-            operand->bits.scale = SCALE_LOG(scale);
-            operand->bits.field_13 = Field13(ref);
-            operand->bits.field_8 = Field8(ref);
+            operand->scale = SCALE_LOG(scale);
+            operand->flag_13 = Field13(ref);
+            operand->flag_8 = Field8(ref);
             replace(t, ref, operand);
             Tuple::Free(base);
             break;
         }
         case 0x501: {
-            unsigned char info = ref->field_3c;
+            unsigned char info = ref->field_3c_u8;
             Tuple *operand = Tuple::MakeIndir(0x501, ref->type, 0, 0, 0, index, (unsigned)ref->reg,
                                               info);
             SET_OFFSET(operand, offset, t);
-            operand->bits.scale = SCALE_LOG(scale);
-            operand->bits.segment = Segment(ref);
-            operand->bits.field_13 = Field13(ref);
-            operand->bits.field_8 = Field8(ref);
+            operand->scale = SCALE_LOG(scale);
+            operand->segmentPrefix = Segment(ref);
+            operand->flag_13 = Field13(ref);
+            operand->flag_8 = Field8(ref);
             replace(t, ref, operand);
             break;
         }
@@ -924,7 +828,7 @@ void BuildAddr(Tuple *t, Tuple *a, Tuple *ref, __int64 offset,
                 && !(State()->tls_115b0 && !FitsInt32(offset))
                 && (HAS_DEF(t->dst) || base->kind == KIND_REG || t->dst->sym != base->sym)
                 && !(base->kind == KIND_REG && index->kind == KIND_REG && t->dst->kind == KIND_REG
-                     && ((t->dst->reg && Read_reg(t->dst)->field_8 == 2) || (base->reg && Read_reg(base)->field_8 == 2))
+                     && ((t->dst->reg && ((RegInfo *)Read_reg(t->dst))->field_8 == 2) || (base->reg && ((RegInfo *)Read_reg(base))->field_8 == 2))
                      && base->sym != t->dst->sym)) {
                 // a plain add
                 if (offset != 0)
@@ -947,7 +851,7 @@ void BuildAddr(Tuple *t, Tuple *a, Tuple *ref, __int64 offset,
                     operand = Tuple::MakeEa(0x4fe, type, 0, (long)offset, index, 0);
                 } else {
                     operand = Tuple::MakeEa(0x501, type, 0, (long)offset, 0, index);
-                    operand->bits.scale = SCALE_LOG(scale);
+                    operand->scale = SCALE_LOG(scale);
                 }
                 Tuple *part = Tuple::MakeTmpUnary(0x114, type, operand, Tuple::InsertBefore, t);
                 t->opcode = MapOpcode(0x114);
@@ -956,7 +860,7 @@ void BuildAddr(Tuple *t, Tuple *a, Tuple *ref, __int64 offset,
                 t->opcode = MapOpcode(0x114);
                 Tuple *operand = Tuple::MakeEa(0x4ff, t->type, 0, 0, base, index);
                 SET_OFFSET(operand, offset, t);
-                operand->bits.scale = SCALE_LOG(scale);
+                operand->scale = SCALE_LOG(scale);
                 Tuple::AppendSrc(t, operand);
             }
             break;
@@ -970,13 +874,13 @@ void BuildAddr(Tuple *t, Tuple *a, Tuple *ref, __int64 offset,
                                                 Tuple::InsertBefore, t);
                 t->opcode = MapOpcode(0x114);
                 Tuple *operand = Tuple::MakeEa(0x4ff, t->type, 0, 0, part->dst, index);
-                operand->bits.scale = SCALE_LOG(scale);
+                operand->scale = SCALE_LOG(scale);
                 Tuple::AppendSrc(t, operand);
             } else {
                 t->opcode = MapOpcode(0x114);
                 Tuple *operand = Tuple::MakeEa(0x500, t->type, base->sym, 0, 0, index);
                 SET_OFFSET(operand, offset, t);
-                operand->bits.scale = SCALE_LOG(scale);
+                operand->scale = SCALE_LOG(scale);
                 Tuple::AppendSrc(t, operand);
                 Tuple::Free(base);
             }
@@ -995,7 +899,7 @@ void BuildAddr(Tuple *t, Tuple *a, Tuple *ref, __int64 offset,
                 t->opcode = MapOpcode(0x114);
                 Tuple *operand = Tuple::MakeEa(0x501, t->type, 0, 0, 0, index);
                 SET_OFFSET(operand, offset, t);
-                operand->bits.scale = SCALE_LOG(scale);
+                operand->scale = SCALE_LOG(scale);
                 Tuple::AppendSrc(t, operand);
             }
             break;

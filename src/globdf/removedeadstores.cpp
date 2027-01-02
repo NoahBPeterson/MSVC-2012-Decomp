@@ -7,6 +7,9 @@
 //
 // The number that the small templates take (At) means nothing: uses with different numbers are functions of their own
 // and can have their own profile counts.
+// The original copies a TupleType in line.
+#define TUPLETYPE_COPY __forceinline
+#include "symbol.h"         // tagSYM; tuple.h
 #include "loop.h"
 #include "fesymbol.h"
 #include "bottomup.h"
@@ -30,19 +33,6 @@ struct tagCALLGRAPHNODE {
 #pragma pack(push, 1)
 #pragma pack(pop)
 
-class TupleType {
-public:
-    union {
-        unsigned bits;              // bits 12..16: the base type
-        unsigned short low;
-    };
-    __forceinline unsigned long Size() const { return low & 0xfff; }
-    __forceinline unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-};
-
-class Tuple;
-struct tagSYM;
 struct tagSYMLIST {
     tagSYMLIST *next;
     tagSYM *sym;
@@ -51,74 +41,7 @@ struct tagINDIRADDRESS {
     int field_0, opcode, field_8;
     tagSYM *base;
 };
-#pragma pack(push, 1)
-struct tagSYM {
-    TupleType type;
-    tagSYMBOL *symbol;
-    unsigned char storage, field_9[2], field_b;
-    tagSYM *root, *nextEquiv;       // the symbols that share storage: the first one and the next one
-    int field_14;
-    Tuple *def;
-    tagINDIRADDRESS *address;       // +0x1c
-    unsigned long bitIndex;
-    int size, offset;
-    tagSYM *nextDead;               // +0x2c
-    char field_30[7];
-    union {
-        Tuple *label;               // +0x37, of a label
-        struct {
-            char field_37;
-            union {
-                tagSYMLIST *members;                // +0x38, of a group of symbols
-                struct { unsigned char live, dead; unsigned short flags; };
-            };
-        };
-    };
-};
-#pragma pack(pop)
-
 struct tagPROBEINFO { int field_0, code; };
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind, flags;
-    unsigned char field_e, condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    unsigned operandFlags;
-    unsigned short line, field_22;
-    union { tagSYM *sym; unsigned pas; struct { char field_24, field_25; }; };
-    union { unsigned indirectPas; tagPROBEINFO *probe; __int64 value; struct { int offset; tagSYM *assigned; }; };
-    Tuple *src, *dst;
-    int field_38, field_3c, field_40, field_44;
-    unsigned short intrinsic;
-
-    unsigned char get_kind();
-    unsigned long get_opcode();
-    static Tuple *FindUse(Tuple *, Tuple **);
-    static int CmpLeafs(Tuple *, Tuple *);
-    static unsigned char QuerySideEffectHelper(Tuple *, unsigned char);
-    static unsigned char QuerySideEffectDst(Tuple *);
-    static int QueryCallSideEffect(Tuple *);
-    static unsigned long CallSideEffectCardinality(Tuple *);
-    static tagSYMBOL *GetCallFeSym(Tuple *);
-    static void RemoveDst(Tuple *, Tuple *);
-    static Tuple *AppendDst(Tuple *, Tuple *);
-    static Tuple *AppendSrc(Tuple *, Tuple *);
-    static Tuple *ReplaceSrc(Tuple *, Tuple *, Tuple *);
-    static Tuple *ReplaceAndUnlinkDst(Tuple *, Tuple *, Tuple *);
-    static Tuple *ChangeToSym(Tuple *);
-    static Tuple *MakeReg(unsigned long, TupleType, tagSYM *, tagSYM *);
-    static Tuple *MakeExcept(unsigned long, TupleType);
-    static Tuple *MakeDataAddr(unsigned long, tagSYM *);
-    static void InsertAfter(Tuple *, Tuple *);
-    static void Free(Tuple *);
-    static void FreeList(Tuple *);
-};
-
 struct tagARC {
     tagARC *nextOut, *nextIn;
     tagBLOCK *source, *destination;
@@ -548,7 +471,7 @@ template<int At> static __forceinline void ClearMarks(Tuple *leaf)
     for (; leaf; leaf = leaf->next) {
         if (IsSymbol<At>(leaf)) {
             tagSYM *sym = leaf->sym;
-            sym->flags &= 0xff9f;
+            sym->flags_3a &= 0xff9f;
             sym->live = 0;
             sym->dead = 0;
             leaf->operandFlags &= ~0x4000u;
@@ -669,7 +592,7 @@ static __forceinline void BlockLiveDead(tagBLOCK *block)
                         RemoveBit<31>(State()->aliasLive, bit);
                     }
                 }
-                if (written->address && written->address->opcode == 0x4fe)
+                if (written->field_1c_p && ((tagINDIRADDRESS *)written->field_1c_p)->opcode == 0x4fe)
                     GdfKillSymList(written);
                 break;
             }
@@ -708,7 +631,7 @@ static __forceinline void BlockLiveDead(tagBLOCK *block)
                 SetsOfAliases(src->indirectPas);
                 break;
             case 11:
-                GdfGenAliases(src->pas);
+                GdfGenAliases(src->pas_u32);
                 break;
             case 3: case 4: case 5: case 7: case 8: case 9:
                 break;
@@ -904,7 +827,7 @@ template<int At> static __forceinline void SetAliasSymsLive(unsigned index, tagB
         tagSYM *sym = link->sym;
         if (sym->storage == 0xc) {
             parent = link;
-            link = sym->members;
+            link = sym->members_symlist;
             // The path of an empty group goes on through the parent.
             if (!link) {
                 link = parent->next;
@@ -942,7 +865,7 @@ static __forceinline void KeepDeadIndirs(unsigned pas)
         tagSYM *kept = 0;
         while (tagSYM *indir = tlsContext.deadIndirs) {
             tlsContext.deadIndirs = State()->deadIndirs->nextDead;
-            if (ItfPasInterf(pas, indir->address->base->symbol->pas))
+            if (ItfPasInterf(pas, ((tagINDIRADDRESS *)indir->field_1c_p)->base->symbol->pas))
                 indir->dead = 0;
             else {
                 indir->nextDead = kept;
@@ -955,7 +878,7 @@ static __forceinline void KeepDeadIndirs(unsigned pas)
 
 static __forceinline bool IsFloat(TupleType type)
 {
-    return type.BaseType() == 6 || type.BaseType() == 7;
+    return type.Base() == 6 || type.Base() == 7;
 }
 
 // Tuples that the search for the instruction after a branch passes over.
@@ -1131,7 +1054,7 @@ static __forceinline bool IsCallRemovable(Tuple *t, tagBV *live, tagBV *dead)
         next = dst->next;
         if (Read_kind(dst) != 0xb)
             return false;
-        unsigned index = dst->pas;
+        unsigned index = dst->pas_u32;
         if (index >= tlsContext.tls_ec48)
             index = ((AliasIndex *&)tlsContext.pasMap)[index - State()->tls_ec48].index;
         if (tlsContext.tls_ecdc && TestBit<114>(State()->tls_ecdc, index))
@@ -1160,7 +1083,7 @@ static __forceinline bool IsWriteRemovable(Tuple *t, Tuple *dst, tagBV *live, ta
     // Read again on purpose: with one variable for both tests the compiler jumps over this one, which the original does not.
     unsigned char kind = dst->kind;
     if (kind == 0xb && Read_kind(t) == 0x12 && IsBlockFill(t)) {
-        tagSYM *sym = ItfSimplePasIndex(dst->pas);
+        tagSYM *sym = ItfSimplePasIndex(dst->pas_u32);
         // memset or memcpy: it can go away when nobody reads the symbol.
         if (sym) {
             if (!IsUnused<1>(sym, live, dead)) {
@@ -1199,6 +1122,11 @@ static __forceinline Tuple *DirectOperand(Tuple *dst)
         }
     }
     return dst;
+}
+
+static __forceinline unsigned long SizeOf(const TupleType &type)
+{
+    return (unsigned short)type.bits & 0xfff;
 }
 
 // `tmp = value; variable = tmp;` where nothing else reads tmp: the first instruction gets the result of the second.
@@ -1245,7 +1173,7 @@ static __forceinline bool JoinCopy(Tuple *t, tagBV *live, tagBV *dead)
     Tuple::Free(result);
     if (joined->kind == 2) {
         tagSYM *old = joined->sym;
-        tagSYM *equiv = SymMakeEquiv(old, type, joined->type.Size(), 0);
+        tagSYM *equiv = SymMakeEquiv(old, type, SizeOf(joined->type), 0);
         joined->sym = equiv;
         if (equiv != old) {
             if (equiv->storage == 3 && !equiv->def) {
@@ -1349,13 +1277,13 @@ static __forceinline void KillResults(Tuple *t, tagBV *live, tagBV *dead)
         }
         case 11:
             if (t->get_kind() == 0x12 && IsBlockFill(t)) {
-                tagSYM *filled = ItfSimplePasIndex(dst->pas);
+                tagSYM *filled = ItfSimplePasIndex(dst->pas_u32);
                 if (filled) {
                     Tuple *whole = t->src->sym->def->src;
                     tagSYM *sym = whole->sym;
                     if (sym->root == filled->root) {
                         Tuple *length = Read_src(t)->next->next->sym->def->src;
-                        if (Read_kind(length) == 7 && length->offset == sym->size)
+                        if (Read_kind(length) == 7 && length->field_28 == sym->size)
                             GdfSetSymDead(whole, live, dead);
                     }
                 }
@@ -1420,8 +1348,8 @@ static __forceinline void ReadOperands(Tuple *t, tagBV *live, tagBV *dead)
             KeepDeadIndirs(src->indirectPas);
             break;
         case 11:
-            SetAliasSymsLive<130>(src->pas, live, dead);
-            KeepDeadIndirs(src->pas);
+            SetAliasSymsLive<130>(src->pas_u32, live, dead);
+            KeepDeadIndirs(src->pas_u32);
             break;
         case 10:
             assert((const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\globdf.c", 0xe9e);
@@ -1563,7 +1491,7 @@ void GdfInstrLiveDead(Tuple *t, tagBV *live, tagBV *dead, Tuple **next)
                     dst = Tuple::MakeReg(0x4fb, unused->type, unused, unused);
                     Tuple::AppendDst(t, dst);
                 }
-                if (Read_kind(dst) == 1 && dst->offset) {
+                if (Read_kind(dst) == 1 && dst->field_28) {
                     tagSYM *sym = dst->sym;
                     if (sym->storage == 3 && sym->def) {
                         Tuple *clobber = Tuple::MakeExcept(0x577, dst->type);

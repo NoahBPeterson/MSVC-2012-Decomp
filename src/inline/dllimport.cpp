@@ -5,21 +5,9 @@ struct tagMOD;
 struct tagSYMLIST;
 struct tagIMPORTINFO;
 
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    char pad_0[0x8];
-    tagMOD *field_8;
-    char pad_c[0x28];
-    unsigned char field_34;
-    char pad_35[0x6];
-    int field_3b;
-    char pad_3f[0x19];
-    tagIMPORTINFO *field_58;
-    int field_5c;
-    char pad_60[0x9c];
-    int field_fc;
-};
+#include "fesymbol.h"
 
+#pragma pack(push, 1)
 struct tagIMPORTINFO {
     char pad_0[0xc];
     tagSYMLIST *field_c;
@@ -45,7 +33,7 @@ extern tagSYMBOL *__fastcall symlook(unsigned long key, tagMOD *mod);
 
 static __forceinline int IsInlinee(tagSYMBOL *s)
 {
-    int bit = ((unsigned)s->field_3b >> 10) & 1;    // kept in a local, or the shift becomes a test
+    int bit = ((unsigned)s->field_3b_int >> 10) & 1;    // kept in a local, or the shift becomes a test
     if (!bit)
         return 0;
     return bit;
@@ -53,11 +41,11 @@ static __forceinline int IsInlinee(tagSYMBOL *s)
 // @ 0x101c9b50 forced frame align pad
 int __fastcall InlCanInlineDllImport(tagSYMBOL *s, int deep)
 {
-    tagIMPORTINFO *p = s->field_58;
+    tagIMPORTINFO *p = (tagIMPORTINFO *)s->info;
     if (!IsInlinee(s))
         return 0;
-    if (!(s->field_5c & 0x2000)) {
-        if (!p || !(s->field_5c & 0x40) || (p->field_fc & 0x40))
+    if (!(s->field_5c_int & 0x2000)) {
+        if (!p || !(s->field_5c_int & 0x40) || (p->field_fc & 0x40))
             return 0;
 
         if (deep) {
@@ -75,16 +63,16 @@ int __fastcall InlCanInlineDllImport(tagSYMBOL *s, int deep)
                 if (e->field_a & 1)
                     q = e->field_4;
                 else
-                    q = symlook((unsigned long)e->field_4, s->field_8);
+                    q = symlook((unsigned long)e->field_4, s->module);
                 if (!q)
                     break;
                 if (q->field_34 != 4) {
-                    if (!(q->field_3b & 0x400))
+                    if (!(q->field_3b_int & 0x400))
                         break;
                 } else {
-                    if (!(q->field_3b & 0x8000))
+                    if (!(q->field_3b_int & 0x8000))
                         break;
-                    if (!q->field_58 || (q->field_58->field_fc & 0xc))
+                    if (!q->info || (((tagIMPORTINFO *)q->info)->field_fc & 0xc))
                         break;
                     if (!InlCanInlineDllImport(q, 0))
                         break;

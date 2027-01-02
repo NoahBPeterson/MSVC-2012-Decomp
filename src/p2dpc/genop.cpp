@@ -1,67 +1,36 @@
 // build: ltcg /Ob1
 // HLSL expression emission.
 #include "accessors.h"
+#include "symbol.h"
 CHECKED_READ(sym)
 struct tagBV;
 unsigned char FbvTestBit(tagBV *, unsigned long);
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-struct tagSYM {
-    char field_0[12];
-    tagSYM *base;
-    char field_10[8];
-    int field_18;
-    char field_1c[12];
-    long offset;
-};
-class Tuple {
-public:
-    int field_0;
-    Tuple *next;
-    unsigned long opcode;
-    unsigned char kind;
-    char field_d[3];
-    TupleType type;
-    char field_14[16];
-    union { tagSYM *sym; unsigned char field_24; };
-    int field_28, field_2c;
-    Tuple *src, *dst;
-    char field_38[0x10];
-    unsigned short intrinNum;
-
-    // Three spellings of one kind test: the original repeats the shift and keeps the `and` in two of the places.
-    __forceinline unsigned hasSymbol() const { return (1u << kind) & 6; }
-    __forceinline unsigned symbolMask() const
-    {
-        unsigned mask = (1u << kind) & 6;
-        if (!mask)
-            return 0;
-        return mask;
-    }
-    __forceinline int definedSymbolMask() const
-    {
-        unsigned char k = kind;
-        __assume(this != 0);
-        int mask = (1 << k) & 6;
-        if (!mask)
-            return 0;
-        return mask;
-    }
-    __forceinline bool hasDef() const { return definedSymbolMask() && sym->field_18; }
-    __forceinline unsigned short intrinsic() const
-    {
-        unsigned short id = intrinNum;
-        __assume(this != 0);
-        return id;
-    }
-    __forceinline bool isIntrinsic(unsigned short id) const { return intrinsic() == id; }
-    static Tuple *FindUse(Tuple *, Tuple **);
-    static unsigned char IsOpcodeBinary(unsigned long);
-    static unsigned char IsOpcodeUnary(unsigned long);
-};
+// Three spellings of one kind test: the original repeats the shift and keeps the `and` in two of the places.
+static __forceinline unsigned hasSymbol(const Tuple *t) { return (1u << t->kind) & 6; }
+static __forceinline unsigned symbolMask(const Tuple *t)
+{
+    unsigned mask = (1u << t->kind) & 6;
+    if (!mask)
+        return 0;
+    return mask;
+}
+static __forceinline int definedSymbolMask(const Tuple *t)
+{
+    unsigned char k = t->kind;
+    __assume(t != 0);
+    int mask = (1 << k) & 6;
+    if (!mask)
+        return 0;
+    return mask;
+}
+static __forceinline bool hasDef(const Tuple *t) { return definedSymbolMask(t) && t->sym->field_18; }
+static __forceinline unsigned short intrinsic(const Tuple *t)
+{
+    unsigned short id = t->intrinNum;
+    __assume(t != 0);
+    return id;
+}
+static __forceinline bool isIntrinsic(const Tuple *t, unsigned short id) { return intrinsic(t) == id; }
 template<int Pool, class T> class UTCPoolAllocator;
 namespace std {
     template<class T, class Alloc> class vector {
@@ -229,10 +198,10 @@ void DPCCodeEmitter::GenOp(Tuple *t, int declare)
         GenOpCmp(t, declare, 0, 0);
         return;
     }
-    if (op == 0x50d && dst->symbolMask() && dst->hasDef()) {
+    if (op == 0x50d && symbolMask(dst) && hasDef(dst)) {
         Tuple *use = Tuple::FindUse(t, 0);
-        if (use->isIntrinsic(0x951) || use->isIntrinsic(0x950)) {
-            t->field_24 = 1;
+        if (isIntrinsic(use, 0x951) || isIntrinsic(use, 0x950)) {
+            t->field_24_byte = 1;
             return;
         }
     }
@@ -254,7 +223,7 @@ void DPCCodeEmitter::GenOp(Tuple *t, int declare)
                 buf.Append(";");
             }
         } else {
-            if (op == 0x510 && dst->hasSymbol() && Read_sym(dst)->base == sub_102342d0()->field_24) {
+            if (op == 0x510 && hasSymbol(dst) && Read_sym(dst)->base == sub_102342d0()->field_24) {
                 int elementSize = 4;        // a variable: the original divides with idiv, not with a shift
                 long index = Read_sym(dst)->offset / elementSize;
                 if (FbvTestBit(sub_102342d0()->written, index))

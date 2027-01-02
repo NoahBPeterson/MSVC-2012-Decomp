@@ -1,68 +1,17 @@
 // build: ltcg
 // RdrOpThunkX (reader.obj): the reader's code for a thunk: a jump with an adjusted `this`, or one through the vtable.
+#define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
 #include "fesymbol.h"
 #include "func.h"
 #include "context.h"
 #include "module.h"
+#include "symbol.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 struct tagILMAP;
 struct tagSYM;
 struct tagCORSIG;
 class Tuple;
-class TupleType {
-public:
-    unsigned bits;                                      // bits 0..11: the size in bytes, bits 12..16: the base type
-    TupleType() {}
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    __forceinline unsigned short Size() const { return bits & 0xfff; }
-    static bool EquivType(const TupleType &, const TupleType &);
-};
-#pragma pack(push, 1)
-#pragma pack(pop)
-class Tuple {
-public:
-    typedef void (*Insert)(Tuple *, Tuple *);
-    Tuple *prev;
-    Tuple *next;                                        // 0x04
-    unsigned long opcode;
-    unsigned char kind;                                 // 0x0c
-    unsigned char field_d[3];
-    TupleType type;                                     // 0x10
-    int field_14[2];
-    unsigned operandFlags;                              // 0x1c, 0x40: already hangs in an instruction
-    int field_20;
-    tagSYM *sym;                                        // 0x24
-    __int64 value;                                      // 0x28, of a constant
-    Tuple *src;                                         // 0x30
-    Tuple *dst;                                         // 0x34
-    int field_38;
-    tagSYMBOL *callee;                                  // 0x3c, of a call
-
-    static void Free(Tuple *);
-    static void FreeList(Tuple *);
-    static Tuple *MakeBlock();
-    static Tuple *AppendSrc(Tuple *, Tuple *);
-    static __int64 FixIval(__int64, TupleType);
-    static Tuple *MakeTmpReg(TupleType);
-    static Tuple *MakeIntConst(TupleType, __int64);
-    static Tuple *MakeIndir(unsigned long, TupleType, tagSYM *, long, Tuple *, Tuple *, unsigned, unsigned char);
-    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *, Tuple *, Insert, Tuple *);
-    static Tuple *MakeTmpUnary(unsigned long, TupleType, Tuple *, Insert, Tuple *);
-    static Tuple *MakeBinary(unsigned long, TupleType, Tuple *, Tuple *, Tuple *, Insert, Tuple *);
-    static Tuple *MakeBranch(unsigned long, unsigned char, Tuple *, Tuple *, Tuple *, Insert, Tuple *);
-    static Tuple *MakeCall(unsigned long, TupleType, Tuple *, Tuple *, unsigned char, Insert, Tuple *);
-    static Tuple *MakeReturn(unsigned long, TupleType, Tuple *, Tuple *, Insert, Tuple *);
-    static Tuple *MakeIntrinsic(unsigned long, TupleType, Tuple *, Tuple *, Tuple *, Tuple *, Tuple *, unsigned short, Insert, Tuple *);
-    static void InsertListAfter(Tuple *, Tuple *);
-    static void InsertBefore(Tuple *, Tuple *);
-};
-struct tagSYM {
-    int field_0;
-    tagSYMBOL *symbol;                                  // 0x04
-    int field_8[4];
-    Tuple *definition;                                  // 0x18
-};
 struct tagTUPSTACK {
     tagTUPSTACK *next;                                  // 0x00
     Tuple *head;
@@ -161,7 +110,7 @@ __declspec(noinline) Tuple *RdrTupStackPop(tagTUPSTACK **stack)
     tagTUPSTACK *s = *stack;
     Tuple *list = s->head->next;
     if (list)
-        list->prev = 0;
+        list->leaf = 0;
     *stack = s->next;
     if (s->list)
         Tuple::FreeList(s->list);
@@ -193,13 +142,13 @@ __declspec(noinline) void RdrTupStackPush(tagTUPSTACK **stack, Tuple *list)
     Tuple *tail = s->tail;
     Tuple *after = tail->next;
     tail->next = list;
-    list->prev = tail;
+    list->leaf = tail;
     if (after) {
         Tuple *p = list;
         while (p->next)
             p = p->next;
         p->next = after;
-        after->prev = p;
+        after->leaf = p;
     }
     while (list->next)
         list = list->next;
@@ -210,7 +159,7 @@ __declspec(noinline) void RdrTupStackPush(tagTUPSTACK **stack, Tuple *list)
 __declspec(noinline) Tuple *RdrPopArgSrc(tagTUPSTACK **stack)
 {
     Tuple *t = RdrTupStackPop(stack);
-    if (t->opcode != 0x50d && t->opcode != 0x524)
+    if (t->opcode_u32 != 0x50d && t->opcode_u32 != 0x524)
         Tuple::Free(t->next);
     Tuple *src = t->src;
     t->src = 0;
@@ -285,16 +234,16 @@ void RdrOpThunkX(tagILMAP *map, tagTUPSTACK **stackPointer, int count, tagFUNC *
             Tuple *field = Tuple::MakeIndir(0x4fe, intType, 0, offset, object, 0, 0, scale);
             if (kind == 6 && !tlsContext.managed)
                 last = Tuple::MakeUnary(0x514, g_103ea4b0, md_create_scratch_thunk_reg(), field,
-                                        first ? Tuple::InsertListAfter : 0, first);
+                                        first ? (Tuple::Insert)Tuple::InsertListAfter : 0, first);
             else
-                last = Tuple::MakeTmpUnary(0x514, g_103ea4b0, field, first ? Tuple::InsertListAfter : 0, first);
+                last = Tuple::MakeTmpUnary(0x514, g_103ea4b0, field, first ? (Tuple::Insert)Tuple::InsertListAfter : 0, first);
             if (!first)
                 first = last;
             distance = last->dst;
         } else {
             distance = Tuple::MakeIndir(0x4fe, g_103ea4b0, 0, offset, object, 0, 0, scale);
         }
-        Tuple *adjust = Tuple::MakeBinary(0x52d, g_103ea4b0, object, object, distance, last ? Tuple::InsertListAfter : 0,
+        Tuple *adjust = Tuple::MakeBinary(0x52d, g_103ea4b0, object, object, distance, last ? (Tuple::Insert)Tuple::InsertListAfter : 0,
                                           last);
         if (!first)
             first = adjust;
@@ -377,7 +326,7 @@ void RdrOpThunkX(tagILMAP *map, tagTUPSTACK **stackPointer, int count, tagFUNC *
                     result = Tuple::MakeTmpReg(type);
                 Tuple *call = Tuple::MakeCall(0x545, type, result, function, 0x14, Tuple::InsertListAfter, stack->tail);
                 stack->tail = call;
-                call->callee = method->sym->symbol;
+                call->callSite = method->sym->symbol;
                 if (result)
                     result->sym->definition = call;
                 Tuple::AppendSrc(call, object);

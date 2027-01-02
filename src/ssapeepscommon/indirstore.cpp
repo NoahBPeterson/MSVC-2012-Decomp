@@ -1,55 +1,13 @@
 // build: ltcg
 // Replace a load by the register whose store reaches it: `store [m], r; ...; use [m]` becomes `use r`.
 #include "context.h"
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;
-    char field_9[3];
-    tagSYM *root;
-    char field_10[0x10];
-    unsigned number;        // of a register
-    int field_24;
-    int offset;             // in the root symbol
-};
-
+// The original calls the TupleType constructor out of line.
+#define TUPLETYPE_MAKE __declspec(noinline)
+#include "symbol.h"
 enum TyBaseType { TYBASE_FLOAT = 5 };
 enum tagMEMPOOL { POOL_0 = 0 };
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(TyBaseType base, unsigned short size);
-    __forceinline unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-    static bool EquivType(const TupleType &a, const TupleType &b);
-};
-
 extern const TupleType g_103e7370, g_103e736c, g_103e7368;     // the 16-byte vector types
-
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    unsigned opcode;
-    unsigned char kind;
-    char field_d[3];
-    TupleType type;
-    unsigned field_14;
-    Tuple *ud_link;
-    unsigned flags;
-    int field_20;
-    int field_24;
-    tagSYM *reg;
-    tagSYM *sym;            // of a memory operand
-    union { Tuple *src; Tuple *base; };
-    union { Tuple *dst; Tuple *index; };
-    int offset;
-
-    unsigned char get_kind();
-    TupleType &get_tupleType();
-    unsigned short get_tupleTypeSize();
-    TyBaseType get_tupleTypeBaseType();
-    static Tuple *Copy(Tuple *, tagMEMPOOL pool);
-};
 
 struct SSAUSE {
     int field_0;
@@ -140,7 +98,7 @@ static __forceinline int IsVector(const TupleType &type)
     if (TupleType::EquivType(type, g_103e7370) || TupleType::EquivType(type, g_103e736c)
         || TupleType::EquivType(type, g_103e7368))
         return 1;
-    unsigned base = type.BaseType();
+    unsigned base = type.Base();
     return base == 12 && SizeOf(type) <= 16 || base == 13 && SizeOf(type) <= 16 || base == 14 && SizeOf(type) <= 16;
 }
 
@@ -157,10 +115,10 @@ static __forceinline int IsVectorInline(const TupleType &type)
 // Whether two memory operands name the same place, apart from their registers.
 static __forceinline int SameAddress(Tuple *a, Tuple *b)
 {
-    if (!(a->sym && b->sym && a->sym->root == b->sym->root || !a->sym && !b->sym))
+    if (!(a->indirectSym && b->indirectSym && a->indirectSym->root == b->indirectSym->root || !a->indirectSym && !b->indirectSym))
         return 0;
-    int first = a->sym ? a->sym->offset : 0;
-    int second = b->sym ? b->sym->offset : 0;
+    int first = a->indirectSym ? a->indirectSym->offset : 0;
+    int second = b->indirectSym ? b->indirectSym->offset : 0;
     int secondOffset = b->offset;
     int firstOffset = a->offset;
     if (firstOffset + first != second + secondOffset)
@@ -168,13 +126,13 @@ static __forceinline int SameAddress(Tuple *a, Tuple *b)
     return 1;
 }
 
-// @ 0x100730b0 forced 0,1,3,4,5,6,7,8,9,10,12,13,14,15,16,17,18,29,30,31,32,33,34,35,82,84,85,86,87,89,90,36,37,38,39,40,41,42,43,45,47,49,51,52,53,54,56,58,60,62,63,83,64,68,69,71,72,74,75,76,77,78,79,80,81,88,19,21,22,23,24,25,26,27,28,65,66,70,73,55,61,44,50,57,48,59,46/2,11,20,67; conv ?PpSsaTupDominatesIndir@@YIHPAVTuple@@0K0@Z dead=2; reg _first$1 edi; reg _mem$1 eax; reg _mem$1#2 eax; reg _firstOffset$1 edx; reg _second$1 ecx; reg t1250 eax; corder $T4863 < tv1272; reg t1241#4 edx; order 32 3 < 1
+// @ 0x100730b0 forced 0,1,3,4,5,6,7,8,9,10,12,13,14,15,16,17,18,29,30,31,32,33,34,35,82,84,85,86,87,89,90,36,37,38,39,40,41,42,43,45,47,49,51,52,53,54,56,58,60,62,63,83,64,68,69,71,72,74,75,76,77,78,79,80,81,88,19,21,22,23,24,25,26,27,28,65,66,70,73,55,61,44,50,57,48,59,46/2,11,20,67; conv ?PpSsaTupDominatesIndir@@YIHPAVTuple@@0K0@Z dead=2; reg _first$1 edi; reg _mem$1 eax; reg _mem$1#2 eax; reg _firstOffset$1 edx; reg _second$1 ecx; reg t1250 eax; corder $T11324 < tv1272; reg t1241#4 edx; order 32 3 < 1
 int PpSsaIndirStore(Tuple *t, Tuple **out)
 {
     if (KindOf(t->src) != 1 || !SsaDefOfSource(t))
         return 0;
     Tuple *mem = t->dst;
-    if (mem->flags & 0x2100)
+    if (mem->flags_1c & 0x2100)
         return 0;
     Tuple *base = mem->base;
     Tuple *index = mem->index;
@@ -183,13 +141,13 @@ int PpSsaIndirStore(Tuple *t, Tuple **out)
         leaf = base;
     // The register with fewer uses gives the shorter list to look through.
     if (index && SsaDef(index)
-        && (!leaf || State()->uses[leaf->field_14 >> 2].count > State()->uses[index->field_14 >> 2].count))
+        && (!leaf || State()->uses[leaf->field_14_u32 >> 2].count > State()->uses[index->field_14_u32 >> 2].count))
         leaf = index;
     if (!leaf)
         return 0;
 
     Tuple *def = leaf->ud_link;
-    unsigned number = def->field_14 >> 2;
+    unsigned number = def->field_14_u32 >> 2;
     unsigned size = ByteSize(t);
     if (State()->uses[number].count > 0x100)
         return 0;
@@ -198,7 +156,7 @@ int PpSsaIndirStore(Tuple *t, Tuple **out)
         if (use == t)
             continue;
         for (Tuple *load = use->src; load; load = load->next) {
-            if (load->kind != 6 || (load->flags & 0x100))
+            if (load->kind != 6 || (load->flags_1c & 0x100))
                 continue;
             if (use->get_kind() != 0xc || ByteSize(use) > size)
                 continue;
