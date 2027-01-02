@@ -1,6 +1,7 @@
 // The old (2005/2008) register allocator as its main passes see it: choosing a register, the colouring loop and the
 // spill costs. The offsets are read off the code of 17.00.61030.
 #pragma once
+#include "symbol.h"
 #include "context.h"
 
 struct tagSYM;
@@ -17,12 +18,6 @@ struct tagBV {
     unsigned char pool;                                 // 0x04
 };
 
-class TupleType {
-public:
-    unsigned bits;                                      // 0x00
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-    static bool __fastcall EquivType(const TupleType &a, const TupleType &b);
-};
 
 // A register that would suit a value, and how often something asked for it.
 struct tagPref {
@@ -46,68 +41,7 @@ enum GlobregMarks {
 };
 
 // A value the allocator colours (a globreg), or a physical register, or a variable.
-struct tagSYM {
-    int field_0;                                        // 0x00
-    tagSYM *variable;                                    // 0x04  the variable it stands for; its first word is the type
-    unsigned char kind;                                 // 0x08
-    unsigned char flags;                                // 0x09  GlobregFlags
-    unsigned char marks;                                // 0x0a  GlobregMarks
-    unsigned char field_b;                              // 0x0b
-    tagSYM *base;                                       // 0x0c  the register or variable this one is a part of
-    int priority;                                       // 0x10  the order of colouring: the highest first
-    tagSYM *phys;                                       // 0x14  the register chosen, or 0
-    tagSYM *nextList;                                   // 0x18
-    union {
-        tagSYM *prevList;                               // 0x1c  while on the ordered list
-        int blockWeight;                                // 0x1c  before that: what Spillcosts adds to the priority
-    };
-    unsigned long regno;                                // 0x20
-    tagBV *available;                                   // 0x24  the physical registers it may still get
-    int field_28;                                       // 0x28
-    tagBLOCK *firstBlock;                               // 0x2c
-    tagBLOCK *lastBlock;                                // 0x30
-    tagSYM *classNext;                                  // 0x34
-    union {
-        unsigned char storeCount;                       // 0x38  globreg: how many stores
-        unsigned long *pogoBit;                         // 0x38  variable: its bit in the block's set
-    };
-    tagPref *prefs;                                     // 0x3c
-    Tuple *def;                                         // 0x40
-    int benefit;                                        // 0x44
-    char pad_48[0x1c];                                  // 0x48..0x63
 
-    void CountStore() { unsigned char &count = storeCount; count++; }
-};
-
-class Tuple {
-public:
-    int field_0;                                        // 0x00
-    Tuple *next;                                        // 0x04
-    int opcode;                                         // 0x08
-    unsigned char kind;                                 // 0x0c
-    unsigned char flags;                                // 0x0d  1: an instruction
-    unsigned short field_e;                             // 0x0e
-    TupleType type;                                     // 0x10
-    int field_14;                                       // 0x14
-    Tuple *prev;                                        // 0x18
-    unsigned flags2;                                    // 0x1c
-    int field_20;                                       // 0x20
-    union {
-        tagSYM *sym;                                    // 0x24  operand: the variable
-        tagBV *killed;                                  // 0x24  operand of kind 10: the registers it destroys
-        unsigned char condition;                        // 0x24  instruction
-    };
-    tagSYM *reg;                                        // 0x28
-    int field_2c;                                       // 0x2c
-    union {
-        Tuple *src;                                     // 0x30  instruction
-        Tuple *index;                                   // 0x30  operand of kind 5
-    };
-    Tuple *dst;                                         // 0x34
-
-    static int __fastcall CmpInstrs(Tuple *a, Tuple *b);
-    static void __fastcall Free(Tuple *t);
-};
 
 struct PogoBlockSets {
     char pad_0[0x38];

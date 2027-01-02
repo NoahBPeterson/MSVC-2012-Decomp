@@ -41,7 +41,7 @@ void PogoFgGatherBranchCounts(tagBLOCK *block, Tuple *t, tagPROBEINFO *probe)
     tagARC *arc = block->succs;
     int number = block->number;
     if (!arc->nextSucc) {
-        Tuple *target = t->label;
+        Tuple *target = t->label_30;
         if (target->kind != 4 || target->symbol->symbolClass != 4)
             return;
         arc->count = probe->notTaken;

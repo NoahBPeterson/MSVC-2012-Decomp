@@ -18,6 +18,11 @@ static __forceinline int memRefKindMask(unsigned kind)
     return mask;
 }
 
+static unsigned IsMemRef(const Tuple *t)
+{
+    return (1u << t->kind) & 0x60;
+}
+
 // @ 0x1004cd20 forced 0,4,1/2,3; cse L5#6 off; cse L5#5 off
 Tuple *Tuple::InsertAfterLeaf(Tuple *instr, Tuple *after, Tuple *leaf)
 {
@@ -67,7 +72,7 @@ Tuple *Tuple::UnlinkDst(Tuple *instr, Tuple *dst)
     dst->next = 0;
     if (leafKindMask(dst->kind))
         dst->operandFlags &= ~0x40;
-    if (dst->IsMemRef())
+    if (IsMemRef(dst))
         UnlinkMemRefRegs(instr, dst);
     return dst;
 }

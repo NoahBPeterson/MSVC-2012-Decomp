@@ -3,44 +3,14 @@
 // Offsets are read off the code; `field_NN` means a field whose meaning is not known yet.
 #include "context.h"
 #pragma once
+#include "symbol.h"
 
 struct tagSYM;
 struct tagSYMBOL;
 struct tagFUNC;
 struct tagSSSYM;
 
-class Tuple {
-public:
-    void *vtable;                                   // 0x00
-    Tuple *next;                                    // 0x04
-    int opcode;                                     // 0x08
-    unsigned char kind;                             // 0x0c
-    unsigned char flags;                            // 0x0d
-    unsigned char field_e;
-    unsigned char condition;
-    unsigned field_10;                              // 0x10
-    int field_14;                                   // 0x14
-    Tuple *prev;                                    // 0x18
-    unsigned field_1c;                              // 0x1c
-    unsigned short field_20;
-    unsigned short field_22;
-    int field_24;                                   // 0x24
-    int field_28;
-    int field_2c;
-    Tuple *src;                                     // 0x30
-    Tuple *dst;                                     // 0x34
-    int field_38;                                   // 0x38
-    int field_3c;                                   // 0x3c
-    int field_40;
-    int field_44;
-    unsigned short field_48;                        // 0x48
-    unsigned short field_4a;
 
-    static Tuple * __fastcall UnlinkDst(Tuple *a, Tuple *b);
-    static Tuple * __fastcall UnlinkSrc(Tuple *a, Tuple *b);
-};
-
-enum { TUPLE_IS_INSTR = 1, KIND_BLOCK = 0x19, KIND_LABEL = 0x1a };
 
 struct tagTUPLIST {
     tagTUPLIST *next;
@@ -48,34 +18,6 @@ struct tagTUPLIST {
 };
 
 // The tagSYM returned by SSGetBESym; its `sym` points at the full tagSYMBOL.
-struct tagSYM {
-    int field_0;
-    tagSYMBOL *field_4;                             // 0x04
-    unsigned char field_8;                          // 0x08
-    unsigned char field_9;
-    unsigned char field_a;
-    unsigned char field_b;
-    tagSYMBOL *sym;                                 // 0x0c
-    int field_10;
-    int field_14;
-    unsigned field_18;                              // 0x18
-    int field_1c;                                   // 0x1c
-    unsigned flags;                                 // 0x20
-    int field_24;                                   // 0x24
-    int field_28;
-    int field_2c;
-    int field_30;
-    unsigned char field_34;                         // 0x34
-    unsigned char field_35;                         // 0x35
-    unsigned char field_36;
-    unsigned char field_37;
-    unsigned char field_38;
-    unsigned char field_39;
-    unsigned char field_3a;
-    unsigned char field_3b;                         // 0x3b
-    unsigned field_3c;                              // 0x3c
-    unsigned char field_40;                         // 0x40
-};
 
 struct tagSYMBOL {
     int field_0;

@@ -1,6 +1,7 @@
 // What the expansions of the intrinsics share: the instruction tuples, their constructors and the small helpers.
 #include "context.h"
 #pragma once
+#include "symbol.h"
 struct tagSYM;
 struct tagSYMBOL;
 class Tuple;
@@ -8,28 +9,7 @@ enum tagMEMPOOL { MEMPOOL_0 = 0, MEMPOOL_1 = 1 };
 enum TyBaseType { TYBT_UNKNOWN = 0 };
 enum TyFEAlign { TYFEA_DEFAULT = 0 };
 
-class TupleType {
-public:
-    unsigned bits;                                  // bits 0..11: the size, bits 12..16: the base type
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    TupleType(TyBaseType base, unsigned short size, TyFEAlign align) { Init(base, size, align); }
-    unsigned Size() const { return bits & 0xfff; }
-    TyBaseType BaseType() const { return (TyBaseType)((bits >> 12) & 0x1f); }
-private:
-    void Init(TyBaseType, unsigned short, TyFEAlign);
-};
 
-struct tagSYM {
-    int field_0;
-    tagSYMBOL *symbol;
-    unsigned char kind;
-    unsigned char flags_9;
-    unsigned char flags_a;
-    unsigned char field_b;
-    tagSYM *root;
-    char field_10[0x54];
-};
 
 struct tagBV {
     int field_0;
@@ -39,7 +19,6 @@ struct tagBV {
 typedef void (*Insertion)(Tuple *, Tuple *);
 
 enum {
-    KIND_REG = 1,
     KIND_SYM_ADDRESS = 3,                           // the address of a variable
     KIND_INDIR = 6,
     KIND_CONST = 7,
@@ -48,61 +27,6 @@ enum {
     KIND_IS_INSTR = 1                               // in Tuple::flags
 };
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    unsigned memFlags;
-    int line;
-    tagSYM *sym;
-    union {
-        struct { tagSYM *reg, *indirect; };
-        unsigned pasIndex;                          // of an indirection: the set of variables it may touch
-        __int64 value;
-    };
-    Tuple *src;
-    Tuple *dst;
-    char field_38[0x10];
-    unsigned short intrinNum;
-
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static void InsertAfter(Tuple *where, Tuple *t);
-    static Tuple *AppendSrc(Tuple *t, Tuple *leaf);
-    static Tuple *AppendDst(Tuple *t, Tuple *leaf);
-    static Tuple *Copy(Tuple *, tagMEMPOOL);
-    static Tuple *FindUse(Tuple *, Tuple **);
-    static void Remove(Tuple *, int);
-    static Tuple *ReplaceDst(Tuple *t, Tuple *old, Tuple *leaf);
-    static Tuple *ReplaceSrc(Tuple *t, Tuple *old, Tuple *leaf);
-    static Tuple *UseLeaf(Tuple *);
-    static Tuple *Volatilize(Tuple *, int);
-    static Tuple *MakeBinary(unsigned long, TupleType, Tuple *dst, Tuple *, Tuple *, Insertion, Tuple *where);
-    static Tuple *MakeDataAddr(unsigned long, tagSYM *);
-    static Tuple *MakeEa(unsigned long, TupleType, tagSYM *base, long offset, Tuple *, Tuple *);
-    static Tuple *MakeIndir(unsigned long, TupleType, tagSYM *base, long offset, Tuple *, Tuple *, unsigned pasIndex,
-                            unsigned char);
-    static Tuple *MakeInstr(unsigned long, TupleType, Insertion, Tuple *where);
-    static Tuple *MakeIntConst(TupleType, __int64);
-    static Tuple *MakeMultiSrc(unsigned long, TupleType, Tuple *, Tuple *, Tuple *, Tuple *, Tuple *, Insertion,
-                               Tuple *where);
-    static Tuple *MakePhysReg(unsigned long, TupleType);
-    static Tuple *MakeReg(unsigned long, TupleType, tagSYM *, tagSYM *);
-    static Tuple *MakeRegSet(tagBV *);
-    static Tuple *MakeSym(unsigned long, TupleType, tagSYM *);
-    static Tuple *MakeSymSet(unsigned);
-    static Tuple *MakeTmpUnary(unsigned long, TupleType, Tuple *, Insertion, Tuple *where);
-    static Tuple *MakeTmpVar(TupleType);
-    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *dst, Tuple *, Insertion, Tuple *where);
-    static Tuple *MakeUnaryNoDst(unsigned long, TupleType, Tuple *, Insertion, Tuple *where);
-};
 
 class ValidateNoWorkerWrite;
 template <class T, class Validator> class AccessControlled { public: T value; };

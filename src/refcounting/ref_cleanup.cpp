@@ -65,7 +65,7 @@ void RefCounting::SummarizeAndCleanupRefInstr(Tuple *instr)
         } else {
             t->flags |= 2;
             if (t->opcode == 0x54e || t->opcode == 0x54d)
-                after = Tuple::MakeBranch(0x54d, 0, t->src->sym->label.target, 0, 0, Tuple::InsertAfter, after);
+                after = Tuple::MakeBranch(0x54d, 0, t->src->sym->target, 0, 0, Tuple::InsertAfter, after);
         }
     }
     if (instr->opcode == 0x521 || instr->opcode == 0x522) {

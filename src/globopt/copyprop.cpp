@@ -15,7 +15,7 @@ unsigned char GoptWvmCanCopyProp(Tuple *t, Tuple *src)
 {
     if (t->kind == 0xe) {
         if (!src || src->src->kind != 4 ||
-            (((tagSYM *)src->src->field_24)->field_20 & 0x440))
+            (((tagSYM *)src->src->field_24)->flags_20 & 0x440))
             return 0;
         return 1;
     }
@@ -35,9 +35,9 @@ CHECKED_READ(field_55)
 // @ 0x101c36d0 exact
 unsigned char GoptWvmCanCopyPropValue(tagSYM *a, tagSYM *b, Tuple *t)
 {
-    unsigned base = (a->bits >> 12) & 0x1f;
+    unsigned base = (a->type.bits >> 12) & 0x1f;
     if (base == 6 || base == 7) {
-        unsigned base2 = (b->bits >> 12) & 0x1f;
+        unsigned base2 = (b->type.bits >> 12) & 0x1f;
         if (base2 != 6 && base2 != 7)
             return 0;
     }
@@ -50,9 +50,9 @@ unsigned char GoptWvmCanCopyPropValue(tagSYM *a, tagSYM *b, Tuple *t)
     if ((b->field_a & 0x40) && kind == 2) {
         tagSYM *s = (tagSYM *)t->field_24;
         if (s->field_a & 0x40) {
-            tagCORSIG *sig2 = (tagCORSIG *)b->field_4;
+            tagCORSIG *sig2 = (tagCORSIG *)b->symbol_p;
             tagCORSIG *sig1;
-            if (sig2 && (sig1 = (tagCORSIG *)s->field_4) != 0) {
+            if (sig2 && (sig1 = (tagCORSIG *)s->symbol_p) != 0) {
                 if ((Read_field_20(sig1) & 0x2000000) && (Read_field_20(sig2) & 0x2000000)) {
                     if (!IMetaIsByRefOrPinned((tagCORSIG *)Read_field_55(sig1)) &&
                         IMetaIsByRefOrPinned((tagCORSIG *)Read_field_55(sig2)))
@@ -65,8 +65,8 @@ unsigned char GoptWvmCanCopyPropValue(tagSYM *a, tagSYM *b, Tuple *t)
     kind = t->kind;
     if (kind == 7 && (t->flags & 0x80))
         return 0;
-    if (FWvmSafe.value && kind == 7 && b->field_4) {
-        tagCORSIG *sig = (tagCORSIG *)b->field_4;
+    if (FWvmSafe.value && kind == 7 && b->symbol_p) {
+        tagCORSIG *sig = (tagCORSIG *)b->symbol_p;
         if (sig->field_55 && IMetaIsPtrOrByRef((tagCORSIG *)sig->field_55))
             return 0;
     }

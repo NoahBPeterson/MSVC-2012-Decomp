@@ -21,9 +21,9 @@ Tuple *Tuple::MakeCondSetterList(Tuple *instr, Tuple *setter)
     } else {
         node = 0;
     }
-    node->setter = setter;
-    node->next = instr->setters;
-    instr->setters = node;
+    (Tuple *&)node->type = setter;
+    node->next = instr->condSetters;
+    instr->condSetters = node;
     return node;
 }
 

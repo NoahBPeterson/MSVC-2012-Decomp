@@ -16,7 +16,7 @@ static __forceinline int hasSymbol(Tuple *t)
     return mask;
 }
 
-static __forceinline Tuple *definitionOf(tagSYM *sym) { __assume(sym != 0); return sym->sdsu.definition; }
+static __forceinline Tuple *definitionOf(tagSYM *sym) { __assume(sym != 0); return sym->definition; }
 
 static __forceinline bool isDefined(Tuple *t)
 {

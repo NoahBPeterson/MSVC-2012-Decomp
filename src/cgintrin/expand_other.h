@@ -1,5 +1,6 @@
 // What the expansions in other.cpp use: tuples, types, symbols and the functions that make them.
 #pragma once
+#include "symbol.h"
 #include "accessors.h"
 #include "context.h"
 typedef unsigned short wchar16;
@@ -11,117 +12,12 @@ enum TyFEAlign { TyAlignDefault = 0 };
 enum tagMEMPOOL { MEMPOOL_0 = 0 };
 struct tagSYMBOL;
 
-class TupleType {
-    // noalias: the original was linked as a whole program, so the compiler knew that Init keeps no pointer to the type.
-    __declspec(noalias) void Init(TyBaseType, unsigned short size, TyFEAlign);
-public:
-    unsigned bits;                                  // bits 0..11: the size, bits 12..16: the base type
-    TupleType() {}
-    TupleType(TyBaseType base, unsigned short size) { Init(base, size, TyAlignDefault); }
-    TyBaseType BaseType() const { return (TyBaseType)(bits >> 12 & 0x1f); }
-    unsigned short ShortSize() const { return (unsigned short)bits & 0xfff; }
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned Size() const { return bits & 0xfff; }
-    int IsCompatibleWith(TupleType) const;
-    static bool EquivType(const TupleType &, const TupleType &);
-};
-struct tagSYM {
-    char field_0[8];
-    unsigned char storage;
-    char field_9[2];
-    unsigned char field_b;
-    tagSYM *root;
-    tagSYM *nextEquiv;
-    int field_14;
-    Tuple *def;
-    char field_1c[8];
-    long size;
-    long offset;
-    char field_2c[4];
-    unsigned char alignment;                        // log2 of the bytes, plus one
-    char field_31[0x33];
-};
 struct tagFUNC {
     char field_0[0xe8];
     unsigned flags_e8;
 };
 typedef void (*Insertion)(Tuple *, Tuple *);
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    union {
-        unsigned memFlags;
-        struct {
-            unsigned scale : 4;                     // log2 of what the index is multiplied with
-            unsigned : 4;
-            unsigned isVolatile : 1;
-        };
-    };
-    int line;
-    union {
-        tagSYM *sym;
-        unsigned pas;                               // of a symbol set: its index
-        tagSYMBOL *target;                          // of a branch's label operand
-    };
-    union {
-        struct { tagSYM *reg; union { tagSYM *indirect; tagSYMBOL *label; }; };
-        __int64 value;
-        struct { int valueLow, valueHigh; };
-    };
-    Tuple *src;
-    Tuple *dst;
-    char field_38[0x10];
-    unsigned short intrinNum;
-
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static void InsertAfter(Tuple *where, Tuple *t);
-    static Tuple *AppendSrc(Tuple *t, Tuple *leaf);
-    static Tuple *AppendDst(Tuple *t, Tuple *leaf);
-    static void ChangeToExtract(Tuple *);
-    static Tuple *PrependDst(Tuple *t, Tuple *leaf);
-    static Tuple *PrependSrc(Tuple *t, Tuple *leaf);
-    static Tuple *UseLeaf(Tuple *);
-    static Tuple *ChangeLeafType(Tuple *, TupleType);
-    static Tuple *Copy(Tuple *, tagMEMPOOL);
-    static Tuple *Volatilize(Tuple *, int);
-    static Tuple *MakeLabel(tagSYMBOL *);
-    static Tuple *MakeBranch(unsigned long, unsigned char condition, Tuple *label, Tuple *, Tuple *, Insertion,
-                             Tuple *where);
-    static void RemoveBranch(Tuple *);
-    static Tuple *MakeInstr(unsigned long, TupleType, Insertion, Tuple *where);
-    static Tuple *MakeBinary(unsigned long, TupleType, Tuple *dst, Tuple *, Tuple *, Insertion, Tuple *where);
-    static Tuple *MakeTernary(unsigned long, TupleType, Tuple *dst, Tuple *, Tuple *, Tuple *, Insertion, Tuple *where);
-    static Tuple *MakeInstrNoSrc(unsigned long, TupleType, Tuple *dst, Insertion, Tuple *where);
-    static Tuple *MakeTmpInstrNoSrc(unsigned long, TupleType, Insertion, Tuple *where);
-    static Tuple *MakeIntConst(TupleType, __int64);
-    static Tuple *MakeIndir(unsigned long, TupleType, tagSYM *base, long offset, Tuple *, Tuple *, unsigned,
-                            unsigned char);
-    static Tuple *MakeMultiSrc(unsigned long, TupleType, Tuple *, Tuple *, Tuple *, Tuple *, Tuple *, Insertion,
-                               Tuple *where);
-    static Tuple *MakePhysReg(unsigned long, TupleType);
-    static Tuple *MakeReg(unsigned long, TupleType, tagSYM *, tagSYM *);
-    static Tuple *MakeSymSet(unsigned);
-    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *dst, Tuple *, Insertion, Tuple *where);
-    static Tuple *MakeExcept(unsigned long, TupleType);
-    static Tuple *MakePhysRegTmpReg(unsigned long, TupleType);
-    static Tuple *MakePhysRegTmpVar(unsigned long, TupleType);
-    static Tuple *MakeSym(unsigned long, TupleType, tagSYM *);
-    static Tuple *MakeTmpBinary(unsigned long, TupleType, Tuple *, Tuple *, Insertion, Tuple *where);
-    static Tuple *MakeTmpReg(TupleType);
-    static Tuple *MakeTmpUnary(unsigned long, TupleType, Tuple *, Insertion, Tuple *where);
-    static Tuple *MakeTmpVar(TupleType);
-    static Tuple *MakeUnaryNoDst(unsigned long, TupleType, Tuple *, Insertion, Tuple *where);
-};
 
 #pragma pack(push, 1)
 struct tagSYMBOL {

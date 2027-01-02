@@ -68,7 +68,7 @@ tagSYM *__fastcall InsertNewGlobregs(tagBV *bv, tagSYM *list)
 void __fastcall AddPref(tagSYM *sym, tagSYM *pref)
 {
     if (!sym->phys) {
-        tagPref *p = sym->prefs;
+        tagPref *p = (tagPref *)sym->prefs;
         while (p && p->sym != pref)
             p = p->next;
         if (p) {
@@ -77,7 +77,7 @@ void __fastcall AddPref(tagSYM *sym, tagSYM *pref)
             tagPref *node = (tagPref *)getmem(8, 0xc);
             node->sym = pref;
             node->count = 1;
-            node->next = sym->prefs;
+            node->next = (tagPref *)sym->prefs;
             sym->prefs = node;
         }
     }

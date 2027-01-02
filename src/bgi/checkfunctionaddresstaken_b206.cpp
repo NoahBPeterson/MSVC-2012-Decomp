@@ -52,7 +52,7 @@ void CheckFunctionAddressTaken(Tuple *t, Tuple *leaf)
     if (leaf->kind == 4 && (sym = leaf->symbol) != 0 && sym->storage != 3)
         ;
     else if (leaf->kind == 2 && leaf->sym->kind == 10)
-        sym = leaf->sym->owner->symbol;
+        sym = leaf->sym->owner_sym->symbol;
     else
         return;
     if (!sym)

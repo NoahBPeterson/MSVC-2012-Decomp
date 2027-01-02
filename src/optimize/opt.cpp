@@ -281,7 +281,7 @@ static __forceinline void RetypeDst(Tuple *instr, TupleType type)
 }
 
 // An operation on operands shortened from a wider integer type is done in the wider type, and the result shortened.
-// @ 0x101ddda0 forced counts entry=0 fill; speed off; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; reg base ecx; reg convert#2 eax; slot _dst$1$10801 -4; slot _wanted -8; slot tv715 -12; slot _target -8; frame align pad; slot _lifted -28; slot _next -24; order 17 10 < 13
+// @ 0x101ddda0 forced counts entry=0 fill; speed off; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; reg base ecx; reg convert#2 eax; slot _dst$1$10855 -4; slot _wanted -8; slot tv715 -12; slot _target -8; frame align pad; slot _lifted -28; slot _next -24; order 17 10 < 13
 Tuple *__fastcall OptPopShortenConvert(Tuple *instr, Tuple *parent)
 {
     switch (instr->opcode_u32) {

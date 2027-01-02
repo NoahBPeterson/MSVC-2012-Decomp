@@ -32,7 +32,7 @@ static __forceinline bool IsUnaliased(Tuple *leaf)
         return false;
     tagSYM *sym = SymOf(leaf);
     return (Read_kind(sym) == 4 || Read_kind(sym) == 3 || Read_kind(sym) == 5 || Read_kind(sym) == 6)
-        && (!(sym->field_9 & 2) || !(sym->field_a & 0x80));
+        && (!(sym->flags & 2) || !(sym->field_a & 0x80));
 }
 
 // SsaObtainStackAndBv (0x1005df70), from rename_t155.cpp. It is here because the callers rely on what it does not do: it
@@ -69,13 +69,13 @@ static __forceinline int IsRenamedInstr(Tuple *t)
 {
     if (!(t->flags & 1))
         return 0;
-    if (t->kind == 0x15 && t->opcode == 0x555)
+    if (t->kind == 0x15 && t->opcode_u32 == 0x555)
         return 0;
-    if (t->opcode != 0x577) {
-        if (t->opcode == 0x547 || t->opcode == 0x54e || t->opcode == 0x54d || t->opcode == 0x54c)
+    if (t->opcode_u32 != 0x577) {
+        if (t->opcode_u32 == 0x547 || t->opcode_u32 == 0x54e || t->opcode_u32 == 0x54d || t->opcode_u32 == 0x54c)
             return 0;
-        if (t->kind == 0x14 && t->opcode != 0x574 && t->opcode != 0x58f && t->opcode != 0x583 &&
-            t->opcode != 0x571 && t->opcode != 0x56f && t->opcode != 0x573)
+        if (t->kind == 0x14 && t->opcode_u32 != 0x574 && t->opcode_u32 != 0x58f && t->opcode_u32 != 0x583 &&
+            t->opcode_u32 != 0x571 && t->opcode_u32 != 0x56f && t->opcode_u32 != 0x573)
             return 0;
     }
     if (tlsContext.haveDead) {
@@ -201,7 +201,7 @@ static __forceinline void PushDefRename(Tuple *t, Tuple *leaf, int hash, tagBLOC
     ren->prev = below;
     *stack = ren;
     GetOrAddNode(inUse, hash)->bits |= BIT_masks[hash & 63];
-    if (t->opcode == 0x529)
+    if (t->opcode_u32 == 0x529)
         ren->killActions = below->killActions;
     tlsContext.renames[leaf->defNo] = ren;
 }
@@ -213,7 +213,7 @@ static __forceinline void PushPhiLval(Tuple *phi, tagBLOCK *block)
     leaf->ud_link = phi;
     int hash;
     if (leaf->kind == 7)
-        hash = leaf->hash;
+        hash = leaf->field_28;
     else
         hash = SsaOptHshLeaf(leaf);
     PushDefRename(phi, leaf, hash, block);
@@ -222,7 +222,7 @@ static __forceinline void PushPhiLval(Tuple *phi, tagBLOCK *block)
 static __forceinline void RenameInstr(tagBLOCK *block, Tuple *t, SSACLASS cls)
 {
     if (cls == SSACLASS_ONE || cls == SSACLASS_TWO) {
-        if (t->opcode == 0x529) {
+        if (t->opcode_u32 == 0x529) {
             if (cls == SSACLASS_TWO || !IsUnaliased(t->dst))
                 SsaGoptPushPhiLval(t, block);
         } else {
@@ -232,7 +232,7 @@ static __forceinline void RenameInstr(tagBLOCK *block, Tuple *t, SSACLASS cls)
             SsaOptKillReaching(t, block, cls);
             SsaGoptRenameLvals(block, t, cls);
         }
-    } else if (t->opcode == 0x529) {
+    } else if (t->opcode_u32 == 0x529) {
         PushPhiLval(t, block);
     } else {
         SsaGoptRenameRvals(block, t, cls);
@@ -252,7 +252,7 @@ void SsaGoptOptimize(tagFUNC *func, int, SSACLASS cls)
         if (!(block->field_10[2] & 1)) {
             block->field_10[2] |= 1;
             for (Tuple *t = block->first->next; t != block->last; t = t->next) {
-                if (IsRenamedInstr(t) || (t->kind == 0x15 && t->opcode == 0x555))
+                if (IsRenamedInstr(t) || (t->kind == 0x15 && t->opcode_u32 == 0x555))
                     RenameInstr(block, t, cls);
             }
         }

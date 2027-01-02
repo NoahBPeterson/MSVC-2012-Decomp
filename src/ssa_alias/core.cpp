@@ -21,7 +21,7 @@ tagOPTRENAME *SsaOptPushDefRename(Tuple *t, SSA_CONTEXT ctx, Tuple *leaf, int ha
 // from one copy of this to the next, so every function names the one it has first.
 static __forceinline bool NotShared(tagSYM *sym)
 {
-    return !(sym->bits9 & 2) || !(sym->bitsA & 0x80);
+    return !(sym->flags & 2) || !(sym->field_a & 0x80);
 }
 
 static __forceinline tagOPTRENAME *Pop(tagOPTRENAME **stacks, int n)
@@ -35,13 +35,13 @@ static __forceinline bool IsScalar3456(Tuple *leaf)
 {
     unsigned char kind = leaf->kind;
     if (NoCodeGenPass.value)
-        return kind == 1 || kind == 2 && leaf->sym->bits44 & 4;
+        return kind == 1 || kind == 2 && leaf->sym->flags_44 & 4;
     if (kind == 1)
         return true;
     if (kind != 2)
         return false;
     tagSYM *sym = leaf->sym;
-    if (sym->owner->field_10)
+    if (sym->owner_sym->field_10)
         return false;
     // volatile: the original compares the class in memory each time.
     volatile unsigned char *cls = &sym->kind;
@@ -52,10 +52,10 @@ static __forceinline bool IsScalar5346(Tuple *leaf)
 {
     unsigned char kind = leaf->kind;
     if (NoCodeGenPass.value)
-        return kind == 1 || kind == 2 && leaf->sym->bits44 & 4;
+        return kind == 1 || kind == 2 && leaf->sym->flags_44 & 4;
     if (kind == 1)
         return true;
-    if (kind != 2 || leaf->sym->owner->field_10)
+    if (kind != 2 || leaf->sym->owner_sym->field_10)
         return false;
     unsigned char cls = leaf->sym->kind;
     return (cls == 5 || cls == 3 || cls == 4 || cls == 6) && NotShared(leaf->sym);
@@ -65,10 +65,10 @@ static __forceinline bool IsScalar4536(Tuple *leaf)
 {
     unsigned char kind = leaf->kind;
     if (NoCodeGenPass.value)
-        return kind == 1 || kind == 2 && leaf->sym->bits44 & 4;
+        return kind == 1 || kind == 2 && leaf->sym->flags_44 & 4;
     if (kind == 1)
         return true;
-    if (kind != 2 || leaf->sym->owner->field_10)
+    if (kind != 2 || leaf->sym->owner_sym->field_10)
         return false;
     unsigned char cls = leaf->sym->kind;
     return (cls == 4 || cls == 5 || cls == 3 || cls == 6) && NotShared(leaf->sym);
@@ -79,10 +79,10 @@ static __forceinline bool IsScalarReread(Tuple *leaf)
 {
     unsigned char kind = leaf->kind;
     if (NoCodeGenPass.value)
-        return kind == 1 || kind == 2 && leaf->sym->bits44 & 4;
+        return kind == 1 || kind == 2 && leaf->sym->flags_44 & 4;
     if (kind == 1)
         return true;
-    if (kind != 2 || leaf->sym->owner->field_10)
+    if (kind != 2 || leaf->sym->owner_sym->field_10)
         return false;
     tagSYM *sym = *(tagSYM *volatile *)&leaf->sym;
     volatile unsigned char *cls = &sym->kind;
@@ -159,7 +159,7 @@ void SsaOptimizeAliasedEnd(tagFUNC *func)
         int lists = 0;
         for (Tuple *leaf = t->src; leaf || lists++ == 0 && (leaf = t->dst); leaf = leaf->next)
             if (IsTracked(leaf) && !IsScalar4536(leaf)) {
-                leaf->tag = 0;
+                leaf->field_14 = 0;
                 leaf->link = 0;
             }
     }
@@ -208,7 +208,7 @@ int SsaOptIsAliasedRenameCandidate(Tuple *t)
     if (kind != 2 && kind != 6)
         return 0;
     if (kind == 2) {
-        if (t->sym->owner->field_10)
+        if (t->sym->owner_sym->field_10)
             return 1;
         if (Read_kind(t) != 6)
             return 0;

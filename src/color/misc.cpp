@@ -12,9 +12,9 @@ int __fastcall BetterToDefer(tagSYM *)
 // @ 0x101b74a0 exact
 tagBLOCK *__fastcall ColGetInstrBlock(Tuple *t)
 {
-    if (t->kind != 0x19 || t->sym == 0)
+    if (t->kind != 0x19 || t->sym28 == 0)
         return ColGetInstrBlock(t->prev);
-    return (tagBLOCK *)t->sym;
+    return (tagBLOCK *)t->sym28;
 }
 
 // @ 0x101b6ab0 exact

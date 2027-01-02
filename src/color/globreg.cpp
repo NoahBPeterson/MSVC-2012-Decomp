@@ -36,7 +36,7 @@ tagBV *__fastcall UpdateAffectedGlobregs(tagFUNC *func, GLOBREGLASS_ENUM cls, ta
             tagSYM *gr = ColGetGlobreg(bit);
             gr->flags |= GLOBREG_SPLIT;
             if ((gr->flags & GLOBREG_HAS_REFS) || !BetterToDefer(gr)) {
-                if (!(gr->flags & GLOBREG_NO_RECALC) && CanRecalc(gr->def) && gr->available->head)
+                if (!(gr->flags & GLOBREG_NO_RECALC) && CanRecalc(gr->def_40) && gr->available->head)
                     TryToRecalc(gr);
             }
         }
@@ -46,7 +46,7 @@ tagBV *__fastcall UpdateAffectedGlobregs(tagFUNC *func, GLOBREGLASS_ENUM cls, ta
         for (unsigned long bit = SbvNext(splits); bit != -1UL; bit = SbvNext(0)) {
             tagSYM *gr = ColGetGlobreg(bit);
             gr->flags |= GLOBREG_SPLIT;
-            if (!(gr->flags & GLOBREG_NO_RECALC) && CanRecalc(gr->def))
+            if (!(gr->flags & GLOBREG_NO_RECALC) && CanRecalc(gr->def_40))
                 TryToRecalc(gr);
             if (!extra) {
                 extra = BvAllocPbv(MEMPOOL_COLOR_BV);

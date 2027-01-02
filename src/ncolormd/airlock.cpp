@@ -15,7 +15,7 @@ unsigned char __fastcall NColMdRequiresSingleSuccAirlock(tagSYM *sym, tagBLOCK *
             Tuple *x = t->src;
             if (x && x->kind == KIND_REG) {
                 tagSYM *reg = x->reg;
-                if (!reg || sym->field_c == reg->field_c)
+                if (!reg || sym->root == reg->root)
                     return 1;
             }
         }

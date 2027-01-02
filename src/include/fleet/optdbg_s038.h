@@ -1,9 +1,10 @@
 // src/optdbg/optdbg.h as fleet session s038 wrote it; its files build with this one
 // Declarations reconstructed from the code of optdbg.obj. New members and classes are appended as functions need them.
 #pragma once
+#include "symbol.h"
 #include <vector>
 #include <list>
-#include "fleet/tuple_s038.h"
+#include "tuple.h"
 #include "pool.h"
 
 struct InlinedFrame;
@@ -204,19 +205,6 @@ protected:
 
 } // namespace OptDbg
 
-struct tagSYM {
-    int field_0;                                    // +0
-    void *field_4;                                  // +4
-    unsigned char field_8[1];                       // +8
-    char field_9[3];                                // +9
-    tagSYM *field_c;                                // +0xc
-    char field_10[0x14];                            // +0x10
-    tagSYM *field_24;                               // +0x24
-    int field_28;                                   // +0x28
-    tagSYM *field_2c;                               // +0x2c
-    char field_30[8];                               // +0x30
-    char field_38[0x30];                            // +0x38
-};
 
 namespace OptDbg {
 

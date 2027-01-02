@@ -1,5 +1,6 @@
 // What the vectoriser's walks over a loop's statements share. Offsets are read off the code of 17.00.61030.
 #pragma once
+#include "symbol.h"
 
 struct tagFUNC;
 struct tagBV;
@@ -8,97 +9,15 @@ struct tagSYMBOL;
 struct tagBLOCK;
 enum ISA_AVAILABILITY { ISA_NONE };
 enum tagMEMPOOL { POOL_0 };
-enum { KIND_REG = 1, KIND_BLOCK = 0x19 };      // Tuple::kind
-enum { TUPLE_IS_INSTR = 1 };                   // Tuple::flags
 
-class TupleType {
-public:
-    unsigned bits;                 // bits 12..16: the base type
-    static bool EquivType(const TupleType &a, const TupleType &b);
-    __forceinline unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-    TupleType() {}
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
 // Declared here and not taken from tuple.h, whose makers lack some of the public signatures.
-class Tuple {
-public:
-    typedef void (__fastcall *Insert)(Tuple *, Tuple *);
-
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e, condition;
-    TupleType type;                // 0x10
-    int field_14;                  // SSA number * 4 + 2 bits, or the memory reference
-    Tuple *prev;                   // 0x18; of an operand: the instruction it belongs to
-    tagBLOCK *block;
-    int field_20;
-    tagSYM *sym;                   // 0x24
-    union { int field_28; tagSYM *reg; };
-    int field_2c;
-    Tuple *src;                    // 0x30
-    Tuple *dst;
-    int field_38;
-    int field_3c;                  // a DO loop's record, a branch's condition setters, a selection's condition
-    int field_40, field_44;
-    unsigned short intrinNum;      // 0x48
-
-    unsigned short get_intrinNum();
-    static Tuple *AppendDst(Tuple *t, Tuple *dst);
-    static Tuple *AppendSrc(Tuple *t, Tuple *src);
-    static void ChangeSDSUtoSDMU(Tuple *t);
-    static Tuple *Copy(Tuple *t, tagMEMPOOL pool);
-    static tagBLOCK *FindBlock(Tuple *t);
-    static Tuple *FindNextInstr(Tuple *t);
-    static Tuple *FindNextOpcode(Tuple *t, unsigned long opcode);
-    static Tuple *FindSrcSym(Tuple *t, tagSYM *sym);
-    static Tuple *FindUse(Tuple *t, Tuple **leaf);
-    static void InsertAfter(Tuple *where, Tuple *t);
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static void InsertListAfter(Tuple *where, Tuple *list, Tuple *tail);
-    static Tuple *MakeBlock();
-    static Tuple *MakeBranch(unsigned long opcode, unsigned char cond, Tuple *label, Tuple *leaf, Tuple *cmp,
-                             Insert insert, Tuple *where);
-    static Tuple *MakeDoLoop(unsigned long opcode, Insert insert, Tuple *where);
-    static Tuple *MakeLabel(tagSYMBOL *sym);
-    static Tuple *MakeQuestion(unsigned long opcode, TupleType type, Tuple *dst, Tuple *cmp, Tuple *a, Tuple *b,
-                               unsigned char cond, Insert insert, Tuple *where);
-    static Tuple *MakeTmpCompare(unsigned long opcode, TupleType type, Tuple *a, Tuple *b, Insert insert, Tuple *where);
-    static Tuple *MakeTmpReg(TupleType type);
-    static Tuple *MakeTmpUnary(unsigned long opcode, TupleType type, Tuple *a, Insert insert, Tuple *where);
-    static Tuple *MakeTmpVar(TupleType type);
-    static Tuple *MakeUnary(unsigned long opcode, TupleType type, Tuple *dst, Tuple *a, Insert insert, Tuple *where);
-    static void Remove(Tuple *t, int);
-    static void RemoveEx(Tuple *t);
-    static void RemoveSrc(Tuple *t, Tuple *src);
-    static Tuple *ReplaceAndUnlinkDst(Tuple *t, Tuple *old, Tuple *leaf);
-    static Tuple *ReplaceAndUnlinkSrc(Tuple *t, Tuple *old, Tuple *leaf);
-    static Tuple *ReplaceSrc(Tuple *t, Tuple *old, Tuple *leaf);
-    static void Unlink(Tuple *t);
-    static Tuple *UnlinkDst(Tuple *t, Tuple *dst);
-    static void UnlinkList(Tuple *first, Tuple *last);
-    static Tuple *UnlinkSrc(Tuple *t, Tuple *src);
-};
 
 struct SymBase {
     char field_0[0x10];
     tagSYM *next;                  // more than one symbol shares the storage
 };
 
-struct tagSYM {
-    char field_0[8];
-    unsigned char regClass;        // 8
-    char field_9[3];
-    SymBase *base;                 // 0xc
-    char field_10[8];
-    Tuple *def;                    // 0x18: the only definition
-    int field_1c;
-    unsigned number;               // 0x20
-    int size, offset;              // 0x24: which part of the storage
-};
 
 // A statement of a loop is a basic block here.
 struct tagBLOCK {

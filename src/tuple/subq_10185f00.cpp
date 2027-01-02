@@ -29,11 +29,11 @@ int Tuple::ListUsesRegInternal(Tuple *list, tagSYM *reg)
                 if (!HasBranchLabel(list))
                     return 1;
                 if (IsRealBranch(list)) {
-                    Tuple *target = list->src->sym->label.target;
+                    Tuple *target = list->src->sym->target;
                     if (ListUsesRegInternal(target, reg))
                         return 1;
                 } else {
-                    list = list->src->sym->label.target;
+                    list = list->src->sym->target;
                 }
             }
         }

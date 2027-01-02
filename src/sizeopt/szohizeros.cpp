@@ -1,5 +1,5 @@
 // Counting the high (leading) zero bits of a tuple's small integer value.
-#include "fleet/tuple_s012.h"
+#include "tuple.h"
 
 // @ 0x10142920 forced 0,1,2,10,12,13,14,15,27,28,3,4,6,22,26,25,7,8,9,11,24,5,16,18,19,20,21,17,23
 int __fastcall SzoHiZeros(Tuple *t)

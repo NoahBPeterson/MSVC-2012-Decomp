@@ -1,6 +1,6 @@
 // build: /Zc:wchar_t-
 // Whether two tuples have matching pragmas.
-#include "fleet/tuple_s012.h"
+#include "tuple.h"
 
 extern __declspec(noreturn) void __fastcall assert(const unsigned short *msg, int line);
 class ValidateNoWorkerWrite;

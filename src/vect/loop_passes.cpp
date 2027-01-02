@@ -6,6 +6,17 @@ struct tagFUNC;
 
 READ_THEN_CHECK(SizeOf, size)     // an instruction has a flag there
 
+// The block that a label starts; the original reads it from the tuple's block field (the one at 0x28).
+static __forceinline tagBLOCK *LabelBlockOf(Tuple *label) { return label->bb; }
+
+// The same as NextLoopBlock in loopinfo.h, with LabelBlockOf.
+static __forceinline tagBLOCK *NextLoopBlockOf(tagBLOCK *block)
+{
+    if (KindOf(PrevOf(block->end)) == 0x1f)
+        return LabelBlockOf(PrevOf(block->end)->next);
+    return block->next;
+}
+
 // A loop of the flow graph.
 typedef tagLOOP *(__fastcall *LoopCallback)(tagFUNC *, tagLOOP *);
 
@@ -54,8 +65,8 @@ Tuple *__fastcall sub_10163be0(tagFUNC *func, Tuple *loop)
 {
     Tuple *sibling = InfoOf(loop)->sibling;
     if (InfoOf(loop)->field_b4) {
-        LinkedBlock *before = ((LinkedBlock *)BlockOf(loop->prev))->prev;
-        LinkedBlock *after = (LinkedBlock *)BlockOf(loop->next);
+        LinkedBlock *before = ((LinkedBlock *)LabelBlockOf(loop->prev))->prev;
+        LinkedBlock *after = (LinkedBlock *)LabelBlockOf(loop->next);
         LinkedBlock *block = after->prev;
         while (block != before) {
             LinkedBlock *prev = block->prev;
@@ -107,8 +118,8 @@ Tuple *__fastcall sub_10163a80(tagFUNC *, Tuple *loop)
     LoopInfo *info = InfoOf(loop);
     if (!info->vectorized)
         return info->sibling;
-    tagBLOCK *end = BlockOf(info->last);
-    for (tagBLOCK *block = BlockOf(info->first); block != end; block = NextLoopBlock(block)) {
+    tagBLOCK *end = LabelBlockOf(info->last);
+    for (tagBLOCK *block = LabelBlockOf(info->first); block != end; block = NextLoopBlockOf(block)) {
         Tuple *next;
         for (Tuple *t = block->start->next, *stop = block->end; t != stop; t = next) {
             next = t->next;

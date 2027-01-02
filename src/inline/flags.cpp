@@ -1,5 +1,5 @@
 // Parent flags for inlining.
-#include "fleet/tuple_s012.h"
+#include "tuple.h"
 
 // @ 0x101c9f50 exact
 int __fastcall InlSetParentFlags(int a, int b, int c, int d, int e, int f)

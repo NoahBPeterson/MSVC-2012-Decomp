@@ -26,7 +26,7 @@ void RefCounting::RemoveEHFromRefInstr(tagFUNC *func, Tuple *instr)
         if (t->opcode == 0x54e || t->opcode == 0x54d) {
             Tuple *branch = next;
             if (next->kind == KIND_BLOCK) {
-                tagBLOCK *target = (tagBLOCK *)t->src->sym->label.target->field_28;
+                tagBLOCK *target = (tagBLOCK *)t->src->sym->target->field_28;
                 tagBLOCK *block = (tagBLOCK *)next->field_28;
                 for (tagARC *arc = block->outgoing; arc; arc = arc->nextOut) {
                     if (arc->destination == target) {

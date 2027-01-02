@@ -25,7 +25,7 @@ void InsertIndirectCallCheck(tagFUNC *fn, Tuple *t)
         HandlePogo(Tuple::MakeBranch(0x546, 1, label, cmp->dst, cmp, Tuple::InsertAfter, cmp));
     }
     Tuple *cell = Tuple::MakeIndir(0x4ff, g_103e79ac, 0, 0, table, Tuple::Copy(index->dst, POOL_0), 1, 0xff);
-    cell->alignment = 3;
+    cell->exponent = 3;
     Tuple *load = Tuple::MakeTmpReg(g_103e79ac);
     load = Tuple::MakeUnary(0x510, g_103e79ac, load, cell, Tuple::InsertAfter, index);
     Tuple *bit = Tuple::MakeTmpVar(g_103e79a4);

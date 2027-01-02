@@ -1,6 +1,6 @@
 // Testing whether the ranges of a loop give lousy coverage.
 #include "loop.h"
-#include "fleet/tuple_s003.h"
+#include "tuple.h"
 #include "context.h"
 #include "block.h"
 

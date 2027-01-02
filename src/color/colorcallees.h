@@ -21,7 +21,7 @@ __declspec(noinline) void __fastcall FoldTooCheapDefs(tagFUNC *func, tagBV *)
 {
     for (tagBLOCK *block = *func->blocks; block; block = block->next)
         for (Tuple *t = block->last; t != block->first; t = t->prev)
-            if (t->opcode == 0x519 && t->src->reg->def)
+            if (t->opcode == 0x519 && t->src->reg->def_40)
                 FindPrevInstrBB(t);
 }
 
@@ -31,7 +31,7 @@ __declspec(noinline) void __fastcall SpillObvious(tagFUNC *func, GLOBREGLASS_ENU
     tagBV *spilled = 0;
     for (unsigned long r = SbvNext(globregs); r != (unsigned long)-1; r = SbvNext(0)) {
         tagSYM *sym = ColGetGlobreg(r);
-        if (sym->field_28 < 2 && sym->benefit > 0 && sym->def && sym->def->opcode != 0x518) {
+        if (sym->offset < 2 && sym->benefit_44 > 0 && sym->def_40 && sym->def_40->opcode != 0x518) {
             ColSpill(func, sym);
             if (!spilled) {
                 spilled = BvAllocPbv(MEMPOOL_COLOR_BV);

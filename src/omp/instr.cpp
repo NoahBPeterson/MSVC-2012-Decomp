@@ -1,8 +1,6 @@
 // OpenMP lowering: helpers that walk and rewrite the instruction list.
 // Passing a TupleType by value builds the stack temporary the original shows
-// (push ecx / mov [esp], eax), so TupleType here has the copy constructor of
-// tuple.h; fleet/tuple_s060.h's TupleType does not, which is why this file
-// declares its own Tuple rather than including the fleet header.
+// (push ecx / mov [esp], eax): the copy constructor of the TupleType in tuple.h does that.
 #include "symbol.h"
 #include "tuple.h"
 

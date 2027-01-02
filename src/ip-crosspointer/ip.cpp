@@ -1,7 +1,7 @@
 // The interprocedural cross-pointer analysis: mark the gen blocks of a range.
 #include "func.h"
 #include "bitvector.h"
-#include "fleet/tuple_s083.h"
+#include "tuple.h"
 
 struct tagSYMBOL;
 struct _WPAANALYSIS;

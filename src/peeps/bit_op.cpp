@@ -1,4 +1,5 @@
 // Turning a logical operation with a single-bit constant into the operation on the bit's number.
+#define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
 #include "peep_types.h"
 #include "context.h"
 
@@ -33,7 +34,7 @@ void PpBitOp(Tuple *t, unsigned long opcode)
     unsigned type = *(unsigned short *)&t->type;
     if (SizeOf(type) < 4)
         return;
-    unsigned __int64 value = Read_next(src)->Value();
+    unsigned __int64 value = Read_next(src)->constValue;
     if (opcode == 0x14) {
         value = ~value;
         if (SizeOf(type) == 4)

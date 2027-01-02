@@ -47,8 +47,8 @@ tagSYM *AddSymToList(tagSYM *list, tagSYM *sym)
 {
     sym->field_34 = (int)list;
     if (list)
-        list->field_38->field_10 = sym;
-    sym->field_38->field_10 = 0;
+        list->field_38_bv->field_10 = sym;
+    sym->field_38_bv->field_10 = 0;
     return sym;
 }
 

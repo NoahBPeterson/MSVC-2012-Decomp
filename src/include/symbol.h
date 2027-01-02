@@ -19,7 +19,7 @@ struct tagSYMLIST;
 struct tagSYM {
     TupleType type;
     union {
-        tagSYMBOL *symbol, *fe, *local, *info_4, *sym_4;
+        tagSYMBOL *symbol, *fe, *symbol_4, *local, *info_4, *sym_4;
         int field_4;
         tagSYM *field_4_sym, *variable, *base_4, *source, *value, *symbol_sym, *def_4, *definition_4, *next_4, *location;
         void *symbol_p, *ssr, *name_4;
@@ -81,7 +81,7 @@ struct tagSYM {
         Tuple *use_1c;
     };
     union {
-        unsigned number, key, index, bit, reg, id, regnum, bitIndex, flags_20, size_20, flags_20_u, physReg_20, bitNumber, attrib;
+        unsigned number, regno, globalRegno, key, index, bit, reg, id, regnum, bitIndex, flags_20, size_20, flags_20_u, physReg_20, bitNumber, attrib;
         int number_int, reg_int, id_int, storage_20, regId, index_int, kind_20;
         unsigned char flags_20_b;
         unsigned short line;
@@ -96,10 +96,10 @@ struct tagSYM {
         tagSYMBOL *function;
         struct { char pad_24; unsigned char field_25; };
     };
-    union { int offset, size_28, number_28, bitOffset; unsigned offset_u, number_28_u; tagSYM *field_28_sym; };
+    union { int offset, low_bound, size_28, number_28, bitOffset; unsigned offset_u, number_28_u; tagSYM *field_28_sym; };
     union {
         int field_2c, encoding, offset_2c, stackOffset, code, bit_2c, home_2c, frameOffset_2c;
-        tagSYM *field_2c_sym, *freeNext, *renamed, *nextDead, *nextFree, *symList, *whole_2c;
+        tagSYM *field_2c_sym, *rename, *freeNext, *renamed, *nextDead, *nextFree, *symList, *whole_2c;
         Tuple *value_2c, *constant, *operand, *leaf;
         unsigned index_2c, code_u;
         tagBLOCK *firstBlock, *first_2c;
@@ -122,7 +122,7 @@ struct tagSYM {
                 tagSYM *field_34_sym, *next_34, *classNext, *replacement, *nextPreferred, *nextMade, *nextInitial, *nextLocal,
                     *link_34, *nextMember, *preferred, *nextLive, *previous, *outerScope, *nextInOverlay, *nextPreference,
                     *nextExtra, *prev;
-                void *field_34_p;
+                void *field_34_p, *undo_list;
                 struct {
                     union { unsigned char field_34_b, kind_34, storage_34, alignment_34; };
                     union { unsigned char field_35, flags_35, kind_35, labelKind, subcls; char kind35; };
@@ -141,7 +141,7 @@ struct tagSYM {
                 tagSYMLIST *members_symlist;
                 tagSYMBOL *addressSymbol;
                 struct {
-                    union { unsigned char nestDepth, marked, live, depth; };
+                    union { unsigned char nestDepth, storeCount, marked, live, depth; };
                     union { unsigned char field_39, usedOutside, isDead, dead, highGarbage; };
                     union { unsigned char flags3a, usedInside, flags_3a_b; };
                     union { unsigned char byAddress, flags_3b; };
@@ -203,7 +203,7 @@ struct tagSYM {
         struct { char to_47[0x13]; unsigned short field_47; };
         struct { char to_5d[0x29]; unsigned short priority_5d; };
         struct { char to_3a_bits[6]; unsigned short flag_3a_0 : 1; unsigned short isInductionVariable : 1; unsigned short field_3a_2 : 1;
-            unsigned short : 4; unsigned short flag_3a_7 : 1; };
+            unsigned short isCandidate : 1; unsigned short isLiveOutside : 1; unsigned short : 2; unsigned short flag_3a_7 : 1; };
         struct { char to_44_bits[0x10]; unsigned char manyDefs : 1; unsigned char manyUses : 1; };
         struct { char to_4d_read[0x19]; unsigned char read; unsigned char written; };
         struct { char to_60_bits[0x2c]; unsigned short intrinMoved : 1; unsigned short intrinVaries : 1; };

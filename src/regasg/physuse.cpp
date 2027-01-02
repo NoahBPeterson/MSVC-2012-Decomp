@@ -9,7 +9,7 @@ int __fastcall RegFindPhysRegUse(Tuple *t, unsigned long reg, Tuple **out)
     CContext *state = &tlsContext;
     __assume(state != 0);
     tagSYM *sym = state->regmap[reg];
-    int cls = sym->field_c;
+    int cls = sym->field_c_int;
     Tuple *p = t->next;
     while (p->kind != KIND_BLOCK) {
         ++count;
@@ -18,11 +18,11 @@ int __fastcall RegFindPhysRegUse(Tuple *t, unsigned long reg, Tuple **out)
             for (u = p->src; u; u = u->next) {
                 if (u->kind == KIND_REG) {
                     tagSYM *s = u->reg;
-                    if (s->field_c == cls) {
+                    if (s->field_c_int == cls) {
                         if (sym == s)
                             break;
-                        if (sym->field_28 < s->field_28 + s->field_24 &&
-                            s->field_28 < sym->field_28 + sym->field_24)
+                        if (sym->offset < s->offset + s->offset_24 &&
+                            s->offset < sym->offset + sym->offset_24)
                             break;
                     }
                 }

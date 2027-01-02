@@ -1,4 +1,5 @@
 #pragma once
+#include "symbol.h"
 
 struct tagSYMBOL {
     char field_0[0x1c];
@@ -17,15 +18,3 @@ struct StackLocation {
     int offset;
 };
 
-struct tagSYM {
-    int field_0;
-    StackLocation *location;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char flags_a;
-    unsigned char field_b;
-    tagSYM *equiv;
-    tagSYM *nextEquiv;
-    char field_14[0x18];
-    int offset;
-};

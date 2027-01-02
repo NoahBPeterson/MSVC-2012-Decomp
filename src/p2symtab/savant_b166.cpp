@@ -102,7 +102,7 @@ void __fastcall EncCondCodes(tagFUNC *func)
         Tuple *next = t->next;
         int opcode = t->opcode;
         if (opcode == 0x54e) {
-            target = t->src->sym->label.target;
+            target = t->src->sym->target;
             Tuple *prev = Tuple::FindPrevInstr(next);
             if (prev && Tuple::HasFallThrough(prev)) {
                 Tuple *label = Tuple::MakeLabel(newlabel());

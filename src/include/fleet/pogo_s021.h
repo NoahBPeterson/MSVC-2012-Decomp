@@ -1,7 +1,7 @@
 // src/pogo/pogo.h as fleet session s021 wrote it; its files build with this one
 // Types and declarations for pogo.obj (the profile-guided optimisation support).
 #pragma once
-#include "fleet/tuple_s021.h"
+#include "tuple.h"
 #include "context.h"
 
 struct tagFUNC;

@@ -38,12 +38,12 @@ static __forceinline Tuple *FindVaryingOperand(Tuple *leaf)
         if (IsSymOrReg(leaf)) {
             if (IsSymOrRegAgain(leaf) && Read_sym(leaf)->field_18)
                 return leaf;
-            if (Read_sym(leaf)->field_9 & 2)
+            if (Read_sym(leaf)->flags & 2)
                 return leaf;
             if (Read_sym(leaf)->kind != 3 && Read_sym(leaf)->kind != 4 && Read_sym(leaf)->kind != 5
                 && Read_sym(leaf)->kind != 6)
                 return leaf;
-            if (Read_sym(leaf)->owner->type.BaseType() == 6 || Read_sym(leaf)->owner->type.BaseType() == 7)
+            if (Read_sym(leaf)->owner_sym->type.BaseType() == 6 || Read_sym(leaf)->owner_sym->type.BaseType() == 7)
                 return leaf;
         } else if (leaf->kind == 6)
             return leaf;
@@ -77,15 +77,15 @@ void WvmUndoAttemptUndo(tagSYM *sym, Tuple *t, tagWVMUNDOINFO *undo, int recalc)
         if (leaf->kind != KIND_SYM)
             continue;
         tagSYM *s = leaf->sym;
-        if (s->owner->field_10)
+        if (s->owner_sym->field_10)
             continue;
         tagSYM *seen;
-        for (seen = sources; seen; seen = seen->nextUndo)
+        for (seen = sources; seen; seen = seen->next_34)
             if (seen == s)
                 break;
         if (seen)
             continue;
-        s->nextUndo = sources;
+        s->next_34 = sources;
         sources = s;
         Tuple *def = leaf->ud_link;
         if (!def)
@@ -96,7 +96,7 @@ void WvmUndoAttemptUndo(tagSYM *sym, Tuple *t, tagWVMUNDOINFO *undo, int recalc)
     }
     if (!sources)
         return;
-    if (sources->nextUndo) {
+    if (sources->next_34) {
         tagWVMUNDOINFO *u;
         for (u = undos; u; u = u->nextSource) {
             if (u->lastUse >= undo->lastUse || u->lastUseBlock == undo->lastUseBlock)
@@ -110,7 +110,7 @@ void WvmUndoAttemptUndo(tagSYM *sym, Tuple *t, tagWVMUNDOINFO *undo, int recalc)
             return;
     }
     tagWVMUNDOINFO *u = undos;
-    for (; sources; sources = sources->nextUndo, u = u->nextSource)
+    for (; sources; sources = sources->next_34, u = u->nextSource)
         if (u->next && u->next->position < undo->lastUse)
             break;
     if (sources)
@@ -149,11 +149,11 @@ void WvmUndoAttemptUndo(tagSYM *sym, Tuple *t, tagWVMUNDOINFO *undo, int recalc)
             Tuple::InsertBefore(use, copy);
             Tuple *value = Tuple::MakeTmpReg(copy->type);
             Tuple::ReplaceDst(copy, copy->dst, value);
-            value->sym->field_18 = copy;
+            value->sym->def = copy;
             Tuple::ReplaceSrc(use, src, value);
         }
         if (!uses)
             break;
     }
-    Tuple::Remove(t);
+    Tuple::Remove(t, 0);
 }

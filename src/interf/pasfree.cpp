@@ -70,7 +70,7 @@ tagUSERSCOPELIST *ItfPushNestedLocals(tagUSERSCOPELIST *list, Tuple *scope)
 // @ 0x1018aee0 forced 0,1,7,8,10,11,2,5,3,4,9,6
 int ItfSymIsInScopes(tagUSERSCOPELIST *list, tagSYM *sym)
 {
-    void *key = (void *)sym->field_c->field_4;
+    void *key = (void *)sym->root->field_4;
     if (!key)
         return 0;
     for (; list; list = list->next)

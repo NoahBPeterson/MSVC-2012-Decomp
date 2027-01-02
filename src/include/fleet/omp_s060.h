@@ -2,7 +2,7 @@
 // Declarations of the OpenMP lowering helpers, in omp.obj and elsewhere.
 // The signatures reproduce the decorated names in the public symbol file.
 #pragma once
-#include "fleet/tuple_s060.h"
+#include "tuple.h"
 
 struct tagSYM;
 struct tagSYMBOL;

@@ -4,21 +4,17 @@
 #include "callees.h"
 static __forceinline CContext *State() { CContext *s = &tlsContext; __assume(s != 0); return s; }
 
-struct TupleSize {
-    static unsigned short Of(TupleType type) { return type.bits & 0xfff; }
-};
-
 extern const TupleType g_103e7370, g_103e736c, g_103e7368;
 
 tagSYM *__fastcall UnlinkFromList(tagSYM *list, tagSYM *sym);
 unsigned __fastcall PogoFgScaleCount(__int64 count);
 
-static bool CopyOperandType(const TupleType &type)
+static bool __fastcall CopyOperandType(const TupleType &type)
 {
     if (TupleType::EquivType(type, g_103e7370) || TupleType::EquivType(type, g_103e736c) || TupleType::EquivType(type, g_103e7368))
         return true;
-    unsigned kind = type.BaseType();
-    return kind >= 12 && kind <= 14 && TupleSize::Of(type) <= 16;
+    unsigned kind = type.Base();
+    return kind >= 12 && kind <= 14 && type.Size() <= 16;
 }
 
 // Ignores its second argument. Its callers rely on that.
@@ -34,7 +30,7 @@ __declspec(noinline) int __fastcall MscIsTupCopy(Tuple *t, int)
             return 0;
         // fall through
     case 0x154: case 0x159: case 0x33e: case 0x342:
-        return TupleSize::Of(t->type) < 16;
+        return t->type.Size() < 16;
     default:
         return 0;
     }
@@ -81,22 +77,28 @@ static __forceinline tagSYM *RegOf(Tuple *op)
     return *field ? *field : 0;
 }
 
+static void CountStore(tagSYM *sym)
+{
+    unsigned char &count = sym->storeCount;
+    count++;
+}
+
 static __forceinline unsigned long *PogoBitOf(tagSYM *variable)
 {
-    unsigned long **field = &variable->pogoBit;
+    unsigned long **field = (unsigned long **)&variable->defs_38;
     return *field ? *field : 0;
 }
 
 static __forceinline Tuple *IndexOf(Tuple *op)
 {
-    Tuple **field = &op->index;
+    Tuple **field = &op->src;                           // the operand's index shares its place with an instruction's src
     return *field ? *field : 0;
 }
 
 // Volatile so that it is loaded before the compare (`mov al, [eax+0x24] / cmp [edi+0x24], al`), not compared in memory.
 static __forceinline unsigned char ConditionOf(Tuple *t)
 {
-    return *(volatile unsigned char *)&t->condition;
+    return *(volatile unsigned char *)&t->field_24_byte;
 }
 
 static __forceinline tagSYM *IndexRegOf(Tuple *op)
@@ -185,10 +187,10 @@ void __fastcall Spillcosts(tagFUNC *func, GLOBREGLASS_ENUM cls, tagBV *globregs)
                         PogoBlockSets *sets;
                         if (!tlsContext.favorSpeed || !(sets = block->pogoSets) || !PogoBitOf(op->sym) ||
                             SbvTestBit(sets->stored, *PogoBitOf(op->sym))) {
-                            sym->benefit -= CmdStoreCost(op->sym) * weight;
+                            sym->benefit_44 -= CmdStoreCost(op->sym) * weight;
                             sym->flags |= GLOBREG_HAS_REFS;
                         }
-                        sym->CountStore();
+                        CountStore(sym);
                         sym->marks |= MARK_REFERENCED;
                         if ((op->flags2 & OPND_LAST_USE) && !(op->flags2 & OPND_SUBREG)) {
                             Tuple *def = RegFindInDstList(sym, t);
@@ -251,20 +253,20 @@ void __fastcall Spillcosts(tagFUNC *func, GLOBREGLASS_ENUM cls, tagBV *globregs)
                         } else if (IsCandidate(sym)) {
                             if (t->opcode != OP_LOAD)
                                 assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\amd64\\colormd.c", 0xbb);
-                            sym->benefit -= CmdLoadCost(op->sym) * weight;
+                            sym->benefit_44 -= CmdLoadCost(op->sym) * weight;
                             sym->flags |= GLOBREG_HAS_REFS;
                             if (op->flags2 & OPND_AIRLOCK)
                                 sym->marks |= MARK_AIRLOCK;
                             if (!(sym->flags & GLOBREG_NO_RECALC)) {
                                 if (op->prev && !UsesNonGlobregRegs(t)) {
-                                    if (sym->def && (sym->def->opcode != t->opcode || Tuple::CmpInstrs(sym->def, t) ||
-                                                     t->condition != ConditionOf(sym->def)))
+                                    if (sym->def_40 && (sym->def_40->opcode != t->opcode || Tuple::CmpInstrs(sym->def_40, t) ||
+                                                     t->field_24_byte != ConditionOf(sym->def_40)))
                                         sym->flags |= GLOBREG_NO_RECALC;
                                 } else {
                                     sym->flags |= GLOBREG_NO_RECALC;
                                 }
                             }
-                            sym->def = t;
+                            sym->def_40 = t;
                             SbvMinus(sym->available, physLive);
                             if (!sym->firstBlock)
                                 sym->firstBlock = block;
@@ -318,8 +320,8 @@ void __fastcall Spillcosts(tagFUNC *func, GLOBREGLASS_ENUM cls, tagBV *globregs)
 
         for (s = referenced; s; s = s->nextList) {
             if (!s->phys) {
-                int blockWeight = s->blockWeight;
-                s->blockWeight = 0;
+                int blockWeight = s->weight;
+                s->weight = 0;
                 s->priority += blockWeight * count;
                 s->marks &= ~MARK_REFERENCED;
             }
@@ -328,8 +330,8 @@ void __fastcall Spillcosts(tagFUNC *func, GLOBREGLASS_ENUM cls, tagBV *globregs)
         for (s = live; s; s = s->nextList) {
             if (s->marks & MARK_REFERENCED) {
                 s->marks &= ~MARK_REFERENCED;
-                s->priority += s->blockWeight * count;
-                s->blockWeight = 0;
+                s->priority += s->weight * count;
+                s->weight = 0;
             } else if (tlsContext.profileMode == 2) {
                 s->priority -= weight;
             } else {

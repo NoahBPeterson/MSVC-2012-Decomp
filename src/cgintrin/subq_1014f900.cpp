@@ -1,4 +1,7 @@
 // Expands a memcmp into a loop over its elements.
+// The original's TupleType constructor is out of line, and its Init is noalias.
+#define TUPLETYPE_MAKE
+#define TUPLETYPE_INIT __declspec(noalias)
 #include "expand_b210.h"
 
 extern const unsigned char TupCCUnsigned[];
@@ -88,7 +91,7 @@ Tuple *CgiMemcmpLoop(Tuple *instr, Tuple **args, int size, int count, int mode, 
     Tuple::MakeUnary(0x13b, elementType, value, a, Tuple::InsertBefore, step);
     t = Tuple::MakeBinary(0x32, elementType, flags, value, b, Tuple::InsertBefore, instr);
     flags->sym->def = t;
-    Tuple *differ = mode == 4 ? branch->src->target->label : Tuple::MakeLabel(newlabel());
+    Tuple *differ = mode == 4 ? branch->src->symbol_24->label : Tuple::MakeLabel(newlabel());
     Tuple::MakeBranch(0xff, 2, differ, flags, t, Tuple::InsertBefore, instr);
     flags = Tuple::MakePhysRegTmpReg(0x161, g_103fa608);
     Tuple *last = Tuple::MakeBinary(0x32, g_103fa5bc, flags, index, length, Tuple::InsertBefore, instr);
@@ -123,7 +126,7 @@ Tuple *CgiMemcmpLoop(Tuple *instr, Tuple **args, int size, int count, int mode, 
         break;
     }
     case 3:
-        Tuple::MakeBranch(0x103, 0, branch->src->target->label, 0, 0, Tuple::InsertBefore, instr);
+        Tuple::MakeBranch(0x103, 0, branch->src->symbol_24->label, 0, 0, Tuple::InsertBefore, instr);
         Tuple::InsertBefore(instr, differ);
         // fall through
     case 4:

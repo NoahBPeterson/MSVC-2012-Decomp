@@ -1,20 +1,13 @@
 // src/list/list.h as fleet session s050 has it; files written against that version build with this one
 // The assembly lister (list.obj). Layouts and names read off the code of 17.00.61030.
 #pragma once
-#include "fleet/tuple_s050.h"
+#include "symbol.h"
+#include "tuple.h"
 #include "pool.h"
 #include <string>
 #include "context.h"
 #include "access.h"
 
-struct tagSYM {
-    char pad_0[4];
-    tagSYMBOL *field_4;                             // a symbol to print, when present
-    char pad_8[4];
-    tagSYM *field_c;                                // inner symbol, when present
-    char pad_10[0x10];
-    int field_20;
-};
 struct tagFUNC;
 struct tagMOD;
 struct initil;

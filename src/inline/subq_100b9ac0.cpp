@@ -1,7 +1,12 @@
 // build: /Zc:wchar_t-
 // Puts the actual argument where an inlinee's instruction uses the formal (inline.obj).
+#define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
 #include "rewrite_b177.h"
 #include "context.h"
+
+// TupleType::Size without the cast to unsigned short.
+static __forceinline unsigned short SizeOf(const TupleType &type) { return type.bits & 0xfff; }
+
 
 // The next two read through a reference whose address is asserted. The assertion is always true and makes no code, but it
 // keeps each read a value of its own: the original tests a kind and a def again where it has just read them.
@@ -41,9 +46,9 @@ static __forceinline void MoveDefBefore(Tuple *instr, Tuple *def)
 void RewriteFormal(Tuple *instr, Tuple *formal, Tuple *(*replace)(Tuple *, Tuple *, Tuple *))
 {
     tagSYM *base = formal->sym->base;
-    if (!base->references)
+    if (!base->field_1c)
         return;
-    tagACTUAL *argument = base->actual;
+    tagACTUAL *argument = (tagACTUAL *)base->field_34_sym;
     Tuple *actual = argument->value;
     if (!actual)
         return;
@@ -54,7 +59,7 @@ void RewriteFormal(Tuple *instr, Tuple *formal, Tuple *(*replace)(Tuple *, Tuple
             unsigned long op = IsKind3Or4(actual->sym) || IsKind5Or6(actual->sym) ? OP_AUTO_SYM : OP_STATIC_SYM;
             Tuple *dst = instr->dst;                // read before the compare, as in the original
             (found == dst ? Tuple::ReplaceDst : Tuple::ReplaceSrc)(instr, ref,
-                Tuple::MakeSym(op, ref->type, SymMakeEquiv(argument->value->sym, ref->type, ref->type.Size(), 0)));
+                Tuple::MakeSym(op, ref->type, SymMakeEquiv(argument->value->sym, ref->type, SizeOf(ref->type), 0)));
             return;
         }
         if (KindOf(actual) == KIND_INT_CONST) {
@@ -68,12 +73,12 @@ void RewriteFormal(Tuple *instr, Tuple *formal, Tuple *(*replace)(Tuple *, Tuple
     }
     if (KindOf(formal) == KIND_DATA_ADDR) {
         unsigned long op = IsKind3Or4(actual->sym) || IsKind5Or6(actual->sym) ? OP_AUTO_SYM : OP_STATIC_SYM;
-        tagSYM *sym = SymMakeEquiv(argument->value->sym, formal->sym->type, formal->sym->size, formal->sym->offset);
+        tagSYM *sym = SymMakeEquiv(argument->value->sym, formal->sym->type, formal->sym->size_u, formal->sym->offset);
         actual = Tuple::MakeDataAddr(op, sym);
-        if (sym->base->addressTaken)
+        if (sym->base->field_10)
             SymSetAddrTaken(sym);
         else
-            sym->field_9 |= 2;
+            sym->flags |= 2;
     }
     if (actual->type.bits == formal->type.bits) {
         replace(instr, formal, actual);
@@ -81,7 +86,7 @@ void RewriteFormal(Tuple *instr, Tuple *formal, Tuple *(*replace)(Tuple *, Tuple
         switch (actual->kind) {
         case KIND_REG:
         case KIND_SYM: {
-            tagSYM *sym = SymMakeEquiv(actual->sym, formal->type, formal->type.Size(), formal->sym->offset);
+            tagSYM *sym = SymMakeEquiv(actual->sym, formal->type, SizeOf(formal->type), formal->sym->offset);
             Tuple *leaf;
             if (CheckedKind(actual) == KIND_SYM)
                 leaf = Tuple::MakeSym(actual->opcode, formal->type, sym);

@@ -2,6 +2,7 @@
 // These mirror the layouts the compiler uses; offsets are taken from the
 // disassembly of the functions in src/mdmiscw/.
 #pragma once
+#include "symbol.h"
 
 struct tagBV;
 struct tagSYM;
@@ -38,42 +39,6 @@ struct MdTuple {
 };
 
 // tagSYM is a managed-back-end symbol (local or parameter).
-struct tagSYM {
-    void *vtable;                                   // +0
-    tagSYM *next;                                   // +4
-    int field_8;                                    // +8
-    unsigned char field_c;                          // +0xc kind
-    unsigned char field_d;
-    unsigned char field_e;
-    unsigned char field_f;
-    int field_10;
-    int field_14;                                   // +0x14
-    MdTuple *field_18;                              // +0x18
-    unsigned char field_1c;                         // +0x1c flags
-    unsigned char field_1d;
-    unsigned short field_1e;
-    MdTuple *field_20;                              // +0x20
-    MdTuple *field_24;                              // +0x24
-    tagSYM *field_28;                               // +0x28
-    tagSYM *field_2c;                               // +0x2c
-    tagSYM *field_30;                               // +0x30
-    MdTuple *field_34;                              // +0x34
-    int field_38;
-    int field_3c;
-    int field_40;
-    int field_44;
-    MdTuple *field_48;
-    int field_4c;
-    int field_50;
-    void *field_54;                                 // +0x54
-    int field_58;
-    int field_5c;
-    int field_60;
-    int field_64;
-    MdTuple *field_68;
-    int field_6c;
-    int field_4;                                    // +4 name storage alias
-};
 
 struct tagBV {
     int field_0;

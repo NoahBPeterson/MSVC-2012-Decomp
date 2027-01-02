@@ -37,7 +37,7 @@ static __forceinline int SimpleVarLeaf(Tuple *t, int noCodeGen)
     if (kind != 2)
         return 0;
     tagSYM *sym = t->sym;
-    if (*(void **)((char *)sym->field_c + 0x10) != 0)
+    if (*(void **)((char *)sym->root + 0x10) != 0)
         return 0;
     SymLeafFlags *flags = (SymLeafFlags *)sym;
     if (flags->kind == 4 || flags->kind == 5 || flags->kind == 3 || flags->kind == 6)

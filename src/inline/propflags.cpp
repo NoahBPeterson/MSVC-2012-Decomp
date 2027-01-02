@@ -1,6 +1,6 @@
 // Propagating function flags from one function record to another.
 // build: ltcg
-#include "fleet/tuple_s012.h"
+#include "tuple.h"
 #include "accessors.h"
 #include "func.h"
 

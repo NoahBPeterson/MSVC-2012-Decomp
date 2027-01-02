@@ -1,5 +1,6 @@
 // Addresses with a constant base: the constant that a move before put into a register goes into the address itself, and
 // the address operand becomes one of opcode 0x504 (PpCreateSegOff: segment and offset).
+#define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
 #include "peep_types.h"
 #include "context.h"
 
@@ -59,7 +60,7 @@ void PpCreateSegOff(Tuple *t)
             return;
         Tuple *base = src->src;
         tagSYM *sym = base->sym->base;
-        if (sym->kind != 3 || sym->uses != 1 || sym->defs != 1)
+        if (sym->kind != 3 || sym->refs != 1 || sym->defCount != 1)
             return;
         Tuple *def = t->prev;
         if (def->opcode != OP_MOV || KindOf(DstOf(def)) != KIND_REG || DstOf(def)->sym != sym ||
@@ -70,11 +71,11 @@ void PpCreateSegOff(Tuple *t)
         unsigned char dstKind = dstSym->kind;
         if (dstKind != 3 && dstKind != 1)
             return;
-        if (dst->reg && dstSym->field_20 != FIRST_REG)
+        if (dst->reg && dstSym->number_int != FIRST_REG)
             return;
         Tuple *use;
         if (dstKind == 3) {
-            if (dstSym->uses != 1 || dstSym->defs != 1)
+            if (dstSym->refs != 1 || dstSym->defCount != 1)
                 return;
             if (!(t->next->flags & 1))
                 return;
@@ -102,9 +103,9 @@ void PpCreateSegOff(Tuple *t)
             return;
         Tuple *base = dst->src;
         tagSYM *sym = base->sym->base;
-        if (sym->kind != 3 || sym->uses != 1 || sym->defs != 1)
+        if (sym->kind != 3 || sym->refs != 1 || sym->defCount != 1)
             return;
-        Tuple *load = sym->def;
+        Tuple *load = sym->def_38;
         if (load->opcode != OP_MOV || DstOf(load)->sym != sym || KindOf(SrcOf(load)) != KIND_CONST)
             return;
         base->operandFlags &= ~PART_OF_ADDRESS;
@@ -127,9 +128,9 @@ void PpCreateSegOff(Tuple *t)
         } else {
             Tuple::ReplaceSrc(t, src, reg);
         }
-        tmp->defs = 1;
-        tmp->uses = 1;
-        tmp->def = mov;
+        tmp->defCount = 1;
+        tmp->refs = 1;
+        tmp->def_38 = mov;
         tmp->use = t;
         PpEliminateMoves(mov);
     }

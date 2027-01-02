@@ -2,29 +2,10 @@
 // The helpers are the other back-end entry points; only their public names are known.  The declarations
 // below are the ones the reconstructions call with, and are kept local to this directory.
 #pragma once
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYM {
-    int field_0;
-    int field_4;
-    union { int field_8; unsigned char byte_8; };
-    union { tagSYM *field_c; unsigned char byte_c; };
-    int field_10;
-    int field_14;
-    int field_18;
-    int field_1c;
-    int field_20;
-    int field_24;
-    int field_28;
-    int field_2c;
-    int field_30;
-    int field_34;
-    void *field_38;
-    tagSYM *field_3c;
-    int field_40;
-    int field_44;
-};
 
 struct tagBLOCK;
 struct tagSYMBOL;

@@ -13,7 +13,7 @@ static __forceinline unsigned BaseTypeOf(const TupleType &type)
 
 static __forceinline bool IsCandidate(Tuple *leaf, tagSYM *candidate)
 {
-    return leaf->kind == KIND_REG && leaf->sym->field_c == candidate;
+    return leaf->kind == KIND_REG && leaf->sym->root == candidate;
 }
 
 // The refused opcodes are three lists: the original tests 0x11 and 0x15, and 0x162 and 0x163, one after the other,

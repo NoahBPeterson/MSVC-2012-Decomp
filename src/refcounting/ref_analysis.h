@@ -1,24 +1,7 @@
 #pragma once
+#include "symbol.h"
 #include "flowblocks.h"
 
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind, flags, flags_a, field_b;
-    tagSYM *root;
-    int field_10;
-    int lifetime;
-    Tuple *definition;
-    int field_1c;
-    unsigned reg;
-    char field_24[0xd];
-    unsigned char flags_31;
-#pragma pack(push, 1)
-    struct {
-        char field_32[5];
-        Tuple *target;
-    } label;
-#pragma pack(pop)
-};
 
 struct PushState {
     PushState *next;

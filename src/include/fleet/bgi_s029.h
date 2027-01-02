@@ -2,6 +2,7 @@
 // Shared declarations for the buffer/instrumentation objects (bgi.obj).
 #include "context.h"
 #pragma once
+#include "symbol.h"
 #pragma pack(push, 1)
 
 struct tagMOD;
@@ -11,46 +12,9 @@ struct tagBLOCK;
 struct tagNSYMLIST { char gap[0x70]; };          // _tag_NSYMLIST
 struct _tag_NSYMLIST { char gap[0x70]; };
 struct Tuple;
-class TupleType { public: unsigned bits; };
 struct tagSYMBOL;
 
-class Tuple {
-public:
-    void *vtable;                                // 0x00
-    Tuple *next;                                 // 0x04
-    int opcode;                                  // 0x08
-    unsigned char kind;                          // 0x0c
-    unsigned char flags;                         // 0x0d
-    unsigned char field_e;                       // 0x0e
-    unsigned char condition;                     // 0x0f
-    TupleType type;                              // 0x10
-    int field_14;                                // 0x14
-    Tuple *prev;                                 // 0x18
-    tagBLOCK *block;                             // 0x1c
-    unsigned short line;                         // 0x20
-    unsigned short field_22;                     // 0x22
-    int field_24;                                // 0x24
-    int field_28;                                // 0x28
-    int field_2c;                                // 0x2c
-    Tuple *src;                                  // 0x30
-    Tuple *dst;                                  // 0x34
-    char gap_38[0x10];                           // 0x38..0x47
-    unsigned short word48;                       // 0x48
-    char gap_4a[6];                              // 0x4a..0x4f
-    static tagSYMBOL *__fastcall GetCallFeSym(Tuple *t);
-    static void __fastcall Unlink(Tuple *t);
-    static void __fastcall InsertBefore(Tuple *where, Tuple *t);
-    static void __fastcall ChangeToAddress(Tuple *t);
-};
 
-struct tagSYM {
-    char *name;                                  // 0x00
-    char gap_04[4];                              // 0x04
-    Tuple *def;                                  // 0x08
-    char gap_0c[0x1c];                           // 0x0c..0x27
-    int low_bound;                               // 0x28, used as a size/offset
-    int high_bound;                              // 0x2c
-};
 
 struct tagSYMBOL {
     void *vtable;                                // 0x00

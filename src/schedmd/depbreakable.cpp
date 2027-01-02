@@ -61,7 +61,7 @@ __declspec(noinline) tagDAGEDGE *DagBackwardDep(tagDAGNODE *on, tagDAGNODE *node
 }
 
 // The tests are macros: the profile of the original knows each use of them apart, which a shared inline function does not.
-#define USES_STACK_POINTER(op) (Read_kind(op) == KIND_REG && (op)->reg->field_20 == 5)
+#define USES_STACK_POINTER(op) (Read_kind(op) == KIND_REG && (op)->reg->reg == 5)
 
 // The first operand of kind k in the list that starts at first.
 #define FIND_OPERAND(op, first, k) \

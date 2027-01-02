@@ -45,7 +45,7 @@ static __forceinline unsigned char KindOf(Tuple *t)
 
 static __forceinline tagSYMBOL *SymbolOf(Tuple *t)
 {
-    tagSYMBOL *symbol = t->sym->owner->symbol;
+    tagSYMBOL *symbol = t->sym->owner_sym->symbol;
     __assume(t != 0);
     return symbol;
 }

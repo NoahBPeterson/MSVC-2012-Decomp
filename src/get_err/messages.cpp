@@ -1,7 +1,7 @@
 // build: /Zc:wchar_t-
 // Compiler diagnostic message tables.
 // The public names encode the text pointer as `unsigned short *` (PAG); keep that spelling so the symbols match.
-#include "fleet/tuple_s084.h"
+#include "tuple.h"
 
 typedef unsigned short MsgChar;
 

@@ -147,7 +147,7 @@ void PogoFgPrepFinalFG(tagFUNC *func)
             }
         }
         Tuple *last = block->last->prev;
-        if (!(last->opcode == 0x551 && !last->condition && last->prev->opcode != 0x570) &&
+        if (!(last->opcode_u32 == 0x551 && !last->condition_3c && last->prev->opcode_u32 != 0x570) &&
             Tuple::FindNextLabelOrInstrBB(block->first))
             block->number = number++;
         else
@@ -170,7 +170,7 @@ int PogoFgRemoveSimulatedSEHFlow(tagFUNC *func)
             for (ScopeExit *exit = scope->exits; exit; exit = exit->next) {
                 if (exit->tuple) {
                     tagBLOCK *from = Tuple::FindBlock(exit->tuple);
-                    DeleteArc(func, FindArc(from, handler->label->symbol->label->prev->block));
+                    DeleteArc(func, FindArc(from, handler->label_30->symbol->label->prev->bb));
                 }
             }
         }
@@ -183,16 +183,16 @@ int PogoFgRemoveSimulatedSEHFlow(tagFUNC *func)
         if (!probe || !block->preds || block->preds->nextPred)
             continue;
         if (probe->kind == PROBE_CALL) {
-            if (t->opcode == 0x56e || !block->prev || !block->prev->succs || block->prev->succs->nextSucc)
+            if (t->opcode_u32 == 0x56e || !block->prev || !block->prev->succs || block->prev->succs->nextSucc)
                 continue;
         } else if (probe->kind != PROBE_INTRINSIC || !probe->isCall || !probe->mayThrow) {
             continue;
         }
-        if (t->opcode == 0x549) {
+        if (t->opcode_u32 == 0x549) {
             Tuple *after = t->next;
             probe->simulated = 0;
-            Tuple::Remove(after);
-            Tuple::Remove(block->first->prev);
+            Tuple::Remove(after, 0);
+            Tuple::Remove(block->first->prev, 0);
             block = block->prev;
             PogoFgMergeBlockInternal(func, block, block->next, 1);
         } else {

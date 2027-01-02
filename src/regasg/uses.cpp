@@ -5,13 +5,13 @@
 // @ 0x101e40a0 exact
 int __fastcall RegUsedAgain(Tuple *t)
 {
-    int cls = ((tagSYM *)t->field_28)->field_c;
+    int cls = ((tagSYM *)t->field_28)->field_c_int;
     while (t = t->next) {
         if (t->kind != KIND_REG)
             continue;
-        if (((tagSYM *)t->field_28)->field_c != cls)
+        if (((tagSYM *)t->field_28)->field_c_int != cls)
             continue;
-        if (((tagSYM *)t->field_24)->field_8 != 1)
+        if (((tagSYM *)t->field_24)->kind != 1)
             return 1;
     }
     return 0;

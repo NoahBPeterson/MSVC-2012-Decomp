@@ -26,10 +26,10 @@ void WvmAllocOverlayedSyms(tagWVMOVERLAY *overlay)
 {
     for (; overlay; overlay = overlay->next) {
         tagSYM *pending = overlay->pending;
-        int slot = pending->kind == 3 ? pending->slot : pending->symbol->slot;
-        for (tagSYM *sym = overlay->current; sym; sym = sym->candidate) {
+        int slot = pending->kind == 3 ? pending->field_2c : pending->symbol->slot;
+        for (tagSYM *sym = overlay->current; sym; sym = sym->field_34_sym) {
             if (sym->kind == 3)
-                sym->slot = slot;
+                sym->field_2c = slot;
             else {
                 sym->symbol->slot = slot;
                 if (((WvmOptions *)tlsContext.module)->flags & 0x1000)

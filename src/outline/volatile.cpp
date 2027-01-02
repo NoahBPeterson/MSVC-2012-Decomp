@@ -1,5 +1,5 @@
 // Marking the tuples of an outlined region volatile.
-#include "fleet/tuple_s062.h"
+#include "tuple.h"
 
 #pragma pack(push, 1)
 struct VolTuple {

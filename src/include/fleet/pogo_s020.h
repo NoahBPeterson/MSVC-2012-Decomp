@@ -1,7 +1,7 @@
 // src/include/pogo.h as fleet session s020 wrote it; its files build with this one
 // Types and names from pogo.obj. The layouts are read off the code of 17.00.61030.
 #pragma once
-#include "fleet/tuple_s020.h"
+#include "tuple.h"
 #include "context.h"
 
 struct tagFUNC;

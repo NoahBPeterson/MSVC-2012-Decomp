@@ -1,5 +1,6 @@
 // build: ltcg
 // Addressing global data through the image base when several instructions can share it.
+#define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
 #include "peep_types.h"
 #include "context.h"
 
@@ -45,7 +46,7 @@ void PpOptimizeGlobalAddrs(tagFUNC *func)
     for (tagSYMCHUNK *chunk = ((tagSYMTABLE *)tlsContext.symtab)->chunks; chunk; chunk = chunk->next)
         for (tagSYM *sym = chunk->syms; sym < chunk->end; sym++)
             if (sym->kind != 0x10)
-                sym->uses = 0;
+                sym->uses_44 = 0;
 
     int haveBase = 0;
     unsigned count = 0;
@@ -62,15 +63,15 @@ void PpOptimizeGlobalAddrs(tagFUNC *func)
                 count++;
             }
         } else if (PpDstUsedInAddr(t)) {
-            if (!(sym->uses & USED_IN_ADDRESS)) {
-                sym->uses |= USED_IN_ADDRESS;
-                if (!(sym->uses & USED_OTHERWISE))
+            if (!(sym->uses_44 & USED_IN_ADDRESS)) {
+                sym->uses_44 |= USED_IN_ADDRESS;
+                if (!(sym->uses_44 & USED_OTHERWISE))
                     count++;
             }
         } else {
-            if (!(sym->uses & USED_OTHERWISE)) {
-                sym->uses |= USED_OTHERWISE;
-                if (sym->uses & USED_IN_ADDRESS)
+            if (!(sym->uses_44 & USED_OTHERWISE)) {
+                sym->uses_44 |= USED_OTHERWISE;
+                if (sym->uses_44 & USED_IN_ADDRESS)
                     count--;
             }
         }
@@ -90,7 +91,7 @@ void PpOptimizeGlobalAddrs(tagFUNC *func)
         tagSYM *sym = src->sym;
         if (sym->symbol == ImageBaseSsr && ImageBaseSsr)
             continue;
-        if (sym->uses & USED_OTHERWISE)
+        if (sym->uses_44 & USED_OTHERWISE)
             continue;
         if (!PpDstUsedInAddr(t))
             continue;

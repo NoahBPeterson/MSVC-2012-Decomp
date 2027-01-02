@@ -43,7 +43,7 @@ int __fastcall SchmdDecoderCallbacks(Tuple *t)
             return 3;
         return 2;
     case 0x158:
-        if (t->dst->kind == KIND_REG && (RegAttrib[t->dst->reg->field_20] & 2))
+        if (t->dst->kind == KIND_REG && (RegAttrib[t->dst->reg->flags_20] & 2))
             return 3;
         return SchmdHasMemoryAccesses(t, 1, 0) ? 2 : 1;
     case 0x200:

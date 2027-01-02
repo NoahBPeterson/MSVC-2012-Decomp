@@ -55,12 +55,12 @@ __int64 PogoFgAirlockCount(tagARC *arc, tagBLOCK *block)
     if (!probe)
         return arc->count;
     __int64 count = 0;
-    Tuple *other = Tuple::FindPrev(last->condition, KIND_BLOCK);
+    Tuple *other = Tuple::FindPrev(last->condition_3c, KIND_BLOCK);
     tagBLOCK *to = arc->to;
-    if (to == other->block)
+    if (to == other->bb)
         count = probe->defaultCount;
-    for (SwitchCase *item = last->cases; item; item = item->next)
-        if (to == Tuple::FindPrev(item->label, KIND_BLOCK)->block)
+    for (SwitchCase *item = (SwitchCase *)last->cases; item; item = item->next)
+        if (to == Tuple::FindPrev(item->label, KIND_BLOCK)->bb)
             count += item->counts->count;
     return count;
 }
@@ -80,9 +80,9 @@ __int64 PogoFgDynamicInstrCount(tagFUNC *func)
                 continue;
             if (IsJump(t) && Tuple::HasBranchLabel(t)) {
                 Tuple *next = Tuple::FindNextLabelOrInstr(t);
-                if (next && next->kind == KIND_LABEL && t->label->symbol->label == next)
+                if (next && next->kind == KIND_LABEL && t->label_30->symbol->label == next)
                     continue;
-                if (t->label->symbol->label->next->kind == 0x18)
+                if (t->label_30->symbol->label->next->kind == 0x18)
                     continue;
             }
             count += block->count;
@@ -98,7 +98,7 @@ void PogoFgFixJccToJcc(Tuple *branch, Tuple *target, int chain)
     tagPROBEINFO *probe = branch->probe;
     if (chain) {
         do {
-            Tuple *label = branch->label->symbol->label;
+            Tuple *label = branch->label_30->symbol->label;
             __assume(label != 0);                   // invented: gives the symbol's pointer the original's register
             branch = Tuple::FindNextLabelOrInstrBB(label);
             tagPROBEINFO *other = branch->probe;
@@ -121,7 +121,7 @@ void PogoFgFixJccToJcc(Tuple *branch, Tuple *target, int chain)
             } else {
                 other->taken -= probe->taken;
             }
-        } while (branch->label->symbol->label != target);
+        } while (branch->label_30->symbol->label != target);
     } else {
         tagPROBEINFO *other = target->probe;
         if (State()->flakyCounts && other->notTaken < probe->taken)
@@ -147,8 +147,8 @@ void PogoFgPushCountsUp(Tuple *t, __int64 count)
 {
     for (; t; t = t->prev) {
         if (t->kind == KIND_BLOCK) {
-            t->block->count += count;
-        } else if (t->kind == KIND_BRANCH && (t->condition || IsConditionalOpcode(t)) && !(t->flags & TUPLE_FLAG_8)) {
+            t->bb->count += count;
+        } else if (t->kind == KIND_BRANCH && (t->condition_3c || IsConditionalOpcode(t)) && !(t->flags & TUPLE_FLAG_8)) {
             tagPROBEINFO *probe = t->probe;
             probe->notTaken += count;
             CheckCount(probe->notTaken);
@@ -156,7 +156,7 @@ void PogoFgPushCountsUp(Tuple *t, __int64 count)
             CheckCount(probe->taken);
             return;
         } else if (t->kind == KIND_LABEL ||
-                   (t->kind == KIND_BRANCH && !(t->condition || IsConditionalOpcode(t)))) {
+                   (t->kind == KIND_BRANCH && !(t->condition_3c || IsConditionalOpcode(t)))) {
             return;
         }
     }
@@ -184,7 +184,7 @@ void PogoFgHandleTRE(tagBLOCK *block, Tuple *call, Tuple *)
             Tuple *next = call->next;
             if (next->kind != KIND_PRAGMA || next->opcode != OP_PROBE)
                 break;
-            Tuple::Remove(next);
+            Tuple::Remove(next, 0);
         }
     }
     Tuple *branch = Tuple::FindPrevInstr(block->last);

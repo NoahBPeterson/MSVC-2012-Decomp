@@ -1,6 +1,6 @@
 // The type-information mapping visitor: it renames a type index for each record's dependencies.
 // The lf* structures are CodeView type records; their fields are read at the offsets the code uses.
-#include "fleet/tuple_s077.h"
+#include "tuple.h"
 #include "leaves.h"
 
 #pragma pack(push, 1)

@@ -18,7 +18,7 @@ int CanAvoidTempCopy(Tuple *copy, Tuple *value)
         return (((unsigned short)leaf->type.bits ^ (unsigned short)value->type.bits) & 0xfff) == 0;
     }
     if (KindIs(value, 0x180)) {
-        if (KindIs(leaf, 0xffe) && leaf->isBase)
+        if (KindIs(leaf, 0xffe) && leaf->isMemRefReg)
             return 0;
         return 1;
     }

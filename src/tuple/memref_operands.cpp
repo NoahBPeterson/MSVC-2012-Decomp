@@ -1,18 +1,23 @@
 #include "search_types.h"
 #include "context.h"
 
+static unsigned IsMemRef(const Tuple *t)
+{
+    return (1u << t->kind) & 0x60;
+}
+
 // @ 0x1019b780 forced 0,4,5,9,6,8,1,3,10,12,11,7,2
 void Tuple::AttachInstrMemRefRegs(Tuple *instr)
 {
     int found = 0;
     for (Tuple *p = instr->dst; p; p = p->next) {
-        if (p->IsMemRef()) {
+        if (IsMemRef(p)) {
             p->operandFlags &= ~0x8000;
             found = 1;
         }
     }
     for (Tuple *p = instr->src; p; p = p->next) {
-        if (p->IsMemRef()) {
+        if (IsMemRef(p)) {
             p->operandFlags &= ~0x8000;
             found = 1;
         }

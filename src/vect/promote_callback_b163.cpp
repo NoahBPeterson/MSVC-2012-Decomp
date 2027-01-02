@@ -87,7 +87,7 @@ typedef std::_Tree<std::_Tmap_traits<int, TuplePair, std::less<int>, UTCPoolAllo
 // The original builds the iterator of either branch in the same stack slot.
 static __forceinline void *operator new(size_t, PromoteMap::iterator *where) { return where; }
 
-// @ 0x10174e50 forced 0,1,2,14,3,8,9,10,11,13,4,6,7,5/12; speed off; reg _it$1 ecx; corder _it$4299 < _ssa$4266
+// @ 0x10174e50 forced 0,1,2,14,3,8,9,10,11,13,4,6,7,5/12; speed off; reg _it$1 ecx; corder _it$10673 < _ssa$10640
 void __fastcall sub_10174e50(tagSYMWALKDATA *data)
 {
     Tuple *instr = data->instr;

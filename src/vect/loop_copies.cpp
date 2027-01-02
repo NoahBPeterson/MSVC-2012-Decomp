@@ -20,13 +20,24 @@ static __forceinline tagOPTIONS *CurrentFunction()
     return function;
 }
 
+// The block that a label starts; the original reads it from the tuple's block field (the one at 0x28).
+static __forceinline tagBLOCK *LabelBlockOf(Tuple *label) { return label->bb; }
+
+// The block after `block` in a loop; the same as NextBlock in loopinfo.h, with LabelBlockOf.
+static __forceinline tagBLOCK *NextLoopBlockOf(tagBLOCK *block)
+{
+    if (block->end->prev->kind == 0x1f)
+        return LabelBlockOf(block->end->prev->next);
+    return block->next;
+}
+
 // Narrows the integer conversions of a loop and turns its comparisons into minimum and maximum.
 // @ 0x10161c80 forced 0,1,4,5,6,11,12,14,15,16,17,19,20,2,3,21,13,18/7,8,9,10; conv ?VECT_DemoteIntConvert@@YIPAVTuple@@PAV1@H@Z dead=1; cse L12#5 off
 void __fastcall sub_10161c80(Tuple *loop, int width, ISA_AVAILABILITY &isa)
 {
     LoopInfo *info = InfoOf(loop);
-    tagBLOCK *end = BlockOf(info->last);
-    for (tagBLOCK *block = BlockOf(info->first); block != end; block = NextBlock(block)) {
+    tagBLOCK *end = LabelBlockOf(info->last);
+    for (tagBLOCK *block = LabelBlockOf(info->first); block != end; block = NextLoopBlockOf(block)) {
         Tuple *prev, *stop = block->start;
         for (Tuple *t = block->end->prev; t != stop; t = prev) {
             prev = t->prev;
@@ -51,8 +62,8 @@ void __fastcall sub_10161c80(Tuple *loop, int width, ISA_AVAILABILITY &isa)
 void __fastcall sub_10161d50(tagFUNC *, Tuple *loop)
 {
     LoopInfo *info = InfoOf(loop);
-    tagBLOCK *end = BlockOf(info->last);
-    for (tagBLOCK *block = BlockOf(info->first); block != end; block = NextBlock(block)) {
+    tagBLOCK *end = LabelBlockOf(info->last);
+    for (tagBLOCK *block = LabelBlockOf(info->first); block != end; block = NextLoopBlockOf(block)) {
         Tuple *next, *stop = block->end;
         for (Tuple *t = block->start->next; t != stop; t = next) {
             next = t->next;

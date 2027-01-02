@@ -1,5 +1,6 @@
 // Types and declarations for the MSIL lowering functions (msil.obj).
 #pragma once
+#include "tuple.h"
 
 struct tagBLOCK;
 struct tagCILMETASCOPE;
@@ -16,67 +17,8 @@ enum TyBaseType { TYBT_UNKNOWN = 0 };
 enum TyFEAlign { TYFEA_DEFAULT = 0 };
 enum SR_Action { SRA_DEFAULT = 0 };
 
-enum { KIND_REG = 1, KIND_PAS = 0x0b, KIND_BLOCK = 0x19, KIND_LABEL = 0x1a };
-enum { TUPLE_IS_INSTR = 1 };
 
-class TupleType {
-public:
-    unsigned bits;                                  // bits 12..16: the base type
-    TupleType() {}
-    TupleType(const TupleType &o) : bits(o.bits) {}
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-    void Init(TyBaseType base, unsigned short align, TyFEAlign fea);
-};
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    tagBLOCK *block;
-    unsigned short line;
-    unsigned short field_22;
-    int field_24;
-    int field_28;
-    int field_2c;
-    Tuple *src;
-    Tuple *dst;
-
-    static void Free(Tuple *t);
-    static void InsertBefore(Tuple *, Tuple *);
-    static Tuple *MakeBranch(unsigned long, unsigned char, Tuple *, Tuple *, Tuple *,
-                             void (__fastcall *)(Tuple *, Tuple *), Tuple *);
-    static Tuple *MakeIntConst(TupleType, __int64);
-    static Tuple *MakeUserAddr(tagSYMBOL *);
-    static Tuple *MakeCodeAddr(unsigned long, tagSYMBOL *);
-    static Tuple *MakeLabel(tagSYMBOL *);
-    static void ChangeToExtract(Tuple *);
-    static Tuple *MakeTmpReg(TupleType);
-    void set_isGcPtrRef(unsigned char);
-    static Tuple *Copy(Tuple *, tagMEMPOOL);
-    static Tuple *MakeTmpUnary(unsigned long, const TupleType, Tuple *, void (__fastcall *)(Tuple *, Tuple *), Tuple *);
-    static Tuple *MakeSym(const TupleType, tagSYM *);
-    static Tuple *MakeSym(unsigned long, TupleType, tagSYM *);
-    static void RemoveDst(Tuple *, Tuple *);
-    static void Remove(Tuple *, int);
-    static Tuple *FindPrevInstr(Tuple *);
-    static void AppendSrc(Tuple *, Tuple *, Tuple *);
-    static Tuple *ChangeToSym(Tuple *);
-    static Tuple *MakeFloatConst(TupleType, s_realt *);
-    static Tuple *MakeUnaryNoDst(const TupleType, Tuple *, void (__fastcall *)(Tuple *, Tuple *), Tuple *);
-    static void MoveRangeBefore(Tuple *, Tuple *, Tuple *);
-    static Tuple *MakeIntrinsic(unsigned long, TupleType, Tuple *, Tuple *, Tuple *, Tuple *, Tuple *,
-                                unsigned short, void (__fastcall *)(Tuple *, Tuple *), Tuple *);
-    static Tuple *MakeReturn(unsigned long, TupleType, Tuple *, Tuple *, void (__fastcall *)(Tuple *, Tuple *), Tuple *);
-    void RdrAddCvts(Tuple *, TupleType *);
-};
 
 struct tagCOMEHMARKER;
 extern tagSYMBOL *__fastcall MSILMakeSsrFromToken(tagCILMETASCOPE *, unsigned long);

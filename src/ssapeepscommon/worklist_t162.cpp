@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 #include "ssa.h"
+#include "symbol.h"
 #include "context.h"
 
 struct tagPPSSAWORKLIST {

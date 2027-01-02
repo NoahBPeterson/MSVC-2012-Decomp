@@ -1,6 +1,6 @@
 // build: /Zc:wchar_t-
 // Small helpers in the x64 code generator.
-#include "fleet/tuple_s065.h"
+#include "tuple.h"
 #include "context.h"
 
 #define TY(t) (*(unsigned short *)&(t)->type & 0xfff)

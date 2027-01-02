@@ -11,7 +11,7 @@ int __fastcall ItfPartialInterfSymLeaf(tagSYM *sym, Tuple *t)
 {
     switch (t->kind) {
     case 1:
-        if (!t->reg || t->reg->byte_8 == 2)
+        if (!t->reg || t->reg->kind == 2)
             return ItfSymsPartialInterf(sym, t->sym);
         break;
     case 2:

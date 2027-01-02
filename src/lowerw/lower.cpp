@@ -1,5 +1,6 @@
 // The walk over a managed function's tuples, and the lowering of its switches and array element checks (lowerw.obj).
 // build: /Zc:wchar_t-
+#define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
 #include "managed.h"
 #include "context.h"
 #include "typemap.h"
@@ -34,7 +35,7 @@ void WvmLower(tagFUNC *func)
             WvmLoStatement(func, t);
             break;
         case 0x14:
-            if (t->opcode != 0x588 || !IsLoweredAtUse(t))
+            if (t->opcode_u32 != 0x588 || !IsLoweredAtUse(t))
                 WvmLoStatement(func, t);
             break;
         case 0x15: case 0x16: case 0x19:
@@ -72,10 +73,10 @@ void WvmLoSwitch(tagFUNC *func, Tuple *t, unsigned char expand)
         return;
     }
     tlsContext.insertPlace = t;
-    for (SwitchCase *c = t->cases; c; c = c->next)
+    for (SwitchCase *c = (SwitchCase *)t->cases; c; c = c->next)
         left = count = c->high + 1;
     WvmMakeUnary(0x66e, g_103f99c4, Tuple::MakeIntConst(g_103fa10c, count));
-    SwitchCase *range = t->cases;
+    SwitchCase *range = (SwitchCase *)t->cases;
     while (range) {
         Tuple *branch = WvmMakeBranch(0x66f, g_103fa134, 0, value < range->low ? t->defaultLabel : range->label);
         Tuple::AppendSrc(branch, Tuple::MakeIntConst(g_103fa10c, left));

@@ -41,7 +41,7 @@ int OmpTransform(tagFUNC *func)
                     break;
                 }
             } else if (t->kind == KindPragma) {
-                switch (t->opcode) {
+                switch (t->opcode_u32) {
                 case 0x5a9: case 0x5aa: case 0x5ab: case 0x5ac: case 0x5ad: case 0x5af:
                     lower = 1;
                     break;

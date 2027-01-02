@@ -45,7 +45,7 @@ void WvmLoBinary(tagFUNC *func, Tuple *t, int checked)
 {
     TupleType type = t->type;
     unsigned long opcode;
-    switch (t->opcode) {
+    switch (t->opcode_u32) {
     case 0x52c:
         opcode = checked ? BySign(type, 0x60f) : 0x60e;
         break;
@@ -70,10 +70,10 @@ void WvmLoBinary(tagFUNC *func, Tuple *t, int checked)
     case 0x534:
         opcode = 0x617 + (type.BaseType() == 2);
         if (type.BaseType() == 5) {
-            if (Read_kind(Read_next(t->src)) == 8 && _FMcompare(1, &Read_next(t->src)->real, &Flzero))
+            if (Read_kind(Read_next(t->src)) == 8 && _FMcompare(1, (const s_realt *)&Read_next(t->src)->real, &Flzero))
                 warning(3, 0x2d3);
         } else if (Read_kind(Read_next(t->src)) == 7 && Read_next(t->src)->constant == 0) {
-            if (!(t->lineFlags & 1) || !SbvTestBit(tlsContext.divisionLines, PhysicalLine(t))) {
+            if (!(t->instrFlags & 1) || !SbvTestBit(tlsContext.divisionLines, PhysicalLine(t))) {
                 warning(3, 0x2d3);
                 SbvSetBit(tlsContext.divisionLines, PhysicalLine(t));
             }
@@ -82,7 +82,7 @@ void WvmLoBinary(tagFUNC *func, Tuple *t, int checked)
     case 0x535:
         opcode = BySign(type, 0x619);
         if (Read_kind(Read_next(t->src)) == 7 && Read_next(t->src)->constant == 0) {
-            if (!(t->lineFlags & 1) || !SbvTestBit(tlsContext.divisionLines, PhysicalLine(t))) {
+            if (!(t->instrFlags & 1) || !SbvTestBit(tlsContext.divisionLines, PhysicalLine(t))) {
                 warning(3, 0x2d4);
                 SbvSetBit(tlsContext.remainderLines, PhysicalLine(t));
             }

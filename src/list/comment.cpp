@@ -43,13 +43,13 @@ void LiPrintBeSym(tagSYM *sym)
 {
     if (!sym) return;
     tagSYM *p = sym;
-    if (p->field_c) p = p->field_c;
-    tagSYMBOL *q = p->field_4;
+    if (p->root) p = p->root;
+    tagSYMBOL *q = p->symbol;
     if (q) {
         LiPrintFeSym(q);
         return;
     }
-    tlsContext.column += LiPrint("tv%d", p->field_20);
+    tlsContext.column += LiPrint("tv%d", p->number_int);
 }
 
 // @ 0x101cfe90 exact

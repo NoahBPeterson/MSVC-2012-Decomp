@@ -1,5 +1,5 @@
 // Vector code generation, x64 machine description: the small functions.
-#include "fleet/tuple_s077.h"
+#include "tuple.h"
 
 // A stub: the 256-bit form of this translate is the one that is used.
 // @ 0x10255760 exact

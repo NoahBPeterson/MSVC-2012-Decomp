@@ -19,9 +19,9 @@ int SsaCountRealUses(int defNo)
     int total = 0;
     for (unsigned i = 0; i < tlsContext.uses[defNo].count; i++) {
         Tuple *use = tlsContext.uses[defNo].list[i].use;
-        Tuple *def = use->field_34;
-        if (def && (def->field_14 >> 2)) {
-            unsigned next = def->field_14 >> 2;
+        Tuple *def = use->dst;
+        if (def && (def->ssaBits >> 2)) {
+            unsigned next = def->ssaBits >> 2;
             unsigned char op = use->secondary_opcode;
             if (op == 1 || op == 0x12 || op == 2) {
                 total += SsaCountRealUses(next);

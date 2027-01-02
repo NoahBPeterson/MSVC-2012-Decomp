@@ -1,5 +1,5 @@
 // Printing the name of an instruction, with its size suffix or condition.
-#include "fleet/tuple_s065.h"
+#include "tuple.h"
 #include "context.h"
 
 char *__fastcall MdGetOpcodeSuffix(int n);

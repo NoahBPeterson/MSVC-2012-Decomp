@@ -8,7 +8,7 @@ tagSYM *__fastcall SehSymLook(sehSymFilterDefTab *tab, unsigned long key)
 {
     sehSymFilterDef *e = tab->buckets[key & 0xf];
     while (e) {
-        if (e->sym->field_20 == key)
+        if (e->sym->flags_20 == key)
             return e->sym;
         e = e->next;
     }
@@ -20,7 +20,7 @@ void __fastcall SehSymPutSym(sehSymFilterDefTab *tab, tagSYM *sym)
 {
     sehSymFilterDef *e = (sehSymFilterDef *)getmem(8, 8);
     e->sym = sym;
-    unsigned idx = sym->field_20 & 0xf;
+    unsigned idx = sym->flags_20 & 0xf;
     e->next = tab->buckets[idx];
     tab->buckets[idx] = e;
 }

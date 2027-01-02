@@ -1,5 +1,5 @@
 // Which opcodes should not be early-merged.
-#include "fleet/tuple_s012.h"
+#include "tuple.h"
 
 // @ 0x101c23f0 exact
 int __fastcall FgMdDontEarlyMerge(Tuple *t)

@@ -30,7 +30,7 @@ static __forceinline int IsRegister(Tuple *leaf)
 // @ 0x10225950 forced frame align on; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1
 Tuple *SehCloneFinally(Tuple *t)
 {
-    tagSEHINFO *info = t->info;
+    tagSEHINFO *info = t->sehInfo;
     Tuple *before = t->prev;
     before->next = 0;
     Tuple *copy = Tuple::CopyUniqueList(Read_next(Read_finallyStart(info)), 0);

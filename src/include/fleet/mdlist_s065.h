@@ -1,25 +1,12 @@
 // src/mdlist/mdlist.h as fleet session s065 has it; files written against that version build with this one
 // Shared declarations for the mdlist.obj functions.
 #pragma once
-#include "fleet/tuple_s065.h"
+#include "symbol.h"
+#include "tuple.h"
 #include "access.h"
 
 struct tagFUNC;
 
-struct tagSYM {
-    char field_0[4];
-    void *field_4;
-    volatile unsigned char field_8;
-    unsigned char field_9;
-    char field_a[2];
-    tagSYM *field_c;
-    char field_10[0x18];
-    int field_28;
-    tagSYM *field_2c;
-    char field_30[6];
-    unsigned char field_36;
-    char field_37[1];
-};
 
 struct tagFUNC {
     tagSYM *field_0;

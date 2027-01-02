@@ -26,7 +26,7 @@ void SsaComputeForwardEdges(tagFUNC *func);
 
 __declspec(noinline) void Tuple::set_ssa_DefNo(unsigned value)
 {
-    tag = (tag & 3) | (value << 2);
+    field_14 = (value << 2) | (field_14 & 3);
 }
 
 // Keeps the link from folding value == 0 into set_ssa_DefNo.
@@ -73,16 +73,16 @@ void SsaOptimize(tagFUNC *func, int aliased, int cleanup, int c, int rangeCheck,
                 if (!(t->flags & 1))
                     continue;
                 for (Tuple *leaf = t->src; leaf; leaf = leaf->next) {
-                    if ((leaf->tag & 3) == 1)
+                    if ((leaf->field_14 & 3) == 1)
                         stale.push_back(leaf);
-                    else if (leaf->link && leaf->link->link->flags & 1 && (leaf->link->tag & 3) == 1)
+                    else if (leaf->link && leaf->link->link->flags & 1 && (leaf->link->field_14 & 3) == 1)
                         leaf->link = 0;
                 }
             }
             for (Tuple *leaf : stale) {
                 leaf->link = 0;
                 leaf->set_ssa_DefNo(0);
-                leaf->tag &= ~3;
+                leaf->field_14 &= ~3;
             }
             SsaPartiallyAvailable(func, partial);
         }

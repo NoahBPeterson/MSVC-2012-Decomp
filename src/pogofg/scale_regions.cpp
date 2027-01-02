@@ -59,14 +59,14 @@ tagBLOCK *PogoFgGetScaleRegion(tagFUNC *func, tagBLOCK *block, Tuple *start, int
         if (t && IsProbe(t, PROBE_REGION_END)) {
             if (t->probe->id == start->probe->id)
                 break;
-            Tuple::Remove(t);
+            Tuple::Remove(t, 0);
         }
         for (;;) {
             Tuple *last = block->last->prev;
             if (!IsProbe(last, PROBE_REGION_START))
                 break;
             if (tlsContext.tls_1075c) {
-                Tuple::Remove(last);
+                Tuple::Remove(last, 0);
                 break;
             }
             block = PogoFgGetScaleRegion(func, block, last, 0);
@@ -154,8 +154,8 @@ void PogoFgScaleCountsProbability(tagFUNC *func)
         Tuple *close;
         while (close = end->first->next, !IsProbe(close, PROBE_REGION_END))
             end = end->next;
-        Tuple::Remove(open);
-        Tuple::Remove(close);
+        Tuple::Remove(open, 0);
+        Tuple::Remove(close, 0);
         ((int *&)tlsContext.tls_10870)[block->number] = 0;
         ((int *&)tlsContext.tls_10870)[end->number] = 0;
         block = block->prev;
@@ -178,7 +178,7 @@ CHECKED_READ(count)
 // The assertion after the read keeps the block in a register.
 static __forceinline tagBLOCK *BlockOf(Tuple *t)
 {
-    tagBLOCK *block = t->block;
+    tagBLOCK *block = t->blockOf;
     __assume(t != 0);
     return block;
 }
@@ -254,10 +254,10 @@ void PogoFgCreateScaledZeroCounts(tagFUNC *func, tagBLOCK *first, tagBLOCK *last
         } else if (t->kind == KIND_SWITCH) {
             for (tagARC *arc = block->succs; arc; arc = arc->nextSucc)
                 arc->flags &= ~ARC_SEEN;
-            for (SwitchCase *item = t->cases; item; item = item->next)
+            for (SwitchCase *item = (SwitchCase *)t->cases; item; item = item->next)
                 item->counts->probability = NextArcTo(block, item->label)->count;
-            if (t->condition)
-                t->probe->defaultProbability = NextArcTo(block, t->condition)->count;
+            if (t->condition_3c)
+                t->probe->defaultProbability = NextArcTo(block, t->condition_3c)->count;
         }
     }
 }

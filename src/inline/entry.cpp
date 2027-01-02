@@ -1,5 +1,5 @@
 // The entry symbol of an inline candidate.
-#include "fleet/tuple_s012.h"
+#include "tuple.h"
 
 struct tagSYMBOL;
 

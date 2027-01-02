@@ -1,7 +1,7 @@
 // src/cgintrin/decls.h as fleet session s032 wrote it; its files build with this one
 // Declarations of the helpers that the files in src/cgintrin/ call.
 #pragma once
-#include "fleet/tuple_s032.h"
+#include "tuple.h"
 #include "context.h"
 #include "access.h"
 

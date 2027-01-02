@@ -42,7 +42,7 @@ void __fastcall RegSpill(unsigned long reg, Tuple *t, Tuple *where)
     Tuple *tmp;
     // Left with `break` once the variable's own type will do. Written as if / else the forced lines no longer give the original.
     do {
-        if (def && def->sym->field_8 == SYM_VARIABLE && def->sym->field_18) {
+        if (def && def->sym->kind == SYM_VARIABLE && def->sym->field_18) {
             if (where->kind != KIND_BLOCK)
                 use = Tuple::FindSrcSym(where, def->sym);
             else
@@ -64,19 +64,19 @@ void __fastcall RegSpill(unsigned long reg, Tuple *t, Tuple *where)
     } while (0);
 
     Tuple *spill = Tuple::MakeUnary(LoMoveOpcode(type), type, tmp, def, Tuple::InsertBefore, t);
-    if (use->reg->field_8 != SYM_PHYSREG) {
+    if (use->reg->kind != SYM_PHYSREG) {
         Tuple *src = spill->src;
         src->reg = RegGetSubReg((tagSYM *)&((REGTEMP *&)tlsContext.registers)[reg], ((unsigned short)src->type.bits & 0xfff) * 8, 0);
     }
 
     Tuple *reload;
-    if (use->sym->field_8 == SYM_VARIABLE && use->sym->field_18) {
+    if (use->sym->kind == SYM_VARIABLE && use->sym->field_18) {
         reload = Tuple::MakeTmpUnary(LoMoveOpcode(type), type, tmp, Tuple::InsertBefore, where);
         reload->dst->reg = tlsContext.regmap[reg];
         if (use->sym != def->sym) {
             unsigned short size = (unsigned short)use->type.bits & 0xfff;
             use->sym = SymMakeEquiv(reload->dst->sym, use->type, size,
-                                    use->sym->field_28 - def->sym->field_28);
+                                    use->sym->offset - def->sym->offset);
         } else {
             use->sym = reload->dst->sym;
         }

@@ -1,6 +1,7 @@
 // What the signed and the unsigned rewrite of a divide by a constant (MsSignedDivide, MsUnsignedDivide) share.
 #include "context.h"
 #pragma once
+#include "symbol.h"
 
 enum {
     OP_COPY = 0x510,
@@ -17,56 +18,10 @@ enum tagMEMPOOL { MEMPOOL_0 };
 
 class Tuple;
 
-class TupleType {
-public:
-    unsigned bits;                              // the size in the low 12 bits, then the base type
-    __forceinline TupleType() {}
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    int CanEnreg() const;
-    static bool EquivType(const TupleType &a, const TupleType &b);
-    __forceinline unsigned short Size() const { return (unsigned short)bits & 0xfff; }
-};
 
-struct tagSYM {
-    char field_0[0xc];
-    tagSYM *equiv;                              // 0x0c
-    tagSYM *nextEquiv;                          // 0x10
-    int field_14;
-    Tuple *definition;                          // 0x18
-};
 
 typedef void (*InsertFn)(Tuple *, Tuple *);
 
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                                // 0x04
-    int opcode;                                 // 0x08
-    unsigned char kind;                         // 0x0c
-    unsigned char flags;
-    unsigned short field_e;
-    TupleType type;                             // 0x10
-    int field_14;
-    Tuple *prev;                                // 0x18
-    unsigned operandFlags;                      // 0x1c
-    int field_20;
-    tagSYM *sym;                                // 0x24
-    __int64 value;                              // 0x28
-    Tuple *src;                                 // 0x30
-    Tuple *dst;                                 // 0x34
-
-    static Tuple *MakeReg(unsigned long reg, TupleType type, tagSYM *a, tagSYM *b);
-    static Tuple *MakeTmpVar(TupleType type);
-    static Tuple *MakeIntConst(TupleType type, __int64 value);
-    static Tuple *MakeUnary(unsigned long opcode, TupleType type, Tuple *dst, Tuple *src, InsertFn insert, Tuple *where);
-    static Tuple *MakeTmpUnary(unsigned long opcode, TupleType type, Tuple *src, InsertFn insert, Tuple *where);
-    static Tuple *MakeTmpBinary(unsigned long opcode, TupleType type, Tuple *a, Tuple *b, InsertFn insert, Tuple *where);
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static Tuple *Volatilize(Tuple *t, int);
-    static Tuple *Copy(Tuple *t, tagMEMPOOL pool);
-    static void Remove(Tuple *t, int how);
-    static void Free(Tuple *t);
-};
 
 tagSYM *SymMakeTmpVar(TupleType type);
 void SymSetSyDef(tagSYM *sym, Tuple *definition);

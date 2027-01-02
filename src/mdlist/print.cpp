@@ -161,20 +161,20 @@ void __fastcall MdPrintLocals()
 // @ 0x10251ce0 forced 0,1,2,3,4,5,7,8,9,10,6,11,12,13,14,15,16,17,18,19,20,21; reg _prev$1 esi
 void __fastcall MdPrintLocal(tagSYM *s)
 {
-    if (s->field_c != s)
+    if (s->root != s)
         return;
-    unsigned char kind = s->field_8;
+    unsigned char kind = s->kind;
     if (kind == 3 || kind == 4 || kind == 5 || kind == 6) {
         if (kind == 5) {
-            if ((s->field_9 & 0x20) == 0)
+            if ((s->flags & 0x20) == 0)
                 return;
         } else {
-            if (s->field_4 == 0) {
-                if ((s->field_9 & 0x20) == 0)
+            if (s->symbol_p == 0) {
+                if ((s->flags & 0x20) == 0)
                     return;
             }
-            if (s->field_4 != 0) {
-                if ((((unsigned char *)s->field_4)[0x36] & 1) == 0)
+            if (s->symbol_p != 0) {
+                if ((((unsigned char *)s->symbol_p)[0x36] & 1) == 0)
                     return;
             }
         }
@@ -184,13 +184,13 @@ void __fastcall MdPrintLocal(tagSYM *s)
 
     tagSYM *head = (tagSYM *)tlsContext.tls_123f0;
     tagSYM *prev = 0;
-    while (head != 0 && s->field_28 > head->field_28) {
+    while (head != 0 && s->offset > head->offset) {
         prev = head;
-        head = head->field_2c;
+        head = head->field_2c_sym;
     }
-    s->field_2c = head;
+    s->field_2c_sym = head;
     if (prev != 0)
-        prev->field_2c = s;
+        prev->field_2c_sym = s;
     else
         tlsContext.tls_123f0 = (int)s;
 }

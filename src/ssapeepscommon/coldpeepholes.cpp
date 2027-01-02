@@ -26,15 +26,15 @@ static __forceinline bool IsVectorOf(Tuple *t, int base)
 // Whether `t` can read `bytes` of the memory that the move `def` loads from.
 static __forceinline bool CanFoldLoad(Tuple *src, Tuple *def, Tuple *t, __int64 bytes)
 {
-    return (src->kind == 6 || src->kind == 2) && !(src->flags & 0x100) && src->type.Size() >= bytes &&
-           def->symbol == t->symbol && PpCanPropagateForward(src, def, t);
+    return (src->kind == 6 || src->kind == 2) && !(src->operandFlags & 0x100) && src->type.Size() >= bytes &&
+           def->indirectSym == t->indirectSym && PpCanPropagateForward(src, def, t);
 }
 
 static __forceinline Tuple *LaneOf(Tuple *src, int lane, unsigned short size)
 {
     Tuple *leaf = Tuple::UseLeaf(src);
-    leaf->flags &= ~0x40u;
-    SzoRetypeLeaf(leaf, TupleType(leaf->type.Base(), size), lane * size);
+    leaf->operandFlags &= ~0x40u;
+    SzoRetypeLeaf(leaf, TupleType((TyBaseType)leaf->type.Base(), size), lane * size);
     return leaf;
 }
 
@@ -95,19 +95,19 @@ int PpSsaShuffleToBroadcast(Tuple *t, Tuple **out)
                 return 0;
             leaf = Tuple::UseLeaf(a);
         }
-        leaf->flags &= ~0x40u;
-        SzoRetypeLeaf(leaf, TupleType(leaf->type.Base(), 8), (int)lane * 8);
+        leaf->operandFlags &= ~0x40u;
+        SzoRetypeLeaf(leaf, TupleType((TyBaseType)leaf->type.Base(), 8), (int)lane * 8);
         op = (Opcode_dope[t->opcode] & 0x4000000) ? 0x329 : 0x13f;
         break;
     }
     case 0x3d6:
         lane &= 3;
         if (!(MscIsTupCopy(source, 0) || source->opcode == 0x342) || !(inner->kind == 6 || inner->kind == 2) ||
-            (inner->flags & 0x100))
+            (inner->operandFlags & 0x100))
             return 0;
         if (inner->type.Size() < (lane + 1) * 4)
             return 0;
-        if (source->symbol != t->symbol || !PpCanPropagateForward(inner, source, t))
+        if (source->indirectSym != t->indirectSym ||!PpCanPropagateForward(inner, source, t))
             return 0;
         leaf = LaneOf(inner, (int)lane, 4);
         op = 0x2ec;

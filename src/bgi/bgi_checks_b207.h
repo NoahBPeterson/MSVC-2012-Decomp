@@ -1,5 +1,6 @@
 // What the check-inserting functions of bgi.obj use: the instruction list, the symbols, the compiler's thread state.
 #pragma once
+#include "symbol.h"
 #include "context.h"
 #include "accessors.h"
 #include "access.h"
@@ -39,96 +40,12 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned short Size() const { return bits & 0xfff; }
-};
 
 enum tagMEMPOOL { POOL_0 };
 enum MemoryType { MT_0, MT_1, MT_2, MT_ALLOCA };
 enum PadType { PAD_0, PAD_1 };
 
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;                    // 0x04
-    int opcode;                     // 0x08
-    unsigned char kind;             // 0x0c
-    unsigned char flags;            // 0x0d
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;                 // 0x10
-    int field_14;
-    Tuple *prev;                    // 0x18
-    union {
-        unsigned operandFlags;      // 0x1c
-        struct { unsigned alignment : 4; unsigned : 28; };
-    };
-    unsigned short line;            // 0x20
-    unsigned short field_22;
-    tagSYM *sym;                    // 0x24
-    union {
-        unsigned __int64 value;     // 0x28, of a constant
-        struct { int field_28; Tuple *parameters; };
-    };
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-    int field_38[4];
-    unsigned short intrinNum;       // 0x48
 
-    typedef void (*Insert)(Tuple *, Tuple *);
-    static void InsertBefore(Tuple *, Tuple *);
-    static void InsertAfter(Tuple *, Tuple *);
-    static void Free(Tuple *);
-    static Tuple *UseLeaf(Tuple *);
-    static Tuple *Copy(Tuple *, tagMEMPOOL);
-    static Tuple *FindNext(Tuple *, unsigned char);
-    static Tuple *FindPrev(Tuple *, unsigned char);
-    static Tuple *AppendSrc(Tuple *, Tuple *);
-    static Tuple *ReplaceSrc(Tuple *, Tuple *, Tuple *);
-    static void ChangeSDSUtoSDMU(Tuple *);
-    static int HasVolatile(Tuple *);
-    static Tuple *Volatilize(Tuple *, int);
-    static Tuple *MakeSym(unsigned long, TupleType, tagSYM *);
-    static Tuple *MakeSymSimple(tagSYM *);
-    static Tuple *MakeUserVar(tagSYMBOL *);
-    static Tuple *MakeTmpVar(TupleType);
-    static Tuple *MakeTmpReg(TupleType);
-    static Tuple *MakeLabel(tagSYMBOL *);
-    static Tuple *MakeCodeAddr(unsigned long, tagSYMBOL *);
-    static Tuple *MakeIntConst(TupleType, __int64);
-    static Tuple *MakeTmpUnary(unsigned long, TupleType, Tuple *, Insert, Tuple *);
-    static Tuple *MakeTmpBinary(unsigned long, TupleType, Tuple *, Tuple *, Insert, Tuple *);
-    static Tuple *MakeTmpCompare(unsigned long, TupleType, Tuple *, Tuple *, Insert, Tuple *);
-    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *, Tuple *, Insert, Tuple *);
-    static Tuple *MakeBinary(unsigned long, TupleType, Tuple *, Tuple *, Tuple *, Insert, Tuple *);
-    static Tuple *MakeBranch(unsigned long, unsigned char, Tuple *, Tuple *, Tuple *, Insert, Tuple *);
-    static Tuple *MakeCall(unsigned long, TupleType, Tuple *, Tuple *, unsigned char, Insert, Tuple *);
-    static Tuple *MakeIndir(unsigned long, TupleType, tagSYM *, long, Tuple *, Tuple *, unsigned, unsigned char);
-};
-
-struct tagSYM {
-    TupleType type;
-    tagSYMBOL *symbol;              // 0x04
-    unsigned char kind;             // 0x08
-    unsigned char field_9;
-    unsigned char field_a;
-    unsigned char field_b;
-    tagSYM *first;                  // 0x0c
-    tagSYM *next;
-    int field_14;
-    Tuple *def;                     // 0x18
-    int field_1c;
-    int number;
-    int size;                       // 0x24
-    int field_28[4];
-    int field_38;
-    int unsafe;                     // 0x3c
-    int field_40[9];
-};
 
 struct tagBLOCK { int field_0[7]; Tuple *first, *last; };
 struct Blocks { tagBLOCK *first, *last; };

@@ -83,7 +83,7 @@ int SsaMarkWeb(Tuple *phi, tagBV *visited)
         return 1;
     if (StateOf(phi))
         return 0;
-    unsigned long number = phi->block->number;
+    unsigned long number = phi->blk->number;
     if (TestBit(visited, number))
         return 0;
     SetBit(visited, number);

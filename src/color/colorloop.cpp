@@ -115,9 +115,9 @@ void __fastcall Color(tagFUNC *func)
             if (next)
                 next->prevList = 0;
 
-            if (sym->benefit > 0 ||
-                (sym->benefit == 0 && sym->firstBlock == sym->lastBlock && sym->variable->kind != 0xd &&
-                 sym->field_28 > 2 && tlsContext.favorSpeed)) {
+            if (sym->benefit_44 > 0 ||
+                (sym->benefit_44 == 0 && sym->firstBlock == sym->lastBlock && sym->variable->kind != 0xd &&
+                 sym->offset > 2 && tlsContext.favorSpeed)) {
                 if (!(sym->flags & GLOBREG_HAS_REFS))
                     BetterToDefer(sym);
                 if (!sym->available->head) {

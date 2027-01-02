@@ -22,5 +22,5 @@ counts ?Tos@@YIPAUtagOPTRENAME@@HPAVTuple@@@Z entry=1000000 fill @5=20469 @6=751
 counts ??$IsUnaliased@$00@@YI_NPAVTuple@@E@Z entry=1000000 fill @5=7507759 @6=26780 @17=11047 @18=22 @21=3366039 @22=4141720 @25=3366029 @26=10 @29=3359297 @30=6732 @37=2015579 @38=1343718 @45=806231 @46=537487 @53=510613 @54=26874 @65=3217204 @66=128656
 counts ?Dominates@@YI_NPAUtagOPTRENAME@@PAUtagBLOCK@@@Z entry=1000000 fill @5=14949 @6=7459494
 counts ??$IsFixedReg@$00@@YI_NPAVTuple@@E@Z entry=1000000 fill @5=6 @6=5
-reg ?SsaGoptRenameRvals@@YIXPAUtagBLOCK@@PAVTuple@@W4SSACLASS@@@Z t1655 edi
-reg ?SsaGoptRenameRvals@@YIXPAUtagBLOCK@@PAVTuple@@W4SSACLASS@@@Z t1656 edx
+reg ?SsaGoptRenameRvals@@YIXPAUtagBLOCK@@PAVTuple@@W4SSACLASS@@@Z t1651 edi
+reg ?SsaGoptRenameRvals@@YIXPAUtagBLOCK@@PAVTuple@@W4SSACLASS@@@Z t1652 edx

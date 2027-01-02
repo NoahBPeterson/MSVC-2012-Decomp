@@ -47,6 +47,17 @@ static __forceinline bool Reject(Tuple *loop, int why)
     return false;
 }
 
+// The block that a label starts; the original reads it from the tuple's block field (the one at 0x28).
+static __forceinline tagBLOCK *LabelBlockOf(Tuple *label) { return label->bb; }
+
+// The same as NextLoopBlock in loopinfo.h, with LabelBlockOf.
+static __forceinline tagBLOCK *NextLoopBlockOf(tagBLOCK *block)
+{
+    if (KindOf(PrevOf(block->end)) == 0x1f)
+        return LabelBlockOf(PrevOf(block->end)->next);
+    return block->next;
+}
+
 // @ 0x10161ab0 forced 0,1,2,3,4,5,6,7,22,23,24,26,27,29,30,31,35,36,37,38,43,8,12,13,14,15,16,17,18,21,9,11,25,10,32,19,20,40,41,42,34,33,39/28; frame align pad; cse L5#2 off
 bool __fastcall sub_10161ab0(Tuple *loop)
 {
@@ -55,8 +66,8 @@ bool __fastcall sub_10161ab0(Tuple *loop)
     LoopInfo *info = InfoOf(loop);
     if (KindOf(StrideOf(info)) != 7 || info->stride->field_28 != 1 || info->stride->field_2c != 0)
         return Reject(loop, 0x4c);
-    tagBLOCK *end = BlockOf(info->last);
-    for (tagBLOCK *block = BlockOf(info->first); block != end; block = NextLoopBlock(block)) {
+    tagBLOCK *end = LabelBlockOf(info->last);
+    for (tagBLOCK *block = LabelBlockOf(info->first); block != end; block = NextLoopBlockOf(block)) {
         TupleType blockType = g_103f38b8;
         for (Tuple *t = block->start->next; t != block->end; t = t->next) {
             if (t->flags & TUPLE_IS_INSTR && !VECT_IsAddressInstruction(t)) {

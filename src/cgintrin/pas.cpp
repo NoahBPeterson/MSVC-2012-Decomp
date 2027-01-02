@@ -1,5 +1,5 @@
 // Moving the set of memory locations a call or store may touch between instructions.
-#include "fleet/tuple_s032.h"
+#include "tuple.h"
 
 void CgiTransferDestinationPAS(Tuple *, Tuple *);
 void CgiTransferSourcePAS(Tuple *, Tuple *);

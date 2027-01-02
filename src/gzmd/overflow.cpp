@@ -1,6 +1,6 @@
 // build: /GS
 // Runtime checks for the /RTC runtime library.
-#include "fleet/tuple_s087.h"
+#include "tuple.h"
 
 struct tagSYMBOL;
 tagSYMBOL *__fastcall libentry(const char *, int, unsigned long);

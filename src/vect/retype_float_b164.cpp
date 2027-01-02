@@ -93,7 +93,7 @@ static __forceinline void SetIntrinsic(Tuple *t, unsigned number)
 // `convert` shortens a double to a single. When its operand comes from an operation the vectoriser also has for
 // singles, and all the operands of that operation are singles made longer or constants, the operation itself is done
 // in single precision and the conversions go.
-// @ 0x101ea580 forced spill t831; frame align pad; spill use; corder _use$1$9862 < _width$1$9856; reg s504 eax; reg s510 eax
+// @ 0x101ea580 forced spill t831; frame align pad; spill use; corder _use$1$9917 < _width$1$9911; reg s504 eax; reg s510 eax
 void sub_101ea580(Tuple *convert, int width, ISA_AVAILABILITY &isa)
 {
     s_realt real;

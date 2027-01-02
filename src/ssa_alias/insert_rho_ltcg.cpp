@@ -5,7 +5,7 @@
 
 __declspec(noinline) void Tuple::set_ssa_DefNo(unsigned value)
 {
-    tag = (tag & 3) | (value << 2);
+    field_14 = (field_14 & 3) | (value << 2);
 }
 
 // Keeps the link from folding value == 0 into set_ssa_DefNo.
@@ -32,7 +32,7 @@ static __forceinline Tuple *CopyUnnumbered(Tuple *leaf)
 {
     Tuple *copy = Tuple::Copy(leaf, MEMPOOL_NONE);
     copy->link = 0;
-    copy->tag &= ~3;
+    copy->field_14 &= ~3;
     copy->set_ssa_DefNo(0);
     return copy;
 }
@@ -42,17 +42,17 @@ void SsaOptInsertRho(Tuple *leaf, Tuple *where, tagOPTRENAME *defs, tagBLOCK *bl
 {
     tagBV *seen = BvAllocPbv(MEMPOOL_18);
     seen->pool = MEMPOOL_18;
-    tagSYM *sym = SsaOptUnaliasedScalarSym(leaf)->owner;
+    tagSYM *sym = SsaOptUnaliasedScalarSym(leaf)->owner_sym;
     Tuple *dst;
     if (KindOf(leaf) == 2)
         dst = Tuple::MakeSym(leaf->opcode, sym->type, sym);
     else if (leaf->reg)
-        dst = Tuple::MakeReg(leaf->opcode, sym->type, sym, leaf->reg->owner);
+        dst = Tuple::MakeReg(leaf->opcode, sym->type, sym, leaf->reg->owner_sym);
     else
         dst = Tuple::MakeReg(leaf->opcode, sym->type, sym, 0);
     Tuple *rho = Tuple::MakeRho(dst->type);
     Tuple::InsertBefore(where, rho);
-    rho->block = block;
+    rho->blk = block;
     Tuple::AppendDst(rho, dst);
     for (; defs; defs = defs->next) {
         Tuple *copy = CopyUnnumbered(defs->def);
@@ -68,5 +68,5 @@ void SsaOptInsertRho(Tuple *leaf, Tuple *where, tagOPTRENAME *defs, tagBLOCK *bl
     }
     if (!SbvTestBit(seen, sym->number))
         Tuple::AppendSrc(rho, CopyUnnumbered(dst));
-    SsaLoptRenameInstrUnaliased(rho, rho->block, 1);
+    SsaLoptRenameInstrUnaliased(rho, rho->blk, 1);
 }

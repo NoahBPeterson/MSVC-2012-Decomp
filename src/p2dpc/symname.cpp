@@ -5,7 +5,7 @@
 void DPCCodeEmitter::GenSymName(tagSYM *s, int a)
 {
     text.Append("v");
-    text.Append(s->bv);
+    text.Append((unsigned long)s->flags_20);
     if (a)
         text.Append("_tag");
 }

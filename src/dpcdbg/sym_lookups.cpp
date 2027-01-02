@@ -146,11 +146,11 @@ bool DebugInfoClasses::CDPCDbgInfoGenerator::SymTagMappingExists(unsigned symTag
 // @ 0x1023fa50 exact
 const char *DebugInfoClasses::CDPCDbgInfoGenerator::GetSymName(tagSYM *sym)
 {
-    if (sprintf_s(field_5c, field_60, "%s%u", "v", sym->field_20) == -1) {
+    if (sprintf_s(field_5c, field_60, "%s%u", "v", sym->flags_20) == -1) {
         do {
             field_60 <<= 2;                         // the capacity counts bytes, grow by four
             field_5c = getmem(8, field_60);
-        } while (sprintf_s(field_5c, field_60, "%s%u", "v", sym->field_20) == -1);
+        } while (sprintf_s(field_5c, field_60, "%s%u", "v", sym->flags_20) == -1);
     }
     return field_5c;
 }

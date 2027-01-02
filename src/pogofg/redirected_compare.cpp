@@ -82,13 +82,13 @@ __declspec(noinline) Tuple *GoptFindNextCompareInstr(tagBLOCK **block, Tuple **c
         if (Read_kind(t) == KIND_BRANCH && !MayFallThrough(t) && Tuple::HasBranchLabel(t) && !(t->flags & TUPLE_FLAG_8)) {
             if (count && (*block)->count >= count)
                 (*block)->count -= count;
-            t = t->label->symbol->label;
-            *block = t->block;
+            t = t->label_30->symbol->label;
+            *block = t->bb;
             if (++jumps > 10)
                 break;
             continue;
         }
-        if (t->opcode == 0x512) {
+        if (t->opcode_u32 == 0x512) {
             if (*compare)
                 break;
             *compare = t;
@@ -100,7 +100,7 @@ __declspec(noinline) Tuple *GoptFindNextCompareInstr(tagBLOCK **block, Tuple **c
     return t;
 }
 
-static __forceinline bool Splits(Tuple *t) { return Read_kind(t) == KIND_BRANCH && (Read_condition(t) || IsConditionalOpcode(t)); }
+static __forceinline bool Splits(Tuple *t) { return Read_kind(t) == KIND_BRANCH && (Read_condition_3c(t) || IsConditionalOpcode(t)); }
 
 // `from` is what led to the compare: a branch, a switch, or a case of one.
 // The one block out of our order is 62, which clears allDead: the original has it behind the jump out of the next loop.
@@ -113,18 +113,18 @@ void PogoFgFixRedirectedCompare(Tuple *from, Tuple *branch, int taken, int falls
     unsigned char fromKind = from->kind;
     if (fromKind != KIND_BRANCH) {
         if (fromKind == KIND_SWITCH)
-            target = from->condition;
+            target = from->condition_3c;
         else
             target = from->prev;
     } else {
         if (fallsThrough)
             target = from->next;
         else
-            target = from->label->symbol->label;
+            target = from->label_30->symbol->label;
     }
     tagBLOCK *block;
     if (target->kind == KIND_LABEL)
-        block = target->block;
+        block = target->bb;
     else
         block = (tagBLOCK *)target->probe;
     int side = 1;
@@ -165,7 +165,7 @@ void PogoFgFixRedirectedCompare(Tuple *from, Tuple *branch, int taken, int falls
         for (;;) {
             if (from->kind == KIND_BLOCK && !State()->tls_1075c) {
                 if (!counted)
-                    count = from->block->count + moved;
+                    count = from->bb->count + moved;
                 break;
             }
             from = from->prev;
@@ -188,7 +188,7 @@ void PogoFgFixRedirectedCompare(Tuple *from, Tuple *branch, int taken, int falls
     } else {
         Tuple *label;
         if (fromKind == KIND_SWITCH) {
-            label = from->condition;
+            label = from->condition_3c;
             count = from->probe->defaultCount;
             from = (Tuple *)from->cases;
         } else {

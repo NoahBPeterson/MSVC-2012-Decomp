@@ -1,5 +1,5 @@
 // Case-list removal.
-#include "fleet/tuple_s045.h"
+#include "tuple.h"
 
 struct CaseHeader {
     int pad[0x10];

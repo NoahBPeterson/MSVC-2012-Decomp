@@ -7,7 +7,7 @@ void FbvSetBit(tagBV *, unsigned long);
 void __fastcall SetDerefSymBits(tagSYM *sym, tagBV *bv, int a, int b)
 {
     int level;
-    if (a < 0 || (level = sym->field_28) < 0) {
+    if (a < 0 || (level = sym->offset) < 0) {
         while (sym) {
             FbvSetBit(bv, (unsigned long)sym->field_3c);
             sym = (tagSYM *)sym->field_10;
@@ -16,8 +16,8 @@ void __fastcall SetDerefSymBits(tagSYM *sym, tagBV *bv, int a, int b)
         FbvSetBit(bv, (unsigned long)sym->field_3c);
     } else {
         a = level + b;
-        for (sym = (tagSYM *)sym->field_c->field_10; sym; sym = (tagSYM *)sym->field_10)
-            if (sym->field_28 >= level && sym->field_28 < a)
+        for (sym = (tagSYM *)sym->root->field_10; sym; sym = (tagSYM *)sym->field_10)
+            if (sym->offset >= level && sym->offset < a)
                 FbvSetBit(bv, (unsigned long)sym->field_3c);
     }
 }

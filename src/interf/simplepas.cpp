@@ -23,7 +23,7 @@ tagSYM *__fastcall ItfSimplePasIndex(unsigned pas)
     if (!entry || entry->next)
         return 0;
     tagSYM *leaf = entry->sym;
-    if (leaf->byte_8 != 0xc)
+    if (leaf->kind != 0xc)
         return FbvCount(bv) == 1 ? leaf : 0;
     return 0;
 }

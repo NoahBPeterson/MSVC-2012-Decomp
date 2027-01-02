@@ -13,7 +13,7 @@ void __fastcall ItfCSEClearSymValueInfo(tagSYM *sym, Tuple *tuple, unsigned type
 {
     for (ItfSymNode *node = tlsContext.tls_ecb8; node; node = node->next) {
         tagSYM *s = node->sym;
-        if (s->byte_8 == 3 || !s->field_38)
+        if (s->kind == 3 || !s->field_38)
             continue;
         if (sym && !ItfSymsPartialInterf(sym, s))
             continue;

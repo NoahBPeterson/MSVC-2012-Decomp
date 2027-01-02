@@ -1,5 +1,5 @@
 // Helpers that append operands.
-#include "fleet/tuple_s045.h"
+#include "tuple.h"
 
 struct InstrSym {
     int f0, f1, f2;

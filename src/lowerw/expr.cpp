@@ -1,5 +1,6 @@
 // Lowering for managed code (lowerw.obj): expressions by opcode, deleted expressions, intrinsics made calls.
 // build: /Zc:wchar_t-
+#define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
 #include "managed.h"
 #include "wvm_opcodes.h"
 #include "context.h"
@@ -7,7 +8,7 @@
 // @ 0x100eba10 forced 0,1,15,7,8,12,9,5,4,6,13,3,2,11,14/10; frame align on
 void WvmLoExpr(tagFUNC *func, Tuple *t)
 {
-    switch (t->opcode) {
+    switch (t->opcode_u32) {
     case 0x50d: case 0x50f: case 0x510: case 0x512: case 0x514:
     case 0x515: case 0x516: case 0x517: case 0x51d:
         WvmLoUnary(func, t);
@@ -71,7 +72,7 @@ void WvmDeleteExpression(Tuple *t, unsigned long consumer)
         Tuple *prev = t->prev;
         if (!count || t->kind == 0xe || Tuple::QuerySideEffectHelper(t, 1) || t->kind == 0x1a)
             break;
-        unsigned long opcode = t->opcode;
+        unsigned long opcode = t->opcode_u32;
         if (opcode == 0x5a1)
             break;
         Tuple::Remove(t, 0);
@@ -87,7 +88,7 @@ void WvmDeleteExpression(Tuple *t, unsigned long consumer)
 // @ 0x101f2760 forced conv ?MakeCodeAddr@Tuple@@SIPAV1@KPAUtagSYMBOL@@@Z align; frame align pad
 Tuple *WvmChangeIntrinToCall(Tuple *t, unsigned char)
 {
-    tagSYMBOL *symbol = t->function;
+    tagSYMBOL *symbol = t->callSite;
     symbol->flags |= 0x800;
     CContext *state = &tlsContext;
     __assume(state != 0);                   // keeps the address as a value of its own

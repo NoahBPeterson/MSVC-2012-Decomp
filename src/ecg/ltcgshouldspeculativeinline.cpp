@@ -1,7 +1,7 @@
 // Whole-program inlining decisions.
 #include "callgraph.h"
 #include "fesymbol.h"
-#include "fleet/tuple_s084.h"
+#include "tuple.h"
 #include "context.h"
 
 struct tagFUNC;

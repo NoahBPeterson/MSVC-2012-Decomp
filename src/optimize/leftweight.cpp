@@ -20,7 +20,7 @@ static __forceinline unsigned char KindOf(Tuple *t) { return t->kind; }
 static __forceinline Tuple *SrcOf(Tuple *t) { return t->src; }
 static __forceinline Tuple *DstOf(Tuple *t) { return t->dst; }
 static __forceinline tagSYM *SymOf(Tuple *t) { return t->sym; }
-static __forceinline Tuple *DefOf(tagSYM *sym) { return sym->sdsu.definition; }
+static __forceinline Tuple *DefOf(tagSYM *sym) { return sym->definition; }
 
 // While the operands are weighed, +0x18 of each one (Tuple::prev) holds its sort weight: bits 24..31 the
 // Sethi-Ullman number, 16..23 the node count, 0..15 the hash (OptHashNode). OptCmpHashVal sorts by it.

@@ -20,9 +20,9 @@ tagSYM *__fastcall UnlinkFromList(tagSYM *list, tagSYM *sym)
 // @ 0x101bd0f0 exact
 int __fastcall UsedAgain(Tuple *t)
 {
-    tagSYM *sym = t->sym;
+    tagSYM *sym = t->sym28;
     for (t = t->next; t; t = t->next)
-        if (t->kind == 1 && t->sym == sym)
+        if (t->kind == 1 && t->sym28 == sym)
             return 1;
     return 0;
 }
@@ -42,7 +42,7 @@ int __fastcall LiveAtLoopEdges(tagLOOP *loop, unsigned bits)
 int __fastcall UsesNonGlobregRegs(Tuple *t)
 {
     for (t = t->src; t; t = t->next)
-        if (t->kind == 1 && t->sym->kind != 2)
+        if (t->kind == 1 && t->sym28->kind != 2)
             return 1;
     return 0;
 }
@@ -52,7 +52,7 @@ int __fastcall ColOprIsPhysreg(Tuple *opr, tagSYM *sym)
 {
     if (opr->kind != 1)
         return 0;
-    tagSYM *s = opr->sym;
+    tagSYM *s = opr->sym28;
     if (s->kind == 2)
         return s->phys == sym;
     if (s->kind == 1)

@@ -1,6 +1,7 @@
 // Shared declarations for the fgopt.obj routines.
 #include "context.h"
 #pragma once
+#include "tuple.h"
 
 struct tagSYM;
 struct tagSYMBOL;
@@ -9,60 +10,7 @@ struct tagFUNC;
 struct tagBV;
 struct tagARC;
 
-class TupleType {
-public:
-    unsigned bits;                                  // 0x0
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-    static bool __fastcall EquivType(const TupleType &, const TupleType &);
-};
 
-class Tuple {
-public:
-    void *vtable;                                   // 0x0
-    Tuple *next;                                    // 0x4
-    int opcode;                                     // 0x8
-    unsigned char kind;                             // 0xc
-    unsigned char flags;                            // 0xd
-    unsigned char field_e;                          // 0xe
-    unsigned char condition;                        // 0xf
-    TupleType type;                                 // 0x10
-    int field_14;                                   // 0x14
-    Tuple *prev;                                    // 0x18
-    tagBLOCK *block;                                // 0x1c
-    unsigned short line;                            // 0x20
-    unsigned short field_22;                        // 0x22
-    void *field_24;                                 // 0x24
-    void *field_28;                                 // 0x28
-    void *field_2c;                                 // 0x2c
-    Tuple *src;                                     // 0x30
-    Tuple *dst;                                     // 0x34
-    int field_38;                                   // 0x38
-    int field_3c;                                   // 0x3c
-
-    unsigned char __fastcall get_kind();
-    static Tuple *__fastcall FindPrevInstr(Tuple *);
-    static Tuple *__fastcall FindNextInstrSegment(Tuple *);
-    static int __fastcall HasBranchLabel(Tuple *);
-    static void __fastcall Remove(Tuple *);
-    static void __fastcall Remove(Tuple *, int);
-    static void __fastcall MoveAfter(Tuple *, Tuple *);
-    static void __fastcall RemoveLabel(Tuple *);
-    static void __fastcall InvertCBranch(Tuple *);
-    static void __fastcall ReplaceBranchTarget(Tuple *, Tuple *, int);
-    static Tuple *__fastcall UnlinkSrc(Tuple *, Tuple *);
-    static void __fastcall TransferSrcs(Tuple *, Tuple *);
-    static void __fastcall TransferDsts(Tuple *, Tuple *);
-    static Tuple *__fastcall AppendSrc(Tuple *, Tuple *);
-    static void __fastcall MoveBefore(Tuple *, Tuple *);
-    static void __fastcall RemoveBranch(Tuple *);
-    static void __fastcall RemoveDst(Tuple *, Tuple *);
-    static void __fastcall RemoveSrc(Tuple *, Tuple *);
-    static void __fastcall RemoveSwitch(Tuple *);
-    static tagSYMBOL *__fastcall GetCallFeSym(Tuple *);
-    static Tuple *__fastcall FindReg(Tuple *, Tuple *, tagSYM *);
-    static Tuple *__fastcall FindDstRegInterf(Tuple *, Tuple *, tagSYM *);
-    static unsigned char __fastcall QuerySideEffectHelper(Tuple *, unsigned char);
-};
 
 struct tagBLOCK {
     tagBLOCK *next;                                 // 0x0

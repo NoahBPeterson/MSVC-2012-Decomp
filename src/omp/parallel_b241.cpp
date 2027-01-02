@@ -65,7 +65,7 @@ Tuple *OmpDoParallel(tagFUNC *func, Tuple *t)
                 break;
             }
         } else if (kind == KindPragma) {
-            switch (p->opcode) {
+            switch (p->opcode_u32) {
             case 0x5a9: case 0x5aa: case 0x5ab: case 0x5ac: case 0x5ad:
                 hasOmp = 1;
                 break;
@@ -115,7 +115,7 @@ Tuple *OmpDoParallel(tagFUNC *func, Tuple *t)
     }
 
     int count = 0;
-    for (Tuple *arg = t->src; arg && !(arg->leafFlags & 0x80); arg = arg->next)
+    for (Tuple *arg = t->src; arg && !(arg->flag_1c & 0x80); arg = arg->next)
         count++;
     count -= 2;
     if (tlsContext.managed)

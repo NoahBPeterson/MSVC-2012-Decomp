@@ -26,8 +26,8 @@ Tuple *CgiBitTest(Tuple *instr, unsigned long opcode, Tuple *args[], TupleType t
     Tuple *word, *index;
     __int64 value;
     int size;
-    if (bit->kind == 7 && (value = bit->value, size = type.Size(),
-            ABS(value / (__int64)(size * 8) * (__int64)(int)type.Size()) < 0x7fffffff)) {
+    if (bit->kind == 7 && (value = bit->value, size = type.Bytes(),
+            ABS(value / (__int64)(size * 8) * (__int64)(int)type.Bytes()) < 0x7fffffff)) {
         int mask = ~(size - 1);
         __int64 offset = (value >> 3) & mask;
         value -= offset << 3;

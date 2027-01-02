@@ -19,7 +19,7 @@ int CanInsertRangeCheckForSym(tagFUNC *func, tagSYM *sym, Tuple *t, Tuple *addre
 {
     Tuple *base = address->src;
     __int64 displacement = address->displacement;
-    tagSYM *owner = sym->owner;
+    tagSYM *owner = sym->owner_sym;
     tagSYMBOL *symbol = owner->symbol;
     __int64 size = symbol->size;
     __int64 delta = sym->offset - owner->offset;

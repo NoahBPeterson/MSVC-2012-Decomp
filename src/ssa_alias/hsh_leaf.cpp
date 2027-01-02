@@ -20,7 +20,7 @@ static __forceinline bool IsUnaliasedKind(unsigned char kind, Tuple *t)
             return false;
         tagSYM *var = t->sym;
         if ((Read_kind(var) == 4 || Read_kind(var) == 3 || Read_kind(var) == 5 || Read_kind(var) == 6) &&
-            (!(var->field_9 & 2) || !(var->field_a & 0x80)))
+            (!(var->flags & 2) || !(var->field_a & 0x80)))
             return true;
     }
     return false;

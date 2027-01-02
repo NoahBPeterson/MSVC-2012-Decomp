@@ -1,5 +1,5 @@
 // The type-information dependency visitor: it puts a type index on the transitive-closure work list.
-#include "fleet/tuple_s077.h"
+#include "tuple.h"
 #include "leaves.h"
 
 #pragma pack(push, 1)

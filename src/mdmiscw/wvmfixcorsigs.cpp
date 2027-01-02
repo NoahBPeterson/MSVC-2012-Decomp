@@ -18,7 +18,7 @@ __declspec(noinline) tagSYMBOL *Tuple::GetFeSym(Tuple *t)
         if (kind == 0x11)
             return GetFeSym(t->src);
         if (kind == KIND_ENTRY)
-            return *t->entrySymbol;
+            return *(tagSYMBOL **)t->callee;
         if (kind == 0x1a)
             return t->label;
         return 0;
@@ -26,11 +26,11 @@ __declspec(noinline) tagSYMBOL *Tuple::GetFeSym(Tuple *t)
     if (kind <= 0)
         return 0;
     if (kind <= 3)
-        return t->sym->owner->local;
+        return t->sym->owner_sym->local;
     if (kind == 4)
         return t->symbol;
-    if ((unsigned)(kind - 5) <= 1 && t->dataSym)
-        return t->dataSym->owner->local;
+    if ((unsigned)(kind - 5) <= 1 && t->addressSym)
+        return t->addressSym->owner_sym->local;
     return 0;
 }
 
@@ -69,7 +69,7 @@ void WvmFixLocalCorSigsTups(tagFUNC *func, tagFUNC *inlinee, Tuple *list)
                 }
             }
         }
-        if (t->opcode == OP_OMP_REGION && *t->region)
-            WvmFixLocalCorSigsTups(func, inlinee, *t->region);
+        if (t->opcode == OP_OMP_REGION && *(Tuple **)t->list)
+            WvmFixLocalCorSigsTups(func, inlinee, *(Tuple **)t->list);
     }
 }

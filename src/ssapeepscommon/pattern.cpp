@@ -1,4 +1,5 @@
 #include "ssa.h"
+#include "symbol.h"
 
 namespace PpSsaFoldMemOpEqNS {
 
@@ -9,9 +10,9 @@ bool __fastcall MatchPattern2(Tuple *t1, Tuple *t2, Tuple *&out)
 {
     Tuple *src = t1->src;
     Tuple *n = src->next;
-    if (!n || n->kind != 1)
+    if (!n || (volatile unsigned char &)n->kind != 1)
         return false;
-    SsaRegister *r = n->reg;
+    tagSYM *r = n->reg;
     if (!r || r->kind != 1)
         return false;
     return MatchPatternHelper(src, t2, out, src->next);

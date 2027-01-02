@@ -18,8 +18,8 @@ void PointsToAnalysis::TrackSym(tagSYM *s)
 {
     tagBV *bv = state;
     // A symbol already tracked is not populated again.
-    if (!SbvTestBit(bv, (unsigned long)s->bv)) {
-        SbvSetBit(bv, (unsigned long)s->bv);
+    if (!SbvTestBit(bv, (unsigned long)s->flags_20)) {
+        SbvSetBit(bv, (unsigned long)s->flags_20);
         PopulateSym(s);
     }
 }

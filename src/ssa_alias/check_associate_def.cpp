@@ -1,5 +1,6 @@
 // build: ltcg /O2
 // Whether a definition covers an operand, or a rho is needed.
+#define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
 #include "decls.h"
 #include "context.h"
 
@@ -22,7 +23,7 @@ __declspec(noinline) tagSYM *SsaOptUnaliasedScalarSym(Tuple *t)
 // read sym->offset again but keep it in the frame.
 static __forceinline bool IsShortVector(tagSYM *sym, unsigned base)
 {
-    return ((sym->type >> 12) & 0x1f) == base && ((unsigned short)sym->type & 0xfff) <= 0x10;
+    return ((sym->type.bits >> 12) & 0x1f) == base && ((unsigned short)sym->type.bits & 0xfff) <= 0x10;
 }
 
 // Whether a partial definition of the symbol defines all of it: a register of at least four bytes.
@@ -30,8 +31,8 @@ static __forceinline bool IsWhole(tagSYM *sym)
 {
     if (sym->kind != 1)
         return false;
-    unsigned base = (sym->type >> 12) & 0x1f;
-    if (((1 << base) & 0x1e) && ((unsigned short)sym->type & 0xfff) >= 4)
+    unsigned base = (sym->type.bits >> 12) & 0x1f;
+    if (((1 << base) & 0x1e) && ((unsigned short)sym->type.bits & 0xfff) >= 4)
         return true;
     if (base == 5)
         return true;

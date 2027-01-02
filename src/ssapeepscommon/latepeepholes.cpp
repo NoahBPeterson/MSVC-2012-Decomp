@@ -1,10 +1,8 @@
 #include "ssa.h"
+#include "symbol.h"
 #include "context.h"
 
-struct TupleType { unsigned value; };
-
 extern const unsigned long RegAttrib[];
-struct tagSYM { char field_0[0x64]; };
 struct SsaDefUses {
     unsigned count;
     unsigned capacity;
@@ -51,7 +49,7 @@ bool __fastcall IsDeadStoreableOperation(Tuple *t)
     Tuple *d = t->dst;
     if (!d || d->kind != 6)
         return false;
-    unsigned op = t->opcode;
+    unsigned op = t->opcode_u32;
     if (op <= 0xf7) {
         if (op != 0xf7 && op != 3 && op != 0x75 && op != 0xa)
             return false;
@@ -59,7 +57,7 @@ bool __fastcall IsDeadStoreableOperation(Tuple *t)
         return false;
     }
     Tuple *interf = Tuple::FindDstRegInterf(t, &tlsContext.registers[0x161]);
-    if (interf && tlsContext.uses[interf->field_14 >> 2].count)
+    if (interf && tlsContext.uses[interf->ssaBits >> 2].count)
         return false;
     return Tuple::QuerySideEffectHelper(t, 1) ? false : true;
 }

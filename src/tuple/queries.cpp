@@ -76,10 +76,10 @@ int Tuple::GetParameterNumber(Tuple *t, Tuple *param)
 // @ 0x1009a540 forced 0,3,1,5,7,2,4,6; reg number esi
 int Tuple::GetParameterNumberFromSym(Tuple *t, tagSYM *sym)
 {
-    sym = sym->field_c;
+    sym = sym->root;
     int number = 1;
     for (Tuple *param = (Tuple *)t->field_2c; param; param = param->next, ++number)
-        if (sym == ((tagSYM *)param->field_24)->field_c)
+        if (sym == ((tagSYM *)param->field_24)->root)
             return number;
     return -1;
 }

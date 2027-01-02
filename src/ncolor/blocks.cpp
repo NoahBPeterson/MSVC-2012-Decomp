@@ -1,6 +1,6 @@
 // Block-level helpers of the new register allocator.
 #include "block.h"
-#include "fleet/tuple_s003.h"
+#include "tuple.h"
 
 // A basic block. The block-start tuple sits in `first`; its `next` is the first tuple of the block.
 

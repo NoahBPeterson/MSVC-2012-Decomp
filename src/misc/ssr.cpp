@@ -1,5 +1,5 @@
 // SSR-to-be-allocated helpers in misc.obj.
-#include "fleet/tuple_s057.h"
+#include "tuple.h"
 #include "fesymbol.h"
 
 extern void __fastcall MscRemoveSsrFromToBeAllocated(tagSYMBOL *sym);

@@ -50,7 +50,7 @@ tagBV *__fastcall SpillOrDefer(tagSYM *sym, tagFUNC *func, GLOBREGLASS_ENUM regc
         sym->flags |= GLOBREG_SPLIT;
         int isConst = (sym->variable->kind == SYM_CONST);
         for (sym = sym->nextList; sym; sym = sym->nextList) {
-            if (sym->benefit <= 0 &&
+            if (sym->benefit_44 <= 0 &&
                 ((sym->marks & MARK_AIRLOCK) || (sym->firstBlock != sym->lastBlock && sym->storeCount > 0)) &&
                 isConst == (sym->variable->kind == SYM_CONST) &&
                 (sym->flags & 0x40)) {

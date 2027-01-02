@@ -41,7 +41,7 @@ __declspec(noinline) void InsertGuardAfter(tagSYMBOL *sym, int)
 {
     if (!ShouldInsertGuard(sym))
         return;
-    int size = SSGetBESym(sym)->field_24;
+    int size = SSGetBESym(sym)->offset_24;
     __assume(size >= 0);
     int end = sym->field_18 + size;
     unsigned pad = ((end + 15) & ~15) - end;

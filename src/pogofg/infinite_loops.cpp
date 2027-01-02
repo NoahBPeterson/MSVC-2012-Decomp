@@ -56,7 +56,7 @@ int PogoFgFixInfiniteLoops(tagBLOCK *first, tagBLOCK *last)
         for (tagBLOCK *inner = block; inner != stop; inner = inner->next) {
             if (!WpaBUPass) {
                 Tuple *branch = inner->last->prev;
-                if (IsConditional(branch) && branch->opcode != OP_JUMP_IF &&
+                if (IsConditional(branch) && branch->opcode_u32 != OP_JUMP_IF &&
                     !(tlsContext.funcSymbol->node->flags & 0x40000)) {
                     POGOBRANCHSTATUS status = PogoGetBranchStatus(branch->probe);
                     if (!PogoBranchStatusIsUncond(status) && status != BRANCH_REMOVED)

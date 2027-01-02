@@ -1,5 +1,5 @@
 // Can a test instruction be shortened?
-#include "fleet/tuple_s012.h"
+#include "tuple.h"
 
 extern int __fastcall SzoHiZeros(Tuple *);
 extern unsigned char __fastcall CCPTupCondcode(Tuple *);

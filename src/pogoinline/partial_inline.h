@@ -1,6 +1,7 @@
 // The structures that the partial inliner and the inline decisions of pogoinline.obj read. Offsets are read off the code
 // of 17.00.61030.
 #pragma once
+#include "symbol.h"
 #include "accessors.h"
 
 struct tagSYM;
@@ -13,7 +14,6 @@ enum tagMEMPOOL;
 enum { POOL_LOCAL = 9, POOL_POGO = 0x14 };              // tagMEMPOOL values
 
 enum { KIND_CALL = 0x0e, KIND_BRANCH = 0x11, KIND_ENTRY = 0x17 };
-enum { TUPLE_IS_INSTR = 1 };                            // in Tuple::flags
 enum { OP_ASSIGN = 0x50d, OP_CONVERT = 0x524, OP_BRANCH = 0x54d };
 
 struct tagBV {
@@ -22,43 +22,11 @@ struct tagBV {
 };
 struct tagSBVNEXTPOS { int field_0[3]; };
 
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;                                        // 0x4
-    int opcode;                                         // 0x8
-    unsigned char kind;                                 // 0xc
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    unsigned callSiteId;                                // 0x10
-    int field_14;
-    Tuple *prev;                                        // 0x18
-    tagBLOCK *block;                                    // 0x1c
-    int line;                                           // 0x20
-    tagSYM *sym;                                        // 0x24
-    tagPROBEINFO *probe;                                // 0x28
-    int field_2c;
-    Tuple *src;                                         // 0x30
-    Tuple *dst;                                         // 0x34
-    int field_38;
-    int field_3c;                                       // 0x3c  a branch that also does something else
-    static Tuple *FindNext(Tuple *, unsigned char);
-};
 
 struct SymbolOwner {
     char field_0[0xb];
     unsigned char field_b : 5;                          // 0xb
     unsigned char isParameter : 1;
-};
-struct tagSYM {
-    char field_0[4];
-    tagSYMBOL *symbol;                                  // 0x4
-    unsigned char kind;                                 // 0x8
-    char field_9[3];
-    SymbolOwner *owner;                                 // 0xc
-    char field_10[8];
-    Tuple *definition;                                  // 0x18  the only assignment
 };
 #pragma pack(push, 1)
 struct tagSYMBOL {

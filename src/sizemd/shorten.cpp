@@ -1,5 +1,5 @@
 // Size-reduction recognizers for peepholes.
-#include "fleet/tuple_s084.h"
+#include "tuple.h"
 
 int __fastcall PpCanShortenTest(Tuple *, unsigned);
 

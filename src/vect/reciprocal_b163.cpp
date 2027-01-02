@@ -1,5 +1,6 @@
 // build: ltcg
 // Divisions become multiplications by a reciprocal, 1/sqrt(x) a reciprocal square root.
+#define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
 #include "statements_b163.h"
 // Reads the symbol again at each use, as the original does.
 static __forceinline tagSYM *SymV(Tuple *t) { return *(tagSYM *volatile *)&t->sym; }

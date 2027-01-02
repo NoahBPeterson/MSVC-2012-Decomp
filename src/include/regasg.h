@@ -1,31 +1,11 @@
 // The old (2005/2008) register allocator, kept in this DLL but unused by the 2012 allocator.
 #pragma once
+#include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
 // A symbol: what the allocator assigns a register to. Its type is held in the low 12 bits of field_10,
 // and field_20 is the register number (below 0x160).
-struct tagSYM {
-    int field_0;
-    int field_4;
-    unsigned char field_8;       // kind: 1 = a register operand, 3 = a spill/temporary
-    unsigned char field_9;       // bit 7 = a special "must not share" property
-    unsigned char field_a;
-    unsigned char field_b;
-    int field_c;                 // register class
-    unsigned field_10;           // low 12 bits: subregister number
-    int field_14;
-    int field_18;
-    int field_1c;
-    int field_20;                // register number
-    int field_24;
-    int field_28;
-    int field_2c;
-    int field_30;
-    int field_34;
-    int field_38;
-    int field_3c;
-};
 
 // One of the per-register slots the allocator keeps in a 0x64-byte table.
 struct REGTEMP {

@@ -14,7 +14,7 @@ int __fastcall ItfStackLocIsMemberOfPas(tagSYM *sym, unsigned pas)
 {
     if (ItfIsMemberOfPas(sym, pas))
         return 1;
-    unsigned char kind = sym->byte_8;
+    unsigned char kind = sym->kind;
     if (kind == 4 || kind == 5 || kind == 3 || kind == 6) {
         for (tagSYMLIST *o = StkGetOverlayedSyms(sym); o; o = o->next) {
             if (((unsigned char *)o->sym)[9] & 2) {

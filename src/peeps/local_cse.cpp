@@ -23,10 +23,10 @@ extern const __int64 Opcode_dope[];
 
 __declspec(noinline) int MscCanReplaceMemWithReg(Tuple *t, Tuple *use, tagSYM *reg, int isReg)
 {
-    if (t->opcode == 0 || t->opcode >= 0x4f5)
+    if (t->opcode_u32 == 0 || t->opcode_u32 >= 0x4f5)
         return 1;
     int result = 1;
-    switch (t->opcode) {
+    switch (t->opcode_u32) {
     case 0x1e: case 0xe7: case 0xe8: case 0xe9: case 0xea: case 0x10d: case 0x10e: case 0x118: case 0x11a:
     case 0x145: case 0x146: case 0x148: case 0x149: case 0x14c: case 0x14d: case 0x14e: case 0x14f: case 0x150:
     case 0x1d7: case 0x1d8: case 0x1d9: case 0x1da: case 0x1db: case 0x1dc: case 0x226: case 0x227: case 0x228:
@@ -41,7 +41,7 @@ __declspec(noinline) int MscCanReplaceMemWithReg(Tuple *t, Tuple *use, tagSYM *r
     case 0x254: case 0x255: case 0x256: case 0x2ff: case 0x300: case 0x310: case 0x328: case 0x375: case 0x376:
     case 0x377: case 0x379: case 0x381: case 0x382: case 0x383: case 0x384: case 0x415: case 0x416:
         if (isReg) {
-            if (!reg || (unsigned)reg->base->field_20 < 1 || (unsigned)reg->base->field_20 > 0x10)
+            if (!reg || (unsigned)reg->base->number_int < 1 || (unsigned)reg->base->number_int > 0x10)
                 return 0;
         }
         break;
@@ -49,14 +49,14 @@ __declspec(noinline) int MscCanReplaceMemWithReg(Tuple *t, Tuple *use, tagSYM *r
         if (isReg) {
             if (!reg)
                 return 0;
-            unsigned number = reg->base->field_20;
+            unsigned number = reg->base->number_int;
             if (!(number >= 0x70 && number <= 0x7f) && !(number >= 0x90 && number <= 0x15f))
                 return 0;
         }
         break;
     }
-    if (isReg && (Opcode_dope[t->opcode] & 0x40)) {
-        unsigned op = t->opcode;
+    if (isReg && (Opcode_dope[t->opcode_u32] & 0x40)) {
+        unsigned op = t->opcode_u32;
         switch (op) {
         case 0x22: case 0x23: case 0x24: case 0x25: case 0x26: case 0x27: case 0x28: case 0x29: case 0x2a: case 0x2b:
         case 0x2c: case 0x2d: case 0x2e: case 0x2f: case 0x30: case 0x31:
@@ -127,7 +127,7 @@ void PpLocalCSE(tagFUNC *func)
         if (!(t->flags & 1))
             continue;
 
-        if (t->opcode < 0x4f5 && t->opcode > 0 && stores) {
+        if (t->opcode_u32 < 0x4f5 && t->opcode_u32 > 0 && stores) {
             for (Tuple *src = t->src; src; src = src->next) {
                 if (src->kind != KIND_INDIR || (src->operandFlags & 0x100))
                     continue;
@@ -164,7 +164,7 @@ void PpLocalCSE(tagFUNC *func)
             }
         }
 
-        switch (t->opcode) {
+        switch (t->opcode_u32) {
         case 0x13b:
         case 0x154:
         case 0x159: {

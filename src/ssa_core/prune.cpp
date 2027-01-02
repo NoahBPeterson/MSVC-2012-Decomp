@@ -28,7 +28,7 @@ static __forceinline unsigned char KindOf(Tuple *t)
 
 static __forceinline unsigned char IsDone(Tuple *t)
 {
-    unsigned char done = t->field_24;
+    unsigned char done = t->field_24b;
     __assume(t != 0);
     return done;
 }
@@ -41,8 +41,8 @@ void SsaPruneAliasedPhis(tagFUNC *func)
         Tuple *last = block->last;
         for (Tuple *t = block->first->next; t != last; ) {
             Tuple *next = t->next;
-            if (t->opcode == 0x529) {
-                t->field_24 = 0;
+            if (t->opcode_u32 == 0x529) {
+                t->field_24b = 0;
                 if (SsaIsUselessAliasedPhi(t))
                     work.push_back(t);
             } else if (KindOf(t) != 0x1a) {
@@ -57,10 +57,10 @@ void SsaPruneAliasedPhis(tagFUNC *func)
         work.pop_front();
         if (IsDone(phi))
             continue;
-        unsigned id = phi->field_34->field_14 >> 2;
+        unsigned id = phi->dst->ssaBits >> 2;
         Tuple *replacement = 0;
         for (Tuple *src = phi->src; src; src = src->next) {
-            if ((src->prev->field_14 >> 2) != id) {
+            if ((src->prev->ssaBits >> 2) != id) {
                 replacement = src->prev;
                 break;
             }
@@ -73,7 +73,7 @@ void SsaPruneAliasedPhis(tagFUNC *func)
             if (user != phi) {
                 SsaRemoveAllUses(user);
                 (*link)->prev = replacement;
-                if (user->opcode == 0x529 && !user->field_24 &&
+                if (user->opcode_u32 == 0x529 && !user->field_24b &&
                     SsaIsUselessAliasedPhi(user))
                     work.push_back(user);
                 SsaAddAllUses(user);
@@ -81,7 +81,7 @@ void SsaPruneAliasedPhis(tagFUNC *func)
             if (tlsContext.uses[id].list[i].link == link)
                 ++i;
         }
-        phi->field_24 = 1;
+        phi->field_24b = 1;
     }
 
     // Delay unlinking until all dependent phis have been visited.
@@ -89,8 +89,8 @@ void SsaPruneAliasedPhis(tagFUNC *func)
         Tuple *last = block->last;
         for (Tuple *t = block->first->next; t != last; ) {
             Tuple *next = t->next;
-            if (t->opcode == 0x529) {
-                if (t->field_24)
+            if (t->opcode_u32 == 0x529) {
+                if (t->field_24b)
                     Tuple::RemoveEx(t);
             } else if (t->kind != 0x1a) {
                 break;

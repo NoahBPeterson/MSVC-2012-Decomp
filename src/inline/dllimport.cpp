@@ -1,5 +1,5 @@
 // Deciding whether a DLL-imported inlinee can be inlined.
-#include "fleet/tuple_s012.h"
+#include "tuple.h"
 
 struct tagMOD;
 struct tagSYMLIST;

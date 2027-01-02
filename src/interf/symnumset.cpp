@@ -13,7 +13,7 @@ struct SymNumber {
 // @ 0x100714a0 forced 0,3,4,1,2,6,7,5
 void ItfSetSymNum(tagSYM *sym, unsigned number)
 {
-    sym->field_3c = (tagSYM *)number;
+    sym->field_3c_p = (tagSYM *)number;
     SymNumber *n = (SymNumber *)((void *&)tlsContext.tls_ecec);
     while (n) {
         if (n->sym == (unsigned)sym) {

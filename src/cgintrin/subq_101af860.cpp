@@ -1,5 +1,15 @@
 // Makes the machine instructions that copy one element over a whole XMM or YMM register (_mm_set1 and its like).
+// The original's TupleType has its constructor and Size out of line, as here: see SizeOf below.
+#define TUPLETYPE_SIZE
+#define TUPLETYPE_MAKE
+#define TUPLETYPE_INIT __declspec(noalias)
 #include "block_b211.h"
+
+// The old TupleType::Size: the same bits, as the original had them.
+static __forceinline unsigned short SizeOf(const TupleType &t)
+{
+    return t.bits & 0xfff;
+}
 
 extern const int Vex_Opcodes[];                    // the AVX form of an SSE opcode
 extern TupleType g_103fa5f4, g_103fa5f8, g_103fa5fc;  // the 32-byte types: float, double, integer
@@ -14,7 +24,7 @@ unsigned long MapOpcode(unsigned long);
 // Whether the type's base is one of the scalar ones. The mask stays a value, not a test.
 static __forceinline int IsScalar(Tuple *t)
 {
-    int mask = (1 << t->type.BaseType()) & 0x1e;
+    int mask = (1 << t->type.Base()) & 0x1e;
     if (!mask)
         return 0;
     return mask;
@@ -25,8 +35,8 @@ void CgiMMReplicateArg(Tuple *instr, Tuple *result, TupleType type, Tuple *eleme
 {
     if (CgiMMReplicateConstantArg(instr, result, type, element))
         return;
-    TupleType xmm(type.BaseType(), 16);
-    int size = element->type.Size();
+    TupleType xmm((TyBaseType)type.Base(), 16);
+    int size = SizeOf(element->type);
     int elementSize = size;
     if (IsScalar(element) && size < 4) {
         Tuple *wide = LoMakeTmpVarReg(g_103fa5c4);
@@ -34,7 +44,7 @@ void CgiMMReplicateArg(Tuple *instr, Tuple *result, TupleType type, Tuple *eleme
         element = Tuple::MakeUnary(extend, g_103fa5c4, wide, element, Tuple::InsertBefore, instr)->dst;
         size = 4;
     }
-    TupleType scalar(type.BaseType(), size);
+    TupleType scalar((TyBaseType)type.Base(), size);
     unsigned long opcode = LoMoveOpcode(scalar);
     if (IS_YMM(type))
         opcode = Vex_Opcodes[opcode];
@@ -70,14 +80,14 @@ void CgiMMReplicateArg(Tuple *instr, Tuple *result, TupleType type, Tuple *eleme
     case 4:
         Tuple::AppendDst(instr, part);
         Tuple::AppendSrc(instr, part);
-        if (TupleType::EquivType(type, g_103fa5f4) || ((type.bits & 0x1f000) == 0xc000 && type.Size() <= 16))
+        if (TupleType::EquivType(type, g_103fa5f4) || ((type.bits & 0x1f000) == 0xc000 && SizeOf(type) <= 16))
             Tuple::AppendSrc(instr, part);
         Tuple::AppendSrc(instr, Tuple::MakeIntConst(g_103fa5c4, 0));
         return;
     default:
         if (State()->module->fastUnaligned || IS_YMM(type)) {
             bool isYmmDouble = TupleType::EquivType(type, g_103fa5f8);
-            if (isYmmDouble || ((type.bits & 0x1f000) == 0xd000 && type.Size() <= 16)) {
+            if (isYmmDouble || ((type.bits & 0x1f000) == 0xd000 && SizeOf(type) <= 16)) {
                 instr->opcode = MapOpcode(TupleType::EquivType(type, g_103fa5f4) || isYmmDouble
                                           || TupleType::EquivType(type, g_103fa5fc) ? 0x329 : 0x13f);
                 Tuple::AppendDst(instr, part);

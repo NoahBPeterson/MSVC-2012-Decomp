@@ -29,7 +29,7 @@ void canon_SEH(tagFUNC *func)
 int SehSymIsFilterDef(tagSYM *sym)
 {
     for (tagSEHINFO *info = current_try(); info; info = find_ti(tlsContext.tries, info->field_14))
-        if (info->filters && SehSymLook(info->filters, sym->field_20))
+        if (info->filters && SehSymLook(info->filters, sym->flags_20))
             return 1;
     return 0;
 }

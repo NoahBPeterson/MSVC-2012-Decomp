@@ -61,7 +61,7 @@ void PogoInlineTryDirectSubstParams(tagFUNC *func)
             else if (node->data->first && IsRegisterOrVariable(Definition(arg)->src)) {
                 tagSYM *source;
                 int offset;
-                if (InlParamBasedSrc(Definition(arg)->src, Definition(arg), &source, &offset) && source->owner->isParameter)
+                if (InlParamBasedSrc(Definition(arg)->src, Definition(arg), &source, &offset) && ((SymbolOwner *)source->owner)->isParameter)
                     PogoInlineSetParamMapping(node, info->callSiteId - 1, params, number,
                                               PogoInlineGetSymParamNumber(entry, source, result));
             }

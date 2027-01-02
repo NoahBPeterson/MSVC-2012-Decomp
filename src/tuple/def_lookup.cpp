@@ -31,11 +31,11 @@ Tuple *Tuple::FindDstSym(Tuple *t, tagSYM *sym)
         if (!((1u << dst->kind) & 6))
             continue;
         tagSYM *other = dst->sym;
-        if (other->field_c != sym->field_c)
+        if (other->root != sym->root)
             continue;
         // For slices field_24 holds a byte length and field_28 the offset.
-        if (other == sym || (other->field_28 < sym->field_28 + (long)sym->field_24 &&
-                             sym->field_28 < other->field_28 + (long)other->field_24))
+        if (other == sym || (other->offset < sym->offset + (long)sym->field_24_sym &&
+                             sym->offset < other->offset + (long)other->field_24_sym))
             return dst;
     }
     return 0;

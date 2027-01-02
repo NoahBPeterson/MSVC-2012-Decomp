@@ -1,5 +1,5 @@
 // Recognising unsigned condition codes in the late size optimiser.
-#include "fleet/tuple_s012.h"
+#include "tuple.h"
 
 extern const unsigned char TupCCUnsigned[];
 

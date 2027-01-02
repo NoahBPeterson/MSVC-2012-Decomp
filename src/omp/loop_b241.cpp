@@ -81,8 +81,8 @@ Tuple *OmpDoLoop(Tuple *t)
     leaf = Next(leaf);
     tagSYM *limit = VariableOf(Next(leaf));
     tagSYM *initial = VariableOf(Next(leaf)->next);
-    int size = (unsigned short)increment->typeBits & 0xfff;
-    int convert = ((unsigned short)index->typeBits & 0xfff) != size;
+    int size = (unsigned short)increment->type.bits & 0xfff;
+    int convert = ((unsigned short)index->type.bits & 0xfff) != size;
 
     Tuple *marker = t;
     do {
@@ -95,14 +95,14 @@ Tuple *OmpDoLoop(Tuple *t)
     Tuple *nestLast = nest->last;
     Tuple *skip = NewLabel();
     Tuple::InsertAfter(nestLast, skip);
-    Tuple *value = Tuple::MakeTmpCompare(OpCompare, initial->type(), Tuple::MakeSymSimple(initial),
+    Tuple *value = Tuple::MakeTmpCompare(OpCompare, initial->type, Tuple::MakeSymSimple(initial),
                                          Tuple::MakeSymSimple(limit), Tuple::InsertBefore, start);
     Tuple::MakeBranch(OpBranchIf, skipCond, skip, value->dst, value, Tuple::InsertAfter, value);
     if (inclusive) {
         unsigned long opcode = cond == 4 ? OpSub : OpAdd;
-        value = Tuple::MakeTmpBinary(opcode, limit->type(), Tuple::MakeSymSimple(limit),
-                                     Tuple::MakeIntConst(limit->type(), 1), Tuple::InsertBefore, start);
-        Tuple::MakeUnary(OpAssign, limit->type(), Tuple::MakeSymSimple(limit), value->dst, Tuple::InsertAfter, value);
+        value = Tuple::MakeTmpBinary(opcode, limit->type, Tuple::MakeSymSimple(limit),
+                                     Tuple::MakeIntConst(limit->type, 1), Tuple::InsertBefore, start);
+        Tuple::MakeUnary(OpAssign, limit->type, Tuple::MakeSymSimple(limit), value->dst, Tuple::InsertAfter, value);
     }
 
     Tuple *body = marker->prev;

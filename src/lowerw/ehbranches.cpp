@@ -31,7 +31,7 @@ static __forceinline bool IsGotoOpcode(unsigned long opcode)
 
 static __forceinline bool IsGoto(Tuple *t)
 {
-    return t->kind == 0x11 && !t->label && IsGotoOpcode(t->opcode);
+    return t->kind == 0x11 && !t->condition_3c && IsGotoOpcode(t->opcode_u32);
 }
 
 // The next instruction; its caller knows that it leaves edx and memory alone.
@@ -46,19 +46,19 @@ __declspec(noinline) Tuple *Tuple::FindNextInstr(Tuple *t)
 // @ 0x101b36f0 forced 0,2,3,37,38,4,5,6,13/1,7,8,9,10,11,12,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36; spill k0; reg t430 ecx; reg t445 edx; reg __tls_array$1#2 edx; reg t431 ecx; order 16 3 < 4
 void WvmFinLoEhBranches(Tuple *t)
 {
-    if (t->opcode == 0x547) {
-        t->opcode = MapOpcode(0x627);
+    if (t->opcode_u32 == 0x547) {
+        t->opcode_u32 = MapOpcode(0x627);
         return;
     }
     Tuple *target = t->src->symbol->label;
     Tuple *next = Tuple::FindNextInstr(target);
     if (next && t->ehState == next->ehState)
         return;
-    if (t->kind == 0x11 && !t->label && (t->opcode == 0x627 || IsGotoOpcode(t->opcode))) {
-        t->opcode = MapOpcode(0x6ae);
-    } else if (t->opcode == 0x66f) {
+    if (t->kind == 0x11 && !t->condition_3c && (t->opcode_u32 == 0x627 || IsGotoOpcode(t->opcode_u32))) {
+        t->opcode_u32 = MapOpcode(0x6ae);
+    } else if (t->opcode_u32 == 0x66f) {
         Tuple *last = t->next;
-        while (last && last->opcode == 0x66f)
+        while (last && last->opcode_u32 == 0x66f)
             last = last->next;
         if (!IsGoto(last)) {
             SetLine(last);

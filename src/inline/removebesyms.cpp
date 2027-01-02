@@ -39,7 +39,7 @@ static __forceinline void FreeDeeperDst(tagSYM *sym, int depth)
 {
     if (IsLocalDst(sym) && !SymIsEHCondVar(sym)) {
         tagSYM *base = sym->base;
-        if (base->depth == 0 || base->depth > depth)
+        if (base->field_44 == 0 || base->field_44 > depth)
             SymFree(base);
     }
 }
@@ -47,7 +47,7 @@ static __forceinline void FreeDeeper(tagSYM *sym, int depth)
 {
     if (IsLocal(sym) && !SymIsEHCondVar(sym)) {
         tagSYM *base = sym->base;
-        if (base->depth == 0 || base->depth > depth)
+        if (base->field_44 == 0 || base->field_44 > depth)
             SymFree(base);
     }
 }

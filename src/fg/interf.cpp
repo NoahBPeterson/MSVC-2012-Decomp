@@ -1,5 +1,5 @@
 // Interface-info tuples: find the interface data shared by two tuples, and merge two lists.
-#include "fleet/tuple_s033.h"
+#include "tuple.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 

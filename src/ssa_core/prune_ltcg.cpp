@@ -25,8 +25,8 @@ void __fastcall SsaPruneAliasedPhis(tagFUNC *func)
     // Seed: reset the visited bit on every phi and collect the useless aliased ones.
     for (tagBLOCK *block = *func->blocks_block; block; block = block->next) {
         for (Tuple *t = block->first->next; t != block->last; t = t->next) {
-            t->field_24 = 0;
-            if (t->opcode == 0x529 && t->kind == 0x1a && SsaIsUselessAliasedPhi(t))
+            t->field_24b = 0;
+            if (t->opcode_u32 == 0x529 && t->kind == 0x1a && SsaIsUselessAliasedPhi(t))
                 work.push_back(t);
         }
     }
@@ -35,15 +35,15 @@ void __fastcall SsaPruneAliasedPhis(tagFUNC *func)
     while (!work.empty()) {
         Tuple *phi = work.front();
         work.pop_front();
-        if (phi->field_24)
+        if (phi->field_24b)
             continue;
-        phi->field_24 = 1;
+        phi->field_24b = 1;
 
         Tuple *src = phi->src;
-        unsigned id = phi->field_34->field_14 >> 2;
+        unsigned id = phi->dst->ssaBits >> 2;
         Tuple *newSrc = 0;
         if (src) {
-            unsigned sid = src->prev->field_14 >> 2;
+            unsigned sid = src->prev->ssaBits >> 2;
             if (sid != id) {
                 newSrc = src->prev;
                 SsaRemoveAllUses(src);
@@ -52,13 +52,13 @@ void __fastcall SsaPruneAliasedPhis(tagFUNC *func)
             src = src->next;
         }
         while (src) {
-            unsigned sid = src->prev->field_14 >> 2;
+            unsigned sid = src->prev->ssaBits >> 2;
             if (sid != id) {
                 if (!newSrc)
                     newSrc = src->prev;
-                else if (newSrc->prev->field_14 >> 2 != sid) {
+                else if (newSrc->prev->ssaBits >> 2 != sid) {
                     Tuple *phiDef = newSrc->prev;
-                    if (phiDef->opcode == 0x529 && !phiDef->field_24 &&
+                    if (phiDef->opcode_u32 == 0x529 && !phiDef->field_24b &&
                         SsaIsUselessAliasedPhi(phiDef)) {
                         pending.push_back(phiDef);
                         SsaAddAllUses(phiDef);

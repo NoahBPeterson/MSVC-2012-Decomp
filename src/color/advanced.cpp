@@ -31,7 +31,7 @@ Tuple *__fastcall ColMakeSplitPoint(Tuple *t, tagBV *a, tagBV *b, tagBV *c)
             Tuple *p = pass == 0 ? t->dst : t->src;
             while (p) {
                 if (p->kind == 1) {
-                    tagSYM *s = p->sym;
+                    tagSYM *s = p->sym28;
                     if (s->kind == 2)
                         SbvClrBit(nb, s->globalRegno);
                 }
@@ -92,7 +92,7 @@ void __fastcall ForceNoAirlocks(tagSYM *sym)
     for (;;) {
         for (Tuple *t = block->first, *next; t != block->last; t = next) {
             next = t->next;
-            if (t->opcode == 0x518 && t->dst->sym == sym && (t->dst->flags2 & 0x20000)) {
+            if (t->opcode == 0x518 && t->dst->sym28 == sym && (t->dst->flags2 & 0x20000)) {
                 AirlockEdge *edge = block->edges;
                 if (!edge)
                     continue;
@@ -123,7 +123,7 @@ tagSYM *__fastcall InsertByBenefit(tagSYM *list, tagSYM *sym)
     int start;
     sym->nextList = 0;
     sym->prevList = 0;
-    if (((tagSYM *)sym->def)->kind == 0xd) {
+    if (((tagSYM *)sym->field_4_sym)->kind == 0xd) {
         tagSYM *prev;
         for (prev = list; prev->nextList; prev = prev->nextList)
             ;
@@ -141,18 +141,18 @@ tagSYM *__fastcall InsertByBenefit(tagSYM *list, tagSYM *sym)
             cur->nextList = sym;
             sym->prevList = cur;
             start = cur->start;
-        } else if ((sym->benefit <= cur->benefit || ((tagSYM *)cur->def)->kind == 0xd) && cur == list) {
+        } else if ((sym->benefit_44 <= cur->benefit_44 || ((tagSYM *)cur->field_4_sym)->kind == 0xd) && cur == list) {
             sym->nextList = list;
             start = list->start;
             list->prevList = sym;
             list = sym;
         } else {
-            while (sym->benefit > cur->benefit && ((tagSYM *)cur->def)->kind != 0xd) {
+            while (sym->benefit_44 > cur->benefit_44 && ((tagSYM *)cur->field_4_sym)->kind != 0xd) {
                 if (!cur->nextList)
                     break;
                 cur = cur->nextList;
             }
-            if (cur->benefit < sym->benefit && ((tagSYM *)cur->def)->kind != 0xd) {
+            if (cur->benefit_44 < sym->benefit_44 && ((tagSYM *)cur->field_4_sym)->kind != 0xd) {
                 cur->nextList = sym;
                 sym->prevList = cur;
             } else {
@@ -174,10 +174,10 @@ void __fastcall SpillObvious(tagFUNC *func, GLOBREGLASS_ENUM cls, tagBV *bv, tag
     tagBV *spilled = 0;
     for (unsigned long reg = SbvNext(bv); reg != (unsigned long)-1; reg = SbvNext(0)) {
         tagSYM *sym = ColGetGlobreg(reg);
-        if (sym->field_28 >= 2)
+        if (sym->offset >= 2)
             continue;
         // Nonpositive benefit spills even if there is no defining tuple.
-        if (sym->benefit > 0) {
+        if (sym->benefit_44 > 0) {
             Tuple *def = (Tuple *)sym->bv40;
             if (!def || def->opcode == 0x518)
                 continue;
@@ -222,7 +222,7 @@ struct LiveBlock {
 // @ 0x101b8890 exact
 void __fastcall FlagAsNotReallyLastUseHard(tagSYM *sym, Tuple *t)
 {
-    tagSYM *other = t->dst->sym;
+    tagSYM *other = t->dst->sym28;
     for (LiveBlock *block = (LiveBlock *)sym->symList;; block = block->next) {
         if (!SbvTestBit(block->touched, sym->globalRegno))
             continue;
@@ -232,19 +232,19 @@ void __fastcall FlagAsNotReallyLastUseHard(tagSYM *sym, Tuple *t)
             if (p->flags & 1) {
                 for (Tuple *d = p->dst; d; d = d->next) {
                     if (d->kind == 1) {
-                        if (d->sym == sym)
+                        if (d->sym28 == sym)
                             symLive = 0;
-                        else if (d->sym == other)
+                        else if (d->sym28 == other)
                             otherLive = 0;
                     }
                 }
                 for (Tuple *u = p->src; u; u = u->next) {
                     if (u->kind == 1 && (u->flags2 & 0x4000)) {
-                        if (u->sym == sym) {
+                        if (u->sym28 == sym) {
                             symLive = 1;
                             if (otherLive)
                                 u->flags2 |= 0x200;
-                        } else if (u->sym == other) {
+                        } else if (u->sym28 == other) {
                             otherLive = 1;
                             if (symLive)
                                 u->flags2 |= 0x200;
@@ -272,7 +272,7 @@ int __fastcall ComponentKilled(tagSYM *sym, Tuple *t, Tuple *from, tagSYM *end)
                 for (Tuple *q = p->dst; q; q = q->next) {
                     switch (q->kind) {
                     case 1:
-                        if (q->sym == end) {
+                        if (q->sym28 == end) {
                             alive = 0;
                             break;
                         }
@@ -282,16 +282,16 @@ int __fastcall ComponentKilled(tagSYM *sym, Tuple *t, Tuple *from, tagSYM *end)
                         if (cls == (tagSYM *)other->interf) {
                             if (sym == other)
                                 return 1;
-                            if (sym->field_28 >= other->field_24 + other->field_28)
+                            if (sym->offset >= other->offset_24 + other->offset)
                                 break;
-                            if (other->field_28 >= sym->field_24 + sym->field_28)
+                            if (other->offset >= sym->offset_24 + sym->offset)
                                 break;
                             return 1;
                         }
                         break;
                     }
                     case 6:
-                        if (ItfIsMemberOfPas(cls, (unsigned long)q->sym))
+                        if (ItfIsMemberOfPas(cls, (unsigned long)q->sym28))
                             return 1;
                         break;
                     case 11:
@@ -303,11 +303,11 @@ int __fastcall ComponentKilled(tagSYM *sym, Tuple *t, Tuple *from, tagSYM *end)
                 }
             } else {
                 for (Tuple *r = p->src; r; r = r->next)
-                    if (r->kind == 1 && r->sym == end)
+                    if (r->kind == 1 && r->sym28 == end)
                         alive = 1;
             }
-        } else if (p->kind == 0x19 && p->sym) {
-            alive = SbvTestBit(*(tagBV **)((char *)p->sym->def + 0x4c), end->globalRegno);
+        } else if (p->kind == 0x19 && p->sym28) {
+            alive = SbvTestBit(*(tagBV **)((char *)p->sym28->field_4_sym + 0x4c), end->globalRegno);
         }
     }
     return 0;

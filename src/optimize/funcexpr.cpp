@@ -39,8 +39,8 @@ static __forceinline int KindMask(const Tuple *t, int kinds)
     return mask;
 }
 
-#define OPT_IS_TREE_TEMP2(t) (KindMask(t, 6) && (t)->sym->sdsu.definition)
-#define OPT_IS_TREE_TEMP(t) (OPT_IS_REG_OR_VAR(t) && (t)->sym->sdsu.definition)
+#define OPT_IS_TREE_TEMP2(t) (KindMask(t, 6) && (t)->sym->definition)
+#define OPT_IS_TREE_TEMP(t) (OPT_IS_REG_OR_VAR(t) && (t)->sym->definition)
 
 // @ 0x100a74b0 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,19,20,22,18,21,23,24,31,32,25,26,27,28,29,30/33,34; counts entry=10 fill L3#1=1/100 L15#1=1/100 L20#1=1000/1 L40#1=9/10 @23=1 @24=9 L40#3=10/9 @3=0 @4=1 L8#3=1/10 vflags@1=2 v@1=2:3000,12:10,14:10; frame align pad; prio t437 first; reg t446 eax; reg t457 ecx; reg t445 ecx
 void __fastcall OptFuncExpr(tagFUNC *func, int pass)

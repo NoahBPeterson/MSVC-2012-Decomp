@@ -1,5 +1,6 @@
 // Types and declarations for the lowering of managed code (lowerw.obj).
 #pragma once
+#include "symbol.h"
 #include "accessors.h"
 #include "context.h"
 
@@ -12,17 +13,7 @@ struct tagSYM;
 struct tagSYMBOL;
 struct tagBLOCK;
 
-class TupleType {
-public:
-    unsigned bits;                          // bits 0..11: the size, 12..16: the base type
-    int GetIndex() const;
-    unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-    TupleType() {}
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
-enum { KIND_BLOCK = 0x19 };                 // Tuple::kind
-enum { TUPLE_IS_INSTR = 1 };                // Tuple::flags
 
 // The values low..high of a switch jump to `label`; the ranges are in ascending order.
 struct SwitchCase {
@@ -40,119 +31,6 @@ struct tagCALLSIGNATURETYPE {
     __forceinline tagCALLSIGNATURETYPE(TupleType t) : type(t), size(0) {}
 };
 
-class Tuple {
-public:
-    typedef void Insert(Tuple *where, Tuple *t);
-
-    void *vtable;
-    Tuple *next;
-    unsigned long opcode;
-    unsigned char kind;
-    unsigned char flags;
-    char field_e;
-    unsigned char condition;                // bits 0..4: the relation
-    TupleType type;
-    char field_14[4];
-    Tuple *prev;
-    union {
-        unsigned operandFlags;
-        struct {
-            char field_1c[2];
-            unsigned char field_1e;
-        };
-    };
-    unsigned short line;
-    char field_22[2];
-    union {
-        tagSYM *sym;
-        tagSYMBOL *symbol;
-        s_realt real;                       // of a floating-point constant
-        struct {
-            char field_24[2];
-            unsigned char lineFlags;        // bit 0: a warning may have been given for the line already
-        };
-    };
-    union {
-        int field_28;
-        __int64 constant;
-        tagBLOCK *owner;
-        struct {
-            char field_28_[4];
-            int ehState;                    // the same in instructions of one region
-        };
-    };
-    Tuple *src, *dst;
-    char field_38[4];
-    union {                                 // what an instruction or operand of its kind needs
-        unsigned char alignment;            // the logarithm plus one
-        int field_3c;
-        Tuple *defaultLabel;
-        tagSYMBOL *function;
-        unsigned char relation;
-        Tuple *label;
-        struct tagSEHINFO *sehInfo;
-        struct tagEXCEPTINFO *exceptInfo;
-        struct EhInfo *ehInfo;
-    };
-    union {
-        SwitchCase *cases;
-        struct {                            // of a call
-            unsigned char convention;
-            unsigned char callFlags;
-        };
-    };
-    char field_44[4];
-    unsigned short intrinNum;
-
-    static void ChangeSDSUtoSDMU(Tuple *);
-    static Tuple *ChangeToCall(Tuple *, unsigned long, Tuple *, unsigned char);
-    static Tuple *Copy(Tuple *, tagMEMPOOL);
-    static Tuple *AppendSrc(Tuple *, Tuple *);
-    static tagCALLSIGNATURE *EnterCallSignature(unsigned char, int, tagCALLSIGNATURETYPE, tagCALLSIGNATURETYPE *);
-    static Tuple *FindNext(Tuple *, unsigned char kind);
-    static Tuple *FindNextInstr(Tuple *);
-    static Tuple *FindOrMakeAnAdjacentLabel(Tuple *);
-    static Tuple *FindNextUseBB(Tuple *, tagSYM *);
-    static Tuple *FindPrev(Tuple *, unsigned char kind);
-    static Tuple *FindPrevInstrBB(Tuple *);
-    static Tuple *FindSrcSym(Tuple *, tagSYM *);
-    static Tuple *FindUse(Tuple *, Tuple **);
-    static tagCALLSIGNATURE *GetCallSignature(Tuple *);
-    static int HasVolatile(Tuple *);
-    static void InsertAfter(Tuple *where, Tuple *t);
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static Tuple *InsertSrc1(Tuple *, Tuple *);
-    static void InvertCBranch(Tuple *);
-    static Tuple *MakeBranch(unsigned long, unsigned char, Tuple *target, Tuple *, Tuple *, Insert *, Tuple *where);
-    static Tuple *MakeCodeAddr(unsigned long, tagSYMBOL *);
-    static Tuple *MakeFloatConst(TupleType, s_realt *);
-    static Tuple *MakeIndir(unsigned long, TupleType, tagSYM *base, long offset, Tuple *, Tuple *, unsigned, unsigned char);
-    static Tuple *MakeIntConst(TupleType, __int64);
-    static Tuple *MakeLabel(tagSYMBOL *);
-    static Tuple *MakePragma(unsigned long);
-    static Tuple *MakeMbUnary(unsigned long, TupleType, Tuple *dst, Tuple *src, Tuple *size, Insert *, Tuple *where);
-    static Tuple *MakeReturn(unsigned long, TupleType, Tuple *dst, Tuple *src, Insert *, Tuple *where);
-    static Tuple *MakeTmpBinary(unsigned long, TupleType, Tuple *, Tuple *, Insert *, Tuple *where);
-    static Tuple *MakeTmpReg(TupleType);
-    static Tuple *MakeTmpUnary(unsigned long, TupleType, Tuple *, Insert *, Tuple *where);
-    static Tuple *MakeTmpVar(TupleType);
-    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *dst, Tuple *src, Insert *, Tuple *where);
-    static unsigned char IsStatementRoot(Tuple *);
-    static unsigned char QuerySideEffectHelper(Tuple *, unsigned char);
-    static void Remove(Tuple *, int);
-    static void RemoveBranch(Tuple *);
-    static void RemoveDst(Tuple *, Tuple *);
-    static void RemoveSrc(Tuple *, Tuple *);
-    static void RemoveSwitch(Tuple *);
-    static void RemoveVolatilePASes(Tuple *, int);
-    static void ReplaceBranchTarget(Tuple *, Tuple *target, int);
-    static Tuple *ReplaceDst(Tuple *, Tuple *old, Tuple *leaf);
-    static Tuple *ReplaceDstMemOpt(Tuple *, Tuple *old, Tuple *leaf);
-    static Tuple *ReplaceSrc(Tuple *, Tuple *old, Tuple *leaf);
-    static Tuple *ReplaceSrcMemOpt(Tuple *, Tuple *old, Tuple *leaf);
-    static Tuple *UnlinkSrc(Tuple *, Tuple *);
-    static Tuple *Volatilize(Tuple *, int);
-};
 
 struct tagCORSIG {
     int length;
@@ -245,22 +123,6 @@ struct tagSYMBOL {
 };
 #pragma pack(pop)
 
-struct tagSYM {
-    char field_0[4];
-    tagSYMBOL *symbol;
-    unsigned char storage;
-    unsigned char field_9;
-    unsigned char field_a;
-    char field_b;
-    tagSYM *base, *nextEquiv;
-    char field_14[4];
-    Tuple *definition;
-    char field_1c[4];
-    unsigned long index;
-    long size, offset;
-    char field_2c[4];
-    unsigned char alignment;                // the logarithm plus one
-};
 CHECKED_READ(constant)
 CHECKED_READ(definition)
 CHECKED_READ(flags)

@@ -1,6 +1,7 @@
 // Local declarations for the loop-unroller decision functions. Layout offsets are read off 17.00.61030.
 #include "context.h"
 #pragma once
+#include "symbol.h"
 
 struct tagBLOCK;
 struct tagLOOP;
@@ -16,44 +17,7 @@ struct tagTERM;
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
 enum lurClassTag { LUR_CLASS_DEFAULT = 0 };
 
-class TupleType {
-public:
-    unsigned bits;                                  // 0
-    TupleType() : bits(0) {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
 
-class Tuple {
-public:
-    void *vtable;                   // 0x00
-    Tuple *next;                    // 0x04
-    int opcode;                     // 0x08
-    unsigned char kind;             // 0x0c
-    unsigned char flags;            // 0x0d
-    unsigned char field_e;          // 0x0e
-    unsigned char condition;        // 0x0f
-    TupleType type;                 // 0x10
-    int field_14;                   // 0x14
-    Tuple *prev;                    // 0x18
-    tagBLOCK *block;                // 0x1c
-    unsigned short line;            // 0x20
-    unsigned short field_22;        // 0x22
-    union { int field_24; tagSYM *sym; };  // 0x24
-    union { int field_28; tagSYM *reg; };  // 0x28
-    int field_2c;                   // 0x2c
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-
-    static int __fastcall CmpInstrs(Tuple *a, Tuple *b);
-    static Tuple *__fastcall MakeIntConst(TupleType type, __int64 value);
-    static Tuple *__fastcall Copy(Tuple *t, tagMEMPOOL pool);
-    static void __fastcall InsertAfter(Tuple *where, Tuple *t);
-    static void __fastcall InsertBefore(Tuple *where, Tuple *t);
-    static Tuple *__fastcall MakeLabel(tagSYMBOL *sym);
-    static Tuple *__fastcall MakeBlock();
-    static Tuple *__fastcall MakeTmpBinary(unsigned long opcode, TupleType type, Tuple *a, Tuple *b,
-                                           void (__fastcall *insert)(Tuple *, Tuple *), Tuple *extra);
-};
 
 struct LurExit {
     tagBLOCK *block;                // 0
@@ -149,14 +113,6 @@ struct StrideEntry {
     StrideEntry *next;              // 0x14
 };
 
-struct tagSYM {
-    int field_0[3];                 // 0
-    int field_c;                    // 0xc
-    int field_10[6];                // 0x10
-    int field_28;                   // 0x28
-    char field_2c[0xe];             // 0x2c
-    unsigned char flags_3a;         // 0x3a
-};
 
 struct tagSYMBOL;
 struct tagTERM {

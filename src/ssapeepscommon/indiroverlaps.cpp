@@ -4,7 +4,7 @@ int PpSsaIndir1Compatible2(Tuple *, Tuple *);
 
 static __forceinline int IndirectStart(Tuple *t)
 {
-    return t->field_38 + (t->indirectSym ? t->indirectSym->field_28 : 0);
+    return t->field_38 + (t->indirectSym ? t->indirectSym->offset : 0);
 }
 
 static __forceinline int IndirectSize(Tuple *t)

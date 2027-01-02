@@ -29,8 +29,8 @@ int __fastcall PpSsaPackedFpConstFold(Tuple *t, tagYMMVALTYPE *result, tagYMMVAL
     int elementSize;
     int count;
     int i;
-    int size = t->type & 0xfff;
-    unsigned long opcode = t->opcode;
+    int size = t->type.ShortSize();
+    unsigned long opcode = t->opcode_u32;
 
     switch (opcode) {
     case 4: case 5: case 0x2d6: case 0x2d7:
