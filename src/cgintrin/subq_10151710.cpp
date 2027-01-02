@@ -1,16 +1,11 @@
 // @ 0x10151710 forced 0,1,2,3,4,5,15,20,8,6,11,12,13,14~/7,9,10,16,17,18,19; frame align pad; conv ?MakeUserAddr@Tuple@@SIPAV1@PAUtagSYMBOL@@@Z align
 // Changes a floating-point intrinsic tuple into a call of its library function:
 // picks the library name by intrinsic number and lowers the new call.
+#include "intrinfo.h"
 #include "tuple.h"
 #include "omp_helpers.h"
 
 struct tagSYMBOL;
-
-struct tagINTR_INFO {
-    char field_0[0xc];
-    const char *name;                              // 0x0c
-    char field_10[8];
-};
 
 extern const tagINTR_INFO Intrin_attrs[];
 extern const tagOMPHELPER OmpHelperArray[OMPH_COUNT];

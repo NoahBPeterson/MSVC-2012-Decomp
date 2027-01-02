@@ -3,16 +3,12 @@
 // std::_Tree::insert(std::pair<_GUID, tagMOD *> &&) for the module map (dbg.obj).
 // The _Leftish argument of _Insert_nohint is a constant false, so LTCG never
 // materializes it (dead `push ecx` in the original).
+#include "guid.h"
 #include <map>
 #include <utility>
 #include "pool.h"
 
 struct tagMOD;
-struct _GUID {
-    unsigned long a;
-    unsigned short b, c;
-    unsigned char d[8];
-};
 class IdScopeManager {
 public:
     struct LessGuid {

@@ -1,13 +1,7 @@
 // Replaces the reduction of a vector by the instructions that add up its elements.
+#include "symlink.h"
 #include "symbol.h"
 #include "tuple.h"
-struct tagSYMLINK {
-    int field_0;
-    int field_4;
-    int field_8;
-    void *field_c;
-    int field_10;
-};
 void SymSetSyDef(tagSYM *, Tuple *);
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)

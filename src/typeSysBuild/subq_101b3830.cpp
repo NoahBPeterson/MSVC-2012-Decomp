@@ -1,10 +1,6 @@
 // build: /GS /Zc:wchar_t-
 // Opening a PDB file for the type system: validate it, then read its signature.
-struct _GUID {
-    unsigned long Data1;
-    unsigned short Data2, Data3;
-    unsigned char Data4[8];
-};
+#include "guid.h"
 
 class PDB {
 public:

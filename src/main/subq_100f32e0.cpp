@@ -8,11 +8,9 @@
 // _String_const_iterator name, and clear(), the single erase and operator++ are declared, not defined.
 #include "pool.h"
 #include <utility>
+#include "largeinteger.h"
 
 struct tagSYMBOL;
-union _LARGE_INTEGER {
-    long long QuadPart;
-    };
 
 namespace std {
 

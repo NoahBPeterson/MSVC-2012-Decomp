@@ -1,9 +1,5 @@
+#include "guid.h"
 #include <string.h>
-struct _GUID {
-    unsigned long a;
-    unsigned short b, c;
-    unsigned char d[8];
-};
 class IdScopeManager {
 public:
     struct LessGuid {

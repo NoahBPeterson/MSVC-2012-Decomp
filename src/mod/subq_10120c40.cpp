@@ -5,6 +5,7 @@
 #include <string.h>
 #include "context.h"
 #include "accesscontrolled.h"
+#include "interlockedcounter.h"
 #pragma intrinsic(memset)
 
 struct tagMOD;
@@ -22,7 +23,6 @@ struct tagHASHBUCKET {
 struct tagL2SYMTAB { tagSYMBOL *buckets[0x4000]; };
 struct tagL2NAMESYMTAB { tagHASHBUCKET *buckets[0x33d91]; };
 
-template<class T> class InterlockedCounter { public: volatile T value; };
 
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 extern InterlockedCounter<unsigned long> L2Key;

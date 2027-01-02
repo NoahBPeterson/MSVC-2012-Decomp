@@ -4,6 +4,7 @@
 #include "module.h"
 #include <string.h>
 #include "accesscontrolled.h"
+#include "relocation.h"
 struct tagMOD;
 namespace CPPCollectionClasses {
 template<int N> class PooledMemoryAllocator {};
@@ -36,11 +37,6 @@ public:
     __forceinline ~SymbolBuffer() {}
     void AppendWord(unsigned short);
     void AppendDWord(unsigned long);
-};
-struct Relocation {
-    int kind;
-    unsigned offset;
-    tagSYMBOL *symbol, *target;
 };
 class DebugSSubsection {
 public:

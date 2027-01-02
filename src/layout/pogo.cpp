@@ -1,5 +1,6 @@
 // build: ltcg /Zc:wchar_t-
 // Pogo live-data marking and thread layout.
+#include "symlink.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
@@ -26,11 +27,6 @@ struct tagCALLGRAPHNODE {
 #pragma pack(pop)
 
 // The symbol behind a memory operand.
-struct tagSYMLINK {
-    int field_0;
-    tagSYMBOL *symbol;              // +4
-    unsigned char sclass;           // +8
-};
 
 
 // The layout graph: one node for each function, the edges are calls.
@@ -106,7 +102,7 @@ void LayoutSetPogoLiveData(tagFUNC *f)
                         tagSYMLINK *link = o->sym->link;
                         tagSYMBOL *s = link->symbol;
                         if (s && s->storage == 1 && !(s->field_36 & 2)
-                            && (link->sclass == 7 || link->sclass == 8 || link->sclass == 9)
+                            && (link->storageClass == 7 || link->storageClass == 8 || link->storageClass == 9)
                             && SSMarkIsPogoLive(s) && s->initializer)
                             LayoutSetLiveInitData(s);
                     }

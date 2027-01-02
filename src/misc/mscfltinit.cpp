@@ -1,12 +1,6 @@
 // build: ltcg /Ob1 /GS
 // Computes the floating-point constants the optimizer uses: powers of two, integer limits, one, two, three, zeros and a quiet NaN.
-#pragma pack(push, 4)
-struct s_realt {
-    double value;
-    short field_8;
-    short precision;
-};
-#pragma pack(pop)
+#include "real_constant.h"
 enum FPMOperation { FPM_FOLD = 0x21 };
 unsigned char FPMOperationIsAllowed(FPMOperation op);
 int __cdecl _FMput(s_realt *out, double value, short precision, int round);

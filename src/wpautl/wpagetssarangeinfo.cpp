@@ -1,14 +1,8 @@
 // Narrows a range by what is known of a value through the definitions that give it.
+#include "symlink.h"
 #include "symbol.h"
 #include "tuple.h"
 struct tagSYMBOL;
-struct tagSYMLINK {
-    int field_0;
-    int field_4;
-    int field_8;
-    void *field_c;
-    int field_10;
-};
 struct s_realt;
 struct tagWPACONSTINFO {
     unsigned char kind;             // 1 an integer, 2 a real, 3 and 4 a symbol

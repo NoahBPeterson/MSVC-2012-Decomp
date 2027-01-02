@@ -7,6 +7,7 @@
 #include "buffer.h"
 #include "context.h"
 #include "accesscontrolled.h"
+#include "relocation.h"
 
 class IdScopeManager {
 public:
@@ -40,11 +41,6 @@ public:
     unsigned Count() const { return this->count; }
 };
 
-struct Relocation {
-    int kind;
-    unsigned offset;
-    tagSYMBOL *symbol, *target;
-};
 
 class DebugSSubsection {
 protected:

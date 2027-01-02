@@ -1,6 +1,7 @@
 // build: ltcg
 // Count aliases propagated through an operand tree. A disallowed
 // address counts as two so the caller cannot treat it as unique.
+#include "intrinfo.h"
 #include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
@@ -8,10 +9,6 @@
 #include "context.h"
 
 
-struct tagINTR_INFO {
-    unsigned __int64 flags;
-    char pad_8[16];
-};
 extern const tagINTR_INFO Intrin_attrs[];
 
 // Stands here because the caller relies on ecx and edx, which it leaves alone.

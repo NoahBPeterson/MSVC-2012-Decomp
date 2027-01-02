@@ -1,5 +1,6 @@
 // build: ltcg
 // Carries a change of a symbol's kill vector on to everything that depends on the symbol (hash.obj).
+#include "intrinfo.h"
 #include "sbv.h"
 #include "bitvector.h"
 #include <intrin.h>
@@ -45,10 +46,6 @@ struct PasNode {
     tagSYM *sym;
     int field_8;
     unsigned pas;                                   // 0xc
-};
-struct tagINTR_INFO {
-    unsigned __int64 flags;
-    char field_8[16];
 };
 extern const tagINTR_INFO Intrin_attrs[];
 extern const BitWord BIT_clear_masks[];

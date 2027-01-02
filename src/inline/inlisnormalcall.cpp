@@ -1,16 +1,10 @@
 // Whether a call names its target directly.
+#include "symlink.h"
 #include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
-struct tagSYMLINK {
-    int field_0;
-    tagSYMBOL *symbol;
-    int field_8;
-    void *field_c;
-    int field_10;
-};
 // Whether the leaf's kind is one of the kinds in the mask.
 static __forceinline int In(unsigned kind, int kinds)
 {

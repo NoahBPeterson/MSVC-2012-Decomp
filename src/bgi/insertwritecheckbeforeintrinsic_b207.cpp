@@ -1,7 +1,7 @@
 // Inserts the write checks for the operands that an intrinsic writes through.
 // build: ltcg
+#include "intrinfo.h"
 #include "bgi_checks_b207.h"
-struct tagINTR_INFO { unsigned __int64 flags; int field_8[4]; };
 extern const tagINTR_INFO Intrin_attrs[];
 TupleType IntrinsicWriteType(Tuple *);
 void CheckSymWriteInBounds(tagSYM *, unsigned);

@@ -3,16 +3,12 @@
 // std::_Tree_buy<std::pair<_GUID const, tagMOD *>,
 //     UTCPoolAllocator<4, std::pair<_GUID, tagMOD *> > >::_Buynode<std::pair<_GUID, tagMOD *> >
 // for the module map (dbg.obj).
+#include "guid.h"
 #include "pool.h"
 #include <map>
 #include <utility>
 
 struct tagMOD;
-struct _GUID {
-    unsigned long a;
-    unsigned short b, c;
-    unsigned char d[8];
-};
 class IdScopeManager {
 public:
     struct LessGuid {

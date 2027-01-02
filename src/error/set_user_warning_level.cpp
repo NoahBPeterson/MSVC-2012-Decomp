@@ -3,6 +3,7 @@
 #include "pool.h"
 #include <map>
 #include "context.h"
+#include "warningtable.h"
 
 struct tagMOD;
 
@@ -10,7 +11,6 @@ struct WarningEntry {
     short number;                                // 0x00
     short level;                                 // 0x02
 };
-class WARNING_TABLE { public: WarningEntry entries[631]; };
 typedef std::map<tagMOD *, WARNING_TABLE, std::less<tagMOD *>,
                  UTCPoolAllocator<48, std::pair<tagMOD *, WARNING_TABLE> > > WarningMap;
 

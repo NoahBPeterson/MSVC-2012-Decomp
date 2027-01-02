@@ -7,6 +7,7 @@
 #include "fesymbol.h"
 #include "func.h"
 #include "accesscontrolled.h"
+#include "relocation.h"
 
 struct tagFLOWGRAPH;
 struct tagSYMBOL;
@@ -204,11 +205,6 @@ public:
     }
 };
 
-struct Relocation {
-    int kind;
-    unsigned offset;
-    tagSYMBOL *symbol, *target;
-};
 
 class RelocationArray : public Array<Relocation, 16, PoolAlloc0> {
 public:

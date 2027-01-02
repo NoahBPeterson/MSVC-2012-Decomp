@@ -2,6 +2,7 @@
 // The symbol lookup by key: the global table, then the table of the current function.
 #include "symtab.h"
 #include "context.h"
+#include "interlockedcounter.h"
 extern "C" long _InterlockedIncrement(volatile long *);
 extern "C" long _InterlockedDecrement(volatile long *);
 #pragma intrinsic(_InterlockedIncrement, _InterlockedDecrement)
@@ -56,7 +57,6 @@ struct tagL2SYMTAB { tagSYMBOL *buckets[0x4000]; };
 extern tagL2SYMTAB L2Symtab;
 class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
-template<class T> class InterlockedCounter { public: volatile T value; };
 extern InterlockedCounter<unsigned long> L2Key;
 extern AccessControlled<int, ValidateNoWorkerWrite> g_103e81b8;      // resolved entries keep the symbol
 tagSYMBOL *ModL2SymLook(unsigned long);

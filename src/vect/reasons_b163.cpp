@@ -1,9 +1,9 @@
 // build: ltcg
 // Is there anything in a loop that cannot be vectorised? The answer is 0, or the number of the reason for the diagnostic.
+#include "intrinfo.h"
 #include "statements_b163.h"
 #include "context.h"
 
-struct tagINTR_INFO { unsigned __int64 attrs; char field_8[0x10]; };
 extern const tagINTR_INFO Intrin_attrs[];
 
 bool __fastcall sub_101a3ef0(Tuple *t, Tuple *loop, bool backwardOnly);
@@ -46,9 +46,9 @@ int __fastcall sub_101e7ef0(tagFUNC *func, Tuple *loop)
             if (t->kind == 0x12) {
                 unsigned short number = t->intrinNum;
                 __assume(t != 0);
-                if ((Intrin_attrs[t->get_intrinNum()].attrs & 0x700) | (Intrin_attrs[number].attrs & 0x20000000))
+                if ((Intrin_attrs[t->get_intrinNum()].flags & 0x700) | (Intrin_attrs[number].flags & 0x20000000))
                     return 0x2f;
-                if ((Intrin_attrs[t->get_intrinNum()].attrs & 0x40008800) | (Intrin_attrs[t->intrinNum].attrs & 0x4000))
+                if ((Intrin_attrs[t->get_intrinNum()].flags & 0x40008800) | (Intrin_attrs[t->intrinNum].flags & 0x4000))
                     return 0x2f;
             }
             if (VECT_IsMemoryOperation(t)) {

@@ -1,10 +1,8 @@
 // build: /GS /Zc:wchar_t-
 // IMetaExeReadInit (imeta.obj): opens the metadata of an image and, if there is one, its symbol file.
+#include "guid.h"
 #include "metadata.h"
 
-#pragma pack(push, 1)
-struct _GUID { unsigned long data1; unsigned short data2, data3; unsigned char data4[8]; };
-#pragma pack(pop)
 extern "C" __declspec(dllimport) long __stdcall CoCreateInstance(const _GUID &classId, IUnknownBase *outer,
                                                                  unsigned long context, const _GUID &iid, void **out);
 class __declspec(uuid("0a29ff9e-7f9c-4437-8b11-f424491e3931")) CorSymBinder_SxS;

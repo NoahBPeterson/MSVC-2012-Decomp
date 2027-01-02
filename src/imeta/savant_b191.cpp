@@ -1,6 +1,7 @@
 // build: /Zc:wchar_t- /GS
 // Functions of batch 191.
 #include "module.h"
+#include "relocation.h"
 
 // ---------------------------------------------------------------------------
 // DbgInitModuleDebugInfo (dbg.obj): build the module's debug sections.
@@ -79,11 +80,6 @@ public:
     void AppendDWord(unsigned long);
 };
 
-struct Relocation {
-    int kind;
-    unsigned offset;
-    tagSYMBOL *symbol, *target;
-};
 
 class DebugSSubsection {
     int kind;

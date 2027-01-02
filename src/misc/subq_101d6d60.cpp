@@ -7,9 +7,9 @@
 // out of line (same convention as src/dpcdbg/subq_10240750.cpp).
 
 #include <new>
+#include "largeinteger.h"
 
 struct tagSYMBOL;
-union _LARGE_INTEGER { struct { unsigned LowPart; long HighPart; } u; long long QuadPart; };
 
 char *__fastcall getmem(unsigned pool, unsigned size);
 

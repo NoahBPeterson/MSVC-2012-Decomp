@@ -1,5 +1,6 @@
 // build: ltcg
 // WpaAnalyzeConstInfo of wpautl.obj: the constant that a tuple gives its destination, if it is the same on every path.
+#include "real_constant.h"
 #include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -9,12 +10,6 @@ CHECKED_READ(kind)
 extern const unsigned long RegAttrib[];
 
 // A constant in the x87 format: 12 bytes, so nothing in it is 8-aligned.
-#pragma pack(push, 4)
-struct s_realt {
-    double value;
-    short field_8, precision;
-};
-#pragma pack(pop)
 
 struct tagWPACONSTINFO {
     unsigned char kind;         // 1: integer, 2: real, 3 and 4: a symbol

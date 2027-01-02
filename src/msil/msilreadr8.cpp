@@ -1,14 +1,8 @@
 // build: ltcg /Ob1 /GS
 // Reads an eight-byte float operand into a float constant tuple.
+#include "real_constant.h"
 #include "tuple.h"
 #include "context.h"
-#pragma pack(push, 4)
-struct s_realt {
-    double value;
-    short field_8;
-    short precision;
-};
-#pragma pack(pop)
 struct tagCILMETASCOPE;
 
 extern TupleType g_103fa198;

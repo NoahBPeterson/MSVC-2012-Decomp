@@ -6,6 +6,7 @@
 #include "buffer.h"
 #include "tuple.h"
 #include "context.h"
+#include "relocation.h"
 
 struct tagSYMBOL;
 struct tagFUNC;
@@ -29,11 +30,6 @@ template<class T>
 class LineBuffer : public Array<T, 256, PoolAlloc0> {
 };
 
-struct Relocation {
-    int kind;
-    unsigned offset;
-    tagSYMBOL *symbol, *target;
-};
 
 class DebugSSubsection {
 protected:

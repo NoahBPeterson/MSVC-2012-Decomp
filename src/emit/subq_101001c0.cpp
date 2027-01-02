@@ -4,16 +4,12 @@
 // from emit.obj. Same hand-declaration convention as subq_101b3010.cpp: the tree
 // iterator is declared on top of _String_const_iterator because the original link
 // folded their operator== into one body.
+#include "guid.h"
 #include <utility>
 #include <string.h>
 #include "pool.h"
 
 struct tagMOD;
-struct _GUID {
-    unsigned long a;
-    unsigned short b, c;
-    unsigned char d[8];
-};
 class IdScopeManager {
 public:
     struct LessGuid {

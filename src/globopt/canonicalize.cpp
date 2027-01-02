@@ -4,6 +4,8 @@
 // (globopt.obj).
 // build: ltcg /O2
 
+#include "real_constant.h"
+#include "intrinfo.h"
 #include "bottomup.h"
 #include "func.h"
 #include "block.h"
@@ -146,7 +148,6 @@ struct tagBLOCKINFO {
     tagREGIONLINK *regions;
 };
 
-
 struct tagFUNCSYMINFO {
     unsigned char field_0[0x50];
     BottomUpInformation bottomUp;
@@ -160,7 +161,6 @@ struct tagCONSTTUPLE {                          // a constant operand
 };
 #pragma pack(pop)
 
-
 struct tagSYMCHUNK {
     tagSYMCHUNK *next;
     tagSYM *end;
@@ -171,11 +171,6 @@ struct tagSYMCHUNK {
 struct tagSYMPOOL {
     unsigned char field_0[0x10];
     tagSYMCHUNK *chunks;
-};
-
-struct tagINTR_INFO {
-    unsigned __int64 flags;
-    unsigned char field_8[0x10];
 };
 
 // The compiler's state, one block for each thread.
@@ -230,10 +225,6 @@ __declspec(noinline) void __fastcall Tuple::Remove(Tuple *t, int)
     t->next->prev = t->prev;
     Tuple::Free(t);
 }
-
-struct s_realt {
-    double value;
-};
 
 extern "C" __declspec(noinline) int __cdecl _FMcompare(unsigned short mask, const s_realt *a, const s_realt *b)
 {

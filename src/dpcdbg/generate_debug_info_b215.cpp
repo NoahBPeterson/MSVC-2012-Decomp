@@ -6,6 +6,7 @@ typedef unsigned short wchar;
 class rwlock;
 extern rwlock *global_symtab_lock;
 #include "module.h"
+#include "relocation.h"
 
 char *getmem(unsigned pool, unsigned size);
 extern "C" tagSYMBOL *__fastcall DbgGetDebugSSectionForSymbol(tagSYMBOL *, int);
@@ -78,11 +79,6 @@ template <class T, int N, class Alloc> struct Array : GrowableBuffer<Alloc> {
 
 namespace DebugInfoClasses {
 typedef CPPCollectionClasses::PooledMemoryAllocator<0> PoolAlloc0;
-struct Relocation {
-    int kind;
-    unsigned offset;
-    tagSYMBOL *symbol, *target;
-};
 class DebugSSubsection {
     int kind;
     CPPCollectionClasses::Array<unsigned char, 1024, PoolAlloc0> bytes;

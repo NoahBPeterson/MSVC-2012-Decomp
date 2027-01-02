@@ -1,5 +1,6 @@
 // build: ltcg /O2 /Oy-
 // Rehashing the expression of one instruction into the value hash table (globopt.obj).
+#include "intrinfo.h"
 #include "accessors.h"
 #include "context.h"
 
@@ -108,11 +109,6 @@ static __forceinline unsigned KindIn(Tuple *t, unsigned kinds)
 struct tagHASHENTRY {
     char pad_0[0x10];
     tagSYM *sym;                                    // +0x10
-};
-
-struct tagINTR_INFO {
-    unsigned __int64 flags;                         // 0x40: the result can be shared
-    char pad_8[0x10];
 };
 
 extern TupleType g_103e7930;                        // the type of the integer constants made here

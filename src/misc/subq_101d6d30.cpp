@@ -9,9 +9,9 @@
 #include <utility>
 #include <new>
 #include <vector>
+#include "largeinteger.h"
 
 struct tagSYMBOL;
-union _LARGE_INTEGER { struct { unsigned LowPart; long HighPart; } u; long long QuadPart; };
 
 char *getmem(unsigned pool, unsigned size);
 

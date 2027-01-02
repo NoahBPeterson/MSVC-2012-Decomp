@@ -7,6 +7,7 @@
 #include <string.h>
 #include "context.h"
 #include "accesscontrolled.h"
+#include "interlockedcounter.h"
 
 struct tagCALLGRAPHNODE {
     int field_0;
@@ -27,10 +28,6 @@ struct tagSYMTAB {
     tagSYMBOL *buckets[0x400];
 };
 
-template <class T> class InterlockedCounter {
-public:
-    volatile T value;
-};
 
 extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> Eentry_list;
 extern InterlockedCounter<long> ExtNumber;

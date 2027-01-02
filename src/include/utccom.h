@@ -7,13 +7,9 @@
 // The interfaces' own declarations are not public: the functions of the interface classes, their types and their order
 // are those of the tables in the DLL.
 
+#include "guid.h"
 #include <stddef.h>
 
-struct _GUID {
-    unsigned long data1;
-    unsigned short data2, data3;
-    unsigned char data4[8];
-};
 struct IUnknown;
 struct __declspec(uuid("63c3815f-9ffa-48cd-8b2b-472e795fba94")) ICOFFAuxSym;
 struct __declspec(uuid("a9470bb0-911f-11d1-a712-0060083e8c78")) ICOFFObj;

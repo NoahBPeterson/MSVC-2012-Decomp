@@ -6,6 +6,7 @@ class rwlock;
 struct tagPCHFILELIST;
 #include <stdlib.h>
 #include "accesscontrolled.h"
+#include "access.h"
 struct tagPCHFILELIST {
     tagPCHFILELIST *next;
     unsigned short *name;
@@ -25,10 +26,6 @@ struct tagFILEMAPLIST {
 };
 class rwlock;
 extern rwlock *global_symtab_lock;
-template <class T, rwlock *&Lock> class LockedAccess {
-public:
-    T value;
-};
 extern LockedAccess<tagPCHFILELIST *, global_symtab_lock> PchList;
 extern LockedAccess<tagFILEMAPLIST *, global_symtab_lock> FileMapList;
 extern LockedAccess<tagFILEMAPLIST *, global_symtab_lock> FileMapListEnd;

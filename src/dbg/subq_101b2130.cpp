@@ -4,6 +4,7 @@
 //     IdScopeManager::LessGuid, UTCPoolAllocator<4, std::pair<_GUID, tagMOD *> >, false>
 //     >::_Insert_at<std::pair<const _GUID, tagMOD *> &, _Nodeptr>(bool, _Nodeptr,
 //         std::pair<const _GUID, tagMOD *> &, _Nodeptr)
+#include "guid.h"
 #include <xutility>
 #include "pool.h"
 
@@ -15,7 +16,6 @@
 #include <utility>
 
 struct tagMOD;
-struct _GUID { unsigned long data1; unsigned short data2, data3; unsigned char data4[8]; };
 class IdScopeManager {
 public:
     struct LessGuid {

@@ -13,11 +13,11 @@ extern const char g_1002793c[];
 #include <stdlib.h>
 #include <utility>
 #include <intrin.h>
+#include "warningtable.h"
 
 extern const char g_1002793c[] = "map/set<T> too long";
 
 struct tagMOD;
-class WARNING_TABLE { public: int data[631]; };
 
 typedef std::map<tagMOD *, WARNING_TABLE, std::less<tagMOD *>,
     UTCPoolAllocator<48, std::pair<tagMOD *, WARNING_TABLE> > > WarningMap;

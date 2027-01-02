@@ -3,6 +3,7 @@
 #include "module.h"
 #include "fesymbol.h"
 #include "context.h"
+#include "relocation.h"
 namespace CPPCollectionClasses {
 template<int N> class PooledMemoryAllocator {};
 template<class A> struct GrowableBuffer {
@@ -32,11 +33,6 @@ namespace DebugInfoClasses {
 template<int N> class SymbolBuffer : public CPPCollectionClasses::Array<unsigned char, N, PoolAlloc0> {
 public:
     __forceinline ~SymbolBuffer() {}
-};
-struct Relocation {
-    int kind;
-    unsigned offset;
-    tagSYMBOL *symbol, *target;
 };
 class DebugSSubsection {
 public:

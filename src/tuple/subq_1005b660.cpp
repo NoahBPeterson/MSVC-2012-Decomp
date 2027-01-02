@@ -1,13 +1,10 @@
 // build: /O2
 // Tuple::QuerySideEffectHelper: whether evaluating a tuple may have a side effect (tuple.obj).
+#include "intrinfo.h"
 #include "func.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagINTR_INFO {
-    __int64 flags;                  // 0x40: may be treated as a common subexpression; 0x10: no side effect
-    char rest[0x10];
-};
 extern const tagINTR_INFO Intrin_attrs[];
 extern const __int64 Opcode_dope[];
 

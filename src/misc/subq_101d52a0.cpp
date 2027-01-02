@@ -6,10 +6,10 @@
 #include <map>
 #include <utility>
 #include "pool.h"
+#include "largeinteger.h"
 
 struct tagSYMBOL;
 
-union _LARGE_INTEGER { struct { unsigned LowPart; long HighPart; } u; long long QuadPart; };
 
 template <class T> class UTCPoolAllocatorBase {
 public:

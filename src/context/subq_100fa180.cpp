@@ -8,12 +8,9 @@
 // The allocator's deallocate is empty, so the delete half is gone.
 #include "pool.h"
 #include <map>
+#include "warningtable.h"
 
 struct tagMOD;
-class WARNING_TABLE {
-public:
-    short e[128][2];
-};
 typedef UTCPoolAllocator<48, std::pair<tagMOD *, WARNING_TABLE> > WarningAllocator;
 typedef std::map<tagMOD *, WARNING_TABLE, std::less<tagMOD *>, WarningAllocator> WarningMap;
 typedef std::_Tree<std::_Tmap_traits<tagMOD *, WARNING_TABLE, std::less<tagMOD *>, WarningAllocator, false> > WarningTree;

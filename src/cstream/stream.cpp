@@ -1,9 +1,9 @@
 // build: /Zc:wchar_t-
 // The CStream COM stream interface: the unimplemented stubs and the two live methods.
+#include "guid.h"
 #include "cstream.h"
 void __fastcall assert(unsigned short const *, int);
 
-struct _GUID { unsigned long Data1; unsigned short Data2; unsigned short Data3; unsigned char Data4[8]; };
 extern "C" _GUID const IID_IStream;  // 0x100010cc
 extern "C" _GUID const IID_IUnknown; // 0x100010bc
 extern "C" int __cdecl memcmp(void const *, void const *, unsigned int);

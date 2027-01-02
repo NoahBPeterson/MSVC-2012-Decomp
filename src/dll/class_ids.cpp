@@ -1,10 +1,5 @@
 // The objects that DllGetObjHandler gives the linker a handler for.
-struct _GUID {
-    unsigned long Data1;
-    unsigned short Data2;
-    unsigned short Data3;
-    unsigned char Data4[8];
-};
+#include "guid.h"
 extern const _GUID g_1000163c, g_1000164c;
 
 // {0CB3FE38-D9A5-4DAB-AC9B-D6B6222653C2}: those made with /GL (src/coffemit/object_ids.cpp)

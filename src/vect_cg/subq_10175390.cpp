@@ -1,11 +1,8 @@
+#include "symlink.h"
 #include "symbol.h"
 
 enum ISA_AVAILABILITY { ISA_NONE = 0 };
 // The vector code's own view of a symbol's owner link; the shared header does not give its members yet.
-struct tagSYMLINK {
-    char field_0[0x10];
-    int field_10;
-};
 Tuple *__fastcall VECT_CgGetVectorSource(Tuple *);
 TupleType __fastcall VECT_CgVectorizeType(TupleType, int, TupleType *);
 void __fastcall VECT_CgMdGenErrorTerm(Tuple *, Tuple *, ISA_AVAILABILITY);

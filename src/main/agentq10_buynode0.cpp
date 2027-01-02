@@ -1,9 +1,9 @@
 // Library tree member from main.obj.
 #include <map>
 #include <utility>
+#include "largeinteger.h"
 
 struct tagSYMBOL;
-union _LARGE_INTEGER { struct { unsigned LowPart; long HighPart; } u; long long QuadPart; };
 typedef tagSYMBOL *SymPtr;
 
 // The pool allocator here gets its memory from p2malloc, not from a pool (the original calls it directly).

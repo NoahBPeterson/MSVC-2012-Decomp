@@ -1,18 +1,13 @@
 // build: ltcg
 // Small questions the points-to analysis and the emitters ask about intrinsics, symbols and types.
+#include "intrinfo.h"
 #include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 #include <string.h>
 
-struct tagINTR_INFO {
-    unsigned __int64 flags;                         // bits 0..3: the class
-    char field_8[0x10];
-};
 extern const tagINTR_INFO Intrin_attrs[];
 
-#pragma pack(push, 1)
-#pragma pack(pop)
 
 
 char *und_name_aux(tagSYMBOL *, int, int);

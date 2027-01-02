@@ -1,14 +1,11 @@
 // globdf.obj: giving the results of the WVM intrinsics 0xba5..0xba7 a single definition each, and moving or copying the
 // tree that computes one to where it is used.
 // build: ltcg
+#include "intrinfo.h"
 #include "tuple.h"
 #include "symbol.h"
 #include "accesscontrolled.h"
 
-struct tagINTR_INFO {
-    unsigned __int64 flags;                         // 0x40: can be shared
-    char field_8[0x10];
-};
 extern const tagINTR_INFO Intrin_attrs[];
 
 int MscWantToCSEIntrin(Tuple *t);

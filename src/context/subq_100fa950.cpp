@@ -4,9 +4,9 @@
 // The allocator's allocate calls p2malloc here (getmem is not inlined in this object).
 #include <new>
 #include <utility>
+#include "warningtable.h"
 
 struct tagMOD;
-class WARNING_TABLE { public: int data[631]; };
 
 void *__fastcall p2malloc(unsigned);
 

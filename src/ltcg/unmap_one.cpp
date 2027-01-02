@@ -1,5 +1,6 @@
 #include "rwlock.h"
 #include "accesscontrolled.h"
+#include "access.h"
 extern rwlock *global_symtab_lock;
 class AutoWriteLock {
 public:
@@ -14,10 +15,6 @@ public:
 
 struct tagFILEMAPLIST { tagFILEMAPLIST *next, *prev; };
 struct tagOBJMAPLIST { tagOBJMAPLIST *next, *prev; };
-template<class T, rwlock *&Lock> class LockedAccess {
-public:
-    T ptr;
-};
 extern LockedAccess<tagFILEMAPLIST *, global_symtab_lock> FileMapListEnd;
 extern AccessControlled<tagOBJMAPLIST *, ValidateNoWorkerWrite> g_103e7f98;
 int LtcgUnmapAFile(tagFILEMAPLIST *) throw();
@@ -28,7 +25,7 @@ int LtcgUnmapAnObj(tagOBJMAPLIST *, int) throw();
 int LtcgUnmapAFileOrAnObj()
 {
     AutoWriteLock guard(global_symtab_lock, 0, 0);
-    for (tagFILEMAPLIST *f = FileMapListEnd.ptr; f; f = f->prev) {
+    for (tagFILEMAPLIST *f = FileMapListEnd.value; f; f = f->prev) {
         if (LtcgUnmapAFile(f)) {
             guard.release();
             return 1;

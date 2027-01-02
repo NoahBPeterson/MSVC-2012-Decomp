@@ -7,6 +7,7 @@
 // address they are given and change none of this function's locals. Their matched bodies agree: std::find (0x1019dac0)
 // only reads, push_back (0x101a8cd0) stores the value, Allocate (0x1012ece0) reads the count once. push_back and Allocate
 // do write memory of their own, which noalias in the strict sense excludes. The stack slots need it.
+#include "guid.h"
 #include "bitvector.h"
 #include <intrin.h>
 #include "inline_hash_b269.h"
@@ -87,11 +88,6 @@ void SbvOr(tagBV *, tagBV *);
 long loread(tagILMAP *);
 unsigned long tiread(tagILMAP *);
 
-struct _GUID {
-    unsigned long Data1;
-    unsigned short Data2, Data3;
-    unsigned char Data4[8];
-};
 extern "C" __declspec(dllimport) int __stdcall MultiByteToWideChar(unsigned page, unsigned long flags, const char *text,
     int length, unsigned short *wide, int size);
 

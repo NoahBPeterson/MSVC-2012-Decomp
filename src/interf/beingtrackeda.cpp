@@ -1,15 +1,12 @@
 // Merge tracked definitions and points-at information for an operand.
 // Preserve the flag only through the supported expression opcodes.
+#include "intrinfo.h"
 #include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
 
 
-struct tagINTR_INFO {
-    unsigned __int64 flags;
-    char pad_8[16];
-};
 extern const tagINTR_INFO Intrin_attrs[];
 
 struct tagPAS;

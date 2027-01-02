@@ -2,6 +2,7 @@
 // Reconstructs flat instruction tuples from an optimized expression tree (optimize.obj).
 // Helpers that are templates over Site do nothing with the number: it gives each place its own copy, whose branches can
 // be told apart when the profile's counts are given to the compiler.
+#include "intrinfo.h"
 #include "besymtab.h"
 #include "module.h"
 #include "context.h"
@@ -143,10 +144,6 @@ struct tagSYM {
 
 
 
-struct tagINTR_INFO {
-    __int64 attrs;
-    char pad[0x10];
-};
 
 extern const tagINTR_INFO Intrin_attrs[];
 extern TupleType g_103e8204;
@@ -456,7 +453,7 @@ static __forceinline void AttachInstrMemRefRegsInline(Tuple *instr)
 // The class of an intrinsic: the low four bits of its 64-bit attributes, read from the table again by each test.
 static __forceinline __int64 IntrinClass(unsigned short intrin)
 {
-    __int64 attrs = Intrin_attrs[intrin].attrs & 0xf;
+    __int64 attrs = (__int64)Intrin_attrs[intrin].flags & 0xf;
     __assume(intrin >= 0);          // always true; it keeps the reads apart
     return attrs;
 }
@@ -501,7 +498,7 @@ template <int Site> static __forceinline bool IsCommutativeForRebuild(Tuple *t, 
     case 0x53f: case 0x540: case 0x541: case 0x542: case 0x543: case 0x544:
         return true;
     }
-    if (t->kind == KIND_INTRIN && (Intrin_attrs[t->intrinNum].attrs & 0x400000))
+    if (t->kind == KIND_INTRIN && ((__int64)Intrin_attrs[t->intrinNum].flags & 0x400000))
         return true;
     return false;
 }

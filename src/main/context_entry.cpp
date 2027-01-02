@@ -1,8 +1,5 @@
 #include "accesscontrolled.h"
-template<class T> class InterlockedCounter {
-public:
-    volatile T value;
-};
+#include "interlockedcounter.h"
 extern AccessControlled<int, ValidateNoWorkerWrite> P2IsCOM;
 extern AccessControlled<int, ValidateNoWorkerWrite> LurUnrollWhileLoopMaxCnt;
 extern AccessControlled<int, ValidateNoWorkerWrite> CilToObjPass;

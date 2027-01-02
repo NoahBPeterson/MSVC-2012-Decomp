@@ -1,9 +1,6 @@
 // build: ltcg /Ob1
+#include "real_constant.h"
 #include "tuple.h"
-struct s_realt {
-    double value;
-    short field_8, precision;
-};
 struct tagWPACONSTINFO {
     unsigned char kind;
     char field_1[7];

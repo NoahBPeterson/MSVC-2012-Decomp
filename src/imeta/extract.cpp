@@ -1,11 +1,6 @@
 // Extract the language of a scope through its module import at +0x28.
 // build: /GS /Zc:wchar_t-
-struct _GUID {
-    unsigned long Data1;
-    unsigned short Data2;
-    unsigned short Data3;
-    unsigned char Data4[8];
-};
+#include "guid.h"
 
 // The import at scope+0x28: slot 4 yields the object b, whose slot 5 fills
 // the GUID and whose slot 2 releases it. Slot names are read off the offsets.

@@ -1,5 +1,6 @@
-// @ 0x10101f00 forced 0,3,4,5,12,26,27,6,7,8,9,10,11,1,2,13,17,18,19,20,21,14/15,16,22,23,24,25; shrinkwrap off; reg t311 eax; reg t312 eax; slot function -12; slot tv319 -4; slot _node$1 -8; slot $T14926 -4; slot $T14947 -12; slot _mask -12
+// @ 0x10101f00 forced 0,3,4,5,12,26,27,6,7,8,9,10,11,1,2,13,17,18,19,20,21,14/15,16,22,23,24,25; shrinkwrap off; reg t311 eax; reg t312 eax; slot function -12; slot tv319 -4; slot _node$1 -8; slot $T14934 -4; slot $T14955 -12; slot _mask -12
 // WpaReturnIsRestrict from wpabu.obj: whether the value a return tuple returns is restrict.
+#include "symlink.h"
 #include "func.h"
 #include "fesymbol.h"
 #include "symbol.h"
@@ -8,13 +9,6 @@
 
 struct tagCALLGRAPHNODE;
 
-#pragma pack(push, 1)
-#pragma pack(pop)
-
-struct tagSYMLINK {
-    int field_0;
-    tagSYMBOL *field_4;
-};
 // The WPA symbol: kind at 8, the full symbol behind the root link at 0xc.
 
 namespace InterProceduralRestrictAnalysis {
@@ -75,7 +69,7 @@ bool __fastcall WpaReturnIsRestrict(Tuple *t)
     if (leaf->kind != 2)
         return false;
     tagSYM *sym = leaf->sym;
-    tagSYMBOL *symbol = sym->owner->field_4;
+    tagSYMBOL *symbol = sym->owner->symbol;
     if (symbol && sym->kind == 4 && WpaSymIsRestrict(sym, 0)) {
         if (IsEnabled() && SymbolRestrictnessPending(symbol))
             AddReturnDependency(node, symbol);
@@ -98,7 +92,7 @@ bool __fastcall WpaReturnIsRestrict(Tuple *t)
     if (src->kind != 2)
         return true;
     sym = src->sym;
-    symbol = sym->owner->field_4;
+    symbol = sym->owner->symbol;
     if (!symbol || sym->kind != 4 || !WpaSymIsRestrict(sym, 0) || !IsEnabled())
         return false;
     AddReturnDependency(node, symbol);

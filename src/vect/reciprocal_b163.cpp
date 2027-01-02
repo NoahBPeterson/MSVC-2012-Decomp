@@ -1,11 +1,11 @@
 // build: ltcg
 // Divisions become multiplications by a reciprocal, 1/sqrt(x) a reciprocal square root.
 #define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
+#include "real_constant.h"
 #include "statements_b163.h"
 // Reads the symbol again at each use, as the original does.
 static __forceinline tagSYM *SymV(Tuple *t) { return *(tagSYM *volatile *)&t->sym; }
 
-struct s_realt { double value; short field_8, precision; };
 extern s_realt Flone, Flnegone;
 
 // Its body stands in fmath/real.cpp. It is here because the caller relies on the mask staying in ecx.

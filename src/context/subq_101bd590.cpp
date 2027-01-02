@@ -7,6 +7,7 @@
 #include <map>
 #include <set>
 #include "pool.h"
+#include "warningtable.h"
 
 // Pool 48 is the ordinary heap in context.obj: what it hands out goes back through free.
 template<class T> class UTCPoolAllocator<48, T> {
@@ -32,7 +33,6 @@ public:
 };
 
 struct tagMOD;
-class WARNING_TABLE { public: int first, second; };
 
 // The "invalid map/set<T> iterator" message, at its address in the original.
 

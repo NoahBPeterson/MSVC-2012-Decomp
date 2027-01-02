@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "accesscontrolled.h"
+#include "access.h"
 #pragma intrinsic(wcscmp)
 extern rwlock *global_symtab_lock;
 class AutoWriteLock {
@@ -26,10 +27,6 @@ struct tagPCHFILELIST {
     unsigned size;
     int field_10;
     unsigned short *name;
-};
-template<class T, rwlock *&Lock> class LockedAccess {
-public:
-    T ptr;
 };
 extern LockedAccess<tagFILEMAPLIST *, global_symtab_lock> FileMapList, FileMapListEnd;
 extern LockedAccess<tagPCHFILELIST *, global_symtab_lock> PchList;
@@ -56,18 +53,18 @@ void LtcgUnmapAllFiles()
         LtcgUnmapAnObj(obj, 0);
     }
     g_103e7f94.value = g_103e7f98.value = 0;
-    tagFILEMAPLIST *file = FileMapList.ptr;
-    FileMapList.ptr = FileMapListEnd.ptr = 0;
+    tagFILEMAPLIST *file = FileMapList.value;
+    FileMapList.value = FileMapListEnd.value = 0;
     while (file) {
         tagFILEMAPLIST *next = file->next;
         if (file->flags & PchFile) {
             if (prev)
                 prev->next = file;
             else
-                FileMapList.ptr = file;
+                FileMapList.value = file;
             file->next = 0;
             file->prev = prev;
-            FileMapListEnd.ptr = file;
+            FileMapListEnd.value = file;
             prev = file;
         } else {
             LtcgUnmapAFile(file);
@@ -88,13 +85,13 @@ void LtcgCachePolicy(unsigned bytes, int keepFilePolicy)
     AutoWriteLock guard(global_symtab_lock, 0, 0);
     unsigned needed = roundUp(bytes);
     if (!g_103e7fb0.value) {
-        tagFILEMAPLIST *file = FileMapListEnd.ptr;
+        tagFILEMAPLIST *file = FileMapListEnd.value;
         while (g_103e7f9c.value + needed > ILMapThreshold.value) {
             if (!file)
                 break;
             LtcgUnmapAFile(file);
             if (file->flags & PchFile) {
-                for (tagPCHFILELIST *pch = PchList.ptr; pch; pch = pch->next) {
+                for (tagPCHFILELIST *pch = PchList.value; pch; pch = pch->next) {
                     if (!wcscmp(file->name, pch->name)) {
                         pch->view = 0;
                         pch->size = 0;

@@ -1,4 +1,5 @@
 // The value hash table of hash.obj.
+#include "intrinfo.h"
 #include "sbv.h"
 #include "context.h"
 #pragma once
@@ -178,10 +179,6 @@ struct tagBLOCKHEAD {
     Tuple *first;                                  // 0x1c
 };
 
-struct tagINTR_INFO {
-    unsigned __int64 flags;
-    char field_8[16];
-};
 extern const tagINTR_INFO Intrin_attrs[];
 extern const unsigned __int64 BIT_masks[];
 extern TupleType g_103e79d0;                 // the type of the made-up integer constants

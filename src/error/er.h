@@ -1,4 +1,5 @@
 // Shared declarations for the error-reporting object (17.00.61030).
+#include "interlockedcounter.h"
 #pragma once
 
 // A global that worker threads may not write, used for the reporting flags.
@@ -14,7 +15,6 @@ extern AccessControlled<int, ValidateNoWorkerWrite> ErrorReportingSendFlag;
 extern AccessControlled<int, ValidateNoWorkerWrite> ErrorReportingNoneFlag;
 
 // An interlocked counter (Nerrors).
-template<class T> class InterlockedCounter { public: volatile T value; };
 extern InterlockedCounter<long> Nerrors;
 
 // The current reporting mode: 0 none, 1 prompt, 2 queue, 3 send.

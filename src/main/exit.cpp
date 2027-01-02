@@ -1,10 +1,7 @@
 // Exit after an unrecoverable error.
 #include <intrin.h>
+#include "interlockedcounter.h"
 
-template<class T> class InterlockedCounter {
-public:
-    volatile T value;
-};
 extern InterlockedCounter<long> Nerrors;
 
 extern "C" __declspec(dllimport) __declspec(noreturn) void __cdecl exit(int);

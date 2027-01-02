@@ -5,6 +5,7 @@
 #include "pool.h"
 #include <stddef.h>
 #include "context.h"
+#include "warningtable.h"
 #pragma function(memset)
 // Pool 48 is the ordinary heap: what it hands out goes back through free.
 template<class T> class UTCPoolAllocator<48, T> {
@@ -30,10 +31,6 @@ public:
 };
 struct tagMOD;
 struct _iobuf;
-class WARNING_TABLE {
-public:
-    int first, second;
-};
 typedef std::basic_stringstream<unsigned short, std::char_traits<unsigned short>, UTCPoolAllocator<48, unsigned short> > Stream;
 // A map whose clear() is expanded in place, down to the first level of the walk over its nodes.
 template<class K, class V> class PoolMap : public std::map<K, V, std::less<K>, UTCPoolAllocator<48, std::pair<K, V> > > {

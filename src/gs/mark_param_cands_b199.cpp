@@ -1,5 +1,6 @@
 // build: ltcg /O2
 // Which symbols of an instruction /GS has to treat as vulnerable parameters (gs.obj).
+#include "intrinfo.h"
 #include "fesymbol.h"
 #include "symbol.h"
 #include "bitvector.h"
@@ -30,12 +31,6 @@ struct GsNode {
     GsNode *next;
     tagSYM *sym;
 };
-#pragma pack(push, 4)
-struct tagINTR_INFO {
-    unsigned __int64 flags;
-    char field_8[0x10];
-};
-#pragma pack(pop)
 extern const tagINTR_INFO Intrin_attrs[];
 
 // Reached through the address of the thread's state, which the assumption keeps in a register of its own

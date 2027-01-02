@@ -8,6 +8,8 @@
 #include <map>
 #include <set>
 #include "pool.h"
+#include "largeinteger.h"
+#include "warningtable.h"
 
 // Pool 48 is the ordinary heap here: what it hands out goes back through free.
 template<class T> class UTCPoolAllocator<48, T> {
@@ -34,8 +36,6 @@ public:
 
 struct tagSYMBOL;
 struct tagMOD;
-union _LARGE_INTEGER { struct { unsigned LowPart; long HighPart; } u; long long QuadPart; };
-class WARNING_TABLE { public: int first, second; };
 
 // The "invalid map/set<T> iterator" message, at its address in the original.
 

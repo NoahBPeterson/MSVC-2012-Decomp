@@ -1,8 +1,8 @@
 // Reads the line numbers and symbols of the shader from its PDB part, through a temporary file.
+#include "largeinteger.h"
 struct _GUID;
 struct IStream;
 struct tagSTATSTG;
-union _LARGE_INTEGER { __int64 QuadPart; };
 union _ULARGE_INTEGER { unsigned __int64 QuadPart; };
 struct CMemoryIStream {
     virtual long __stdcall QueryInterface(const _GUID &, void **);

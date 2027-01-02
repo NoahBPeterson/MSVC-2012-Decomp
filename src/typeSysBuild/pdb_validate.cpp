@@ -1,9 +1,5 @@
 // build: ltcg /GS
-struct _GUID {
-    unsigned long Data1;
-    unsigned short Data2, Data3;
-    unsigned char Data4[8];
-};
+#include "guid.h"
 extern "C" bool operator!=(const _GUID &, const _GUID &);
 class PDB {
 public:

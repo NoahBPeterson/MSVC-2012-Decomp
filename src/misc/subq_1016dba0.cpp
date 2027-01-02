@@ -2,6 +2,7 @@
 // MscHandleBlockIntrinsic (misc.obj): prepares a block copy (intrinsic 0x96) or block fill (0x97) for the back end. The
 // element gets a size the machine has, the fill value an integer type, and the length becomes a number of elements.
 #define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
+#include "real_constant.h"
 #include "context.h"
 #include "symbol.h"
 enum TyBaseType { TyInt = 1, TyUInt = 2, TyFloat = 5, TyBlock = 6, TyMultiByte = 7 };
@@ -15,10 +16,6 @@ __declspec(noinline) void TupleType::Init(TyBaseType base, unsigned short size, 
 // Init's base type is 1 in every call below; a second caller keeps the link from folding it into Init. Not in the original.
 TupleType FloatType(unsigned short size) { return TupleType(TyFloat, size); }
 
-struct s_realt {
-    double value;
-    short precision;
-};
 enum tagMEMPOOL { POOL_0 };
 tagSYM *SymMakeEquiv(tagSYM *sym, TupleType type, unsigned long size, long offset);
 // The link sees here that the third argument is not read, and drops it. The body as in misc/makestoreinstopr.cpp.

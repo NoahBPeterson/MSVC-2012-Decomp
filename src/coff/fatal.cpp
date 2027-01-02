@@ -1,6 +1,7 @@
 // build: /Zc:wchar_t-
 // The COFF writer's fatal error exit.
 #include "accesscontrolled.h"
+#include "access.h"
 class rwlock;
 extern rwlock *global_symtab_lock;
 
@@ -17,11 +18,6 @@ void __fastcall assert(const unsigned short *, int);
 
 // Wrappers whose first member is the guarded value.
 
-template <class T, rwlock *&Lock>
-class LockedAccess {
-public:
-    T value;
-};
 
 extern AccessControlled<unsigned short *, ValidateNoWorkerWrite> Obj_name;
 extern LockedAccess<unsigned short *, global_symtab_lock> CoffTmpFile;

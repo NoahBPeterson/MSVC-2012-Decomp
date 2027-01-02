@@ -5,17 +5,13 @@
 // The original link folded the tree iterator's operator== with
 // _String_const_iterator<_String_val<_Simple_types<char>>>'s, so the tree iterator derives
 // from that declaration and the comparison carries the folded name.
+#include "guid.h"
 #include <utility>
 #include <string.h>
 #pragma intrinsic(memcmp)
 #include "pool.h"
 
 struct tagMOD;
-struct _GUID {
-    unsigned long a;
-    unsigned short b, c;
-    unsigned char d[8];
-};
 class IdScopeManager {
 public:
     struct LessGuid {

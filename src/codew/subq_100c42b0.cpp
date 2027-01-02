@@ -1,5 +1,6 @@
 // build: ltcg
 // Encodes one instruction of the managed code generator: opcode bytes, then the operand that its form asks for.
+#include "real_constant.h"
 #include "module.h"
 #include "accessors.h"
 #include "wvm_opcodes.h"
@@ -15,10 +16,6 @@ struct tagSYM {
 };
 
 #pragma pack(push, 4)
-struct s_realt {
-    double value;
-    short precision;
-};
 
 class Tuple {
 public:

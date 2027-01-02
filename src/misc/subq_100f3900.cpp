@@ -1,6 +1,7 @@
 // build: ltcg /Ob1
 // MscGlobalCtorOpt (misc.obj): the function that runs a file's dynamic initializers. A store of a constant into a global
 // becomes part of the global's static data; when no instruction is left, the function is not needed any more.
+#include "symlink.h"
 #include "symlist.h"
 #include "func.h"
 #include "block.h"
@@ -28,11 +29,6 @@ class AutoWriteLock {
 public:
     __declspec(noinline) AutoWriteLock(rwlock *lock, char *file, int line) throw() : lock(lock), held(true) { lock->AcquireExclusive(); }
     __forceinline ~AutoWriteLock() { if (held) lock->Release(); }
-};
-
-struct tagSYMLINK {
-    int field_0;
-    tagSYMBOL *global;
 };
 
 enum INIT_TYPE { INIT_ADDRESS, INIT_DATA, INIT_SYMBOLIC, INIT_ZEROS = 8 };
@@ -198,7 +194,7 @@ int MscGlobalCtorOpt(tagFUNC *func)
         tagSYM *sym = dst->sym;
         if (sym->kind != 8 && sym->kind != 7)
             continue;
-        tagSYMBOL *global = sym->owner->global;
+        tagSYMBOL *global = sym->owner->symbol;
         if ((global->flags & 0x200) && (((tagSYMDATA *)global->segment)->storage == 3 || ((tagSYMDATA *)global->segment)->field_52_7))
             continue;
         if (global->flags & 0x20000000)
@@ -213,7 +209,7 @@ int MscGlobalCtorOpt(tagFUNC *func)
                 continue;
         } else if (value->kind == KIND_SYM) {
             tagSYM *read = value->sym;
-            source = read->owner->global;
+            source = read->owner->symbol;
             if (read->self != read)
                 continue;
             if (read->kind != 7 && read->kind != 8)

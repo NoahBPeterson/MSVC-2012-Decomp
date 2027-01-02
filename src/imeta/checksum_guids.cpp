@@ -1,11 +1,6 @@
 // How the metadata says by which algorithm the checksum of a source file was made (IMetaMapGuidToChksum).
 // The two are published: the format of portable PDB files uses them as well.
-struct _GUID {
-    unsigned long Data1;
-    unsigned short Data2;
-    unsigned short Data3;
-    unsigned char Data4[8];
-};
+#include "guid.h"
 extern "C" const _GUID g_10020be0, g_10020bf0;
 
 // SHA-1

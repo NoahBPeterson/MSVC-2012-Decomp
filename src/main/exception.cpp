@@ -1,5 +1,6 @@
 // Exception handling helpers.
 #include <intrin.h>
+#include "interlockedcounter.h"
 
 struct _EXCEPTION_RECORD {
     unsigned long ExceptionCode;
@@ -21,7 +22,6 @@ struct ModuleName {
 extern "C" __declspec(dllimport) int __stdcall MultiByteToWideChar(
     unsigned int, unsigned long, char const *, int, unsigned short *, int);
 
-template<class T> class InterlockedCounter { public: volatile T value; };
 extern InterlockedCounter<long> Nerrors;
 void __fastcall DisplayExceptionInformation(unsigned long, _EXCEPTION_POINTERS *);
 

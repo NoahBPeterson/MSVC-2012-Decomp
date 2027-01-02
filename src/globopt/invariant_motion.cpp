@@ -2,6 +2,7 @@
 // iteration (GoptInvariantCodeMotion).
 
 // build: ltcg
+#include "intrinfo.h"
 #include "loop.h"
 #include "block.h"
 #include "tuple.h"
@@ -27,10 +28,6 @@ struct tagHSHENTRY {
     Tuple *operands;                                // 0x0c: the operands of the expression
 };
 
-struct tagINTR_INFO {
-    unsigned __int64 flags;                         // 0x40: may be shared
-    char field_8[0x10];
-};
 extern const tagINTR_INFO Intrin_attrs[];
 extern const unsigned __int64 BIT_masks[];
 

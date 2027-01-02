@@ -5,6 +5,7 @@
 #include "staticvalue.h"
 #include "module.h"
 #include "accesscontrolled.h"
+#include "interlockedcounter.h"
 
 // The module's name record. The module keeps a pointer to it at 0x254 (tagMOD::files in module.h).
 struct tagMODULENAME {
@@ -33,10 +34,6 @@ class NoValidation;
 extern AccessControlled<int, NoValidation> IsCorModule;
 extern AccessControlled<unsigned long, ValidateNoWorkerWrite> P2_Start_Key;
 extern AccessControlled<long, ValidateNoWorkerWrite> SsrTrailerOffset;
-template<class T> class InterlockedCounter {
-public:
-    volatile T value;
-};
 extern InterlockedCounter<unsigned long> Key;
 
 __declspec(noreturn) void __cdecl fatal(int, ...);

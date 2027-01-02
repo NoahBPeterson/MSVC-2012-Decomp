@@ -1,9 +1,6 @@
 // build: ltcg /Ob1
 // Float narrowing helper (fmath.obj): linked with _FMcheck so LTCG uses (ecx, edx, stack) and cleans with pop ecx.
-struct s_realt {
-    double value;
-    short precision;
-};
+#include "real_constant.h"
 
 // Stand-in for _FMcheck whose calling convention (ecx, edx, stack) and ecx clobber match c2.dll's call site.
 __declspec(noinline) int __cdecl _FMcheck(double *value, short precision, int round)
@@ -26,7 +23,7 @@ int __cdecl _FMput(s_realt *out, double value, short precision, int round)
 {
     int status = _FMcheck(&value, precision, round);
     out->value = value;
-    out->precision = precision;
+    out->field_8 = precision;
     return status;
 }
 

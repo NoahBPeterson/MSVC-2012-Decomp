@@ -1,6 +1,7 @@
 // build: ltcg
 // The comparisons whose outcome is known although the operands are not both constants.
 
+#include "real_constant.h"
 #include "module.h"
 #include "tuple.h"
 #include "symbol.h"
@@ -10,9 +11,6 @@
 CHECKED_READ(kind)
 CHECKED_READ(next)
 
-struct s_realt {
-    double value;
-};
 
 
 static __forceinline CContext *State()

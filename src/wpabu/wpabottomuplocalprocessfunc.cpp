@@ -1,4 +1,5 @@
 // Marks the parameters that are not restrict, then processes the definitions and uses of every instruction of a function.
+#include "symlink.h"
 #include "module.h"
 #include "fesymbol.h"
 #include "func.h"
@@ -6,13 +7,6 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "accesscontrolled.h"
-struct tagSYMLINK {
-    int field_0;
-    int field_4;
-    int field_8;
-    void *field_c;
-    int field_10;
-};
 enum WPA_PHASE { WPAP_BEGIN, WPAP_BOTTOMUP = 2 };
 struct ReturnList {
     ReturnList *next;
@@ -36,7 +30,7 @@ void WpaBottomUpLocalProcessFunc(tagFUNC *func)
     for (Tuple *param = (Tuple *)Tuple::FindNext(func->graph->first->marker, 0x17)->indirectSym; param; param = param->next) {
         tagSYM *sym = param->sym;
         if (!WpaIsRestrictByDesignParam(func, sym)) {
-            tagSYMBOL *symbol = (tagSYMBOL *)sym->owner->field_4;
+            tagSYMBOL *symbol = (tagSYMBOL *)sym->owner->symbol;
             if (!WpaCodeGenParamIsRestrict(func, symbol) && symbol->storage == 1)
                 SSSetIsWpaNoRestrict(symbol, 1);
         }

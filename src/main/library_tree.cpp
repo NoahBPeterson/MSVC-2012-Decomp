@@ -9,11 +9,11 @@
 #include "pool.h"
 #include <map>
 #include <utility>
+#include "largeinteger.h"
+#include "warningtable.h"
 
 struct tagSYMBOL;
 struct tagMOD;
-class WARNING_TABLE { public: short e[128][2]; };
-union _LARGE_INTEGER { struct { unsigned LowPart; long HighPart; } u; long long QuadPart; };
 typedef tagSYMBOL *SymPtr;
 typedef tagMOD *ModPtr;
 template class std::map<SymPtr, std::pair<_LARGE_INTEGER, _LARGE_INTEGER>, std::less<SymPtr>, UTCPoolAllocator<48, std::pair<SymPtr, std::pair<_LARGE_INTEGER, _LARGE_INTEGER> > > >;

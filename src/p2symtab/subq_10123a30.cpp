@@ -4,6 +4,7 @@
 #include "fesymbol.h"
 #include "context.h"
 #include "accesscontrolled.h"
+#include "interlockedcounter.h"
 extern "C" void *__cdecl memset(void *, int, unsigned);
 extern "C" long __cdecl _InterlockedIncrement(volatile long *);
 #pragma intrinsic(_InterlockedIncrement)
@@ -25,7 +26,6 @@ enum PutSymFlags { PUTSYM_DEFAULT = 0 };
 enum DataClass { CLASS_NONE_1 = 1, CLASS_DATA = 2, CLASS_NONE_3 = 3, CLASS_CONST = 4, CLASS_BSS = 6 };
 enum { COMDAT_SEGMENT = 7 };
 
-template<class T> class InterlockedCounter { public: volatile T value; };
 class rwlock;
 extern rwlock *global_symtab_lock;
 class InitEHDataSeg;

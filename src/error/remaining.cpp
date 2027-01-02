@@ -4,6 +4,8 @@
 #include "context.h"
 #include "module.h"
 #include "accesscontrolled.h"
+#include "interlockedcounter.h"
+#include "warningtable.h"
 
 // The warning-level map lives in the thread state; the lookup is the STL
 // map<tagMOD*, WARNING_TABLE>::operator[] with the pool-48 allocator, and the
@@ -13,7 +15,6 @@ static __forceinline unsigned WarningLevel(tagMOD *module)
 {
     return (module->flags >> 7) & 7;
 }
-class WARNING_TABLE { public: short e[128][2]; };
 namespace std {
 template<class T> struct less { bool operator()(const T &, const T &) const; };
 template<class A, class B> struct pair { A first; B second; };
@@ -29,13 +30,12 @@ __forceinline WARNING_TABLE &Table() { return (*((ModMap *&)State()->warnings))[
 void __fastcall ResetUserWarningLevel(short mod, short level)
 {
     int i = 0;
-    while (Table().e[i][0] != mod)
+    while (Table().entries[i].number != mod)
         ++i;
-    Table().e[i][1] = level;
+    Table().entries[i].level = level;
 }
 
 extern void (*const resetTable[])(short, short) = { ResetUserWarningLevel };
-template<class T> class InterlockedCounter { public: volatile T value; };
 extern InterlockedCounter<long> Nerrors;
 extern volatile long AbortInProgress;
 extern "C" long __cdecl _InterlockedIncrement(volatile long *);

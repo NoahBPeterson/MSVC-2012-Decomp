@@ -1,4 +1,5 @@
 // Marks a field access of a union as unsafe unless the field's layout says otherwise.
+#include "symlink.h"
 #include "module.h"
 #include "fesymbol.h"
 #include "symbol.h"
@@ -11,16 +12,12 @@ struct OperandFlags {
     unsigned unsafeUnion : 1;
 };
 static __forceinline OperandFlags &Flags(Tuple *t) { return *(OperandFlags *)&t->block; }
-struct tagSYMLINK {
-    int field_0;
-    int field_4;
-};
 int ItfManagedParseObjectField(Tuple *, int *, int *, tagMOD **);
 int IMetaIsSafeLayout(tagCILMETASCOPE *, unsigned long);
 template<class T> static __forceinline Tuple *Read_src(T *p) { __assume(p != 0); return p->src; }
 static __forceinline int IsUnionSym(Tuple *t)
 {
-    if (t->kind == 2 && t->sym->owner->field_4 && t->sym->symbol)
+    if (t->kind == 2 && t->sym->owner->symbol && t->sym->symbol)
         return 1;
     return 0;
 }
@@ -60,7 +57,7 @@ void RdrSetUnionAccess(Tuple *t)
             }
         }
         Flags(dst).unsafeUnion = 1;
-    } else if (t->kind == 2 && t->sym->owner->field_4 && t->sym->symbol)
+    } else if (t->kind == 2 && t->sym->owner->symbol && t->sym->symbol)
         Flags(t).unsafeUnion = t->sym->symbol->safeLayout;
     else
         Flags(t).unsafeUnion = 1;

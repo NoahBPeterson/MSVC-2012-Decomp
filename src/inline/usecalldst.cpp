@@ -1,4 +1,5 @@
 // Lets a call store its result straight into the variable that the only use copies it to.
+#include "symlink.h"
 #include "accessors.h"
 CHECKED_READ(dst)
 struct tagSYM;
@@ -44,13 +45,6 @@ public:
     static Tuple *FindUse(Tuple *, Tuple **);
     static Tuple *MakeUserVar(tagSYMBOL *);
     static Tuple *MakeFloatConst(TupleType, struct s_realt *);
-};
-struct tagSYMLINK {
-    int field_0;
-    int field_4;
-    int field_8;
-    void *field_c;
-    int field_10;
 };
 struct tagSYM {
     int field_0;

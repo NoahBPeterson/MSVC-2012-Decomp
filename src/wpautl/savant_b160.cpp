@@ -14,6 +14,7 @@
 #include <string.h>
 #include "context.h"
 #include "accesscontrolled.h"
+#include "relocation.h"
 
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 
@@ -150,12 +151,6 @@ public:
 };
 
 // One relocation of the bytes emitted so far.
-struct Relocation {
-    unsigned kind;              // 0x00: 0 fix up, 1 two far offsets, 2 token
-    unsigned offset;            // 0x04: offset in the section
-    tagSYMBOL *symbol;          // 0x08
-    tagSYMBOL *target;          // 0x0c
-};
 
 struct DebugSSectionWriter {
     tagSYMBOL *section;                                 // 0x00

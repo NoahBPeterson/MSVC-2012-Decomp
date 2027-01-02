@@ -1,5 +1,6 @@
 // build: ltcg /GS
 // const_cvt from reader.obj: a constant operand converted to another type at compile time.
+#include "real_constant.h"
 #include "context.h"
 extern "C" {
 extern int ___security_cookie;
@@ -22,11 +23,6 @@ public:
 #define IS_INT_TYPE(t) (((1 << (t).BaseType()) & 0x1e) || (t).BaseType() == 3 || (t).BaseType() == 4)
 
 #pragma pack(push, 4)
-struct s_realt {
-    double value;
-    short field_8;
-    short precision;                // 0x0a
-};
 
 class Tuple {
 public:

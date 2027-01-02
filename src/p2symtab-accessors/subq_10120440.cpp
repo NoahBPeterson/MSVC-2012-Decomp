@@ -3,6 +3,7 @@
 #include "fesymbol.h"
 #include "context.h"
 #include "accesscontrolled.h"
+#include "interlockedcounter.h"
 #pragma pack(push, 1)
 struct initil {
     int kind;
@@ -15,7 +16,6 @@ struct initil {
 };
 #pragma pack(pop)
 
-template <class T> class InterlockedCounter { public: volatile T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 extern InterlockedCounter<unsigned long> L2Key;
 

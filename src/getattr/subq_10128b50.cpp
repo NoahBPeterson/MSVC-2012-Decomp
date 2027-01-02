@@ -1,5 +1,6 @@
 // build: ltcg /O2 /GS /Zc:wchar_t-
 // getattrib (getattr.obj): reads what the IL stream holds behind an opcode into a node: type, symbol, number, ...
+#include "real_constant.h"
 #include "module.h"
 #include "fesymbol.h"
 #include "func.h"
@@ -13,14 +14,6 @@ enum p1opcodes_e { P1OP_0 };
 
 enum TyBaseType { TyFloat = 5, TyStruct = 6 };
 enum TyFEAlign { DefaultAlign = 0 };
-
-#pragma pack(push, 4)
-struct s_realt {
-    double value;
-    short field_8;
-    short precision;                // 0x0a: the size in bytes
-};
-#pragma pack(pop)
 
 class TupleType {
     void Init(TyBaseType base, unsigned short size, TyFEAlign align);

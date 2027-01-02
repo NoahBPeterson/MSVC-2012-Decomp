@@ -1,4 +1,5 @@
 // Destroys a line-number subsection and gives its buffers back to the pool.
+#include "relocation.h"
 struct tagSYMBOL;
 template<int Pool, class T> class UTCPoolAllocator {};
 namespace std {
@@ -39,11 +40,6 @@ namespace DebugInfoClasses {
 template<int N> class SymbolBuffer : public CPPCollectionClasses::Array<unsigned char, N, PoolAlloc0> {
 public:
     __forceinline ~SymbolBuffer() {}
-};
-struct Relocation {
-    int kind;
-    unsigned offset;
-    tagSYMBOL *symbol, *target;
 };
 class DebugSSubsection {
 public:

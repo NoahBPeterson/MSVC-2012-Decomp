@@ -1,13 +1,12 @@
 // build: /O2
 #define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
+#include "symlink.h"
 #include "func.h"
 #include "context.h"
 #include "tuple.h"
 #include "symbol.h"
 enum TyBaseType { TY_BASE_1 = 1 };
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
-
-struct tagSYMLINK { char field_0[0x10]; int field_10; };
 
 Tuple *__fastcall SzoRetypeLeaf(Tuple *t, TupleType type, int);
 void __fastcall SymSetSyDef(tagSYM *sym, Tuple *def);

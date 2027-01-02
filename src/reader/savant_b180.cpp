@@ -3,6 +3,7 @@
 // The back-end types these functions read are declared here as the code uses them, with
 // 17.00.61030's offsets; the static members keep the compiler's own signatures so the calls
 // carry the original names.
+#include "intrinfo.h"
 #include "func.h"
 #include "symbol.h"
 #include "fesymbol.h"
@@ -70,10 +71,6 @@ struct InlineData {
 
 // Read through an accessor so that each test of the flags stays a test in memory.
 static __forceinline InlineData *Data(tagFUNC *f) { __assume(f != 0); return (InlineData *)f->symbol->field_58; }
-struct tagINTR_INFO {
-    unsigned __int64 attrs;                         // 0x00: tested as 64 bits (`or eax, 0`)
-    int field_8[4];                                 // 0x08
-};
 extern const tagINTR_INFO Intrin_attrs[];
 
 int __fastcall InlIsNormalCall(Tuple *);
@@ -113,7 +110,7 @@ int __fastcall PtInlThwartedTup(tagFUNC *func, Tuple *t, int *flag)
         break;
     case 0x12: {
         unsigned n = t->field_48;
-        *flag |= !(Intrin_attrs[n].attrs & 0x10);
+        *flag |= !(Intrin_attrs[n].flags & 0x10);
         switch (n) {
         case 0xd8:
         case 0xdb:

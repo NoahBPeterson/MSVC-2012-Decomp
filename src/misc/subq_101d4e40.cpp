@@ -5,12 +5,9 @@
 #include <algorithm>
 #include <map>
 #include <utility>
+#include "largeinteger.h"
 
 struct tagSYMBOL;
-union _LARGE_INTEGER {
-    struct { unsigned LowPart; long HighPart; } u;
-    long long QuadPart;
-};
 template <int Pool, class T>
 class UTCPoolAllocator {
 public:

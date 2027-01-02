@@ -3,12 +3,12 @@
 #include <excpt.h>
 #include "utccom.h"
 #include "accesscontrolled.h"
+#include "interlockedcounter.h"
 
 struct _EXCEPTION_POINTERS;
 int ComExceptFilter(unsigned long, _EXCEPTION_POINTERS *);
 extern volatile long AbortInProgress;
 extern "C" void __fastcall ExitPass(unsigned long);
-template<class T> class InterlockedCounter { public: volatile T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> Argc, NoResetArgc, WinMDOnly, ResetForEachObj;
 extern AccessControlled<unsigned short **, ValidateNoWorkerWrite> Argv, NoResetArgv;
 extern AccessControlled<IUnknown *, ValidateNoWorkerWrite> pLinkerIUnknown;

@@ -6,10 +6,10 @@
 // erase and operator++ are declared, not defined.
 #include "pool.h"
 #include <utility>
+#include "warningtable.h"
 
 struct tagMOD;
 // Its size (0x9dc bytes) is read from the 0x9f0-byte node allocation and the 0x278-dword pair copy.
-class WARNING_TABLE { public: int data[631]; };
 
 namespace std {
 

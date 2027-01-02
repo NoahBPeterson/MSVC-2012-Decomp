@@ -2,6 +2,7 @@
 #include "symlist.h"
 #include "fesymbol.h"
 #include "internal.h"
+#include "access.h"
 
 struct tagPASBVPAIR {
     unsigned field_0;
@@ -28,10 +29,6 @@ struct tagITFINITVALREC {
 };
 class rwlock;
 extern rwlock *global_symtab_lock;
-template <class T, rwlock *&Lock> class LockedAccess {
-public:
-    T value;
-};
 extern LockedAccess<tagITFINITVALREC *, global_symtab_lock> g_103e7aa0[256];               // by the symbol's hash byte
 
 void SbvFree(tagBV *bv);

@@ -4,6 +4,7 @@
 #include <map>
 #include <sstream>
 #include <utility>
+#include "warningtable.h"
 
 void *p2malloc(unsigned);
 
@@ -39,7 +40,6 @@ inline bool operator!=(const UTCPoolAllocator<P, T> &, const UTCPoolAllocator<Q,
 
 struct tagMOD;
 struct _iobuf;
-class WARNING_TABLE { public: int data[631]; };
 
 typedef std::basic_stringstream<unsigned short, std::char_traits<unsigned short>,
     UTCPoolAllocator<48, unsigned short> > DiagnosticStream;

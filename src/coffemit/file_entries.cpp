@@ -1,5 +1,6 @@
 #include "fesymbol.h"
 #include "accesscontrolled.h"
+#include "access.h"
 struct tagIFILE;
 #pragma pack(push, 1)
 #pragma pack(pop)
@@ -23,7 +24,6 @@ extern AccessControlled<tagIFILE *, ValidateNoWorkerWrite> g_103e6ff0;
 extern AccessControlled<tagIFILE *, ValidateNoWorkerWrite> g_103e6fec;
 class rwlock;
 extern rwlock *global_symtab_lock;
-template<class T, rwlock *&Lock> class LockedAccess { public: T value; };
 extern LockedAccess<int, global_symtab_lock> NumberOfSections;
 void CoffCheckNumberOfSections(long);
 

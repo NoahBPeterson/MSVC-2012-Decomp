@@ -1,7 +1,3 @@
+#include "real_constant.h"
 #pragma once
 
-struct s_realt {
-    double value;
-    short field_8;
-    short precision;
-};

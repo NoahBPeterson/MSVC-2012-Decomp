@@ -1,8 +1,5 @@
 // The in-memory IStream of the debug information: moving the read position.
-union _LARGE_INTEGER {
-    struct { unsigned long LowPart; long HighPart; } u;
-    __int64 QuadPart;
-};
+#include "largeinteger.h"
 union _ULARGE_INTEGER {
     struct { unsigned long LowPart, HighPart; } u;
     unsigned __int64 QuadPart;

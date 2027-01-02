@@ -2,6 +2,7 @@
 // TypeSystem::Builder::GetPdb (typeSysBuild.obj): the type records of a PDB file, opened once for each full path.
 // The library's list and hash table are declared by hand, with what the original inlines and nothing else: a c2force
 // `counts` line keeps c2 from inlining anything but __forceinline functions.
+#include "guid.h"
 #include "pool.h"
 #include <stdlib.h>
 #include <string.h>
@@ -71,12 +72,6 @@ public:
     __forceinline explicit unordered_map(int buckets) { _Myhead = (_List_node<value_type> *)getmem(37, buckets); }
 };
 }
-
-struct _GUID {
-    unsigned long Data1;
-    unsigned short Data2, Data3;
-    unsigned char Data4[8];
-};
 
 extern "C" bool operator!=(const _GUID &, const _GUID &);
 class PDB {

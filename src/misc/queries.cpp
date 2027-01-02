@@ -1,3 +1,4 @@
+#include "intrinfo.h"
 #include "func.h"
 #include "module.h"
 #include "fesymbol.h"
@@ -9,8 +10,6 @@ struct tagCALLGRAPHNODE;
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 
-#pragma pack(push, 1)
-#pragma pack(pop)
 unsigned char MscAvoidGlobalRefetchingSym(tagSYM *);
 
 // @ 0x100ceab0 forced 0,3/1,2
@@ -47,12 +46,6 @@ unsigned char MscAvoidGlobalRefetching(Tuple *t)
     return 0;
 }
 
-#pragma pack(push, 4)
-struct tagINTR_INFO {
-    unsigned __int64 flags;
-    char field_8[16];
-};
-#pragma pack(pop)
 extern const tagINTR_INFO Intrin_attrs[];
 
 // @ 0x10139c30 forced 0,1,3,4,2

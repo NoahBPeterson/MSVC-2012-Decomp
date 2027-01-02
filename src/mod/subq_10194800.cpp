@@ -3,6 +3,7 @@ class rwlock;
 #include "context.h"
 #include "module.h"
 #include "accesscontrolled.h"
+#include "access.h"
 
 struct tagPCHFILELIST {
     tagPCHFILELIST *next;              // 0x00
@@ -24,7 +25,6 @@ extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 extern AccessControlled<comment *, ValidateNoWorkerWrite> Comment_list;
 extern AccessControlled<unsigned short *, ValidateNoWorkerWrite> PogoFilename;
 extern rwlock *global_symtab_lock;
-template <class T, rwlock *&lock> class LockedAccess { public: T value; };
 extern LockedAccess<tagPCHFILELIST *, global_symtab_lock> PchList;
 extern LockedAccess<tagPDBFILELIST *, global_symtab_lock> PdbList;
 

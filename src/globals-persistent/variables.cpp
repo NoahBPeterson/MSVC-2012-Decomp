@@ -3,6 +3,7 @@
 // source file to the next: it stands before BackendBssStart, where the memory begins that dll/startup.cpp clears.
 #include "option_list.h"
 #include "accesscontrolled.h"
+#include "access.h"
 
 typedef void *HANDLE;
 struct HINSTANCE__;
@@ -16,7 +17,6 @@ class rwlock;
 extern rwlock *global_symtab_lock;
 
 // Without the constructor of startup.h: these have no start-up function.
-template <class T, rwlock *&Lock> class LockedAccess { public: T value; };
 
 // Whether DoStartupInits (dll/startup.cpp) has yet to copy the variables as they are at the start.
 extern AccessControlled<int, ValidateNoWorkerWrite> DllFirstTime;

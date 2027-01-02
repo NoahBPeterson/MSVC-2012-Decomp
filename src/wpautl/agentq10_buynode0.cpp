@@ -1,10 +1,10 @@
 // Library tree member from wpautl.obj.
 #include <map>
 #include <utility>
+#include "warningtable.h"
 
 struct tagMOD;
 // Its size (0x9dc bytes) is read from the 0x9f0-byte node allocation and the 0x278-dword pair copy.
-class WARNING_TABLE { public: int data[631]; };
 
 // The pool allocator here gets its memory from p2malloc, not from a pool (the original calls it directly).
 void *p2malloc(unsigned);

@@ -1,15 +1,9 @@
 // build: ltcg /Ob1
 // Counts the arguments of a call that can stand in directly for the parameters of the inlinee.
+#include "symlink.h"
 #include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
-struct tagSYMLINK {
-    int field_0;
-    tagSYMBOL *symbol;
-    int field_8;
-    void *field_c;
-    int field_10;
-};
 struct tagFUNCINFO {
     char field_0[0xf3];
     unsigned char directParams;

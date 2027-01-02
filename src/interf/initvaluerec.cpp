@@ -2,6 +2,7 @@
 #include "bitvector.h"
 #include "internal.h"
 #include "fesymbol.h"
+#include "access.h"
 
 struct tagITFINITVALREC {
     tagSYMBOL *sym;                         // 0x00
@@ -14,10 +15,6 @@ tagBV *__fastcall BvAllocPbv(tagMEMPOOL pool);
 
 class rwlock;
 extern rwlock *global_symtab_lock;
-template <class T, rwlock *&Lock> class LockedAccess {
-public:
-    T value;
-};
 extern LockedAccess<tagITFINITVALREC *, global_symtab_lock> g_103e7aa0[256];
 
 // @ 0x1012d440 exact

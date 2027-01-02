@@ -4,9 +4,9 @@
 #include "pool.h"
 #include <map>
 #include <stdlib.h>
+#include "warningtable.h"
 
 struct tagMOD;
-class WARNING_TABLE { public: short e[128][2]; };
 typedef std::map<tagMOD *, WARNING_TABLE, std::less<tagMOD *>,
     UTCPoolAllocator<48, std::pair<tagMOD *, WARNING_TABLE> > > WarningMap;
 
