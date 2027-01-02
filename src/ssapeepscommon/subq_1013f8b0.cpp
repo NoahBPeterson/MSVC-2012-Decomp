@@ -1,43 +1,14 @@
 // build: ltcg /GS
 // CleanSSA's proof that a definition has the value of a leaf.
+#define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
 #include "accessors.h"
 #include "context.h"
+#include "symbol.h"
 
-class TupleType {
-public:
-    unsigned bits;                  // bits 0..11 the size, 12..16 the base type
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    __forceinline unsigned short Size() const { return (unsigned short)bits & 0xfff; }
-    __forceinline unsigned Base() const { return bits & 0x1f000; }
-};
-
-enum { TYPE_FLOAT = 0x5000 };         // TupleType::Base()
+enum { TYPE_FLOAT = 5 };              // the base type of a float: TupleType::IsBase
 
 // Tuple::kind
 enum { KIND_SYM = 2, KIND_CONST = 7 };
-
-struct tagSYM {
-    char pad_0[0xc];
-    tagSYM *root;                   // 0x0c: the symbol that contains this one
-    char pad_10[0x24 - 0x10];       // 0x10
-    int size;                       // 0x24
-    int offset;                     // 0x28
-};
-
-class Tuple {
-public:
-    void *vtable;                   // 0x00
-    Tuple *next;                    // 0x04
-    unsigned opcode;                // 0x08
-    unsigned char kind;             // 0x0c
-    char pad_d[3];                  // 0x0d
-    TupleType type;                 // 0x10
-    char pad_14[0x24 - 0x14];       // 0x14
-    tagSYM *sym;                    // 0x24
-    __int64 value;                  // 0x28: of an integer constant
-
-    static __int64 FixIval(__int64 value, TupleType type);
-};
 
 extern const TupleType g_103fa2d4;
 
@@ -86,10 +57,10 @@ int __fastcall CleanSsaProveDef1EqLeaf(unsigned set, unsigned width, unsigned de
         return 0;
     if (root != RootSet(other))
         return 0;
-    if (State()->tls_11cd0[def]->type.Base() == TYPE_FLOAT) {
-        if (leaf->type.Base() != TYPE_FLOAT)
+    if (State()->tls_11cd0[def]->type.IsBase(TYPE_FLOAT)) {
+        if (!leaf->type.IsBase(TYPE_FLOAT))
             return 0;
-    } else if (leaf->type.Base() == TYPE_FLOAT) {
+    } else if (leaf->type.IsBase(TYPE_FLOAT)) {
         return 0;
     }
 

@@ -1,59 +1,16 @@
 // build: ltcg
 // RgnMdHandleFuncletIssues: sets up the frame pointers of a funclet, links it to the frame of the
 // function around it, and gives its first tuples their region.
+#define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
 #include "fesymbol.h"
 #include "block.h"
 #include "context.h"
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() : bits(0) {}
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-};
+#include "tuple.h"
+#include "symbol.h"
+#include "func.h"
 #pragma pack(push, 1)
 #pragma pack(pop)
 class Tuple;
-struct tagSYM {
-    char field_0[0x20];
-    unsigned long reg;                              // 0x20
-    char field_24[0x64 - 0x24];
-};
-enum { KIND_LABEL = 0x1a };
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;                                    // 0x04
-    unsigned long opcode;                           // 0x08
-    unsigned char kind;                             // 0x0c
-    unsigned char isInstr : 1;                      // 0x0d
-    char field_e[2];
-    TupleType type;                                 // 0x10
-    int field_14;
-    Tuple *prev;                                    // 0x18
-    union { struct tagREGION *region; unsigned flags; };  // 0x1c
-    unsigned short line;                            // 0x20
-    unsigned short field_22;
-    union { tagSYMBOL *sym; tagSYM *symbol; };                  // 0x24
-    tagSYM *reg;                                    // 0x28
-    int field_2c;
-    Tuple *src;                                     // 0x30
-    Tuple *dst;                                     // 0x34
-
-    typedef void (__fastcall *INSERT)(Tuple *, Tuple *);
-    static void InsertAfter(Tuple *where, Tuple *t);
-    static Tuple *FindNext(Tuple *t, unsigned char kind);
-    static Tuple *FindNextOpcode(Tuple *t, unsigned long opcode);
-    static Tuple *Volatilize(Tuple *t, int how);
-    static Tuple *MakeIntConst(TupleType type, __int64 value);
-    static Tuple *MakeIndir(unsigned long opcode, TupleType type, tagSYM *sym, long offset, Tuple *base, Tuple *index,
-                            unsigned scale, unsigned char how);
-    static Tuple *MakePhysReg(unsigned long reg, TupleType type);
-    static Tuple *MakeEa(unsigned long opcode, TupleType type, tagSYM *sym, long offset, Tuple *a, Tuple *b);
-    static Tuple *MakeUnary(unsigned long opcode, TupleType type, Tuple *dst, Tuple *src, INSERT insert, Tuple *where);
-    static Tuple *MakeBinary(unsigned long opcode, TupleType type, Tuple *dst, Tuple *a, Tuple *b, INSERT insert,
-                             Tuple *where);
-    static Tuple *ReplaceSrc(Tuple *t, Tuple *old, Tuple *replacement);
-};
 enum REGIONKIND { RK_FUNCTION = 2, RK_TRY, RK_EXCEPT, RK_FINALLY, RK_FILTER, RK_7, RK_CATCH };
 struct tagREGION {
     int id;                                         // 0x00
@@ -71,30 +28,6 @@ struct tagREGION {
     struct tagFUNC *funclet;                        // 0x48
     char field_4c[0xc];
     unsigned flags;                                 // 0x58
-};
-struct FLOWGRAPH {
-    tagBLOCK *first, *last;
-};
-struct tagFUNC {
-    tagSYMBOL *sym;                                 // 0x00
-    int field_4;
-    FLOWGRAPH *graph;                               // 0x08
-    char field_c[0x20];
-    tagREGION *region;                              // 0x2c
-    char field_30[0x18];
-    int firstLine;                                  // 0x48
-    int dynamicSize;                                // 0x4c
-    char field_50[0xc];
-    unsigned char dynamic : 1;                      // 0x5c
-    char field_5d[0x13];
-    int field_70;
-    char field_74[8];
-    tagSYM *frame;                                  // 0x7c
-    tagSYM *base, *secondBase;                      // 0x80
-    char field_88[0x20];
-    int field_a8;
-    char field_ac[0x38];
-    unsigned flags, flags2;                         // 0xe4
 };
 
 extern TupleType g_103fa848;
@@ -179,7 +112,7 @@ void RgnMdHandleFuncletIssues(tagREGION *region, tagFUNC *mainFunc)
     Tuple *body = kept;
     Tuple *start = Tuple::FindNextOpcode(body, 0x595);
     int offset = outer->frameOffset;
-    if (mainFunc->dynamic)
+    if (mainFunc->dynamic_5c)
         offset += mainFunc->dynamicSize;
 
     // The funclet makes its frame pointer from the stack pointer, unless it has set it already.
@@ -196,19 +129,19 @@ void RgnMdHandleFuncletIssues(tagREGION *region, tagFUNC *mainFunc)
         }
     }
     if (assigned) {
-        if ((funclet->dynamic || !(region->flags & 2) || region->kind == RK_CATCH) && offset) {
+        if ((funclet->dynamic_5c || !(region->flags & 2) || region->kind == RK_CATCH) && offset) {
             ASSERT(start != Next(body), 0x80a);
             last = Tuple::MakeUnary(0x114, g_103fa848, base,
                                     Tuple::MakeEa(0x4fe, g_103fa848, 0, offset, STACK_POINTER(), 0),
                                     Tuple::InsertAfter, start);
-            if (mainFunc->dynamic) {
+            if (mainFunc->dynamic_5c) {
                 Tuple::MakeBinary(0xa, g_103fa848, base, base,
                                   Tuple::MakeIntConst(g_103fa848, -mainFunc->dynamicSize),
                                   Tuple::InsertAfter, last);
                 int size = 0;
                 if ((mainFunc->flags & 0x1000) || (mainFunc->flags2 & 0x100)) {
                     size = outer->frameOffset;
-                    if ((mainFunc->flags2 & 0x4000000) && mainFunc->frame == &tlsContext.registers[6])
+                    if ((mainFunc->flags2 & 0x4000000) && mainFunc->frame_7c == &tlsContext.registers[6])
                         size = 0;
                 }
                 if (size)
@@ -220,7 +153,7 @@ void RgnMdHandleFuncletIssues(tagREGION *region, tagFUNC *mainFunc)
             }
         } else {
             last = Tuple::MakeUnary(0x13b, g_103fa848, base, STACK_POINTER(), Tuple::InsertAfter, start);
-            if (mainFunc->dynamic)
+            if (mainFunc->dynamic_5c)
                 last = Tuple::MakeUnary(0x13b, g_103fa848, second, STACK_POINTER(), Tuple::InsertAfter, last);
         }
     } else {
@@ -238,12 +171,12 @@ void RgnMdHandleFuncletIssues(tagREGION *region, tagFUNC *mainFunc)
                 }
                 if (src->kind == 3 && (src->opcode == 0x4fc || src->opcode == 0x500)) {
                     Tuple::ReplaceSrc(last, src,
-                                      Tuple::MakeEa(0x4fe, g_103fa848, src->symbol, offset, STACK_POINTER(), 0));
+                                      Tuple::MakeEa(0x4fe, g_103fa848, src->sym, offset, STACK_POINTER(), 0));
                     break;
                 }
                 if (src->kind == 2 && (src->opcode == 0x4fc || src->opcode == 0x500)) {
                     Tuple::ReplaceSrc(last, src,
-                                      Tuple::MakeIndir(0x4fe, g_103fa848, src->symbol, offset, STACK_POINTER(), 0, 1, 3));
+                                      Tuple::MakeIndir(0x4fe, g_103fa848, src->sym, offset, STACK_POINTER(), 0, 1, 3));
                     break;
                 }
             }
@@ -262,15 +195,15 @@ void RgnMdHandleFuncletIssues(tagREGION *region, tagFUNC *mainFunc)
         }
         tagREGION *containing = RgnFindContainingFunclet(region->parent);
         tagFUNC *owner = containing == outer ? containing->func : containing->funclet;
-        Tuple *saved = Tuple::MakeIndir(0x4fe, g_103fa848, 0, owner->field_70 + 0x10 + owner->field_a8, pointer, 0, 1, 3);
+        Tuple *saved = Tuple::MakeIndir(0x4fe, g_103fa848, 0, owner->frame_70 + 0x10 + owner->frameBytes, pointer, 0, 1, 3);
         last = Tuple::MakeUnary(0x13b, g_103fa848, again, saved, Tuple::InsertAfter, last);
     }
     if ((region->flags & 1) && region->kind != RK_CATCH) {
         Tuple *pointer = second ? second : base;
-        Tuple *saved = Tuple::MakeIndir(0x4fe, g_103fa848, 0, funclet->field_70 + (funclet->field_a8 + 0x10),
+        Tuple *saved = Tuple::MakeIndir(0x4fe, g_103fa848, 0, funclet->frame_70 + (funclet->frameBytes + 0x10),
                                         Tuple::MakePhysReg(5, g_103fa848), 0, 1, 3);
         Tuple *store = Tuple::MakeUnary(0x13b, g_103fa848, saved, pointer, Tuple::InsertAfter, last);
-        store->dst->flags |= 0x100;
+        store->dst->operandFlags |= 0x100;
         Tuple::Volatilize(store, 0);
     }
 

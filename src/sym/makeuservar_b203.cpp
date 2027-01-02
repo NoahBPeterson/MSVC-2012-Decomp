@@ -1,52 +1,15 @@
 // build: ltcg /Zc:wchar_t-
 // SymMakeUserVar (sym.obj): the back-end symbol of a front-end variable.
+#define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
 #include "module.h"
 #include "fesymbol.h"
 #include "context.h"
+#include "symbol.h"
 enum TyBaseType { TyStruct6 = 6, TyVector12 = 12, TyVector13 = 13, TyVector14 = 14, TyVector15 = 15 };
 enum TyFEAlign { DefaultAlign = 0 };
 
-class TupleType {
-public:
-    unsigned bits;                          // size in bits 0..11, base type in bits 12..16
-    TupleType() {}
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    __forceinline TupleType(unsigned base, unsigned long size) { Init((TyBaseType)base, (unsigned short)size, DefaultAlign); }
-    __forceinline unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-    __forceinline unsigned Size() const { return bits & 0xfff; }
-    __forceinline bool operator==(const TupleType &other) const { return bits == other.bits; }
-private:
-    friend TupleType ParsePackLength(unsigned long, unsigned short, unsigned short);
-    void Init(TyBaseType base, unsigned short size, TyFEAlign align);
-};
-
 #pragma pack(push, 1)
 #pragma pack(pop)
-
-struct tagSYM {
-    TupleType type;
-    tagSYMBOL *symbol;                      // 0x04
-    unsigned char storage;                  // 0x08
-    char field_9;
-    unsigned char : 3;                      // 0x0a
-    unsigned char field_a_3 : 1;
-    unsigned char : 2;
-    unsigned char field_a_6 : 1;
-    unsigned char : 1;
-    unsigned char : 4;                      // 0x0b
-    unsigned char field_b_4 : 1;
-    unsigned char field_b_5 : 1;
-    unsigned char : 1;
-    unsigned char isReadOnly : 1;
-    tagSYM *base;                           // 0x0c
-    char field_10[0x10];
-    unsigned long number;                   // 0x20
-    unsigned long size;                     // 0x24
-    char field_28[8];
-    unsigned char alignment;                // 0x30: the front end's code, plus 1
-    unsigned char field_31_0 : 1;
-    unsigned char : 7;
-};
 
 char *getmem(unsigned pool, unsigned bytes);
 
@@ -130,7 +93,7 @@ __declspec(noinline) TupleType ParsePackLength(unsigned long n, unsigned short, 
     case 30: result = g_103e738c; break;
     case 31: result = g_103e7390; break;
     case 8:
-        init.Init(TyStruct6, 8, DefaultAlign);
+        init = TupleType((TyBaseType)TyStruct6, 8, DefaultAlign);
         result = init;
         break;
     }
@@ -212,9 +175,9 @@ static __forceinline unsigned Pack(unsigned base, unsigned long size)
 
 static __forceinline bool IsVectorType(const TupleType &type)
 {
-    return type == g_103f33a8 || type == g_103f33ac || type == g_103f33b0 ||
-           (type.BaseType() == TyVector12 && type.Size() <= 16) || (type.BaseType() == TyVector13 && type.Size() <= 16) ||
-           (type.BaseType() == TyVector14 && type.Size() <= 16);
+    return type.bits == g_103f33a8.bits || type.bits == g_103f33ac.bits || type.bits == g_103f33b0.bits ||
+           (type.Base() == TyVector12 && type.Bytes() <= 16) || (type.Base() == TyVector13 && type.Bytes() <= 16) ||
+           (type.Base() == TyVector14 && type.Bytes() <= 16);
 }
 
 // Kind 0 and storage class 0 do not occur, but the original's jump tables have an (empty) entry for them. The assignment in
@@ -281,7 +244,7 @@ tagSYM *SymMakeUserVar(tagSYMBOL *sym)
         case 1: converted.bits = Pack(1, packedSize); break;
         case 2: converted.bits = Pack(2, packedSize); break;
         case 3: case 11: case 12: converted.bits = Pack(BaseOf(&((TypeWord &)tlsContext.pointerType)), packedSize); break;
-        case 4: converted = TupleType(BaseOf(&((TypeWord &)tlsContext.referenceType)), packedSize); break;
+        case 4: converted = TupleType((TyBaseType)BaseOf(&((TypeWord &)tlsContext.referenceType)), (unsigned short)packedSize); break;
         case 5: case 10: converted.bits = Pack(5, packedSize); break;
         case 6:
             if (packedSize >= 0x1000)
@@ -290,7 +253,7 @@ tagSYM *SymMakeUserVar(tagSYMBOL *sym)
             break;
         case 7:
             if (packedSize)
-                converted = TupleType(TyStruct6, packedSize);
+                converted = TupleType(TyStruct6, (unsigned short)packedSize);
             else
                 converted = g_103e7394;
             break;
@@ -308,25 +271,25 @@ tagSYM *SymMakeUserVar(tagSYMBOL *sym)
         isPacked = frontType == 12;
     }
 
-    if (type.BaseType() == TyVector15 || IsVectorType(type))
-        type = TupleType(type.BaseType(), size);
+    if (type.Base() == TyVector15 || IsVectorType(type))
+        type = TupleType((TyBaseType)type.Base(), (unsigned short)size);
 
     s->type = type;
-    s->size = size;
+    s->size_u = size;
     s->storage = storage;
     s->base = s;
     if (sym->kind == 1)
-        s->field_b_4 = sym->field_42_5;
+        s->alignmentChanged = sym->field_42_5;
     else
-        s->field_b_4 = 0;
+        s->alignmentChanged = 0;
     if (sym->flags & 0x20000000)
         tlsContext.tls_12408 = 1;
     if (isPacked) {
         if (tlsContext.module->field_398_1) {
-            s->field_a_6 = 1;
+            s->isGcRef = 1;
             tlsContext.tls_12404 = 1;
         } else {
-            s->field_31_0 = 1;
+            s->isRefPtr = 1;
         }
     }
     if (storage == 7 || storage == 8) {

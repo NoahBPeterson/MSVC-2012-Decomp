@@ -1,35 +1,5 @@
 // A peephole of the pure-expression optimizer (optimize.obj): a conditional value that only repeats its own test.
-class TupleType {
-public:
-    unsigned bits;                  // bits 0..11 the size in bytes, 12..16 the base type
-};
-
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                    // +0x04
-    unsigned long opcode;           // +0x08
-    unsigned char kind;             // +0x0c: 7 for an integer constant
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;                 // +0x10
-    int field_14;
-    int field_18;
-    int field_1c;
-    int line;
-    int field_24;
-    __int64 ival;                   // +0x28: an integer constant's value
-    Tuple *src;                     // +0x30
-    Tuple *dst;                     // +0x34
-    int field_38;
-    unsigned char relation;         // +0x3c: how the first two operands compare: 1 equal, 2 not equal
-
-    static int CmpInstrs(Tuple *a, Tuple *b);
-    static Tuple *UnlinkSrc(Tuple *t, Tuple *src);
-    static Tuple *ReplaceSrc(Tuple *t, Tuple *old, Tuple *replacement);
-    static void Free(Tuple *t);
-};
+#include "tuple.h"
 
 int OptAreEqualTrees(Tuple *a, Tuple *b);
 int OptHoistOutSideEffect(Tuple *t);
@@ -41,7 +11,7 @@ static __forceinline bool IsZero(Tuple *t) { return t->kind == 7 && t->ival == 0
 static __forceinline Tuple *Next(Tuple *t) { return *(Tuple *volatile *)&t->next; }
 static __forceinline unsigned char Kind(Tuple *t) { unsigned char k = t->kind; __assume(k < 32); return k; }
 // Whether the type is one of the integer or pointer base types 1 to 4.
-static __forceinline int IsIntegral(TupleType type)
+static __forceinline int IsIntegral(const TupleType &type)
 {
     int mask = (1 << ((type.bits >> 12) & 0x1f)) & 0x1e;
     if (!mask)

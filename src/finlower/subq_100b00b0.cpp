@@ -1,112 +1,25 @@
 // The final lowering pass over every instruction of the function (finlower.obj).
 // build: /O2
+#define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
 #include "module.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
 #include "bitvector.h"
 #include "context.h"
-
-class Tuple;
-
-// The symbol a source name stands for, as far as this file reads it.
-
-// A register or variable. The machine's registers are a table of these.
-struct tagSYM {
-    int field_0;
-    tagSYMBOL *symbol;              // 0x04
-    unsigned char storage;          // 0x08
-    char field_9[3];
-    tagSYM *base;                   // 0x0c: the widest register it is a part of
-    char field_10[8];
-    Tuple *uses;                    // 0x18: not null when something after it reads it
-    int field_1c;
-    unsigned long number;           // 0x20
-    long size, offset;              // 0x24: its bits in the widest register
-    Tuple *constant;                // 0x2c: the constant this symbol holds
-    char field_30[0x34];
-};
+#include "symbol.h"
+#include "tuple.h"
 
 enum TyBaseType { TY_UNKNOWN = 0 };
 enum TyFEAlign { TY_ALIGN_DEFAULT = 0 };
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
-
-class TupleType {
-    void Init(TyBaseType base, unsigned short size, TyFEAlign align);
-public:
-    unsigned bits;                  // bits 0..11: the size, bits 12..16: the base type
-    TupleType() {}
-    __forceinline TupleType(TyBaseType base, unsigned short size, TyFEAlign align) { Init(base, size, align); }
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    __forceinline explicit TupleType(unsigned value) : bits(value) {}
-    __forceinline unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-    __forceinline unsigned short Size() const { return (unsigned short)bits & 0xfff; }
-    static bool EquivType(const TupleType &a, const TupleType &b);
-};
 
 __declspec(noinline) void TupleType::Init(TyBaseType base, unsigned short size, TyFEAlign)
 {
     bits = (bits & 0xfffe0000) | ((base & 0x1f) << 12) | (size & 0xfff);
 }
 
-enum { KIND_REG = 1, KIND_EA = 5, KIND_CONST = 7, KIND_REGSET = 10, KIND_BLOCK_END = 0x18 };
-
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                    // 0x04
-    unsigned long opcode;           // 0x08
-    unsigned char kind;             // 0x0c
-    unsigned char isInstr : 1;      // 0x0d
-    unsigned char field_e[2];
-    TupleType type;                 // 0x10
-    int field_14;
-    Tuple *prev;                    // 0x18
-    unsigned scale : 4;             // 0x1c: of an address leaf's index
-    unsigned field_1c_4 : 4;
-    unsigned isVolatile : 1;
-    unsigned field_1c_9 : 23;
-    unsigned short line;            // 0x20
-    unsigned short field_22;
-    union { tagSYM *sym; tagBV *regs; };            // 0x24
-    union {
-        __int64 value;              // 0x28: of a constant
-        struct { tagSYM *reg; tagSYM *indirectSym; };       // 0x28, 0x2c
-    };
-    Tuple *src;                     // 0x30: of an address leaf, the base
-    Tuple *dst;                     // 0x34: of an address leaf, the index
-    long offset;                    // 0x38
-    unsigned char field_3c;
-
-    static void Remove(Tuple *t, int how);
-    static void Free(Tuple *t);
-    static Tuple *AppendDst(Tuple *t, Tuple *leaf);
-    static Tuple *AppendSrc(Tuple *t, Tuple *leaf);
-    static Tuple *InsertSrc1(Tuple *t, Tuple *leaf);
-    static Tuple *InsertSrc2(Tuple *t, Tuple *leaf);
-    static void RemoveSrc(Tuple *t, Tuple *leaf);
-    static void RemoveDst(Tuple *t, Tuple *leaf);
-    static Tuple *ReplaceSrc(Tuple *t, Tuple *old, Tuple *leaf);
-    static Tuple *ReplaceDst(Tuple *t, Tuple *old, Tuple *leaf);
-    static Tuple *ReplaceAndUnlinkSrc(Tuple *t, Tuple *old, Tuple *leaf);
-    static void ReplaceBranchTarget(Tuple *t, Tuple *label, int);
-    static unsigned char AreSameFinalLeaf(Tuple *a, Tuple *b);
-    static Tuple *ChangeLeafType(Tuple *leaf, TupleType type);
-    static Tuple *Copy(Tuple *t, tagMEMPOOL pool);
-    static Tuple *UseLeaf(Tuple *leaf);
-    static Tuple *FindDstRegInterf(Tuple *t, tagSYM *sym);
-    static Tuple *FindPrev(Tuple *t, unsigned char kind);
-    static __int64 FixIval(__int64 value, TupleType type);
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static Tuple *MakeLabel(tagSYMBOL *symbol);
-    static Tuple *MakePhysReg(unsigned long reg, TupleType type);
-    static Tuple *MakeIntConst(TupleType type, __int64 value);
-    static Tuple *MakeEa(unsigned long opcode, TupleType type, tagSYM *sym, long offset, Tuple *base, Tuple *index);
-    static Tuple *MakeIndir(unsigned long opcode, TupleType type, tagSYM *sym, long offset, Tuple *base, Tuple *index,
-                            unsigned int n, unsigned char cc);
-    static Tuple *MakeUnary(unsigned long opcode, TupleType type, Tuple *dst, Tuple *src,
-                            void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-};
+enum { KIND_EA = 5, KIND_CONST = 7, KIND_REGSET = 10, KIND_BLOCK_END = 0x18 };
 
 struct LoBlock {
     char field_0[0x1c];
@@ -169,7 +82,7 @@ VOL_AGAIN(SymPointer, reg)
 VOL_AGAIN(TuplePointer, src)
 VOL_AGAIN(TuplePointer, dst)
 CHECKED_AGAIN(SymbolPointer, symbol)
-VOL_AGAIN(unsigned long, opcode)
+VOL_AGAIN(unsigned long, opcode_u32)
 CHECKED_AGAIN(unsigned long, number)
 CHECKED_AGAIN(unsigned char, kind)
 CHECKED_AGAIN(__int64, value)
@@ -247,7 +160,7 @@ static __forceinline int KindMask(Tuple *leaf, int kinds)
 #define IsVolatileNext(leaf) (OperandMask(Read_next(leaf)) && Read_next(leaf)->isVolatile)
 
 // Whether something reads what the leaf writes.
-#define IsUsed(leaf) ((leaf) && SymMask(leaf) && (leaf)->sym->uses)
+#define IsUsed(leaf) ((leaf) && SymMask(leaf) && (leaf)->sym->uses_18)
 
 #define Overlaps(a, b) \
     ((a) == (b) || ((a)->offset < (b)->offset + (b)->size && (b)->offset < (a)->offset + (a)->size))
@@ -327,7 +240,7 @@ static __forceinline void CopyVolatile(Tuple *to, Tuple *from)
 
 static __forceinline unsigned char Cc(Tuple *leaf)
 {
-    unsigned char cc = leaf->field_3c;
+    unsigned char cc = leaf->conditionCode;
     __assume(leaf != 0);
     return cc;
 }
@@ -335,7 +248,7 @@ static __forceinline unsigned char Cc(Tuple *leaf)
 // [reg*1] without a symbol takes more bytes than [reg+reg*1].
 static __forceinline void RewriteOpscale(Tuple *t, Tuple *leaf)
 {
-    if (Read_opcode(leaf) == 0x501 && leaf->scale == 1 && !leaf->indirectSym) {
+    if (Read_opcode_u32(leaf) == 0x501 && leaf->scale == 1 && !leaf->indirectSym) {
         Tuple *made;
         if (leaf->kind == KIND_EA)
             made = Tuple::MakeEa(0x4ff, leaf->type, 0, leaf->offset, leaf->dst, leaf->dst);
@@ -351,7 +264,7 @@ static __forceinline void RewriteOpscale(Tuple *t, Tuple *leaf)
 enum Operand { FIRST_SRC, SECOND_SRC, DST };
 template<Operand which> static __forceinline void RewriteEbpBase(Tuple *t, Tuple *leaf)
 {
-    if (Read_opcode(leaf) == 0x4ff && BaseOf(leaf)->reg == &tlsContext.registers[REG_EBP] && !leaf->scale) {
+    if (Read_opcode_u32(leaf) == 0x4ff && BaseOf(leaf)->reg == &tlsContext.registers[REG_EBP] && !leaf->scale) {
         Tuple *made;
         tagSYM *sym = leaf->indirectSym;
         if (leaf->kind == KIND_EA)
@@ -403,11 +316,11 @@ static __forceinline bool IsWide(const TupleType &type)
 {
     if (IsOneOf(type, g_103e7370, g_103e736c, g_103e7368))
         return true;
-    if (type.BaseType() == 0xc && type.Size() <= 0x10)
+    if (type.Base() == 0xc && type.Size() <= 0x10)
         return true;
-    if (type.BaseType() == 0xd && type.Size() <= 0x10)
+    if (type.Base() == 0xd && type.Size() <= 0x10)
         return true;
-    if (type.BaseType() == 0xe && type.Size() <= 0x10)
+    if (type.Base() == 0xe && type.Size() <= 0x10)
         return true;
     return false;
 }
@@ -421,7 +334,7 @@ static __forceinline void UseXmm(Tuple *t, Tuple *dst, Tuple *src)
 {
     if (IsWide(dst->type) || IsWide(src->type))
         return;
-    t->opcode = MapOpcode(0x13d);
+    t->opcode_u32 = MapOpcode(0x13d);
     src->type = g_103fa658;
     dst->type = g_103fa658;
     src->reg = MscGetCorrespondingXMMRegister(src->reg, 0);
@@ -434,7 +347,7 @@ static __forceinline void UseXmm(Tuple *t, Tuple *dst, Tuple *src)
 static __forceinline bool AndToMove(Tuple *t, Tuple *src)
 {
     Tuple *flags = Tuple::FindDstRegInterf(t, FlagsReg());
-    if (SymMask(flags) && flags->sym->uses)
+    if (SymMask(flags) && flags->sym->uses_18)
         return false;
     unsigned type;                  // the bits of a TupleType
     unsigned long opcode;
@@ -460,14 +373,14 @@ static __forceinline bool AndToMove(Tuple *t, Tuple *src)
     Tuple::RemoveSrc(t, t->src->next);
     t->src->reg = part;
     Tuple::ChangeLeafType(t->src, TupleType(type));
-    t->opcode = MapOpcode(opcode);
+    t->opcode_u32 = MapOpcode(opcode);
     return true;
 }
 
 // An instruction whose second operand does nothing: x + 0, x & -1, x | 0.
 static __forceinline void LoFinalNoopInst(Tuple *t, tagSYM **live)
 {
-    unsigned opcode = t->opcode;
+    unsigned opcode = t->opcode_u32;
     if (!opcode || opcode >= 0x4f5 || Opcode_oprnum[opcode] != 2 || !(Opcode_dope[opcode] & 0x40))
         return;
     Tuple *src = t->src;
@@ -528,8 +441,8 @@ void LoFinalLower(tagFUNC *func)
         if (t->dst)
             RewriteEbpBase<DST>(t, t->dst);
 
-        unsigned long opcode = t->opcode;
-        switch (t->opcode) {
+        unsigned long opcode = t->opcode_u32;
+        switch (t->opcode_u32) {
         case 0x13b: {
             Tuple *src = t->src;
             tagSYM *sym;
@@ -537,7 +450,7 @@ void LoFinalLower(tagFUNC *func)
                 if (!(src->kind == 3 && (sym = Read_sym(src), Read_symbol(sym)) &&
                       (*(SymbolPointer volatile *)&sym->symbol)->field_34 == 1 &&
                       (Read_symbol(Read_sym(src))->flags & 0x1000))) {
-                    t->opcode = MapOpcode(0x114);
+                    t->opcode_u32 = MapOpcode(0x114);
                     continue;
                 }
             }
@@ -569,7 +482,7 @@ void LoFinalLower(tagFUNC *func)
             next = PpExtraCompare(t, &live, 0, 0, &changed);
             if (changed)
                 continue;
-            if (Read_opcode(t) == 0x32) {
+            if (Read_opcode_u32(t) == 0x32) {
                 a = t->src;
                 if (IsReg(a) && HoldsZero(a)) {
                     b = a;                          // the zero counts as the second operand
@@ -581,7 +494,7 @@ void LoFinalLower(tagFUNC *func)
             }
             Tuple *src = t->src;
             if (IsReg(src) && IsNextConst(src) && !Read_next(src)->value) {
-                t->opcode = MapOpcode(0x2a4);
+                t->opcode_u32 = MapOpcode(0x2a4);
                 Tuple *zero = src->next;
                 Tuple::ReplaceAndUnlinkSrc(t, zero, t->src);
                 Tuple::Free(zero);
@@ -590,7 +503,7 @@ void LoFinalLower(tagFUNC *func)
         }
         case 0x10a: {
             Tuple *rest = t->src;
-            t->opcode = MapOpcode(0x21b);
+            t->opcode_u32 = MapOpcode(0x21b);
             MakeThreeOperands(t);
             t->src->next->next = rest;
             if (!rest)
@@ -599,7 +512,7 @@ void LoFinalLower(tagFUNC *func)
         }
         case 0x10b: {
             Tuple *rest = t->src->next;
-            t->opcode = MapOpcode(2);
+            t->opcode_u32 = MapOpcode(2);
             MakeThreeOperands(t);
             t->src->next->next = rest;
             break;
@@ -611,9 +524,9 @@ void LoFinalLower(tagFUNC *func)
             Tuple::InsertSrc1(t, Tuple::UseLeaf(t->dst));
             Tuple::InsertSrc2(t, Tuple::UseLeaf(t->dst));
             if (IsOneOf(t->type, g_103e8184, g_103e8188, g_103e818c))
-                t->opcode = MapOpcode(0x364);
+                t->opcode_u32 = MapOpcode(0x364);
             else
-                t->opcode = MapOpcode(0x1ac);
+                t->opcode_u32 = MapOpcode(0x1ac);
             break;
         case 0x110:
             LoFinalXorRegReg(t, 0);
@@ -621,23 +534,23 @@ void LoFinalLower(tagFUNC *func)
         case 0x111:
             MakeThreeOperands(t);
             if (IsOneOf(t->type, g_103e8184, g_103e8188, g_103e818c))
-                t->opcode = MapOpcode(0x3e9);
+                t->opcode_u32 = MapOpcode(0x3e9);
             else
-                t->opcode = MapOpcode(0x1ff);
+                t->opcode_u32 = MapOpcode(0x1ff);
             break;
         case 0x112:
             MakeThreeOperands(t);
             if (IsOneOf(t->type, g_103e8184, g_103e8188, g_103e818c))
-                t->opcode = MapOpcode(0x3e8);
+                t->opcode_u32 = MapOpcode(0x3e8);
             else
-                t->opcode = MapOpcode(0x2b6);
+                t->opcode_u32 = MapOpcode(0x2b6);
             break;
         case 0x113:
             MakeThreeOperands(t);
             if (IsOneOf(t->type, g_103e8184, g_103e8188, g_103e818c))
-                t->opcode = MapOpcode(0x3e9);
+                t->opcode_u32 = MapOpcode(0x3e9);
             else
-                t->opcode = MapOpcode(0x2b7);
+                t->opcode_u32 = MapOpcode(0x2b7);
             break;
         case 0x114: {
             // An address: a shorter instruction when it does the same.
@@ -648,19 +561,19 @@ void LoFinalLower(tagFUNC *func)
             if (live)
                 break;
             Tuple *src = t->src;
-            if (Read_opcode(src) == 0x4fe && src->src->reg == t->dst->reg) {
+            if (Read_opcode_u32(src) == 0x4fe && src->src->reg == t->dst->reg) {
                 long offset = src->offset;
                 Tuple::ReplaceSrc(t, src, t->dst);
                 if (offset == 1) {
-                    t->opcode = MapOpcode(0xf7);
+                    t->opcode_u32 = MapOpcode(0xf7);
                 } else if (offset == -1) {
-                    t->opcode = MapOpcode(0x75);
+                    t->opcode_u32 = MapOpcode(0x75);
                 } else {
-                    t->opcode = MapOpcode(3);
+                    t->opcode_u32 = MapOpcode(3);
                     Tuple::AppendSrc(t, Tuple::MakeIntConst(t->type, offset));
                 }
             } else {
-                if (MayRewrite() && Read_opcode(src) == 0x4ff && Read_opcode(next) == 3) {
+                if (MayRewrite() && Read_opcode_u32(src) == 0x4ff && Read_opcode_u32(next) == 3) {
                     Tuple *sum = next->src;
                     if (IsReg(sum) && IsNextReg(sum) && RegOf(Read_next(sum)) == RegOf(t->dst) &&
                         RegOf(src->src) == RegOf(src->dst) && !src->scale && RegOf(t->dst) != RegOf(next->dst)) {
@@ -677,7 +590,7 @@ void LoFinalLower(tagFUNC *func)
                         src = t->src;
                     }
                 }
-                if (Read_opcode(src) == 0x4ff && !src->offset && !src->scale) {
+                if (Read_opcode_u32(src) == 0x4ff && !src->offset && !src->scale) {
                     tagSYM *other;
                     Tuple *to;
                     if (RegOf(src->src) == RegOf(t->dst))
@@ -685,7 +598,7 @@ void LoFinalLower(tagFUNC *func)
                     else if (to = t->dst, RegOf(src->dst) == RegOf(to))
                         other = src->src->reg;
                     else {
-                        if (next && Read_opcode(next) == 0x29e && IsNextReg(next->src) &&
+                        if (next && Read_opcode_u32(next) == 0x29e && IsNextReg(next->src) &&
                             Tuple::AreSameFinalLeaf(to, next->dst) &&
                             (flags = Tuple::FindDstRegInterf(next, FlagsReg()), !IsUsed(flags))) {
                             Tuple *left;
@@ -696,7 +609,7 @@ void LoFinalLower(tagFUNC *func)
                             else
                                 break;
                             int number = left->reg->number;
-                            t->opcode = MapOpcode(0x13b);
+                            t->opcode_u32 = MapOpcode(0x13b);
                             Tuple::ReplaceSrc(t, t->src, Tuple::MakePhysReg(number, g_103fa638));
                             SzoRetypeLeaf(t->src, t->type, 0);
                             Tuple::Remove(next, 0);
@@ -706,11 +619,11 @@ void LoFinalLower(tagFUNC *func)
                     }
                     int number = other->number;
                     Tuple::ReplaceSrc(t, src, t->dst);
-                    t->opcode = MapOpcode(3);
+                    t->opcode_u32 = MapOpcode(3);
                     Tuple::AppendSrc(t, Tuple::MakePhysReg(number, g_103fa638));
                     SzoRetypeLeaf(t->src->next, t->type, 0);
                     next = t;
-                } else if (Read_opcode(src) == 0x501 && src->scale > 1 && !src->offset &&
+                } else if (Read_opcode_u32(src) == 0x501 && src->scale > 1 && !src->offset &&
                            !(MayRewrite() && tlsContext.favorSpeed)) {
                     Tuple *index = Read_dst(src);
                     int scale = ((Tuple const volatile *)src)->scale;
@@ -718,7 +631,7 @@ void LoFinalLower(tagFUNC *func)
                     if (RegOf(index) != to->reg)
                         Tuple::MakeUnary(0x13b, t->type, to, src->dst, Tuple::InsertBefore, t);
                     Tuple::ReplaceSrc(t, t->src, t->dst);
-                    t->opcode = MapOpcode(0x288);
+                    t->opcode_u32 = MapOpcode(0x288);
                     Tuple::AppendSrc(t, Tuple::MakeIntConst(t->type, scale));
                 } else {
                     break;
@@ -735,7 +648,7 @@ void LoFinalLower(tagFUNC *func)
                 if (!IsNextConst(t->src) || !LoFinalAddSubToIncDecWithLiveCCIsOk(t, flag))
                     break;
             } else {
-                if (next && Read_opcode(next) == (opcode == 3 ? 0x29e : 3) &&
+                if (next && Read_opcode_u32(next) == (opcode == 3 ? 0x29e : 3) &&
                     Tuple::AreSameFinalLeaf(t->dst, next->dst) &&
                     !IsVolatileLeaf(t->dst) && !IsVolatileLeaf(next->dst) &&
                     Tuple::AreSameFinalLeaf(t->src->next, next->src->next) &&
@@ -754,21 +667,21 @@ void LoFinalLower(tagFUNC *func)
             if (value != 1 && value != -1)
                 break;
             Tuple::RemoveSrc(t, t->src->next);
-            if (t->opcode == 3) {
+            if (t->opcode_u32 == 3) {
                 if (value == 1)
-                    t->opcode = MapOpcode(0xf7);
+                    t->opcode_u32 = MapOpcode(0xf7);
                 else
-                    t->opcode = MapOpcode(0x75);
-            } else if (t->opcode == 0x11f) {
+                    t->opcode_u32 = MapOpcode(0x75);
+            } else if (t->opcode_u32 == 0x11f) {
                 if (value == 1)
-                    t->opcode = MapOpcode(0x123);
+                    t->opcode_u32 = MapOpcode(0x123);
                 else
-                    t->opcode = MapOpcode(0x124);
+                    t->opcode_u32 = MapOpcode(0x124);
             } else {
                 if (value == 1)
-                    t->opcode = MapOpcode(0x75);
+                    t->opcode_u32 = MapOpcode(0x75);
                 else
-                    t->opcode = MapOpcode(0xf7);
+                    t->opcode_u32 = MapOpcode(0xf7);
             }
             break;
         }
@@ -780,7 +693,7 @@ void LoFinalLower(tagFUNC *func)
                 if (t->type.Size() == 8 &&
                     Tuple::FixIval(ConstOf(t, src), g_103fa654) == src->next->value) {
                     // The upper half of the constant is only its sign: 32 bits do.
-                    TupleType half((TyBaseType)t->type.BaseType(), 4, TY_ALIGN_DEFAULT);
+                    TupleType half((TyBaseType)t->type.Base(), 4, TY_ALIGN_DEFAULT);
                     SzoRetypeLeaf(t->dst, half, 0);
                     SzoRetypeLeaf(t->src, half, 0);
                     SzoRetypeLeaf(t->src->next, half, 0);
@@ -793,10 +706,10 @@ void LoFinalLower(tagFUNC *func)
         case 0x16d:
             if (MayRewrite()) {
                 Tuple *mine, *its;
-                if (Read_opcode(next) == t->opcode && (mine = t->src, IsNextConst(mine)) &&
+                if (Read_opcode_u32(next) == t->opcode_u32 && (mine = t->src, IsNextConst(mine)) &&
                     (its = next->src, IsNextConst(its)) && Tuple::AreSameFinalLeaf(mine, its)) {
                     __int64 value = next->src->next->value;
-                    if (Read_opcode(t) == 0x16d)
+                    if (Read_opcode_u32(t) == 0x16d)
                         value |= t->src->next->value;
                     else
                         value &= t->src->next->value;
@@ -805,12 +718,12 @@ void LoFinalLower(tagFUNC *func)
                     Tuple::Remove(t, 0);
                     continue;
                 }
-                if (Read_opcode(t) == 0xa && LfTryAnd0ToXorPeep(t))
+                if (Read_opcode_u32(t) == 0xa && LfTryAnd0ToXorPeep(t))
                     continue;
             }
             // fall through
         case 0x2a4:
-            if (Read_opcode(t) == 0x2a4)
+            if (Read_opcode_u32(t) == 0x2a4)
                 TrySignBitTestPeep(t);
             break;
         case 0x18:                  // the original tests for it, but what it did left no code
@@ -834,7 +747,7 @@ void LoFinalLower(tagFUNC *func)
         case 0x216:
             if (tlsContext.module->cpu == 2 && Has364() && !live && IsReg(t->src) &&
                 t->src->type.Size() >= 2 && IsNextConst(t->src)) {
-                t->opcode = MapOpcode(opcode == 0x215 ? 0x289 : 0x28b);
+                t->opcode_u32 = MapOpcode(opcode == 0x215 ? 0x289 : 0x28b);
                 Tuple::InsertSrc1(t, Tuple::Copy(t->src, MEMPOOL_DEFAULT));
             }
             break;
@@ -842,7 +755,7 @@ void LoFinalLower(tagFUNC *func)
             if (MayRewrite() && IsReg(t->src) &&
                 ConstMask(Read_next(t->src)) && IsValue(ValueOf(Read_next(t->src)), 1)) {
                 Tuple *src = t->src;
-                t->opcode = MapOpcode(3);
+                t->opcode_u32 = MapOpcode(3);
                 Tuple::ReplaceSrc(t, src->next, src);
             }
             break;

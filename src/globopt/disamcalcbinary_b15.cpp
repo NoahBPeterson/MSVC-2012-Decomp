@@ -11,64 +11,7 @@ enum TyBaseType { TY_ADDRESS = 6 };
 enum TyFEAlign { TY_FEALIGN };
 enum tagMEMPOOL { MEMPOOL_HEAP };
 
-class TupleType {
-    void Init(TyBaseType base, unsigned short size, TyFEAlign align);
-    friend Tuple *DisamCalcBinary(Tuple *a, Tuple *b, unsigned long op, tagLOOP *loop);
-public:
-    union {
-        unsigned bits;
-        struct {
-            unsigned size : 12;
-            unsigned base : 5;
-            unsigned align : 7;
-        };
-        struct {
-            unsigned kind : 17;           // size and base type together
-        };
-    };
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned Base() const { return bits & 0x1f000; }
-};
-
-class Tuple {
-public:
-    int field_0;
-    Tuple *next;                  // 0x04
-    unsigned long opcode;         // 0x08
-    unsigned char kind;           // 0x0c
-    unsigned char flags;          // 0x0d
-    unsigned char field_e[2];
-    TupleType type;               // 0x10
-    int field_14;
-    Tuple *prev;                  // 0x18
-    unsigned operandFlags;        // 0x1c
-    int field_20;
-    tagSYM *sym;                  // 0x24
-    __int64 value;                // 0x28
-    Tuple *src;                   // 0x30
-    Tuple *dst;                   // 0x34
-    static Tuple *Copy(Tuple *t, tagMEMPOOL pool);
-    static Tuple *MakeTmpBinary(unsigned long op, TupleType type, Tuple *a, Tuple *b,
-                                void (*insert)(Tuple *, Tuple *), Tuple *where);
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static void RemoveSrc(Tuple *t, Tuple *src);
-    static Tuple *ChangeLeafType(Tuple *t, TupleType type);
-};
-
-struct tagEQUIV {
-    char field_0[0x10];
-    void *field_10;               // 0x10: more than one symbol
-};
-
-struct tagSYM {
-    char field_0[0xc];
-    tagEQUIV *equiv;              // 0x0c
-    char field_10[8];
-    Tuple *def;                   // 0x18
-    char field_1c[0xc];
-    int offset;                   // 0x28
-};
+#include "symbol.h"
 
 void LoptCalcClear();
 void LoptChangeLeafType(Tuple *t, TupleType type);
@@ -158,11 +101,11 @@ Tuple *DisamCalcBinary(Tuple *a, Tuple *b, unsigned long op, tagLOOP *loop)
         for (Tuple *leaf = t->src; leaf || (!pass++ && (leaf = t->dst) != 0); leaf = leaf->next) {
             if (leaf->kind == 7)
                 Tuple::ChangeLeafType(leaf, type);
-            else if (leaf->type.Base() != 0x5000)
-                leaf->type.kind = type.bits;
+            else if ((leaf->type.bits & 0x1f000) != 0x5000)
+                leaf->type.sizeAndBase = type.bits;
         }
-        if (t->type.Base() != 0x5000)
-            t->type.kind = type.bits;
+        if ((t->type.bits & 0x1f000) != 0x5000)
+            t->type.sizeAndBase = type.bits;
     }
     Tuple *result = where->prev;
     dst = result->dst;
@@ -180,9 +123,8 @@ Tuple *DisamCalcBinary(Tuple *a, Tuple *b, unsigned long op, tagLOOP *loop)
             if (offset >= src->value) {
                 offset -= src->value;
                 if (offset == (int)offset) {
-                    TupleType address;
-                    address.Init(TY_ADDRESS, 0, TY_FEALIGN);
-                    tagSYM *equiv = (tagSYM *)src->next->sym->equiv;
+                    TupleType address(TY_ADDRESS, 0, TY_FEALIGN);
+                    tagSYM *equiv = src->next->sym->equiv;
                     tagSYM *sym = SymMakeEquiv(equiv, address, 0, (long)offset);
                     Tuple::RemoveSrc(result, result->src);
                     result->opcode = MapOpcode(0x516);

@@ -1,23 +1,19 @@
 // build: ltcg /O2
 // Warning passes (warn.obj): WrnUninitGenKill computes, for each block, which symbols it assigns and which it reads
 // before it assigns them. It walks the instructions backwards.
+#define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
 #include "func.h"
 #include "block.h"
 #include "bitvector.h"
 #include "accessors.h"
 #include "context.h"
 #include "fesymbol.h"
+#include "symbol.h"
 
 enum tagMEMPOOL { MEMPOOL_9 = 9 };
 extern const BitWord BIT_masks[];
 extern const BitWord BIT_clear_masks[];
 
-class TupleType {
-public:
-    unsigned bits;
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    __forceinline unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-};
 extern TupleType g_103f9834;                             // the type "nothing"
 
 #pragma pack(push, 1)
@@ -28,18 +24,6 @@ struct WpaHolder {
 };
 #pragma pack(pop)
 
-struct tagSYM {
-    char field_0[0x0c];
-    tagSYM *root;                                       // 0x0c: the first of the symbols that share storage
-    tagSYM *next;                                       // 0x10
-    char field_14[0x10];
-    int size;                                           // 0x24
-    int offset;                                         // 0x28
-    char field_2c[0x0c];
-    unsigned long index;                                // 0x38
-};
-
-enum { TUPLE_IS_INSTR = 1 };
 enum { KIND_SYM = 2, KIND_ADDR = 3, KIND_SYMBOL = 4, KIND_MEMREF = 0x0e, KIND_INTRINSIC = 0x12, KIND_CALL = 0x15 };
 enum { OP_ASSIGN_ADDR = 0x50d, OP_CALL_ARGS = 0x52b, OP_INTRINSIC = 0x553, OP_ASM = 0x555, OP_CATCH = 0x57e,
        OP_REGION_BEGIN = 0x5a3, OP_REGION_END = 0x5a4, OP_REGION = 0x5ae };
@@ -48,39 +32,6 @@ struct TARGETLIST;
 struct CatchInfo {
     char field_0[0x14];
     tagSYMBOL *symbol;                                  // 0x14
-};
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                                        // 0x04
-    int opcode;                                         // 0x08
-    unsigned char kind;                                 // 0x0c
-    unsigned char flags;                                // 0x0d
-    char field_e[2];
-    TupleType type;                                     // 0x10
-    int field_14;
-    Tuple *prev;                                        // 0x18
-    char field_1c[8];
-    union {
-        tagSYM *sym;                                    // 0x24: of an operand
-        tagSYMBOL *symbol;
-        struct {
-            unsigned char usesUndefined;                // 0x24: of an instruction
-            unsigned char assigns;                      // 0x25
-        };
-    };
-    tagSYMBOL *callee;                                  // 0x28
-    int field_2c;
-    Tuple *src;                                         // 0x30
-    Tuple *dst;                                         // 0x34
-    int field_38;
-    union { CatchInfo **handler; TARGETLIST *targets; };  // 0x3c
-    char field_40[8];
-    unsigned short intrinNum;                           // 0x48
-
-    static tagBLOCK *FindBlock(Tuple *);
-    static Tuple *FindNextOpcode(Tuple *, unsigned long);
-    static Tuple *FindUseSym(Tuple *, tagSYM *, Tuple **);
 };
 struct TARGETLIST {
     Tuple *call;
@@ -233,7 +184,7 @@ static __forceinline bool IsEmptyClass(tagSYM *sym, TupleType type)
     unsigned bits = type.bits;
     return sym->root == sym
         && (bits == g_103f9834.bits
-            || ((type.BaseType() == 6 || type.BaseType() == 7) && (bits & 0xfff) == 1));
+            || ((type.Base() == 6 || type.Base() == 7) && (bits & 0xfff) == 1));
 }
 
 // WrnUninitGenKillSrcSym, inlined.
@@ -244,11 +195,11 @@ static __forceinline void MarkUse(Tuple *t, Tuple *src, tagBV *gen, int depth)
     tagSYM *sym = src->sym;
     if (IsEmptyClass(sym, src->type))
         return;
-    unsigned long index = sym->index;
+    unsigned long index = sym->index_38;
     if (index) {
         State()->syms[index] = sym;
         sym = sym->root;
-        State()->syms[sym->index] = sym;
+        State()->syms[sym->index_38] = sym;
         SetBit(gen, index);
         SetUsesUndefined(t);
     }
@@ -326,11 +277,11 @@ __declspec(noinline) void WrnUninitGenKillSrcSym(Tuple *t, Tuple *src, tagBV *, 
     tagSYM *sym = src->sym;
     if (IsEmptyClass(sym, src->type))
         return;
-    unsigned long index = sym->index;
+    unsigned long index = sym->index_38;
     if (index) {
         State()->syms[index] = sym;
         sym = sym->root;
-        State()->syms[sym->index] = sym;
+        State()->syms[sym->index_38] = sym;
         SbvSetBit(gen, index);
         SetUsesUndefined(t);
     }
@@ -376,7 +327,7 @@ void WrnUninitGenKill(tagFUNC *func, unsigned long count)
                 WrnUninitGenKillDefAll(t, kill, gen, count);
                 continue;
             }
-            if (op == OP_CATCH && (*t->handler)->symbol) {
+            if (op == OP_CATCH && (*(CatchInfo **)t->field_3c_ptr)->symbol) {
                 WrnUninitGenKillCatch(t, kill, gen);
                 continue;
             }
@@ -386,10 +337,10 @@ void WrnUninitGenKill(tagFUNC *func, unsigned long count)
                 if (KindOf(dst) != KIND_SYM)
                     continue;
                 tagSYM *sym = dst->sym;
-                if (!sym->index)
+                if (!sym->index_38)
                     continue;
                 for (tagSYM *part = sym->root; part; part = part->next) {
-                    unsigned long index = part->index;
+                    unsigned long index = part->index_38;
                     if (Overlaps(sym, part)) {
                         SetBit(kill, index);
                         ClearBit(gen, index);
@@ -401,7 +352,7 @@ void WrnUninitGenKill(tagFUNC *func, unsigned long count)
             if (t->opcode == OP_ASSIGN_ADDR) {
                 Tuple *src = t->src;
                 if (KindOf(src) == KIND_ADDR) {
-                    if (src->sym->index && WrnFindOnSymList(uses, src->sym)) {
+                    if (src->sym->index_38 && WrnFindOnSymList(uses, src->sym)) {
                         WrnUninitGenKillSrcSym(t, src, kill, gen, level);
                         done = true;
                     }
@@ -421,7 +372,7 @@ void WrnUninitGenKill(tagFUNC *func, unsigned long count)
             }
             if (t->opcode == OP_ASSIGN_ADDR) {
                 Tuple *src = t->src;
-                if (KindOf(src) == KIND_ADDR && src->sym->index && WrnFindOnSymList(uses, src->sym))
+                if (KindOf(src) == KIND_ADDR && src->sym->index_38 && WrnFindOnSymList(uses, src->sym))
                     WrnRemoveFromSymList(&uses, src->sym);
             } else if (t->opcode == OP_CALL_ARGS) {
                 TARGETLIST *targets = 0;
@@ -429,7 +380,7 @@ void WrnUninitGenKill(tagFUNC *func, unsigned long count)
                 Tuple *region = Tuple::FindNextOpcode(t, OP_REGION_BEGIN);
                 tagSYMBOL *callee = region ? region->callee : 0;
                 if (callee && SSGetWpaAnalysis(callee)) {
-                    TARGETLIST *list = t->targets;
+                    TARGETLIST *list = (TARGETLIST *)t->field_3c_ptr;
                     if (list != (TARGETLIST *)-1) {
                         analysis = SSGetWpaAnalysis(callee);
                         targets = list;

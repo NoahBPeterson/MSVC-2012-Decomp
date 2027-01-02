@@ -1,13 +1,6 @@
 // Looking for immediate operands.
-#include "fleet/tuple_s003.h"
+#include "symbol.h"
 #include "context.h"
-
-struct tagSYM {
-    char pad[0xc];
-    void *field_c;
-    char pad2[0x38 - 0x10];
-    int field_38;
-};
 
 struct NColSymRec {
     int field_0;
@@ -39,8 +32,8 @@ Tuple *NColInstrContainsImmed(Tuple *instr, Tuple *a)
             continue;
         if (t->field_28 != 0)
             continue;
-        tagSYM *sym = (tagSYM *)t->field_24;
-        tagSYM *classSym = (tagSYM *)sym->field_c;
+        tagSYM *sym = t->sym;
+        tagSYM *classSym = (tagSYM *)sym->base_p;
         unsigned index = (unsigned)classSym->field_38;
         NColSymRec *rec = tlsContext.candidates[index].rec;
         if (!rec)

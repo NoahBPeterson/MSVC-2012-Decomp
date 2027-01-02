@@ -3,42 +3,13 @@
 struct tagSYMBOL;
 enum TyBaseType { IntegerType = 1, UnsignedType = 2 };
 enum TyFEAlign { DefaultAlign = 0 };
-class TupleType {
-    // noalias: the call does not keep the address, so the slot of a TupleType is free again after its last use.
-    __declspec(noalias) void Init(TyBaseType, unsigned short size, TyFEAlign);
-public:
-    unsigned bits;
-    TupleType(TyBaseType base, int size) { Init(base, size, DefaultAlign); }
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
+// noalias: the call to Init does not keep the address, so the slot of a TupleType is free again after its last use.
+// The constructor is an ordinary inline one here.
+#define TUPLETYPE_INIT __declspec(noalias)
+#define TUPLETYPE_MAKE
+#include "tuple.h"
 
 enum { KIND_CONST = 7 };                           // Tuple::kind
-
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                                   // 0x04
-    int opcode;
-    unsigned char kind;                            // 0x0c
-    char field_d[3];
-    TupleType type;                                // 0x10
-    char field_14[0x14];
-    __int64 value;                                 // 0x28
-    Tuple *src;
-    Tuple *dst;                                    // 0x34
-
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static void InsertAfter(Tuple *where, Tuple *t);
-    static Tuple *AppendDst(Tuple *, Tuple *);
-    static Tuple *AppendSrc(Tuple *, Tuple *);
-    static Tuple *ChangeToCall(Tuple *, unsigned long opcode, Tuple *address, unsigned char);
-    static Tuple *MakeMultiSrc(unsigned long, TupleType, Tuple *dst, Tuple *, Tuple *, Tuple *, Tuple *,
-                               void (*insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *MakeSymSet(unsigned);
-    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *dst, Tuple *, void (*insert)(Tuple *, Tuple *),
-                            Tuple *where);
-    static Tuple *MakeUserAddr(tagSYMBOL *);
-};
 
 class ValidateNoWorkerWrite;
 template <class T, class Validator> class AccessControlled { public: T value; };

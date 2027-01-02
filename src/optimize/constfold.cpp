@@ -3,71 +3,21 @@
 // function the original's choice. TupleType::Init's third argument is one nobody reads: the whole-program link passes
 // whatever ecx holds. The file keeps the plain build all the same, because under `// build: ltcg` check.py cannot pair
 // OptInstrExpr's jump table.
+#define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
 #include <intrin.h>
+#include "symbol.h"
 #include "context.h"
 
 enum TyBaseType { TY_BLOCK = 6 };
 enum TyFEAlign { TY_ALIGN_DEFAULT = 0 };
 
-class TupleType {
-    void Init(TyBaseType base, unsigned short size, TyFEAlign align);
-public:
-    unsigned bits;                  // bits 0..11 the size in bytes, 12..16 the base type
-    __forceinline TupleType(TyBaseType base, unsigned short size) { Init(base, size, TY_ALIGN_DEFAULT); }
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    __forceinline unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-};
-
-// The symbol behind a register, temporary or address operand.
-struct tagSYM {
-    TupleType type;                 // +0x00
-    char field_4[6];
-    unsigned char flags_a;          // +0x0a
-    char field_b[0x0d];
-    class Tuple *definition;        // +0x18: the single tuple that defines it, when it has one
-    char field_1c[0x0c];
-    long offset;                    // +0x28: the offset inside its base symbol
-};
-
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                    // +0x04
-    unsigned long opcode;           // +0x08
-    unsigned char kind;             // +0x0c
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;                 // +0x10
-    int field_14;
-    int field_18;
-    unsigned operandFlags;          // +0x1c
-    unsigned short line;
-    unsigned short field_22;
-    tagSYM *sym;                    // +0x24
-    union {
-        __int64 value;              // +0x28: an integer constant's value
-        struct {
-            int field_28;
-            int field_2c;
-        };
-    };
-    Tuple *src;                     // +0x30
-    Tuple *dst;                     // +0x34
-
-    // The barrier keeps the caller's later reads of the link and of the kinds, as in the original.
-    __forceinline unsigned char Kind() const
-    {
-        unsigned char k = kind;
-        _ReadWriteBarrier();
-        return k;
-    }
-    static unsigned char IsOpcodeCommutative(unsigned long op);
-    static unsigned char IsOpcodeUnary(unsigned long op);
-    static unsigned char IsOpcodeBinary(unsigned long op);
-    static __int64 FixIval(__int64 value, TupleType type);
-    static void RemoveSrc(Tuple *t, Tuple *src);
-};
+// The barrier keeps the caller's later reads of the link and of the kinds, as in the original.
+static __forceinline unsigned char TupleKind(const Tuple *t)
+{
+    unsigned char k = t->kind;
+    _ReadWriteBarrier();
+    return k;
+}
 
 enum FPMOperation { FPM_OPERATION_UNKNOWN = 0 };
 
@@ -144,7 +94,7 @@ __forceinline unsigned char Tuple::IsOpcodeBinary(unsigned long op)
 // The bits of `mask` a type's class has: kept in a local, as the original does not test it on the spot.
 static __forceinline bool ClassMask(const TupleType &type, int mask)
 {
-    int bits = (1 << type.BaseType()) & mask;
+    int bits = (1 << type.Base()) & mask;
     if (!bits)
         return false;
     return true;
@@ -185,7 +135,7 @@ Tuple *__fastcall OptConstFold(Tuple *t, Tuple *parent)
                 addr->sym = SymMakeEquiv(sym, type, 0, (long)c->value);
                 Tuple::RemoveSrc(t, c);
             }
-        } else if (t->type.BaseType() == 5) {
+        } else if (t->type.Base() == 5) {
             // Floating point: the same, as long as each fold succeeds.
             Tuple *c = 0;
             Tuple *next;
@@ -221,13 +171,13 @@ Tuple *__fastcall OptConstFold(Tuple *t, Tuple *parent)
         }
     } else if (Tuple::IsOpcodeBinary(t->opcode)) {
         Tuple *s = t->src;
-        if (s->kind == 7 && s->next->Kind() == 7) {
+        if (s->kind == 7 && TupleKind(s->next) == 7) {
             if (OptApplyIntArith(t, t->type, s, s->next)) {
                 Tuple::RemoveSrc(t, t->src->next);
                 t = OptLiftSrc(t, parent);
                 tlsContext.changed = 1;
             }
-        } else if (s->kind == 8 && s->next->Kind() == 8) {
+        } else if (s->kind == 8 && TupleKind(s->next) == 8) {
             if (OptApplyFloatArith(t, t->type, s, s->next)) {
                 Tuple::RemoveSrc(t, t->src->next);
                 t = OptLiftSrc(t, parent);

@@ -2,6 +2,8 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
+#include "func.h"
+#include "mod.h"
 
 // The compiler's symbols, as far as these peepholes read them.
 
@@ -199,11 +201,6 @@ int __fastcall PpSsaForwardHighZero(Tuple *t, Tuple **out)
 
 tagSYM *__fastcall RegGetSubReg(tagSYM *set, int bit, int n);
 
-struct tagFUNC {
-    char pad_0[0x398];
-    unsigned field_398;             // 0x398
-};
-
 int __fastcall PpCanDeleteDefMov(Tuple *t, Tuple *b);
 int __fastcall PpCanDeleteUseMov(Tuple *t, Tuple *b);
 int __fastcall PpAddrFold(Tuple *t);
@@ -245,7 +242,7 @@ static __forceinline tagSYM *PartOfReg(tagSYM *reg, const TupleType &type)
 // @ 0x10080b40 forced 0,2,3,39,40,78,4,5,6,8,9,10,11,12,13,14,19,20,21,23,24,28,29,30,68,76,77,41,42,43,44,45,46,47,48,49,50,51,52,54,59,60,61,62,63,66,67,53,55,56,58,22,38,57~,31,34,35,36,37,69,72,73,74,75,70,71,7/1,15,16,17,18,25,26,27,32,33,64,65; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; reg _from$1#1 ecx; reg _var$1 eax
 void __fastcall PpEliminateMoves(Tuple *t)
 {
-    if ((((tagFUNC *)tlsContext.module)->field_398 & 0x78000000) != 0 && tlsContext.hasGuards != 0)
+    if ((tlsContext.module->flags398 & 0x78000000) != 0 && tlsContext.hasGuards != 0)
         return;
 
     Tuple *dst = t->dst;

@@ -1,62 +1,13 @@
 enum ISA_AVAILABILITY { ISA_NONE = 0 };
 enum TyBaseType { VectorFloat = 12, VectorDouble, VectorInteger };
 enum TyFEAlign { DefaultAlign = 0 };
-class TupleType {
-    void Init(TyBaseType, unsigned short, TyFEAlign);
-public:
-    __forceinline void Init(TyBaseType base, unsigned short size) { Init(base, size, DefaultAlign); }
-    unsigned bits;
-    __forceinline TupleType() {}
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    __forceinline TyBaseType BaseType() const { return (TyBaseType)((bits >> 12) & 0x1f); }
-    __forceinline unsigned Kind() const { return (bits >> 12) & 0x1f; }
-    __forceinline unsigned short Size() const { return (unsigned short)bits & 0xfff; }
-    static bool EquivType(const TupleType &, const TupleType &);
-};
 class Tuple;
+#define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
+#include "symbol.h"
+#include "tuple.h"
 struct tagSYMLINK {
     char field_0[0x10];
     int field_10;
-};
-struct tagSYM {
-    char field_0[0xc];
-    tagSYMLINK *owner;              // 0x0c
-    char field_10[8];
-    Tuple *def;                     // 0x18
-};
-class Tuple {
-public:
-    void *vtable;                   // 0
-    Tuple *next;                    // 4
-    unsigned long opcode;           // 8
-    unsigned char kind;             // c
-    unsigned char flags;            // d
-    unsigned char field_e;
-    unsigned char field_f;
-    TupleType type;                 // 0x10
-    int field_14;                   // 0x14
-    Tuple *prev;                    // 0x18
-    unsigned field_1c;
-    unsigned short line;            // 0x20
-    unsigned short field_22;
-    union { tagSYM *sym; bool field_24; };  // 0x24
-    tagSYM *reg;                    // 0x28
-    tagSYM *indirect;               // 0x2c
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-    char field_38[0x10];
-    unsigned short intrinNum;       // 0x48
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static Tuple *MakeTmpUnary(unsigned long opcode, TupleType type, Tuple *t,
-                               void (__fastcall *fn)(Tuple *, Tuple *), Tuple *extra);
-    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
-    static Tuple *MakeIntrinsic(unsigned short, TupleType, Tuple *, Tuple *, void (*)(Tuple *, Tuple *), Tuple *);
-    static Tuple *ReplaceAndUnlinkDst(Tuple *, Tuple *, Tuple *);
-    static Tuple *UnlinkSrc(Tuple *, Tuple *);
-    static void InsertAfter(Tuple *, Tuple *);
-    static Tuple *MakeTmpReg(TupleType type);
-    static Tuple *UnlinkDst(Tuple *t, Tuple *dst);
-    static void Remove(Tuple *t, int how);
 };
 Tuple *__fastcall VECT_CgGetVectorSource(Tuple *);
 TupleType VECT_CgUnvectorizeType(TupleType);
@@ -122,8 +73,8 @@ Tuple *VECT_GenConvertIntrinsic(Tuple *t, int size, ISA_AVAILABILITY isa)
     Tuple *dst = t->dst;
     TupleType type = dst->type;
     if (TupleType::EquivType(typeOf(dst), g_103e7370) || TupleType::EquivType(typeOf(dst), g_103e736c) ||
-        TupleType::EquivType(typeOf(dst), g_103e7368) || isVector(type.Kind(), typeOf(dst), 0xc) ||
-        isVector(type.Kind(), typeOf(dst), 0xd) || isVector(type.Kind(), typeOf(dst), 0xe)) {
+        TupleType::EquivType(typeOf(dst), g_103e7368) || isVector(type.Base(), typeOf(dst), 0xc) ||
+        isVector(type.Base(), typeOf(dst), 0xd) || isVector(type.Base(), typeOf(dst), 0xe)) {
         Tuple::UnlinkDst(t, dst);
         if (src == t->src)
             Tuple::UnlinkSrc(t, src);
@@ -146,18 +97,16 @@ Tuple *VECT_GenConvertIntrinsic(Tuple *t, int size, ISA_AVAILABILITY isa)
     }
     unsigned short toSize = to.Size(), fromSize = from.Size();
     if (fromSize < toSize) {
-        TupleType narrow;
         int bytes = from.Size() * size / to.Size() / 8;
-        narrow.Init(srcType.BaseType(), bytes);
+        TupleType narrow((TyBaseType)srcType.Base(), bytes);
         src = Tuple::MakeTmpUnary(0x514, narrow, src, Tuple::InsertBefore, where)->dst;
     }
     unsigned short number = vectorOpcodeTable.match(0x514, to, from, size, isa);
     Tuple *copy = Tuple::MakeTmpUnary(0x50d, src->type, src, Tuple::InsertBefore, where);
     Tuple *result = Tuple::MakeIntrinsic(number, dst->type, dst, copy->dst, Tuple::InsertAfter, copy);
     if (fromSize > toSize) {
-        TupleType narrow;
         int bytes = to.Size() * size / from.Size() / 8;
-        narrow.Init(type.BaseType(), bytes);
+        TupleType narrow((TyBaseType)type.Base(), bytes);
         result->type = narrow;
         Tuple::ReplaceAndUnlinkDst(result, result->dst, Tuple::MakeTmpReg(narrow));
         setDefinition(result->dst, result);

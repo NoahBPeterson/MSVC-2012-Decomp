@@ -8,59 +8,14 @@ extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 class Tuple;
 class TupleType;
+// noalias: Init's call does not keep the address, so a TupleType's stack slot is free again after its last use.
+#define TUPLETYPE_INIT __declspec(noalias)
+// The constructors are not forced in line here.
+#define TUPLETYPE_MAKE
+#include "tuple.h"
+#include "symbol.h"
 enum TyBaseType { IntegerType = 1, UnsignedType = 2, XmmType = 0xc };
 enum TyFEAlign { DefaultAlign = 0 };
-class TupleType {
-    // noalias: the call does not keep the address, so a TupleType's stack slot is free again after its last use.
-    __declspec(noalias) void Init(TyBaseType, unsigned short size, TyFEAlign);
-public:
-    unsigned bits;
-    TupleType(TyBaseType base, int size) { Init(base, size, DefaultAlign); }
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-#pragma pack(push, 1)
-#pragma pack(pop)
-struct tagSYM {
-    char field_0[0x18];
-    Tuple *definition;                             // 0x18
-    char field_1c[0x48];
-};
-typedef void (*Insertion)(Tuple *, Tuple *);
-
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    char field_d[3];
-    TupleType type;                                // 0x10
-    char field_14[0x10];
-    tagSYM *sym;                                   // 0x24
-    union {
-        struct {
-            tagSYM *reg;                           // 0x28
-            tagSYMBOL *label;                      // 0x2c
-        };
-        unsigned __int64 value;
-    };
-
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static void InsertAfter(Tuple *where, Tuple *t);
-    static Tuple *AppendDst(Tuple *, Tuple *);
-    static Tuple *ChangeToCall(Tuple *, unsigned long opcode, Tuple *address, unsigned char);
-    static Tuple *MakeBinary(unsigned long, TupleType, Tuple *dst, Tuple *, Tuple *, Insertion, Tuple *where);
-    static Tuple *MakeBranch(unsigned long, unsigned char condition, Tuple *target, Tuple *flags, Tuple *,
-                             Insertion, Tuple *where);
-    static Tuple *MakeIndir(unsigned long, TupleType, tagSYM *base, long offset, Tuple *, Tuple *, unsigned pasIndex,
-                            unsigned char);
-    static Tuple *MakeIntConst(TupleType, __int64);
-    static Tuple *MakeLabel(tagSYMBOL *);
-    static Tuple *MakeReg(unsigned long, TupleType, tagSYM *, tagSYM *);
-    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *dst, Tuple *, Insertion, Tuple *where);
-    static Tuple *MakeUserAddr(tagSYMBOL *);
-};
-
 extern TupleType g_103fa5e8, g_103fa608;           // of an index, and of the flags
 enum { REG_FLAGS = 353 };
 
@@ -85,7 +40,7 @@ CHECKED_READ(fastUnaligned)
 static __forceinline const unsigned __int64 &ValueOf(Tuple *t)
 {
     __assume(t != 0);
-    return t->value;
+    return t->val64;
 }
 
 // The flags that a comparison sets.

@@ -1,56 +1,13 @@
 // Storing register parameters where the frame wants them (mdmisc.obj).
+#define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
 #include "block.h"
 #include "func.h"
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() : bits(0) {}
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-};
+#include "symbol.h"
 extern TupleType g_103fa808;        // the type of an address
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 struct tagSYMBOL;
-
-// A symbol or a register, as a leaf names it.
-struct tagSYM {
-    TupleType type;                 // 0x00
-    tagSYMBOL *symbol;              // 0x04
-    unsigned char kind;             // 0x08: 5 a parameter
-    unsigned char field_9[3];
-    tagSYM *base;                   // 0x0c
-};
-
-class Tuple {
-public:
-    void *vtable;                   // 0x00
-    Tuple *next;                    // 0x04
-    unsigned long opcode;           // 0x08
-    unsigned char kind;             // 0x0c: 1 a register, 2 a symbol, 0x17 the entry
-    unsigned char flags;            // 0x0d: bit 0: an instruction
-    unsigned char field_e[2];
-    TupleType type;                 // 0x10
-    unsigned char field_14[4];
-    Tuple *previous;                // 0x18
-    unsigned char field_1c[8];
-    tagSYM *sym;                    // 0x24
-    tagSYM *reg;                    // 0x28
-    Tuple *parameters;              // 0x2c: of the entry
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-
-    static Tuple *FindRegDefExtendedBB(Tuple *t, tagSYM *reg, Tuple **leaf);
-    static Tuple *ReplaceSrcMemOpt(Tuple *t, Tuple *src, Tuple *by);
-    static Tuple *ReplaceDst(Tuple *t, Tuple *dst, Tuple *by);
-    static Tuple *MakePhysReg(unsigned long reg, TupleType type);
-    static Tuple *MakeIndir(unsigned long opcode, TupleType type, tagSYM *sym, long offset, Tuple *base, Tuple *index,
-                            unsigned int alias, unsigned char field);
-    static void InsertAfter(Tuple *where, Tuple *t);
-    static void Unlink(Tuple *t);
-    static void Remove(Tuple *t, int = 0);
-};
-
 
 struct BlockList {
     tagBLOCK *head;
@@ -115,7 +72,7 @@ void MdmAdjustRegParams(tagFUNC *func)
         if (!(t->flags & 1) || t == last)
             continue;
         if (t->opcode == 0x577) {
-            Tuple::Remove(t);
+            Tuple::Remove(t, 0);
             break;
         }
         Tuple *dst = t->dst;

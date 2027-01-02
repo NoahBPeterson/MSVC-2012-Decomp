@@ -1,27 +1,6 @@
 // The size and segment of a memory operand in the assembly listing: "DWORD PTR", "fs:".
 #include "context.h"
-
-class TupleType {
-public:
-    unsigned bits;
-    TupleType(const TupleType &other) : bits(other.bits) {}
-};
-
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    unsigned opcode;                                   // +8
-    unsigned char kind;                             // +0xc
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;                                 // +0x10
-    int field_14;
-    Tuple *prev;
-    unsigned field_18 : 10;                         // +0x1c
-    unsigned segment : 3;                           // 0 without a segment prefix
-};
+#include "tuple.h"
 
 enum { FirstSegmentRegister = 0x44 };
 
@@ -34,7 +13,7 @@ extern const char *const RegName[];
 // @ 0x10252750 forced frame align pad
 void MdPrintPrefix(Tuple *, Tuple *operand, int size)
 {
-    switch (operand->opcode) {
+    switch (operand->opcode_u32) {
     case 0x4fd:
         if (operand->kind != 2)
             return;
@@ -58,7 +37,7 @@ void MdPrintPrefix(Tuple *, Tuple *operand, int size)
         }
     }
     tlsContext.column += LiPrint("%s PTR ", LiSizeToMasmSz(type, size));
-    unsigned segment = operand->segment;
+    unsigned segment = operand->segmentPrefix;
     if (segment)
         tlsContext.column += LiPrint("%s:", RegName[(unsigned short)(FirstSegmentRegister + segment)]);
 }

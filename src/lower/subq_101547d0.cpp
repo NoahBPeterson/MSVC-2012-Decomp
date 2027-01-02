@@ -1,21 +1,11 @@
 // Lowering of a conversion between two types.
+// The original has the type word's copy in line, as the profile did not see this code as rare.
+#define TUPLETYPE_COPY __forceinline
 #include "context.h"
+#include "symbol.h"
 
 enum TyBaseType { TYPE_DUMMY };
 enum TyFEAlign { ALIGN_DUMMY };
-
-class TupleType {
-    void Init(TyBaseType base, unsigned short size, TyFEAlign align);
-public:
-    unsigned bits;                 // bits 0..11: the size in bytes, bits 12..16: the base type
-    TupleType() {}
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    __forceinline TupleType(unsigned base, unsigned size) { Init((TyBaseType)base, (unsigned short)size, (TyFEAlign)size); }
-    __forceinline unsigned BaseType() const { return bits >> 12 & 0x1f; }
-    __forceinline unsigned short Size() const { return (unsigned short)bits & 0xfff; }
-    __forceinline bool IsWiderThan(const TupleType &other) const { return (bits & 0xfff) > (other.bits & 0xfff); }
-    static bool EquivType(const TupleType &, const TupleType &);
-};
 
 // The matched text is in fgopt/equivtype.cpp. The body stands here again because LoConvert's frame depends on the
 // compiler knowing that the addresses it passes do not escape.
@@ -24,55 +14,15 @@ __declspec(noinline) bool TupleType::EquivType(const TupleType &a, const TupleTy
     return a.bits == b.bits;
 }
 
-class Tuple;
-struct s_realt;
-struct tagSYMBOL;
-struct tagSYM {
-    char field_0[8];
-    unsigned char storage;         // 0x08
-    char field_9[0x18 - 9];
-    Tuple *def;                    // 0x18: of a temporary register: the instruction that sets it
-    char field_1c[0x64 - 0x1c];
-};
+static __forceinline TupleType MakeType(unsigned base, unsigned size)
+{
+    return TupleType((TyBaseType)base, (unsigned short)size, (TyFEAlign)size);
+}
 
-class Tuple {
-public:
-    typedef void (__fastcall *Insert)(Tuple *, Tuple *);
-
-    void *vtable;                  // 0x00
-    Tuple *next;                   // 0x04
-    unsigned long opcode;          // 0x08
-    unsigned char kind;            // 0x0c
-    unsigned char flags;           // 0x0d
-    char field_e[2];
-    TupleType type;                // 0x10
-    char field_14[4];
-    Tuple *prev;                   // 0x18
-    char field_1c[8];
-    tagSYM *sym;                   // 0x24
-    tagSYM *reg;                   // 0x28
-    char field_2c[4];
-    Tuple *src;                    // 0x30
-    Tuple *dst;                    // 0x34
-
-    static Tuple *ReplaceSrc(Tuple *, Tuple *, Tuple *);
-    static Tuple *ReplaceDst(Tuple *, Tuple *, Tuple *);
-    static Tuple *AppendSrc(Tuple *, Tuple *);
-    static void InsertBefore(Tuple *, Tuple *);
-    static void InsertAfter(Tuple *, Tuple *);
-    static void Free(Tuple *);
-    static Tuple *MakeReg(unsigned long, TupleType, tagSYM *, tagSYM *);
-    static Tuple *MakeSym(unsigned long, TupleType, tagSYM *);
-    static Tuple *MakePhysReg(unsigned long, TupleType);
-    static Tuple *MakeTmpReg(TupleType);
-    static Tuple *MakeLabel(tagSYMBOL *);
-    static Tuple *MakeFloatConst(TupleType, s_realt *);
-    static Tuple *MakeIntConst(TupleType, __int64);
-    static Tuple *MakeInstrNoSrc(unsigned long, TupleType, Tuple *, Insert, Tuple *);
-    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *, Tuple *, Insert, Tuple *);
-    static Tuple *MakeBinary(unsigned long, TupleType, Tuple *, Tuple *, Tuple *, Insert, Tuple *);
-    static Tuple *MakeBranch(unsigned long, unsigned char, Tuple *, Tuple *, Tuple *, Insert, Tuple *);
-};
+static __forceinline bool IsWiderThan(const TupleType *type, const TupleType &other)
+{
+    return (type->bits & 0xfff) > (other.bits & 0xfff);
+}
 
 extern TupleType g_103fa6fc;       // the type of the condition flags
 extern TupleType g_103fa7b8;       // a signed 64-bit integer
@@ -193,7 +143,7 @@ Tuple *LoConvert(Tuple *t)
         } else {
             if (base == 1) {
                 if (type.Size() < 4) {
-                    TupleType wide = TupleType(1, 4);
+                    TupleType wide = MakeType(1, 4);
                     WidenDst<TupleType>(t, type, wide);
                 }
             } else {
@@ -244,7 +194,7 @@ Tuple *LoConvert(Tuple *t)
         Tuple::AppendSrc(t, Tuple::MakePhysReg(0x160, g_103fa7c0));
         unsigned srcBase = srcType.BaseType();
         if (!IsInteger(srcBase)) {
-            if (type.IsWiderThan(srcType))
+            if (IsWiderThan(&type, srcType))
                 t->opcode = MapOpcode(0x68);
             else
                 t->opcode = MapOpcode(0x65);
@@ -286,7 +236,7 @@ Tuple *LoConvert(Tuple *t)
         if ((isFirst || TupleType::EquivType(type, g_103fa7c8) || TupleType::EquivType(type, g_103fa7cc))
             && IsShortVector(srcType.BaseType(), srcType)) {
             Tuple *dst = t->dst;
-            type = TupleType(base, srcType.Size());
+            type = MakeType(base, srcType.Size());
             t->type = type;
             return MoveWholeXmm(t, dst, type);
         } else if (IsShortVector(base, type) && IsWholeXmm(srcType)) {

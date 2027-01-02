@@ -1,21 +1,12 @@
 // build: ltcg /GS
 // Whether a loop's test on an induction variable can overflow once it is moved to another variable.
 #include "block.h"
+#include "symbol.h"
 struct tagLOOP;
 class Tuple;
 
-class TupleType {
-public:
-    union {
-        unsigned bits;
-        unsigned short size : 12;
-    };
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    __forceinline int IsUnsigned() const { return Base() == 0x1000 ? 1 : 0; }
-    __forceinline unsigned Base() const { return bits & 0x1f000; }
-};
-
+static __forceinline unsigned TupleTypeBase(const TupleType *t) { return t->bits & 0x1f000; }
+static __forceinline int IsUnsigned(const TupleType *t) { return TupleTypeBase(t) == 0x1000 ? 1 : 0; }
 
 #pragma pack(push, 1)
 struct SymDef {
@@ -23,32 +14,7 @@ struct SymDef {
     tagBLOCK *block;              // 0x28
 };
 
-struct tagSYM {
-    char field_0[0x37];
-    SymDef *def;                  // 0x37
-};
 #pragma pack(pop)
-
-class Tuple {
-public:
-    int field_0;
-    Tuple *next;                  // 0x04
-    unsigned long opcode;         // 0x08
-    unsigned char kind;           // 0x0c
-    unsigned char flags;          // 0x0d
-    unsigned char field_e;
-    unsigned char condition;      // 0x0f
-    TupleType type;               // 0x10
-    int field_14;
-    Tuple *prev;                  // 0x18
-    unsigned operandFlags;        // 0x1c
-    int field_20;
-    tagSYM *sym;                  // 0x24
-    __int64 value;                // 0x28
-    Tuple *src;                   // 0x30
-    Tuple *dst;                   // 0x34
-    static Tuple *FindUse(Tuple *t, Tuple **out);
-};
 
 unsigned char LoptIsInductionVariable(Tuple *t);
 Tuple *LoptGetIVInitialValue(Tuple *t, tagLOOP *loop);
@@ -78,7 +44,7 @@ int LoptOverflowIV(Tuple *compare, Tuple *iv, Tuple *bound, tagLOOP *loop, unsig
     unsigned char isSwapped = LoptIsInductionVariable(compare->src->next);
     Tuple *use = Tuple::FindUse(compare, 0);
     unsigned char condition = use->condition & 0x1f;
-    unsigned char leaves = use->src->sym->def->block->loop != loop;
+    unsigned char leaves = ((SymDef *)use->src->sym->label)->block->loop != loop;
     if (isSwapped)
         condition = swapped[condition];
     if (leaves)
@@ -108,9 +74,9 @@ int LoptOverflowIV(Tuple *compare, Tuple *iv, Tuple *bound, tagLOOP *loop, unsig
     __int64 last = bound->value;
     if (!IsMinusOne(stepValue) && stepValue != 1 && first % stepValue != last % stepValue)
         return 1;
-    if (up && GoptIntCmpEval(first, last, compare->type.IsUnsigned(), compare->type.size, 3))
+    if (up && GoptIntCmpEval(first, last, IsUnsigned(&compare->type), (unsigned short)compare->type.sizeBits, 3))
         return 0;
-    if (down && GoptIntCmpEval(first, last, compare->type.IsUnsigned(), compare->type.size, 4))
+    if (down && GoptIntCmpEval(first, last, IsUnsigned(&compare->type), (unsigned short)compare->type.sizeBits, 4))
         return 0;
     return 1;
 }

@@ -1,35 +1,8 @@
 // Turning an "address of symbol" source operand into a plain symbol source.
 #include "fesymbol.h"
+#include "symbol.h"
 enum TyBaseType { TY_UINT = 2 };
 enum TyFEAlign { TY_ALIGN_NONE };
-
-class TupleType {
-public:
-    unsigned size : 12;            // the size and the base type make up the low 17 bits
-    unsigned base : 5;
-    unsigned rest : 15;
-    TupleType(const TupleType &other) { *(unsigned *)this = *(const unsigned *)&other; }
-    TupleType(TyBaseType kind, unsigned short bytes, TyFEAlign align) { Init(kind, bytes, align); }
-    TupleType &operator=(const TupleType &other) { size = other.size; base = other.base; return *this; }
-private:
-    void Init(TyBaseType, unsigned short, TyFEAlign);
-};
-
-struct tagSYM;
-
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                   // 0x04
-    int opcode;
-    unsigned char kind;            // 0x0c
-    char field_d[0x17];
-    tagSYM *sym;                   // 0x24
-    char field_28[8];
-    Tuple *src;                    // 0x30
-    static Tuple *MakeSym(unsigned long op, TupleType type, tagSYM *sym);
-    static Tuple *ReplaceSrc(Tuple *t, Tuple *oldSrc, Tuple *newSrc);
-};
 
 #pragma pack(push, 1)
 // What a symbol of storage class 4 points to.
@@ -37,26 +10,6 @@ struct SymbolInfo {
     char field_0[0x40];
     unsigned char bit0 : 1;        // 0x40
     unsigned char : 7;
-};
-// The front end's record of a symbol.
-struct tagSYM {
-    TupleType type;                // 0x00
-    SymbolInfo *info;              // 0x04
-    unsigned char storage;         // 0x08
-    char field_9;
-    unsigned char field_a_0 : 7;   // 0x0a
-    unsigned char addressTaken : 1;
-    unsigned char field_b_0 : 5;   // 0x0b
-    unsigned char field_b_5 : 1;
-    unsigned char : 2;
-    tagSYM *parent;                // 0x0c: the symbol this one is a part of, itself for a whole one
-    tagSYM *nextPart;              // 0x10
-    char field_14[0x10];
-    unsigned short bytes;          // 0x24
-    char field_26[0x12];
-    tagSYMBOL *addressSymbol;      // 0x38: stands for the address of this symbol
-    char field_3c[4];
-    tagSYM *pointee;               // 0x40
 };
 #pragma pack(pop)
 
@@ -68,7 +21,10 @@ unsigned long newkey();
 unsigned long SSSetKey(tagSYMBOL *, unsigned long);
 tagSYM *SymMakeUserVar(tagSYMBOL *);
 
-static __forceinline int InfoBit(tagSYM *sym) { SymbolInfo *info = sym->info; unsigned bit = info->bit0; __assume(sym != 0); return bit; }
+// Copies the size and the base type only.
+static __forceinline void AssignType(TupleType &to, const TupleType &from) { to.sizeBits = from.sizeBits; to.baseBits = from.baseBits; }
+
+static __forceinline int InfoBit(tagSYM *sym) { SymbolInfo *info = (SymbolInfo *)sym->symbol; unsigned bit = info->bit0; __assume(sym != 0); return bit; }
 
 namespace InterProceduralRestrictAnalysis {
 void ChangeAddrSrcToSymSrc(Tuple *t);
@@ -83,11 +39,11 @@ void InterProceduralRestrictAnalysis::ChangeAddrSrcToSymSrc(Tuple *t)
         if (src->kind != 3)
             continue;
         tagSYM *sym = src->sym;
-        if (sym && sym->parent == sym && sym->parent->info && sym->storage == 4 && !InfoBit(sym)) {
+        if (sym && sym->parent == sym && sym->parent->symbol && sym->storage == 4 && !InfoBit(sym)) {
             tagSYMBOL *address = sym->addressSymbol;
             if (!address) {
                 for (tagSYM *part = sym->parent; part; part = part->nextPart)
-                    part->addressTaken = 1;
+                    part->fl6_7 = 1;
                 address = newsym(SSR_1, POOL_0);
                 sym->addressSymbol = address;
                 SSSetKey(address, newkey());
@@ -97,7 +53,7 @@ void InterProceduralRestrictAnalysis::ChangeAddrSrcToSymSrc(Tuple *t)
             }
             tagSYM *var = SymMakeUserVar(address);
             var->pointee = sym;
-            var->type = TupleType(TY_UINT, var->bytes, TY_ALIGN_NONE);
+            AssignType(var->type, TupleType(TY_UINT, (unsigned short)var->size, TY_ALIGN_NONE));
             var->field_b_5 = 1;
             Tuple::ReplaceSrc(t, src, Tuple::MakeSym(0x4fc, var->type, var));
         }

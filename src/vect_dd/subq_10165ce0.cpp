@@ -1,52 +1,15 @@
 // build: ltcg
 // Build the coefficient list of a trapezoidal bound expression.
+#define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
 #include "accessors.h"
+#include "symbol.h"
 
 CHECKED_READ(prev)
 CHECKED_READ(value)
 CHECKED_READ(definition)
 
-struct tagSYM;
 struct VectInfo;
 enum tagMEMPOOL { DefaultPool = 0, DependencePool = 0x21 };
-
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    __forceinline TupleType(const TupleType &rhs) : bits(rhs.bits) {}
-};
-
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    unsigned opcode;
-    unsigned char kind;
-    char field_d[3];
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    char field_1c[8];
-    tagSYM *sym;
-    __int64 value;
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-    VectInfo *loopInfo;
-
-    static Tuple *Copy(Tuple *, tagMEMPOOL);
-    static Tuple *MakeIntConst(TupleType, __int64);
-    static Tuple *MakeTmpBinary(unsigned long, TupleType, Tuple *, Tuple *, void (__fastcall *)(Tuple *, Tuple *),
-                                Tuple *);
-    static Tuple *UseLeaf(Tuple *);
-    static void InsertListAfter(Tuple *, Tuple *, Tuple *);
-};
-
-struct tagSYM {
-    char field_0[0x18];
-    Tuple *definition;
-};
 
 struct VectInfo {
     char field_0[0x20];
@@ -138,7 +101,7 @@ static __forceinline bool InductionVariable(Tuple *operand)
         if (!HasDefinition(operand)) {
             Tuple *link = operand->prev;
             if (link && PrevOf(link) && KindOf(PrevOf(link)) == 0x1f
-                && link == PrevOf(link)->loopInfo->iv)
+                && link == ((VectInfo *)PrevOf(link)->field_3c)->iv)
                 return true;
         }
     }
@@ -157,16 +120,16 @@ static __forceinline Coefficient *prepend(Coefficient **head)
 unsigned char DataDependence::DD_TrapezoidalAnalysisBuildCoefficients(
     Tuple *t, unsigned char negative, Coefficient *base, Coefficient **head)
 {
-    while (t->opcode == 0x510) {
+    while (t->opcode_u32 == 0x510) {
         if (!Read_prev(t->src))
             return 0;
         t = Read_prev(t->src)->prev;
     }
-    if (t->opcode == 0x514)
+    if (t->opcode_u32 == 0x514)
         return 0;
-    if (t->opcode != 0x516 && (t->opcode <= 0x52b || t->opcode > 0x52e))
+    if (t->opcode_u32 != 0x516 && (t->opcode_u32 <= 0x52b || t->opcode_u32 > 0x52e))
         return 0;
-    if (t->opcode == 0x52e) {
+    if (t->opcode_u32 == 0x52e) {
         Coefficient *node = prepend(head);
         node->sign = negative ? -1 : 0;
         return DD_TrapezoidalAnalysisBuildCoefficientsMultiplicand(t, negative, node) && node->iv;
@@ -176,9 +139,9 @@ unsigned char DataDependence::DD_TrapezoidalAnalysisBuildCoefficients(
     int position = 0;
     for (Tuple *src = t->src; src; src = src->next) {
         ++position;
-        if (t->opcode == 0x52d && position == 2)
+        if (t->opcode_u32 == 0x52d && position == 2)
             negative = !negative;
-        if (t->opcode == 0x516 && position == 1)
+        if (t->opcode_u32 == 0x516 && position == 1)
             negative = !negative;
 
         if (HasDefinition(src)) {

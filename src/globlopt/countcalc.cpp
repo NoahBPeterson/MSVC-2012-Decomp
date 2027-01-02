@@ -1,54 +1,17 @@
 // Computing the number of times a loop runs, on the loop optimiser's calculator list (globlopt.obj).
 #include "context.h"
-class Tuple;
+// The type's constructors are forced in line here.
+#define TUPLETYPE_COPY __forceinline
+// noalias: as the whole-program link found, Init changes nothing but its object.
+#define TUPLETYPE_INIT __declspec(noalias)
+#include "tuple.h"
+#include "symbol.h"
 
 enum TyBaseType { TyInt = 1, TyUnsigned = 2 };
 enum TyFEAlign { TY_ALIGN_DEFAULT = 0 };
 
-class TupleType {
-public:
-    unsigned bits;                          // bits 0..11: the size in bytes, 12..16: the base type
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    __forceinline TupleType(TyBaseType base, unsigned short size) { Init(base, size, TY_ALIGN_DEFAULT); }
-    __forceinline unsigned short Size() const { return (unsigned short)(bits & 0xfff); }
-    __forceinline unsigned Base() const { return bits >> 12 & 0x1f; }
-    __forceinline bool operator!=(TupleType other) const { return bits != other.bits; }
-    __forceinline bool IsInteger() const { return (1 << Base() & 0x1e) != 0; }
-
-private:
-    // noalias: as the whole-program link found, it changes nothing but its object.
-    __declspec(noalias) void Init(TyBaseType base, unsigned short size, TyFEAlign align);
-};
-
-struct tagSYM {
-    char pad_0[0x18];
-    void *field_18;
-};
-
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                            // 0x04
-    unsigned long opcode;                   // 0x08
-    unsigned char kind;                     // 0x0c  7: a constant
-    unsigned char flags;
-    char pad_e[2];
-    TupleType type;                         // 0x10
-    int field_14;
-    Tuple *prev;                            // 0x18
-    char pad_1c[8];
-    tagSYM *sym;                            // 0x24
-    char pad_28[8];
-    Tuple *src;                             // 0x30
-    Tuple *dst;                             // 0x34
-
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static Tuple *MakeIntConst(TupleType type, __int64 value);
-    static Tuple *MakeSym(unsigned long op, TupleType type, tagSYM *sym);
-    static Tuple *MakeTmpBinary(unsigned long op, TupleType type, Tuple *a, Tuple *b,
-                                void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *ReplaceDst(Tuple *t, Tuple *old, Tuple *leaf);
-};
+static __forceinline bool TypesDiffer(const TupleType &a, TupleType b) { return a.bits != b.bits; }
+static __forceinline unsigned short SizeOf(const TupleType *type) { return (unsigned short)(type->bits & 0xfff); }
 
 extern TupleType g_103e7904;                // the four-byte unsigned type
 
@@ -77,7 +40,7 @@ Tuple *LoptCountCalculator(Tuple *start, Tuple *limit, Tuple *step, Tuple *extra
         t = Tuple::MakeTmpBinary(0x52c, type, t->dst, extra, Tuple::InsertBefore, list);
     Tuple *leaf = t->dst;
     if ((type.bits & 0x1f000) == 0x1000) {
-        type = TupleType(TyUnsigned, type.Size());
+        type = TupleType(TyUnsigned, SizeOf(&type));
         RdrAddCvts(&leaf, type, &t);
     }
     if (simple) {
@@ -90,10 +53,10 @@ Tuple *LoptCountCalculator(Tuple *start, Tuple *limit, Tuple *step, Tuple *extra
         t = Tuple::MakeTmpBinary(0x52c, type, leaf, Tuple::MakeIntConst(type, 1), Tuple::InsertBefore, list);
         leaf = t->dst;
     }
-    if (type != g_103e7904) {
-        if (type.Size() > 4 && type.IsInteger()) {
-            TupleType wide(TyUnsigned, type.Size());
-            if (type != wide)
+    if (TypesDiffer(type, g_103e7904)) {
+        if (SizeOf(&type) > 4 && type.IsInteger()) {
+            TupleType wide(TyUnsigned, SizeOf(&type));
+            if (TypesDiffer(type, wide))
                 RdrAddCvts(&leaf, wide, &t);
         } else {
             RdrAddCvts(&leaf, g_103e7904, &t);
@@ -115,7 +78,7 @@ Tuple *LoptCountCalculator(Tuple *start, Tuple *limit, Tuple *step, Tuple *extra
     }
     t = list->prev;
     leaf = Tuple::MakeSym(0x4fc, t->dst->type, t->dst->sym);
-    leaf->sym->field_18 = 0;
+    leaf->sym->field_18_p = 0;
     Tuple::ReplaceDst(t, t->dst, leaf);
     OptInstrExpr(t);
     return list->prev;

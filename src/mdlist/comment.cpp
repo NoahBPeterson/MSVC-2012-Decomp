@@ -1,51 +1,14 @@
 // The comment at the end of an instruction's line in the listing.
+#define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
 #include "module.h"
 #include "fesymbol.h"
+#include "tuple.h"
 #include "context.h"
 struct tagBLOCK;
-
-class TupleType {
-public:
-    unsigned bits;
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-};
-
 
 struct SymRef {
     char field_0[4];
     tagSYMBOL *sym;             // 0x04
-};
-
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    tagBLOCK *block;
-    unsigned short line;
-    unsigned short field_22;
-    union {
-        tagSYMBOL *sym;         // 0x24
-        SymRef *ref;
-    };
-    union {
-        __int64 value;          // 0x28
-        struct {
-            int field_28;
-            SymRef *ref2;       // 0x2c
-        };
-    };
-    Tuple *src;                 // 0x30
-    Tuple *dst;                 // 0x34
-
-    static __int64 __fastcall FixIval(__int64 v, TupleType type);
 };
 
 int __cdecl LiPrint(const char *fmt, ...);
@@ -110,13 +73,13 @@ void __fastcall MdPrintComment(Tuple *t, char *s, int n)
             break;
         case 0x505:
         case 0x506:
-            UNDNAME_COMMENT(op->sym);
+            UNDNAME_COMMENT(op->symbol);
             break;
         case 0x502:
-            UNDNAME_COMMENT(op->ref2->sym);
+            UNDNAME_COMMENT(((SymRef *)op->indirectSym)->sym);
             break;
         case 0x4fd:
-            UNDNAME_COMMENT(op->ref->sym);
+            UNDNAME_COMMENT(((SymRef *)op->ref)->sym);
             break;
         default:
             continue;

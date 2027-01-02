@@ -5,53 +5,17 @@
 #include "block.h"
 #include <string.h>
 #include "accessors.h"
+#include "tuple.h"
+#include "symbol.h"
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
-
-struct tagSYM;
 
 struct tagREGION {
     int id;                                             // 0x00
     int kind;                                           // 0x04
 };
 
-
-class Tuple {
-public:
-    void *vtable;                                       // 0x00
-    Tuple *next;                                        // 0x04
-    unsigned opcode;                                    // 0x08
-    unsigned char kind;                                 // 0x0c
-    unsigned char flags;                                // 0x0d
-    unsigned char field_e;                              // 0x0e
-    unsigned char condition;                            // 0x0f
-    int type;                                           // 0x10
-    int field_14;                                       // 0x14
-    int field_18;                                       // 0x18
-    tagREGION *region;                                  // 0x1c
-    int field_20;                                       // 0x20
-    union {
-        unsigned char section;                          // 0x24: how many 0x59f tuples come before this one
-        tagSYM *sym;                                    // 0x24: of a leaf
-    };
-    int field_28;                                       // 0x28
-    struct LabelInfo *labelInfo;                        // 0x2c: of a label
-    Tuple *src;                                         // 0x30
-    Tuple *dst;                                         // 0x34
-    int field_38;                                       // 0x38
-    void *field_3c;                                     // 0x3c
-
-    static int HasBranchLabel(Tuple *t);
-    static Tuple *FindPrevInstrEBB(Tuple *t);
-    static Tuple *FindNextInstr(Tuple *t);
-    static void RemoveBranch(Tuple *t);
-    static void RemoveLabel(Tuple *t);
-    static int HasFallThrough(Tuple *t);
-    static Tuple *FindNextLabelOrInstr(Tuple *t);
-    static void InvertCBranch(Tuple *t);
-    static void ReplaceBranchTarget(Tuple *t, Tuple *dest, int flag);
-};
 
 unsigned long MapOpcode(unsigned long op);
 
@@ -61,22 +25,6 @@ struct CallGraphNode {
 };
 
 #pragma pack(push, 1)
-struct tagSYM {
-    int field_0;                                        // 0x00
-    char *name;                                         // 0x04
-    char field_8[0x18];                                 // 0x08
-    unsigned char field_20;                             // 0x20
-    char field_21[0x13];
-    unsigned char storage;                              // 0x34
-    char field_35[2];
-    Tuple *label;                                       // 0x37
-    unsigned field_3b_low : 15;                         // 0x3b
-    unsigned bit_15 : 1;
-    unsigned field_3b_high : 16;
-    char field_3f[0x19];                                // 0x3f
-    CallGraphNode *node;                                // 0x58
-};
-
 struct LabelInfo {
     char field_0[0x3f];
     int references;                                     // 0x3f
@@ -84,9 +32,6 @@ struct LabelInfo {
     unsigned char field_47;                             // 0x47
 };
 #pragma pack(pop)
-
-
-
 
 // Has its body here because RgnRemoveOpleave relies on it leaving edx alone.
 __declspec(noinline) Tuple *Tuple::FindNextInstr(Tuple *t)
@@ -123,7 +68,7 @@ static __forceinline unsigned IsNoReturnCandidate(tagSYM *s)
 
 static __forceinline BottomUpInformation *GetBottomUp(tagSYM *s)
 {
-    CallGraphNode *node = s->node;
+    CallGraphNode *node = (CallGraphNode *)s->field_58;
     __assume(node != 0);
     return &node->bottomUp;
 }
@@ -137,7 +82,7 @@ static __forceinline unsigned char ConditionOf(Tuple *t)
 static __forceinline bool IsFunction(tagSYM *s)
 {
     __assume(s != 0);
-    return s->storage == 4;
+    return s->storage_34 == 4;
 }
 
 // Whether nothing flows out of the leave: it goes to the next instruction, or control never reaches it.
@@ -154,12 +99,12 @@ static __forceinline bool IsRedundant(tagFUNC *func, Tuple *t, Tuple *prev)
         return true;
     if (prev->kind == 0xe && prev->src->kind == 4 && IsFunction(prev->src->sym)) {
         tagSYM *callee = prev->src->sym;
-        if (callee->field_20 & 0x80)
+        if (callee->flags_20_b & 0x80)
             return true;
         if (IsFunction(callee) && IsNoReturnCandidate(callee)
             && GetBottomUp(Read_sym(prev->src))->get_ipIsNoReturn())
             return true;
-        if (!memcmp(prev->src->sym->name, "_local_unwind", 14))
+        if (!memcmp(prev->src->sym->name_4, "_local_unwind", 14))
             return true;
     }
     return false;
@@ -170,19 +115,19 @@ static __forceinline Tuple *SimplifyOpleave(tagFUNC *func, Tuple *t, Tuple *next
 {
     if (Tuple::HasBranchLabel(t)) {
         Tuple *prev = Tuple::FindPrevInstrEBB(t);
-        while (prev && prev->opcode == 0x54d)
+        while (prev && prev->opcode_u32 == 0x54d)
             prev = Tuple::FindPrevInstrEBB(prev);
         if (IsRedundant(func, t, prev)) {
             Tuple *label = t->src->sym->label;
             Tuple::RemoveBranch(t);
-            if (label->labelInfo->references == 0 && !(label->labelInfo->field_47 & 1)) {
+            if (((LabelInfo *)label->field_2c)->references == 0 && !(((LabelInfo *)label->field_2c)->field_47 & 1)) {
                 next = next == label ? label->next : home;
                 Tuple::RemoveLabel(label);
                 return next;
             }
             return home;
         }
-        if (prev && prev->kind == 0x11 && (prev->field_3c || IsBranchOpcode(prev->opcode))
+        if (prev && prev->kind == 0x11 && (prev->field_3c || IsBranchOpcode(prev->opcode_u32))
             && Tuple::HasBranchLabel(prev) && ConditionOf(prev) > 0 && ConditionOf(prev) < 0x11) {
             Tuple *target = prev->src;
             Tuple *destination = Tuple::FindNextInstr(Read_label(Read_sym(target)));
@@ -206,7 +151,7 @@ static __forceinline Tuple *SimplifyOpleave(tagFUNC *func, Tuple *t, Tuple *next
             }
         }
     }
-    t->opcode = MapOpcode(0x103);
+    t->opcode_u32 = MapOpcode(0x103);
     t->flags &= ~8;
     return home;
 }
@@ -216,7 +161,7 @@ void RgnRemoveOpleave(tagFUNC *func, int)
 {
     int sections = 0;
     for (Tuple *t = func->graph->first->first; t; t = t->next) {
-        if (t->kind == 0x16 && t->opcode == 0x59f)
+        if (t->kind == 0x16 && t->opcode_u32 == 0x59f)
             sections++;
         t->section = sections;
     }
@@ -228,7 +173,7 @@ void RgnRemoveOpleave(tagFUNC *func, int)
     for (Tuple *t = graph->first->first->next; t != end; t = next) {
         next = t->next;
         home = next;
-        if (t->opcode == 0x54f)
+        if (t->opcode_u32 == 0x54f)
             next = SimplifyOpleave(func, t, next, home);
     }
 }

@@ -3,46 +3,11 @@
 #include "loop.h"
 #include "block.h"
 #include "context.h"
+#include "symbol.h"
 
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
 struct tagBV;
 struct tagFUNC;
-
-struct tagSYM {
-    unsigned char field_0[0x20];
-    unsigned long key;              // 0x20
-};
-
-class TupleType {
-public:
-    unsigned bits;                  // bits 0 to 11: the size, 12 to 16: what kind of type it is
-    unsigned Base() const { return (bits >> 12) & 0x1f; }
-};
-
-class Tuple {
-public:
-    void *vtable;                   // 0x00
-    Tuple *next;                    // 0x04
-    unsigned long opcode;           // 0x08
-    unsigned char kind;             // 0x0c: 7 an integer constant
-    unsigned char field_d[3];
-    TupleType type;                 // 0x10
-    unsigned char field_14[0x24 - 0x14];
-    tagSYM *sym;                    // 0x24
-    __int64 value;                  // 0x28: an integer constant's value
-    Tuple *src;                     // 0x30
-    unsigned char field_34[8];
-    struct CondSetterNode *condSetters; // 0x3c: a conditional branch's
-
-    static Tuple *FindPrevInstrBB(Tuple *t);
-    static Tuple *Copy(Tuple *t, tagMEMPOOL pool);
-    static Tuple *UseLeaf(Tuple *t);
-    static void Free(Tuple *t);
-    static void SwapSrcs(Tuple *t);
-    static void ReverseCBranch(Tuple *t);
-    static void Remove(Tuple *t, int);
-    static void RemoveBranch(Tuple *t);
-};
 
 struct CondSetterNode {
     unsigned char field_0[4];
@@ -63,7 +28,7 @@ void PogoTupCondToUncondBranch(Tuple *branch, int);
 
 // The thread's block. The compiler's state starts 8 bytes into it.
 
-static __forceinline int IsNumber(TupleType type)
+static __forceinline int IsNumber(const TupleType &type)
 {
     int mask = (1 << type.Base()) & 0x1e;
     if (!mask)
@@ -79,12 +44,12 @@ __declspec(noinline) Tuple *LoptLoopTailCompare(tagBLOCK *block, Tuple **branch)
     if (tail->kind != 0x11)
         return 0;
     unsigned count = 0;
-    for (CondSetterNode *p = tail->condSetters; p; p = p->next)
+    for (CondSetterNode *p = (CondSetterNode *)tail->condSetters; p; p = p->next)
         count++;
     if (count != 1)
         return 0;
-    Tuple *cond = tail->condSetters->cond;
-    if (cond->opcode != 0x53d || !IsNumber(cond->type))
+    Tuple *cond = ((CondSetterNode *)tail->condSetters)->cond;
+    if (cond->opcode_u32 != 0x53d || !IsNumber(cond->type))
         return 0;
     *branch = tail;
     return cond;
@@ -106,7 +71,7 @@ static __forceinline int IsOnlyExit(tagBLOCKLIST *exit, tagBLOCK *block)
     return 1;
 }
 
-// @ 0x1015d1e0 forced 0,1,2,3,4,5,6,7,11,12,13,14,19,20,21,22,8,24,25,26,30,15,16,17,18,9,10,27,29,23,28; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; reg loop esi; reg compare edi; reg t360 eax
+// @ 0x1015d1e0 forced 0,1,2,3,4,5,6,7,11,12,13,14,19,20,21,22,8,24,25,26,30,15,16,17,18,9,10,27,29,23,28; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; reg loop esi; reg compare edi; reg t359 eax
 unsigned char LoptCalcLoopCount(tagLOOP *loop, tagFUNC *func)
 {
     unsigned char runs = 1;

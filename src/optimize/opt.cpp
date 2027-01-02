@@ -1,60 +1,12 @@
 // Optimisation passes over the instruction list.
 // The few declarations this file needs, at the offsets read off the code.
+#define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
 #include "context.h"
-struct tagSYM;
+#include "tuple.h"
+#include "symbol.h"
 struct tagBLOCK;
 enum TyBaseType { TYBT_UNKNOWN = 0 };
 enum TyFEAlign { TYFEA_DEFAULT = 0 };
-
-class TupleType {
-public:
-    // The base type is the five bits at 12..16; comparing it as a bit-field gives the xor/test-mask code.
-    union {
-        unsigned bits;
-        struct {
-            unsigned low : 12;
-            unsigned base : 5;
-            unsigned rest : 15;
-        };
-    };
-    TupleType() {}
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    __forceinline TupleType(TyBaseType base, unsigned short size, TyFEAlign align) { Init(base, size, align); }
-    // The assertion after the read keeps the masked size apart from its uses.
-    __forceinline unsigned short Size() const
-    {
-        unsigned short size = bits & 0xfff;
-        __assume(this != 0);
-        return size;
-    }
-    static bool __fastcall EquivType(const TupleType &a, const TupleType &b);
-private:
-    void Init(TyBaseType, unsigned short, TyFEAlign);
-};
-
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    unsigned long opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    tagBLOCK *block;
-    unsigned short line;
-    unsigned short field_22;
-    union { Tuple *field_24; tagSYM *sym; };
-    int field_28;
-    int field_2c;
-    Tuple *src;
-    Tuple *dst;
-    static void Free(Tuple *t);
-    static Tuple *FindUse(Tuple *t, Tuple **out);
-};
 
 // Helpers whose bodies live in the DLL; only their signatures are needed here.
  static Tuple *UnlinkSrcStatic(Tuple *instr, Tuple *leaf);
@@ -127,10 +79,10 @@ unsigned short __fastcall OptDemotedIntrinsicNum(Tuple *t)
 // @ 0x101de130 forced shrinkwrap off
 void __fastcall OptRemoveLengthenShorten(Tuple *instr, Tuple *src)
 {
-    if (instr->opcode != 0x514)
+    if (instr->opcode_u32 != 0x514)
         return;
     Tuple *dst = instr->src;
-    if (dst->opcode != 0x514)
+    if (dst->opcode_u32 != 0x514)
         return;
     unsigned short a = (unsigned short)(dst->type.bits & 0xfff);
     unsigned short b = (unsigned short)(instr->type.bits & 0xfff);
@@ -139,7 +91,7 @@ void __fastcall OptRemoveLengthenShorten(Tuple *instr, Tuple *src)
     if (!TupleType::EquivType(instr->type, dst->src->type))
         return;
     // Same base type: the differing bits must all be outside the 12..16 field.
-    if (instr->type.base != dst->type.base)
+    if (instr->type.Base() != dst->type.Base())
         return;
     Tuple *r = OptLiftSrc(instr, src);
     OptLiftSrc(r, src);
@@ -153,7 +105,7 @@ Tuple *__fastcall OptTreeToTuples(Tuple *t)
     __assume(mask <= 0xffe); // Materialize the mask rather than folding it into test.
     if (mask) {
         Tuple *use = 0;
-        Tuple *prev = instr->field_24->prev;
+        Tuple *prev = instr->field_24_tuple->prev;
         Tuple *node = instr;
         instr = prev;
         Tuple::FindUse(prev, &use);
@@ -172,10 +124,17 @@ static __forceinline CContext *State()
 
 enum { OP_CONVERT = 0x514 };
 #define TYPE_SIZE(t) ((unsigned short)((t).bits & 0xfff))
+// The size of a type; the assertion after the read keeps the masked size apart from its uses.
+static __forceinline unsigned short SizeOf(const TupleType &t)
+{
+    unsigned short size = t.bits & 0xfff;
+    __assume(&t != 0);
+    return size;
+}
 // The mask of the integer base types; returned as a value, it is tested with and, not test.
 static __forceinline int IntegerMask(TupleType type)
 {
-    int mask = (1 << type.base) & 0x1e;
+    int mask = (1 << type.Base()) & 0x1e;
     if (!mask)
         return 0;
     return mask;
@@ -213,7 +172,7 @@ static __forceinline unsigned TypeBits(Tuple *t)
 // @ 0x101ddb30 exact
 Tuple *__fastcall OptPopFloatConvert(Tuple *instr, Tuple *child, Tuple *parent)
 {
-    switch (instr->opcode) {
+    switch (instr->opcode_u32) {
     case OP_CONVERT: {
         if (instr->type.bits == g_103e81fc.bits) {
             Tuple *src = child->src;
@@ -245,7 +204,7 @@ Tuple *__fastcall OptPopFloatConvert(Tuple *instr, Tuple *child, Tuple *parent)
         Tuple *other = instr->src;
         if (other == child)
             other = child->next;
-        if (other->opcode == OP_CONVERT) {
+        if (other->opcode_u32 == OP_CONVERT) {
             if (TypeBits(other->src) != g_103e81fc.bits)
                 return 0;
             OptRetypeOp(instr, g_103e81fc);
@@ -264,9 +223,9 @@ Tuple *__fastcall OptPopFloatConvert(Tuple *instr, Tuple *child, Tuple *parent)
             Tuple::Free(other);
             return child;
         }
-        if (other->opcode != 0x4f9)
+        if (other->opcode_u32 != 0x4f9)
             return 0;
-        if (instr->opcode == 0x534 && other == instr->src)
+        if (instr->opcode_u32 == 0x534 && other == instr->src)
             return 0;
         if (!OptDoubleConstMakeSingle(other))
             return 0;
@@ -287,7 +246,7 @@ Tuple *__fastcall OptPopFloatConvert(Tuple *instr, Tuple *child, Tuple *parent)
         Tuple *other = instr->src;
         if (other == child)
             other = child->next;
-        if (other->opcode == OP_CONVERT) {
+        if (other->opcode_u32 == OP_CONVERT) {
             if (other->src->type.bits != g_103e81fc.bits)
                 return 0;
             instr->type = g_103e81fc;
@@ -295,7 +254,7 @@ Tuple *__fastcall OptPopFloatConvert(Tuple *instr, Tuple *child, Tuple *parent)
             OptRemoveCvt(instr, other);
             return instr;
         }
-        if (other->opcode != 0x4f9)
+        if (other->opcode_u32 != 0x4f9)
             return 0;
         if (!OptDoubleConstMakeSingle(other))
             return 0;
@@ -307,19 +266,14 @@ Tuple *__fastcall OptPopFloatConvert(Tuple *instr, Tuple *child, Tuple *parent)
     return 0;
 }
 
-struct tagSYM {
-    char field_0[0x18];
-    int field_18;
-};
-
-#define IS_INTEGER(t) ((1 << (t).base) & 0x1e)
+#define IS_INTEGER(t) ((1 << (t).Base()) & 0x1e)
 
 // The destination of a retyped instruction gets a symbol of the new type.
 static __forceinline void RetypeDst(Tuple *instr, TupleType type)
 {
     Tuple *dst = instr->dst;
     instr->type = type;
-    tagSYM *sym = SymMakeEquiv(dst->sym, type, type.Size(), 0);
+    tagSYM *sym = SymMakeEquiv(dst->sym, type, SizeOf(type), 0);
     dst->sym = sym;
     if (dst->kind == 1 && sym->field_18)
         dst->field_28 = (int)sym;
@@ -327,10 +281,10 @@ static __forceinline void RetypeDst(Tuple *instr, TupleType type)
 }
 
 // An operation on operands shortened from a wider integer type is done in the wider type, and the result shortened.
-// @ 0x101ddda0 forced counts entry=0 fill; speed off; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; reg base ecx; reg convert#2 eax; slot _dst$1$4343 -4; slot _wanted -8; slot tv715 -12; slot _target -8; frame align pad; slot _lifted -28; slot _next -24; order 17 10 < 13
+// @ 0x101ddda0 forced counts entry=0 fill; speed off; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; reg base ecx; reg convert#2 eax; slot _dst$1$10801 -4; slot _wanted -8; slot tv715 -12; slot _target -8; frame align pad; slot _lifted -28; slot _next -24; order 17 10 < 13
 Tuple *__fastcall OptPopShortenConvert(Tuple *instr, Tuple *parent)
 {
-    switch (instr->opcode) {
+    switch (instr->opcode_u32) {
     case 0x515:
     case 0x52c:
     case 0x52e:
@@ -338,7 +292,7 @@ Tuple *__fastcall OptPopShortenConvert(Tuple *instr, Tuple *parent)
     case 0x532:
     case 0x533: {
         Tuple *convert = instr->src;
-        if (convert->opcode != OP_CONVERT)
+        if (convert->opcode_u32 != OP_CONVERT)
             break;
         TupleType wide = convert->src->type;
         TupleType narrow = convert->type;
@@ -346,24 +300,24 @@ Tuple *__fastcall OptPopShortenConvert(Tuple *instr, Tuple *parent)
             break;
         if (!IS_INTEGER(wide))
             break;
-        TyBaseType base = (TyBaseType)narrow.base;
+        TyBaseType base = (TyBaseType)narrow.Base();
         if (!IS_INTEGER(narrow))
             break;
         if ((int)(narrow.bits & 0xfff) >= (tlsContext.managed ? 4 : 8))
             break;
         for (Tuple *op = convert->next; op; op = op->next) {
-            if (op->opcode != OP_CONVERT)
+            if (op->opcode_u32 != OP_CONVERT)
                 return instr;
             if (TYPE_SIZE(wide) != TYPE_SIZE(op->src->type))
                 return instr;
-            TupleType expected(base, narrow.Size(), TYFEA_DEFAULT);
-            TupleType actual((TyBaseType)op->type.base, TYPE_SIZE(op->type), TYFEA_DEFAULT);
+            TupleType expected(base, SizeOf(narrow), TYFEA_DEFAULT);
+            TupleType actual((TyBaseType)op->type.Base(), TYPE_SIZE(op->type), TYFEA_DEFAULT);
             if (expected.bits != actual.bits)
                 return instr;
         }
         TupleType type;
         {
-            TupleType widened(base, wide.Size(), TYFEA_DEFAULT);
+            TupleType widened(base, SizeOf(wide), TYFEA_DEFAULT);
             type = widened;
         }
         {
@@ -384,7 +338,7 @@ Tuple *__fastcall OptPopShortenConvert(Tuple *instr, Tuple *parent)
     case 0x516:
     case 0x530: {
         Tuple *convert = instr->src;
-        if (convert->opcode != OP_CONVERT)
+        if (convert->opcode_u32 != OP_CONVERT)
             break;
         TupleType wide = convert->src->type;
         TupleType narrow = convert->type;
@@ -392,14 +346,14 @@ Tuple *__fastcall OptPopShortenConvert(Tuple *instr, Tuple *parent)
             break;
         if (!IS_INTEGER(wide))
             break;
-        TyBaseType base = (TyBaseType)narrow.base;
+        TyBaseType base = (TyBaseType)narrow.Base();
         if (!IS_INTEGER(narrow))
             break;
         if ((int)(narrow.bits & 0xfff) >= (tlsContext.managed ? 4 : 8))
             break;
         TupleType type;
         {
-            TupleType widened(base, wide.Size(), TYFEA_DEFAULT);
+            TupleType widened(base, SizeOf(wide), TYFEA_DEFAULT);
             type = widened;
         }
         TupleType wanted = type;

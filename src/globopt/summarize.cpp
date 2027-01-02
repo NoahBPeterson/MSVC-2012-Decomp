@@ -1,47 +1,17 @@
 // Summarising the operands of an expression.
+#define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
 #include "accessors.h"
 #include "context.h"
+#include "symbol.h"
+#include "tuple.h"
 
 CHECKED_READ(def)
 CHECKED_READ(kind)
 
-class TupleType {
-public:
-    unsigned bits;
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-};
-class Tuple;
+// The call's info: tagCALLSITEINFO is only declared in the headers, so its flags are read through this.
 struct CallInfo {
     char pad_0[0x49];
     unsigned char flags;         // 0x49
-};
-struct tagSYM {
-    char pad_0[0x18];
-    Tuple *def;                  // 0x18
-};
-class Tuple {
-public:
-    char pad_0[4];
-    Tuple *next;                 // 0x4
-    unsigned opcode;             // 0x8
-    unsigned char kind;          // 0xc
-    char pad_d[3];
-    TupleType type;              // 0x10
-    char pad_14[8];
-    unsigned operandFlags;       // 0x1c
-    char pad_20[4];
-    tagSYM *sym;                 // 0x24
-    CallInfo *call;              // 0x28
-    char pad_2c[4];
-    Tuple *src;                  // 0x30
-    Tuple *dst;                  // 0x34
-
-    static unsigned char __fastcall QuerySideEffectHelper(Tuple *t, unsigned char arg);
-    static Tuple *__fastcall MakeExcept(unsigned long opcode, TupleType type);
-    static Tuple *__fastcall AppendDst(Tuple *t, Tuple *dst);
-    static Tuple *__fastcall AppendSrc(Tuple *t, Tuple *src);
-    static void RemoveSrc(Tuple *t, Tuple *src);
-    static void Free(Tuple *t);
 };
 extern TupleType g_103e7930;
 
@@ -103,7 +73,7 @@ Tuple *__fastcall GoptSummarizeExpression(Tuple *t, unsigned char noDst, unsigne
                         effect = Tuple::QuerySideEffectHelper(def->src, 1);
                     else {
                         effect = Tuple::QuerySideEffectHelper(def, 1);
-                        effect |= State()->profileMode == 1 && def->call && (def->call->flags & 8);
+                        effect |= State()->profileMode == 1 && def->call && (((CallInfo *)def->call)->flags & 8);
                     }
                 } else
                     effect = Tuple::QuerySideEffectHelper(def, 1);

@@ -4,6 +4,10 @@
 #include <utility>
 #include <map>
 #include "accessors.h"
+// noalias: the original was linked as a whole program, so the compiler knew that the address of the operand is not kept.
+// The variable then shares its stack slot with values that are done with.
+#define TUPLE_FINDUSE __declspec(noalias)
+#include "symbol.h"
 
 CHECKED_READ(next)
 CHECKED_READ(kind)
@@ -15,42 +19,6 @@ struct tagSYM;
 struct VectRecord;
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
-
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    char field_d[7];
-    int field_14;
-    Tuple *prev;
-    char field_1c[8];
-    tagSYM *sym;
-    __int64 value;
-    Tuple *src;
-    Tuple *dst;
-    int field_38;
-    VectRecord *loopInfo;
-
-    static Tuple *Copy(Tuple *, tagMEMPOOL);
-    void set_ssa_DefNo(unsigned);
-    static tagBLOCK *FindBlock(Tuple *);
-    static Tuple *ReplaceSrc(Tuple *, Tuple *, Tuple *);
-    static void ChangeSDSUtoSDMU(Tuple *);
-    // noalias: the original was linked as a whole program, so the compiler knew that the address of the operand is not kept.
-    // The variable then shares its stack slot with values that are done with.
-    __declspec(noalias) static Tuple *FindUse(Tuple *, Tuple **);
-};
-
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;
-    char field_9[0xf];
-    Tuple *definition;      // 0x18
-    char field_1c[4];
-    unsigned field_20;      // 0x20
-};
 
 typedef std::map<std::pair<unsigned long, __int64>, Tuple *, std::less<std::pair<unsigned long, __int64> >,
                  UTCPoolAllocator<33, std::pair<std::pair<unsigned long, __int64>, Tuple *> > > RefMap;
@@ -90,7 +58,7 @@ bool DataDependence::DD_HoistStructAccessesInAddressExpressions(Tuple *loop, Tup
 {
     if (def->opcode == 0x512) {
         if (def->field_14 == (int)(size_t)stmt && VECT_IsInvariantStructAccess(def, loop)) {
-            VectRecord *record = loop->loopInfo;
+            VectRecord *record = (VectRecord *)loop->field_3c;
             if (!record->refs)
                 record->refs = Allocate<33, RefMap>();
             Tuple *t = def->src->src->sym->definition->src;
@@ -102,25 +70,25 @@ bool DataDependence::DD_HoistStructAccessesInAddressExpressions(Tuple *loop, Tup
             if (KindOf(Read_next(t)) == 7) {
                 _ReadWriteBarrier();
                 offset = Read_next(t)->value;
-                symbol = t->sym->field_20;
+                symbol = t->sym->number;
             } else {
                 _ReadWriteBarrier();
                 offset = t->value;
-                symbol = Read_next(t)->sym->field_20;
+                symbol = Read_next(t)->sym->number;
             }
             std::pair<unsigned long, __int64> key(symbol, offset);
-            record = loop->loopInfo;
+            record = (VectRecord *)loop->field_3c;
             RefMap::iterator it = record->refs->find(key);
             if (it == record->refs->end()) {
                 tagBLOCK *block = Tuple::FindBlock(def);
                 if (VECT_ControlDependenceDistributable(loop, block)) {
                     Tuple::ChangeSDSUtoSDMU(def);
-                    SduMoveTreeBefore(loop->loopInfo->insertionPoint, def);
+                    SduMoveTreeBefore(((VectRecord *)loop->field_3c)->insertionPoint, def);
                     Tuple *copy = Tuple::Copy(def->dst, DefaultPool);
                     copy->field_14 &= ~3;
                     copy->set_ssa_DefNo(0);
                     copy->prev = def->dst;
-                    loop->loopInfo->refs->insert(std::make_pair(key, copy));
+                    ((VectRecord *)loop->field_3c)->refs->insert(std::make_pair(key, copy));
                     def->field_14 = 0;
                     return true;
                 }

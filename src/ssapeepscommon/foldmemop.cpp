@@ -1,50 +1,8 @@
 // Fold an arithmetic instruction into the store of its result: `load r, [m]; op r, x; store [m], r` becomes `op [m], x`.
 #include "context.h"
-struct tagSYM;
-
-class TupleType {
-public:
-    union {
-        unsigned bits;
-        struct { unsigned size : 12; unsigned rest : 20; };
-    };
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-};
-
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    unsigned opcode;
-    unsigned char kind;
-    char field_d[3];
-    TupleType type;
-    unsigned field_14;
-    Tuple *ud_link;
-    int field_1c;
-    int field_20;
-    int field_24;
-    union { tagSYM *reg; int value; };
-    int field_2c;
-    Tuple *src;
-    Tuple *dst;
-
-    static unsigned char QuerySideEffectHelper(Tuple *, unsigned char);
-    static void SwapSrcs(Tuple *);
-    static Tuple *UnlinkSrc(Tuple *, Tuple *);
-    static Tuple *ReplaceSrc(Tuple *, Tuple *, Tuple *);
-    static Tuple *ReplaceDst(Tuple *, Tuple *, Tuple *);
-    static void Remove(Tuple *, int);
-};
-
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;
-    char field_9[0x17];
-    unsigned number;        // of a register
-    int field_24;
-    int offset;             // in bits, of a register in the full one
-};
+// The original copies a TupleType in line here.
+#define TUPLETYPE_COPY __forceinline
+#include "symbol.h"
 
 struct SsaDefUses {
     int count;
@@ -102,7 +60,7 @@ static __forceinline int UseCount(Tuple *def)
 static __forceinline unsigned short SizeOf(Tuple *t) { __assume(t != 0); return (unsigned short)t->type.bits & 0xfff; }
 
 static __forceinline int ByteSize(Tuple *t) { return (unsigned short)t->type.bits & 0xfff; }
-static __forceinline void SetSize(Tuple *t, unsigned short size) { __assume(size < 0x1000); t->type.size = size; }
+static __forceinline void SetSize(Tuple *t, unsigned short size) { __assume(size < 0x1000); t->type.sizeBits = size; }
 static __forceinline Tuple *NextLink(Tuple *t) { Tuple **link = &t->next; __assume(link != 0); return *link; }
 static __forceinline Tuple *SrcOf(Tuple *t) { __assume(t != 0); return t->src; }
 static __forceinline Tuple *Next(Tuple *t) { __assume(t != 0); return t->next; }
@@ -125,7 +83,7 @@ bool PpSsaFoldMemOpEq(Tuple *store, Tuple **out)
         return false;
     Tuple *def = store->src->ud_link;
     Tuple *op = def->ud_link;
-    unsigned opcode = op->opcode;
+    unsigned opcode = op->opcode_u32;
     if (!opcode || opcode >= 0x4f5)
         return false;
     int offset = 0;
@@ -175,7 +133,7 @@ bool PpSsaFoldMemOpEq(Tuple *store, Tuple **out)
     } else if (SizeOf(op) < SizeOf(store->dst)) {
         if (op->opcode != 0xa || swap || SizeOf(op) != 4)
             return false;
-        if (KindOf(Next(op->src)) != 7 || Next(op->src)->value < 0)
+        if (KindOf(Next(op->src)) != 7 || Next(op->src)->low < 0)
             return false;
     }
 

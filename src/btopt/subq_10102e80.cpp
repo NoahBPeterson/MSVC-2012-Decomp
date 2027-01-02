@@ -2,43 +2,8 @@
 #include "block.h"
 #include <intrin.h>
 // Whether a block can belong to a group of tests of one variable that branch tuning turns into a switch.
-struct tagSYM;
+#include "symbol.h"
 
-class TupleType {
-public:
-    unsigned bits;                                  // bits 12..16: the base type, 0..11: the size
-};
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;                            // 1: an instruction
-    unsigned char field_e;
-    unsigned char condition : 5;
-    unsigned char field_f_5 : 3;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    tagBLOCK *block;
-    int line;
-    tagSYM *sym;
-    Tuple *profile;
-    int field_2c;
-    Tuple *src;
-    Tuple *dst;
-
-    static Tuple *FindPrevInstrBB(Tuple *);
-    static Tuple *FindUseSym(Tuple *, tagSYM *, Tuple **);
-    static Tuple *FindUse(Tuple *, Tuple **);
-};
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;
-    char field_9[0xf];
-    Tuple *def;                                     // 0x18
-};
 struct tagARC {
     tagARC *nextOut;
     tagARC *nextIn;
@@ -191,7 +156,7 @@ int btopt::BtCheckBlock(tagBLOCK *block)
             return -1;
         if ((compare->type.bits & 0x1f000) != 0x2000)
             return -1;
-        if (branch->condition != 4)
+        if (branch->cc != 4)
             return -1;
         Tuple *offset;
         offset = Tuple::FindPrevInstrBB(compare);
@@ -227,8 +192,10 @@ int btopt::BtCheckBlock(tagBLOCK *block)
     if (convert && convert->opcode == 0x514) {
         if (conversion)
             return -1;
-        TupleType to = convert->dst->type;
-        TupleType from = convert->src->type;
+        TupleType to;                   // the bits are assigned: the header's copy constructor gives other code
+        to.bits = convert->dst->type.bits;
+        TupleType from;
+        from.bits = convert->src->type.bits;
         if (KindOf(convert->src) == 2 && convert->dst->kind == 2 && compare == Tuple::FindUse(convert, 0) &&
             (to.bits == from.bits ||
              ((to.bits & 0xfff) > (from.bits & 0xfff) &&
@@ -240,7 +207,8 @@ int btopt::BtCheckBlock(tagBLOCK *block)
         }
     }
     tagSYM *tested = value->sym;
-    TupleType testedType = value->type;
+    TupleType testedType;
+    testedType.bits = value->type.bits;
     if (first) {
         sym = tested;
         type = testedType;

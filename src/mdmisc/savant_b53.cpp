@@ -3,33 +3,10 @@
 #include "tuple.h"
 #include "context.h"
 #include "func.h"
+#include "symbol.h"
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
-
-#pragma pack(push, 1)
-struct tagSYM {
-    char field_0[4];
-    tagSYM *field_4;                 // +04
-    unsigned char field_8;           // +08
-    unsigned char used;              // +09: the register is in use
-    char field_a[2];
-    union {
-        unsigned char kind;          // +0c: the kind of a leaf
-        tagSYM *field_c;             // +0c: a symbol, elsewhere
-    };
-    tagSYM *field_10;                // +10
-    char field_14[0x18 - 0x14];
-    int field_18;                    // +18
-    int field_1c;                    // +1c
-    int field_20;                    // +20: register number
-    void *field_24;                  // +24
-    tagSYM *field_28;                // +28
-    int field_2c;                    // +2c
-    char field_30[0x47 - 0x30];
-    unsigned short field_47;         // +47
-};
-#pragma pack(pop)
 
 struct tagSYMLIST {
     tagSYMLIST *next;
@@ -102,7 +79,7 @@ int __fastcall MdmCountPrologSavings(tagFUNC *func, Tuple **list, int flags, int
             Tuple *d = t->dst;
             if (d->kind == 1) {
                 tagSYM *s = d->reg;
-                if (s && s->field_8 == 1 && s->field_20 == 5) {
+                if (s && s->kind == 1 && s->reg_int == 5) {
                     if (end)
                         return 0;
                     Tuple *src = t->src;
@@ -123,7 +100,7 @@ int __fastcall MdmCountPrologSavings(tagFUNC *func, Tuple **list, int flags, int
         } else {
             Tuple *leaf = t->dst;
             for (Tuple *d = leaf; d; d = d->next)
-                if (d->kind == 1 && d->reg->field_20 == 5)
+                if (d->kind == 1 && d->reg->reg_int == 5)
                     break;
             pass = 0;
             for (;;) {
@@ -275,19 +252,19 @@ void __fastcall TryRemoveArgumentAreaFromStackFrame(tagFUNC *func)
 
     Tuple *t2 = Tuple::FindNext(((tagBLOCK *)func->graph->first)->first, 0x17);
     for (ArgTuple *e = (ArgTuple *)t2->field_2c; e; e = e->next) {
-        tagSYM *s = e->sym->field_c;
+        tagSYM *s = e->sym->base;
         if (tlsContext.stacked) {
             for (tagSYMLIST *l = StkGetOverlayedSyms(s); l; l = l->next) {
                 tagSYM *q = l->sym;
-                if (q->field_8 == 5)
+                if (q->kind == 5)
                     continue;
-                if (q->field_8 == 3)
+                if (q->kind == 3)
                     q->field_2c -= func->frameSize_int;
                 else
-                    q->field_4->field_18 -= func->frameSize_int;
+                    q->field_4_sym->field_18 -= func->frameSize_int;
             }
         }
-        s->field_4->field_18 -= func->frameSize_int;
+        s->field_4_sym->field_18 -= func->frameSize_int;
     }
     func->frameSize_int = 0;
 }
@@ -464,9 +441,9 @@ void __fastcall MdmRecalcArgSizeAndRegUsage(tagFUNC *func)
             }
             unsigned char kind = l->kind;
             tagSYM *s;
-            if (kind == 1 && (s = l->reg) != 0 && s->field_8 == 1) {
+            if (kind == 1 && (s = l->reg) != 0 && s->kind == 1) {
                 char *syms = ((char *&)tlsContext.registers);
-                int xmm = MscGetCorrespondingXMMRegister((tagSYM *)(syms + s->field_20 * 0x64), 1)->field_20;
+                int xmm = MscGetCorrespondingXMMRegister((tagSYM *)(syms + s->reg_int * 0x64), 1)->reg_int;
                 unsigned attr = RegAttrib[xmm];
                 if (!(attr & 2) && (attr & 1))
                     ((tagSYM *)(syms + xmm * 0x64))->used |= 0x10;
@@ -474,7 +451,7 @@ void __fastcall MdmRecalcArgSizeAndRegUsage(tagFUNC *func)
                 tagSBVNEXTPOS pos;
                 for (unsigned long reg = SbvNextEx((struct tagBV *)l->sym, &pos); reg != ~0UL; reg = NextOf(&pos)) {
                     if (RegAttrib[reg] & 1)
-                        SymAt(MscGetCorrespondingXMMRegister(RegSym(reg), 1)->field_20 * 0x64)->used |= 0x10;
+                        SymAt(MscGetCorrespondingXMMRegister(RegSym(reg), 1)->reg_int * 0x64)->used |= 0x10;
                 }
             }
         }

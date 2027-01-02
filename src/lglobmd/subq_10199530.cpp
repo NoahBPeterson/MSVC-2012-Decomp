@@ -1,40 +1,24 @@
 // Machine-dependent part of the local global optimizer: the dead high bits of a source.
 // The operand kinds that matter here.
+#define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
 #include "context.h"
+#include "tuple.h"
 enum {
-    KIND_REG = 1,
     KIND_ADDR = 3,
     KIND_FPCONST = 4,
     KIND_CONST = 5,
     KIND_INTCONST = 7,
 };
 
-class Tuple {
-public:
-    Tuple *prev;                    // 0x00
-    Tuple *next;                    // 0x04
-    unsigned opcode;                // 0x08
-    unsigned char kind;             // 0x0c
-    char field_d[3];
-    unsigned short type;            // 0x10  the size in bytes in the low 12 bits
-    char field_12[2];
-    unsigned def;                   // 0x14  the definition's number, above two flag bits
-    char field_18[4];
-    unsigned char field_1c;         // 0x1c
-    char field_1d[0x13];
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-};
-
 struct Use;
 
 unsigned __fastcall LgoGetDstHighDead(Tuple *);
 
-#define SIZE(t) ((t)->type & 0xfff)
+#define SIZE(t) ((t)->type.Size())
 #define IS_IMM(t)                                                                          \
     ((t)->kind == KIND_INTCONST || (t)->kind == KIND_FPCONST                               \
-     || ((t)->kind == KIND_ADDR && (t)->opcode != 0x4fc)                                   \
-     || ((t)->kind == KIND_CONST && ((t)->opcode == 0x502 || (t)->opcode == 0x503)))
+     || ((t)->kind == KIND_ADDR && (t)->opcode_u32 != 0x4fc)                                   \
+     || ((t)->kind == KIND_CONST && ((t)->opcode_u32 == 0x502 || (t)->opcode_u32 == 0x503)))
 
 // @ 0x10199530 forced 0,2,9,1,3,4,5,6,7,8,39,40,41,64,15,16,17,18,19,55,74,21,10,11,12,13,14,58,59,61,30,22,23,20,33,34,42,43,44,66,45,31,29,32,36,37,53,54,35,26,24,27,28~,46,47,48,49,65~,38,25,56,57,60~,50/51,52,62,63,67,68,69,70,71,72,73~; counts entry=1024 fill bi@1.0=0:0:0 v@1=2:64,4:64,5:96,20:32,38:64,40:256,41:64,42:32,44:32,46:64,48:64,50:64,52:32,54:32,56:32,58:32; speed off; prio _leaf$1 first; reg _leaf$1 edi
 // How many of the high bits of a source operand the instruction does not need.
@@ -51,7 +35,7 @@ unsigned __fastcall LmdComputeSrcHighDead(Tuple *t, Tuple *operand)
         if (operand == leaf)
             break;
     }
-    switch (t->opcode) {
+    switch (t->opcode_u32) {
     case 0x13b: {
         Tuple *dst = t->dst;
         if (dst->kind == KIND_REG && src->kind == KIND_REG && position == 1)
@@ -63,7 +47,7 @@ unsigned __fastcall LmdComputeSrcHighDead(Tuple *t, Tuple *operand)
     case 0x16d:
     case 0x2b5: {
         Tuple *dst = t->dst;
-        if (((Use **&)tlsContext.chains)[dst->next->def >> 2] == 0) {
+        if (((Use **&)tlsContext.chains)[dst->next->field_14_u32 >> 2] == 0) {
             if (dst->kind == KIND_REG && src->kind == KIND_REG && src->next->kind == KIND_REG) {
                 if (position <= 2)
                     dead = LgoGetDstHighDead(dst);
@@ -81,7 +65,7 @@ unsigned __fastcall LmdComputeSrcHighDead(Tuple *t, Tuple *operand)
             dead = LgoGetDstHighDead(t->dst);
         break;
     case 0x32:
-        if (!(leaf->field_1c & 0x80))
+        if (!(leaf->field_1c_byte & 0x80))
             dead = (8 - SIZE(t)) * 8;
         break;
     // One arm for each opcode: with the equal ones together, c2 sets the 0x20 once, before the switch.

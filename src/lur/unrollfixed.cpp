@@ -5,62 +5,19 @@
 // Some callees stand in this file under their own names because the link used what it knew of them: which arguments
 // they do not read (the original pushes whatever is in ecx there), which registers they leave alone, and that
 // LurPeelBody only stores through its third parameter.
+#define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
 #include "loop.h"
 #include "block.h"
 #include "accessors.h"
 #include "context.h"
+#include "tuple.h"
 
 CHECKED_READ(prev)
 CHECKED_READ(last)
 
-struct tagSYM;
 struct tagFUNC;
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
 
-class TupleType {
-public:
-    unsigned bits;
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-};
-
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;
-    int opcode;
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;
-    int field_14;
-    Tuple *prev;
-    int field_1c;
-    unsigned short line;
-    unsigned short field_22;
-    tagSYM *sym;
-    __int64 value;                                   // 0x28: of an integer constant
-    Tuple *src;
-    Tuple *dst;
-    char field_38[0x10];
-    unsigned short intrinNum;                        // 0x48
-
-    static Tuple *FindNextInstr(Tuple *t);
-    static Tuple *Copy(Tuple *t, tagMEMPOOL pool);
-    static Tuple *CopyUniqueList(Tuple *t, tagMEMPOOL pool);
-    static Tuple *Unlink(Tuple *t);
-    static void InsertAfter(Tuple *where, Tuple *t);
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static Tuple *MakeIntConst(TupleType type, __int64 value);
-    static Tuple *MakeTmpBinary(unsigned long opcode, TupleType type, Tuple *a, Tuple *b,
-                                void (*insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *MakeUnary(unsigned long opcode, TupleType type, Tuple *dst, Tuple *src,
-                            void (*insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *MakeBranch(unsigned long opcode, unsigned char condition, Tuple *label, Tuple *test, Tuple *setter,
-                             void (*insert)(Tuple *, Tuple *), Tuple *where);
-};
-
-enum { TUPLE_IS_INSTR = 1 };                         // Tuple::flags
 enum { KIND_BRANCH = 0x11, KIND_INTRINSIC = 0x12 };  // Tuple::kind
 enum { OP_ASSIGN = 0x510, OP_ADD = 0x52c, OP_JUMP = 0x547, INTRIN_PREFETCH = 0x20b };
 
@@ -135,7 +92,7 @@ __declspec(noinline) Tuple *LurPeelBody(tagLOOP *loop, Tuple *t, Tuple **out, Tu
         Tuple::Unlink(first);
         Tuple *saved = t->next;
         t->next = 0;
-        Tuple *copy = Tuple::CopyUniqueList(loop->header->first, MEMPOOL_DEFAULT);
+        Tuple *copy = Tuple::CopyUniqueList(loop->header->first, (Tuple **)MEMPOOL_DEFAULT);
         t->next = saved;
         Tuple::InsertAfter(loop->header->first, first);
         *out = LurDeriveBottomOfCopy(copy);

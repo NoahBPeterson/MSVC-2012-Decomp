@@ -1,17 +1,12 @@
 // @ 0x10112300 forced 0,1,3,16,5,6,7,10,11,12,20,29,21,28,19,13,17,4,22,8,9,18/14,15,23,30,31,34,32,33,24,25,26,2,27; counts entry=1000000 fill; speed off; reg region ebx; reg f edi; frame align pad
+#define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
 #include "func.h"
 #include "block.h"
 #include "context.h"
+#include "tuple.h"
+#include "symbol.h"
 
 struct tagSYMBOL;
-#pragma pack(push, 1)
-struct tagSYM {
-    char field_0[0x37];
-    int label;                     // 0x37
-};
-#pragma pack(pop)
-class Tuple;
-class TupleType { public: unsigned bits; TupleType() {} __forceinline TupleType(const TupleType &o) : bits(o.bits) {} };
 struct tagREGION;
 struct tagREGIONLIST { tagREGION *region; tagREGIONLIST *next; };
 struct tagREGION {
@@ -27,42 +22,6 @@ struct tagREGION {
     int field_38;                  // 0x38
     char field_3c[0xc];
     tagFUNC *funclet;              // 0x48
-};
-class Tuple {
-public:
-    void *field_0;                 // 0x00
-    Tuple *next;                   // 0x04
-    unsigned long opcode;          // 0x08
-    unsigned char kind;            // 0x0c
-    unsigned char flags;           // 0x0d
-    unsigned char field_e;         // 0x0e
-    unsigned char field_f;         // 0x0f
-    TupleType type;                // 0x10
-    int field_14;                  // 0x14
-    Tuple *prev;                   // 0x18
-    unsigned operandFlags;         // 0x1c
-    unsigned short line;           // 0x20
-    unsigned short field_22;       // 0x22
-    tagSYM *sym;                   // 0x24
-    union { int field_28; tagSYM *reg; };    // 0x28
-    union { int field_2c; tagSYM *indirectSym; };  // 0x2c
-    Tuple *src;                    // 0x30
-    Tuple *dst;                    // 0x34
-    static Tuple *MakePragma(unsigned long opcode);
-    static void InsertAfter(Tuple *where, Tuple *t);
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static Tuple *MakeEntry(tagFUNC *f);
-    static Tuple *MakeExit(tagFUNC *f);
-    static Tuple *MakePhysReg(unsigned long reg, TupleType type);
-    static Tuple *MakeIndir(unsigned long op, TupleType type, tagSYM *sym, long off, Tuple *a, Tuple *b,
-                            unsigned int n, unsigned char cc);
-    static Tuple *MakeUnary(unsigned long opcode, TupleType type, Tuple *a, Tuple *b,
-                            void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *Volatilize(Tuple *t, int);
-    static Tuple *MakeBranch(unsigned long opcode, unsigned char cond, Tuple *a, Tuple *b, Tuple *c,
-                             void (__fastcall *insert)(Tuple *, Tuple *), Tuple *extra);
-    static void Unlink(Tuple *t);
-    static Tuple *MakeLabel(tagSYMBOL *sym);
 };
 void __fastcall MdmSetFramePointerRegs(tagFUNC *);
 void __fastcall MdmCalculateFrameInfo(tagFUNC *);
@@ -97,7 +56,7 @@ static __forceinline void RgnMdEndFilter(tagREGION *region, tagFUNC *funclet)
     for (Tuple *t = funclet->graph->last->end->prev; t != start; t = prev) {
         prev = t->prev;
         if (t->opcode == 0x54a) {
-            region->filterLabel = t->src->sym->label;
+            region->filterLabel = t->src->sym->label_int;
             if (last) {
                 Tuple *label = Tuple::MakeLabel(newlabel());
                 Tuple::InsertAfter(last, label);

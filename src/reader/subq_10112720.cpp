@@ -5,6 +5,9 @@
 #include "fesymbol.h"
 #include "func.h"
 #include "context.h"
+// TupleType is copied in line here, as the original does.
+#define TUPLETYPE_COPY __forceinline
+#include "symbol.h"
 #pragma pack(push, 1)
 struct tagCORSIG;
 struct tagOOHASH;
@@ -25,69 +28,6 @@ struct tagOOHASH {
 enum tagMEMPOOL { MP_HEAP = 0 };
 enum CorElementType { ELEMENT_TYPE_END = 0 };
 enum TyBaseType { TY_STRUCT = 6, TY_UNION = 7 };
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    static bool EquivType(const TupleType &, const TupleType &);
-};
-class Tuple;
-struct tagSYM {
-    TupleType type;                                     // 0x00
-    tagSYMBOL *symbol;                                  // 0x04
-    unsigned char kind;                                 // 0x08, 3: a temporary
-    unsigned char field_9[3];
-    int field_c[3];
-    Tuple *definition;                                  // 0x18
-};
-class Tuple {
-    virtual int virtual_function_to_aid_debuggability();
-public:
-    typedef void (*Insert)(Tuple *, Tuple *);
-    Tuple *next;                                        // 0x04
-    unsigned long opcode;                               // 0x08
-    unsigned char kind;                                 // 0x0c, 1 and 2: a leaf with a symbol, 6: a memory operand
-    unsigned char flags;
-    unsigned char allocationFlags;                      // 0x0e
-    union {
-        unsigned char condition;                        // 0x0f
-        struct { unsigned char field_f_0 : 5, isUnorderedBranch : 1, field_f_6 : 2; };
-    };
-    TupleType type;                                     // 0x10
-    int field_14;
-    Tuple *prev;                                        // 0x18
-    union {
-        int operandFlags;                               // 0x1c
-        struct {
-            unsigned isUnordered : 1, field_1c_1 : 7, isVolatile : 1, field_1c_9 : 5, field_1c_14 : 4, field_1c_18 : 14;
-        };
-    };
-    unsigned short line;                                // 0x20
-    unsigned short field_22;
-    tagSYM *sym;                                        // 0x24
-    int field_28[2];
-    Tuple *base;                                        // 0x30
-    Tuple *index;                                       // 0x34
-    int field_38;
-    unsigned char field_3c;
-    unsigned char unordered;                            // 0x3d
-
-    static void InsertListAfter(Tuple *, Tuple *);
-    static void InsertListAfter(Tuple *, Tuple *, Tuple *);
-    static Tuple *GetListTail(Tuple *);
-    static Tuple *Copy(Tuple *, tagMEMPOOL);
-    static Tuple *AppendSrc(Tuple *, Tuple *);
-    static Tuple *MakeTmpVar(TupleType);
-    static Tuple *MakeUserVar(tagSYMBOL *);
-    static Tuple *MakeIntConst(TupleType, __int64);
-    static Tuple *MakeLabel(tagSYMBOL *);
-    static Tuple *MakeExcept(unsigned long, TupleType);
-    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *, Tuple *, Insert, Tuple *);
-    static Tuple *MakeMbUnary(unsigned long, TupleType, Tuple *, Tuple *, Tuple *, Insert, Tuple *);
-    static Tuple *MakeBranch(unsigned long, unsigned char, Tuple *, Tuple *, Tuple *, Insert, Tuple *);
-    static Tuple *MakeTmpQuestion(unsigned long, TupleType, Tuple *, Tuple *, Tuple *, unsigned char, Insert, Tuple *);
-};
 struct tagTUPSTACK {
     tagTUPSTACK *next;                                  // 0x00
     Tuple *head;                                        // 0x04, a block; the tuples come after it
@@ -268,7 +208,7 @@ static __forceinline void AttachLists(tagTUPSTACK **stack)
         RdrAppendPostList(*stack);
 }
 
-// @ 0x10112720 forced 0,3,5,6,7,8,9,11,13,14,15,16,17,19,23,27,30,32,33,34,35,38,39,58,59,60,77,78,79,80,85,97,98,104,105,106,107,109,111,112,113,114,115,116,117,129,130,132,134,135,136,137,139,145,146,147,148,149,150,151,165,167,169,171,172,174,175,184,185,201,40,41,42,44,45,46,48,49,53,54,56,57,18,10,47,1,2,20,21,170,131,166,37,108,119,121,153,155,183,36,63,64,67,68,69,70,72,73,75,76,86,87,88,89,91,92,93,96,140,141,142,144,176,177,178,180,181,182,168,55,24,25,26,133,50,51,81,82,83,84,52,43,65,66,99,100,101,102,103,110,118,152,4,12,31,71,138,143,164,179/200,22,28,29,61,62,74,90,94,95,120,122,123,124,125,126,127,128,154,156,157,158,159,160,161,162,163,173,186,187,188,189,190,191,196,197,198,192,193,194,195,199; reg _oldTop$1 edx; cse L59#1 off; cse L94#8 off; cse L114#6 off; cse L191#5 off; corder _found2$1 < _found1$1 < _first$1; reg _second$1 cl; reg _top$1#4 edx; reg _signature$1 ecx; cse L56#1 off; cse L57#2 off; conv ?MakeTmpQuestion@Tuple@@SIPAV1@KVTupleType@@PAV1@11EP6IX11@Z1@Z dead=0; copyprop L7#1 off; copyprop L7#2 off; copyprop L7#3 off; reg k0#1 ecx; order 0 15 < 16 < 14; reg k0#2 ecx; reg t2733 eax; reg t2727 ecx; reg t2721 eax; reg t2669 eax; reg t2647 ecx; hold 85 8 < 6
+// @ 0x10112720 forced 0,3,5,6,7,8,9,11,13,14,15,16,17,19,23,27,30,32,33,34,35,38,39,58,59,60,77,78,79,80,85,97,98,104,105,106,107,109,111,112,113,114,115,116,117,129,130,132,134,135,136,137,139,145,146,147,148,149,150,151,165,167,169,171,172,174,175,184,185,201,40,41,42,44,45,46,48,49,53,54,56,57,18,10,47,1,2,20,21,170,131,166,37,108,119,121,153,155,183,36,63,64,67,68,69,70,72,73,75,76,86,87,88,89,91,92,93,96,140,141,142,144,176,177,178,180,181,182,168,55,24,25,26,133,50,51,81,82,83,84,52,43,65,66,99,100,101,102,103,110,118,152,4,12,31,71,138,143,164,179/200,22,28,29,61,62,74,90,94,95,120,122,123,124,125,126,127,128,154,156,157,158,159,160,161,162,163,173,186,187,188,189,190,191,196,197,198,192,193,194,195,199; reg _oldTop$1 edx; cse L59#1 off; cse L94#8 off; cse L114#6 off; cse L191#5 off; corder _found2$1 < _found1$1 < _first$1; reg _second$1 cl; reg _top$1#4 edx; reg _signature$1 ecx; cse L56#1 off; cse L57#2 off; conv ?MakeTmpQuestion@Tuple@@SIPAV1@KVTupleType@@PAV1@11EP6IX11@Z1@Z dead=0; copyprop L7#1 off; copyprop L7#2 off; copyprop L7#3 off; reg k0#1 ecx; order 0 15 < 16 < 14; reg k0#2 ecx; reg t2739 eax; reg t2733 ecx; reg t2727 eax; reg t2675 eax; reg t2653 ecx; hold 85 8 < 6
 void RdrQuestionOp(tagTUPSTACK **stack, Tuple *t, tagNODE *node, int always)
 {
     Tuple *elseLabel = 0;
@@ -431,7 +371,7 @@ void RdrQuestionOp(tagTUPSTACK **stack, Tuple *t, tagNODE *node, int always)
             (*stack)->tail = Tuple::MakeBranch(0x546, cc, elseLabel, condition, condition->sym->definition,
                                                Tuple::InsertListAfter, (*stack)->tail);
             unsigned char unordered = condition->isUnordered;
-            (*stack)->tail->isUnorderedBranch = unordered;
+            (*stack)->tail->field_f_20 = unordered;
             condition->operandFlags &= ~1;
         }
         Tuple::InsertListAfter((*stack)->tail, arms, 0);

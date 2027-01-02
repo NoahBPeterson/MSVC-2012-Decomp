@@ -7,73 +7,16 @@
 #include "context.h"
 enum tagMEMPOOL { Pool0 };
 
-class TupleType {
-public:
-    unsigned bits;              // bits 0..11: the size in bytes; bits 12..16: the base type (1: signed integer)
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    static bool EquivType(const TupleType &a, const TupleType &b);
-};
+// The profile had TupleType's copy constructor in line, in the code compiled for size too.
+#define TUPLETYPE_COPY __forceinline
+#include "symbol.h"
 
-class Tuple;
-
-// The symbol behind a register or temporary operand.
-struct tagSYM {
-    char field_0[0xc];
-    tagSYM *base;               // +0x0c: the base of its equivalence class
-    char field_10[8];
-    Tuple *definition;          // +0x18: the single tuple that defines it, when it has one
-    char field_1c[0xc];
-    long offset;                // +0x28: its offset inside the base
-};
-
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                // +0x04
-    unsigned long opcode;       // +0x08
-    unsigned char kind;         // +0x0c
-    unsigned char flags;        // +0x0d: 1 for an instruction
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;             // +0x10
-    int field_14;
-    int field_18;
-    unsigned operandFlags;      // +0x1c
-    unsigned short line;
-    unsigned short field_22;
-    union {
-        tagSYM *sym;            // +0x24 of a leaf
-        unsigned char field_24; // +0x24 of an instruction
-    };
-    union {
-        struct {
-            int field_28;
-            int field_2c;
-        };
-        __int64 ival;           // +0x28 of an integer constant
-    };
-    Tuple *src;                 // +0x30
-    Tuple *dst;                 // +0x34
-
-    static Tuple *Copy(Tuple *t, tagMEMPOOL pool);
-    static Tuple *MakeTmpBinary(unsigned long opcode, TupleType type, Tuple *a, Tuple *b,
-                                void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *AppendSrc(Tuple *t, Tuple *src);
-    static Tuple *UnlinkSrc(Tuple *t, Tuple *src);
-    static Tuple *ReplaceSrc(Tuple *t, Tuple *old, Tuple *nw);
-    static Tuple *FindLeafPrev(Tuple *list, Tuple *leaf);
-    static Tuple *InsertAfterLeaf(Tuple *instr, Tuple *after, Tuple *leaf);
-    static void CopyDebugTags(Tuple *to, Tuple *from);
-    static void ChangeToExtract(Tuple *t);
-    static __int64 FixIval(__int64 value, TupleType type);
-    static void Free(Tuple *t);
-    // Accessors, inline as in the original (get_kind has kept copies in the DLL; the name of the +0x24 byte's
-    // accessor is not known). Read through them, each kind test reloads the kind and recomputes 1 << kind, the
-    // +0x24 byte is loaded before its compare and a shift count's high half is stored, as in the original.
-    unsigned char get_kind() { return kind; }
-    unsigned char get_field_24() { return field_24; }
-    __int64 get_ival() { return ival; }
-};
+// Accessors, inline as in the original (get_kind has kept copies in the DLL; the name of the +0x24 byte's
+// accessor is not known). Read through them, each kind test reloads the kind and recomputes 1 << kind, the
+// +0x24 byte is loaded before its compare and a shift count's high half is stored, as in the original.
+inline unsigned char Tuple::get_kind() { return kind; }
+static __forceinline unsigned char get_field_24(Tuple *t) { return t->field_24_byte; }
+static __forceinline __int64 get_ival(Tuple *t) { return t->ival; }
 
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
@@ -149,16 +92,16 @@ __declspec(noinline) int OptIsLegalDistrib(Tuple *factor, Tuple *t)
                 continue;
             volatile unsigned __int64 v;
             if (t->opcode == OPMUL) {
-                if (factor->get_ival() == 0)
+                if (get_ival(factor) == 0)
                     return 0;
-                v = Tuple::FixIval(c->get_ival() * factor->get_ival(), t->type);
-                v = Tuple::FixIval(v / factor->get_ival(), t->type);
-                if (v != c->get_ival())
+                v = Tuple::FixIval(get_ival(c) * get_ival(factor), t->type);
+                v = Tuple::FixIval(v / get_ival(factor), t->type);
+                if (v != get_ival(c))
                     return 0;
             } else {
-                v = Tuple::FixIval(c->get_ival() << factor->get_ival(), t->type);
-                v = Tuple::FixIval(v >> factor->get_ival(), t->type);
-                if (v != c->get_ival())
+                v = Tuple::FixIval(get_ival(c) << get_ival(factor), t->type);
+                v = Tuple::FixIval(v >> get_ival(factor), t->type);
+                if (v != get_ival(c))
                     return 0;
             }
         }
@@ -217,7 +160,7 @@ int OptDistrib(Tuple **pt, unsigned long op, Tuple *parent)
             s->operandFlags &= ~0x40;
         s->next = 0;
         Tuple *product = Tuple::MakeTmpBinary(t->opcode, t->type, s, Tuple::Copy(factor, Pool0), 0, 0);
-        product->field_24 = 2;
+        product->field_24_byte = 2;
         Tuple::AppendSrc(sum, product);
         OptConstFold(OptPeeps(product, sum), sum);
     }
@@ -247,7 +190,7 @@ Tuple *OptZapDummyAssign(Tuple *t, Tuple *parent)
     Tuple *leaf = zapKindMask(t, 0x60) ? t->src : t;
     Tuple *def = leaf->sym->definition;
     Tuple *src = def->src;
-    if (src->get_kind() == 4 || def->get_field_24() == 1 || src->next)
+    if (src->get_kind() == 4 || get_field_24(def) == 1 || src->next)
         return t;
     if (zapKindMask(t, 0x60) && !zapKindMask(src, 0x1e))
         return t;
@@ -264,7 +207,7 @@ Tuple *OptZapDummyAssign(Tuple *t, Tuple *parent)
     if (zapKindMask(src, 0xffe)) {
         src->type = type;
         if (src->get_kind() == 7)
-            src->ival = Tuple::FixIval(src->get_ival(), type);
+            src->ival = Tuple::FixIval(get_ival(src), type);
     }
     if (zapKindMask(t, 0x60)) {
         if (src->get_kind() == 3) {
@@ -373,7 +316,7 @@ static __forceinline int OptDistribSum(Tuple **pt, Tuple *parent)
             s->operandFlags &= ~0x40;
         s->next = 0;
         Tuple *product = Tuple::MakeTmpBinary(t->opcode, t->type, s, Tuple::Copy(factor, Pool0), 0, 0);
-        product->field_24 = 2;
+        product->field_24_byte = 2;
         Tuple::AppendSrc(sum, product);
         OptConstFold(OptPeeps(product, sum), sum);
     }

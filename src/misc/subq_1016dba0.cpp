@@ -1,19 +1,11 @@
 // build: ltcg /Ob1
 // MscHandleBlockIntrinsic (misc.obj): prepares a block copy (intrinsic 0x96) or block fill (0x97) for the back end. The
 // element gets a size the machine has, the fill value an integer type, and the length becomes a number of elements.
+#define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
 #include "context.h"
+#include "symbol.h"
 enum TyBaseType { TyInt = 1, TyUInt = 2, TyFloat = 5, TyBlock = 6, TyMultiByte = 7 };
 enum TyFEAlign { TyAlignDefault = 0 };
-class TupleType {
-public:
-    unsigned bits;                                  // bits 0..11: the size, 12..16: the base type
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    __forceinline TupleType(TyBaseType base, unsigned short size) { Init(base, size, TyAlignDefault); }
-    __forceinline unsigned Base() const { return (bits >> 12) & 0x1f; }
-    __forceinline unsigned short Size() const { return (unsigned short)bits & 0xfff; }
-private:
-    void Init(TyBaseType base, unsigned short size, TyFEAlign align);
-};
 // The whole-program link knows that Init does not keep the object's address. The real body (tupleType/init.cpp).
 __declspec(noinline) void TupleType::Init(TyBaseType base, unsigned short size, TyFEAlign)
 {
@@ -23,69 +15,11 @@ __declspec(noinline) void TupleType::Init(TyBaseType base, unsigned short size, 
 // Init's base type is 1 in every call below; a second caller keeps the link from folding it into Init. Not in the original.
 TupleType FloatType(unsigned short size) { return TupleType(TyFloat, size); }
 
-class Tuple;
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;             // 0x08
-    char field_9[0xf];
-    Tuple *def;                     // 0x18
-};
 struct s_realt {
     double value;
     short precision;
 };
 enum tagMEMPOOL { POOL_0 };
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                    // 0x04
-    unsigned long opcode;           // 0x08
-    unsigned char kind;             // 0x0c
-    unsigned char flags;            // 0x0d
-    char field_e[2];
-    TupleType type;                 // 0x10
-    int field_14;
-    Tuple *prev;                    // 0x18
-    int field_1c[2];
-    union { tagSYM *sym; unsigned symbolTag; };     // 0x24; a floating-point constant starts here too, unaligned
-    union { __int64 value; tagSYM *reg; };          // 0x28
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-    int field_38[2];
-    unsigned short elementSize;     // 0x40
-    char field_42[6];
-    unsigned short intrinNum;       // 0x48
-    unsigned char field_4a;
-
-    // A guess: with a plain `return next;` the registers come out differently.
-    __forceinline Tuple *Next() { Tuple *&link = next; return link; }
-    __forceinline Tuple *Src() { return src; }
-    __forceinline Tuple *Dst() { return dst; }
-    __forceinline tagSYM *Sym() { return sym; }
-    __forceinline tagSYM *Reg() { return reg; }
-    __forceinline unsigned char Kind() { return kind; }
-    __forceinline __int64 Value() { return value; }
-
-    static Tuple *MakeIntConst(TupleType type, __int64 value);
-    static Tuple *MakeUnary(unsigned long opcode, TupleType type, Tuple *dst, Tuple *src,
-                            void (*insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *MakeMbUnary(unsigned long opcode, TupleType type, Tuple *dst, Tuple *src, Tuple *size,
-                              void (*insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *MakeTmpBinary(unsigned long opcode, TupleType type, Tuple *src1, Tuple *src2,
-                                void (*insert)(Tuple *, Tuple *), Tuple *where);
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static void InsertAfter(Tuple *where, Tuple *t);
-    static Tuple *AppendSrc(Tuple *t, Tuple *src);
-    static Tuple *ReplaceSrc(Tuple *t, Tuple *old, Tuple *with);
-    static Tuple *ChangeLeafType(Tuple *leaf, TupleType type);
-    static void ChangeSDSUtoSDMU(Tuple *def);
-    static Tuple *Copy(Tuple *t, tagMEMPOOL pool);
-    static void Remove(Tuple *t, int flag);
-    static void Free(Tuple *t);
-    static Tuple *MakeSym(unsigned long opcode, TupleType type, tagSYM *sym);
-    static Tuple *MakeIndir(unsigned long opcode, TupleType type, tagSYM *sym, long offset, Tuple *base, Tuple *index,
-                            unsigned int symbolTag, unsigned char alignment);
-};
 tagSYM *SymMakeEquiv(tagSYM *sym, TupleType type, unsigned long size, long offset);
 // The link sees here that the third argument is not read, and drops it. The body as in misc/makestoreinstopr.cpp.
 __declspec(noinline) Tuple *MscMakeStoreInstOpr(Tuple *t, TupleType type, int, unsigned symbolTag, unsigned char alignment)
@@ -97,7 +31,7 @@ __declspec(noinline) Tuple *MscMakeStoreInstOpr(Tuple *t, TupleType type, int, u
         __int64 address = t->value;
         return Tuple::MakeIndir(0x504, type, 0, (long)address, 0, 0, symbolTag, alignment);
     }
-    return Tuple::MakeSym(t->opcode, type, SymMakeEquiv(t->sym, type, 0, 0));
+    return Tuple::MakeSym(t->opcode_u32, type, SymMakeEquiv(t->sym, type, 0, 0));
 }
 // The same for the last argument. The body as in tuple/list_edits.cpp.
 __declspec(noinline) void Tuple::Remove(Tuple *t, int)
@@ -137,10 +71,12 @@ static __forceinline int IsRegister(Tuple *leaf)
     return mask;
 }
 static __forceinline const s_realt *Real(Tuple *leaf) { return (const s_realt *)&leaf->sym; }
+static __forceinline tagSYM *Reg(Tuple *leaf) { return leaf->reg; }
+static __forceinline __int64 Value(Tuple *leaf) { return leaf->value; }
 // The value of a register that gets a second reader or another type. Both are macros because the original reads the leaf
 // again for each use of it, which an inline function's parameter does not.
 #define AllowMoreUses(leaf) \
-    if ((leaf)->Kind() == 1 && (leaf)->Reg() && (leaf)->Sym()->kind == 3 && (leaf)->Sym()->def) \
+    if ((leaf)->Kind() == 1 && Reg(leaf) && (leaf)->Sym()->kind == 3 && (leaf)->Sym()->def) \
         Tuple::ChangeSDSUtoSDMU((leaf)->Sym()->def)
 #define SetReg(leaf) (leaf)->reg = (leaf)->Sym()
 
@@ -152,7 +88,7 @@ void MscHandleBlockIntrinsic(Tuple *t, TupleType type)
     constant.integer = 0;
     unsigned short intrin = t->intrinNum;
     Tuple *args = t->Src();
-    unsigned char alignment = Log2((unsigned)args->Next()->Next()->Next()->Sym()->def->Src()->Value()) + 1;
+    unsigned char alignment = Log2((unsigned)Value(args->Next()->Next()->Next()->Sym()->def->Src())) + 1;
     Tuple *address = args->Sym()->def;
     Tuple *fill = args->Next()->Sym()->def;
     Tuple *length = args->Next()->Next()->Sym()->def;
@@ -185,9 +121,9 @@ void MscHandleBlockIntrinsic(Tuple *t, TupleType type)
         if (intrin == 0x97) {
             // A fill with an element of another size: the first element is stored, the rest copied from it.
             if (size < 8)
-                t->field_4a = 1;
+                t->field_4a_u8 = 1;
             AllowMoreUses(address->Src());
-            Tuple *store = MscMakeStoreInstOpr(address->Src(), type, 0, t->Dst()->symbolTag, alignment);
+            Tuple *store = MscMakeStoreInstOpr(address->Src(), type, 0, t->Dst()->symSet, alignment);
             if (type.Base() == TyBlock || type.Base() == TyMultiByte)
                 Tuple::MakeMbUnary(0x525, type, store, fill->Src(), Tuple::MakeIntConst(g_103e8168, size),
                                    Tuple::InsertBefore, t);
@@ -204,7 +140,7 @@ void MscHandleBlockIntrinsic(Tuple *t, TupleType type)
             SetReg(fill->Dst());
             SetReg(t->Src()->Next());
             Tuple::ReplaceSrc(address, address->Src(), second->Dst());
-            if (fill->opcode == 0x524) {
+            if (fill->opcode_u32 == 0x524) {
                 fill = Tuple::MakeUnary(0x50d, fill->type, fill->Dst(), fill->Src(), Tuple::InsertAfter, fill);
                 if (fill->Dst()->Kind() == 1 && fill->Dst()->Sym()->def)
                     fill->Dst()->Sym()->def = fill;
@@ -243,8 +179,8 @@ void MscHandleBlockIntrinsic(Tuple *t, TupleType type)
         Tuple *elements;
         Tuple *shift;
         if (IsPowerOf2(size) && IsRegister(length->Src()) && length->Src()->Sym()->def &&
-            (shift = length->Src()->Sym()->def)->opcode == 0x530 && shift->Src()->Next()->Kind() == 7 &&
-            shift->Src()->Next()->Value() == Log2(size)) {
+            (shift = length->Src()->Sym()->def)->opcode_u32 == 0x530 && shift->Src()->Next()->Kind() == 7 &&
+            Value(shift->Src()->Next()) == Log2(size)) {
             elements = Tuple::Copy(shift->Src(), POOL_0);
             Tuple::Remove(shift, 0);
         } else {

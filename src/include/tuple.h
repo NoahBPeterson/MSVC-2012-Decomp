@@ -23,6 +23,21 @@ enum { TUPLE_IS_INSTR = 1 };
 
 // c2 does not put a plain constructor in line in code that the profile saw rarely. A file whose original has the copy in
 // line there too defines this as __forceinline before it includes the header.
+// The original has these small functions as real functions in some object files and inlined in others, and some files
+// let the compiler know that Init touches nothing else. A file that needs another form defines the name first.
+#ifndef TUPLETYPE_INIT
+#define TUPLETYPE_INIT
+#endif
+// c2's own FindUse and FindUseSym are known to change nothing in some files only.
+#ifndef TUPLE_FINDUSE
+#define TUPLE_FINDUSE
+#endif
+#ifndef TUPLETYPE_MAKE
+#define TUPLETYPE_MAKE __forceinline
+#endif
+#ifndef TUPLETYPE_SIZE
+#define TUPLETYPE_SIZE __forceinline
+#endif
 #ifndef TUPLETYPE_COPY
 #define TUPLETYPE_COPY
 #endif
@@ -33,7 +48,11 @@ struct tagCALLSIGNATURE;
 struct tagCALLSIGNATURETYPE;
 class TupleType {
 public:
-    unsigned bits;                                  // bits 12..16: the base type
+    union {
+        unsigned bits;                              // bits 12..16: the base type
+        struct { unsigned sizeBits : 12; unsigned baseBits : 5; unsigned alignBits : 15; };
+        struct { unsigned sizeAndBase : 17; unsigned rest : 15; };
+    };
     static bool EquivType(const TupleType &a, const TupleType &b);
     unsigned BaseType() const { return (bits >> 12) & 0x1f; }
     TupleType() {}                                  // sets nothing
@@ -45,12 +64,12 @@ public:
     // Members that files declared for themselves before they used this header, in the form most of them had.
     __forceinline unsigned Base() const { return (bits >> 12) & 0x1f; }
     unsigned short size() const { return (unsigned short)bits & 0xfff; }
-    __forceinline unsigned short Size() const { return (unsigned short)bits & 0xfff; }
+    TUPLETYPE_SIZE unsigned short Size() const { return (unsigned short)bits & 0xfff; }
 private:
-    void Init(TyBaseType base, unsigned short size, TyFEAlign align);
+    TUPLETYPE_INIT void Init(TyBaseType base, unsigned short size, TyFEAlign align);
 public:
-    __forceinline TupleType(TyBaseType base, unsigned short size) { Init(base, size, (TyFEAlign)0); }
-    __forceinline TupleType(TyBaseType base, unsigned short size, TyFEAlign align) { Init(base, size, align); }
+    TUPLETYPE_MAKE TupleType(TyBaseType base, unsigned short size) { Init(base, size, (TyFEAlign)0); }
+    TUPLETYPE_MAKE TupleType(TyBaseType base, unsigned short size, TyFEAlign align) { Init(base, size, align); }
     int CanEnreg() const;
     int GetIndex() const;
     __int64 MaxInt() const;
@@ -257,6 +276,8 @@ public:
         struct { char _at1c_memFlags[4]; unsigned memFlags; };
         struct { char _at1c_operandFlagsLow[4]; unsigned char operandFlagsLow; };
         struct { char _at1c_operandFlags_0[4]; unsigned operandFlags_0 : 8; };
+        struct { char _at1c_isUnordered[4]; unsigned char isUnordered : 1; };
+        struct { char _at1c_segmentPrefix[4]; unsigned : 4; unsigned field_1c_4_2 : 2; unsigned : 4; unsigned segmentPrefix : 3; };
         struct { char _at1c_operandFlags_u8[4]; unsigned char operandFlags_u8; };
         struct { char _at1c_pad2[4]; char pad2[0xc]; };
         struct { char _at1c_pad_1c[4]; char pad_1c[8]; };
@@ -574,6 +595,7 @@ public:
         struct { char _at44_indexTable[44]; Tuple *indexTable; };
         struct { char _at47_labelFlags[47]; unsigned char labelFlags; };
         struct { char _at48_argumentBytes[48]; unsigned argumentBytes; };
+        struct { char _at48_callFlags48[48]; unsigned char callFlags48; };
         struct { char _at48_id[48]; unsigned short id; };
         struct { char _at48_intrinsic[48]; unsigned short intrinsic; };
         struct { char _at48_jumpTable[48]; Tuple *jumpTable; };
@@ -759,7 +781,7 @@ public:
     static Tuple *MakeInstr(unsigned long op, TupleType type,
                             void (__fastcall *insert)(Tuple *, Tuple *), Tuple *t);
     static Tuple *AppendSrc(Tuple *a, Tuple *b);
-    static Tuple *FindUse(Tuple *t, Tuple **out);
+    TUPLE_FINDUSE static Tuple *FindUse(Tuple *t, Tuple **out);
     static void RemoveFromBranchList(Tuple *list, Tuple *t);
     static Tuple *AddToBranchList(Tuple *a, Tuple *b);
     static Tuple *MakeTmpBinary(unsigned long opcode, TupleType type, Tuple *a, Tuple *b,
@@ -773,7 +795,7 @@ public:
     static Tuple *MakeHshSym(unsigned long op, TupleType type, Tuple *a, Tuple *b);
     static Tuple *FindSrcRegInterf(Tuple *t, tagSYM *sym);
     static Tuple *FindDstRegInterf(Tuple *t, tagSYM *sym);
-    static Tuple *FindUseSym(Tuple *t, tagSYM *sym, Tuple **out);
+    TUPLE_FINDUSE static Tuple *FindUseSym(Tuple *t, tagSYM *sym, Tuple **out);
     static Tuple *ReplaceAndUnlinkSrc(Tuple *t, Tuple *a, Tuple *b);
     static Tuple *ReplaceAndUnlinkDst(Tuple *t, Tuple *a, Tuple *b);
     static Tuple *PrependSrc(Tuple *t, Tuple *a);

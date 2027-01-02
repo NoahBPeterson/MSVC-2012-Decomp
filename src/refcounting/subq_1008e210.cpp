@@ -1,61 +1,18 @@
 // Removes the reference-count instructions (opcodes 0x520..0x522) that the lifetime of their operand makes redundant.
 
+#define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
 #include "func.h"
 #include "block.h"
 #include <map>
 #include "pool.h"
 #include "context.h"
+#include "tuple.h"
+#include "symbol.h"
 
 class Tuple;
-class TupleType {
-public:
-    unsigned bits;
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-};
-struct tagSYM {
-    char field_0[8];
-    unsigned char kind;
-    char field_9[0xb];
-    int lifetime;                                   // 0x14
-};
 enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
 typedef void (__fastcall *InsertFn)(Tuple *, Tuple *);
 
-class Tuple {
-public:
-    Tuple *leaf;                                    // 0x00: of a use in the def-use lists
-    Tuple *next;
-    int opcode;
-    unsigned char kind, flags;
-    char field_e[2];
-    TupleType type;                                 // 0x10
-    unsigned field_14;                              // the SSA number, above two flag bits
-    Tuple *prev;                                    // 0x18
-    int field_1c;
-    unsigned short line;                            // 0x20
-    char field_22[2];
-    tagSYM *sym;                                    // 0x24; an instruction's flags are at 0x26
-    int field_28, field_2c;
-    Tuple *src, *dst;                               // 0x30
-    int field_38;
-    Tuple *inlineList;                              // 0x3c
-
-    __forceinline unsigned char &instrFlags() { return ((unsigned char *)&sym)[2]; }
-
-    void set_ssa_DefNo(unsigned value);
-    static Tuple *Copy(Tuple *, tagMEMPOOL);
-    static Tuple *MakeIntConst(TupleType, __int64);
-    static Tuple *MakeTmpVar(TupleType);
-    static Tuple *MakeUnary(unsigned long, TupleType, Tuple *, Tuple *, InsertFn, Tuple *);
-    static Tuple *ReplaceSrc(Tuple *, Tuple *, Tuple *);
-    static Tuple *ReplaceRefInstrLeaf(Tuple *, Tuple *, Tuple *);
-    static Tuple *ChangeLeafType(Tuple *, TupleType);
-    static void SetManagedInfoFromTuple(Tuple *, Tuple *);
-    static void SetLinenumbers(Tuple *, Tuple *);
-    static void InsertAfter(Tuple *, Tuple *);
-    static void InsertBefore(Tuple *, Tuple *);
-    static void Remove(Tuple *, int);
-};
 
 struct TupleList {
     TupleList *next;
@@ -123,6 +80,12 @@ static __forceinline SsaDefUses &UsesOf(unsigned number)
     return uses;
 }
 
+// The flags byte of an instruction, which sits in the bytes that hold its symbol.
+static __forceinline unsigned char &InstrFlagsOf(Tuple *t)
+{
+    return t->instrFlags;
+}
+
 static __forceinline RefLifetimeInfo *InfoOf(LifetimeMap &lifetimes, int number)
 {
     return lifetimes[number];
@@ -160,12 +123,12 @@ void RefCountingOpt::RemoveRedundent(tagFUNC *func)
                 SsaRemoveAllUses(t);
                 next = RemoveRefInstr(func, t);
             }
-        } else if (t->instrFlags() & 2) {
+        } else if (InstrFlagsOf(t) & 2) {
             Tuple *src = t->src;
             RefLifetimeInfo *srcInfo = InfoOf(lifetimes, LifetimeOf(src));
             Tuple *def = DefinedBySingleLifetime(src, srcInfo);
             if (srcInfo->merged) {
-                t->instrFlags() &= ~2;
+                InstrFlagsOf(t) &= ~2;
                 continue;
             }
             Tuple *assign;
@@ -189,11 +152,11 @@ void RefCountingOpt::RemoveRedundent(tagFUNC *func)
             Tuple *tmp = Tuple::MakeTmpVar(def->type);
             Tuple::SetManagedInfoFromTuple(tmp, def);
             Tuple *copy = Tuple::MakeUnary(0x510, def->type, tmp, def, Tuple::InsertAfter, instr->prev);
-            tmp->field_14 = (tmp->field_14 & ~1) | 2;
+            tmp->ssaBits = (tmp->ssaBits & ~1) | 2;
             tmp->set_ssa_DefNo(SsaAddForwardEdge());
             tmp->prev = copy;
             for (unsigned i = 0;;) {
-                unsigned number = instr->field_14 >> 2;
+                unsigned number = instr->ssaBits >> 2;
                 if (i >= tlsContext.uses[number].count)
                     break;
                 Tuple *use = UsesOf(number).list[i].def;
@@ -202,7 +165,7 @@ void RefCountingOpt::RemoveRedundent(tagFUNC *func)
                     Tuple *old = use->leaf;
                     SsaRemoveAllUses(user);
                     Tuple *value = Tuple::Copy(tmp, MEMPOOL_DEFAULT);
-                    value->field_14 &= ~3;
+                    value->ssaBits &= ~3;
                     value->set_ssa_DefNo(0);
                     value->prev = tmp;
                     Tuple::ChangeLeafType(value, old->type);
@@ -213,7 +176,7 @@ void RefCountingOpt::RemoveRedundent(tagFUNC *func)
                     SsaAddAllUses(user);
                 }
                 // The use is gone from the list when it was replaced.
-                if (tlsContext.uses[instr->field_14 >> 2].list[i].def == use)
+                if (tlsContext.uses[instr->ssaBits >> 2].list[i].def == use)
                     i++;
             }
             next = assign->next;

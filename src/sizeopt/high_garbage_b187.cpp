@@ -1,41 +1,11 @@
 // SzoHiGarbage (sizeopt.obj): walks a block backwards and finds how many high bits of each value nobody reads, so that
 // instructions can be made smaller or dropped. The original of this function is compiled for speed.
 // build: /O2
+#define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
 #include "func.h"
 #include "block.h"
 #include "context.h"
-struct tagSYM;
-
-class TupleType {
-public:
-    unsigned bits;                                 // bits 12..16: the base type
-    __forceinline unsigned BaseType() const { return (bits >> 12) & 0x1f; }
-};
-
-class Tuple {
-public:
-    void *vtable;                   // 0x00
-    Tuple *next;                    // 0x04
-    unsigned opcode;                // 0x08
-    volatile unsigned char kind;    // 0x0c
-    unsigned char flags;            // 0x0d
-    unsigned char field_e;          // 0x0e
-    unsigned char condition;        // 0x0f
-    TupleType type;                 // 0x10
-    int field_14;                   // 0x14
-    union { Tuple *prev; Tuple *ud_link; };          // 0x18
-    union { void *block; unsigned operandFlags; };   // 0x1c
-    unsigned short line;            // 0x20
-    unsigned short field_22;        // 0x22
-    union { int field_24; tagSYM *sym; };            // 0x24
-    union { int field_28; tagSYM *reg; };            // 0x28
-    union { int field_2c; tagSYM *indirectSym; };    // 0x2c
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-    int field_38;                   // 0x38
-    int field_3c;                   // 0x3c
-
-};
+#include "tuple.h"
 
 
 // The symbol fields the size-optimisation passes read.
@@ -80,7 +50,7 @@ static __forceinline SzoSym *Sym(Tuple *t)
 
 static __forceinline unsigned char Kind(Tuple *t)
 {
-    unsigned char kind = t->kind;
+    unsigned char kind = *(volatile unsigned char *)&t->kind;
     _ReadWriteBarrier();
     return kind;
 }
@@ -104,7 +74,7 @@ static __forceinline unsigned short typeSize(Tuple *t)
 
 static __forceinline unsigned regKindMask(Tuple *t)
 {
-    unsigned mask = (1u << t->kind) & 6;
+    unsigned mask = (1u << *(volatile unsigned char *)&t->kind) & 6;
     if (!mask)
         return 0;
     return mask;
@@ -138,17 +108,17 @@ int __fastcall SzoHiGarbage(tagBLOCK *block)
     Tuple *next;
     for (Tuple *t = block->end->prev; t != first; t = next) {
         next = t->prev;
-        unsigned char kind = t->kind;
+        unsigned char kind = *(volatile unsigned char *)&t->kind;
         if (kind >= 0xd && (kind == 0xd || (unsigned char)(kind - 0x11) <= 0xa))
             continue;
 
-        if (t->type.BaseType() == 5 || t->type.BaseType() == 0xf)
+        if (t->type.Base() == 5 || t->type.Base() == 0xf)
             continue;
-        if (t->type.BaseType() == 0xc && typeSize(t) <= 0x10)
+        if (t->type.Base() == 0xc && typeSize(t) <= 0x10)
             continue;
-        if (t->type.BaseType() == 0xd && typeSize(t) <= 0x10)
+        if (t->type.Base() == 0xd && typeSize(t) <= 0x10)
             continue;
-        if (t->type.BaseType() == 0xe && typeSize(t) <= 0x10)
+        if (t->type.Base() == 0xe && typeSize(t) <= 0x10)
             continue;
         if (typeSize(t) > 8)
             continue;
@@ -165,7 +135,7 @@ int __fastcall SzoHiGarbage(tagBLOCK *block)
             if (!IsInteger(s))
                 continue;
             int size = typeSize(s);
-            if (size + sym->field_28 > 4 || t->opcode == 0x51c)
+            if (size + sym->field_28 > 4 || t->opcode_u32 == 0x51c)
                 continue;
             if (Offset(sym) + size == 1)
                 setHiGarbage(sym, 0x38);
@@ -192,7 +162,7 @@ int __fastcall SzoHiGarbage(tagBLOCK *block)
         }
         if (!t->dst)
             continue;
-        if (t->opcode == 0x510)
+        if (t->opcode_u32 == 0x510)
             next = SmdDeleteHalfInit(t);
         if (IsDefined(t->dst) && typeSize(t) > 1 && SzoInstrChangeable(t, 1) && SmdResizeWorthIt(t, 1)) {
             SzoResizeInstr(t, 1);
@@ -207,7 +177,7 @@ int __fastcall SzoHiGarbage(tagBLOCK *block)
             changed = 1;
         }
         Tuple *dst = t->dst;
-        if (IsDefined(dst) && t->opcode == 0x531 && Kind(t->src->next) == 7) {
+        if (IsDefined(dst) && t->opcode_u32 == 0x531 && Kind(t->src->next) == 7) {
             // An `and` whose mask keeps every bit that somebody reads.
             int bits = 0x40 - Sym(dst)->field_39;
             unsigned __int64 mask = (unsigned __int64)((__int64)0x8000000000000000i64 >> (bits - 1)) >> (0x40 - bits);
@@ -217,11 +187,11 @@ int __fastcall SzoHiGarbage(tagBLOCK *block)
                 continue;
             }
         }
-        if (((1 << dst->kind) & 6) && Sym(dst)->field_18 && Sym(dst)->field_39) {
+        if (((1 << *(volatile unsigned char *)&dst->kind) & 6) && Sym(dst)->field_18 && Sym(dst)->field_39) {
             int garbage = SzoInstrPropagatesHiGarbage(t);
             if (garbage) {
                 for (Tuple *s = t->src; s; s = s->next) {
-                    if ((s->operandFlags & 0x80) || !((1 << s->kind) & 6) || !Sym(s)->field_18)
+                    if ((s->operandFlags & 0x80) || !((1 << *(volatile unsigned char *)&s->kind) & 6) || !Sym(s)->field_18)
                         continue;
                     if (!Sym(s)->field_28 && garbage > Sym(s)->field_39)
                         setHiGarbage(Sym(s), (unsigned char)garbage);

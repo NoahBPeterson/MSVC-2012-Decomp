@@ -1,48 +1,10 @@
 // The SSA peephole that turns a VINSERT128 of a value into its own upper half into a broadcast from memory.
 #include "context.h"
-struct tagSYM {
-    char pad_0[8];
-    unsigned char kind;             // 8
-    char pad_9[0x17];
-    unsigned number;                // 0x20
-};
-struct tagBLOCK;
-
 enum TyBaseType { TY_NONE };
 enum TyFEAlign { TY_ALIGN };
-class TupleType {
-public:
-    unsigned bits;                  // bits 0..11: the size, 12..16: the base type
-    TupleType() {}
-    TupleType(const TupleType &other) : bits(other.bits) {}
-    TupleType(TyBaseType base, unsigned short size) { Init(base, size, TY_ALIGN); }
-    TyBaseType Base() const { return (TyBaseType)(bits >> 12 & 0x1f); }
-    // The __assume keeps the shift and the mask together.
-    TyBaseType CheckedBase() const { unsigned base = bits >> 12 & 0x1f; __assume(base < 32); return (TyBaseType)base; }
-    unsigned short Size() const { return bits & 0xfff; }
-    static bool EquivType(const TupleType &a, const TupleType &b);
-private:
-    void Init(TyBaseType, unsigned short, TyFEAlign);
-};
-
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                    // 0x04
-    unsigned opcode;                // 0x08
-    unsigned char kind;             // 0x0c
-    char pad_d[3];
-    TupleType type;                 // 0x10
-    unsigned field_14;              // 0x14: the SSA definition number above two flag bits
-    union { Tuple *prev; Tuple *ud_link; };     // 0x18
-    unsigned operandFlags;          // 0x1c
-    char pad_20[8];
-    union { tagSYM *reg; __int64 value; };      // 0x28
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-
-    static Tuple *ChangeLeafType(Tuple *leaf, TupleType type);
-};
+// The original leaves it to the compiler whether this TupleType constructor is put in line.
+#define TUPLETYPE_MAKE
+#include "symbol.h"
 
 struct SsaDefUses {
     unsigned count;
@@ -57,6 +19,12 @@ Tuple *PpSsaDefInRange(Tuple *first, Tuple *last, Tuple *leaf);
 void PpSsaTupAppendSrc(Tuple *t, Tuple *src);
 void PpSsaTupRemoveSrc(Tuple *t, Tuple *src);
 unsigned long MapOpcode(unsigned long opcode);
+
+// The __assume keeps the shift and the mask together.
+static __forceinline TyBaseType CheckedBase(const TupleType *type) { unsigned base = type->bits >> 12 & 0x1f; __assume(base < 32); return (TyBaseType)base; }
+
+// Not forced in line: the original has it as a function of its own.
+static unsigned short SizeOf(const TupleType &type) { return type.bits & 0xfff; }
 
 static __forceinline int KindIn(unsigned char kind, int kinds)
 {
@@ -90,13 +58,13 @@ static __forceinline unsigned UseCount(Tuple *def)
 {
     CContext *state = &tlsContext;
     __assume(state != 0);
-    return state->uses[def->field_14 >> 2].count;
+    return state->uses[def->ssaBits >> 2].count;
 }
 
 static __forceinline __int64 IntValue(Tuple *leaf) { __assume(leaf != 0); return leaf->value; }
 static __forceinline bool IsMemory(Tuple *leaf) { return leaf->kind == 6 || leaf->kind == 2; }
 
-// @ 0x1021fda0 forced conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; frame align pad; reg t1567 ecx
+// @ 0x1021fda0 forced conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; frame align pad; reg t1535 ecx
 int PpSsaVINSERT128(Tuple *t, Tuple **out)
 {
     Tuple *leaf = t->src;
@@ -112,7 +80,7 @@ int PpSsaVINSERT128(Tuple *t, Tuple **out)
     Tuple *definition;
     Tuple *def = PpSsaFindDef(leaf, &definition);
     unsigned size;
-    switch (def->opcode) {
+    switch (def->opcode_u32) {
     case 0x13f:
     case 0x329:
         leaf = def->src;
@@ -121,7 +89,7 @@ int PpSsaVINSERT128(Tuple *t, Tuple **out)
             if (!inner || !IsPhysReg(leaf) || UseCount(inner) != 1)
                 return 0;
             def = PpSsaFindDef(leaf, &definition);
-            if (def->opcode != 0x154 && def->opcode != 0x33e)
+            if (def->opcode_u32 != 0x154 && def->opcode_u32 != 0x33e)
                 return 0;
             leaf = def->src;
         }
@@ -149,7 +117,7 @@ int PpSsaVINSERT128(Tuple *t, Tuple **out)
         if (UseCount(link) != 2)
             return 0;
         def = PpSsaFindDef(leaf, &definition);
-        switch (def->opcode) {
+        switch (def->opcode_u32) {
         case 0x13e:
         case 0x151:
         case 0x154:
@@ -163,7 +131,7 @@ int PpSsaVINSERT128(Tuple *t, Tuple **out)
             return 0;
         }
         leaf = def->src;
-        if (TupleType::EquivType(t->type, g_103fa2b4) || t->type.Base() == 0xc && t->type.Size() <= 0x10)
+        if (TupleType::EquivType(t->type, g_103fa2b4) || t->type.Base() == 0xc && SizeOf(t->type) <= 0x10)
             size = 4;
         else
             size = 8;
@@ -179,7 +147,7 @@ int PpSsaVINSERT128(Tuple *t, Tuple **out)
             if (!inner || !IsPhysReg(leaf) || UseCount(inner) != 1)
                 return 0;
             def = PpSsaFindDef(leaf, &definition);
-            if (def->opcode != 0x13e && def->opcode != 0x328)
+            if (def->opcode_u32 != 0x13e && def->opcode_u32 != 0x328)
                 return 0;
             leaf = def->src;
         }
@@ -194,11 +162,11 @@ int PpSsaVINSERT128(Tuple *t, Tuple **out)
         return 0;
     if (PpSsaDefInRange(def->next, t->prev, leaf))
         return 0;
-    if (t->opcode == 0x4c3)
-        t->opcode = MapOpcode(size == 4 ? 0x4c7 : 0x4c8);
+    if (t->opcode_u32 == 0x4c3)
+        t->opcode_u32 = MapOpcode(size == 4 ? 0x4c7 : 0x4c8);
     else
-        t->opcode = MapOpcode(size == 4 ? 0x2ec : 0x2eb);
-    Tuple::ChangeLeafType(leaf, TupleType(t->type.CheckedBase(), size));
+        t->opcode_u32 = MapOpcode(size == 4 ? 0x2ec : 0x2eb);
+    Tuple::ChangeLeafType(leaf, TupleType(CheckedBase(&t->type), size));
     PpSsaTupAppendSrc(t, leaf);
     PpSsaTupRemoveSrc(t, t->src);
     PpSsaTupRemoveSrc(t, t->src);

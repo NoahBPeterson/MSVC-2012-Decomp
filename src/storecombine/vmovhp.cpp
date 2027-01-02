@@ -1,5 +1,8 @@
 // build: ltcg
 // storecombine.obj: two halves of a vector moved one after the other (VMOVLP and VMOVHP) become one unaligned move.
+#define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
+#include "tuple.h"
+#include "symbol.h"
 #include "accessors.h"
 #include "context.h"
 
@@ -7,57 +10,12 @@ extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
 CHECKED_READ(kind)
-CHECKED_READ(regSym)
+CHECKED_READ(reg)
 CHECKED_READ(dst)
-CHECKED_READ(bits)
+CHECKED_READ(ssaBits)
 CHECKED_READ(uses)
 
 extern const unsigned long RegAttrib[];
-
-class TupleType {
-public:
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    __forceinline TupleType &operator=(const TupleType &other) { bits = other.bits; return *this; }
-    static bool EquivType(const TupleType &, const TupleType &);
-    __forceinline unsigned short Size() const { return (unsigned short)bits & 0xfff; }
-    unsigned bits;
-};
-
-// The symbol of an operand.
-struct RegSym {
-    char field_0[8];
-    unsigned char kind;             // 0x08: 1 for a register
-    char field_9[0x17];
-    int reg;                        // 0x20, an index into RegAttrib
-    int field_24;
-    long offset;                    // 0x28
-};
-
-class Tuple {
-public:
-    static void RemoveDst(Tuple *t, Tuple *op);
-    static Tuple *AppendDst(Tuple *t, Tuple *op);
-    static Tuple *ChangeLeafType(Tuple *leaf, TupleType type);
-
-    void *vtable;
-    Tuple *next;                    // 0x04
-    int opcode;                     // 0x08
-    unsigned char kind;             // 0x0c
-    char field_d[3];
-    TupleType type;                 // 0x10
-    unsigned bits;                  // 0x14: an SSA definition's number in the bits above the low two
-    Tuple *prev;                    // 0x18: for an operand, its definition
-    char field_1c[8];
-    RegSym *sym;                    // 0x24
-    RegSym *regSym;                 // 0x28
-    union {
-        int field_2c;
-        RegSym *indirectSym;        // of an indirection
-    };
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-    long displacement;              // 0x38, of an indirection
-};
 
 struct SsaUse {
     void *sym;
@@ -89,7 +47,7 @@ unsigned long MapOpcode(unsigned long opcode);
 
 static __forceinline bool IsRegister(Tuple *t)
 {
-    return Read_kind(t) == 1 && Read_regSym(t) && t->regSym->kind == 1;
+    return Read_kind(t) == 1 && Read_reg(t) && t->reg->kind == 1;
 }
 
 // The mask is kept in a local, or the test of it becomes a `test`.
@@ -106,7 +64,7 @@ static __forceinline bool CanRewrite(Tuple *t)
 {
     if (!KindMask(t, 6) && !KindMask(t, 0x60))
         return false;
-    if (IsRegister(t) && (RegAttrib[t->regSym->reg] & 4))
+    if (IsRegister(t) && (RegAttrib[t->reg->reg] & 4))
         return false;
     if (!t->prev)
         return false;
@@ -128,7 +86,7 @@ static __forceinline bool IsLowHalfLoad(Tuple *t)
 static __forceinline SsaDefUses &UsesOf(Tuple *def)
 {
     _ReadWriteBarrier();
-    return tlsContext.uses[def->bits >> 2];
+    return tlsContext.uses[def->ssaBits >> 2];
 }
 
 // The real body (its own copy: src/ssapeepscommon/definitions.cpp): the link knew that it stores to *link alone.
@@ -137,7 +95,7 @@ __declspec(noinline) Tuple *PpSsaFindDef(Tuple *t, Tuple **link)
     Tuple *def = t->prev;
     *link = def;
     if (def) {
-        int tag = def->bits & 3;
+        int tag = def->ssaBits & 3;
         __assume(tag <= 3);
         if ((unsigned char)tag == 2)
             return def->prev;
@@ -151,7 +109,7 @@ static __forceinline int HasDefinition(Tuple *leaf)
     unsigned char kind = leaf->kind;
     if (!KindMask(leaf, 6) && !KindMask(leaf, 0x60))
         return 0;
-    if (kind == 1 && leaf->regSym && leaf->regSym->kind == 1 && (RegAttrib[leaf->regSym->reg] & 4))
+    if (kind == 1 && leaf->reg && leaf->reg->kind == 1 && (RegAttrib[leaf->reg->reg] & 4))
         return 0;
     return leaf->prev != 0;
 }
@@ -181,7 +139,7 @@ int PpSsaVMOVHP(Tuple *t, Tuple **out)
     Tuple *dst = Read_dst(t);
     if (!KindMask(src, 6) && !KindMask(src, 0x60))
         return 0;
-    if (IsRegister(src) && (RegAttrib[src->regSym->reg] & 4))
+    if (IsRegister(src) && (RegAttrib[src->reg->reg] & 4))
         return 0;
     Tuple *link = src->prev;
     if (!link)
@@ -204,14 +162,14 @@ int PpSsaVMOVHP(Tuple *t, Tuple **out)
         if (IsLowHalfLoad(other)) {
             CContext *tls = &tlsContext;
             __assume(tls != 0);
-            if (tls->uses[other->dst->bits >> 2].count != 1)
+            if (tls->uses[other->dst->ssaBits >> 2].count != 1)
                 return 0;
             first = other;
             second = t;
         } else {
-            if (tlsContext.uses[t->dst->bits >> 2].count != 1)
+            if (tlsContext.uses[t->dst->ssaBits >> 2].count != 1)
                 return 0;
-            other = tlsContext.uses[t->dst->bits >> 2].list->use;
+            other = tlsContext.uses[t->dst->ssaBits >> 2].list->use;
             if (!IsLowHalfLoad(other))
                 return 0;
             first = t;

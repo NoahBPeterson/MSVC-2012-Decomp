@@ -2,36 +2,11 @@
 #include "func.h"
 #include "fesymbol.h"
 #include "block.h"
+#include "tuple.h"
 struct tagREGION;
 struct tagPROBEINFO { int field_0; int type; };
 struct tagARC;
 class Tuple;
-#pragma pack(push, 1)
-#pragma pack(pop)
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;                    // 0x04
-    int opcode;                     // 0x08
-    unsigned char kind;             // 0x0c
-    unsigned char flags;            // 0x0d
-    unsigned char field_e;
-    unsigned char condition;
-    Tuple *user;                    // 0x10
-    int field_14;
-    Tuple *prev;                    // 0x18
-    tagBLOCK *block;                // 0x1c
-    int line;
-    tagSYMBOL *sym;                 // 0x24
-    union { tagPROBEINFO *probe; tagBLOCK *start; };    // 0x28
-    tagSYMBOL *labelSym;            // 0x2c
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-    int field_38;
-    int field_3c;
-    static Tuple *FindNextLabelOrInstr(Tuple *);
-    void __thiscall set_region(tagREGION *);
-};
 // Whether the branch keeps its condition with it: a compare-and-branch, or one that is more than a jump.
 static __forceinline bool IsCompound(Tuple *t)
 {
@@ -67,7 +42,7 @@ int FgTryEpilogMerge(tagFUNC *func, Tuple *label, tagFGDAGGRAPH *first, tagFGDAG
     if (FgTryCommonTailMerge(func, label))
         changed = 1;
     for (Tuple *ref = label->src; ref; ref = ref->next) {
-        Tuple *jump = ref->user;
+        Tuple *jump = (Tuple *)ref->type.bits;   // here the word at 0x10 is the tuple that refers to the label
         if (jump->kind == 0x11 && !IsCompound(jump) && !(jump->flags & 8) && FgTryTailMerge(jump, first, second, again))
             changed = 1;
     }

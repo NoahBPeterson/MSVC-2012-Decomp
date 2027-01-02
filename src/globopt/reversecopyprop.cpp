@@ -5,68 +5,14 @@
 #include "block.h"
 #include "accessors.h"
 #include "context.h"
+// The copy is in line here.
+#define TUPLETYPE_COPY __forceinline
+#include "symbol.h"
 
 class Tuple;
 struct tagSYM;
 struct tagSYMINFO;
 struct tagGOPTLIST;
-
-class TupleType {
-public:
-    union {
-        unsigned bits;
-        struct {
-            unsigned sizeAndBase : 17;              // bits 0..11: the size, bits 12..16: the base type
-            unsigned flags : 15;
-        };
-    };
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    __forceinline unsigned Base() const { return (bits >> 12) & 0x1f; }
-    __forceinline unsigned short Size() const { return bits & 0xfff; }
-    __forceinline void SetSizeAndBase(TupleType other) { bits ^= (bits ^ other.bits) & 0x1ffff; }
-    int IsCompatibleWith(TupleType other) const;
-};
-
-class Tuple {
-public:
-    void *vtable;                                   // 0x00
-    Tuple *next;                                    // 0x04
-    int opcode;                                     // 0x08
-    unsigned char kind;                             // 0x0c
-    unsigned char flags;                            // 0x0d: 1 an instruction, 0x40 a copy this pass is to look at
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;                                 // 0x10
-    int field_14;
-    Tuple *prev;                                    // 0x18
-    unsigned operandFlags;                          // 0x1c
-    unsigned short line;                            // 0x20
-    unsigned short field_22;
-    tagSYM *sym;                                    // 0x24
-    int field_28;
-    int field_2c;                                   // 0x2c
-    Tuple *src;                                     // 0x30
-    Tuple *dst;                                     // 0x34
-
-    static void SetInstrBlock(struct tagFUNC *func);
-    static unsigned char QuerySideEffectHelper(Tuple *t, unsigned char how);
-    static Tuple *ReplaceDst(Tuple *t, Tuple *oldDst, Tuple *newDst);
-    static Tuple *ReplaceSrc(Tuple *t, Tuple *oldSrc, Tuple *newSrc);
-    static Tuple *FindUse(Tuple *t, Tuple **use);
-    static void Remove(Tuple *t, int how);
-};
-
-struct tagSYM {
-    TupleType type;                                 // 0x00
-    void *symbol;                                   // 0x04
-    unsigned char storage;                          // 0x08
-    unsigned char field_9[0xf];
-    Tuple *definition;                              // 0x18
-    char field_1c[0x20];
-    void *uses;                                     // 0x3c
-    char field_40[8];
-    void *conflicts;                                // 0x48
-};
 
 struct tagGOPTLIST {
     tagGOPTLIST *next;
@@ -138,6 +84,11 @@ static __forceinline int IsIntegerType(TupleType type)
     return mask;
 }
 
+static __forceinline void SetSizeAndBase(TupleType *type, TupleType other)
+{
+    type->bits ^= (type->bits ^ other.bits) & 0x1ffff;
+}
+
 static __forceinline int IsCompatible(TupleType a, TupleType b)
 {
     return a.IsCompatibleWith(b);
@@ -190,6 +141,11 @@ static __forceinline unsigned char CanReverse(tagSYMINFO *info, Tuple *copy, Tup
     return ok;
 }
 
+static __forceinline unsigned short SizeOf(const TupleType *type)
+{
+    return type->bits & 0xfff;
+}
+
 // The definition assigns the copy's destination, in the copy's type.
 static __forceinline void RetargetDefinition(Tuple *def, Tuple *copy, TupleType type)
 {
@@ -197,8 +153,8 @@ static __forceinline void RetargetDefinition(Tuple *def, Tuple *copy, TupleType 
     Tuple *src = def->src;
     if (src->kind != 0) {
         if (src->kind <= 2) {
-            if (IsIntegerType(def->type) && (def->type.Size() > 8 || MdmPutShorteningConverts()) &&
-                def->type.Size() > type.Size()) {
+            if (IsIntegerType(def->type) && (SizeOf(&def->type) > 8 || MdmPutShorteningConverts()) &&
+                SizeOf(&def->type) > SizeOf(&type)) {
                 Tuple *where = def->prev;
                 RdrAddCvts(&src, type, &where);
                 Tuple::ReplaceSrc(def, def->src, src);
@@ -285,10 +241,10 @@ void GoptReverseCopyProp(tagFUNC *func)
                     if (sym != srcSym)
                         continue;
                     TupleType type = def->dst->type;
-                    Tuple::ReplaceDst(def, def->dst, Read_dst(t))->type.SetSizeAndBase(type);
+                    SetSizeAndBase(&Tuple::ReplaceDst(def, def->dst, Read_dst(t))->type, type);
                 }
                 Tuple::Remove(t, 0);
-                if (!sym->uses && !sym->conflicts)
+                if (!sym->uses_3c_p && !sym->conflicts_48_p)
                     SymFree(sym);
             }
         }

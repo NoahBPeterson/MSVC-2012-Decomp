@@ -3,11 +3,13 @@
 // puts a pair of markers around each group of states that can be destroyed together.
 // build: ltcg /Zc:wchar_t-
 // (ltcg: the original knows which registers InsertListAfter and SetLinenumbers leave alone.)
+#define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
 #include "context.h"
 
 class Tuple;
 struct tagSYM;
 struct tagSYMBOL;
+#include "tuple.h"
 
 struct _eh_info {
     int field_0;
@@ -42,60 +44,6 @@ struct EHAUX {
     StateNode *nodes;                               // +0x10
     int field_14;
     unsigned char field_18;
-};
-
-class TupleType {
-public:
-    unsigned bits;
-    TupleType() {}
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-};
-
-class Tuple {
-public:
-    void *field_0;
-    Tuple *next;
-    unsigned long opcode;           // +8
-    unsigned char kind;
-    unsigned char flags;
-    unsigned char field_e;
-    unsigned char condition;
-    TupleType type;                 // +0x10
-    int field_14;
-    Tuple *prev;                    // +0x18
-    int field_1c;
-    unsigned short line;            // +0x20
-    unsigned short field_22;
-    int field_24;
-    Tuple *funclet;                 // +0x28
-    int field_2c;
-    Tuple *src;
-    Tuple *dst;                     // +0x34
-    int field_38;
-    EHAUX *aux;                     // +0x3c
-    int field_40;
-
-    typedef void (__fastcall *Insert)(Tuple *, Tuple *);
-    static Tuple *MakeExcept(unsigned long, TupleType);
-    static void InsertListAfter(Tuple *, Tuple *);
-    static __declspec(noinline) void InsertListAfter(Tuple *, Tuple *, Tuple *);
-    static void InsertBefore(Tuple *, Tuple *);
-    static void InsertAfter(Tuple *, Tuple *);
-    static void Remove(Tuple *, int);
-    static void Unlink(Tuple *);
-    static Tuple *MakeLabel(tagSYMBOL *);
-    static Tuple *MakePragma(unsigned long);
-    static Tuple *MakeTmpReg(TupleType);
-    static Tuple *MakeBranch(unsigned long, unsigned char, Tuple *, Tuple *, Tuple *, Insert, Tuple *);
-    static Tuple *MakeIntConst(TupleType, __int64);
-    static Tuple *MakeSym(unsigned long, TupleType, tagSYM *);
-    static Tuple *MakeTmpBinary(unsigned long, TupleType, Tuple *, Tuple *, Insert, Tuple *);
-    static Tuple *MakeTmpCompare(unsigned long, TupleType, Tuple *, Tuple *, Insert, Tuple *);
-    static Tuple *MakeBinary(unsigned long, TupleType, Tuple *, Tuple *, Tuple *, Insert, Tuple *);
-    static Tuple *CopyUniqueList(Tuple *, Tuple **);
-    static __declspec(noinline) void SetLinenumbers(Tuple *, Tuple *);
-    static Tuple *GetListTail(Tuple *);
-    static Tuple *GetListHead(Tuple *);
 };
 
 extern TupleType g_103fa54c;                        // the type of an int
@@ -158,7 +106,7 @@ static __forceinline Tuple *HeadOf(Tuple *list)
 static __forceinline void SetStates(Tuple *group, _eh_list *states)
 {
     while (group) {
-        EHAUX *aux = group->aux;
+        EHAUX *aux = (EHAUX *)group->dst_3c;
         group = aux->nextGroup;
         aux->states = states;
     }
@@ -169,8 +117,8 @@ static __forceinline void SetStates(Tuple *group, _eh_list *states)
 // @ 0x100bc630 forced 0,1,2,3,4,5,6,34,35,36,37,38,39,7,84,85,87,88,89,90,91,92,59,12,13,14,15,16,41,42,43,18,19,20,21,22,23,24,25,26,86,29,30,31,32,33,46,47,48,49,50,51,52,17,40,73,74,54,55,56,57,58,27,28,44,82,53,8,9,10,11,45,75,68,69,63,64,65,66,60,61,62,67,71/76,77,78,79,80,81,83,93,94,70,72; speed off; frame align on; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; copyprop L119#3 off; copyprop L121#1 off; prio _node$1 47; reg s1427#2 edx; reg s1413#2 edx; reg _states$1#2 esi; reg _states$1#3 esi; reg _states$1#4 esi; reg _lastNode$1#1 ecx; counts entry=10000000 fill L16#1=10000000/0 L19#1=1018826/8981174 L23#1=8691240/2113503 L77#1=8482837/208403 L101#1=8440506/42331 L123#1=8691240/0 L154#1=0/8691240 L167#1=804743/10000000 L171#1=9999916/84 L173#1=10000000/0 L177#1=9878229/121771 L198#2=3708179/67411 L169#1=182896/621847 @21=10804743 @22=0 L77#2=187563/20840 L108#1=202026/27868 L110#1=1448/228446 L114#1=227515/2379 L179#1=82370/39401 L79#1=20840/0 L35#1=1685669/421417 @103=1685669 @104=421417 L66#1=2107086/0 L37#2=400346/0 L42#1=400346/21071 L32#1=906/0; order 5 4 < 3; corder _first$1 < _mark$1 < _pops$1 < _flags$1 < _leave$1 < _t$1 < _result$1 < _lastNode < tv1180
 Tuple *canon_OPDTORACTION(Tuple *t)
 {
-    int left = t->aux->count;
-    unsigned flags = *(unsigned *)((char *)t->aux + 8);
+    int left = ((EHAUX *)t->dst_3c)->count;
+    unsigned flags = *(unsigned *)((char *)t->dst_3c + 8);
     unsigned kind = flags & 7;
     int pops = flags & 0x20;
     Tuple *first = 0;               // of the group being collected
@@ -198,8 +146,8 @@ Tuple *canon_OPDTORACTION(Tuple *t)
                 break;
             case 6:
                 left++;
-                if (info->tuples->field_40 == 0 || (info->tuples->funclet->aux->field_18 & 1)
-                    || (tail && tail->opcode == 0x548))
+                if (info->tuples->field_40 == 0 || (((EHAUX *)info->tuples->funclet->dst_3c)->field_18 & 1)
+                    || (tail && tail->opcode_u32 == 0x548))
                     break;
             default:
                 if (groupCount) {
@@ -212,23 +160,23 @@ Tuple *canon_OPDTORACTION(Tuple *t)
                         if (!tail)
                             tail = start;
                     }
-                    start->aux = (EHAUX *)getmem(0, sizeof(EHAUX));
-                    start->aux->nextGroup = groups;
+                    start->dst_3c = (Tuple *)getmem(0, sizeof(EHAUX));
+                    ((EHAUX *)start->dst_3c)->nextGroup = groups;
                     groups = start;
-                    *(unsigned *)((char *)start->aux + 8) = flags;
-                    start->aux->count = groupCount;
+                    *(unsigned *)((char *)start->dst_3c + 8) = flags;
+                    ((EHAUX *)start->dst_3c)->count = groupCount;
                     groupCount = 0;
-                    start->aux->nodes = nodes;
+                    ((EHAUX *)start->dst_3c)->nodes = nodes;
                     nodes = 0;
                     first = 0;
                     Tuple *end = Tuple::MakeExcept(0x57c, g_103fa54c);
                     Tuple::InsertListAfter(tail, end, 0);
                     tail = end;
-                    end->aux = (EHAUX *)getmem(0, sizeof(EHAUX));
-                    end->aux->start = start;
+                    end->dst_3c = (Tuple *)getmem(0, sizeof(EHAUX));
+                    ((EHAUX *)end->dst_3c)->start = start;
                 }
                 while (groups) {
-                    EHAUX *aux = groups->aux;
+                    EHAUX *aux = (EHAUX *)groups->dst_3c;
                     groups = aux->nextGroup;
                     aux->states = states;
                 }
@@ -252,19 +200,19 @@ Tuple *canon_OPDTORACTION(Tuple *t)
                     start->next = first;
                     first->prev = start;
                 }
-                start->aux = (EHAUX *)getmem(0, sizeof(EHAUX));
-                start->aux->nextGroup = groups;
-                *(unsigned *)((char *)start->aux + 8) = flags;
-                start->aux->count = groupCount;
+                start->dst_3c = (Tuple *)getmem(0, sizeof(EHAUX));
+                ((EHAUX *)start->dst_3c)->nextGroup = groups;
+                *(unsigned *)((char *)start->dst_3c + 8) = flags;
+                ((EHAUX *)start->dst_3c)->count = groupCount;
                 groupCount = 0;
-                start->aux->nodes = nodes;
+                ((EHAUX *)start->dst_3c)->nodes = nodes;
                 nodes = 0;
                 first = 0;
                 Tuple *end = Tuple::MakeExcept(0x57c, g_103fa54c);
                 Tuple::InsertListAfter(tail, end, 0);
                 tail = end;
-                end->aux = (EHAUX *)getmem(0, sizeof(EHAUX));
-                end->aux->start = start;
+                end->dst_3c = (Tuple *)getmem(0, sizeof(EHAUX));
+                ((EHAUX *)end->dst_3c)->start = start;
                 SetStates(start, states);
                 groups = 0;
                 states = 0;
@@ -273,8 +221,8 @@ Tuple *canon_OPDTORACTION(Tuple *t)
                 info->uses++;
                 groupCount++;
                 Tuple *mark = Tuple::MakeExcept(0x581, g_103fa54c);
-                mark->aux = (EHAUX *)getmem(0, sizeof(EHAUX));
-                mark->aux->info = info;
+                mark->dst_3c = (Tuple *)getmem(0, sizeof(EHAUX));
+                ((EHAUX *)mark->dst_3c)->info = info;
                 if (tail)
                     Tuple::InsertListAfter(tail, mark, 0);
                 if (!first)
@@ -341,7 +289,7 @@ Tuple *canon_OPDTORACTION(Tuple *t)
     if (catchState)
         ehstate_push(catchState);
     if (!tail) {
-        t->aux->states = states;
+        ((EHAUX *)t->dst_3c)->states = states;
         return result;
     }
     if (groupCount) {
@@ -352,20 +300,20 @@ Tuple *canon_OPDTORACTION(Tuple *t)
             start->next = first;
             first->prev = start;
         }
-        start->aux = (EHAUX *)getmem(0, sizeof(EHAUX));
-        start->aux->nextGroup = groups;
+        start->dst_3c = (Tuple *)getmem(0, sizeof(EHAUX));
+        ((EHAUX *)start->dst_3c)->nextGroup = groups;
         groups = start;
-        *(unsigned *)((char *)start->aux + 8) = flags;
-        start->aux->count = groupCount;
-        start->aux->nodes = nodes;
+        *(unsigned *)((char *)start->dst_3c + 8) = flags;
+        ((EHAUX *)start->dst_3c)->count = groupCount;
+        ((EHAUX *)start->dst_3c)->nodes = nodes;
         Tuple *end = Tuple::MakeExcept(0x57c, g_103fa54c);
         Tuple::InsertListAfter(tail, end, 0);
         tail = end;
-        end->aux = (EHAUX *)getmem(0, sizeof(EHAUX));
-        end->aux->start = start;
+        end->dst_3c = (Tuple *)getmem(0, sizeof(EHAUX));
+        ((EHAUX *)end->dst_3c)->start = start;
     }
     SetStates(groups, states);
-    if (leave && t->next->opcode == 0x599) {
+    if (leave && t->next->opcode_u32 == 0x599) {
         Tuple *after = t->next;
         result = after->next;
         Tuple::Unlink(after);

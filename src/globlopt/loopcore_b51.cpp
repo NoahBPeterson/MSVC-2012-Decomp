@@ -6,54 +6,10 @@
 #include "accessors.h"
 #include "context.h"
 
-struct tagSYM;
-
-class TupleType {
-public:
-    union {
-        unsigned bits;
-        unsigned short half;        // read again for the second test of a size
-        struct { unsigned size : 12; unsigned rest : 20; };
-    };
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    unsigned short Size() const { return bits & 0xfff; }
-};
-
-class Tuple {
-public:
-    void *vtable;
-    Tuple *next;                    // 0x04
-    int opcode;                     // 0x08
-    unsigned char kind;             // 0x0c
-    unsigned char flags;            // 0x0d
-    short field_e;
-    TupleType type;                 // 0x10
-    int field_14;
-    Tuple *prev;                    // 0x18
-    int field_1c;
-    unsigned short line;            // 0x20
-    unsigned short field_22;
-    union {
-        tagSYM *sym;                // 0x24, of an operand
-        struct { char field_24; unsigned char state; };     // of an instruction: 4 when an increment is optimised away
-    };
-    tagSYM *reg;
-    tagSYM *indirectSym;            // 0x2c
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-
-    static Tuple *FindNextInstr(Tuple *t);
-    static Tuple *FindUse(Tuple *instr, Tuple **use);
-    static void InsertBefore(Tuple *where, Tuple *t);
-    static int CmpLeafs(Tuple *a, Tuple *b);
-    static Tuple *UseLeaf(Tuple *leaf);
-    static Tuple *MakeTmpVar(TupleType type);
-    static Tuple *MakeSym(unsigned long opcode, TupleType type, tagSYM *sym);
-    static Tuple *MakeUnary(unsigned long opcode, TupleType type, Tuple *dst, Tuple *src,
-                            void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-    static Tuple *MakeTmpBinary(unsigned long opcode, TupleType type, Tuple *a, Tuple *b,
-                                void (__fastcall *insert)(Tuple *, Tuple *), Tuple *where);
-};
+// The type's copy constructor is inline here, as the calls need it.
+#define TUPLETYPE_COPY __forceinline
+#include "tuple.h"
+#include "symbol.h"
 
 struct tagGOPTLIST;
 
@@ -63,16 +19,6 @@ struct HashedValue {
     unsigned long opcode;           // 0x04
     TupleType type;                 // 0x08
     Tuple *operands;                // 0x0c
-};
-
-struct tagSYM {
-    char field_0[0x1c];
-    HashedValue *value;             // 0x1c
-    unsigned key;                   // 0x20
-    char field_24[0x10];
-    tagSYM *nextInitial;            // 0x34: the next one of tls_ddc0.initial
-    char field_38[2];
-    unsigned short flags;           // 0x3a
 };
 
 struct tagARC {
@@ -230,12 +176,12 @@ Tuple *LoptMakeLoopCountTemp(tagLOOP *loop, tagFUNC *func)
             }
         }
     }
-    if (TypeSize(loop->count) < 8 && (int)(*(volatile unsigned short *)&loop->count->type.half & 0xfff) == PointerSize())
-        CountType().size = PointerSize();
+    if (TypeSize(loop->count) < 8 && (int)(*(volatile unsigned short *)&loop->count->type.bits & 0xfff) == PointerSize())
+        CountType().sizeBits = PointerSize();
 
     Tuple *count = Tuple::MakeTmpVar(CountType());
     tagSYM *sym = count->sym;
-    sym->flags |= 1;
+    sym->gflags |= 1;
     SbvSetBit(tlsContext.tls_dd8c, sym->key);
     SbvSetBit(tlsContext.tls_de14, sym->key);
     tlsContext.initializerPlace = loop->preheader->last;

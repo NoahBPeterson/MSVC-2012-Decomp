@@ -3,37 +3,14 @@
 //
 // The layouts are read off 17.00.61030. Linked by itself: the original's stack slots show that the link saw
 // PpSsaFindDef (its body is repeated below) not keep its output pointer.
+#define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
 #include "context.h"
+#include "symbol.h"
 
 class Tuple;
 
 enum TyBaseType { TY_BASE_DEFAULT = 0 };
 enum TyFEAlign { TY_ALIGN_DEFAULT = 0 };
-
-struct SizeAndBase { unsigned short size : 12; unsigned short base : 4; };
-
-class TupleType {
-public:
-    union {
-        unsigned bits;              // 0x00
-        struct { unsigned short size : 12; unsigned short base : 4; unsigned short align; };
-        SizeAndBase half;
-    };
-    __forceinline TupleType() : bits(0) {}
-    __forceinline TupleType(const TupleType &other) : bits(other.bits) {}
-    __forceinline TupleType(TyBaseType base, unsigned short type, TyFEAlign align) { Init(base, type, align); }
-private:
-    void Init(TyBaseType, unsigned short, TyFEAlign);
-};
-
-struct tagSYM {
-    char field_0[8];                // 0x00
-    unsigned char kind;             // 0x08
-    char field_9[3];                // 0x09
-    tagSYM *base;                   // 0x0c
-    char field_10[0x10];            // 0x10
-    unsigned number;                // 0x20
-};
 
 struct SsaUse {
     void *sym;                      // 0x00
@@ -44,40 +21,6 @@ struct SsaDefUses {
     unsigned count;                 // 0x00
     unsigned capacity;              // 0x04
     SsaUse *list;                   // 0x08
-};
-
-union IndexFlags {
-    struct { unsigned scale : 4; unsigned field_0_4 : 3; unsigned singleUse : 1; };
-    unsigned bits;
-};
-
-class Tuple {
-public:
-    void *vtable;                   // 0x00
-    Tuple *next;                    // 0x04
-    unsigned opcode;                // 0x08
-    unsigned char kind;             // 0x0c
-    unsigned char flags;            // 0x0d
-    unsigned char field_e;          // 0x0e
-    unsigned char condition;        // 0x0f
-    TupleType type;                 // 0x10
-    struct { unsigned defKind : 2; unsigned defNo : 30; }; // 0x14
-    union { Tuple *prev; Tuple *udLink; };          // 0x18
-    union {                                         // 0x1c
-        struct { unsigned scale : 4; unsigned field_1c_4 : 3; unsigned singleUse : 1; };
-        IndexFlags flags_1c;
-    };
-    unsigned field_20;              // 0x20
-    union { void *field_24; Tuple *symTuple; };     // 0x24
-    union {
-        struct { union { tagSYM *reg; int field_28; }; int field_2c; }; // 0x28
-        __int64 value;
-    };
-    Tuple *src;                     // 0x30
-    Tuple *dst;                     // 0x34
-
-    static Tuple *__fastcall FindDstRegInterf(Tuple *, tagSYM *);
-    static void __fastcall MoveBefore(Tuple *, Tuple *);
 };
 
 extern const unsigned long RegAttrib[];
@@ -109,7 +52,7 @@ Tuple *__fastcall PpSsaDefInRange(Tuple *, Tuple *, Tuple *);
 READER(tagSYM *, RegOf, Tuple, reg)
 READER(Tuple *, NextOf, Tuple, next)
 READER(Tuple *, SrcOf, Tuple, src)
-READER(unsigned, OpcodeOf, Tuple, opcode)
+READER(unsigned, OpcodeOf, Tuple, opcode_u32)
 __forceinline unsigned char KindOf(Tuple *p) { unsigned char kind = p->kind; __assume(p != 0); return kind; }
 __forceinline __int64 ValueOf(Tuple *p) { __assume(p != 0); return p->value; }
 __forceinline bool IsReg(Tuple *leaf)
@@ -157,7 +100,7 @@ __forceinline int Reg56Mask(unsigned char kind)
 __forceinline bool IsUnsignedWiden(unsigned op) { return op == 0x15c || op == 0x15b || op == 0x15d; }
 __forceinline bool IsSignedWiden(unsigned op) { return op == 0x162 || op == 0x160 || op == 0x161; }
 
-// @ 0x1007ff90 forced 0,3,4,5,6,7,8,9,10,11,15,16,17,18,12,13,14,19,20,21,25,26,27,28,30,31,32,33,48,49,60,61,62,63,64,65,87,88,57,58,59,102,103,104,105,106,108,109,52,1,2,29,41,50,51~,110,111,112,113,114,107,34,35,36,42,22,23,24,38,39,40,45,46,47,37,115,116,93,94,95,96,97,66,67,75,68,80,82,83,90,72,73,69,70,76,77,84,89,78,79,71,74~,85,86,91,92,117,118,119,98,99,120,121,122,123,124,125,126,81~/100,101,43,44,53,54,55,56; speed off; conv ?PpSsaNotUseCarryOverflow@@YIHPAVTuple@@0H@Z dead=0; cse L14#1 off; cse L14#2 off; frame align pad; swap 198; prio t1295 last; prio t1347 64; counts entry=1000000 total=1000 fill L14#1=1/0 L63#1=1/9
+// @ 0x1007ff90 forced 0,3,4,5,6,7,8,9,10,11,15,16,17,18,12,13,14,19,20,21,25,26,27,28,30,31,32,33,48,49,60,61,62,63,64,65,87,88,57,58,59,102,103,104,105,106,108,109,52,1,2,29,41,50,51~,110,111,112,113,114,107,34,35,36,42,22,23,24,38,39,40,45,46,47,37,115,116,93,94,95,96,97,66,67,75,68,80,82,83,90,72,73,69,70,76,77,84,89,78,79,71,74~,85,86,91,92,117,118,119,98,99,120,121,122,123,124,125,126,81~/100,101,43,44,53,54,55,56; speed off; conv ?PpSsaNotUseCarryOverflow@@YIHPAVTuple@@0H@Z dead=0; cse L14#1 off; cse L14#2 off; frame align pad; swap 198; prio t1327 last; prio t1379 64; counts entry=1000000 total=1000 fill L14#1=1/0 L63#1=1/9
 int __fastcall PpSsaTest(Tuple *t, Tuple **out)
 {
     int carry = 0;
@@ -200,7 +143,7 @@ int __fastcall PpSsaTest(Tuple *t, Tuple **out)
         Tuple *fromDst;
         Tuple *from = PpSsaFindDef(def->src, &fromDst);
         if (from) {
-            switch (from->opcode) {
+            switch (from->opcode_u32) {
             case 0x11f: case 0x123: case 0x124: case 0x126: case 0x2b2:
                 carry = 1;
                 break;
@@ -217,17 +160,17 @@ int __fastcall PpSsaTest(Tuple *t, Tuple **out)
     else
         equality = 0;
 
-    int size = t->type.size;
+    int size = t->type.Size();
     for (;;) {
         if (def->field_2c != t->field_2c)
             return 0;
-        if (def->type.size != size) {
-            int defSize = def->type.size;
+        if (def->type.Size() != size) {
+            int defSize = def->type.Size();
             if (defSize <= size || !equality)
                 return 0;
             if (!SettingIsOne())
                 return 0;
-            if (def->opcode != 0x28a)
+            if (def->opcode_u32 != 0x28a)
                 return 0;
             Tuple *shifted = def->src;
             if (!IsIntConst(Again(shifted->next)))
@@ -238,11 +181,11 @@ int __fastcall PpSsaTest(Tuple *t, Tuple **out)
             size = defSize;
             break;
         }
-        unsigned op = def->opcode;
+        unsigned op = def->opcode_u32;
         if (op != 0x13b) {
             if (!IsUnsignedWiden(op) && !(equality && IsSignedWiden(op)))
                 break;
-            size = SrcOf(def)->type.size;
+            size = SrcOf(def)->type.Size();
         }
         def = PpSsaFindDef(SrcOf(def), &defDst);
         if (def)
@@ -281,7 +224,7 @@ int __fastcall PpSsaTest(Tuple *t, Tuple **out)
                 continue;
             if (!Tuple::FindDstRegInterf(p, Flags()))
                 continue;
-            if (p->opcode != 0x2b5)
+            if (p->opcode_u32 != 0x2b5)
                 return 0;
             Tuple *tested = p->src;
             if (!IsReg(tested) || !IsReg(tested->next))
