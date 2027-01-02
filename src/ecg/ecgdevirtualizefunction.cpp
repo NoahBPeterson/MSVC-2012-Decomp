@@ -58,7 +58,7 @@ void ECGDevirtualizeFunction(tagFUNC *func)
     if (!state->optimizing || FWvmSafe.value)
         return;
     tagCALLGRAPHNODE *node = func->symbol->node;
-    if (!(node->flags_b3_u & 2))
+    if (!(node->flags_b3 & 2))
         return;
     int notSelf = ECGDontSelfDevirtualize(func);
     Tuple *next;

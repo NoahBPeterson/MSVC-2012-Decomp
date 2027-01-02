@@ -1,6 +1,7 @@
 // The structures that the partial inliner and the inline decisions of pogoinline.obj read. Offsets are read off the code
 // of 17.00.61030.
 #pragma once
+#include "callgraphnode.h"
 #include "callgraphedge.h"
 #include "blocklists.h"
 #include "sbv.h"
@@ -98,7 +99,7 @@ struct tagPOGODATASET {
     unsigned short field_50;
     unsigned char flags;                                // 0x52
 };
-struct PogoNodeData {
+struct FunctionProfile {
     char field_0[8];
     tagPOGODATASET *first;                              // 0x8
     int field_c;
@@ -153,29 +154,6 @@ struct tagCALLGRAPHCALLSITE {
     unsigned id;                                        // 0x8
     unsigned short number;                              // 0xc
 };
-#pragma pack(push, 1)
-struct tagCALLGRAPHNODE {
-    tagCALLGRAPHNODE *next;                             // 0x0
-    tagSYMBOL *symbol;                                  // 0x4
-    char field_8[4];
-    tagCALLGRAPHEDGE *callees;                          // 0xc
-    char field_10[0x8e];
-    PogoNodeData *data;                                 // 0x9e
-    char field_a2[0x10];
-    unsigned char field_b2;                             // 0xb2
-    unsigned field_b3;                                  // 0xb3
-    char field_b7[0x10];
-    unsigned long id;                                   // 0xc7
-    char field_cb[8];
-    int depth;                                          // 0xd3
-    unsigned field_d7;                                  // 0xd7
-    char field_db[0x21];
-    union {
-        unsigned flags;                                 // 0xfc
-        struct { unsigned char field_fc, field_fd, field_fe; };
-    };
-};
-#pragma pack(pop)
 
 char *getmem(unsigned, unsigned);
 tagBV *BvAllocPbv(tagMEMPOOL);
@@ -214,7 +192,7 @@ static __forceinline int IndexOf(int number)
     __assume(number != 0x7fffffff);
     return number - 1;
 }
-static __forceinline tagSYMBOL *Called(PogoNodeData *data, int number)
+static __forceinline tagSYMBOL *Called(FunctionProfile *data, int number)
 {
     if (IndexOf(number) >= 0 && (unsigned)IndexOf(number) < data->callees)
         return data->symbols[IndexOf(number)];
@@ -222,7 +200,7 @@ static __forceinline tagSYMBOL *Called(PogoNodeData *data, int number)
 }
 static __forceinline __int64 SiteCount(tagPOGODATASET *data, int number)
 {
-    if (IndexOf(number) >= 0 && (unsigned)IndexOf(number) < data->node->data->callees)
+    if (IndexOf(number) >= 0 && (unsigned)IndexOf(number) < data->node->profile->callees)
         return data->counts[IndexOf(number)];
     return 0;
 }

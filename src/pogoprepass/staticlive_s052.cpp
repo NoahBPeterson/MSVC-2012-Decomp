@@ -15,5 +15,5 @@ void __fastcall PogoPrepComputeStaticLiveInstDS(tagCALLGRAPHNODE *node, tagPOGOD
 void __fastcall PogoPrepComputeStaticLiveInstCG(tagCALLGRAPHNODE *node)
 {
     PogoPrepComputeStaticLiveInstDS(node, node->profile->ds);
-    node->field_db = node->profile->ds->field_30;
+    node->liveInstructions = node->profile->ds->field_30;
 }

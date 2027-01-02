@@ -14,9 +14,9 @@ void CgIdentifyRecursion();
 void ECGFinalizeExtendedCallGraph()
 {
     for (tagCALLGRAPHNODE *node = CGnodes.value; node; node = node->next) {
-        if (node->flags_b3 & 2 && node->countF4 != node->countF6)
+        if (node->flags_b3 & 2 && node->firstSite != node->endSite)
             ECGAddCallGraphEdges(node);
-        node->flags_fc &= ~0xc;
+        node->flags &= ~0xc;
     }
     CgIdentifyRecursion();
 }

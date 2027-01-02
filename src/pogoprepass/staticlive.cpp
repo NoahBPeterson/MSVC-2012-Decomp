@@ -63,7 +63,7 @@ void PogoPrepComputeStaticLiveInstDS(tagCALLGRAPHNODE *cg, tagPOGODATASET *ds)
         ds->liveInstrs = 0;
         return;
     }
-    if ((cg->sym->flags_ae & 0x60) == 0x20) {
+    if ((cg->symbol->flags_ae & 0x60) == 0x20) {
         ds->liveInstrs = cg->profile->liveInstrs;
         return;
     }
@@ -72,8 +72,8 @@ void PogoPrepComputeStaticLiveInstDS(tagCALLGRAPHNODE *cg, tagPOGODATASET *ds)
     tagPGDFUNCRECORD *handle = cg->profile->handle;
     PogoDbOpenFunction(handle);
     tagFLOWGRAPH *fg = cg->profile->fg;
-    tlsContext.funcSymbol = cg->sym;
-    FgNumberBlocksHelper(fg, cg->sym, 1);
+    tlsContext.funcSymbol = cg->symbol;
+    FgNumberBlocksHelper(fg, cg->symbol, 1);
     PogoFgPrepForAnnotation(0, 0);              // its arguments are never read; what the author passed is unknown
     ((tagPogoInfo * volatile&)tlsContext.callsite)->field_24 = handle->field_a;
     int second = handle->field_e;

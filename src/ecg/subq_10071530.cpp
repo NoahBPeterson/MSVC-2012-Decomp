@@ -86,7 +86,7 @@ void __fastcall ECGAnalyzeCallInstructions(tagFUNC *f)
             tagSYMBOL *target = Tuple::GetCallFeSym(t);
             if (target) {
                 tagCALLGRAPHNODE *node = f->symbol->node;
-                node->flags_b3_u |= 8;
+                node->flags_b3 |= 8;
                 node->target = target;
             }
             return;

@@ -102,7 +102,7 @@ static __forceinline void AddUnmarked(NodeList *work, tagCALLGRAPHNODE *&item, t
     }
 }
 
-// @ 0x10190010 forced 0,15,16,17,18,1,2,3,4,5,6,10,11,12,13,21,22,24,25,26,27,7,8,9,14,19,20,23; counts entry=1000 bi@29.0=0:0:0 bi@85.0=0:0:0 fill; speed off; frame align pad; reg ?g_103e72b0.value@@3IA$2 eax; reg ?g_103e72b0.value@@3IA$3 eax; reg t520 eax; reg t493 ecx; reg t494 ecx; reg t515 ecx; reg t499 ecx; reg t500 ecx; reg t510 ecx; reg t504 ecx; reg t505 ecx; reg t502 ecx; reg s302 edx; reg s301 edx; reg _entry$1 edx; reg s304 edx; corder _item$ < _work$ < _seen$
+// @ 0x10190010 forced 0,15,16,17,18,1,2,3,4,5,6,10,11,12,13,21,22,24,25,26,27,7,8,9,14,19,20,23; counts entry=1000 bi@29.0=0:0:0 bi@85.0=0:0:0 fill; speed off; frame align pad; reg ?g_103e72b0.value@@3IA$2 eax; reg ?g_103e72b0.value@@3IA$3 eax; reg t518 eax; reg t491 ecx; reg t492 ecx; reg t513 ecx; reg t497 ecx; reg t498 ecx; reg t508 ecx; reg t502 ecx; reg t503 ecx; reg t500 ecx; reg s302 edx; reg s301 edx; reg _entry$1 edx; reg s304 edx; corder _item$ < _work$ < _seen$
 void __fastcall ECGUpdateConstructorVftableCallTargets(tagCALLGRAPHNODE *node, tagRICHTYPE *type)
 {
     tagCALLGRAPHNODE *item = node;
@@ -112,7 +112,7 @@ void __fastcall ECGUpdateConstructorVftableCallTargets(tagCALLGRAPHNODE *node, t
     node->mark = ++g_103e72b0.value;
     seen->push_back(item);
 
-    for (tagCALLGRAPHEDGE *site = node->calls; site; site = site->nextCallee) {
+    for (tagCALLGRAPHEDGE *site = node->callees; site; site = site->nextCallee) {
         if (site->flags & 8)
             AddUnmarked(work, item, site->callee);
     }
@@ -124,7 +124,7 @@ void __fastcall ECGUpdateConstructorVftableCallTargets(tagCALLGRAPHNODE *node, t
         work->erase(top);
         seen->push_back(item);
 
-        for (tagCALLGRAPHEDGE *site = current->calls; site; site = site->nextCallee)
+        for (tagCALLGRAPHEDGE *site = current->callees; site; site = site->nextCallee)
             AddUnmarked(work, item, site->callee);
 
         if (current->flags_b3 & 2) {

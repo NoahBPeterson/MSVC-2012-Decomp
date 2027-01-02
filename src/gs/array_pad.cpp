@@ -1,15 +1,10 @@
 // build: ltcg
+#include "callgraphnode.h"
 #include "module.h"
 #include "fesymbol.h"
 #include "bottomup.h"
 #include "func.h"
 #include "context.h"
-struct tagCALLGRAPHNODE {
-    char field_0[0x50];
-    BottomUpInformation bottomUp;
-};
-#pragma pack(push, 1)
-#pragma pack(pop)
 // The linked caller keeps the function pointer in ECX across this test.
 __declspec(noinline) int GSBufferCandidate(tagFUNC *func, tagSYMBOL *sym)
 {

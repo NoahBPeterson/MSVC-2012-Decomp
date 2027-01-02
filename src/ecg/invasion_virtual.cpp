@@ -61,7 +61,7 @@ static __forceinline unsigned char CalleeFlags(Callee *callee)
 tagBV *ECGInvasionAnalysisProcessVirtualCall(Tuple *call, tagCALLGRAPHNODE *node)
 {
     int index = (unsigned short)call->field_4c;
-    tagVirtualCalleeMapEntry &entry = node->entries_f8[index - node->first];
+    tagVirtualCalleeMapEntry &entry = node->sites[index - node->firstSite];
     Callee *callee = entry.callee;
     tagBV *types = 0;
     if (callee)

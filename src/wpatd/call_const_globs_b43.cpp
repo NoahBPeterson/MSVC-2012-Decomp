@@ -93,7 +93,7 @@ void __fastcall WpaCollectCallConstGlobInfo(Tuple *call, tagSYMBOL *symbol)
     }
     tagCONSTGLOBINFO *result =
         (tagCONSTGLOBINFO *)getmem(0x12, (count + 1) * sizeof(tagCONSTGLOBINFO));
-    node->entries = result;
+    node->constGlobals = result;
     if (count == 0)
         return;
     Tuple *leaf = call->src->next;

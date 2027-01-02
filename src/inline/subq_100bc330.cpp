@@ -120,7 +120,7 @@ static __forceinline unsigned char HasSummary(ThreadState *state, tagSYMBOL *cal
 {
     tagCALLGRAPHNODE *node = callee->cg;
     if (CGnodes.value && !state->field_dd00 && node)
-        return (node->flags_fc >> 8) & 1;
+        return (node->flags >> 8) & 1;
     return 0;
 }
 static __forceinline unsigned short GetNumber(const Tuple *t)

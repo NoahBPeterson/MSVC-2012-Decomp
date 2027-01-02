@@ -49,12 +49,12 @@ void MscCollectRegsKilledByTailcall(Tuple *call, tagFUNC *func)
         return;
     tagSYMBOL *symbol = func->symbol;
     tagCALLGRAPHNODE *node = symbol->node;
-    if (!node->info.get_ipKilledRegsBv()) {
+    if (!node->bottomUp.get_ipKilledRegsBv()) {
         tagBV *regs = BvAllocPbv(RegPool);
         regs->pool = RegPool;
-        symbol->node->info.set_ipKilledRegsBv(regs);
+        symbol->node->bottomUp.set_ipKilledRegsBv(regs);
     }
     int status;
     tagCALLGRAPHNODE *node2 = symbol->node;
-    MscCollectRegsKilledByInstr(call, func, node2->info.get_ipKilledRegsBv(), &status);
+    MscCollectRegsKilledByInstr(call, func, node2->bottomUp.get_ipKilledRegsBv(), &status);
 }

@@ -18,7 +18,7 @@ void ECGDecideDevirtualization(tagCALLGRAPHNODE *node)
     if (!(node->flags_b3 & 2))
         return;
     int skip = 0;
-    if (node->field_cf_int > 27000)
+    if (node->size > 27000)
         skip = 1;
     for (unsigned short i = node->firstSite; i != node->endSite; ++i) {
         tagVirtualCalleeMapEntry &site = node->sites[i - node->firstSite];

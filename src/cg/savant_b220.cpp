@@ -53,7 +53,7 @@ static __forceinline int CallsUnplaced(tagCALLGRAPHNODE *node)
     for (tagCALLGRAPHEDGE *edge = node->callees; edge; edge = edge->nextCallee) {
         if (!(edge->flags & 1)) {
             tagCALLGRAPHNODE *callee = edge->callee;
-            if (!(callee->flags_fc & 0xc) && !HasAttribute10(callee->symbol))
+            if (!(callee->flags & 0xc) && !HasAttribute10(callee->symbol))
                 return 1;
         }
     }
@@ -76,7 +76,7 @@ void __fastcall CgBottomUpOrder(int sort)
         tagCALLGRAPHNODE *node = sym->node;
         p = &sym->next_80;
         if (node) {
-            node->flags_fc &= ~0xc;
+            node->flags &= ~0xc;
             link = p;
         } else {
             *link = *p;
@@ -102,12 +102,12 @@ void __fastcall CgBottomUpOrder(int sort)
                 link = p;
             } else {
                 *link = next;
-                node->flags_fc &= ~8;
-                node->flags_fc |= 4;
+                node->flags &= ~8;
+                node->flags |= 4;
                 if (sym->flags & 0x400000) {
                     AppendEntry(sym, first2, tail2);
                     sym->field_8d &= ~4;
-                } else if (tail && !PogoMasterFlag.value && node->field_cf > 0x6978) {
+                } else if (tail && !PogoMasterFlag.value && (unsigned)node->size > 0x6978) {
                     // A large function goes to the front.
                     sym->next_80 = first;
                     first->prevLink = &sym->next_80;

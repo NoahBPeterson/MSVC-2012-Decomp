@@ -62,7 +62,7 @@ tagSYMBOL *CiChangeManagedEntryToUnmanaged(tagSYMBOL *sym, tagSYMBOL *entry, int
         CgRemoveNode(entry->node);
         tagCALLGRAPHNODE *node = sym->node;
         entry->node = node;
-        node->sym = entry;
+        node->symbol = entry;
         sym->node = 0;
     }
     sym->bits = sym->bits & 0xffff7e9f | 0x80080;

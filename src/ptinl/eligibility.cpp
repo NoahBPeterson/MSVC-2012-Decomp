@@ -29,7 +29,7 @@ int PtInlHasBigStack(tagFUNC *)
 // @ 0x101a9d30 forced 0,3,4,5,6,1,2
 int PtInlCGPathMixesPrecision(tagCALLGRAPHNODE *path, tagCALLGRAPHNODE *node)
 {
-    unsigned char modes = path->precisionFlags >> 5;
+    unsigned char modes = path->flags_b2 >> 5;
     if ((modes & 2) && !(node->flags_b7 & 0x40000))
         return 1;
     if ((modes & 1) && (node->flags_b7 & 0x40000))

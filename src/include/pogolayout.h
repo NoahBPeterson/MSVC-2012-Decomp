@@ -1,6 +1,7 @@
 // Data structures used by the profile-guided layout pass (pogolayout.obj).
 // Offsets are read off the code of 17.00.61030.
 #pragma once
+#include "callgraphnode.h"
 #include "fesymbol.h"
 
 struct tagCOMPARC;
@@ -42,7 +43,7 @@ struct tagPOGOCOMP {
 };
 
 // Per-node profile information, reached through a call-graph node.
-struct tagPGOINFO {
+struct FunctionProfile {
     char field_0[0x18];
     int count;                                      // 0x18
     char field_1c[0x1c];
@@ -51,13 +52,4 @@ struct tagPGOINFO {
     char field_40[0x28];
     int field_68;                                   // 0x68
 };
-
-#pragma pack(push, 1)
-struct tagCALLGRAPHNODE {
-    char field_0[0x9e];
-    tagPGOINFO *info;                               // 0x9e
-    char field_a2[0x5c];
-    unsigned char flags;                            // 0xfe
-};
-#pragma pack(pop)
 

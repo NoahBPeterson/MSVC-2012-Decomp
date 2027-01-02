@@ -21,13 +21,13 @@ extern "C" void *__cdecl memcpy(void *, const void *, unsigned);
 // @ 0x10211a30 forced frame align on; order 2 11 < 9
 void PogoInlineSplitDataSet(tagCALLGRAPHNODE *node, tagPOGODATASET *data, tagBV *entries, tagBLOCKLIST *)
 {
-    tagFLOWGRAPH *graph = node->data->graph;
+    tagFLOWGRAPH *graph = node->profile->graph;
     tagPOGODATASET *rest = PogoPrepAllocateDataSet(node, -1);
     rest->flags |= 4;
     rest->size = 0;
     rest->id = data->id;
     rest->record = PogoPrepCreatePGDDataSet(node);
-    rest->sites = FbvCreate((tagMEMPOOL)POOL_POGO, node->data->callees + 1);
+    rest->sites = FbvCreate((tagMEMPOOL)POOL_POGO, node->profile->callees + 1);
     if (data->targets) {
         tagPROBEINFO *targets = PogoAnnotateValueOpFromPool(0, 0, 1, POOL_POGO);
         unsigned bytes = *data->targets->values.size * sizeof(__int64);
@@ -37,8 +37,8 @@ void PogoInlineSplitDataSet(tagCALLGRAPHNODE *node, tagPOGODATASET *data, tagBV 
         rest->targets = targets;
     }
     data->remainder = rest;
-    tagPGDVALUECOUNTRECORD *from = data->record->counts + node->data->valueCounts;
-    PogoPrepMergeValueProbes(node->data->values, rest->record->counts + node->data->valueCounts, from, 0);
+    tagPGDVALUECOUNTRECORD *from = data->record->counts + node->profile->valueCounts;
+    PogoPrepMergeValueProbes(node->profile->values, rest->record->counts + node->profile->valueCounts, from, 0);
     CContext *state = &tlsContext;
     __assume(state != 0);
     tagBV *reach = FbvCreate((tagMEMPOOL)8, ((unsigned long &)state->blockCount));
@@ -68,7 +68,7 @@ int PogoInlineFindPartialInlinee(tagFUNC *func, tagPOGODATASET *data)
 {
     tagSYMBOL *symbol = func->sym;
     tagCALLGRAPHNODE *node = symbol->node;
-    tagFLOWGRAPH *graph = node->data->graph;
+    tagFLOWGRAPH *graph = node->profile->graph;
     tagBV *edges = NewSet(POOL_POGO);
     data->partial = edges;
     if ((symbol->field_ae & INLINE_ASKED) == INLINE_ALWAYS || !graph->first->count)
@@ -77,7 +77,7 @@ int PogoInlineFindPartialInlinee(tagFUNC *func, tagPOGODATASET *data)
     GrInitUnvisited2((tagGRAPH *)graph);
     {
         int ends = 0;
-        if (!PogoInlineMarkPtInlBlocks(graph, graph->first, 0, node->depth, edges, &ends) || !edges->words || !ends)
+        if (!PogoInlineMarkPtInlBlocks(graph, graph->first, 0, node->callSize, edges, &ends) || !edges->words || !ends)
             return 0;
     }
     ((unsigned long &)tlsContext.blockCount) = graph->last->number_u;

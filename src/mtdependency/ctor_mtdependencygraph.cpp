@@ -40,7 +40,7 @@ MTDependencyGraph::MTDependencyGraph(tagSYMBOL *syms, bool ignore, bool initiali
         } else if (UseCallGraphDependencies()) {
             if (sym->node) {
                 for (tagCALLGRAPHEDGE *edge = sym->node->callees; edge; edge = edge->nextCallee) {
-                    tagSYMBOL *callee = edge->callee->sym;
+                    tagSYMBOL *callee = edge->callee->symbol;
                     if (!(edge->flags & 1) && !(callee->field_3b & 0x400) && !(callee->flags & 0x400000)) {
                         if (HasPogoThunk(callee))
                             callee = callee->thunk;

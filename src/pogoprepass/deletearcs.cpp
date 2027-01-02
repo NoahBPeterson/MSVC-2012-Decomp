@@ -32,7 +32,7 @@ void PogoLayoutUnlinkArc(tagCOMPARC *arc)
 // @ 0x10218b90 exact
 void __fastcall PogoPrepDeleteLayoutArcs(tagCALLGRAPHNODE *node)
 {
-    tagPOGOCOMP *comp = node->info->comp;
+    tagPOGOCOMP *comp = node->profile->comp;
     if (!comp)
         return;
     tagCOMPARC *arc = comp->arcs;

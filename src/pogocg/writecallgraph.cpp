@@ -105,16 +105,16 @@ void __fastcall PogoCgWriteCallGraph()
 
     unsigned int count = 0;
     for (tagCALLGRAPHNODE *n = CGnodes.value; n; n = n->next) {
-        tagSYMBOL *sym = n->sym_04;
+        tagSYMBOL *sym = n->symbol;
         if ((sym->flags_5c & 2) && !(sym->flags_ae & 0x80)) {
-            n->id_e3 = count++;
+            n->number = count++;
         }
     }
 
     PogoDbWriteCallGraphStart(count);
 
     for (tagCALLGRAPHNODE *node = CGnodes.value; node; node = node->next) {
-        tagSYMBOL *sym = node->sym_04;
+        tagSYMBOL *sym = node->symbol;
         unsigned int flags = 0;
         if (!(sym->flags_5c & 2))
             continue;
@@ -129,10 +129,10 @@ void __fastcall PogoCgWriteCallGraph()
             PogoDbSetLogicalModule(tlsContext.module->id_2f0);
         }
 
-        if (node->alias_08)
-            sym = node->alias_08;
+        if (node->alias)
+            sym = node->alias;
 
-        if (node->flags_fc & 0x800) {
+        if (node->flags & 0x800) {
             flags = 0x40000000;
         } else if (KindOf(sym) == 3) {
             flags = 0x80000000;
@@ -144,11 +144,11 @@ void __fastcall PogoCgWriteCallGraph()
             pp = InitCreateSymbolicSubrec(pp, sym, 0, 8, INIT_TYPE_2);
         }
 
-        if (node->sym_04->flags_ae & 0x80)
+        if (node->symbol->flags_ae & 0x80)
             continue;
 
         unsigned int nodeFlags = 0;
-        if (node->flags_fc & 0x1000)
+        if (node->flags & 0x1000)
             nodeFlags |= 1;
         if (IsInline(sym, 0x40))
             nodeFlags |= 2;
@@ -156,22 +156,22 @@ void __fastcall PogoCgWriteCallGraph()
             nodeFlags |= 4;
 
         int numCallees = 0;
-        for (tagCALLGRAPHEDGE *e = node->edges_0c; e; e = e->nextCallee) {
-            tagSYMBOL *csym = e->callee->sym_04;
+        for (tagCALLGRAPHEDGE *e = node->callees; e; e = e->nextCallee) {
+            tagSYMBOL *csym = e->callee->symbol;
             for (tagCALLGRAPHCALLSITE *cs = e->sites; cs; cs = cs->next) {
                 if (cs->path != -1 || ((csym->flags_ae & 0x60) == 0x20 && !PogoAlwaysInline(csym)))
                     numCallees++;
             }
         }
 
-        PogoDbWriteCallGraphNode(ref, nodeFlags, node->field_c7, node->field_cb, numCallees, node->field_d3, node->field_d7);
+        PogoDbWriteCallGraphNode(ref, nodeFlags, node->optPath, node->instPath, numCallees, node->callSize, node->derefParams);
 
-        for (tagCALLGRAPHEDGE *e = node->edges_0c; e; e = e->nextCallee) {
-            tagSYMBOL *csym = e->callee->sym_04;
+        for (tagCALLGRAPHEDGE *e = node->callees; e; e = e->nextCallee) {
+            tagSYMBOL *csym = e->callee->symbol;
             for (tagCALLGRAPHCALLSITE *cs = e->sites; cs; cs = cs->next) {
                 if (cs->path == -1 && ((csym->flags_ae & 0x60) != 0x20 || PogoAlwaysInline(csym)))
                     continue;
-                PogoDbWriteCallGraphCallee(e->callee->id_e3, cs->number, cs->path, 0);
+                PogoDbWriteCallGraphCallee(e->callee->number, cs->number, cs->path, 0);
                 tagINLSAVINGS *sav = cs->savings;
                 if (sav) {
                     if (sav->base_00) {
@@ -184,7 +184,7 @@ void __fastcall PogoCgWriteCallGraph()
                         PogoDbWriteCallGraphCalleeInlineSavings(0, 0);
                     }
 
-                    tagSYMBOL *tsym = e->callee->sym_04;
+                    tagSYMBOL *tsym = e->callee->symbol;
                     if (tsym->field_8e_u == 1 && !(tsym->flags_20 & 0x2000)) {
                         if ((sav->s10 && tlsContext.tls_eaf0)
                             || (sav->s14 && tlsContext.tls_eb4c)
@@ -192,11 +192,11 @@ void __fastcall PogoCgWriteCallGraph()
                             || (sav->s1c && tlsContext.tls_eb44)
                             || (sav->s20 && tlsContext.tls_eb60)) {
                             if (!extraOpen) {
-                                PogoDbWriteExtraInlSavingsStart(node->id_e3);
+                                PogoDbWriteExtraInlSavingsStart(node->number);
                                 extraOpen = 1;
                             }
                             PogoDbWriteExtraInlSavings(
-                                e->callee->id_e3,
+                                e->callee->number,
                                 (unsigned short)sav->s10,
                                 (unsigned short)sav->s14,
                                 (unsigned short)sav->s18,

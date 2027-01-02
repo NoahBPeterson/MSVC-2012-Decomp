@@ -2,6 +2,7 @@
 // tuples, and the driver that copies one in.
 // Offsets are read off 17.00.61030.
 
+#include "callgraphnode.h"
 #include "arc.h"
 #include "module.h"
 #include "fesymbol.h"
@@ -19,12 +20,6 @@ struct tagCANDIDATES;
 struct tagINL_WARNING;
 
 // ---- layouts ----
-#pragma pack(push, 1)
-struct tagCALLGRAPHNODE {
-    char pad_0[0xcf];
-    unsigned instrCount;                            // 0xcf
-};
-#pragma pack(pop)
 struct tagCANDIDATES {
     tagCANDIDATES *next;                            // 0x0
     Tuple *field_4;                                 // 0x4
@@ -189,7 +184,7 @@ int __fastcall PrepareInlinee(tagFUNC *func, tagFUNC *inlinee, tagCANDIDATES *ca
     } else if (Read_profileMode(&tlsContext) == 1) {
         tagCALLGRAPHNODE *node = func->sym->node;
         char *name = und_name_aux(func->sym, 0, 1);
-        PogoPrint(0x7f, "INL:\tInlining %s (%d instrs) into ", name, node->instrCount);
+        PogoPrint(0x7f, "INL:\tInlining %s (%d instrs) into ", name, node->size);
         PogoPrint(0x7f, "%s (linear flow)\n", und_name_aux(inlinee->sym, 0, 1));
     }
 

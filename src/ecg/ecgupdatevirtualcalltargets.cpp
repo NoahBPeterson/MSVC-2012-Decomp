@@ -1,5 +1,6 @@
 // build: ltcg /Ob1 /EHs-c-
 // Collects the functions that each virtual call site of a function reaches when the object has a given type.
+#include "callgraphnode.h"
 #include "sbv.h"
 namespace TypeSystem { struct Vftable; }
 struct tagSYMBOL;
@@ -48,22 +49,6 @@ struct CallGraphInfo {
     tagBV *outParams;
     tagBV *invadingTypes;
 };
-#pragma pack(push, 1)
-struct tagCALLGRAPHNODE {
-    int field_0;
-    tagSYMBOL *function;
-    char field_8[0x8e];
-    CallGraphInfo *info;
-    char field_9a[0x19];
-    unsigned flags;
-    char field_b7[0x18];
-    int size;
-    char field_d3[0x21];
-    unsigned short firstSite, endSite;
-    tagVirtualCalleeMapEntry *sites;
-    unsigned field_fc;
-};
-#pragma pack(pop)
 #include "fesymbol.h"
 tagBV *BvAllocPbv(tagMEMPOOL);
 static __forceinline tagBV *NewSet(tagMEMPOOL pool)
@@ -115,7 +100,7 @@ __declspec(noinline) tagCALLGRAPHNODE *ECGGetFunctionSymbolNode(tagSYMBOL *funct
 {
     tagCALLGRAPHNODE *node = function->node;
     if (node) {
-        if (!(node->flags & 8))
+        if (!(node->flags_b3 & 8))
             return node;
         return ((tagSYMBOL *)node->sites)->node;
     }

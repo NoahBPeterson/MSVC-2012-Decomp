@@ -64,7 +64,7 @@ void __fastcall WpaMemorizeParamInfo(tagFUNC *func)
     tagSYMBOL *sym = func->func_symbol;
     tagBV *restrict = WpaEntryRestrictParamInfo(sym);
     tagCALLGRAPHNODE *entry = sym->entry;
-    tagCONSTPARAMINFO *constants = entry ? entry->constants : 0;
+    tagCONSTPARAMINFO *constants = entry ? entry->constParams : 0;
     tagMEMREFALIGNPARAMINFO *aligns = entry ? entry->alignments : 0;
     tagWPARANGEPARAMINFO *ranges = entry ? entry->ranges : 0;
     tagWPAPARAMINFO *list = 0;

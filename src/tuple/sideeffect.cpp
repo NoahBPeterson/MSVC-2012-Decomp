@@ -1,4 +1,5 @@
 // Side effects of stores.
+#include "callgraphnode.h"
 #include "fesymbol.h"
 #include "bottomup.h"
 #include "tuple.h"
@@ -7,13 +8,6 @@
 
 CHECKED_READ(field_58_callgraphnode)
 
-#pragma pack(push, 1)
-struct tagCALLGRAPHNODE {
-    unsigned char pad[0x50];
-    BottomUpInformation bui;
-};
-#pragma pack(pop)
-
 // @ 0x101e7830 exact
 unsigned char __fastcall Tuple::QuerySideEffectForDeadStore(Tuple *t)
 {
@@ -21,7 +15,7 @@ unsigned char __fastcall Tuple::QuerySideEffectForDeadStore(Tuple *t)
         return QuerySideEffectHelper(t, 1);
     tagSYMBOL *sym = GetCallFeSym(t);
     if (sym && (sym->flags_u8 & 0x80 ||
-                sym->field_34 == 4 && (sym->field_3b_int & 0x8000) && Read_field_58_callgraphnode(sym)->bui.get_ipIsNoReturn()))
+                sym->field_34 == 4 && (sym->field_3b_int & 0x8000) && Read_field_58_callgraphnode(sym)->bottomUp.get_ipIsNoReturn()))
         return true;
     if (!tlsContext.tls_dd2c && sym && sym->field_34 == 4 && (sym->field_3f & 4))
         return false;

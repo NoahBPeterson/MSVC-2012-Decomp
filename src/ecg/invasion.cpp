@@ -18,8 +18,8 @@ void ECGGetInvadingTypesFromEntryPoints(tagBV *symbols, tagBV *types)
     for (unsigned long i; (i = SbvNextEx(symbols, &pos)) != -1; symbols = 0) {
         tagSYMBOL *symbol = TypeSystem::builder.value->LookUpSymbol(i);
         ECGGetInvadingTypesFromEntryPoint(symbol, types);
-        if (symbol->node && symbol->node->types->invading)
-            SbvOr(types, symbol->node->types->invading);
+        if (symbol->node && symbol->node->escapes->invading)
+            SbvOr(types, symbol->node->escapes->invading);
     }
 }
 
@@ -29,8 +29,8 @@ void ECGInvasionAnalysisPartOne()
     ECGInvasionAnalysisProcessGlobals();
     SbvOr(g_103e72a0.value, g_103e72a4.value);
     for (tagCALLGRAPHNODE *node = CGnodes.value; node; node = node->next) {
-        if ((node->flags_fc & 0xc) && node->types->invading)
-            SbvOr(g_103e7290.value, node->types->invading);
+        if ((node->flags & 0xc) && node->escapes->invading)
+            SbvOr(g_103e7290.value, node->escapes->invading);
     }
     ECGGetInvadingTypesFromEntryPoints(g_103e72a0.value, g_103e7290.value);
 }

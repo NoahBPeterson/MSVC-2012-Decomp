@@ -3,6 +3,7 @@
 // huge functions), then three passes over the blocks (local, loop, local again), then copy folding and tear-down.
 // InDPStubProcessing and LurWorthIt have their bodies here because GlobalOptimize keeps values in the registers that
 // they leave alone.
+#include "callgraphnode.h"
 #include "besymtab.h"
 #include "loop.h"
 #include "module.h"
@@ -35,12 +36,6 @@ public:
 };
 
 #pragma pack(push, 1)
-struct tagCALLGRAPHNODE {
-    char field_0[0xcf];
-    unsigned field_cf;
-    char field_d3[0x29];
-    unsigned field_fc;
-};
 // An entry of the symbol pool, 0x64 bytes.
 struct tagSYM {
     char field_0[8];
@@ -275,7 +270,7 @@ void GlobalOptimize(tagFUNC *func)
     State()->line = 0;
 
     tagCALLGRAPHNODE *info = func->symbol->node;
-    if (State()->managed == 0 && !InDPStubProcessing() && (!info || info->field_cf <= 27000)) {
+    if (State()->managed == 0 && !InDPStubProcessing() && (!info || (unsigned)info->size <= 27000)) {
         if ((func->flags & 0x4000000) || ((func->flags & 0x800000) && !(func->flags & 0x20)))
             GoptEHWriteThrough(func);
     }
@@ -493,7 +488,7 @@ void GlobalOptimize(tagFUNC *func)
     }
     State()->sharesCse = 0;
     if (State()->foldReturns)
-        func->symbol->node->field_fc |= 0x80;
+        func->symbol->node->flags |= 0x80;
     if (State()->rebuildGraph)
         GoptRebuildFlowGraph(func, 0);
     State()->line = 0;

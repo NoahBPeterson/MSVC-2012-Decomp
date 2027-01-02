@@ -32,12 +32,12 @@ void __fastcall PogoCgDetermineAttributes()
     for (tagCALLGRAPHEDGE *edge = g_103fa200.value->callees; edge; edge = edge->next) {
         tagCALLGRAPHNODE *node = edge->node;
         unsigned start = edge->path->start;
-        node->optStart = start;
+        node->optPath = start;
         _ReadWriteBarrier(); // Store the path value before testing the profile mode.
         if (PogoMasterFlag.value == 1) {
             unsigned f = node->flags >> 12 & 1;
             if (!f)
-                node->instStart = start;
+                node->instPath = start;
             node->flavor = (f != 0);
         }
         edge->node->fromRoot = 0;
@@ -46,10 +46,10 @@ void __fastcall PogoCgDetermineAttributes()
     tagCALLGRAPHNODE *n = CGnodes.value;
     if (!n) return;
     for (; n; n = n->next) {
-        char *name = (char *)und_name_aux(n->sym, 0, 1);
-        PogoPrint(0x86, "%s (%d instrs)", name, n->instructions);
-        if (n->optStart)
-            PogoPrint(0x86, "; Start path val (opt) %u; Start path val (inst) %u", n->optStart, n->instStart);
+        char *name = (char *)und_name_aux(n->symbol, 0, 1);
+        PogoPrint(0x86, "%s (%d instrs)", name, n->size);
+        if (n->optPath)
+            PogoPrint(0x86, "; Start path val (opt) %u; Start path val (inst) %u", n->optPath, n->instPath);
         if (PogoMasterFlag.value == 1)
             PogoPrint(0x86, "; %s probes", PogoProbeFlavorNames[n->flavor]);
         PogoPrint(0x86, "\n");

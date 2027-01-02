@@ -1,4 +1,5 @@
 // build: /Oi
+#include "callgraphedge.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
@@ -10,19 +11,12 @@ struct Segment {
     const char *name;
 };
 struct tagCALLGRAPHNODE;
-struct CallEdge {
-    CallEdge *next;
-    char field_4[8];
-    tagCALLGRAPHNODE *callee;
-    int field_10;
-    unsigned char flags;
-};
 #pragma pack(push, 1)
 struct tagCALLGRAPHNODE {
     int field_0;
     tagSYMBOL *symbol;
     int field_8;
-    CallEdge *calls;
+    tagCALLGRAPHEDGE *calls;
     char field_10[0x92];
     Segment *segment;
     char field_a6[0x56];
@@ -42,7 +36,7 @@ void PtInlMarkInlinedCallees(tagFUNC *func)
             if (t->kind != 0xe || !InlIsNormalCall(t))
                 continue;
             tagSYMBOL *sym = GetCandidateEntry(t);
-            for (CallEdge *edge = func->symbol->node->calls; edge; edge = edge->next) {
+            for (tagCALLGRAPHEDGE *edge = func->symbol->node->calls; edge; edge = edge->nextCallee) {
                 if (edge->callee == sym->node) {
                     edge->flags |= 2;
                     break;
@@ -55,7 +49,7 @@ void PtInlMarkInlinedCallees(tagFUNC *func)
 // @ 0x101b1240 forced 0,7,8,1,2,6,10,11,3,9/4,5
 int PtInlCGCycle(tagCALLGRAPHNODE *target, tagCALLGRAPHNODE *node, tagCALLGRAPHNODE *start)
 {
-    for (CallEdge *edge = node->calls; edge; edge = edge->next) {
+    for (tagCALLGRAPHEDGE *edge = node->calls; edge; edge = edge->nextCallee) {
         tagCALLGRAPHNODE *callee = edge->callee;
         if (callee == target)
             return 1;

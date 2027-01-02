@@ -48,7 +48,7 @@ static __forceinline void Undo(tagSYMBOL *sym, unsigned long id)
 void PogoInlinePruneBadPICallSites()
 {
     for (tagCALLGRAPHNODE *node = CGnodes.value; node; node = node->next) {
-        if ((node->field_fe & 1) || !node->profile->symbolCount)
+        if (node->field_fc_16 || !node->profile->symbolCount)
             continue;
         tagFBVNEXTPOS pos;
         int at;
@@ -64,7 +64,7 @@ void PogoInlinePruneBadPICallSites()
                 continue;
             for (tagPOGODATASET *set = node->profile->first; set; set = set->next)
                 Undo(sym, set->id + site->path);
-            Undo(sym, node->id + site->path);
+            Undo(sym, node->optPath + site->path);
         }
     }
 }

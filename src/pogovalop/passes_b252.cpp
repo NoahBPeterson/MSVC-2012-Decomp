@@ -251,7 +251,7 @@ void PogoAnalyzeVCallProbe(tagFUNC *func, Tuple *t)
                     LtcgNonICFCandidateList.value = item;
                 }
                 first = 0;
-                PogoWriteLog("OPT:\tAdded VCall check on line %u for '%s' (%I64d out of %I64d; %d instrs)\n", ((unsigned &)tlsContext.sourceLine), sym->name, count, total, sym->node->id_cf);
+                PogoWriteLog("OPT:\tAdded VCall check on line %u for '%s' (%I64d out of %I64d; %d instrs)\n", ((unsigned &)tlsContext.sourceLine), sym->name, count, total, sym->node->size);
                 if (++split >= 5)
                     break;
             }

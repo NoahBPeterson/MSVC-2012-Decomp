@@ -33,22 +33,22 @@ static __forceinline void LinkBehind(tagSYMBOL **link, tagSYMBOL **head, tagSYMB
 void __fastcall PogoCgCreateThunk(tagSYMBOL *sym)
 {
     tagCALLGRAPHNODE *node = (tagCALLGRAPHNODE *)sym->field_58;
-    tagCALLGRAPHCALLSITE *site = node->field_44->callees;
+    tagCALLGRAPHCALLSITE *site = node->fromRoot->callees;
     if (site->path != -1) {
-        unsigned sum = node->field_c3 + g_103fa200.value->field_c3;
-        if (sum < g_103fa200.value->field_c3 || sum >= 0x3fffffff) {
+        unsigned sum = node->paths + g_103fa200.value->paths;
+        if (sum < g_103fa200.value->paths || sum >= 0x3fffffff) {
             site->path = -1;
             return;
         }
-        node->field_cb = g_103fa200.value->field_c3;
-        g_103fa200.value->field_c3 = sum;
+        node->instPath = g_103fa200.value->paths;
+        g_103fa200.value->paths = sum;
     }
     if (PogoNoMDSThunks.value)
         return;
     PogoPrint(0x86, "\t%s to receive a thunk for intermodule calls\n", und_name_aux(sym, 0, 1));
     tagSYMBOL *dup = PogoCgDuplicateInternalSymbol(sym);
-    node->sym = dup;
-    *(tagSYMBOL **)node->pad0 = sym;
+    node->symbol = dup;
+    node->alias = sym;
     sym->flags_ae |= 0x400;
     PogoCgDontProbe(sym);
     sym->flags_ae |= 0x80;

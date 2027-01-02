@@ -26,12 +26,12 @@ static __forceinline Tuple *Definition(Tuple *t) { return Read_definition(t->sym
 void PogoInlineTryDirectSubstParams(tagFUNC *func)
 {
     tagCALLGRAPHNODE *node = func->sym->node;
-    if (!node->data->callees)
+    if (!node->profile->callees)
         return;
     int params;
     Tuple *entry;
     tagSYM *result;
-    if (node->data->first) {
+    if (node->profile->first) {
         params = MscNumFormalParameters(func->sym);
         entry = Tuple::FindNext(func->blocks->first->first, KIND_ENTRY);
         result = func->result ? SSGetBESym(func->result) : 0;
@@ -40,13 +40,14 @@ void PogoInlineTryDirectSubstParams(tagFUNC *func)
         if (!(t->flags & TUPLE_IS_INSTR) || t->kind != KIND_CALL)
             continue;
         tagPROBEINFO *info = t->probe;
-        if (!info || info->callSiteId < 1 || info->callSiteId >= node->data->callees)
+        if (!info || info->callSiteId < 1 || info->callSiteId >= node->profile->callees)
             continue;
-        tagSYMBOL *symbol = node->data->symbols[info->callSiteId - 1];
+        tagSYMBOL *symbol = node->profile->symbols[info->callSiteId - 1];
         if (!symbol || !Bit(symbol->bits, 15))
             continue;
         tagCALLGRAPHNODE *callee = symbol->node;
-        if (!callee || (callee->field_fe & 1) || !(callee->flags & 0x2000))
+        // field_fc_16, read as a byte: c2 would test it together with the other bit.
+        if (!callee || (((unsigned char *)&callee->flags)[2] & 1) || !(callee->flags & 0x2000))
             continue;
         int number = 0;
         for (Tuple *arg = t->src->next; arg; arg = arg->next) {
@@ -56,7 +57,7 @@ void PogoInlineTryDirectSubstParams(tagFUNC *func)
                 continue;
             if (Read_kind(Definition(arg)->src) == KIND_DATAADDR)
                 PogoInlineMarkDataAddrParam(node, info->callSiteId - 1, number);
-            else if (node->data->first && IsRegisterOrVariable(Definition(arg)->src)) {
+            else if (node->profile->first && IsRegisterOrVariable(Definition(arg)->src)) {
                 tagSYM *source;
                 int offset;
                 if (InlParamBasedSrc(Definition(arg)->src, Definition(arg), &source, &offset) && ((SymbolOwner *)source->owner)->isParameter)

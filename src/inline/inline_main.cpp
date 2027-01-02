@@ -1,5 +1,6 @@
 // The main driver of the function inliner: remove the first placeholder pragma when inlining is off, else compute
 // the function's inline budget, run DoInline, update floating-point and PGO state, and clear symbol marks.
+#include "callgraphnode.h"
 #include "besymtab.h"
 #include "func.h"
 #include "block.h"
@@ -25,11 +26,6 @@ extern "C" __declspec(dllimport) int __cdecl printf(const char *, ...);
 
 enum tagMEMPOOL { MP_8 = 8 };
 void freemem(tagMEMPOOL);
-
-struct tagCALLGRAPHNODE {
-    char pad_0[0x50];
-    BottomUpInformation bui;                        // 0x50
-};
 
 struct Symbol {
     char pad_0[8];
@@ -105,7 +101,7 @@ void Inline(tagFUNC *func)
 
     tagCALLGRAPHNODE *node = func->sym->node;
     __assume(node != 0);                        // keeps the node's address apart from the member's offset
-    node->bui.set_hasNoFloat(func->hasNoFloat);
+    node->bottomUp.set_hasNoFloat(func->hasNoFloat);
 
     if (tlsContext.pogoEdited) {
         PogoRemoveProbes(func);

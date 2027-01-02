@@ -48,10 +48,10 @@ void ECGBuildExtendedCallGraph()
 // @ 0x1013ab90 forced 0,1,7,2,4,6,8,3,5; frame align pad
 void ECGAddCallGraphEdges(tagCALLGRAPHNODE *node)
 {
-    if (!(node->flags & 2))
+    if (!(node->flags_b3 & 2))
         return;
     for (unsigned short i = node->firstSite; i != node->endSite; ++i) {
-        CallSite *site = &node->sites[i - node->firstSite];
+        tagVirtualCalleeMapEntry *site = &node->sites[i - node->firstSite];
         if (site->callee)
             CgAddCallEdge(node, site->callee, i);
         if (site->alternate)

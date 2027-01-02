@@ -1,5 +1,6 @@
 // One pass of the flow optimisations that run early and late: the label at the head of each block and the branch at
 // its end. A block that changed is looked at again.
+#include "callgraphnode.h"
 #include "func.h"
 #include "fesymbol.h"
 #include "bottomup.h"
@@ -7,9 +8,6 @@
 #include "context.h"
 #include "symbol.h"
 class Tuple;
-struct tagCALLGRAPHNODE { char field_0[0x50]; BottomUpInformation bottomUp; };
-#pragma pack(push, 1)
-#pragma pack(pop)
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;

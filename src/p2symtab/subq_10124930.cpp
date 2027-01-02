@@ -1,5 +1,6 @@
 // build: ltcg /O2 /GS /Zc:wchar_t-
 // readsym (p2symtab.obj): reads one record of the symbol stream of the IL and makes the symbol for it.
+#include "callgraphnode.h"
 #include "context.h"
 template<int Pool, class T> class UTCPoolAllocator;
 extern "C" long __cdecl _InterlockedIncrement(long volatile *);
@@ -94,16 +95,10 @@ enum tagMEMPOOL { POOL_0 = 0, POOL_SYMBOLS = 4, POOL_5 = 5, POOL_NAMES = 0x11, P
 typedef std::unordered_map<unsigned, tagRICHTYPE *, std::hash<unsigned>, std::equal_to<unsigned>,
     UTCPoolAllocator<35, std::pair<unsigned, tagRICHTYPE *> > > TypeMap;
 
-struct CallCount {              // how often a function calls another one
-    CallCount *next;
+struct tagCGCALL {              // how often a function calls another one
+    tagCGCALL *next;
     unsigned long callee;       // 0x04, the key
     unsigned short count;       // 0x08
-};
-struct tagCALLGRAPHNODE {
-    tagCALLGRAPHNODE *next;
-    tagSYMBOL *symbol;          // 0x04
-    char field_8[0xc];
-    CallCount *callCounts;      // 0x14
 };
 #pragma pack(push, 1)
 struct initil {
@@ -871,11 +866,11 @@ tagSYMBOL *readsym(tagILMAP *map, int inlined, int global, int headerOnly)
                     unsigned long callee = ReadKey<2>(map);
                     unsigned short calls = ReadShort<1>(map);
                     if (calls) {
-                        CallCount *item = (CallCount *)getmem(POOL_CALL_GRAPH, sizeof(CallCount));
+                        tagCGCALL *item = (tagCGCALL *)getmem(POOL_CALL_GRAPH, sizeof(tagCGCALL));
                         item->callee = callee;
                         item->count = calls;
-                        item->next = node->callCounts;
-                        node->callCounts = item;
+                        item->next = node->rawCalls;
+                        node->rawCalls = item;
                     }
                 }
             }

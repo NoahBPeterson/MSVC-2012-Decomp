@@ -23,6 +23,6 @@ void ECGAddVirtualCallSite(tagCALLGRAPHNODE *node, tagRICHTYPE *type, long offse
     call->offset = offset;
     call->symbol = symbol;
     call->site = site;
-    call->next = node->virtualCalls;
-    node->virtualCalls = call;
+    call->next = node->sites;
+    node->sites = call;
 }

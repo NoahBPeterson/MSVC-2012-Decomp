@@ -20,7 +20,7 @@ extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 // A function's node in the call graph.
 struct tagCALLGRAPHNODE {
     char pad_0[0x18];
-    tagCALLGRAPHNODE *layoutNext;   // +0x18: the next function in the layout
+    tagCALLGRAPHNODE *orderNext;   // +0x18: the next function in the layout
     char pad_1c[0x9e - 0x1c];
     __int64 *counts;                // +0x9e: the entry count
     char pad_a2[0xfc - 0xa2];
@@ -175,8 +175,8 @@ int LayoutThreadLayoutNodes(tagCALLGRAPHNODE **out)
         if ((n->sym->field_36 & 2) && (n->sym->field_5c_u8 & 2)) {
             n = n->field_20;
             count++;
-            last->layoutNext = n->sym->cg;
-            last = last->layoutNext;
+            last->orderNext = n->sym->cg;
+            last = last->orderNext;
         } else {
             n = n->field_20;
         }

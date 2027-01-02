@@ -167,13 +167,13 @@ static __forceinline void RemoveCallNode(tagSYMBOL *sym)
 {
     tagCALLGRAPHNODE *node = sym->cgnode;
     if (node) {
-        for (tagCALLGRAPHEDGE *edge = node->edges; edge;) {
+        for (tagCALLGRAPHEDGE *edge = node->callees; edge;) {
             tagCALLGRAPHEDGE *next = edge->nextCallee;
             CgRemoveCallerEdge(edge, edge->callee);
             CgRemoveOneCallee(edge);
             edge = next;
         }
-        node->edges = 0;
+        node->callees = 0;
         CgRemoveFromOrderList(node);
         tagCALLGRAPHNODE *before = 0;
         for (tagCALLGRAPHNODE *other = CGnodes.value; other != node; other = other->next)

@@ -11,7 +11,7 @@ tagSYMBOL *extract_base_text_segm(tagSYMBOL *segment);
 // @ 0x1019b710 forced 0,1,2,3,4,5,6,25/7,8,9,10,11,12,13,14,15,16,18,17,19,20,21,22,23,24; reg t196 ecx
 void WpaBUMarkPagedCaller(tagCALLGRAPHNODE *node, tagSYMBOL *segment)
 {
-    tagSYMBOL *own = node->pagedSegment;
+    tagSYMBOL *own = node->segment;
     if (own == (tagSYMBOL *)-1)
         return;
     if (segment != (tagSYMBOL *)-1) {
@@ -31,9 +31,9 @@ void WpaBUMarkPagedCaller(tagCALLGRAPHNODE *node, tagSYMBOL *segment)
                 segment = (tagSYMBOL *)-1;
         }
     }
-    if (node->pagedSegment != segment) {
+    if (node->segment != segment) {
         tagCALLGRAPHEDGE *edge = node->callees;
-        node->pagedSegment = segment;
+        node->segment = segment;
         for (; edge; edge = edge->nextCallee) {
             tagSYMBOL *caller = edge->callee->symbol;
             if (caller->field_5c & 0x2080)

@@ -54,7 +54,7 @@ void PogoInlineDecisions(tagCALLGRAPHNODE *node)
         limit = 25000;
     if (!data->current)
         node->profile->current = PogoPrepAllocateDataSet(node, -1);
-    node->profile->current->id = node->id;
+    node->profile->current->id = node->optPath;
     PogoPrepComputeStaticLiveInstCG(node);
     PogoInlineDecisionsFunc(node, node, node->profile->current, node->profile->current, limit, 0, 0);
 }

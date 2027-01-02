@@ -11,7 +11,7 @@ void WrnNoReturn(tagFUNC *);
 void MscCheckNoReturn(tagFUNC *func)
 {
     if (MscCheckNoReturnBlock(func->graph->last)) {
-        func->symbol->entry->summary.set_ipIsNoReturn(true);
+        func->symbol->entry->bottomUp.set_ipIsNoReturn(true);
         WrnNoReturn(func);
     }
 }

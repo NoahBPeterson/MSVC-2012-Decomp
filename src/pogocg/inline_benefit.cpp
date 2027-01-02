@@ -78,14 +78,14 @@ void PogoCgInlBenefit(tagFUNC *func)
     tagBV *params = NewSet(POOL_LOCAL);
     // Holding the node in a local before a member call keeps `lea ecx, [ecx + 0x50]` instead of `add ecx, 0x50`.
     tagCALLGRAPHNODE *summarized = sym->node;
-    if (summarized->summary.get_ipReturnedParamsBv()) {
+    if (summarized->bottomUp.get_ipReturnedParamsBv()) {
         tagCALLGRAPHNODE *returned = sym->node;
-        SbvCopy(params, returned->summary.get_ipReturnedParamsBv());
+        SbvCopy(params, returned->bottomUp.get_ipReturnedParamsBv());
         tagCALLGRAPHNODE *killed = sym->node;
-        SbvAnd(params, killed->summary.get_ipKillDerefParamsBv());
+        SbvAnd(params, killed->bottomUp.get_ipKillDerefParamsBv());
         uses = SbvCount(params);
-        SbvCopy(params, sym->node->summary.get_ipRefDerefParamsBv());
-        SbvAnd(params, sym->node->summary.get_ipKillDerefParamsBv());
+        SbvCopy(params, sym->node->bottomUp.get_ipRefDerefParamsBv());
+        SbvAnd(params, sym->node->bottomUp.get_ipKillDerefParamsBv());
         int number = func->result && SSGetBESym(func->result) ? 1 : 0;
         for (Tuple *param = Tuple::FindNext(func->blocks->first->first, KIND_ENTRY)->parameters; param; param = param->next)
             ((Parameter *)param->sym->symbol_c)->number = number++;

@@ -72,7 +72,7 @@ int InlPogoBenefit(tagCALLGRAPHNODE *node, Tuple *call, tagFUNC *func)
 
 static __forceinline unsigned SizeOf(tagCALLGRAPHNODE *node)
 {
-    unsigned size = node->size_80;
+    unsigned size = node->stackSize;
     __assume(node != 0);
     return size;
 }
@@ -125,13 +125,13 @@ static __forceinline int IsBad(tagCALLGRAPHNODE *node, tagCANDIDATES *cand, tagF
     return InlBadCandidate(node, cand->call, (cand->flags >> 2) & 1, func);
 }
 
-// @ 0x1010af70 forced 0,1,3,6,4,5,8,7,9,12,13,15,33,35,36,38,45,46,71,72,74,75,84,122,123,76,77,78,80,82,83,34,10,11,85,86,87,88,89,91,92,93,105,106,107,109,110,111,112,113,121,2,90,81,108,114,115,116,117,118,119,120,73,14,37/16,17,18,20,19,21,22,23,24,25,26,27,28,29,30,31,32,39,40,42,41,43,44,79~,94,95,96,97,98,99,100,101,102,103,104,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70; hold 43 3 < 2; reg _percent$1 cl; prio _weight$1 first; frame align pad; reg _entry$1 ecx; recalc k0x5f5e100#1 off; corder _references$1 < _cand$1 < tv1260 < _marked$1 < _savings$1 < _size$1 < _sym$1 < _node$1; slot @9 -12
+// @ 0x1010af70 forced 0,1,3,6,4,5,8,7,9,12,13,15,33,35,36,38,45,46,71,72,74,75,84,122,123,76,77,78,80,82,83,34,10,11,85,86,87,88,89,91,92,93,105,106,107,109,110,111,112,113,121,2,90,81,108,114,115,116,117,118,119,120,73,14,37/16,17,18,20,19,21,22,23,24,25,26,27,28,29,30,31,32,39,40,42,41,43,44,79~,94,95,96,97,98,99,100,101,102,103,104,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70; hold 43 3 < 2; reg _percent$1 cl; prio _weight$1 first; frame align pad; reg _entry$1 ecx; recalc k0x5f5e100#1 off; corder _references$1 < _cand$1 < tv1258 < _marked$1 < _savings$1 < _size$1 < _sym$1 < _node$1; slot @9 -12
 int InlCallGraphDecision(tagCALLGRAPHNODE *node, tagCANDIDATES *cand, tagFUNC *func, unsigned char lifetimes)
 {
-    tagSYMBOL *sym = node->sym;
+    tagSYMBOL *sym = node->symbol;
     if (!(sym->field_5c & 0x2000)) {
         tagCALLGRAPHNODE *entry = sym->entry;
-        if (entry->size_80 > 0x2000)
+        if (entry->stackSize > 0x2000)
             return 0;
         _ReadWriteBarrier();
         if (HasMarkedCallee(func) && SizeOf(entry) > 0x1000)
@@ -189,7 +189,7 @@ int InlCallGraphDecision(tagCALLGRAPHNODE *node, tagCANDIDATES *cand, tagFUNC *f
         }
         cost += penalty;
     }
-    if (node->field_fc_u8 & 0x20)
+    if (node->flags & 0x20)
         cost -= tlsContext.tls_eb30;
     int full = tlsContext.favorSpeed != 0 && !(cand->flags & 2);
     if (tlsContext.managed && func->loops_int) {
@@ -208,7 +208,7 @@ int InlCallGraphDecision(tagCALLGRAPHNODE *node, tagCANDIDATES *cand, tagFUNC *f
     if (!full) {
         if (SSGetIsExpanding(sym))
             return 0;
-        cost -= tlsContext.tls_eb64 * savings->pureCodeAddrArgs * Factor(node->field_ef);
+        cost -= tlsContext.tls_eb64 * savings->pureCodeAddrArgs * Factor(node->loopWeight);
         if (sym->field_5c & 0x80)
             cost -= tlsContext.tls_eb2c;
         if (cand->flags & 2)
@@ -236,7 +236,7 @@ int InlCallGraphDecision(tagCALLGRAPHNODE *node, tagCANDIDATES *cand, tagFUNC *f
     cost -= tlsContext.tls_eb44 * savings->constArgs + tlsContext.tls_eb48 * savings->dataAddrArgs +
             tlsContext.tls_eb4c * savings->codeAddrArgs + tlsContext.tls_eaf0 * savings->loopCmps +
             tlsContext.tls_eaec * savings->numCmps;
-    cost -= tlsContext.tls_eb60 * savings->pureCodeAddrArgs * Factor(node->field_ef) +
+    cost -= tlsContext.tls_eb60 * savings->pureCodeAddrArgs * Factor(node->loopWeight) +
             tlsContext.tls_eb50 * savings->callsInlinedPure;
     int result = cost;
     if (cost >= 0 && IsReferenceCounted(sym)) {

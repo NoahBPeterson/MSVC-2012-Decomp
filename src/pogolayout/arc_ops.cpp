@@ -11,10 +11,10 @@ void __fastcall PogoLayoutAddArc(tagSYMBOL *from, tagSYMBOL *to, __int64 weight)
     if (weight == 0 || from == to)
         return;
     tagCALLGRAPHNODE *a = from->node;
-    if (a->flags & 1 || a->info->field_68 == -1)
+    if (a->field_fc_16 || a->profile->field_68 == -1)
         return;
     tagCALLGRAPHNODE *b = to->node;
-    if (b->flags & 1 || b->info->field_68 == -1)
+    if (b->field_fc_16 || b->profile->field_68 == -1)
         return;
     tagPOGOCOMP *ca = PogoLayoutGetComponent(a);
     tagPOGOCOMP *cb = PogoLayoutGetComponent(b);

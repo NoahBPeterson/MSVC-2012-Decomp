@@ -1,14 +1,9 @@
 // Writes the byte code of a compute shader function unless the thread is only collecting, then publishes its frame summary.
+#include "callgraphnode.h"
 #include "fesymbol.h"
 #include "bottomup.h"
 #include "func.h"
 #include "context.h"
-struct tagCALLGRAPHNODE {
-    char field_0[0x50];
-    BottomUpInformation bottomUp;
-};
-#pragma pack(push, 1)
-#pragma pack(pop)
 extern volatile long AbortInProgress;
 extern "C" void __fastcall ExitPass(unsigned long);
 void WriteHLSLByteCode(tagFUNC *);

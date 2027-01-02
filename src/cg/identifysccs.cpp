@@ -1,12 +1,6 @@
+#include "callgraphnode.h"
 struct tagCGNLIST {
     int fields[3];
-};
-struct tagCALLGRAPHNODE {
-    tagCALLGRAPHNODE *next;
-    char field_4[0xf8];
-    unsigned field_fc_0 : 2;
-    unsigned sccState : 2;
-    unsigned field_fc_4 : 28;
 };
 
 

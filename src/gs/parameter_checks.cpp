@@ -1,3 +1,4 @@
+#include "callgraphnode.h"
 #include "sympool.h"
 #include "besymtab.h"
 #include "sbv.h"
@@ -9,10 +10,6 @@
 
 extern const unsigned __int64 BIT_masks[];
 
-struct tagCALLGRAPHNODE {
-    char field_0[0x50];
-    BottomUpInformation info;
-};
 struct SymEntry {
     SymEntry *next;
     tagSYMBOL *symbol;
@@ -32,9 +29,9 @@ int GSCallArgIsVulnerable(Tuple *call, unsigned index)
     if (sym && sym->kind == 4 && (sym->flags_3b & 0x8000)) {
         // Holding sym->summary in a local before each member call keeps lea ecx, [ecx + 0x50] instead of add.
         tagCALLGRAPHNODE *summary = sym->node;
-        if (summary->info.get_ipSecureParamsBv()) {
+        if (summary->bottomUp.get_ipSecureParamsBv()) {
             tagCALLGRAPHNODE *summary2 = sym->node;
-            return !(summary2->info.get_ipSecureParamsBv() & (1u << index));
+            return !(summary2->bottomUp.get_ipSecureParamsBv() & (1u << index));
         }
     }
     return 1;

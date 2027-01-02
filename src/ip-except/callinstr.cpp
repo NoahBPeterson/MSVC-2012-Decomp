@@ -1,4 +1,5 @@
 // ip-except.obj: process a call instruction for interprocedural exception optimisation.
+#include "callgraphnode.h"
 #include "fesymbol.h"
 #include "bitvector.h"
 #include "tuple.h"
@@ -8,13 +9,6 @@ extern "C" __declspec(dllimport) char *__cdecl strstr(const char *, const char *
 enum tagMEMPOOL {};
 tagBV *BvAllocPbv(tagMEMPOOL);
 void SbvSetBit(tagBV *, unsigned long);
-
-struct tagCALLGRAPHNODE {
-    char field_0[0x8c];
-    unsigned ehIndex;                                   // 0x8c  top bit: a flag
-};
-#pragma pack(push, 1)
-#pragma pack(pop)
 
 // The accessor asserts after the read: the bit is shifted out as a value, not tested in place.
 static __forceinline unsigned IsDefined(tagSYMBOL *sym)
@@ -88,7 +82,7 @@ void ProcessCallInstruction(Tuple *t, CppEHRegionNode *node)
                 bv->pool = pool;
                 node->calledStates = bv;
             }
-            SbvSetBit(node->calledStates, info->ehIndex & 0x7fffffff);
+            SbvSetBit(node->calledStates, info->field_8c & 0x7fffffff);
         } else {
             node->flags |= 1;
         }

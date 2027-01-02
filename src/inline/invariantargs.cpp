@@ -1,6 +1,7 @@
 // InlInvariantArgs (inline.obj): is every argument of a call that sits in a loop the same on each iteration?
 // The symbols the arguments read are collected (a fifth one gives up), then every instruction of the loop is checked for
 // a store to them, or for a change to memory when an argument is read through a pointer.
+#include "callgraphnode.h"
 #include "fesymbol.h"
 #include "block.h"
 #include "tuple.h"
@@ -26,14 +27,6 @@ struct InlSym {
     long size;                                       // 0x24
     long offset;                                     // 0x28
 };
-
-struct tagCALLGRAPHNODE {
-    char field_0[0x50];
-    BottomUpInformation bottomUp;                    // 0x50
-};
-
-#pragma pack(push, 1)
-#pragma pack(pop)
 
 // The loop, and the chain from a block tuple to it.
 

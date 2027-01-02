@@ -13,14 +13,14 @@ extern AccessControlled<unsigned, ValidateNoWorkerWrite> LTCGSpeculativeInlining
 // caller, the compiler keeps the symbol in eax instead of esi.
 static __forceinline int IsCheapToInline(tagCALLGRAPHNODE *node)
 {
-    if (node->field_b2 & 3)
+    if (node->flags_b2 & 3)
         return 0;
-    unsigned count = node->field_cf - node->field_d3;
+    unsigned count = node->size - node->callSize;
     if (count < 1)
         return 1;
     if (count > LTCGSpeculativeInliningMaxCalleeInstructions.value)
         return 0;
-    if (!(node->field_fc & 0x400))
+    if (!(node->flags & 0x400))
         return 0;
     if (node->symbol->flags_u8 & 0x80)
         return 0;

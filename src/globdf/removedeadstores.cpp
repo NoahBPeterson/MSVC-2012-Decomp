@@ -9,6 +9,7 @@
 // and can have their own profile counts.
 // The original copies a TupleType in line.
 #define TUPLETYPE_COPY __forceinline
+#include "callgraphnode.h"
 #include "symlist.h"
 #include "arc.h"
 #include "symbol.h"         // tagSYM; tuple.h
@@ -25,11 +26,6 @@ extern const BitWord BIT_masks[];
 extern const BitWord BIT_clear_masks[];
 
 enum tagMEMPOOL { GlobalPool = 9 };
-
-struct tagCALLGRAPHNODE {
-    char field_0[0x50];
-    BottomUpInformation bottomUp;
-};
 
 // The front end's symbol.
 

@@ -1,23 +1,9 @@
 // refcounting.obj: finds the user variable a returned value is kept in.
+#include "callgraphnode.h"
 #include "fesymbol.h"
 #include "bottomup.h"
 #include "symbol.h"
 #include "tuple.h"
-
-
-
-
-struct tagCALLGRAPHNODE {
-    char field_0[0x50];
-    BottomUpInformation bui;                            // 0x50
-};
-
-#pragma pack(push, 1)
-#pragma pack(pop)
-
-#pragma pack(push, 1)
-#pragma pack(pop)
-
 
 void __fastcall SymPromoteTmpvar(tagSYM *sym, int flag);
 
@@ -40,7 +26,7 @@ static __forceinline BottomUpInformation *GetBottomUp(tagSYMBOL *s)
 {
     tagCALLGRAPHNODE *node = s->node;
     __assume(node != 0);
-    return &node->bui;
+    return &node->bottomUp;
 }
 
 class RefCounting {

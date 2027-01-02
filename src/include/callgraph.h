@@ -5,6 +5,7 @@
 // offset is one whose meaning is not known.
 #pragma once
 
+#include "callgraphnode.h"
 #include "bottomup.h"
 
 class Tuple;
@@ -82,85 +83,3 @@ struct FunctionProfile {
     };
 };
 
-#pragma pack(push, 1)
-struct tagCALLGRAPHNODE {
-    union { tagCALLGRAPHNODE *next; tagCALLGRAPHEDGE *callees_0; };  // 0x0
-    union { tagSYMBOL *symbol, *sym, *function, *sym_04; };  // 0x4
-    union { tagSYMBOL *alias, *alias_08; };  // 0x8
-    union { tagCALLGRAPHEDGE *callees, *calls, *edges, *list_c, *edges_0c; };  // 0xc
-    union { tagCALLGRAPHEDGE *callers, *list_10; };  // 0x10
-    union { tagCGCALL *rawCalls; tagCALLGRAPHEDGE *callees_14; };  // 0x14
-    union { tagCALLGRAPHNODE *layoutNext, *next_18; };  // 0x18
-    int field_1c;                                              // 0x1c
-    unsigned scratch;                                          // 0x20
-    int field_24;                                              // 0x24
-    union { tagCONSTPARAMINFO *constants, *constParams; unsigned id_28; };  // 0x28
-    union { tagCONSTGLOBINFO *constGlobals, *entries; };  // 0x2c
-    tagMEMREFALIGNPARAMINFO *alignments;                       // 0x30
-    tagWPARANGEPARAMINFO *ranges;                              // 0x34
-    tagBV *restrictParams;                                     // 0x38
-    tagBV *almostRestrictParams;                               // 0x3c
-    int field_40;                                              // 0x40
-    tagCALLGRAPHEDGE *fromRoot;                                // 0x44
-    int field_48;                                              // 0x48
-    int field_4c;                                              // 0x4c
-    union {  // 0x50
-        BottomUpInformation info, bottomUp, summary, bui, ip;
-        struct { char _at7c_flags_7c[0x2c]; unsigned flags_7c; };
-        struct { char _at80_stackSize[0x30]; union { unsigned stackSize, size_80; }; };
-    };
-    union {  // 0x8c to the end, by offset
-        unsigned field_8c;
-        struct { unsigned index : 31; unsigned : 1; };
-        struct { char _at90_field_90[0x4]; unsigned field_90; };
-        struct { char _at90_mark[0x4]; unsigned mark : 31; unsigned profiled : 1; };
-        struct { char _at90_low[0x4]; unsigned low : 31; unsigned down : 1; };
-        struct { char _at94_popularity[0x8]; union { unsigned short popularity, field_94; }; };
-        struct { char _at96_analysis[0xa]; union { CallGraphInfo *escapes; RestrictInfo *restrictInfo; ExceptionSummary *exceptions; GlobalAccess *globals; }; };
-        struct { char _at9a_partial[0xe]; PartialInlineInfo *partial; };
-        struct { char _at9e_profile[0x12]; FunctionProfile *profile; };
-        struct { char _at96_unaliased[0xa]; tagSSRTREE *unaliased; };
-        struct { char _ata2_segment[0x16]; union { tagSYMBOL *segment, *pagedSegment; }; };
-        struct { char _ata6_deadCatches[0x1a]; tagBV *deadCatches; };
-        struct { char _ataa_wpaAnalysis[0x1e]; int wpaAnalysis; };
-        struct { char _atb2_flags_b2[0x26]; union { unsigned char flags_b2, flags_b2_u8, recursion, precisionFlags, field_b2; }; };
-        struct { char _atb3_flags_b3[0x27]; union { unsigned char flags_b3, flags_b3_u8, field_b3; }; };
-        struct { char _atb3_flags_b3_u[0x27]; unsigned flags_b3_u; };
-        struct { char _atb7_flags_b7[0x2b]; union { unsigned flags_b7, flags_b7_u; }; };
-        struct { char _atb7_flags_b7_u8[0x2b]; unsigned char flags_b7_u8; };
-        struct { char _atbb_inlinees[0x2f]; unsigned inlinees; };
-        struct { char _atbb_field_bb[0x2f]; int field_bb; };
-        struct { char _atbf_order[0x33]; int order; };
-        struct { char _atbf_order_u[0x33]; unsigned order_u; };
-        struct { char _atc3_paths[0x37]; unsigned paths; };
-        struct { char _atc7_id[0x3b]; union { unsigned id, path, optStart, field_c7; }; };
-        struct { char _atc7_pogoFunctionId[0x3b]; int pogoFunctionId; };
-        struct { char _atcb_instStart[0x3f]; union { unsigned instStart, field_cb; }; };
-        struct { char _atcf_size[0x43]; union { int size, field_cf_int; }; };
-        struct { char _atcf_count[0x43]; union { unsigned count, instrCount, instructions, instrCount_cf, id_cf, field_cf; }; };
-        struct { char _atd3_params[0x47]; union { unsigned params, numParams_d3, field_d3; }; };
-        struct { char _atd3_depth[0x47]; union { int depth, field_d3_int; }; };
-        struct { char _atd7_derefParams[0x4b]; union { unsigned derefParams, field_d7; }; };
-        struct { char _atdb_liveInstructions[0x4f]; union { unsigned liveInstructions, liveCount; }; };
-        struct { char _atdb_liveInst[0x4f]; union { int liveInst, field_db; }; };
-        struct { char _atdf_field_df[0x53]; unsigned field_df; };
-        struct { char _ate3_id_e3[0x57]; unsigned id_e3; };
-        struct { char _ate7_flavor[0x5b]; unsigned short flavor; };
-        struct { char _ate9_topCmps[0x5d]; union { unsigned short topCmps, scratchLow; }; };
-        struct { char _ateb_numCmps[0x5f]; union { unsigned short numCmps, scratchHigh; }; };
-        struct { char _ated_stores[0x61]; unsigned short stores; };
-        struct { char _atef_loopWeight[0x63]; union { unsigned char loopWeight, field_ef; }; };
-        struct { char _atf0_field_f0[0x64]; unsigned char field_f0; };
-        struct { char _atf4_firstSite[0x68]; union { unsigned short firstSite, countF4, first, field_f4; }; };
-        struct { char _atf6_endSite[0x6a]; union { unsigned short endSite, countF6, callSites, field_f6; }; };
-        struct { char _atf8_sites[0x6c]; union { tagVirtualCalleeMapEntry *sites, *virtualCalls, *entries_f8; }; };
-        struct { char _atf8_target[0x6c]; tagSYMBOL *target; };
-        struct { char _atfc_flags[0x70]; union { unsigned flags, flags_fc, state, field_fc; }; };
-        struct { char _atfc_flags_u8[0x70]; union { unsigned char flags_u8, flags_fc_u8, visitFlags, field_fc_u8; }; };
-        struct { char _atfc_field_fc_u16[0x70]; unsigned short field_fc_u16; };
-        struct { char _atfd_field_fd[0x71]; unsigned char field_fd; };
-        struct { char _atfe_flags_fe[0x72]; union { unsigned char flags_fe, field_fe; }; };
-        char tail[0x74];
-    };
-};
-#pragma pack(pop)

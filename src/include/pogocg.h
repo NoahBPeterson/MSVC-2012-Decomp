@@ -1,5 +1,6 @@
 // Types and globals of the profile-guided code-ordering pass (pogocg.obj).
 // Offsets are read off the code of 17.00.61030.
+#include "callgraphnode.h"
 #include "callgraphcallsite.h"
 #include "context.h"
 #include "access.h"
@@ -20,29 +21,6 @@ struct tagCALLGRAPHEDGE {
 };
 
 struct tagCALLGRAPHNODE;
-
-#pragma pack(push, 1)
-struct tagCALLGRAPHNODE {
-    tagCALLGRAPHNODE *next;             // 0
-    tagSYMBOL *sym;                     // 4
-    char pad0[4];
-    tagCALLGRAPHEDGE *callees;          // 0xc
-    char pad1[0x34];
-    tagCALLGRAPHEDGE *field_44;         // 0x44
-    char pad2[0x77];                    // 0x48
-    unsigned field_bf;                  // 0xbf
-    unsigned field_c3;                  // 0xc3
-    unsigned field_c7;                  // 0xc7
-    unsigned field_cb;                  // 0xcb
-    char pad2a[0xc];                    // 0xcf
-    unsigned field_db;                  // 0xdb
-    unsigned char field_df;             // 0xdf
-    char pad2b[7];                      // 0xe0
-    unsigned short field_e7;            // 0xe7
-    char pad3[0x13];                    // 0xe9
-    unsigned flags_fc;                  // 0xfc
-};
-#pragma pack(pop)
 
 class ValidateNoWorkerWrite {};
 

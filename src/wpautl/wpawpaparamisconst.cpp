@@ -31,7 +31,7 @@ int WpaEntryIsTrackable(tagSYMBOL *sym)
 
 tagCONSTPARAMINFO *WpaEntryConstParamInfo(tagSYMBOL *sym)
 {
-    return sym->entry ? sym->entry->constants : 0;
+    return sym->entry ? sym->entry->constParams : 0;
 }
 
 tagMEMREFALIGNPARAMINFO *WpaEntryMemRefAlignParamInfo(tagSYMBOL *sym)
@@ -48,7 +48,7 @@ int WpaWpaParamIsConst(unsigned param, tagSYMBOL *sym, unsigned char *index)
         return 0;
     if (param == 0xff)
         return 0;
-    tagCONSTPARAMINFO *table = sym->entry ? sym->entry->constants : 0;
+    tagCONSTPARAMINFO *table = sym->entry ? sym->entry->constParams : 0;
     if (table) {
         unsigned char i = 0;
         while (table[i].param != param && table[i].param)

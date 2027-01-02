@@ -19,7 +19,7 @@ void WpaBUTryMakeFuncRestrict(tagFUNC *func)
         if (hasEntry) {
             // Holding the node in a local before this call keeps `lea ecx, [ecx + 0x50]` instead of `add ecx, 0x50`.
             tagCALLGRAPHNODE *entry = sym->entry;
-            if (entry->info.get_ipIsRestrict())
+            if (entry->bottomUp.get_ipIsRestrict())
                 return;
         }
     }
@@ -35,6 +35,6 @@ void WpaBUTryMakeFuncRestrict(tagFUNC *func)
         }
     }
     if (found)
-        sym->entry->info.set_ipIsRestrict(true);
+        sym->entry->bottomUp.set_ipIsRestrict(true);
 }
 

@@ -40,7 +40,7 @@ tagPGDFUNCRECORD *PogoLocateFunction(tagSYMBOL *, int, tagMOD *);
 void PogoCgAddToOrderList(tagSYMBOL *, unsigned);
 extern "C" __declspec(dllimport) void __stdcall PogoDbCloseFunction();
 
-// @ 0x10209330 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,18,17,19,20; frame align pad; prio t267 last; copyprop L32#4 off
+// @ 0x10209330 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,18,17,19,20; frame align pad; prio t263 last; copyprop L32#4 off
 void PogoCgInitOrderList()
 {
     PogoStaInstLiveCount = 0;
@@ -51,25 +51,25 @@ void PogoCgInitOrderList()
     g_103fa204.value = (tagCALLGRAPHNODE **)getmem(5, length * sizeof(tagCALLGRAPHNODE *));
     g_103fa20c.value = 0;
     for (tagCALLGRAPHNODE *node = CGnodes.value; node; node = node->next) {
-        if (node->field_fe & 1)
+        if (node->field_fc_16)
             continue;
-        if (!PogoLocateFunction(node->sym, 0, node->sym->module)) {
-            node->order_u = 0;
+        if (!PogoLocateFunction(node->symbol, 0, node->symbol->module)) {
+            node->order = 0;
             continue;
         }
         unsigned order;
         if (FPogoSkipPGOPT.value) {
             order = tlsContext.tls_10814->order;
-            node->order_u = order;
-            node->liveCount = tlsContext.tls_10814->liveCount;
+            node->order = order;
+            node->liveInstructions = tlsContext.tls_10814->liveCount;
         } else {
-            order = node->order_u;
+            order = node->order;
         }
         if (order) {
-            PogoStaInstLiveCount += node->liveCount;
+            PogoStaInstLiveCount += node->liveInstructions;
             if (order > g_103fa20c.value)
                 g_103fa20c.value = order;
-            PogoCgAddToOrderList(node->sym, order);
+            PogoCgAddToOrderList(node->symbol, order);
         }
         PogoDbCloseFunction();
     }

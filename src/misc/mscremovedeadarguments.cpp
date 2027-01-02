@@ -39,8 +39,8 @@ static __forceinline unsigned KnownFlags(tagCALLGRAPHNODE *node)
     if (CGnodes.value) {
         CContext *state = &tlsContext;
         __assume(state != 0);
-        if (!state->tls_dd00 && BottomUpInformation::IsReadDeterministic(node->sym))
-            return node->flags_7c;
+        if (!state->tls_dd00 && BottomUpInformation::IsReadDeterministic(node->symbol))
+            return node->deadParamMap;
     }
     return 0;
 }
@@ -55,7 +55,7 @@ void MscRemoveDeadArguments(tagFUNC *func)
                 for (Tuple *arg = t->src->next; arg; arg = arg->next) {
                     if (In(arg->kind, 6) && arg->sym->def &&
                         IsArgumentStore(DefOf(arg->sym))) {
-                        if (!(Read_node(sym)->summary.get_deadParamMap() & 1 << number))
+                        if (!(Read_node(sym)->bottomUp.get_deadParamMap() & 1 << number))
                             MscRemoveDeadArgument(func, t, arg);
                         number++;
                         if (number == 32)

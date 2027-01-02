@@ -1,5 +1,6 @@
 // Whether a call may have side effects, asking the call graph summary of the callee when there is one.
 // Whether the leaf's kind is one of the kinds in the mask.
+#include "callgraphnode.h"
 #include "symbol.h"
 #include "fesymbol.h"
 #include "tuple.h"
@@ -16,10 +17,6 @@ class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 extern AccessControlled<int, ValidateNoWorkerWrite> WpaBUPass;
-struct tagCALLGRAPHNODE {
-    char field_0[0xfc];
-    unsigned field_fc_0 : 8, noSideEffects : 1, field_fc_9 : 23;
-};
 #pragma pack(push, 1)
 #pragma pack(pop)
 enum FPMOperation { FPM_OP_29 = 0x1d };
@@ -37,11 +34,11 @@ static __forceinline tagSYMBOL *CalleeOf(Tuple *t)
     }
     return 0;
 }
-// Whether the summary says the function has no side effects.
-static __forceinline bool SummaryHasNoSideEffects(tagSYMBOL *fe)
+// SSGetEEAlwaysPartialInline, expanded.
+static __forceinline bool AlwaysPartialInline(tagSYMBOL *fe)
 {
     if (CGnodes.value && !tlsContext.tls_dd00 && fe->node)
-        return fe->node->noSideEffects;
+        return fe->node->alwaysPartial;
     return false;
 }
 // @ 0x1010ab20 forced 0,1,2,3,8,9,10,12,13,14,15,16,17,18,19,21,23,25,24,4,5,7,6,22~,20/11
@@ -56,7 +53,7 @@ int Tuple::QueryCallSideEffect(Tuple *t)
         return 1;
     if ((t->callFlags_u8 & 4) || fe->storage != 4 || !(fe->bits & 0x8000))
         return 1;
-    if (!WpaBUPass.value && SummaryHasNoSideEffects(fe) && !(t->field_48 & 1))
+    if (!WpaBUPass.value && AlwaysPartialInline(fe) && !(t->field_48 & 1))
         return 1;
     return QueryCallSsrSideEffect(fe);
 }

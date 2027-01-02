@@ -64,7 +64,7 @@ enum { DONT_INLINE_TOO_SMALL = -1, DONT_INLINE_NEVER = -2, DONT_INLINE_GROWS = -
 static __forceinline int IsSiteIn(tagBV *sites, int index) { return sites && FbvTestBit(sites, index) ? 1 : 0; }
 static __forceinline __int64 ParamCount(tagPOGODATASET *data, int number)
 {
-    if (number >= 0 && (unsigned)number < data->node->data->paramCounts)
+    if (number >= 0 && (unsigned)number < data->node->profile->paramCounts)
         return data->paramCounts[number];
     return 0;
 }
@@ -72,7 +72,7 @@ static __forceinline __int64 ParamCount(tagPOGODATASET *data, int number)
 // The next four are marked in other files; the linker needs to see here which registers they leave alone.
 __declspec(noinline) tagPOGODATASET *PogoPrepLocateDataSet(tagCALLGRAPHNODE *node, unsigned long id)
 {
-    for (tagPOGODATASET *data = node->data->first; data; data = data->next)
+    for (tagPOGODATASET *data = node->profile->first; data; data = data->next)
         if (data->id == id)
             return data;
     return 0;
@@ -99,9 +99,9 @@ __declspec(noinline) int PogoInlineOverhead(tagCALLGRAPHNODE *caller, tagCALLGRA
 {
     int overhead = 0;
     if (caller)
-        overhead = caller->data->field_44 + caller->data->field_40;
+        overhead = caller->profile->field_44 + caller->profile->field_40;
     if (callee)
-        overhead += callee->depth;
+        overhead += callee->callSize;
     return overhead;
 }
 __declspec(noinline) int PogoInlineBusyTest(__int64 total, __int64 saved, double growth)
@@ -115,10 +115,10 @@ __declspec(noinline) int PogoInlineBusyTest(__int64 total, __int64 saved, double
 __int64 PogoInlineBenefit(tagPOGODATASET *data, tagCALLGRAPHNODE *caller, tagSYMBOL *symbol, tagCALLGRAPHCALLSITE *site,
                           tagPOGODATASET *calleeData, unsigned, int flags)
 {
-    __int64 depth = caller->field_d7;
+    __int64 depth = caller->derefParams;
     tagCALLGRAPHNODE *callee = symbol->node;
     int index = site->number - 1;
-    PogoNodeData *info = caller->data;
+    FunctionProfile *info = caller->profile;
     if (FbvTestBit(info->indirect, index))
         return 0;
     int in28 = IsSiteIn(info->sites_28, index);
@@ -126,8 +126,8 @@ __int64 PogoInlineBenefit(tagPOGODATASET *data, tagCALLGRAPHNODE *caller, tagSYM
     int in20 = IsSiteIn(info->sites_20, index);
     if (!ValidateInlineeSwitches(caller->symbol->module, symbol))
         return 0;
-    PogoNodeData *calleeInfo = callee->data;
-    if (!InlCheckInlineeAttribs(0, symbol, callee->field_b3 & 1, 0, calleeInfo->flags & 1,
+    FunctionProfile *calleeInfo = callee->profile;
+    if (!InlCheckInlineeAttribs(0, symbol, callee->flags_b3 & 1, 0, calleeInfo->flags & 1,
                                 InlSetParentFlags(flags, 0, info->flags >> 1 & 1, in20, in24, in28)))
         return 0;
     if (symbol->field_5c & 0x2000)
@@ -135,12 +135,12 @@ __int64 PogoInlineBenefit(tagPOGODATASET *data, tagCALLGRAPHNODE *caller, tagSYM
     int threshold = PogoInlineThreshold;
     if (!threshold)
         return 0;
-    int size = (calleeData ? calleeData->size : callee->data->size) - PogoInlineOverhead(0, callee);
+    int size = (calleeData ? calleeData->size : callee->profile->size) - PogoInlineOverhead(0, callee);
     if ((symbol->field_ae & INLINE_ASKED) == INLINE_NEVER)
         return DONT_INLINE_NEVER;
     if (size <= 0)
         return DONT_INLINE_GROWS;
-    if (callee->data->size < 6)
+    if (callee->profile->size < 6)
         return DONT_INLINE_TOO_SMALL;
     if (!calleeData)
         return 0;
@@ -184,7 +184,7 @@ void PogoInlineProcessCallSite(tagPOGODATASET *data, tagCALLGRAPHNODE *caller, t
     tagPOGODATASET *calleeData;
     if ((symbol->field_ae & INLINE_ASKED) == INLINE_ALWAYS) {
         g_103fa958.calls = SiteCount(current, number);
-        g_103fa958.executed = callee->data->size * g_103fa958.calls;
+        g_103fa958.executed = callee->profile->size * g_103fa958.calls;
         calleeData = &g_103fa958;
     } else
         calleeData = PogoPrepLocateDataSet(callee, current->id + site->id);
@@ -221,20 +221,20 @@ static __forceinline bool IsCandidate(tagCALLGRAPHCALLSITE *site, tagCALLGRAPHNO
 }
 static __forceinline tagSYMBOL *CalledAt(tagCALLGRAPHNODE *node, int index)
 {
-    if (index >= 0 && (unsigned)index < node->data->callees)
-        return node->data->symbols[index];
+    if (index >= 0 && (unsigned)index < node->profile->callees)
+        return node->profile->symbols[index];
     return 0;
 }
 // A call site's number starts from 1.
 static __forceinline tagSYMBOL *CalledBy(tagCALLGRAPHNODE *node, unsigned number)
 {
-    if ((int)(number - 1) >= 0 && number - 1 < node->data->callees)
-        return node->data->symbols[number - 1];
+    if ((int)(number - 1) >= 0 && number - 1 < node->profile->callees)
+        return node->profile->symbols[number - 1];
     return 0;
 }
 static __forceinline __int64 CountAt(tagPOGODATASET *data, int index)
 {
-    if (index >= 0 && (unsigned)index < data->node->data->callees)
+    if (index >= 0 && (unsigned)index < data->node->profile->callees)
         return data->counts[index];
     return 0;
 }
@@ -255,7 +255,7 @@ int PogoInlineDecisionsFunc(tagCALLGRAPHNODE *root, tagCALLGRAPHNODE *node, tagP
         tagCALLGRAPHNODE *callee = edge->callee;
         if (!IsReadable(callee))
             continue;
-        if ((root->symbol->flags_20 & 0x1000) && (callee->data->flags & 4))
+        if ((root->symbol->flags_20 & 0x1000) && (callee->profile->flags & 4))
             continue;
         int calls = 0;
         for (tagCALLGRAPHCALLSITE *site = edge->sites; site; site = site->next) {
@@ -273,7 +273,7 @@ int PogoInlineDecisionsFunc(tagCALLGRAPHNODE *root, tagCALLGRAPHNODE *node, tagP
             tagSYMBOL *called = CalledBy(node, site->number);
             if (!called)
                 continue;
-            if ((root->field_b2 & 0x10) && (callee->flags & NODE_PARTIAL))
+            if ((root->flags_b2 & 0x10) && (callee->flags & NODE_PARTIAL))
                 PogoInlineUndoPartialInlinee(callee->symbol);
             if (callee->symbol == called)
                 PogoInlineProcessCallSite(rootData, node, data, callee->symbol, site, site->number, &list, flags, &always);
@@ -300,7 +300,7 @@ int PogoInlineDecisionsFunc(tagCALLGRAPHNODE *root, tagCALLGRAPHNODE *node, tagP
             id = 0;
             calleeData = &g_103fa958;
             g_103fa958.calls = CountAt(data, index);
-            g_103fa958.executed = callee->data->size * g_103fa958.calls;
+            g_103fa958.executed = callee->profile->size * g_103fa958.calls;
         } else {
             calleeData = PogoPrepLocateDataSet(callee, id);
             if (!calleeData) {
@@ -313,13 +313,13 @@ int PogoInlineDecisionsFunc(tagCALLGRAPHNODE *root, tagCALLGRAPHNODE *node, tagP
         }
         if (item->benefit && (item->benefit < 0 || (unsigned)space >= (unsigned)(calleeData->size - overhead))) {
             SbvFreeList(substituted);
-            if (node->data->substituted && node->data->substituted[index])
-                SbvCopy(substituted, node->data->substituted[index]);
-            if (params && node->data->paramSubstituted) {
+            if (node->profile->substituted && node->profile->substituted[index])
+                SbvCopy(substituted, node->profile->substituted[index]);
+            if (params && node->profile->paramSubstituted) {
                 tagSBVNEXTPOS pos;
                 for (int param = SbvNextEx(params, &pos); param != -1; param = SbvNextEx(0, &pos))
-                    if (node->data->paramSubstituted[param] && node->data->paramSubstituted[param][index])
-                        SbvOr(substituted, node->data->paramSubstituted[param][index]);
+                    if (node->profile->paramSubstituted[param] && node->profile->paramSubstituted[param][index])
+                        SbvOr(substituted, node->profile->paramSubstituted[param][index]);
             }
             if (IsAlwaysInlined(symbol)) {
                 data->alwaysInlined[recorded++] = index + 1;
@@ -343,7 +343,7 @@ int PogoInlineDecisionsFunc(tagCALLGRAPHNODE *root, tagCALLGRAPHNODE *node, tagP
                 PogoLayoutInline(root->symbol, symbol, calleeData, CountAt(data, index));
             PogoPrepUpdateDynInst(root, callee, calleeData);
             rootData->executed += calleeData->executed;
-            PogoNodeData *info = node->data;
+            FunctionProfile *info = node->profile;
             int in28 = IsSiteIn(info->sites_28, index);
             int in24 = IsSiteIn(info->sites_24, index);
             int in20 = IsSiteIn(info->sites_20, index);
@@ -360,7 +360,7 @@ int PogoInlineDecisionsFunc(tagCALLGRAPHNODE *root, tagCALLGRAPHNODE *node, tagP
                 PogoInlineUndoPartialInlinee(callee->symbol);
             if (calleeData->remainder)
                 SbvFreeList(calleeData->partial);
-            PogoPrepCombineDataSetsOnPath(callee, callee->id, id);
+            PogoPrepCombineDataSetsOnPath(callee, callee->optPath, id);
         }
     }
     if (data->alwaysInlined)
