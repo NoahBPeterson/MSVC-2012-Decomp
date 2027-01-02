@@ -1,6 +1,7 @@
 // build: /GS
 // Reload a lifetime at a transfer point. When every reaching definition
 // can be recomputed, keep a copy of the defining instruction on the load.
+#include "ncollifetime.h"
 #include "ncolranges.h"
 #include "tuple.h"
 #include <malloc.h>
@@ -23,17 +24,6 @@ struct tagNCOLREGION {
     char field_0[0x20];
     tagNCOLLOAD *loads;
     char field_24[0x14];
-    unsigned flags;
-};
-struct tagNCOLLIFETIME {
-    int field_0;
-    tagSYM *sym;
-    char field_8[8];
-    tagNCOLTUPRGN *ranges;
-    tagNCOLTUPNUMLIST *defs;
-    char field_18[8];
-    tagBV *reaching;
-    char field_24[0x28];
     unsigned flags;
 };
 
@@ -145,7 +135,7 @@ void NColExtraLoad(tagNCOLLIFETIME *life, tagNCOLREGION *region, unsigned point,
         } while (false);
     }
 
-    tagBV *reaching = life->reaching;
+    tagBV *reaching = life->storedAt;
     if (load->flags & 2)
         --point;
     unsigned first, last;

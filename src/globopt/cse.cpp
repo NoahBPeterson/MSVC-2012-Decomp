@@ -1,16 +1,12 @@
 // build: ltcg /Ob1
+#include "goptlist.h"
 #include "tuple.h"
-
-struct tagGOPTLIST {
-    tagGOPTLIST *next;
-    Tuple *node;
-};
 
 // @ 0x10160c40 forced 0,3,4,1,2,6,7,5
 unsigned char GoptIsOnList(tagGOPTLIST *list, Tuple *node)
 {
     for (; list; list = list->next)
-        if (list->node == node)
+        if (list->tuple == node)
             return 1;
     return 0;
 }

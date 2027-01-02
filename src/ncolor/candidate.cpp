@@ -1,5 +1,6 @@
 // build: /GS
 // Allocating one value: can its definition be repeated at the uses, then a register for region after region.
+#include "ncollifetime.h"
 #include "ncolranges.h"
 #include "symbol.h"
 #include <malloc.h>
@@ -24,24 +25,6 @@ enum {
     LIFE_RECALCULATED = 2,
     LIFE_MANY_DEFS = 0x40,
     LIFE_DONE = 0x100
-};
-struct tagNCOLLIFETIME {
-    int field_0;
-    tagSYM *sym;                                    // 0x4
-    tagNCOLREGION *regions;                         // 0x8, those that are done
-    char pad_c[4];
-    tagNCOLTUPRGN *ranges;                          // 0x10
-    tagNCOLTUPNUMLIST *defs;                        // 0x14
-    tagNCOLTUPNUMLIST *uses;                        // 0x18
-    char pad_1c[8];
-    tagBV *needRegister;                            // 0x24, the uses that cannot do without a register
-    char pad_28[0x10];
-    tagSYM *wanted;                                 // 0x38, the register it would like
-    tagNCOLTUPRGN *window;                          // 0x3c, where; on the list of that register until it has its turn
-    unsigned start;                                 // 0x40
-    unsigned end;                                   // 0x44
-    char pad_48[4];
-    unsigned flags;                                 // 0x4c
 };
 // What one use gains from finding the value in a register, against having the definition folded into it.
 struct tagNCOLUSEBENEFITS {
@@ -182,8 +165,8 @@ void NColProcessCandidate(tagNCOLLIFETIME *life)
     region->ranges = CopyRanges(life->ranges);
     region->defs = CopyPositions(life->defs);
     region->uses = CopyPositions(life->uses);
-    region->start = life->start;
-    region->end = life->end;
+    region->start = life->first;
+    region->end = life->last;
     tagNCOLREGION *rest = region;
     do {
         region = rest;
@@ -201,14 +184,14 @@ void NColProcessCandidate(tagNCOLLIFETIME *life)
             NColFoldRecalcs(life);
     }
     NColUpdateRegisterUsage(life);
-    tagNCOLTUPRGN *window = life->window;
+    tagNCOLTUPRGN *window = life->preferredRanges;
     if (window) {
         if (window->next)
             window->next->prev = window->prev;
         if (window->prev)
             window->prev->next = window->next;
         else
-            tlsContext.tls_f6a0[life->wanted->index] = window->next;
+            tlsContext.tls_f6a0[life->preferred->index] = window->next;
     }
     NColRestoreExtraPhysAvail();
     life->flags |= LIFE_DONE;

@@ -1,4 +1,5 @@
 // Empties both work lists and asks every enabled solver which call graph nodes to start from.
+#include "callgraphedge.h"
 #include "callgraph.h"
 #include "callgraph_solver.h"
 class ValidateNoWorkerWrite;
@@ -7,10 +8,6 @@ struct tagBV;
 void FbvSetBit(tagBV *, unsigned long);
 void FbvZeroAll(tagBV *);
 struct tagCALLGRAPHEDGE;
-struct tagCALLGRAPHEDGE {
-    tagCALLGRAPHEDGE *nextCallee, *nextCaller;
-    tagCALLGRAPHNODE *caller, *callee;
-};
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 class CallGraph {
 public:

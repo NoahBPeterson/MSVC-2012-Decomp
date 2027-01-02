@@ -1,20 +1,12 @@
 // Per-symbol reset and backward block walk for single-definition/single-use analysis.
+#include "sympool.h"
+#include "besymtab.h"
 #include "block.h"
 #include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
 #include "context.h"
 
-struct SymbolPage {
-    SymbolPage *next;
-    tagSYM *end;
-    int field_8;
-    tagSYM symbols[1];
-};
-struct tagBESYMTAB {
-    char pad_0[0x10];
-    SymbolPage *pages;
-};
 
 
 
@@ -78,9 +70,9 @@ static __forceinline void ClearWorkVector(tagBV *v)
 // @ 0x100db9a0 forced 0,6,7,1,5,2,3,4,8,9,10,11,12,14,15,16,20,21,22,24,25,26,27,28,29,30,31,32,33,34,36,37,38,39,40,13,17,18,19,23/35; conv ?GdfInstrSdsu@@YIXPAVTuple@@PAUtagBV@@11PAPAV1@@Z dead=4; reg _v$1#7 ecx
 void GdfBuildSdsu(tagFUNC *func, tagBLOCK *first, tagBLOCK *last)
 {
-    for (SymbolPage *page = tlsContext.symtab->pages; page; page = page->next) {
+    for (tagSYMPOOL *page = tlsContext.symtab->pools; page; page = page->next) {
         tagSYM *sym = page->symbols;
-        for (; sym < page->end; ++sym) {
+        for (; sym < page->free; ++sym) {
             if (sym->kind != 0x10) {
                 sym->candidate_5c = 0;
                 sym->uses = 0;

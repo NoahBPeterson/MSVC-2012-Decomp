@@ -1,5 +1,6 @@
 // The layouts and callees that the SSA peepholes share, declared as the public names of c2.dll give them.
 #pragma once
+#include "tuplist.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
@@ -37,10 +38,6 @@ struct tagBLOCKLIST {
 };
 
 
-struct tagTUPLIST {
-    tagTUPLIST *next;
-    Tuple *tuple;
-};
 
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled {

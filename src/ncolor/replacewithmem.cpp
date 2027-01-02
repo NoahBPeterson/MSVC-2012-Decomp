@@ -1,11 +1,12 @@
 // build: ltcg
 // Replace region definitions and uses with their lifetime's memory operand.
+#include "ncollifetime.h"
 #include "accessors.h"
 #include "context.h"
 CHECKED_READ(defs)
 CHECKED_READ(dst)
 CHECKED_READ(kind)
-CHECKED_READ(memLeaf)
+CHECKED_READ(memory)
 CHECKED_READ(next)
 CHECKED_READ(offset)
 CHECKED_READ(size)
@@ -67,15 +68,6 @@ struct tagNCOLREGION {
     unsigned flags;                 // 0x38
 };
 
-struct tagNCOLLIFETIME {
-    int field_0;
-    tagSYM *sym;                    // 0x4
-    char pad_8[0x28];
-    Tuple *memLeaf;                 // 0x30
-    char pad_34[0x18];
-    unsigned flags;                 // 0x4c
-};
-
 Tuple *__fastcall NColFindAppearOnList(Tuple *, tagSYM *);
 void __fastcall NColTupRemove(Tuple *, unsigned, int);
 tagSYM *__fastcall SymMakeEquiv(tagSYM *, TupleType, unsigned long, long);
@@ -128,7 +120,7 @@ static __forceinline unsigned char KindOf(Tuple *tuple) { return tuple->kind; }
 // @ 0x101a5750 forced 0,1,5,6,7,8,18,19,2,3,4,9,10,11,12,13,14,15,16,17~,20,21,22,23,24,25,26,27,28/29,30,31; speed off; counts entry=10000000 fill @71=2750000 @72=2250000 @143=7648 @144=4992352 L31#2=1603136/11376978 L33#2=11357700/19278 L33#1=22715/11334985 L42#1=19913947/28164 @141=4992352 @142=14977054 L19#1=4500000/0 @41=4950000 @42=14850000 @13=2750000 @14=5497250000
 void __fastcall NColDoReplaceWithMem(tagNCOLREGION *region, tagSYM *sym, tagNCOLLIFETIME *life)
 {
-    Tuple *mem = Read_memLeaf(life);
+    Tuple *mem = Read_memory(life);
     if (!mem) {
         for (NCOLUSE *d = Read_defs(region); d; d = d->next) {
             Tuple *t = State()->tuples[d->position];

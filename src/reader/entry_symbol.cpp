@@ -1,11 +1,6 @@
+#include "tupstack.h"
 #include "tuple.h"
 #include "context.h"
-struct tagTUPSTACK {
-    tagTUPSTACK *next;
-    Tuple *head, *tail;
-    int flags;
-    Tuple *list;
-};
 
 // @ 0x100bdec0 forced 0,1,2,4,6,3/5
 Tuple *RdrGetEntrySymbol(tagTUPSTACK **stack)

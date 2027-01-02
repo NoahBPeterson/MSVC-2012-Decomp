@@ -1,6 +1,7 @@
 // build: ltcg
 // Place reloads at a range's first use, at block entry, or on the
 // specific incoming edges where the value is missing.
+#include "ncollifetime.h"
 #include "ncolranges.h"
 #include "arc.h"
 #include "block.h"
@@ -19,10 +20,6 @@ CHECKED_READ(sym)
 struct tagNCOLREGION {
     char field_0[0x10];
     tagNCOLTUPRGN *ranges;
-};
-struct tagNCOLLIFETIME {
-    unsigned field_0;
-    tagSYM *sym;
 };
 
 struct BlockData {

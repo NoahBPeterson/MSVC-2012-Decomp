@@ -1,5 +1,6 @@
 // build: ltcg
 // Fold a rematerializable definition into every use, then discard its lifetime.
+#include "ncollifetime.h"
 #include "ncolranges.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -7,29 +8,12 @@
 #include <limits.h>
 #include "context.h"
 
-
-
-
 struct tagNCOLREGION {
     tagNCOLREGION *next;
     char pad_4[0xc];
     tagNCOLTUPRGN *ranges;              // 0x10
     int field_14;
     tagNCOLTUPNUMLIST *uses;            // 0x18
-};
-
-struct tagNCOLLIFETIME {
-    int field_0;
-    tagSYM *sym;                        // 0x4
-    tagNCOLREGION *regions;             // 0x8
-    char pad_c[8];
-    tagNCOLTUPNUMLIST *defs;            // 0x14
-    tagNCOLTUPNUMLIST *uses;            // 0x18
-    tagNCOLTUPNUMLIST *appearances;     // 0x1c
-    char pad_20[0x20];
-    unsigned start;                     // 0x40
-    unsigned end;                       // 0x44
-    char pad_48[0x14];
 };
 
 int NColMdIsFoldableDef(Tuple *);
@@ -110,9 +94,9 @@ void NColFoldTooCheap(unsigned count)
                 if (src->kind == KIND_REG) {
                     tagNCOLLIFETIME *dep = LifetimeOf(src);
                     NColInsertInNumList(&dep->uses, point);
-                    NColInsertInNumList(&dep->appearances, point);
-                    if (point > dep->end)
-                        dep->end = point;
+                    NColInsertInNumList(&dep->appears, point);
+                    if (point > dep->last)
+                        dep->last = point;
                 }
             }
         }
@@ -148,9 +132,9 @@ static void RemoveFromTupList(tagNCOLTUPNUMLIST **list, unsigned position)
 __declspec(noinline) void NColRemoveUse(tagNCOLLIFETIME *life, unsigned point)
 {
     RemoveFromTupList(&life->uses, point);
-    RemoveFromTupList(&life->appearances, point);
-    if (point == life->start)
-        life->start = life->appearances->position;
+    RemoveFromTupList(&life->appears, point);
+    if (point == life->first)
+        life->first = life->appears->position;
     for (tagNCOLREGION *r = life->regions; r; r = r->next) {
         tagNCOLTUPRGN *range;
         for (range = r->ranges; range; range = range->next)

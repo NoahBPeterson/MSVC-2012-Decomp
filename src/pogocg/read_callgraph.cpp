@@ -1,4 +1,5 @@
 // Reads back what the instrumented build wrote about the call graph into the profile database.
+#include "callgraphedge.h"
 #include "fesymbol.h"
 #include "accessors.h"
 
@@ -58,12 +59,6 @@ struct tagCALLGRAPHCALLSITE {
     tagINLSAVINGS *savings;                             // 0x4
     unsigned path;                                      // 0x8
     unsigned short number;                              // 0xc
-};
-struct tagCALLGRAPHEDGE {
-    tagCALLGRAPHEDGE *next;
-    char field_4[0xc];
-    tagCALLGRAPHCALLSITE *sites;                        // 0x10
-    unsigned char flags;                                // 0x14
 };
 struct PogoNodeData {
     char field_0[0x18];
@@ -188,7 +183,7 @@ void PogoCgReadPGDCallgraphInfo()
         }
         if (PogoIncrementalAllowed) {
             node->id = record->id;
-            for (tagCALLGRAPHEDGE *edge = node->callees; edge; edge = edge->next)
+            for (tagCALLGRAPHEDGE *edge = node->callees; edge; edge = edge->nextCallee)
                 for (tagCALLGRAPHCALLSITE *site = edge->sites; site; site = site->next)
                     if (site->number > last)
                         last = site->number;
@@ -198,7 +193,7 @@ void PogoCgReadPGDCallgraphInfo()
                      callee = PogoDbReadCallGraphCallee(callee, record))
                     if ((unsigned)callee->number <= last)
                         callees[callee->number] = callee;
-                for (tagCALLGRAPHEDGE *edge = node->callees; edge; edge = edge->next) {
+                for (tagCALLGRAPHEDGE *edge = node->callees; edge; edge = edge->nextCallee) {
                     if (edge->flags & EDGE_BACK)
                         continue;
                     for (tagCALLGRAPHCALLSITE *site = edge->sites; site; site = site->next) {

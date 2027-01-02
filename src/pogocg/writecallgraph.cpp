@@ -1,3 +1,4 @@
+#include "callgraphedge.h"
 #include "module.h"
 #include "fesymbol.h"
 #include "callgraph.h"
@@ -34,12 +35,6 @@ struct tagCALLGRAPHCALLSITE {
 };
 
 
-struct tagCALLGRAPHEDGE {
-    tagCALLGRAPHEDGE *next;         // 0x00
-    char pad_04[0x08];
-    tagCALLGRAPHNODE *target_0c;    // 0x0c
-    tagCALLGRAPHCALLSITE *sites_10; // 0x10
-};
 
 #pragma pack(pop)
 
@@ -166,9 +161,9 @@ void __fastcall PogoCgWriteCallGraph()
             nodeFlags |= 4;
 
         int numCallees = 0;
-        for (tagCALLGRAPHEDGE *e = node->edges_0c; e; e = e->next) {
-            tagSYMBOL *csym = e->target_0c->sym_04;
-            for (tagCALLGRAPHCALLSITE *cs = e->sites_10; cs; cs = cs->next) {
+        for (tagCALLGRAPHEDGE *e = node->edges_0c; e; e = e->nextCallee) {
+            tagSYMBOL *csym = e->callee->sym_04;
+            for (tagCALLGRAPHCALLSITE *cs = e->sites; cs; cs = cs->next) {
                 if (cs->id_08 != -1 || ((csym->flags_ae & 0x60) == 0x20 && !PogoAlwaysInline(csym)))
                     numCallees++;
             }
@@ -176,12 +171,12 @@ void __fastcall PogoCgWriteCallGraph()
 
         PogoDbWriteCallGraphNode(ref, nodeFlags, node->field_c7, node->field_cb, numCallees, node->field_d3, node->field_d7);
 
-        for (tagCALLGRAPHEDGE *e = node->edges_0c; e; e = e->next) {
-            tagSYMBOL *csym = e->target_0c->sym_04;
-            for (tagCALLGRAPHCALLSITE *cs = e->sites_10; cs; cs = cs->next) {
+        for (tagCALLGRAPHEDGE *e = node->edges_0c; e; e = e->nextCallee) {
+            tagSYMBOL *csym = e->callee->sym_04;
+            for (tagCALLGRAPHCALLSITE *cs = e->sites; cs; cs = cs->next) {
                 if (cs->id_08 == -1 && ((csym->flags_ae & 0x60) != 0x20 || PogoAlwaysInline(csym)))
                     continue;
-                PogoDbWriteCallGraphCallee(e->target_0c->id_e3, cs->line_0c, cs->id_08, 0);
+                PogoDbWriteCallGraphCallee(e->callee->id_e3, cs->line_0c, cs->id_08, 0);
                 tagINLSAVINGS *sav = cs->savings_04;
                 if (sav) {
                     if (sav->base_00) {
@@ -194,7 +189,7 @@ void __fastcall PogoCgWriteCallGraph()
                         PogoDbWriteCallGraphCalleeInlineSavings(0, 0);
                     }
 
-                    tagSYMBOL *tsym = e->target_0c->sym_04;
+                    tagSYMBOL *tsym = e->callee->sym_04;
                     if (tsym->field_8e_u == 1 && !(tsym->flags_20 & 0x2000)) {
                         if ((sav->s10 && tlsContext.tls_eaf0)
                             || (sav->s14 && tlsContext.tls_eb4c)
@@ -206,7 +201,7 @@ void __fastcall PogoCgWriteCallGraph()
                                 extraOpen = 1;
                             }
                             PogoDbWriteExtraInlSavings(
-                                e->target_0c->id_e3,
+                                e->callee->id_e3,
                                 (unsigned short)sav->s10,
                                 (unsigned short)sav->s14,
                                 (unsigned short)sav->s18,

@@ -1,11 +1,7 @@
+#include "blocklists.h"
 #include "arc.h"
 #include "func.h"
 #include "block.h"
-struct tagBLOCKLIST {
-    tagBLOCK *block;
-    tagBLOCKLIST *next;
-    int field_8;
-};
 char *getmem(unsigned, unsigned);
 
 // @ 0x1017fee0 forced 0,13,1,12,2,11,3,10,4,5,9,14/6,7,8; shrinkwrap off

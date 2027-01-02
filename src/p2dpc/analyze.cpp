@@ -1,5 +1,7 @@
 // build: ltcg
 // Points-to sets for the data-parallel code generator.
+#include "sympool.h"
+#include "besymtab.h"
 #include "sbv.h"
 #include "func.h"
 #include "block.h"
@@ -28,13 +30,6 @@ unsigned long FbvNextEx(tagBV *, tagFBVNEXTPOS *);
 void freemem(tagMEMPOOL);
 
 struct SymInfo { char pad[0x20]; unsigned flags; };
-struct SymChunk {
-    SymChunk *next;
-    tagSYM *end;
-    int field_8;
-    tagSYM symbols[1];
-};
-struct tagBESYMTAB { char pad[0x10]; SymChunk *chunks; };
 // The same test once more with the kind read again: the last walk of Analyze makes it twice.
 static __forceinline int TupleIsSymbol(const Tuple *t)
 {
@@ -226,8 +221,8 @@ static __forceinline int Merge(tagBV *&set, tagBV *other, tagBV *&scratch)
 // @ 0x1022b360 forced reg _dst$1#2 edi; prio _set$1 14; prio t2976 last; reg t2976 eax; spill t3007; corder _loads$ < _values$ < _from$ < _to$ < _reads$ < _indirect$ < _direct$ < _targets$ < _pos$ < _symbols$; corder _member$ < _stores$
 void PointsToAnalysis::Analyze()
 {
-    for (SymChunk *chunk = tlsContext.symtab->chunks; chunk; chunk = chunk->next) {
-        for (tagSYM *s = chunk->symbols; s < chunk->end; ++s) {
+    for (tagSYMPOOL *chunk = tlsContext.symtab->pools; chunk; chunk = chunk->next) {
+        for (tagSYM *s = chunk->symbols; s < chunk->free; ++s) {
             if (s->kind == 0x10)
                 continue;
             s->flags_50 &= ~5;
@@ -426,8 +421,8 @@ void PointsToAnalysis::Analyze()
     tagBV *notRead = FbvCreate(Scratch, count + 1);
     FbvSetAll(notRead, count + 1);
     FbvClrBit(notRead, 0);
-    for (SymChunk *chunk = tlsContext.symtab->chunks; chunk; chunk = chunk->next) {
-        for (tagSYM *s = chunk->symbols; s < chunk->end; ++s) {
+    for (tagSYMPOOL *chunk = tlsContext.symtab->pools; chunk; chunk = chunk->next) {
+        for (tagSYM *s = chunk->symbols; s < chunk->free; ++s) {
             if (s->kind == 0x10)
                 continue;
             if ((s->flags_50 & 1) && (s->base->next || SymIsAggregate(s)))
@@ -560,8 +555,8 @@ void PointsToAnalysis::Analyze()
         }
     }
     if (t) {
-        for (SymChunk *chunk = tlsContext.symtab->chunks; chunk; chunk = chunk->next) {
-            for (tagSYM *s = chunk->symbols; s < chunk->end; ++s) {
+        for (tagSYMPOOL *chunk = tlsContext.symtab->pools; chunk; chunk = chunk->next) {
+            for (tagSYM *s = chunk->symbols; s < chunk->free; ++s) {
                 if (s->kind == 0x10 || sub_102348a0(s))
                     continue;
                 if (sub_10234a20(s))

@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // Builds the dependencies between the functions to compile from the call graph.
+#include "callgraphedge.h"
 #include "fesymbol.h"
 #include "callgraph.h"
 class ValidateNoWorkerWrite;
@@ -13,13 +14,6 @@ class MTDependencyGraph {
 public:
     bool UseCallGraphDependencies();
     MTDependencyGraph(tagSYMBOL *, bool, bool);
-};
-struct tagCALLGRAPHEDGE {
-    tagCALLGRAPHEDGE *next;
-    int field_4, field_8;
-    tagCALLGRAPHNODE *callee;
-    int field_10;
-    unsigned char flags;
 };
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
 extern "C" __declspec(dllimport) long __stdcall InterlockedIncrement(volatile long *);
@@ -45,7 +39,7 @@ MTDependencyGraph::MTDependencyGraph(tagSYMBOL *syms, bool ignore, bool initiali
             InterlockedIncrement((long *)&sym->pendingEdges);
         } else if (UseCallGraphDependencies()) {
             if (sym->node) {
-                for (tagCALLGRAPHEDGE *edge = sym->node->callees; edge; edge = edge->next) {
+                for (tagCALLGRAPHEDGE *edge = sym->node->callees; edge; edge = edge->nextCallee) {
                     tagSYMBOL *callee = edge->callee->sym;
                     if (!(edge->flags & 1) && !(callee->field_3b & 0x400) && !(callee->flags & 0x400000)) {
                         if (HasPogoThunk(callee))

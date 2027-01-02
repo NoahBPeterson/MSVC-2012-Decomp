@@ -1,15 +1,11 @@
 // Test the source operands of a tuple, as used by fixuplifetime.cpp.
+#include "ncollifetime.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
 
 struct tagNCOLREGION;
-struct tagNCOLLIFETIME {
-    char pad_0[8];
-    tagNCOLREGION *regions;                       // 0x8
-    char pad_c[0x50];                             // 0x5c bytes per lifetime
-};
 
 // A register source without a physical register is uncolored if its home
 // symbol's lifetime has no regions. The caller decides whether bit 0x80 counts.

@@ -1,6 +1,8 @@
 // build: ltcg
 // Addresses in the shader's memory count bytes; the memory itself is an array of words. This pass finds the pointer
 // symbols whose every definition can be given in words and moves the division by four to where a byte address is needed.
+#include "sympool.h"
+#include "besymtab.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
@@ -8,16 +10,6 @@
 #include "context.h"
 
 enum { SYM_DWORD_ADDRESS = 0x10 };       // tagSYM::flags: holds an address that counts words
-struct SymbolPage {
-    SymbolPage *next;
-    tagSYM *end;
-    int field_8;
-    tagSYM symbols[1];
-};
-struct tagBESYMTAB {
-    char field_0[0x10];
-    SymbolPage *pages;
-};
 struct callStubInfo {
     char field_0[0x5c];
     int dwordAddressing;                 // 0x5c
@@ -123,8 +115,8 @@ void UseDwordAddressingMode(tagFUNC *fn)
     if (!sub_102342d0()->dwordAddressing)
         return;
 
-    for (SymbolPage *page = tlsContext.symtab->pages; page; page = page->next)
-        for (tagSYM *sym = page->symbols; sym < page->end; ++sym)
+    for (tagSYMPOOL *page = tlsContext.symtab->pools; page; page = page->next)
+        for (tagSYM *sym = page->symbols; sym < page->free; ++sym)
             if (sym->storage != 0x10) {
                 sym->flags_50 &= ~SYM_DWORD_ADDRESS;
                 if (sym->defined & 3)

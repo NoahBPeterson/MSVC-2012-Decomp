@@ -3,6 +3,7 @@
 // The map and the symbol table are thread-local variables of their own here: c2 cannot fold the address of the map into
 // the bucket's offset, which gives the original's `add ebx, 8`.
 
+#include "besymtab.h"
 #include "fesymbol.h"
 #include "symbol.h"
 #include "bitvector.h"
@@ -10,8 +11,6 @@
 #include "context.h"
 
 // A front-end symbol: only what this function reads.
-#pragma pack(push, 1)
-#pragma pack(pop)
 
 // One entry of the front-end symbol map at thread offset 0x858.
 struct FESymMapEntry {
@@ -24,17 +23,6 @@ struct FESymMapEntry {
 // A back-end symbol (the fields read here).
 
 // The symbol table of the function being compiled.
-struct tagBESYMTAB {
-    char field_0[0x2c];
-    tagSYM *freeTemps;          // +0x2c
-    tagSYM *freeFrame;          // +0x30
-    tagSYM *freeGlobals;        // +0x34
-    tagSYM *freeOther;          // +0x38
-    char field_3c[4];
-    struct tagBV *frameKeys;    // +0x40
-    struct tagBV *globalKeys;   // +0x44
-    struct tagBV *field_48;     // +0x48
-};
 
 // The sparse bit vector and its chunks (src/bitvect/storage.h has the same).
 extern const BitWord BIT_clear_masks[];
@@ -111,7 +99,7 @@ void __fastcall SymFree(tagSYM *s)
             break;
         case 7: case 8:
             SbvClrBit(tlsContext.symtab->globalKeys, number);
-            SbvClrBit(tlsContext.symtab->field_48, number);
+            SbvClrBit(tlsContext.symtab->staticSyms, number);
             s->freeNext = tlsContext.symtab->freeGlobals;
             tlsContext.symtab->freeGlobals = s;
             break;

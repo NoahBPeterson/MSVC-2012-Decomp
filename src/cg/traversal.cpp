@@ -61,7 +61,7 @@ void CgPropagateInstantiate()
         for (tagCALLGRAPHNODE *node = CGnodes.value; node; node = node->next) {
             if (!(node->symbol->instantiationFlags & 0x20))
                 continue;
-            for (tagCALLGRAPHEDGE *edge = node->callees; edge; edge = edge->calleeNext) {
+            for (tagCALLGRAPHEDGE *edge = node->callees; edge; edge = edge->nextCallee) {
                 tagSYMBOL *sym = ((tagCALLGRAPHNODE *)edge->callee)->symbol;
                 if (!(sym->attributes & 0x400) && !(sym->instantiationFlags & 0x20)) {
                     SSMarkIsInstantiate(sym);

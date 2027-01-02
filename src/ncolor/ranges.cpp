@@ -1,5 +1,6 @@
 // build: ltcg
 // Building new lifetime ranges from an availability window.
+#include "ncollifetime.h"
 #include "fleet/ncolor_internal_s003.h"
 #include "fleet/ncolor_s003.h"
 #include "context.h"
@@ -12,10 +13,6 @@ struct RgnLink {
 };
 
 struct tagNCOLTUPNUMLIST;
-struct tagNCOLLIFETIME {
-    char pad[0x1c];
-    tagNCOLTUPNUMLIST *appears;                     // 0x1c: the positions at which the value appears
-};
 
 struct tagNCOLRANGE {
     unsigned start;                                 // 0x0

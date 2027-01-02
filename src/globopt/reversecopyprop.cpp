@@ -1,6 +1,7 @@
 // build: ltcg
 // Reverse copy propagation (globopt.obj): `t = e; x = t` becomes `x = e`. GoptCanonicalize has listed the temporaries
 // with several definitions; a temporary with one definition is handled where its instruction carries flag 0x40.
+#include "goptlist.h"
 #include "func.h"
 #include "block.h"
 #include "accessors.h"
@@ -13,11 +14,6 @@ class Tuple;
 struct tagSYM;
 struct tagSYMINFO;
 struct tagGOPTLIST;
-
-struct tagGOPTLIST {
-    tagGOPTLIST *next;
-    void *item;
-};
 
 // What is recorded about a temporary with several definitions.
 struct tagSYMINFO {

@@ -1,4 +1,5 @@
 // Replacing the loads of a spilled candidate by computing its value again at every use.
+#include "ncollifetime.h"
 #include "ncolranges.h"
 #include "symbol.h"
 #include <string.h>
@@ -34,17 +35,6 @@ struct tagNCOLREGION {
     unsigned char flags;                            // 0x38
 };
 enum { REGION_FLAG_2 = 2 };
-struct tagNCOLLIFETIME {
-    int field_0;
-    tagSYM *sym;                                    // 0x4
-    tagNCOLREGION *regions;                         // 0x8: none when the candidate has no register anywhere
-    char pad_c[0x14];
-    tagBV *field_20;                                // 0x20: positions tested by SbvTestBit
-    tagBV *field_24;                                // 0x24
-    char pad_28[0x24];
-    unsigned flags;                                 // 0x4c
-    char pad_50[0xc];
-};
 enum { LIFE_FLAG_2 = 2, LOAD_FLAG_4 = 4 };
 
 int NColMdIsFoldableDef(Tuple *);
@@ -71,7 +61,7 @@ void NColFoldRecalcs(tagNCOLLIFETIME *life)
     tagNCOLLOAD load;
     memset(&load, 0, sizeof load);
     tagSYM *sym = life->sym;
-    tagBV *noFold = life->field_24;
+    tagBV *noFold = life->needRegister;
     for (; region; region = region->next) {
         if (!region->field_1c)
             continue;
@@ -97,7 +87,7 @@ void NColFoldRecalcs(tagNCOLLIFETIME *life)
             def = region->defs->position;
             if (region->defs->next)
                 continue;
-            if (region->loads || SbvTestBit(life->field_20, def))
+            if (region->loads || SbvTestBit(life->storedAt, def))
                 continue;
             defTuple = tlsContext.tuples[def];
             if (!NColMdIsFoldableDef(defTuple) || !NColCanRecalc(life, def))

@@ -251,7 +251,7 @@ int PogoInlineDecisionsFunc(tagCALLGRAPHNODE *root, tagCALLGRAPHNODE *node, tagP
     tagPOGOINLINEE *list = 0;
     NoCodeGenPass = 0;
     tagBV *substituted = NewSet(POOL_LOCAL);
-    for (tagCALLGRAPHEDGE *edge = node->callees; edge; edge = edge->next) {
+    for (tagCALLGRAPHEDGE *edge = node->callees; edge; edge = edge->nextCallee) {
         tagCALLGRAPHNODE *callee = edge->callee;
         if (!IsReadable(callee))
             continue;

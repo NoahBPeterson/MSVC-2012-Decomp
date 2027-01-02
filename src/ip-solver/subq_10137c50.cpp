@@ -1,6 +1,7 @@
-// @ 0x10137c50 forced 0,1,2,7,8,9,10,11,12,18,13,17,4,5,3,6,16,19,14,15; counts entry=1000 bi@13.0=0:0:0 bi@57.0=0:0:0 fill; speed off; reg t255 esi; reg i$1 esi; reg solver$1 edi; reg this$1 eax; slot $T2980 -8; slot $T2981 -16; order 1 5 < 2
+// @ 0x10137c50 forced 0,1,2,7,8,9,10,11,12,18,13,17,4,5,3,6,16,19,14,15; counts entry=1000 bi@13.0=0:0:0 bi@57.0=0:0:0 fill; speed off; reg t255 esi; reg i$1 esi; reg solver$1 edi; reg this$1 eax; slot $T2985 -8; slot $T2986 -16; order 1 5 < 2
 // build: ltcg /Ob1
 // Lets every enabled solver propagate from a call graph node to its callees (ip-solver.obj).
+#include "callgraphedge.h"
 #include "callgraph_solver.h"
 struct tagBV;
 void FbvSetBit(tagBV *, unsigned long);
@@ -19,10 +20,6 @@ struct tagCALLGRAPHNODE {
     unsigned : 1;
     char field_90[0x23];
     unsigned char flags;
-};
-struct tagCALLGRAPHEDGE {
-    tagCALLGRAPHEDGE *nextCallee, *nextCaller;
-    tagCALLGRAPHNODE *caller, *callee;
 };
 class CallGraph {
 public:

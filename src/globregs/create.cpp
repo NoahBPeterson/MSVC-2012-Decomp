@@ -1,5 +1,7 @@
 // build: ltcg
 // Creating the global registers: rebuild the per-symbol data and the lists of new globals.
+#include "sympool.h"
+#include "besymtab.h"
 #include <stddef.h>
 #include "context.h"
 #include "symbol.h"
@@ -31,18 +33,6 @@ struct SymCandInfo {
 struct ImmedHashNode {
     ImmedHashNode *next;                        // 0x00
     tagSYM *sym;                                // 0x04
-};
-
-struct SymChunk {
-    SymChunk *next;                             // 0x00
-    tagSYM *end;                                // 0x04
-    int field_8;
-    // tagSYM entries follow at +0x0c
-};
-
-struct tagBESYMTAB {
-    char pad_0[0x10];
-    SymChunk *head;                             // 0x10
 };
 
 extern const int RegClass[];
@@ -95,8 +85,8 @@ void __fastcall CreateGlobregs(tagSYM **result)
         }
     }
 
-    for (SymChunk *chunk = tlsContext.symtab->head; chunk; chunk = chunk->next) {
-        for (tagSYM *sym = (tagSYM *)((char *)chunk + 0xc); sym < chunk->end; sym = (tagSYM *)((char *)sym + 0x64)) {
+    for (tagSYMPOOL *chunk = tlsContext.symtab->pools; chunk; chunk = chunk->next) {
+        for (tagSYM *sym = (tagSYM *)((char *)chunk + 0xc); sym < chunk->free; sym = (tagSYM *)((char *)sym + 0x64)) {
             if (sym->kind == 0x10)
                 continue;
             SymCandInfo *cand = (SymCandInfo *)sym->info;

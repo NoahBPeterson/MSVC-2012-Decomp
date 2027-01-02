@@ -20,10 +20,10 @@ void CgRemoveCallerEdge(tagCALLGRAPHEDGE *edge, tagCALLGRAPHNODE *node)
     tagCALLGRAPHEDGE **link = &node->callers;
     while (*link) {
         if (*link == edge) {
-            *link = edge->callerNext;
+            *link = edge->nextCaller;
             return;
         }
-        link = &(*link)->callerNext;
+        link = &(*link)->nextCaller;
     }
 }
 
@@ -42,7 +42,7 @@ void CgRemoveFromOrderList(tagCALLGRAPHNODE *node)
 void CgRemoveCallees(tagCALLGRAPHNODE *node)
 {
     for (tagCALLGRAPHEDGE *edge = node->callees; edge; ) {
-        tagCALLGRAPHEDGE *next = edge->calleeNext;
+        tagCALLGRAPHEDGE *next = edge->nextCallee;
         CgRemoveCallerEdge(edge, (tagCALLGRAPHNODE *)edge->callee);
         CgRemoveOneCallee(edge);
         edge = next;

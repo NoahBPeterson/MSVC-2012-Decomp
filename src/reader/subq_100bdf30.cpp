@@ -1,12 +1,11 @@
 // build: /GS /Zc:wchar_t-
 // RdrPragma (reader.obj): reads a PRAGMA node: line numbers, warnings, inlining and optimisation settings, and the
 // markers that later phases look for.
+#include "tupstack.h"
 #include "module.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "context.h"
-#pragma pack(push, 1)
-#pragma pack(pop)
 struct warning_struct {
     short code, level;
 };
@@ -49,11 +48,6 @@ public:
     __forceinline PragmaTuple() : Tuple(0x16) {}
 };
 enum { PRAGMA_TUPLE_SIZE = 0x30, OPLIST = 0x555 };
-struct tagTUPSTACK {
-    tagTUPSTACK *next;                                  // 0x00
-    Tuple *head;                                        // 0x04, a block; the tuples come after it
-    Tuple *tail;                                        // 0x08
-};
 struct tagNODE {
     int op;                                             // 0x00
     int field_4[5];

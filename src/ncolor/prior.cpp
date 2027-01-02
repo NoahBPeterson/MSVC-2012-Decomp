@@ -1,15 +1,11 @@
 // Find the range end nearest to a tuple on its lower side.
+#include "ncollifetime.h"
 #include "ncolranges.h"
 
 struct tagNCOLREGION {
     tagNCOLREGION *next;                            // 0x0
     char field_4[0xc];
     tagNCOLTUPRGN *ranges;                          // 0x10
-};
-
-struct tagNCOLLIFETIME {
-    char field_0[8];
-    tagNCOLREGION *regions;                         // 0x8
 };
 
 // Select the greatest positive range end strictly below limit. The first region wins ties.

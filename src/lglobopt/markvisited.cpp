@@ -1,4 +1,5 @@
 // Marking the tree of tuples that feed a tuple as visited.
+#include "tuplist.h"
 #include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -10,10 +11,6 @@ struct tagVALTABLEENTRY {
     int field_0;
     int count;                              // +4
     Tuple *tuple;                           // +8
-};
-struct tagTUPLIST {
-    tagTUPLIST *next;
-    Tuple *tuple;
 };
 struct tagSYMLIST;
 

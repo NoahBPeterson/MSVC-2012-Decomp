@@ -2,6 +2,7 @@
 // definitions go back to memory, or it was only there for a value nobody reads.
 // build: ltcg
 
+#include "ncollifetime.h"
 #include "ncolranges.h"
 #include "func.h"
 #include "bitvector.h"
@@ -77,17 +78,6 @@ struct tagNCOLREGION {
     tagNCOLLOAD *loads;
     char field_24[0x14];
     unsigned flags;
-};
-struct tagNCOLLIFETIME {
-    int field_0;
-    tagSYM *sym;
-    tagNCOLREGION *regions;
-    char field_c[0xc];
-    tagNCOLTUPNUMLIST *uses;
-    int field_1c;
-    tagBV *stores; // the definitions that need a store
-    char field_24[0xc];
-    Tuple *memory; // the operand the value was loaded from, if it was only a load
 };
 
 extern const TupleType g_103ea52c;
@@ -214,7 +204,7 @@ static __forceinline Tuple *FindOperand(Tuple *list, tagSYM *sym)
 void NColRewriteCandidate(tagNCOLLIFETIME *life, tagFUNC *func)
 {
     tagSYM *sym = life->sym;
-    tagBV *stores = life->stores;
+    tagBV *stores = life->storedAt;
     for (tagNCOLREGION *region = life->regions; region; region = region->next) {
         if (region->flags & 8) {
             if (!region->uses && !region->defs->next) {

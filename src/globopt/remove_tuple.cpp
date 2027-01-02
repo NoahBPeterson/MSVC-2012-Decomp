@@ -1,7 +1,7 @@
 // Drop a tuple from the pending-removal list, then remove it from the instruction stream.
+#include "goptlist.h"
 #include "tuple.h"
 #include "context.h"
-struct tagGOPTLIST { tagGOPTLIST *next; Tuple *node; };
 tagGOPTLIST *GoptListRemove(tagGOPTLIST *, void *);
 
 // @ 0x10156ee0 forced 0,2/1; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; shrinkwrap off

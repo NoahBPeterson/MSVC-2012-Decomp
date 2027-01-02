@@ -1,7 +1,7 @@
+#include "tupstack.h"
 #include "symbol.h"
 #include "tuple.h"
 enum tagMEMPOOL { DefaultPool = 0 };
-struct tagTUPSTACK { tagTUPSTACK *next; Tuple *head, *tail; };
 void SduHoistTuple(Tuple *);
 
 // @ 0x10176650 forced 0,3,4,9,10,13,14,11,12,1,2~,5,7,8/6; frame align pad; spill k0xffe

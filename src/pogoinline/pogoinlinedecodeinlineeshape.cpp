@@ -1,4 +1,5 @@
 // Reads how a partly inlined function was split and rebuilds the list of entries to the rest.
+#include "blocklists.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
@@ -10,11 +11,6 @@ struct tagPROBEINFO;
 enum tagMEMPOOL { MEMPOOL_0 };
 typedef unsigned long BVWORD;
 struct tagPROBEINFO;
-struct tagBLOCKLIST {
-    tagBLOCK *block;
-    tagBLOCKLIST *next;
-    int weight;
-};
 enum POGOCALLPROBETYPES { CALLPROBE_0 };
 struct ProbeSite {
     char field_0[0x14];

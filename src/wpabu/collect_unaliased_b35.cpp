@@ -1,5 +1,6 @@
 // WpaBUCollectTupUnaliasedGlobals (wpabu.obj): what a tuple does to the globals nobody aliases, for the bottom-up pass.
 // build: ltcg
+#include "tuplist.h"
 #include "symlist.h"
 #include "fesymbol.h"
 #include "func.h"
@@ -224,10 +225,6 @@ void __fastcall WpaBUCollectTupUnaliasedGlobals(tagSYMBOL *func, Tuple *t, tagBV
 }
 
 // The instructions that return a value.
-struct tagTUPLIST {
-    tagTUPLIST *next;
-    Tuple *tuple;
-};
 
 namespace TypeSystem { int DoTypeOptimizations(); }
 namespace InterProceduralRestrictAnalysis { void SummarizeFunction(tagFUNC *func); }

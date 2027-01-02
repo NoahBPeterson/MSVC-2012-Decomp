@@ -1,4 +1,5 @@
 // Undoes partial inlining at indirect call sites that the profile no longer matches.
+#include "callgraphedge.h"
 #include "callgraph.h"
 #include "fesymbol.h"
 #include "symbol.h"
@@ -22,11 +23,6 @@ struct tagCALLGRAPHCALLSITE {
     int field_4;
     int id;
     unsigned short number;
-};
-struct tagCALLGRAPHEDGE {
-    tagCALLGRAPHEDGE *next;
-    char field_4[0xc];
-    tagCALLGRAPHCALLSITE *sites;
 };
 // The symbol called at a call site, or null when the number is out of range.
 static __forceinline tagSYMBOL *CalledAt(tagCALLGRAPHNODE *node, int at)

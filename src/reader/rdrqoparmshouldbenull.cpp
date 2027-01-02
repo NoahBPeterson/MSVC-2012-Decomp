@@ -1,17 +1,9 @@
+#include "tupstack.h"
 #include "fesymbol.h"
 #include "tuple.h"
 #include "accessors.h"
 CHECKED_READ(field_2c)
 CHECKED_READ(info)
-struct tagTUPSTACK {
-    tagTUPSTACK *next;
-    Tuple *head;
-    Tuple *tail;
-    int field_c;
-    Tuple *list;
-    tagTUPSTACK *prelist;
-    tagTUPSTACK *postlist;
-};
 static __forceinline int Bit(unsigned flags, int at)
 {
     int found = flags >> at & 1;

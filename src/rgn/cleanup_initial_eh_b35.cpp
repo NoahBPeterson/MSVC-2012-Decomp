@@ -1,4 +1,5 @@
 // RgnCleanupInitialEh (rgn.obj): lowers the exception regions of a function and lists the ones that are left.
+#include "blocklists.h"
 #include "tuple.h"
 #include "context.h"
 #include "func.h"
@@ -14,11 +15,6 @@ struct tagREGION {
     tagREGIONLIST *children;    // 0x0c
     tagREGION *parent;          // 0x10
     char field_14[0x18];        // 0x14
-};
-
-struct tagREGIONLIST {
-    tagREGION *region;          // 0x00
-    tagREGIONLIST *next;        // 0x04
 };
 
 struct Block {

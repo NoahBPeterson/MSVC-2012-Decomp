@@ -1,3 +1,5 @@
+#include "sympool.h"
+#include "besymtab.h"
 #include "sbv.h"
 #include "fesymbol.h"
 #include "symbol.h"
@@ -10,16 +12,6 @@ extern const unsigned __int64 BIT_masks[];
 struct tagCALLGRAPHNODE {
     char field_0[0x50];
     BottomUpInformation info;
-};
-struct SymbolChunk {
-    SymbolChunk *next;
-    tagSYM *end;
-    int field_8;
-    tagSYM symbols[1];
-};
-struct tagBESYMTAB {
-    char field_0[0x10];
-    SymbolChunk *chunks;
 };
 struct SymEntry {
     SymEntry *next;

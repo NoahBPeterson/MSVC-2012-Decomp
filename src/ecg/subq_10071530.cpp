@@ -1,5 +1,6 @@
 // build: ltcg
 // Extended call graph: classify the call instructions of a function.
+#include "callgraphedge.h"
 #include "callgraph.h"
 #include "fesymbol.h"
 #include "func.h"
@@ -14,8 +15,6 @@ struct CallTuple {             // the call instruction's own fields
 };
 struct tagRICHTYPE;
 enum tagMEMPOOL { PoolZero };
-#pragma pack(push, 1)
-#pragma pack(pop)
 struct tagRICHTYPE {
     unsigned field_0;
     unsigned char kind;        // +4
@@ -23,15 +22,6 @@ struct tagRICHTYPE {
     void *modifiers;
     tagRICHTYPE *base;         // +0x14
 };
-struct tagCALLGRAPHEDGE {
-    tagCALLGRAPHEDGE *next;            // +0
-    unsigned field_4, field_8;
-    tagCALLGRAPHNODE *callee;  // +0xc
-    unsigned field_10;
-    unsigned char flags;       // +0x14
-};
-#pragma pack(push, 1)
-#pragma pack(pop)
 
 tagBV *BvAllocPbv(tagMEMPOOL);
 void SbvOr(tagBV *, tagBV *);
@@ -166,12 +156,12 @@ void __fastcall ECGAnalyzeCallInstructions(tagFUNC *f)
     }
 
     if (constructors->head) {
-        for (tagCALLGRAPHEDGE *e = f->symbol->node->callees; e; e = e->next)
+        for (tagCALLGRAPHEDGE *e = f->symbol->node->callees; e; e = e->nextCallee)
             if (SbvTestBit(constructors, e->callee->symbol->id))
                 e->flags |= 4;
     }
     if (vftableCallees && vftableCallees->head) {
-        for (tagCALLGRAPHEDGE *e = f->symbol->node->callees; e; e = e->next)
+        for (tagCALLGRAPHEDGE *e = f->symbol->node->callees; e; e = e->nextCallee)
             if (SbvTestBit(vftableCallees, e->callee->symbol->id))
                 e->flags |= 8;
     }

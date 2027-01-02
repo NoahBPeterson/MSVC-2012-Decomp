@@ -1,25 +1,14 @@
 // Whether the memory source of a load lifetime can be folded across a region's defs and uses.
+#include "ncollifetime.h"
 #include "ncolranges.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-
-
-
 struct tagNCOLREGION {
     char pad_0[0x14];
     tagNCOLTUPNUMLIST *defs;                        // 0x14
     tagNCOLTUPNUMLIST *uses;                        // 0x18
-};
-
-struct tagNCOLLIFETIME {
-    int field_0;                                    // 0x00
-    tagSYM *sym;                                    // 0x04
-    char pad_8[0x1c];
-    int field_24;                                   // 0x24
-    char pad_28[0x8];
-    Tuple *loadSrc;                                 // 0x30
 };
 
 int __fastcall MscIsTupCopy(Tuple *, int);
@@ -35,9 +24,9 @@ static __forceinline bool HasKind(Tuple *t, unsigned char expected)
 // @ 0x100cad40 forced 0,2,1,41,3,4,5,11,12,13,14,15,16,19,20,21,22,23,24,25,26,27,37,29,31,32,33,34,35,36,38,40,28,39,30,17,18~/6,7,8,9,10; shrinkwrap off; conv ?MscIsTupCopy@@YIHPAVTuple@@H@Z dead=1; spill k0x577; reg _dst$1 edx; reg _pdst$1 ecx
 int __fastcall NColSourceOfLoadCanBeFolded(tagNCOLREGION *region, tagNCOLLIFETIME *life)
 {
-    if (life->field_24 != 0)
+    if (life->needRegister != 0)
         return 0;
-    Tuple *src = life->loadSrc;
+    Tuple *src = life->memory;
     if (!src)
         return 0;
 

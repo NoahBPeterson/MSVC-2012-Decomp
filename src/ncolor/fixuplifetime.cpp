@@ -1,6 +1,7 @@
 // build: /GS
 // Decide which reloads can recompute their operands. After the decision,
 // clone the selected definitions and find stores for any remaining loads.
+#include "ncollifetime.h"
 #include "ncolranges.h"
 #include "tuple.h"
 #include "bitvector.h"
@@ -43,18 +44,6 @@ struct tagNCOLREGION {
     char pad_24[0x14];
     unsigned flags;
 };
-struct tagNCOLLIFETIME {
-    int field_0;
-    tagSYM *sym;
-    tagNCOLREGION *regions;
-    int field_c;
-    tagNCOLTUPRGN *ranges;
-    tagNCOLTUPNUMLIST *defs;
-    char pad_18[8];
-    tagBV *stores;
-    char pad_24[0x28];
-    unsigned flags;
-};
 enum { AT_START = 1, BEFORE = 2, RECALC = 4 };
 
 int NColCanRecalc(tagNCOLLIFETIME *, unsigned);
@@ -70,7 +59,7 @@ void NColCalcFixupCodeForLifetime(tagNCOLLIFETIME *life)
 {
     tagBV *stores = BvAllocPbv(MP_8);
     stores->pool = MP_8;
-    life->stores = stores;
+    life->storedAt = stores;
     if (Read_flags(life) & 0x20)
         return;
     tagNCOLREGION *region = life->regions;

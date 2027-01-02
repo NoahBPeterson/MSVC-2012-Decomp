@@ -1,4 +1,5 @@
 // Drives the work on the call graph for a profiled build: what is instrumented, and the order the functions go in.
+#include "callgraphedge.h"
 #include "fesymbol.h"
 #include "callgraph.h"
 #include "context.h"
@@ -14,11 +15,6 @@ public:
 
 enum { INLINE_NEVER = 2 };           // tagSYMBOL::inlining
 enum { INLINE_ASKED = 0x60, INLINE_ALWAYS_BIT = 0x20, NOT_PROBED = 0x100, NO_CODE = 0x800 };           // in tagSYMBOL::flags
-struct tagCALLGRAPHEDGE {
-    tagCALLGRAPHEDGE *next;
-    char field_4[8];
-    tagCALLGRAPHNODE *callee;                           // 0xc
-};
 enum { NODE_INTERNAL_COPY = 0x1000 };                   // in tagCALLGRAPHNODE::flags
 
 enum { PROFILE_INSTRUMENT = 1, PROFILE_OPTIMIZE = 2 };  // PogoMasterFlag

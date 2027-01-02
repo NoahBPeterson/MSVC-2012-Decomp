@@ -1,6 +1,7 @@
 // build: ltcg
 // Finishing the remainder of a partially inlined function: replace the inlinee's
 // body with the remainder and wire the entries through a switch.
+#include "blocklists.h"
 #include "arc.h"
 #include "symbol.h"
 #include "func.h"
@@ -17,7 +18,6 @@ enum { };            // Tuple::flags
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
-struct tagBLOCKLIST { tagBLOCK *block; tagBLOCKLIST *next; int field_8; };
 struct tagEHFLAG { tagEHFLAG *next; tagSYM *sym; };
 struct casenode_st {
     casenode_st *next;
@@ -136,7 +136,7 @@ void PtInlFinishRemainder(tagFUNC *f, tagBLOCKLIST *list, unsigned long count)
             unsigned index = 0;
             Tuple *after = f->graph->first->last->prev;
             for (; entry; entry = entry->next, index++) {
-                __int64 taken = entry->field_8;
+                __int64 taken = entry->weight;
                 if (entry->next == 0) {
                     after = Tuple::MakeBranch(0x547, 0, Tuple::FindOrMakeAnAdjacentLabel(entry->block->marker), 0, 0,
                                               Tuple::InsertAfter, after);

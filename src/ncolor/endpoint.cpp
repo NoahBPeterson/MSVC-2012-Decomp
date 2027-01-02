@@ -1,4 +1,5 @@
 // Whether a physical register can be used at a lifetime's end point.
+#include "ncollifetime.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
@@ -6,10 +7,6 @@
 // A block as read here: bit 0 of flags at 0xd, the instruction list at 0x34.
 
 struct tagSYM;
-struct tagNCOLLIFETIME {
-    int field_0;
-    tagSYM *field_4;                                // 0x4
-};
 
 
 int NColPhysregInOprList(Tuple *t, unsigned block, tagSYM *sym);
@@ -28,7 +25,7 @@ int NColCanUsePhysregAtEndPoint(unsigned block, tagSYM *sym, tagNCOLLIFETIME *li
 {
     tagBLOCK *b = State_f654()[block];
     if ((b->flags_d & 1) && NColPhysregInOprList((Tuple *)b->field_34, block, sym)) {
-        if (Tuple::FindDstSym((Tuple *)b, life->field_4))
+        if (Tuple::FindDstSym((Tuple *)b, life->sym))
             return 0;
     }
     return 1;

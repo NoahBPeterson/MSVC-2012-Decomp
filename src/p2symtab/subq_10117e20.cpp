@@ -1,6 +1,7 @@
 // build: /O2 /Zc:wchar_t-
 // SsrFree (p2symtab.obj): takes a symbol out of every list and table that names it and puts its record on the free
 // list of its type.
+#include "callgraphedge.h"
 #include "symlist.h"
 #include "module.h"
 #include "callgraph.h"
@@ -15,11 +16,6 @@ enum tagSSR_TYPE {
     SSR_THUNK = 0x10
 };
 
-struct tagCALLGRAPHEDGE {
-    tagCALLGRAPHEDGE *next;
-    int field_4[2];
-    tagCALLGRAPHNODE *node;     // 0x0c
-};
 #pragma pack(push, 1)
 struct Initializer {
     char field_0[0x18];
@@ -172,8 +168,8 @@ static __forceinline void RemoveCallNode(tagSYMBOL *sym)
     tagCALLGRAPHNODE *node = sym->cgnode;
     if (node) {
         for (tagCALLGRAPHEDGE *edge = node->edges; edge;) {
-            tagCALLGRAPHEDGE *next = edge->next;
-            CgRemoveCallerEdge(edge, edge->node);
+            tagCALLGRAPHEDGE *next = edge->nextCallee;
+            CgRemoveCallerEdge(edge, edge->callee);
             CgRemoveOneCallee(edge);
             edge = next;
         }

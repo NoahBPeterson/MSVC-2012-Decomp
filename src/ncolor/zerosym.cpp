@@ -1,5 +1,6 @@
 // build: /O2
 // Clear the scratch fields of every symbol in the allocator's symbol table.
+#include "besymtab.h"
 #include "context.h"
 struct Symbol {
     char pad[8];
@@ -12,16 +13,11 @@ struct Symbol {
     char pad_48[0x64 - 0x48];
 };
 
-struct SymBlock {
-    SymBlock *next;                                 // 0x0
+struct tagSYMPOOL {
+    tagSYMPOOL *next;                                 // 0x0
     char *end;                                      // 0x4: one past the last symbol
     char pad_8[0x4];
     Symbol symbols[1];                              // 0xc
-};
-
-struct tagBESYMTAB {
-    char pad[0x10];
-    SymBlock *blocks;                               // 0x10
 };
 
 extern "C" {
@@ -30,7 +26,7 @@ extern "C" {
 // @ 0x10179100 exact
 void NColZeroSymScratch(void)
 {
-    for (SymBlock *b = tlsContext.symtab->blocks; b; b = b->next) {
+    for (tagSYMPOOL *b = tlsContext.symtab->pools; b; b = b->next) {
         for (Symbol *s = b->symbols; (char *)s < b->end; s = (Symbol *)((char *)s + sizeof(Symbol))) {
             if (s->kind == 0x10)
                 continue;

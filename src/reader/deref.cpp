@@ -1,6 +1,7 @@
 // Reading a tuple's source chain and marking dereferences; pushing a
 // pre-hoist tuple stack node.
 // build: ltcg
+#include "tupstack.h"
 #include "tuple.h"
 
 // The symbol a kind-2 leaf refers to; only the flag byte at 0x0a is touched
@@ -12,13 +13,6 @@ struct SymDeref {
 };
 
 // A tuple stack: a chain of scope nodes; the reader's current node is at 0x14.
-struct tagTUPSTACK {
-    tagTUPSTACK *field_0;                           // 0x00: the node this one covers
-    Tuple *field_4;                                 // 0x04: the list the hoisted tuples go after
-    Tuple *field_8;                                 // 0x08: the tail, found after hoisting
-    char field_c[8];
-    tagTUPSTACK *field_14;                          // 0x14: the current innermost node
-};
 
 tagTUPSTACK *RdrNewTupStack(void);
 
@@ -87,9 +81,9 @@ unsigned char MarkDerefed(Tuple *t, int *pf)
 void RdrPreHoistTuples(tagTUPSTACK *stack, Tuple *t)
 {
     tagTUPSTACK *node = RdrNewTupStack();
-    tagTUPSTACK *outer = stack->field_14;
-    node->field_0 = outer;
-    stack->field_14 = node;
-    Tuple::InsertListAfter(node->field_4, t, 0);
-    node->field_8 = Tuple::GetListTail(t);
+    tagTUPSTACK *outer = stack->prelist;
+    node->next = outer;
+    stack->prelist = node;
+    Tuple::InsertListAfter(node->head, t, 0);
+    node->tail = Tuple::GetListTail(t);
 }

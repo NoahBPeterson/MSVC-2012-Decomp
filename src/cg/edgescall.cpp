@@ -25,7 +25,7 @@ struct CallGraph {
 // ecx (the iterator) alone, so the second call needs no reload.
 __declspec(noinline) void CallGraph::EdgeIterator::increment()
 {
-    first = first->next;
+    first = first->nextCallee;
 }
 
 __declspec(noinline) void CallGraph::EdgeIterator::SetLast()

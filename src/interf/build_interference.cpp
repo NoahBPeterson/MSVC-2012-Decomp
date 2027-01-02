@@ -1,4 +1,6 @@
 // Build per-function interference and points-at information.
+#include "sympool.h"
+#include "besymtab.h"
 #include "fesymbol.h"
 #include "callgraph.h"
 #include "bottomup.h"
@@ -9,16 +11,6 @@
 #include "tuple.h"
 #include "context.h"
 
-struct SymChunk {
-    SymChunk *next;
-    tagSYM *end;
-    char pad_8[4];
-    tagSYM symbols[1];
-};
-struct tagBESYMTAB {
-    char pad_0[0x10];
-    SymChunk *head;
-};
 struct RemovedTuple {
     RemovedTuple *next;
     Tuple *tuple;
@@ -93,8 +85,8 @@ static __forceinline tagBV *NewVector(tagMEMPOOL pool)
 void __fastcall ItfBuildInterference(tagFUNC *func)
 {
     WpaBottomUpLocalProcessFunc(func);
-    for (SymChunk *chunk = tlsContext.symtab->head; chunk; chunk = chunk->next) {
-        for (tagSYM *sym = chunk->symbols; sym < chunk->end; ++sym) {
+    for (tagSYMPOOL *chunk = tlsContext.symtab->pools; chunk; chunk = chunk->next) {
+        for (tagSYM *sym = chunk->symbols; sym < chunk->free; ++sym) {
             if (sym->kind != 0x10) {
                 sym->flags &= ~8;
                 sym->flags_a &= ~2;

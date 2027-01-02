@@ -1,13 +1,10 @@
 // build: /Ob1 /Oi
+#include "tuplist.h"
 #include "callgraph.h"
 #include "coffemit.h"
 #include <string.h>
 
 class Tuple;
-struct tagTUPLIST {
-    tagTUPLIST *next;
-    Tuple *tuple;
-};
 struct tagSYMKEYLIST {
     tagSYMKEYLIST *next;
     unsigned long key;

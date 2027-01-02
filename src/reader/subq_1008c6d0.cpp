@@ -2,19 +2,11 @@
 // @ 0x1008c6d0 forced 0,2,4,5,19,20,21,32,33,6,8,9,10,12,13,18,1,14,15,16,17,3,7,11,22,23,25,26,27,29,30,31,24/28
 // RdrRegenTupVal (reader.obj): the value on top of the tuple stack as an operand of its own. A value that a symbol
 // is defined by is computed again; one with side effects goes into a temporary first.
+#include "tupstack.h"
 #include "symbol.h"
 #include "tuple.h"
 enum tagMEMPOOL { DefaultPool = 0 };
 typedef void (*InsertFn)(Tuple *, Tuple *);
-
-
-
-
-struct tagTUPSTACK {
-    tagTUPSTACK *next;
-    Tuple *head;                                    // 0x04
-    Tuple *tail;                                    // 0x08
-};
 
 extern TupleType g_103ea4bc;
 Tuple *SduReplicateDeftree(Tuple *, Tuple *, Tuple **, Tuple **);

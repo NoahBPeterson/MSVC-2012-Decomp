@@ -1,5 +1,6 @@
 // build: ltcg
 // Extend a value back through its predecessor blocks to a known appearance.
+#include "ncollifetime.h"
 #include "ncolranges.h"
 #include "arc.h"
 #include "block.h"
@@ -7,13 +8,6 @@
 #include "bitvector.h"
 #include "context.h"
 enum tagMEMPOOL { MP_8 = 8 };
-struct tagNCOLLIFETIME {
-    int field_0;
-    tagSYM *sym;
-    char pad_8[8];
-    tagNCOLTUPRGN *ranges;
-    tagNCOLTUPNUMLIST *defs, *uses, *appears;
-};
 struct BlockData {
     tagBV *liveIn, *liveOut;
     char pad_8[0x1c];

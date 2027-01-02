@@ -1,4 +1,6 @@
 // build: ltcg
+#include "sympool.h"
+#include "besymtab.h"
 #include "func.h"
 #include "fesymbol.h"
 #include "symbol.h"
@@ -8,17 +10,8 @@
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 enum tagMEMPOOL { FunctionPool = 8 };
-struct SymbolChunk {
-    SymbolChunk *next;
-    tagSYM *end;
-    int field_8;
-    tagSYM symbols[1];
-};
-struct tagBESYMTAB { char field_0[0x10]; SymbolChunk *chunks; };
 // Keep the symbol store before the TLS head load when linking a new parameter.
 struct ParamList { ParamList *next; tagSYM *volatile sym; };
-#pragma pack(push, 1)
-#pragma pack(pop)
 
 // The linked pointer test preserves edx on the path that skips allocation.
 __declspec(noinline) int GSIsPtr(tagSYM *s)
@@ -45,8 +38,8 @@ static __forceinline tagBV *NewSet()
 void GSInitShadowParams(tagFUNC *func, Tuple *entry)
 {
     unsigned special = func->symbol->flags & 0x40;
-    for (SymbolChunk *chunk = tlsContext.symtab->chunks; chunk; chunk = chunk->next) {
-        for (tagSYM *symbol = chunk->symbols; symbol < chunk->end; ++symbol) {
+    for (tagSYMPOOL *chunk = tlsContext.symtab->pools; chunk; chunk = chunk->next) {
+        for (tagSYM *symbol = chunk->symbols; symbol < chunk->free; ++symbol) {
             if (symbol->kind != 0x10) {
                 symbol->field_3c = 0;
                 symbol->field_38 = 0;

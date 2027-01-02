@@ -2,6 +2,7 @@
 // Reconstructs flat instruction tuples from an optimized expression tree (optimize.obj).
 // Helpers that are templates over Site do nothing with the number: it gives each place its own copy, whose branches can
 // be told apart when the profile's counts are given to the compiler.
+#include "besymtab.h"
 #include "module.h"
 #include "context.h"
 extern "C" void *__cdecl memset(void *, int, unsigned);
@@ -140,17 +141,6 @@ struct tagSYM {
     unsigned char alignment;        // +0x30
 };
 
-struct tagBESYMTAB {
-    char field_0[0x2c];
-    tagSYM *freeTemps;              // +0x2c
-    tagSYM *freeFrame;              // +0x30
-    tagSYM *freeGlobals;            // +0x34
-    tagSYM *freeOther;              // +0x38
-    char field_3c[4];
-    tagBV *frameKeys;               // +0x40
-    tagBV *globalKeys;              // +0x44
-    tagBV *field_48;                // +0x48
-};
 
 
 struct tagINTR_INFO {
@@ -759,7 +749,7 @@ Tuple *__fastcall OptRebuildTuples(Tuple *t)
         case 7:
         case 8:
             SbvClrBit(tlsContext.symtab->globalKeys, number);
-            SbvClrBit(tlsContext.symtab->field_48, number);
+            SbvClrBit(tlsContext.symtab->staticSyms, number);
             s->freeNext = tlsContext.symtab->freeGlobals;
             tlsContext.symtab->freeGlobals = s;
             break;

@@ -1,9 +1,6 @@
+#include "tupstack.h"
 #include "tuple.h"
 class Tuple;
-struct tagTUPSTACK {
-    char field_0[0xc];
-    unsigned short flags;
-};
 Tuple *RdrExtract(tagTUPSTACK *top, TupleType type, unsigned long offset, unsigned short bit, unsigned char count);
 Tuple *RdrBitAccess(tagTUPSTACK *top, TupleType type);
 

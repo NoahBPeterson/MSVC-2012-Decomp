@@ -1,3 +1,4 @@
+#include "tupstack.h"
 #include "context.h"
 class TupleType {
 public:
@@ -16,16 +17,6 @@ public:
 
     static void FreeList(Tuple *list);
     static void InsertListAfter(Tuple *where, Tuple *list, Tuple *tail);
-};
-
-struct tagTUPSTACK {
-    tagTUPSTACK *next;                                  // 0x00
-    Tuple *head;                                        // 0x04
-    Tuple *tail;                                        // 0x08
-    int field_c;
-    Tuple *list;                                        // 0x10
-    tagTUPSTACK *prelist;                               // 0x14
-    tagTUPSTACK *postlist;                              // 0x18
 };
 
 extern TupleType g_103ea4cc;                            // no type

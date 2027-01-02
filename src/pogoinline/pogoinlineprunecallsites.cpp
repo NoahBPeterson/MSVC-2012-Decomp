@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // Drops the call sites that the profile database has no record of.
+#include "callgraphedge.h"
 #include "callgraph.h"
 #include "fesymbol.h"
 #include "symbol.h"
@@ -11,11 +12,6 @@ struct tagCALLGRAPHCALLSITE {
     int field_4;
     int id;
     unsigned short number;
-};
-struct tagCALLGRAPHEDGE {
-    tagCALLGRAPHEDGE *next;
-    char field_4[0xc];
-    tagCALLGRAPHCALLSITE *sites;
 };
 static __forceinline int Bit(unsigned flags, int at)
 {
@@ -89,7 +85,7 @@ void PogoInlinePruneCallSites()
             if (PogoCgFindCallGraphCallSite(edge, number))
                 found[number] = callee;
         }
-        for (tagCALLGRAPHEDGE *edge = node->callees; edge; edge = edge->next)
+        for (tagCALLGRAPHEDGE *edge = node->callees; edge; edge = edge->nextCallee)
             for (tagCALLGRAPHCALLSITE *site = edge->sites; site; site = site->next) {
                 unsigned number = site->number;
                 if (number && number <= node->profile->symbolCount && !found[number])

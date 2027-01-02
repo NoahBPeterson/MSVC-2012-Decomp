@@ -1,5 +1,6 @@
 // Whether a load of a spilled candidate can be replaced by computing its value again: the instruction that defined it
 // is repeated at the load, so everything it reads has to be in the same register there as at the definition.
+#include "ncollifetime.h"
 #include <intrin.h>
 #pragma intrinsic(_ReadWriteBarrier)
 #include "tuple.h"
@@ -25,14 +26,6 @@ struct tagNCOLLOAD {
     unsigned flag10 : 1;
 };
 struct tagNCOLREGION;
-struct tagNCOLLIFETIME {
-    int field_0;
-    tagSYM *sym;                                    // 0x4
-    tagNCOLREGION *regions;                         // 0x8: none when the candidate has no register anywhere
-    char pad_c[0x40];
-    unsigned flags;                                 // 0x4c
-    char pad_50[0xc];
-};
 enum { LIFE_FLAG_2 = 2 };
 struct BlockData {
     char pad_0[0x24];

@@ -1,6 +1,7 @@
 // Vectoriser: moves a loop that can run on several threads into a function of its own, and puts a call of the run-time
 // library's `C2VectParallel` in its place.
 // build: ltcg
+#include "besymtab.h"
 #include "bitvector.h"
 #include "loop_split_b204.h"
 #include "context.h"
@@ -22,13 +23,12 @@ struct ScopeSymbol {
     int field_40;
     char field_44[0x20];
 };
-struct SymbolChunk {
-    SymbolChunk *next;
+struct tagSYMPOOL {
+    tagSYMPOOL *next;
     ScopeSymbol *end;
     int field_8;
     ScopeSymbol first[1];
 };
-struct tagBESYMTAB { char field_0[0x10]; SymbolChunk *chunks; };
 
 extern TupleType g_103f38a0, g_103f38a4, g_103f38a8;
 
@@ -157,7 +157,7 @@ static __forceinline VectorizerDiagnosticManager *Diagnostics()
 
 static __forceinline void ForgetOutlinedSymbols()
 {
-    for (SymbolChunk *chunk = tlsContext.symtab->chunks; chunk; chunk = chunk->next) {
+    for (tagSYMPOOL *chunk = tlsContext.symtab->pools; chunk; chunk = chunk->next) {
         for (ScopeSymbol *symbol = chunk->first; symbol < chunk->end; symbol++) {
             if (symbol->kind != 0x10)
                 symbol->field_40 = 0;

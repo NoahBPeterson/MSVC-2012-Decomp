@@ -1,5 +1,6 @@
 // build: ltcg /O2
 // Dead code elimination: collects the instructions that can be deleted and marks the trees they are part of.
+#include "tuplist.h"
 #include "func.h"
 #include "block.h"
 #include "fesymbol.h"
@@ -11,7 +12,6 @@
 struct SymFlags { unsigned char low : 7, tracked : 1; };
 
 
-struct tagTUPLIST { tagTUPLIST *next; Tuple *tuple; };
 struct tagSYMLIST;
 
 template<class T> T *MscListNew(int size, T **freeList);

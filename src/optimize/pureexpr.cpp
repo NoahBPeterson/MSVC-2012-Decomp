@@ -9,6 +9,7 @@
 // (src/optimize/opttree.cpp), OptCleanupHelper (src/optimize/subq_10170ba0.cpp) with FactUnary
 // (src/factor/operands.cpp) and SymFree (src/sym/symfree_b39.cpp). The operand loop is that of OptBuildTree
 // (src/optimize/subq_100b8db0.cpp).
+#include "besymtab.h"
 #include "context.h"
 extern "C" void *__cdecl memset(void *, int, unsigned);
 __forceinline void *__cdecl operator new(unsigned, void *p) { return p; }
@@ -116,17 +117,6 @@ public:
 };
 
 // The symbol table of the function being compiled.
-struct tagBESYMTAB {
-    char field_0[0x2c];
-    tagSYM *freeTemps;          // +0x2c
-    tagSYM *freeFrame;          // +0x30
-    tagSYM *freeGlobals;        // +0x34
-    tagSYM *freeOther;          // +0x38
-    char field_3c[4];
-    tagBV *frameKeys;           // +0x40
-    tagBV *globalKeys;          // +0x44
-    tagBV *field_48;            // +0x48
-};
 
 extern TupleType g_103e81f0;     // two TupleType words: a float convert from the second to the first may be popped
 extern TupleType g_103e81fc;
@@ -549,7 +539,7 @@ static __forceinline void SymFree(tagSYM *s)
             break;
         case 7: case 8:
             SbvClrBit(tlsContext.symtab->globalKeys, number);
-            SbvClrBit(tlsContext.symtab->field_48, number);
+            SbvClrBit(tlsContext.symtab->staticSyms, number);
             s->freeNext = tlsContext.symtab->freeGlobals;
             tlsContext.symtab->freeGlobals = s;
             break;

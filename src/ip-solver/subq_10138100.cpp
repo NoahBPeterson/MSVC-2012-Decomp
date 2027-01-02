@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // Lets every enabled solver propagate from a call graph node to its callers (ip-solver.obj).
+#include "callgraphedge.h"
 #include "callgraph_solver.h"
 struct tagBV;
 void FbvSetBit(tagBV *, unsigned long);
@@ -18,10 +19,6 @@ struct tagCALLGRAPHNODE {
     unsigned : 1;
     char field_90[0x23];
     unsigned char flags;
-};
-struct tagCALLGRAPHEDGE {
-    tagCALLGRAPHEDGE *nextCallee, *nextCaller;
-    tagCALLGRAPHNODE *caller, *callee;
 };
 class CallGraph {
 public:

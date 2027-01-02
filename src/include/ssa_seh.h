@@ -1,4 +1,5 @@
 // Structures and helpers used by the SEH/SSA passes (ssa_seh.obj).
+#include "blocklists.h"
 #pragma once
 
 struct tagREGION;
@@ -8,10 +9,6 @@ struct tagBLOCK;
 struct tagFUNC;
 
 // A linked list of regions (used for children, handlers, etc.).
-struct tagREGIONLIST {
-    tagREGION *region;
-    tagREGIONLIST *next;
-};
 
 struct tagREGION {
     int field_0;

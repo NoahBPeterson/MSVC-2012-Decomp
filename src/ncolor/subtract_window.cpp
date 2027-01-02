@@ -1,14 +1,11 @@
 // build: ltcg
 // Remove a closed tuple window from a region, trim its loads and reconnect live exits.
+#include "ncollifetime.h"
 #include "ncolranges.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagNCOLLIFETIME {
-    int field_0;
-    tagSYM *sym;
-};
 struct tagNCOLLOAD {
     tagNCOLLOAD *next;
     char pad_4[0xc];

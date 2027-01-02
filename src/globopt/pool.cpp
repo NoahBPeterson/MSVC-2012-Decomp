@@ -1,9 +1,6 @@
 // The global optimiser's pooled list of (tuple, node) pairs.
+#include "goptlist.h"
 #include "context.h"
-struct tagGOPTLIST {
-    tagGOPTLIST *next;
-    void *node;
-};
 
 void __fastcall GoptListAlloc();
 char *__fastcall getmem(unsigned pool, unsigned size);
@@ -28,7 +25,7 @@ void __fastcall GoptListAlloc()
 tagGOPTLIST *__fastcall GoptListPop(tagGOPTLIST *list, void **item)
 {
     if (list) {
-        void *node = list->node;
+        void *node = list->item;
         tagGOPTLIST *rest = list->next;
         *item = node;
         _ReadWriteBarrier(); // Release the output register before loading the TLS free list.
@@ -61,6 +58,6 @@ tagGOPTLIST *__fastcall GoptListPush(tagGOPTLIST *list, void *item)
     tagGOPTLIST *node = tlsContext.freeNodes;
     tlsContext.freeNodes = node->next;
     node->next = list;
-    node->node = item;
+    node->item = item;
     return node;
 }

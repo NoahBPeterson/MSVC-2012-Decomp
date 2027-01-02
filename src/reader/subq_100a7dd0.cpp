@@ -1,5 +1,6 @@
 // build: /O2
 // RdrOpName (reader.obj): pushes the address of the symbol that a name in the front end's tree stands for.
+#include "tupstack.h"
 #include "module.h"
 #include "func.h"
 #include "fesymbol.h"
@@ -78,15 +79,6 @@ public:
     int field_24[3];
     Tuple *src;                                         // 0x30
     Tuple *dst;                                         // 0x34
-};
-struct tagTUPSTACK {
-    tagTUPSTACK *next;                                  // 0x00
-    Tuple *head;                                        // 0x04
-    Tuple *tail;                                        // 0x08
-    int field_c;
-    Tuple *list;
-    tagTUPSTACK *prelist;                               // 0x14
-    tagTUPSTACK *postlist;                              // 0x18
 };
 
 class ValidateNoWorkerWrite;
@@ -235,7 +227,7 @@ void RdrOpName(tagTUPSTACK **stack, tagNODE *node, tagFUNC *func)
         top->next = 0;
         top->head = 0;
         top->tail = 0;
-        top->field_c = 0;
+        top->flagsAndField_e = 0;
         top->list = 0;
         top->prelist = 0;
         top->postlist = 0;

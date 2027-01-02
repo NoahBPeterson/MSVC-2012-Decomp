@@ -1,16 +1,8 @@
 // build: ltcg
 // Copies a block with the memcpy intrinsic: aligns both addresses, adds the size, and puts the call on the stack.
+#include "tupstack.h"
 #include "tuple.h"
 #include "context.h"
-struct tagTUPSTACK {
-    tagTUPSTACK *next;
-    Tuple *list;
-    Tuple *tail;
-    unsigned short flags;
-    Tuple *pending;
-    tagTUPSTACK *prelist;
-    tagTUPSTACK *postlist;
-};
 extern TupleType g_103ea4cc, g_103ea4bc;
 // Swaps the two entries on the top of the stack.
 static __forceinline void SwapTop(tagTUPSTACK **stack)

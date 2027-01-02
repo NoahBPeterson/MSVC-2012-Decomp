@@ -16,10 +16,10 @@ void CgRemoveCallerEdge(tagCALLGRAPHEDGE *edge, tagCALLGRAPHNODE *node)
         if (!p)
             return;
         if (p == edge) {
-            *link = edge->callerNext;
+            *link = edge->nextCaller;
             return;
         }
-        link = &p->callerNext;
+        link = &p->nextCaller;
     }
 }
 
@@ -31,16 +31,16 @@ bool CgRemoveCallee(tagCALLGRAPHNODE *node, tagSYMBOL *sym)
     while (e) {
         tagCALLGRAPHNODE *callee = (tagCALLGRAPHNODE *)e->callee;
         if (callee->symbol == sym) {
-            *link = e->calleeNext;
+            *link = e->nextCallee;
             // The callee is re-read from the edge (not the loop's local copy).
             CgRemoveCallerEdge(e, (tagCALLGRAPHNODE *)e->callee);
             CgRemoveCallSites(e);
-            e->calleeNext = g_103e5f48.value;
+            e->nextCallee = g_103e5f48.value;
             g_103e5f48.value = e;
             return true;
         }
-        link = &e->calleeNext;
-        e = e->calleeNext;
+        link = &e->nextCallee;
+        e = e->nextCallee;
     }
     return false;
 }
@@ -52,22 +52,22 @@ void CgAddVirtualCallee(tagCALLGRAPHNODE *node, tagSYMBOL *sym)
     if (!id)
         return;
     tagCALLGRAPHEDGE *e;
-    for (e = node->virtualCallees; e; e = e->calleeNext) {
+    for (e = node->virtualCallees; e; e = e->nextCallee) {
         if (e->callee == id)
             return;
     }
     e = CgAllocCallee((tagCALLGRAPHNODE *)id);
     tagCALLGRAPHEDGE *oldHead = node->virtualCallees;
-    e->calleeNext = oldHead;
+    e->nextCallee = oldHead;
     node->virtualCallees = e;
     // MscListNew does not read its pool argument.
-    e->callSites = MscListNew<tagCALLGRAPHCALLSITE>((int)oldHead, &g_103e5f4c.value);
+    e->sites = MscListNew<tagCALLGRAPHCALLSITE>((int)oldHead, &g_103e5f4c.value);
 }
 
 // @ 0x101b6060 forced frame align pad
 void CgBottomUpVirtualCall(tagCALLGRAPHNODE *node)
 {
-    for (tagCALLGRAPHEDGE *e = node->virtualCallees; e; e = e->calleeNext) {
+    for (tagCALLGRAPHEDGE *e = node->virtualCallees; e; e = e->nextCallee) {
         tagCALLGRAPHNODE *callee = (tagCALLGRAPHNODE *)e->callee;
         CgAddCallEdgeInteral(node, callee->symbol, 1);
     }
@@ -80,12 +80,12 @@ tagCALLGRAPHEDGE *CgAddCalleeInteral(tagCALLGRAPHNODE *caller, tagSYMBOL *sym, i
     if (!id)
         return 0;
     tagCALLGRAPHEDGE *e;
-    for (e = caller->callees; e && e->callee != id; e = e->calleeNext)
+    for (e = caller->callees; e && e->callee != id; e = e->nextCallee)
         ;
     if (e)
         return e;
     e = CgAllocCallEdge(caller, (tagCALLGRAPHNODE *)id);
-    e->calleeNext = caller->callees;
+    e->nextCallee = caller->callees;
     caller->callees = e;
     CgAddCallerEdge(e, (tagCALLGRAPHNODE *)id);
     return e;

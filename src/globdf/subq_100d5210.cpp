@@ -3,6 +3,7 @@
 // the target of a back arc inside a reducible loop start from "everything" on the source side first;
 // then the sets are iterated until nothing changes. The 2012 build inlines the updater and the
 // data-flow equation, and parts of the sparse bit-vector library with them.
+#include "besymtab.h"
 #include "loop.h"
 #include "block.h"
 #include "bitvector.h"
@@ -14,10 +15,6 @@ struct VectorPools {
     tagSBV *first[47];
     tagSBV *last[47];
     tagBV *vectors[47];
-};
-struct tagBESYMTAB {
-    unsigned long nextKey;                  // +0
-    char pad_4[0x40];
 };
 
 // The original addresses the thread's state from +8 of the thread block at some places and from the block's start at

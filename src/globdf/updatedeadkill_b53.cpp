@@ -1,4 +1,5 @@
 // Global data-flow: the dead and kill sets of the symbols that alias a dead symbol (globdf.obj).
+#include "besymtab.h"
 #include "sbv.h"
 #include "fesymbol.h"
 #include "bitvector.h"
@@ -33,13 +34,9 @@ struct PasEntry {
     unsigned number;                    // 0x20  its bit in the PAS sets
     char pad_24[0x40];
 };
-struct PasBlock {
+struct tagSYMPOOL {
     char header[0xc];
     PasEntry entries[32];
-};
-struct tagBESYMTAB {
-    char pad_0[4];
-    PasBlock **blocks;                  // 0x04
 };
 
 // The free nodes and vectors of each pool.
@@ -259,7 +256,7 @@ static __forceinline unsigned PasIndexOf(tagSYMBOL *symbol)
 
 static __forceinline PasEntry *PasEntryOf(unsigned index)
 {
-    PasBlock *block = tlsContext.symtab->blocks[index >> 5];
+    tagSYMPOOL *block = tlsContext.symtab->blocks[index >> 5];
     __assume(block != 0);
     return &block->entries[index & 31];
 }

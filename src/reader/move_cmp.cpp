@@ -1,8 +1,5 @@
+#include "tupstack.h"
 #include "tuple.h"
-struct tagTUPSTACK {
-    tagTUPSTACK *parent;
-    Tuple *first, *tail;
-};
 
 static __forceinline void HoistOperand(Tuple *cmp, Tuple *operand)
 {

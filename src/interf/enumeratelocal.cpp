@@ -1,4 +1,5 @@
 // Giving every local symbol in the scope list its interference number.
+#include "besymtab.h"
 #include "internal.h"
 #include "context.h"
 
@@ -11,15 +12,11 @@ struct SymEntry {                       // 0x64 bytes
     int field_3c;
     char pad_40[0x24];
 };
-struct SymListNode {
-    SymListNode *next;
+struct tagSYMPOOL {
+    tagSYMPOOL *next;
     char *end;                          // one past the last symbol
     char pad_8[4];
     SymEntry syms[1];                   // at 0xc
-};
-struct tagBESYMTAB {
-    char pad_0[0x10];
-    SymListNode *head;                  // at 0x10
 };
 
 void __fastcall ItfSetSymNum(tagSYM *, unsigned);
@@ -28,7 +25,7 @@ void __fastcall SbvSetBit(tagBV *, unsigned long);
 // @ 0x101ac4a0 forced 0,16,17,18,1,15,2,3,6,13,14,4,5,12,7,9,10,11,8; reg num edi; reg node ebx; reg s esi; slot bv1 -4; slot bv2 -8
 unsigned __fastcall EnumerateLocalSyms(tagBV *bv1, tagBV *bv2)
 {
-    SymListNode *node = tlsContext.symtab->head;
+    tagSYMPOOL *node = tlsContext.symtab->pools;
     unsigned num = 1;
     while (node) {
         for (SymEntry *s = node->syms; (char *)s < node->end; ++s) {

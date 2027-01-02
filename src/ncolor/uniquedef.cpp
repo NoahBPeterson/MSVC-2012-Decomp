@@ -1,5 +1,6 @@
 // build: ltcg
 // The one definition of a lifetime that reaches a load.
+#include "ncollifetime.h"
 #include "ncolranges.h"
 #include "tuple.h"
 #include "accessors.h"
@@ -9,10 +10,6 @@ CHECKED_READ(defs)
 CHECKED_READ(next)
 CHECKED_READ(opcode)
 
-struct tagNCOLLIFETIME {
-    char pad_0[0x14];
-    tagNCOLTUPNUMLIST *defs;
-};
 struct tagNCOLLOAD {
     char pad_0[0x14];
     unsigned pos;

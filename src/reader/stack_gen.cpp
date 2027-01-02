@@ -1,9 +1,5 @@
+#include "tupstack.h"
 #include "tuple.h"
-struct tagTUPSTACK {
-    tagTUPSTACK *next;
-    Tuple *head, *tail;
-    int flags;
-};
 void SduRemoveTree(Tuple *);
 Tuple *SduRemoveNoEffect(Tuple *, int);
 extern "C" void _ReadWriteBarrier();

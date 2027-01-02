@@ -1,4 +1,5 @@
 // Counts how often the inlined part of a function uses its parameters and records what the outlined call must pass.
+#include "blocklists.h"
 #include "sbv.h"
 #include "arc.h"
 #include "callgraph.h"
@@ -26,10 +27,6 @@ static __forceinline tagBV *NewSet(tagMEMPOOL pool)
     set->pool = (unsigned char)pool;
     return set;
 }
-struct tagBLOCKLIST {
-    tagBLOCK *block;
-    tagBLOCKLIST *next;
-};
 extern "C" void *__cdecl memset(void *, int, unsigned);
 #pragma function(memset)
 char *getmem(unsigned pool, unsigned size);

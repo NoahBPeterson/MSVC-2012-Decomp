@@ -1,14 +1,13 @@
 // build: ltcg /O2 /Ob2 /EHs-c-
 // RdrEntry (reader.obj): reads the ENTRY node of a function: makes the entry tuple with its list of parameters, among
 // them the hidden one for a value returned in memory.
+#include "tupstack.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 struct tagSYMTAB;
-#pragma pack(push, 1)
-#pragma pack(pop)
 struct tagILMAP;
 enum tagMEMPOOL { MP_HEAP = 0 };
 enum RDRFUNCTYPE { RDR_NORMAL = 0 };                    // else the returned value's address is on the stack
@@ -71,13 +70,6 @@ public:
     Tuple *parameters;                                  // 0x2c
     int field_30;
     __forceinline EntryTuple() : Tuple(0x17) {}
-};
-struct tagTUPSTACK {
-    tagTUPSTACK *next;                                  // 0x00
-    Tuple *head;                                        // 0x04, a block; the tuples come after it
-    Tuple *tail;                                        // 0x08
-    int field_c;
-    Tuple *list;                                        // 0x10
 };
 enum { NODE_END_OF_PARAMETERS = 0x4c };
 struct tagNODE {

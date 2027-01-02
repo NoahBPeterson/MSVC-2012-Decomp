@@ -1,5 +1,6 @@
 // build: ltcg
 // Moves the final values of induction variables behind the loop: x = init + count * step.
+#include "goptlist.h"
 #include "sbv.h"
 #include "loop.h"
 #include "block.h"
@@ -10,17 +11,7 @@
 struct tagFUNC;
 struct tagBV;
 
-
-
-
-struct tagGOPTLIST {
-    tagGOPTLIST *next;            // 0x00
-    Tuple *tuple;                 // 0x04
-};
-
 CHECKED_READ(def)
-
-
 
 // By pointer: a load through another pointer then stays behind the stores to the state, as in the original.
 static __forceinline CContext *State()

@@ -2,14 +2,14 @@
 // The def ranges of the optimised-code debug info: CollectDefRange adds the range in which one reaching definition
 // holds, DiscoverTrackingLocalSyms the symbols that have one home for the whole function.
 // GetDbgSymbol's matched body is here so that the whole-program link sees that it does not read `this`.
+#include "sympool.h"
+#include "besymtab.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "tuple.h"
 #include "symbol.h"
 #include "accessors.h"
 #include "context.h"
-#pragma pack(push, 1)
-#pragma pack(pop)
 namespace OptDbg { struct SymDefRangeInfo; }
 struct CV_LVARFLAGS {
     unsigned short fIsParam : 1;
@@ -51,16 +51,6 @@ struct Overlay {
     int field_0[2];
     SymNode *syms;                                  // 0x08
     Overlay *next;                                 // 0x0c
-};
-struct SymChunk {
-    SymChunk *next;
-    tagSYM *end;                                    // 0x04
-    int field_8;
-    tagSYM syms[1];                                 // 0x0c
-};
-struct tagBESYMTAB {
-    char field_0[0x10];
-    SymChunk *chunks;                               // 0x10
 };
 
 namespace ReachingName {
@@ -249,8 +239,8 @@ void CDbgInfoGenerator::DiscoverTrackingLocalSyms()
         all = 1;
     else
         all = 0;
-    for (SymChunk *chunk = tlsContext.symtab->chunks; chunk; chunk = chunk->next) {
-        for (tagSYM *sym = chunk->syms; sym < chunk->end; sym++) {
+    for (tagSYMPOOL *chunk = tlsContext.symtab->pools; chunk; chunk = chunk->next) {
+        for (tagSYM *sym = chunk->symbols; sym < chunk->free; sym++) {
             if (sym->kind == 0x10)
                 continue;
             tagSYM *norm = GetNormalizedSym(sym);

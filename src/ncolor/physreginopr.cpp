@@ -1,5 +1,6 @@
 // build: ltcg
 // Physical registers and overlapping subregisters in an operand list.
+#include "ncollifetime.h"
 #include "ncolranges.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -12,13 +13,6 @@ struct tagNCOLREGION {
     tagSYM *physreg;
     char pad_20[0xc];
     unsigned start, end;
-};
-struct tagNCOLLIFETIME {
-    char pad_0[0xc];
-    tagNCOLREGION *tree;
-    char pad_10[0x3c];
-    unsigned flags;
-    char pad_50[0xc];
 };
 
 // The original reads the thread state again where one plain access would be read once. Reached through a checked pointer

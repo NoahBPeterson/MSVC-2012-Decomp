@@ -1,13 +1,7 @@
 // build: ltcg /Ob1
+#include "callgraphedge.h"
 #include "fesymbol.h"
 #include "callgraph.h"
-#pragma pack(push, 1)
-#pragma pack(pop)
-struct tagCALLGRAPHEDGE {
-    tagCALLGRAPHEDGE *next;
-    char field_4[8];
-    tagCALLGRAPHNODE *callee;
-};
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
 template<class T> class WorkQueueBase {
@@ -39,7 +33,7 @@ void CgMarkInstantiateAndPropagate(tagSYMBOL *sym, int propagate)
     }
     g_MTDependencyGraph.value->MarkForInstantiation(sym);
     if (CGnodes.value && sym->node) {
-        for (tagCALLGRAPHEDGE *e = sym->node->callees; e; e = e->next) {
+        for (tagCALLGRAPHEDGE *e = sym->node->callees; e; e = e->nextCallee) {
             tagSYMBOL *target = e->callee->symbol;
             if (!(target->attributes & 0x400) && !(target->instantiationFlags_u & 0x20))
                 CgMarkInstantiateAndPropagate(target, propagate);

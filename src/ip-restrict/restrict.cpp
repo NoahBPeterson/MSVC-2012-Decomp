@@ -4,6 +4,7 @@
 // and its valid real callees for the bottom-up pass.
 struct tagCALLGRAPHEDGE;
 
+#include "callgraphedge.h"
 #include "callgraph.h"
 #include "restrict_solver.h"
 namespace InterProceduralRestrictAnalysis {
@@ -25,12 +26,6 @@ struct DependencyList {
 struct RestrictInfo {
     char field_0[0x14];
     DependencyList *dependencies;                   // +0x14
-};
-#pragma pack(push, 1)
-#pragma pack(pop)
-struct tagCALLGRAPHEDGE {
-    tagCALLGRAPHEDGE *nextCallee, *nextCaller;
-    tagCALLGRAPHNODE *caller, *callee;
 };
 
 class CallGraph {

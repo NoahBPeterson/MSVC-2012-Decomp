@@ -1,6 +1,8 @@
 // build: ltcg /O2
 // ItfCSERefineInfo (interf.obj): value numbers for the instructions of a block, so that equal addresses share a PAS.
 // The whole-program build sees that Tuple::IsOpcodeCommutative leaves edx alone.
+#include "sympool.h"
+#include "besymtab.h"
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
@@ -27,18 +29,6 @@ struct ItfSymNode {
 };
 
 struct CseRef;
-
-struct SymChunk {
-    SymChunk *next;                        // 0x00
-    tagSYM *end;                           // 0x04
-    char pad_8[4];
-    tagSYM symbols[1];                     // 0x0c
-};
-
-struct tagBESYMTAB {
-    char pad_0[0x10];
-    SymChunk *head;                        // 0x10
-};
 
 // Stands in for the original (tuple/edits.cpp has it).
 __declspec(noinline) unsigned char Tuple::IsOpcodeCommutative(unsigned long op)
@@ -214,8 +204,8 @@ void __fastcall ItfCSERefineInfo(tagFUNC *func)
     tlsContext.freeList = 0;
     tlsContext.nextValue = 1;
     Tuple *first = 0;
-    for (SymChunk *chunk = tlsContext.symtab->head; chunk; chunk = chunk->next)
-        for (tagSYM *e = chunk->symbols; e < chunk->end; e++)
+    for (tagSYMPOOL *chunk = tlsContext.symtab->pools; chunk; chunk = chunk->next)
+        for (tagSYM *e = chunk->symbols; e < chunk->free; e++)
             if (e->kind != 0x10)
                 e->value_38 = 0;
 

@@ -1,13 +1,6 @@
 // Generates and appends all queued post-list tuple stacks to a parent stack's tail.
+#include "tupstack.h"
 class Tuple;
-
-struct tagTUPSTACK {
-    tagTUPSTACK *next;     // 0x00
-    int pad_04;
-    Tuple *tail;           // 0x08
-    char pad_0c[0x0c];
-    tagTUPSTACK *postList; // 0x18
-};
 
 Tuple *__fastcall RdrTupStackGen(tagTUPSTACK *stack, Tuple *tail);
 void __fastcall RdrFreeTupStack(tagTUPSTACK *stack);
@@ -15,7 +8,7 @@ void __fastcall RdrFreeTupStack(tagTUPSTACK *stack);
 // @ 0x1016cb50 forced frame align pad
 void __fastcall RdrAppendPostList(tagTUPSTACK *stack)
 {
-    tagTUPSTACK *cur = stack->postList;
+    tagTUPSTACK *cur = stack->postlist;
     Tuple *tail = stack->tail;
     while (cur) {
         tagTUPSTACK *next = cur->next;
@@ -23,6 +16,6 @@ void __fastcall RdrAppendPostList(tagTUPSTACK *stack)
         RdrFreeTupStack(cur);
         cur = next;
     }
-    stack->postList = 0;
+    stack->postlist = 0;
     stack->tail = tail;
 }

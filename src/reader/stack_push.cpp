@@ -1,14 +1,8 @@
 // build: /Oi
+#include "tupstack.h"
 #include "tuple.h"
 #include <string.h>
 #include "context.h"
-struct tagTUPSTACK {
-    tagTUPSTACK *next;
-    Tuple *head, *tail;
-    int flags;
-    Tuple *list;
-    tagTUPSTACK *prelist, *postlist;
-};
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 char *getmem(unsigned, unsigned);

@@ -1,4 +1,5 @@
 // build: /Oi
+#include "tupstack.h"
 #include "tuple.h"
 #include <string.h>
 #include "accessors.h"
@@ -10,13 +11,6 @@ extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
 // RdrNewTupStack allocates seven words, including the two pending lists.
-struct tagTUPSTACK {
-    tagTUPSTACK *next;
-    Tuple *head, *tail;
-    int field_c;
-    Tuple *list;
-    tagTUPSTACK *prelist, *postlist;
-};
 char *getmem(unsigned, unsigned);
 Tuple *RdrTupStackGen(tagTUPSTACK *, Tuple *);
 void RdrFreeTupStack(tagTUPSTACK *);

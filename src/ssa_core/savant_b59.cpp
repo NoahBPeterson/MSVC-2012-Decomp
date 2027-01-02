@@ -1,6 +1,7 @@
 // SSA core peepholes and late size optimisations.
 // The tuple layout is read off 17.00.61030; it repeats what ssa.h has, plus the members these functions call.
 
+#include "tuplist.h"
 #include "symlist.h"
 #include "symbol.h"
 #include "func.h"
@@ -197,11 +198,6 @@ int __fastcall SzoHiZero(tagBLOCK *block)
 
 // ---------------------------------------------------------------------------------------------------------------
 // SSA peephole candidates that stand for an indirect access
-
-struct tagTUPLIST {
-    tagTUPLIST *next;               // 0x00
-    Tuple *tuple;                   // 0x04
-};
 
 extern const TupleType g_103e7370;
 extern const TupleType g_103e736c;

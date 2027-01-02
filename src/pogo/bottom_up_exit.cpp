@@ -1,15 +1,11 @@
 // The end of the bottom-up pass over the call graph: with a profile, reads it, decides what to inline and lays out the
 // functions.
+#include "callgraphedge.h"
 #include "symlist.h"
 #include "fesymbol.h"
 #include "context.h"
 struct tagCALLGRAPHNODE;
 
-struct tagCALLGRAPHEDGE {
-    tagCALLGRAPHEDGE *next;
-    int field_4[2];
-    tagCALLGRAPHNODE *callee;                           // 0xc
-};
 #pragma pack(push, 1)
 struct tagCALLGRAPHNODE {
     tagCALLGRAPHNODE *next;
@@ -94,7 +90,7 @@ void PogoBottomUpExit(tagSYMLIST **order)
     PogoCreateFinalOrder(order);
     tagSYMLIST *entry = *order;
     for (tagCALLGRAPHNODE *caller = CGnodes.value; caller; caller = caller->next) {
-        for (tagCALLGRAPHEDGE *edge = caller->callees; edge; edge = edge->next) {
+        for (tagCALLGRAPHEDGE *edge = caller->callees; edge; edge = edge->nextCallee) {
             tagCALLGRAPHNODE *callee = edge->callee;
             if ((callee->flags_fc & CGN_PROFILED)
                 && ((callee->flags_b2 & CGN2_NO_PARTIAL) || PtInlCGPathMixesSegments(caller, callee)

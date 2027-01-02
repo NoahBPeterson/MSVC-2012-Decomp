@@ -1,14 +1,11 @@
 // Lists the operands a loop writes, apart from its single-definition temporaries and invariant ones.
+#include "tuplist.h"
 #include "loop.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 enum tagMEMPOOL;
 struct tagTUPLIST;
-struct tagTUPLIST {
-    tagTUPLIST *next;
-    Tuple *tuple;
-};
 enum tagMEMPOOL { POOL_0 };
 char *getmem(unsigned pool, unsigned size);
 int LurInvariantDst(tagLOOP *loop, Tuple *dst);

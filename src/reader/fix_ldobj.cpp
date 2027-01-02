@@ -1,17 +1,10 @@
 // build: ltcg
 // Fixing up front-end tuples for ldobj arguments.
+#include "tupstack.h"
 #include "symbol.h"
 #include "tuple.h"
 
-
-
 // Only what this file calls (include/tuple.h declares Copy with another type for the pool).
-
-struct tagTUPSTACK {
-    tagTUPSTACK *next;
-    Tuple *head, *tail;
-    unsigned short flags;                            // +0xc
-};
 
 extern TupleType g_103ea4cc;
 Tuple *RdrTopStackDst(tagTUPSTACK *stack, int, TupleType type);

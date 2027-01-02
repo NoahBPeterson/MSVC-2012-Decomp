@@ -1,7 +1,7 @@
+#include "tupstack.h"
 #include "module.h"
 #include "tuple.h"
 #include "context.h"
-
 
 static __forceinline CContext *CurrentState()
 {
@@ -61,11 +61,6 @@ void RdrMatchIntrinsic(tagILTREE *tree, tagRICHTYPE *&type, long &value)
             value = second->left->data->value;
     }
 }
-
-struct tagTUPSTACK {
-    tagTUPSTACK *next;
-    Tuple *head, *tail;
-};
 
 // @ 0x101aca50 forced 0,2,6,7,8,10,11,1,9/3,4,5
 tagTUPSTACK *RdrRevArgs(tagTUPSTACK *args)

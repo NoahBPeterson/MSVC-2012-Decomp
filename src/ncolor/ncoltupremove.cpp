@@ -1,4 +1,5 @@
 // Replaces a removed instruction by a placeholder in the position table and the reference list, optionally dropping its register uses.
+#include "ncollifetime.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
@@ -6,9 +7,6 @@
 CHECKED_READ(prev)
 CHECKED_READ(line)
 
-struct tagNCOLLIFETIME {
-    char pad_0[0x5c];
-};
 struct TupleRefs {
     TupleRefs *next;
     int field_4;

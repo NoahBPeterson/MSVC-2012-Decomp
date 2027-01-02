@@ -1,5 +1,7 @@
 // build: /GS
 // interf.obj: the per-PAS points-at sets. Reconstructed from the code of 17.00.61030.
+#include "sympool.h"
+#include "besymtab.h"
 #include "symlist.h"
 #include "sbv.h"
 #include "fesymbol.h"
@@ -64,18 +66,6 @@ struct Removal {
     Removal *next;                      // 0x00
     unsigned oldIndex;                  // 0x04
     unsigned newIndex;                  // 0x08
-};
-
-struct SymChunk {
-    SymChunk *next;                     // 0x00
-    tagSYM *end;                        // 0x04
-    char pad_8[4];                      // 0x08
-    tagSYM symbols[1];                  // 0x0c
-};
-
-struct tagBESYMTAB {
-    char pad_0[0x10];
-    SymChunk *head;                     // 0x10
 };
 
 extern const unsigned __int64 BIT_masks[];
@@ -265,8 +255,8 @@ void __fastcall ComputePointsAtSets(unsigned count, unsigned unused, unsigned fi
     SbvSetBit(T.tls_ec84, 6);
     SbvSetBit(T.tls_ec84, 1);
 
-    for (SymChunk *chunk = T.symtab->head; chunk; chunk = chunk->next) {
-        for (tagSYM *sym = chunk->symbols; sym < chunk->end; ++sym) {
+    for (tagSYMPOOL *chunk = T.symtab->pools; chunk; chunk = chunk->next) {
+        for (tagSYM *sym = chunk->symbols; sym < chunk->free; ++sym) {
             if (sym->kind == 0x10)
                 continue;
             if (sym->owner_sym == sym && (sym->kind == 4 || sym->kind == 7 || sym->kind == 5 || sym->kind == 8)) {

@@ -7,6 +7,7 @@
 // operands (or the operands the copy came from), its branch is redirected to the side that is known to be taken.
 // With copy propagation allowed, the successor's compare is rebuilt on fresh operands and folded when
 // propagation turns both sides into constants.
+#include "goptlist.h"
 #include "arc.h"
 #include "fesymbol.h"
 #include "func.h"
@@ -15,8 +16,6 @@
 #include "context.h"
 CHECKED_READ(kind)
 CHECKED_READ(next)
-#pragma pack(push, 1)
-#pragma pack(pop)
 
 struct tagSYM {
     char field_0[0x18];
@@ -51,10 +50,6 @@ struct tagPROBEINFO {
 };
 struct tagBV;
 struct tagLOOP;
-struct tagGOPTLIST {
-    tagGOPTLIST *next;
-    void *item;
-};
 
 class TupleType {
 public:

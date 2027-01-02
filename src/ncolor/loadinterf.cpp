@@ -1,4 +1,5 @@
 // Whether a load interferes with a physical register's live range.
+#include "ncollifetime.h"
 #include "fleet/ncolor_internal_s003.h"
 #include "fleet/ncolor_s003.h"
 #include "context.h"
@@ -13,10 +14,6 @@ struct tagSYM {
 struct tagNCOLLOAD {
     char pad[0x14];
     unsigned position;                              // 0x14
-};
-
-struct tagNCOLLIFETIME {
-    char pad[0x5c];
 };
 
 tagNCOLREGION *NColRegionPrior(tagNCOLLIFETIME *, unsigned, unsigned *);

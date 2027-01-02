@@ -1,5 +1,6 @@
 // build: ltcg
 // Removes the entry blocks that only jump on, redirecting their predecessors and merging duplicate entries in the list.
+#include "blocklists.h"
 #include "arc.h"
 #include "func.h"
 #include "block.h"
@@ -34,7 +35,6 @@ __declspec(noinline) Tuple *Tuple::FindPrevInstrBB(Tuple *t)
     }
     return 0;
 }
-struct tagBLOCKLIST { tagBLOCK *block; tagBLOCKLIST *next; };
 struct tagGRAPH;
 struct tagGRAPHEDGE;
 void PtInlRedirect(tagFUNC *, tagARC *, tagBLOCK *);

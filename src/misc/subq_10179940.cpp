@@ -3,6 +3,7 @@
 // and shift the part out of it.
 // The copies of a type are in line in the original.
 #define TUPLETYPE_COPY __forceinline
+#include "besymtab.h"
 #include "tuple.h"
 #include "symbol.h"
 #include "module.h"
@@ -12,15 +13,11 @@
 enum TyBaseType { TY_UNSIGNED = 2 };
 enum TyFEAlign { TYALIGN_NONE = 0 };
 
-struct SymChunk {
-    SymChunk *next;
+struct tagSYMPOOL {
+    tagSYMPOOL *next;
     tagSYM *end;
     int field_8;
     tagSYM first;
-};
-struct tagBESYMTAB {
-    int field_0[4];
-    SymChunk *chunks;                   // 0x10
 };
 
 struct FuncCode {
@@ -280,7 +277,7 @@ bool MscAvoidStoreForwardStalls(tagFUNC *func)
         }
     }
 
-    for (SymChunk *chunk = tlsContext.symtab->chunks; chunk; chunk = chunk->next)
+    for (tagSYMPOOL *chunk = tlsContext.symtab->pools; chunk; chunk = chunk->next)
         for (tagSYM *s = &chunk->first; s < chunk->end; s++)
             if (s->kind != 0x10)
                 s->lastStore = 0;

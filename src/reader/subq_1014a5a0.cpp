@@ -2,6 +2,7 @@
 // RdrFunction (reader.obj): reads a call, or an intrinsic, from the front end's expressions: makes its tuple, reads the
 // arguments and hangs them in, and leaves the result on the reader's stack.
 // Members without a public name are named after what this function does with them, or after their offset.
+#include "tupstack.h"
 #include "symlist.h"
 #include "module.h"
 #include "func.h"
@@ -95,15 +96,6 @@ struct tagNODE {
     unsigned size;                                      // 0x10
     char field_14[0x18];
     unsigned char convention;                           // 0x2c
-};
-struct tagTUPSTACK {
-    tagTUPSTACK *next;                                  // 0x00
-    Tuple *head;                                        // 0x04
-    Tuple *tail;                                        // 0x08
-    int field_c;
-    Tuple *list;                                        // 0x10
-    tagTUPSTACK *prelist;                               // 0x14
-    tagTUPSTACK *postlist;                              // 0x18
 };
 
 #pragma pack(push, 4)                                   // the value does not align the tuple
@@ -833,7 +825,7 @@ __declspec(noinline) void RdrHoistMbAssign(tagTUPSTACK **stack)
     tagTUPSTACK *top = *stack;
     Tuple::InsertListAfter(top->tail, copy);
     top->tail = copy;
-    (*stack)->field_c |= 0x20;
+    (*stack)->flagsAndField_e |= 0x20;
 }
 __declspec(noinline) int MdmHoistIntrinsicCalls(unsigned short intrinsic)
 {

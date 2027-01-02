@@ -1,12 +1,10 @@
 // build: ltcg
 // Handling the fold candidates of a lifetime.
+#include "ncollifetime.h"
 #include "ncolranges.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-
-
-
 
 struct tagNCOLREGION {
     tagNCOLREGION *next;
@@ -20,20 +18,6 @@ struct tagNCOLREGION {
     char pad3[0xc];
     unsigned flags;                                 // 0x38
     int field_3c;
-};
-
-struct tagNCOLLIFETIME {
-    char pad[8];
-    tagNCOLREGION *regions;                         // 0x8
-    char pad2[0xc];
-    tagNCOLTUPNUMLIST *field_18;                    // 0x18
-    tagNCOLTUPNUMLIST *field_1c;                    // 0x1c
-    tagBV *field_20;                                // 0x20
-    char pad3[0x1c];
-    unsigned field_40;                              // 0x40
-    char pad3b[8];
-    unsigned flags;                                 // 0x4c
-    char pad4[0xc];
 };
 
 struct tagNCOLUSEBENEFITS;
@@ -55,7 +39,7 @@ void NColHandleFolds(tagNCOLLIFETIME *life)
             tagNCOLTUPRGN *last;
             do {
                 unsigned position = use->position;
-                if (SbvTestBit(life->field_20, position)) {
+                if (SbvTestBit(life->storedAt, position)) {
                     if (!folded) {
                         if (!region->defs) {
                             // Nothing defines the value here: the region itself becomes the folded one.
@@ -117,10 +101,10 @@ static void RemoveFromTupList(tagNCOLTUPNUMLIST **list, unsigned position)
 // Here for the link to see that edx is left alone across the call; the function itself is in ncolor/removeuse2.cpp.
 __declspec(noinline) void NColRemoveUse(tagNCOLLIFETIME *life, unsigned point)
 {
-    RemoveFromTupList(&life->field_18, point);
-    RemoveFromTupList(&life->field_1c, point);
-    if (point == life->field_40)
-        life->field_40 = life->field_1c->position;
+    RemoveFromTupList(&life->uses, point);
+    RemoveFromTupList(&life->appears, point);
+    if (point == life->first)
+        life->first = life->appears->position;
     for (tagNCOLREGION *r = life->regions; r; r = r->next) {
         tagNCOLTUPRGN *range;
         for (range = r->ranges; range; range = range->next)

@@ -1,18 +1,10 @@
+#include "sympool.h"
+#include "besymtab.h"
 #include "context.h"
 #include "symbol.h"
 struct SymInfo {
     unsigned field_0;
     unsigned char *name;
-};
-struct SymChunk {
-    SymChunk *next;
-    tagSYM *end;
-    unsigned field_8;
-    tagSYM symbols[1];
-};
-struct tagBESYMTAB {
-    char pad[0x10];
-    SymChunk *head;
 };
 int sub_102348a0(tagSYM *);
 int IsDPDebugInfoGenerationEnabled();
@@ -33,8 +25,8 @@ protected:
 // @ 0x102303e0 forced 0,3,5,8,9,10,11,6,4,7,1,2; frame align on; counts entry=1000 fill; speed off
 void DPCCodeEmitter::GenGroupVarsDecl()
 {
-    for (SymChunk *n = tlsContext.symtab->head; n; n = n->next) {
-        for (tagSYM *s = n->symbols; s < n->end; ++s) {
+    for (tagSYMPOOL *n = tlsContext.symtab->pools; n; n = n->next) {
+        for (tagSYM *s = n->symbols; s < n->free; ++s) {
             if (s->kind == 0x10 || s != s->base || !sub_102348a0(s))
                 continue;
             GenGroupVarStorageClass();

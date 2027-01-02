@@ -1,15 +1,12 @@
 // Interprocedural restrict analysis.
 #pragma once
+#include "callgraphedge.h"
 #include "restrict_solver.h"
 
 struct tagCALLGRAPHNODE;
 struct tagCALLGRAPHEDGE;
 struct tagFUNC;
 struct tagSYMBOL;
-struct tagCALLGRAPHEDGE {
-    char pad_0[0xc];
-    void *field_c;                              // +0xc
-};
 
 struct EdgeIterator {
     tagCALLGRAPHEDGE *current;

@@ -1,9 +1,9 @@
 // Taking a list node from the free list, or allocating a new one.
+#include "tuplist.h"
 #include "symlist.h"
 char *__fastcall getmem(unsigned pool, unsigned size);
 
 struct Tuple;
-struct tagTUPLIST { tagTUPLIST *next; Tuple *tuple; };
 
 // @ 0x1007b7b0 forced 0,1,3,4,2
 template<class T>

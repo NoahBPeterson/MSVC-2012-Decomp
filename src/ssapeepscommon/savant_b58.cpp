@@ -1,6 +1,7 @@
 // build: /O2 /GS
 // The removal of dead stores in SSA form. Reconstructed from the disassembly of
 // ssapeepscommon.obj.
+#include "tuplist.h"
 #include "arc.h"
 #include "func.h"
 #include "block.h"
@@ -21,8 +22,6 @@ enum { KIND_SYM = 2, KIND_INDIR = 6, KIND_CONST = 7, KIND_REGSET = 0x0a, KIND_CA
 // An entry of a block's list of predecessors or successors.
 CHECKED_READ(kind)
 CHECKED_READ(blockCount)
-
-struct tagTUPLIST { tagTUPLIST *next; Tuple *tuple; };
 
 struct IndirPas { int field_0; int symbol; int field_8; int field_c; };
 

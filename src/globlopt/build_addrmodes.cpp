@@ -2,6 +2,7 @@
 // Turning the uses of a loop's induction variables into address modes and folded comparisons.
 // First pass: each candidate's uses are rewritten; second pass: the instructions put on the scratch
 // list have their memory operands rebuilt.
+#include "goptlist.h"
 #include "loop.h"
 #include "block.h"
 #include "context.h"
@@ -89,11 +90,6 @@ __forceinline int IsValueLeaf(Tuple *t) { int mask = (1 << t->kind) & 0x1e; if (
 __forceinline int IsMemOperand(Tuple *t) { int mask = (1 << t->kind) & 0x60; if (!mask) return 0; return mask; }
 __forceinline int IsPointerType(const TupleType &t) { return t.BaseType() == 1; }
 
-struct tagGOPTLIST {
-    tagGOPTLIST *next;
-    Tuple *item;
-};
-
 // The hash entry that describes how an induction variable is computed.
 struct IVDef {
     void *field_0;
@@ -115,8 +111,6 @@ struct tagSYM {
     tagGOPTLIST *list_5c;       // 0x5c
     tagGOPTLIST *uses;          // 0x60
 };
-
-
 
 void __fastcall LoptCalcClear();
 tagGOPTLIST *__fastcall LoptFindCandidates(tagLOOP *loop, int kind);
@@ -276,7 +270,7 @@ void __fastcall LoptBuildAddressModes(tagLOOP *loop)
         Tuple *cmpUse = 0;
         unsigned char ok = 1;
         for (tagGOPTLIST *node = sym->uses; node && ok; node = node->next) {
-            Tuple *use = node->item;
+            Tuple *use = node->tuple;
             if (use->cseState != 4) {
                 if (use->opcode == 0x510 || use->opcode == 0x50d) {
                     Tuple *src = use->src;
@@ -346,7 +340,7 @@ void __fastcall LoptBuildAddressModes(tagLOOP *loop)
         if (cmpUse && (!addUse || cmpUse->prev != addUse || Tuple::CmpLeafs(addUse->src, cmpUse->src))) {
             if (reinited) {
                 for (tagGOPTLIST *node = sym->uses; node; node = node->next) {
-                    if (node->item == cmpUse) {
+                    if (node->tuple == cmpUse) {
                         LoptRewriteUnfoldableCmp(cmpUse, candDst, node);
                         cmpUse = 0;
                         break;

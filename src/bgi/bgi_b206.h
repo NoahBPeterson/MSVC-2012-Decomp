@@ -1,5 +1,6 @@
 // What the walks over calls, initialisers and unsafe symbols in bgi.obj read. Offsets are read off their code.
 #pragma once
+#include "tuplist.h"
 #include "symlist.h"
 #include "fesymbol.h"
 #include "func.h"
@@ -20,7 +21,6 @@ struct initil {
 
 struct tagFUNCBODY { tagBLOCK *first; tagBLOCK *last; };
 struct _tag_NSYMLIST { unsigned count; tagSYMLIST *head; tagSYMLIST *tail; unsigned pool; };
-struct tagTUPLIST { tagTUPLIST *next; Tuple *tuple; };
 
 CHECKED_READ(def)
 

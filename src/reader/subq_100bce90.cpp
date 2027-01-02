@@ -1,10 +1,9 @@
 // build: ltcg
 // RdrReturn (reader.obj): makes the return instruction for the value on top of the reader's stack.
+#include "tupstack.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "context.h"
-#pragma pack(push, 1)
-#pragma pack(pop)
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 struct tagSYM;
@@ -73,11 +72,6 @@ struct tagSYM {
     unsigned char field_9[3];
     int field_c[3];
     Tuple *definition;                                  // 0x18
-};
-struct tagTUPSTACK {
-    tagTUPSTACK *next;                                  // 0x00
-    Tuple *list;                                        // 0x04
-    Tuple *tail;                                        // 0x08
 };
 struct tagNODE {
     int op;                                             // 0x00
@@ -189,7 +183,7 @@ static __forceinline int HasStructParam(tagSYMBOL *symbol)
     return MscHasStructParam(attributes, p2type(base, size, 0, 0), size);
 }
 
-// @ 0x100bce90 forced 0,6,7,8,10,11,12,13,14,15,27,28,29,1,2,3,4,9,16,18,22,23,26/5,19,20,21,24,25,17; frame align pad; corder tv821 < _value$8501; corder _stack$1$9234 < _leaf$1$9230; slot $T9252 -24; reg _state$1 eax; reg __tls_index$1 eax; reg __tls_array$1 ecx; reg t821#4 ecx; order 0 15 < 16 < 8 < 10; order 22 22 < 19
+// @ 0x100bce90 forced 0,6,7,8,10,11,12,13,14,15,27,28,29,1,2,3,4,9,16,18,22,23,26/5,19,20,21,24,25,17; frame align pad; corder tv821 < _value$8522; corder _stack$1$9255 < _leaf$1$9251; slot $T9273 -24; reg _state$1 eax; reg __tls_index$1 eax; reg __tls_array$1 ecx; reg t821#4 ecx; order 0 15 < 16 < 8 < 10; order 22 22 < 19
 void RdrReturn(tagFUNC *func, tagTUPSTACK **pstack, tagNODE *node)
 {
     tagTUPSTACK *stack = *pstack;

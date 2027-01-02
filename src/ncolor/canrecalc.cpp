@@ -1,4 +1,5 @@
 // Whether a candidate's value can be computed again where it is needed, instead of being kept in memory.
+#include "ncollifetime.h"
 #include "ncolranges.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -15,14 +16,6 @@ struct tagNCOLREGION {
     tagNCOLREGION *next;
     char pad_4[0x1c];
     tagNCOLLOAD *loads;                             // 0x20
-};
-struct tagNCOLLIFETIME {
-    int field_0;
-    tagSYM *sym;                                    // 0x4
-    tagNCOLREGION *regions;                         // 0x8
-    char pad_c[8];
-    tagNCOLTUPNUMLIST *defs;                        // 0x14
-    char pad_18[0x44];
 };
 enum { KIND_MEM = 2, KIND_3 = 3, KIND_4 = 4, KIND_5 = 5, KIND_6 = 6, KIND_7 = 7, LOAD_FLAG_4 = 4 };
 

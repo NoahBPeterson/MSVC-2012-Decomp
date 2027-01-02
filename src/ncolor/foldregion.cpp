@@ -1,5 +1,6 @@
 // build: ltcg
 // After folding a definition into each use, reinsert the definition's source registers.
+#include "ncollifetime.h"
 #include "ncolranges.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -10,15 +11,6 @@ struct tagNCOLREGION {
     tagNCOLTUPNUMLIST *uses;
     char pad_1c[0x1c];
     unsigned flags;
-};
-struct tagNCOLLIFETIME {
-    int field_0;
-    tagSYM *sym;
-    char pad_8[0x10];
-    tagNCOLTUPNUMLIST *uses, *appearances;
-    char pad_20[0x2c];
-    unsigned flags;
-    char pad_50[0xc];
 };
 
 Tuple *NColFindAppearOnList(Tuple *, tagSYM *);
@@ -57,7 +49,7 @@ void NColFoldAwayRegion(tagNCOLREGION *region, tagNCOLLIFETIME *life, Tuple *def
         Tuple *t = tlsContext.tuples[pos];
         NColMdFoldDef(t, NColFindAppearOnList(t->src, sym), def);
         NColRemoveFromTupList(&life->uses, pos);
-        NColRemoveFromTupList(&life->appearances, pos);
+        NColRemoveFromTupList(&life->appears, pos);
         if (mem)
             ++mem->references;
         for (Tuple *src = first; src; src = src->next) {

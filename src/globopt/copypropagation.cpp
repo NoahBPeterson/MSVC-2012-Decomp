@@ -2,6 +2,7 @@
 // Copy propagation on one instruction (globopt.obj): replace each source operand that GoptFindCopyValue has a
 // value for with that value, turn a store-value whose operand allows it back into an assignment, and do the
 // bookkeeping a changed instruction needs.
+#include "goptlist.h"
 #include "module.h"
 #include "context.h"
 #include "fesymbol.h"
@@ -94,11 +95,6 @@ public:
     static Tuple *MakeUserVar(tagSYMBOL *sym);
 };
 #pragma pack(pop)
-
-struct tagGOPTLIST {
-    tagGOPTLIST *next;
-    Tuple *tuple;
-};
 
 struct tagBV;
 

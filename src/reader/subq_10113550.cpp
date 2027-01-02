@@ -2,6 +2,7 @@
 // @ 0x10113550 forced 0,4,8,9,11,12,13,15,17,18,27,29,14,16,28,19,20,21,24,10,22,23,26,1,5/2,3,6,7,25; spill k0; spill k128
 // RdrOpPushState (reader.obj): an IL push-state node becomes a PUSHSTATE tuple plus its aux
 // block, and the reader's tuple stack is popped for it.
+#include "tupstack.h"
 #include "context.h"
 #include "symbol.h"
 
@@ -10,14 +11,6 @@ enum tagMEMPOOL { POOL_0 };
 struct tagNODE {
     char pad_0[0x2c];
     int field_2c;
-};
-struct tagTUPSTACK {
-    tagTUPSTACK *next;                                  // 0x00
-    Tuple *head, *tail;                                 // 0x04, 0x08
-    int field_c;
-    Tuple *list;                                        // 0x10
-    tagTUPSTACK *prelist;                               // 0x14
-    tagTUPSTACK *postlist;                              // 0x18
 };
 // What a PUSHSTATE tuple has at +0x3c.
 struct PushStateInfo {

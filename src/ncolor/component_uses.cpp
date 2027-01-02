@@ -1,5 +1,6 @@
 // build: ltcg
 // Register uses introduced by folding a load's component operands.
+#include "ncollifetime.h"
 #include "ncolranges.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -15,20 +16,6 @@ struct tagNCOLREGION {
     char pad_20[8];
     unsigned lastUse;
     char pad_2c[0x14];
-};
-struct tagNCOLLIFETIME {
-    int field_0;
-    tagSYM *sym;
-    tagNCOLREGION *regions;
-    int field_c;
-    tagNCOLTUPRGN *ranges;
-    tagNCOLTUPNUMLIST *defs, *uses, *appears;
-    tagBV *field_20, *componentUses;
-    char pad_28[0x1c];
-    unsigned lastAppear;
-    int field_48;
-    unsigned flags;
-    char pad_50[0xc];
 };
 struct tagNCOLLOAD {
     char pad_0[0x14];
@@ -97,8 +84,8 @@ __declspec(noinline) void NColInsertUse(tagNCOLLIFETIME *life, unsigned pos)
 {
     NColInsertInNumList(&life->uses, pos);
     NColInsertInNumList(&life->appears, pos);
-    if (pos > life->lastAppear)
-        life->lastAppear = pos;
+    if (pos > life->last)
+        life->last = pos;
 
     unsigned last = 0;
     tagNCOLTUPRGN *nearest = 0;
@@ -213,12 +200,12 @@ void NColAddComponentUses(tagNCOLLIFETIME *life, tagNCOLLOAD *load, unsigned pos
                 component->flags |= 0x10;
             else
                 Tuple::AppendSrc(dest, src)->position = pos;
-            if (!component->componentUses) {
+            if (!component->needRegister) {
                 tagBV *set = BvAllocPbv(MP_8);
                 set->pool = MP_8;
-                component->componentUses = set;
+                component->needRegister = set;
             }
-            SbvSetBit(component->componentUses, target);
+            SbvSetBit(component->needRegister, target);
         } else if (kind == 2) {
             ++src->sym->root->references;
         }

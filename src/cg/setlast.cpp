@@ -1,5 +1,6 @@
 // build: ltcg
 // cg.obj: stepping an iterator over a node's edges, and where such a range of edges ends.
+#include "callgraphedge.h"
 #include "callgraph.h"
 
 struct tagCALLGRAPHEDGE;
@@ -26,15 +27,6 @@ public:
 
 // An edge of the call graph: its place in the list of the caller's callees and in that of the callee's callers,
 // the node it leads to, and the call sites that made it.
-#pragma pack(push, 1)
-struct tagCALLGRAPHEDGE {
-    union { tagCALLGRAPHEDGE *calleeNext; tagCALLGRAPHEDGE *next; };      // +0
-    tagCALLGRAPHEDGE *callerNext;                                           // +4
-    tagCALLGRAPHNODE *callee;                                               // +0x08: for an edge to a callee
-    tagCALLGRAPHNODE *caller;                                               // +0x0c: for an edge to a caller
-    void *callSites;                                                        // +0x10
-};
-#pragma pack(pop)
 
 // Steps to the next edge of the range; on the last one, to the edge after the range.
 // @ 0x10138370 forced 0,6,7,9,10,8,11/1,2,3,4,5
@@ -42,13 +34,13 @@ void CallGraph::EdgeIterator::increment()
 {
     flags &= ~4;
     if (flags & 0x10) {
-        last = (flags & 2) ? last->calleeNext : last->callerNext;
+        last = (flags & 2) ? last->nextCallee : last->nextCaller;
         if (!last)
             flags &= ~0x10;
     }
     if (flags & 0x10)
         return;
-    first = (flags & 2) ? first->calleeNext : first->callerNext;
+    first = (flags & 2) ? first->nextCallee : first->nextCaller;
     Advance();
 }
 
@@ -81,25 +73,25 @@ void CallGraph::EdgeIterator::Advance()
     unsigned char f = flags;
     if (f & 1) {
         while (first) {
-            if (!(first->callee->field_b3 & 8))
+            if (!(first->caller->field_b3 & 8))
                 return;
-            if (first->callee->list_10) {
+            if (first->caller->list_10) {
                 flags = f | 0x10;
-                last = first->callee->list_10;
+                last = first->caller->list_10;
                 return;
             }
-            first = first->callerNext;
+            first = first->nextCaller;
         }
     } else {
         while (first) {
-            if (!(first->caller->field_b3 & 8))
+            if (!(first->callee->field_b3 & 8))
                 return;
-            if (first->caller->list_c) {
+            if (first->callee->list_c) {
                 flags = f | 0x10;
-                last = first->caller->list_c;
+                last = first->callee->list_c;
                 return;
             }
-            first = first->calleeNext;
+            first = first->nextCallee;
         }
     }
 }

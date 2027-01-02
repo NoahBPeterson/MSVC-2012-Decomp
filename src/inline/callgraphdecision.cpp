@@ -1,6 +1,7 @@
 // build: ltcg
 // inline.obj: whether a call of the call graph is worth inlining. Built at link time: the original knows that
 // InlBenefit and InlBadCandidate do not read the function they are given.
+#include "callgraphedge.h"
 #include "fesymbol.h"
 #include "callgraph.h"
 #include "func.h"
@@ -19,14 +20,6 @@ extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 struct Options {
     char pad_0[0x398];
     unsigned field_398;           // 0x398
-};
-
-struct tagCALLGRAPHEDGE {
-    tagCALLGRAPHEDGE *next;       // 0x00
-    char pad_4[8];
-    tagCALLGRAPHNODE *target;     // 0x0c
-    char pad_10[4];
-    unsigned field_14;            // 0x14
 };
 
 struct tagCANDIDATES {
@@ -86,8 +79,8 @@ static __forceinline unsigned SizeOf(tagCALLGRAPHNODE *node)
 
 static __forceinline bool HasMarkedCallee(tagFUNC *func)
 {
-    for (tagCALLGRAPHEDGE *e = func->symbol->entry->callees; e; e = e->next) {
-        if (e->field_14 & 1)
+    for (tagCALLGRAPHEDGE *e = func->symbol->entry->callees; e; e = e->nextCallee) {
+        if (e->flags & 1)
             return true;
     }
     return false;
@@ -95,8 +88,8 @@ static __forceinline bool HasMarkedCallee(tagFUNC *func)
 
 static __forceinline bool HasLargeSibling(tagFUNC *func, tagCALLGRAPHNODE *node)
 {
-    for (tagCALLGRAPHEDGE *e = func->symbol->entry->callees; e; e = e->next) {
-        tagCALLGRAPHNODE *target = e->target;
+    for (tagCALLGRAPHEDGE *e = func->symbol->entry->callees; e; e = e->nextCallee) {
+        tagCALLGRAPHNODE *target = e->callee;
         if (target != node && target->inlinees > 5)
             return true;
     }
@@ -132,7 +125,7 @@ static __forceinline int IsBad(tagCALLGRAPHNODE *node, tagCANDIDATES *cand, tagF
     return InlBadCandidate(node, cand->call, (cand->flags >> 2) & 1, func);
 }
 
-// @ 0x1010af70 forced 0,1,3,6,4,5,8,7,9,12,13,15,33,35,36,38,45,46,71,72,74,75,84,122,123,76,77,78,80,82,83,34,10,11,85,86,87,88,89,91,92,93,105,106,107,109,110,111,112,113,121,2,90,81,108,114,115,116,117,118,119,120,73,14,37/16,17,18,20,19,21,22,23,24,25,26,27,28,29,30,31,32,39,40,42,41,43,44,79~,94,95,96,97,98,99,100,101,102,103,104,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70; hold 43 3 < 2; reg _percent$1 cl; prio _weight$1 first; frame align pad; reg _entry$1 ecx; recalc k0x5f5e100#1 off; corder _references$1 < _cand$1 < tv1258 < _marked$1 < _savings$1 < _size$1 < _sym$1 < _node$1; slot @9 -12
+// @ 0x1010af70 forced 0,1,3,6,4,5,8,7,9,12,13,15,33,35,36,38,45,46,71,72,74,75,84,122,123,76,77,78,80,82,83,34,10,11,85,86,87,88,89,91,92,93,105,106,107,109,110,111,112,113,121,2,90,81,108,114,115,116,117,118,119,120,73,14,37/16,17,18,20,19,21,22,23,24,25,26,27,28,29,30,31,32,39,40,42,41,43,44,79~,94,95,96,97,98,99,100,101,102,103,104,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70; hold 43 3 < 2; reg _percent$1 cl; prio _weight$1 first; frame align pad; reg _entry$1 ecx; recalc k0x5f5e100#1 off; corder _references$1 < _cand$1 < tv1260 < _marked$1 < _savings$1 < _size$1 < _sym$1 < _node$1; slot @9 -12
 int InlCallGraphDecision(tagCALLGRAPHNODE *node, tagCANDIDATES *cand, tagFUNC *func, unsigned char lifetimes)
 {
     tagSYMBOL *sym = node->sym;

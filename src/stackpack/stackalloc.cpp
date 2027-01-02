@@ -1,19 +1,11 @@
 // Stack allocation entry. A symbol page contains a packed sequence of
 // 0x64-byte back-end symbols, with a pointer just past the last one.
+#include "sympool.h"
+#include "besymtab.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "symbol.h"
 #include "context.h"
-struct SymbolPage {
-    SymbolPage *next;
-    tagSYM *end;
-    int field_8;
-    tagSYM symbols[1];
-};
-struct tagBESYMTAB {
-    char field_0[0x10];
-    SymbolPage *pages;
-};
 struct tagBV;
 struct tagSYMWALKDATA;
 class ValidateNoWorkerWrite;
@@ -57,13 +49,13 @@ public:
 __forceinline int StackPack::HasReferencedBuffer(tagFUNC *func)
 {
     int found = 0;
-    for (SymbolPage *p = tlsContext.symtab->pages; p; p = p->next)
-        for (tagSYM *s = p->symbols; s < p->end; ++s)
+    for (tagSYMPOOL *p = tlsContext.symtab->pools; p; p = p->next)
+        for (tagSYM *s = p->symbols; s < p->free; ++s)
             if (s->kind != 0x10)
                 s->flags_a &= ~2;
     SymWalkFunction(func, SymMarkVisited, 1);
-    for (SymbolPage *page = tlsContext.symtab->pages; page; page = page->next) {
-        for (tagSYM *s = page->symbols, *end = page->end; s < end; ++s) {
+    for (tagSYMPOOL *page = tlsContext.symtab->pools; page; page = page->next) {
+        for (tagSYM *s = page->symbols, *end = page->free; s < end; ++s) {
             if (s->kind == 0x10 || (s->kind != 4 && s->kind != 6) || !s->symbol)
                 continue;
             if (tlsContext.optimizing && !FWvmSafe.value && !(s->flags & 2))
@@ -81,8 +73,8 @@ __forceinline int StackPack::HasReferencedBuffer(tagFUNC *func)
 
 static __forceinline void AllocateRemaining()
 {
-    for (SymbolPage *p = tlsContext.symtab->pages; p; p = p->next) {
-        for (tagSYM *s = p->symbols; s < p->end; ++s) {
+    for (tagSYMPOOL *p = tlsContext.symtab->pools; p; p = p->next) {
+        for (tagSYM *s = p->symbols; s < p->free; ++s) {
             if (s->kind == 0x10 || s->equiv != s)
                 continue;
             tagSYMBOL *sym = s->symbol;

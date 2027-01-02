@@ -1,10 +1,10 @@
+#include "sympool.h"
+#include "besymtab.h"
 #include "func.h"
 #include "fesymbol.h"
 #include "symbol.h"
 #include "bitvector.h"
 #include "context.h"
-struct SymbolBlock { SymbolBlock *next; tagSYM *end; int field_8; tagSYM symbols[1]; };
-struct tagBESYMTAB { char field_0[0x10]; SymbolBlock *blocks; };
 struct Local { Local *next; tagSYMBOL *symbol; };
 enum tagMEMPOOL { StackPool = 9 };
 void walk_syms_with_context(int, void *, void (*)(void *, tagSYMBOL *));
@@ -31,8 +31,8 @@ void StackPack::Init(tagFUNC *func)
     StkInitAllocation(func);
     CContext *state = &tlsContext;
     __assume(state != 0);
-    for (SymbolBlock *block = state->symtab->blocks; block; block = block->next) {
-        for (tagSYM *sym = block->symbols; sym < block->end; ++sym) {
+    for (tagSYMPOOL *block = state->symtab->pools; block; block = block->next) {
+        for (tagSYM *sym = block->symbols; sym < block->free; ++sym) {
             if (sym->kind == 16)
                 continue;
             sym->slot = -1;

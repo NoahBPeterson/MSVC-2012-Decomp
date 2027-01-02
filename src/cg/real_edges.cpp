@@ -1,10 +1,7 @@
 // build: ltcg /Ob1
+#include "callgraphedge.h"
 #include "callgraph.h"
 struct tagCALLGRAPHEDGE;
-struct tagCALLGRAPHEDGE {
-    tagCALLGRAPHEDGE *nextCallee, *nextCaller;
-    tagCALLGRAPHNODE *caller, *callee;
-};
 class CallGraph {
 public:
 #pragma pack(push, 1)

@@ -1,6 +1,7 @@
 // build: ltcg
 // RdrExtract (reader.obj): turns the address on top of the reader's stack into the memory operand it points to, with a
 // type, a size and an alignment.
+#include "tupstack.h"
 #include "module.h"
 #include "context.h"
 extern "C" void *__cdecl memset(void *, int, unsigned);
@@ -79,13 +80,6 @@ public:
     long displacement;                                  // 0x38
     unsigned char alignment;                            // 0x3c
     __forceinline IndirTuple() : Tuple(KIND_INDIR) {}
-};
-
-struct tagTUPSTACK {
-    tagTUPSTACK *next;
-    Tuple *head;
-    Tuple *top;                                         // 0x08, the last tuple of the list
-    unsigned char flags;                                // 0x0c  4: a bit field, not taken out yet
 };
 
 extern TupleType g_103ea4cc;
@@ -191,7 +185,7 @@ static __forceinline Tuple *MakeTmpUnaryInline(unsigned long op, TupleType type,
 // Puts a list after the top of the stack; its first tuple is the new top.
 static __forceinline void AppendTuple(tagTUPSTACK *stack, Tuple *list)
 {
-    Tuple *where = stack->top;
+    Tuple *where = stack->tail;
     Tuple *next = where->next;
     where->next = list;
     list->prev = where;
@@ -202,10 +196,10 @@ static __forceinline void AppendTuple(tagTUPSTACK *stack, Tuple *list)
         last->next = next;
         next->prev = last;
     }
-    stack->top = list;
+    stack->tail = list;
 }
 
-// @ 0x10148a80 forced 0,1,2,3,4,5,6,7,8,9,10,11,13,15,16,17,21,22,23,24,35,25,34,27,28,29,33,47,48,49,50,67,26,45,36,37,38,57,58,59,60,30,31,39,40,41,32,14,46,51,65,66,54,55,42,56,18/61,62,63,43,44,52,53,64,19,20,12; frame align on; counts entry=1000 fill vflags@1=2 v@1=2:200,4:150,6:600,8:1,10:44,12:5 @5=990 @6=10 @33=990 @34=10 @53=30 @54=1 @89=0 @90=1 @97=1 @98=30 @117=0 @118=1 @121=30 @122=1 @169=99 @170=1 @185=0 @186=1 @189=1 @190=99 @201=0 @202=1 @233=0 @234=1 @237=99 @238=1 @241=1 @242=0 @253=1 @254=0; reg s1476 ecx; reg t1207 eax; reg t1209 eax; reg _address$1 edi; reg t1246 esi
+// @ 0x10148a80 forced 0,1,2,3,4,5,6,7,8,9,10,11,13,15,16,17,21,22,23,24,35,25,34,27,28,29,33,47,48,49,50,67,26,45,36,37,38,57,58,59,60,30,31,39,40,41,32,14,46,51,65,66,54,55,42,56,18/61,62,63,43,44,52,53,64,19,20,12; frame align on; counts entry=1000 fill vflags@1=2 v@1=2:200,4:150,6:600,8:1,10:44,12:5 @5=990 @6=10 @33=990 @34=10 @53=30 @54=1 @89=0 @90=1 @97=1 @98=30 @117=0 @118=1 @121=30 @122=1 @169=99 @170=1 @185=0 @186=1 @189=1 @190=99 @201=0 @202=1 @233=0 @234=1 @237=99 @238=1 @241=1 @242=0 @253=1 @254=0; reg s1476 ecx; reg t1205 eax; reg t1207 eax; reg _address$1 edi; reg t1244 esi
 Tuple *RdrExtract(tagTUPSTACK *stack, TupleType type, unsigned long size, unsigned short flags, unsigned char alignment)
 {
     int isVolatile = flags & 0x800;
@@ -215,22 +209,22 @@ Tuple *RdrExtract(tagTUPSTACK *stack, TupleType type, unsigned long size, unsign
         return RdrBitExtract(stack, type, flags, alignment);
 
     Tuple *v = RdrTopStackDst(stack, 0, g_103ea4cc);
-    RdrAddCvts(&v, g_103ea4b0, &stack->top);
+    RdrAddCvts(&v, g_103ea4b0, &stack->tail);
     if (v->operandFlags & 0x40)
         v = Tuple::Copy(v, MP_HEAP);
     // The case of the constant comes first: its place in the source decides how `&stack->top` is had again at its end.
     switch (v->kind) {
     case KIND_CONST: {
-        Tuple *address = Tuple::MakeTmpUnary(OP_ASSIGN, v->type, v, Tuple::InsertListAfter, stack->top);
+        Tuple *address = Tuple::MakeTmpUnary(OP_ASSIGN, v->type, v, Tuple::InsertListAfter, stack->tail);
         if (alignment == 0xff)
             alignment = EncodeAlignment(LOWEST_BIT(IntValueOf(v) | 8));
         v = Tuple::MakeIndir(OP_INDIR, type, 0, 0, address->dst, 0, 0, alignment);
-        stack->top = address;
+        stack->tail = address;
         break;
     }
     case KIND_INDIR: {
-        Tuple *t = MakeTmpUnaryInline(OP_ASSIGN, v->type, v, Tuple::InsertListAfter, stack->top);
-        stack->top = t;
+        Tuple *t = MakeTmpUnaryInline(OP_ASSIGN, v->type, v, Tuple::InsertListAfter, stack->tail);
+        stack->tail = t;
         v = t->dst;
     }
         // fall through
@@ -243,8 +237,8 @@ Tuple *RdrExtract(tagTUPSTACK *stack, TupleType type, unsigned long size, unsign
                 Tuple::Free(v);
                 v = Tuple::MakeSym(def->src->opcode, type,
                                    SymMakeEquiv(def->src->sym, type, size, def->src->next->intValue));
-                if (stack->top == def)
-                    stack->top = def->prev;
+                if (stack->tail == def)
+                    stack->tail = def->prev;
                 Tuple::Unlink(def);
                 Tuple::Free(def);
                 break;
@@ -271,9 +265,9 @@ Tuple *RdrExtract(tagTUPSTACK *stack, TupleType type, unsigned long size, unsign
     }
         // fall through
     case KIND_4: {
-        Tuple *t = Tuple::MakeTmpUnary(OP_ASSIGN, v->type, v, Tuple::InsertListAfter, stack->top);
+        Tuple *t = Tuple::MakeTmpUnary(OP_ASSIGN, v->type, v, Tuple::InsertListAfter, stack->tail);
         v = Tuple::MakeIndir(OP_INDIR, type, 0, 0, t->dst, 0, 0, alignment);
-        stack->top = t;
+        stack->tail = t;
         break;
     }
     default:

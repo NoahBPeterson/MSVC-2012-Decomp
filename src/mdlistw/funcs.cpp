@@ -1,4 +1,6 @@
 // Printing the start and end of a function in the emitted listing.
+#include "sympool.h"
+#include "besymtab.h"
 #include "block.h"
 #include "fesymbol.h"
 #include "func.h"
@@ -9,12 +11,8 @@
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
-#pragma pack(push, 1)
-#pragma pack(pop)
 struct tagCALLSIGNATURE;
 struct SignatureRef { int field_0; tagCALLSIGNATURE *signature; };
-struct SymChunk { SymChunk *next; tagSYM *end; int field_8; tagSYM syms[1]; };
-struct tagBESYMTAB { char field_0[0x10]; SymChunk *chunks; };
 
 void __fastcall LiSetColumn(int column);
 int LiPrint(const char *format, ...);
@@ -113,8 +111,8 @@ void __fastcall WvmMdFuncBegin(tagFUNC *func)
     LiPrint(" %d handlers, each consisting of filtered handlers", tlsContext.tls_12424);
     NEW_LINE();
     NEW_LINE();
-    for (SymChunk *chunk = tlsContext.symtab->chunks; chunk; chunk = chunk->next)
-        for (tagSYM *sym = chunk->syms; sym < chunk->end; sym++) {
+    for (tagSYMPOOL *chunk = tlsContext.symtab->pools; chunk; chunk = chunk->next)
+        for (tagSYM *sym = chunk->symbols; sym < chunk->free; sym++) {
             if (sym->kind == 0x10)
                 continue;
             tagSYMBOL *local = sym->symbol;

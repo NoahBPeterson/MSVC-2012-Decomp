@@ -1,6 +1,7 @@
 // build: ltcg
 // RdrProcessMbArg (reader.obj): the argument of a call that takes a value of many bytes (tagTUPSTACK::tail->src). The
 // value is moved or copied from where the intrinsic that makes it leaves it.
+#include "tupstack.h"
 #include "func.h"
 #include "fesymbol.h"
 #include <intrin.h>
@@ -25,15 +26,6 @@ struct Signature {
 };
 #pragma pack(pop)
 
-struct tagTUPSTACK {
-    tagTUPSTACK *next;
-    Tuple *head;
-    Tuple *tail;
-    unsigned short flags;
-    Tuple *list;                    // 0x10
-    tagTUPSTACK *prelist;           // 0x14
-    tagTUPSTACK *postlist;          // 0x18
-};
 
 
 extern const unsigned long SymAddressOpcode[];

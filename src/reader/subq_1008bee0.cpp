@@ -1,6 +1,7 @@
 // build: ltcg
 // RdrOpThunkX (reader.obj): the reader's code for a thunk: a jump with an adjusted `this`, or one through the vtable.
 #define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
+#include "tupstack.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "context.h"
@@ -11,14 +12,6 @@ extern "C" void _ReadWriteBarrier();
 struct tagILMAP;
 struct tagCORSIG;
 class Tuple;
-struct tagTUPSTACK {
-    tagTUPSTACK *next;                                  // 0x00
-    Tuple *head;
-    Tuple *tail;                                        // 0x08
-    int flags;
-    Tuple *list;
-    tagTUPSTACK *prelist, *postlist;
-};
 struct tagCILMETASCOPE;
 
 class ValidateNoWorkerWrite;
@@ -129,7 +122,7 @@ __declspec(noinline) void RdrTupStackPush(tagTUPSTACK **stack, Tuple *list)
         s->next = 0;
         s->head = 0;
         s->tail = 0;
-        s->flags = 0;
+        s->flagsAndField_e = 0;
         s->list = 0;
         s->prelist = 0;
         s->postlist = 0;

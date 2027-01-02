@@ -1,5 +1,6 @@
 // build: ltcg
 // Drops the exception marks of regions that need none, then removes the instructions and labels of dead regions.
+#include "blocklists.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
@@ -12,10 +13,6 @@ struct tagREGION {
     tagSYM *field_24;
     char field_28[0x34];
     unsigned flags;
-};
-struct tagREGIONLIST {
-    tagREGION *region;
-    tagREGIONLIST *next;
 };
 
 int RgnMdIsExcept1(tagREGION *);

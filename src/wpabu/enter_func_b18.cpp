@@ -1,4 +1,6 @@
 // WpaBUEnterFunc (wpabu.obj): enter a function into the bottom-up walk.
+#include "sympool.h"
+#include "besymtab.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
@@ -20,16 +22,6 @@ struct SymUse {
 };
 
 // A chunk of symbol records; the records start 0xc bytes in.
-struct SymChunk {
-    SymChunk *next;                    // +0
-    tagSYM *end;                       // +4
-    char field_8[4];
-    tagSYM symbols[1];                 // +0xc
-};
-struct tagBESYMTAB {
-    char field_0[0x10];
-    SymChunk *head;                    // +0x10
-};
 
 // An entry of the restrict-alias table.
 struct WpaAliasNode {
@@ -103,8 +95,8 @@ void __fastcall WpaBUEnterFunc(tagFUNC *func, WPA_PHASE phase)
     if (phase != WPAP_BOTTOMUP)
         WpaInitialOptsAndSetup(func, phase, 1, 1);
     CContext *state = &tlsContext;
-    for (SymChunk *chunk = state->symtab->head; chunk; chunk = chunk->next) {
-        for (tagSYM *entry = chunk->symbols; entry < chunk->end; entry++) {
+    for (tagSYMPOOL *chunk = state->symtab->pools; chunk; chunk = chunk->next) {
+        for (tagSYM *entry = chunk->symbols; entry < chunk->free; entry++) {
             if (entry->kind == 0x10)
                 continue;
             SymUse *use = (SymUse *)entry->symbol_c;

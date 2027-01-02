@@ -1,6 +1,7 @@
 // interf.obj: the PAS map table and the symbol alias info built from it.
 // The thread state, the map table entry and the bit vectors are declared here
 // the way the surrounding interf sources do (src/interf/pasinterf.cpp, buildpaslists.cpp).
+#include "besymtab.h"
 #include "symlist.h"
 #include "sbv.h"
 #include "fesymbol.h"
@@ -48,15 +49,11 @@ struct tagSYM {
     char field_5c[8];       // 0x5c
 };
 
-struct SymChunk {
-    SymChunk *next;         // 0x0
+struct tagSYMPOOL {
+    tagSYMPOOL *next;         // 0x0
     tagSYM *end;            // 0x4
     char pad_8[4];          // 0x8
     tagSYM symbols[1];      // 0xc
-};
-struct tagBESYMTAB {
-    char pad_0[0x10];
-    SymChunk *head;         // 0x10
 };
 
 struct AliasNode {          // entry of the front-end symbol map at thread offset 0x858
@@ -320,7 +317,7 @@ unsigned __fastcall AllocateSymAliasInfoStructs(int mergeAliases)
     tlsContext.tls_ecdc = NewVector(PERMANENT);
     tlsContext.tls_ece4 = 0;
 
-    for (SymChunk *chunk = st->symtab->head; chunk; chunk = chunk->next) {
+    for (tagSYMPOOL *chunk = st->symtab->pools; chunk; chunk = chunk->next) {
         for (tagSYM *sym = chunk->symbols; sym < chunk->end; ++sym) {
             unsigned char kind = sym->kind;
             if (kind == 0x10)

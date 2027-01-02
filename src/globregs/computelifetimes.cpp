@@ -1,6 +1,8 @@
 // build: /O2
 // Number lifetimes while walking the block list and the tuples in reverse.
 // The register pass uses both candidate numbers and lifetime numbers here.
+#include "sympool.h"
+#include "besymtab.h"
 #include "symlist.h"
 #include "arc.h"
 #include "bitvector.h"
@@ -31,18 +33,6 @@ struct Candidate {
     union { Lifetime *groups; tagSYM *reg; };
     tagSYM *prev;
     int current;
-};
-
-struct SymbolPage {
-    SymbolPage *next;
-    tagSYM *end;
-    int field_8;
-    tagSYM symbols[1];
-};
-
-struct tagBESYMTAB {
-    char pad_0[0x10];
-    SymbolPage *pages;
 };
 
 struct PasEntry {
@@ -318,8 +308,8 @@ static __forceinline void partitionSets(tagBLOCK *first, int count)
 
 static __forceinline void pruneAliases()
 {
-    for (SymbolPage *page = tlsContext.symtab->pages; page; page = page->next) {
-        for (tagSYM *sym = page->symbols; sym < page->end; ++sym) {
+    for (tagSYMPOOL *page = tlsContext.symtab->pools; page; page = page->next) {
+        for (tagSYM *sym = page->symbols; sym < page->free; ++sym) {
             if (sym->kind == 0x10 || !sym->candidate || !((Candidate *)sym->candidate)->aliases)
                 continue;
             for (tagSYM *s = sym->first; s; s = s->next) {

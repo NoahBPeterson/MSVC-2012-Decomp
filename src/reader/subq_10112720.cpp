@@ -1,6 +1,7 @@
 // build: ltcg /O1 /Zc:wchar_t-
 // RdrQuestionOp (reader.obj): reads the conditional operator a ? b : c, whose three operands are the top entries of the
 // stack: as one QUESTION instruction where that is safe and cheap, else as two branches that assign a result.
+#include "tupstack.h"
 #include "module.h"
 #include "fesymbol.h"
 #include "func.h"
@@ -28,16 +29,6 @@ struct tagOOHASH {
 enum tagMEMPOOL { MP_HEAP = 0 };
 enum CorElementType { ELEMENT_TYPE_END = 0 };
 enum TyBaseType { TY_STRUCT = 6, TY_UNION = 7 };
-struct tagTUPSTACK {
-    tagTUPSTACK *next;                                  // 0x00
-    Tuple *head;                                        // 0x04, a block; the tuples come after it
-    Tuple *tail;                                        // 0x08
-    unsigned short flags;                               // 0x0c, 1: a condition that is branches already
-    unsigned short field_e;
-    Tuple *list;                                        // 0x10, the label those branches go to
-    tagTUPSTACK *prelist;                               // 0x14
-    tagTUPSTACK *postlist;                              // 0x18
-};
 struct tagNODE {
     int op;                                             // 0x00
     int field_4[9];

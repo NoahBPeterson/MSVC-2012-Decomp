@@ -1,13 +1,11 @@
 // Copies a variable and its parts to another symbol table.
+#include "sympool.h"
+#include "besymtab.h"
 #include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 struct tagBV;
-#pragma pack(push, 1)
-#pragma pack(pop)
-struct SYMPOOL { SYMPOOL *next; tagSYM *end; int field_8; tagSYM symbols[1]; };
-struct tagBESYMTAB { char field_0[0x10]; SYMPOOL *pools; char field_14[0x2c]; tagBV *promoted; tagBV *field_44; tagBV *field_48; };
 void SbvSetBit(tagBV *set, unsigned long bit);
 
 unsigned char SbvTestBit(tagBV *set, unsigned long bit);
@@ -30,14 +28,14 @@ tagSYM *SymCopyToSymtab(tagSYM *sym, tagBESYMTAB *table)
             previous->next = copy;
         copy->first = head;
         previous = copy;
-        if (SbvTestBit(old->promoted, sym->number_int)) {
+        if (SbvTestBit(old->frameKeys, sym->number_int)) {
             CContext *state = &tlsContext;
             __assume(state != 0);
-            SbvSetBit(state->symtab->promoted, copy->number_int);
-        } else if (SbvTestBit(old->field_44, sym->number_int)) {
-            SbvSetBit(tlsContext.symtab->field_44, copy->number_int);
-            if (SbvTestBit(old->field_48, sym->number_int))
-                SbvSetBit(tlsContext.symtab->field_48, copy->number_int);
+            SbvSetBit(state->symtab->frameKeys, copy->number_int);
+        } else if (SbvTestBit(old->globalKeys, sym->number_int)) {
+            SbvSetBit(tlsContext.symtab->globalKeys, copy->number_int);
+            if (SbvTestBit(old->staticSyms, sym->number_int))
+                SbvSetBit(tlsContext.symtab->staticSyms, copy->number_int);
         }
         sym = sym->next;
     } while (sym);

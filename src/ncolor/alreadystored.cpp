@@ -1,11 +1,8 @@
 // A definition can already be a load of the candidate, or its next real
 // instruction can store that candidate within the specified region.
+#include "ncollifetime.h"
 #include "tuple.h"
 
-struct tagNCOLLIFETIME {
-    char pad_0[0x30];
-    Tuple *candidate;
-};
 struct tagNCOLREGION;
 struct tagNCOLTUPRGN;
 int MscIsTupCopy(Tuple *, int);
@@ -14,7 +11,7 @@ tagNCOLTUPRGN *NColTupInRegion(tagNCOLREGION *, unsigned);
 // @ 0x100c65e0 forced 0,16,17,1,2,3,4,8,9,10,11,12,13,14,15,7,5,6; conv ?MscIsTupCopy@@YIHPAVTuple@@H@Z dead=1; shrinkwrap off
 int NColDefIsAlreadyStored(Tuple *def, tagNCOLLIFETIME *life, tagNCOLREGION *region, unsigned pos)
 {
-    Tuple *candidate = life->candidate;
+    Tuple *candidate = life->memory;
     if (!candidate)
         return 0;
     if (MscIsTupCopy(def, 0) && def->dst->kind == KIND_REG) {
