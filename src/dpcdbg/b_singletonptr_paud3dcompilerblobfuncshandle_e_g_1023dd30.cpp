@@ -1,9 +1,5 @@
 // build: ltcg /Ob1 /Oy /EHs-c-
-class rwlock {
-public:
-    void AcquireExclusive();
-    void Release();
-};
+#include "rwlock.h"
 extern rwlock *global_symtab_lock;
 
 class AutoWriteLock {

@@ -1,5 +1,6 @@
 // build: /GS /Zc:wchar_t-
 // Writing one symbol table entry, a symbol or one of its auxiliary records, to the object file (coffemit.obj).
+#include "rwlock_inline.h"
 typedef struct _iobuf FILE;
 extern "C" __declspec(dllimport) unsigned __cdecl fwrite(const void *, unsigned, unsigned, FILE *);
 extern "C" __declspec(dllimport) int __cdecl fputc(int, FILE *);
@@ -9,40 +10,7 @@ extern "C" unsigned __cdecl strlen(const char *);
 #pragma intrinsic(strlen)
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
-extern "C" long _InterlockedIncrement(volatile long *);
-extern "C" long _InterlockedDecrement(volatile long *);
-#pragma intrinsic(_InterlockedIncrement, _InterlockedDecrement)
-extern "C" __declspec(dllimport) unsigned long __stdcall GetCurrentThreadId();
-extern "C" __declspec(dllimport) void __stdcall AcquireSRWLockShared(void **);
-extern "C" __declspec(dllimport) void __stdcall ReleaseSRWLockShared(void **);
-extern "C" __declspec(dllimport) void __stdcall ReleaseSRWLockExclusive(void **);
 
-class rwlock {
-    void *lock;                 // 0x00
-    long count;                 // 0x04: above 0 readers, below 0 the writer
-    unsigned long owner;        // 0x08: the writer's thread
-public:
-    __forceinline void AcquireShared()
-    {
-        unsigned long thread = GetCurrentThreadId();
-        if (count < 0 && owner == thread)
-            --count;
-        else {
-            AcquireSRWLockShared(&lock);
-            _InterlockedIncrement(&count);
-        }
-    }
-    __forceinline void Release()
-    {
-        if (count > 0) {
-            _InterlockedDecrement(&count);
-            ReleaseSRWLockShared(&lock);
-        } else if (++count == 0) {
-            owner = 0;
-            ReleaseSRWLockExclusive(&lock);
-        }
-    }
-};
 extern rwlock *global_symtab_lock;
 
 template<int Pool, class T> class BTree {
@@ -75,9 +43,9 @@ public:
     __forceinline T *FindLocked(unsigned index)
     {
         rwlock *lock = global_symtab_lock;
-        lock->AcquireShared();
+        lock->AcquireSharedInline();
         T **slot = FindCore(index);
-        lock->Release();
+        lock->ReleaseInline();
         return *slot;
     }
 };

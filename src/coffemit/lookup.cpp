@@ -1,11 +1,7 @@
 // build: ltcg /Ob1 /EHs-c-
+#include "rwlock.h"
 #include "coffemit.h"
 
-class rwlock {
-public:
-    void AcquireShared();
-    void Release();
-};
 extern rwlock *global_symtab_lock;
 
 class AutoReadLock {

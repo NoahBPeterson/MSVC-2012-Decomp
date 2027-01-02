@@ -1,53 +1,9 @@
 // build: ltcg
 // The symbol lookup by key in a given table. In the global table of a whole-program build a key is one of a module's
 // own keys, which its map translates to a key of the whole program.
+#include "rwlock_inline.h"
 #include "symtab.h"
-extern "C" long _InterlockedIncrement(volatile long *);
-extern "C" long _InterlockedDecrement(volatile long *);
-#pragma intrinsic(_InterlockedIncrement, _InterlockedDecrement)
-extern "C" __declspec(dllimport) unsigned long __stdcall GetCurrentThreadId();
-extern "C" __declspec(dllimport) void __stdcall AcquireSRWLockShared(void **);
-extern "C" __declspec(dllimport) void __stdcall AcquireSRWLockExclusive(void **);
-extern "C" __declspec(dllimport) void __stdcall ReleaseSRWLockShared(void **);
-extern "C" __declspec(dllimport) void __stdcall ReleaseSRWLockExclusive(void **);
 
-class rwlock {
-    void *lock;
-    long count;             // the readers; negative while a writer holds the lock
-    unsigned long owner;
-public:
-    __forceinline void AcquireShared()
-    {
-        unsigned long thread = GetCurrentThreadId();
-        if (count < 0 && owner == thread)
-            --count;
-        else {
-            AcquireSRWLockShared(&lock);
-            _InterlockedIncrement(&count);
-        }
-    }
-    __forceinline void AcquireExclusive()
-    {
-        unsigned long thread = GetCurrentThreadId();
-        if (owner != thread) {
-            AcquireSRWLockExclusive(&lock);
-            owner = thread;
-        }
-        --count;
-    }
-    void Release();
-    // Release, at the three places where the original has it inlined.
-    __forceinline void ReleaseInline()
-    {
-        if (count > 0) {
-            _InterlockedDecrement(&count);
-            ReleaseSRWLockShared(&lock);
-        } else if (++count == 0) {
-            owner = 0;
-            ReleaseSRWLockExclusive(&lock);
-        }
-    }
-};
 extern rwlock *global_symtab_lock;
 extern rwlock *SsrMapLock;
 extern tagSYMTAB Symtab0;
@@ -79,7 +35,7 @@ struct tagSSRMAP {
     __forceinline tagSYMBOL *GetL2Ssr()
     {
         rwlock *mapLock = SsrMapLock;
-        mapLock->AcquireExclusive();
+        mapLock->AcquireExclusiveInline();
         tagSYMBOL *result;
         unsigned long saved = key;
         if (saved & 0x80000000) {
@@ -128,7 +84,7 @@ tagSYMBOL *symtablook(tagMOD *module, tagSYMTAB *table, unsigned long key)
     }
     rwlock *lock = global_symtab_lock;
     if (locked)
-        lock->AcquireShared();
+        lock->AcquireSharedInline();
     tagSYMBOL *result;
     if (Ltcg.value && isGlobal) {
         if (key < L2Key.value) {

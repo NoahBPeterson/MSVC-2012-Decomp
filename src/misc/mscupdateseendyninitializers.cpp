@@ -1,10 +1,10 @@
 // build: ltcg /Ob1
 // Adds a function that is a dynamic initialiser to the list of those seen.
+#include "rwlock.h"
 #include "symlist.h"
 #include "func.h"
 #include "fesymbol.h"
 #include "context.h"
-class rwlock { public: void Release() throw(); void AcquireExclusive() throw(); };
 class AutoWriteLock {
     rwlock *lock;
     bool held;

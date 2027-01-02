@@ -1,30 +1,13 @@
 // build: ltcg
 // Attaching the data buffers that were kept back to their segments (coffemit.obj).
+#include "rwlock_inline.h"
 #include "module.h"
 #include "fesymbol.h"
 #include "context.h"
-extern "C" __declspec(dllimport) unsigned long __stdcall GetCurrentThreadId();
-extern "C" __declspec(dllimport) void __stdcall AcquireSRWLockExclusive(void **);
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 extern "C" void *__cdecl memset(void *, int, unsigned);
 
-class rwlock {
-    void *lock;                 // 0x00
-    long count;                 // 0x04: above 0 readers, below 0 the writer
-    unsigned long owner;        // 0x08: the writer's thread
-public:
-    __forceinline void AcquireExclusive()
-    {
-        unsigned long thread = GetCurrentThreadId();
-        if (owner != thread) {
-            AcquireSRWLockExclusive(&lock);
-            owner = thread;
-        }
-        --count;
-    }
-    void Release();
-};
 extern rwlock *global_symtab_lock;
 
 struct tagIFILE;
@@ -45,7 +28,6 @@ struct DATABUF {
 struct tagIFILE {
     DATABUF *tail;              // 0x00
 };
-
 
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
@@ -106,7 +88,7 @@ void CoffAttachDataBuffersToSegments()
         DATABUF *next = buf->next;
         rwlock *lock = global_symtab_lock;
         tagSYMBOL *seg = buf->segment;
-        lock->AcquireExclusive();
+        lock->AcquireExclusiveInline();
         if (SymbolEmission::DeferSymbolEmission.value)
             to_be_emitted(seg, seg->emitFlag);
         else

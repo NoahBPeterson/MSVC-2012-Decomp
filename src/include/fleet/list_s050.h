@@ -1,6 +1,7 @@
 // src/list/list.h as fleet session s050 has it; files written against that version build with this one
 // The assembly lister (list.obj). Layouts and names read off the code of 17.00.61030.
 #pragma once
+#include "rwlock.h"
 #include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -12,10 +13,6 @@
 struct tagFUNC;
 struct tagMOD;
 struct initil;
-class rwlock {
-public:
-    void Release();
-};
 
 class AutoWriteLock {
 public:
@@ -29,7 +26,6 @@ struct _iobuf;
 typedef std::basic_string<char, std::char_traits<char>, UTCPoolAllocator<48, char> > ListerString;
 
 class LISTER_BUFFER;
-
 
 extern rwlock *ListingBufferSpillLock;
 class LISTER_BUFFER {

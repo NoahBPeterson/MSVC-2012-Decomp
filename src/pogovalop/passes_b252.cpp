@@ -1,6 +1,7 @@
 // build: ltcg
 // The value-profile passes over a function: specialise operands for their usual value, split virtual calls,
 // expand the switches kept until now.
+#include "rwlock.h"
 #include "symlist.h"
 #include "symbol.h"
 #include "func.h"
@@ -71,10 +72,6 @@ struct ProfileSummary {
     __int64 totalCount;                             // 0x48
 };
 
-class rwlock {
-public:
-    void Release();
-};
 class AutoWriteLock {
     rwlock *lock;
     bool held;

@@ -3,16 +3,12 @@
 // binary annotation of an inlined frame, opening the frame's own source file on the first line seen.
 // AutoWriteLock's constructor is defined here (not inlined) only so that the link sees that it ignores
 // its last two arguments; the original passes whatever ecx holds for them.
+#include "rwlock.h"
 #include "module.h"
 #include "context.h"
 class Tuple;
 struct tagSYMBOL;
 
-class rwlock {
-public:
-    void AcquireExclusive();
-    void Release();
-};
 class AutoWriteLock {
     rwlock *lock;                  // 0x00
     bool held;                     // 0x04
@@ -33,7 +29,6 @@ public:
     bool GetFuncSourceFileLine(tagSYMBOL *, unsigned long *, unsigned long *);
     void RecordExtraFile(tagSYMBOL *, unsigned long);
 };
-
 
 struct tagSOURCEHASH {
     unsigned char kind;            // 0x00

@@ -1,4 +1,5 @@
 // build: /Ob1 /EHs-c-
+#include "rwlock.h"
 #include "buffer.h"
 #include <string.h>
 #include <new>
@@ -70,11 +71,6 @@ template<int Pool, class T> T *Allocate()
 // @ 0x100fefe0 forced frame align pad
 template DebugStrings *Allocate<5, DebugStrings>();
 
-class rwlock {
-public:
-    void AcquireExclusive();
-    void Release();
-};
 extern rwlock *global_symtab_lock;
 // @ 0x1018d020 forced frame align on; reg t132 eax
 extern "C" unsigned __fastcall DbgAddStringToStringTable(const char *text)

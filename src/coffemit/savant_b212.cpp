@@ -4,46 +4,10 @@
 // ---------------------------------------------------------------------------
 // coffemit.obj
 
+#include "rwlock_inline.h"
 #include "fesymbol.h"
 #include <string.h>
 #pragma intrinsic(strlen)
-extern "C" long _InterlockedIncrement(volatile long *n);
-extern "C" long _InterlockedDecrement(volatile long *n);
-#pragma intrinsic(_InterlockedIncrement)
-#pragma intrinsic(_InterlockedDecrement)
-extern "C" __declspec(dllimport) unsigned long __stdcall GetCurrentThreadId();
-extern "C" __declspec(dllimport) void __stdcall AcquireSRWLockShared(void **lock);
-extern "C" __declspec(dllimport) void __stdcall ReleaseSRWLockShared(void **lock);
-extern "C" __declspec(dllimport) void __stdcall ReleaseSRWLockExclusive(void **lock);
-
-class rwlock {
-public:
-    void *lock;               // 0x00
-    long count;               // 0x04
-    unsigned long owner;      // 0x08
-    // Takes the lock for reading. The thread that holds it for writing only counts.
-    __forceinline void AcquireShared()
-    {
-        unsigned long thread = GetCurrentThreadId();
-        if (count < 0 && owner == thread) {
-            count--;
-        } else {
-            AcquireSRWLockShared(&lock);
-            _InterlockedIncrement(&count);
-        }
-    }
-    // Gives the lock back: a reader while the count is above 0, otherwise the writer.
-    __forceinline void Release()
-    {
-        if (count > 0) {
-            _InterlockedDecrement(&count);
-            ReleaseSRWLockShared(&lock);
-        } else if (++count == 0) {
-            owner = 0;
-            ReleaseSRWLockExclusive(&lock);
-        }
-    }
-};
 
 extern rwlock *global_symtab_lock;
 
@@ -81,9 +45,9 @@ public:
     __forceinline T *Find(unsigned index)
     {
         rwlock *lock = global_symtab_lock;
-        lock->AcquireShared();
+        lock->AcquireSharedInline();
         T **slot = FindCore(index);
-        lock->Release();
+        lock->ReleaseInline();
         return *slot;
     }
     __forceinline unsigned Append(T *item)

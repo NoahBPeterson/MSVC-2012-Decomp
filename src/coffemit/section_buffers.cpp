@@ -1,4 +1,5 @@
 // build: /Zc:wchar_t- /Ob1
+#include "rwlock_inline.h"
 #include "context.h"
 struct tagSYMBOL;
 struct _IMAGE_RELOCATION;
@@ -26,27 +27,6 @@ struct tagCOFF_VIRTSECT {
     unsigned index;
     unsigned short flags;
 };
-extern "C" long _InterlockedIncrement(volatile long *);
-#pragma intrinsic(_InterlockedIncrement)
-extern "C" __declspec(dllimport) unsigned long __stdcall GetCurrentThreadId();
-extern "C" __declspec(dllimport) void __stdcall AcquireSRWLockShared(void **);
-class rwlock {
-    void *lock;
-    long count;
-    unsigned long owner;
-public:
-    __forceinline void AcquireShared()
-    {
-        unsigned long thread = GetCurrentThreadId();
-        if (count < 0 && owner == thread)
-            --count;
-        else {
-            AcquireSRWLockShared(&lock);
-            _InterlockedIncrement(&count);
-        }
-    }
-    void Release();
-};
 extern rwlock *global_symtab_lock;
 template<int Pool, class T> class BTree {
     T **FindCore(unsigned);
@@ -55,7 +35,7 @@ public:
     __forceinline T *FindLocked(unsigned index)
     {
         rwlock *lock = global_symtab_lock;
-        lock->AcquireShared();
+        lock->AcquireSharedInline();
         T **slot = FindCore(index);
         lock->Release();
         return *slot;

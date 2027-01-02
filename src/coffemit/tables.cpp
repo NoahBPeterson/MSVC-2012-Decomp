@@ -1,12 +1,7 @@
 // Section, symbol and string indices used by the COFF emitter.
+#include "rwlock.h"
 #include "coffemit.h"
 
-class rwlock {
-public:
-    void AcquireShared();
-    void AcquireExclusive();
-    void Release();
-};
 extern rwlock *global_symtab_lock;
 
 class AutoReadLock {

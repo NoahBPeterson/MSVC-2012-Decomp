@@ -1,9 +1,6 @@
 // build: /EHs-c-
+#include "rwlock.h"
 #include "startup_table.h"
-class rwlock {
-public:
-    void Release();
-};
 extern rwlock *global_symtab_lock;
 class AutoWriteLock {
     rwlock *lock;

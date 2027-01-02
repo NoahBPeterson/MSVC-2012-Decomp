@@ -6,6 +6,7 @@
 // The original was compiled with a recorded profile, and each use of a helper
 // has its own branch counts there. `At` numbers the uses that need counts of
 // their own; it changes nothing in what a helper does.
+#include "rwlock.h"
 #include "sbv.h"
 #include "func.h"
 #include "block.h"
@@ -150,11 +151,6 @@ __declspec(noinline) int __fastcall NColMdIsCopyInstr(Tuple *t)
 int NColSymHasPrecedingDefInSameBlock(tagSYM *, Tuple *);
 
 // As in singletonptr.cpp, some accesses inline the lazy initialization.
-class rwlock {
-public:
-    void AcquireExclusive();
-    void Release();
-};
 extern rwlock *global_symtab_lock;
 class AutoWriteLock {
 public:

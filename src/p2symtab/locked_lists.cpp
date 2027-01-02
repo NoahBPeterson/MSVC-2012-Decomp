@@ -1,12 +1,9 @@
 // build: /EHs-c-
+#include "rwlock.h"
 #include "symlist.h"
 #include "symtab.h"
 #include "context.h"
 
-class rwlock {
-public:
-    void Release();
-};
 extern rwlock *global_symtab_lock;
 class AutoWriteLock {
     rwlock *lock;

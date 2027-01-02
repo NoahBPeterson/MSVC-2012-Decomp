@@ -1,13 +1,9 @@
 // build: /EHs-c-
+#include "rwlock.h"
 #include <new>
 #include "context.h"
 #include "module.h"
 char *getmem(unsigned, unsigned);
-class rwlock {
-public:
-    void AcquireExclusive();
-    void Release();
-};
 extern rwlock *global_symtab_lock;
 template<class T> T *HeapAllocate();
 struct tagMOD;

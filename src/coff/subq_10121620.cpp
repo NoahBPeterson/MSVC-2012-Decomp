@@ -1,47 +1,12 @@
 // build: /Zc:wchar_t-
 // The end of an object file (coff.obj): every section is aligned and padded, then the file is closed.
 // @ 0x10121620 forced 0,10,12,13,14,15,16,19,20,21,24,25,26,27,29,30,31,32,33,36,37,38,39,40,43,44,45,46,48,49,50,51,52,55,56,57,59,60,62,64,65,1,3,4,7,8,9,11,28,47,63,66,67,69,70,71,74,75,76,77,2~,72,73,61,58/5,6,17,18,22,23,34,35,41,42,53,54,68; frame align pad; cse L24#1 off
+#include "rwlock_inline.h"
 #include "fesymbol.h"
 #include "context.h"
 #include "mainmod.h"
-extern "C" long _InterlockedIncrement(volatile long *);
-#pragma intrinsic(_InterlockedIncrement)
-extern "C" long _InterlockedDecrement(volatile long *);
-#pragma intrinsic(_InterlockedDecrement)
-extern "C" __declspec(dllimport) unsigned long __stdcall GetCurrentThreadId();
-extern "C" __declspec(dllimport) void __stdcall AcquireSRWLockShared(void **);
-extern "C" __declspec(dllimport) void __stdcall ReleaseSRWLockShared(void **);
-extern "C" __declspec(dllimport) void __stdcall ReleaseSRWLockExclusive(void **);
 extern "C" __declspec(dllimport) int __cdecl fclose(struct _iobuf *);
 
-class rwlock {
-    void *lock;
-    long count;
-    unsigned long owner;
-public:
-    // Takes the lock for reading. The thread that holds it for writing only counts.
-    __forceinline void AcquireShared()
-    {
-        unsigned long thread = GetCurrentThreadId();
-        if (count < 0 && owner == thread) {
-            count--;
-        } else {
-            AcquireSRWLockShared(&lock);
-            _InterlockedIncrement(&count);
-        }
-    }
-    // Gives the lock back: a reader while the count is above 0, otherwise the writer.
-    __forceinline void Release()
-    {
-        if (count > 0) {
-            _InterlockedDecrement(&count);
-            ReleaseSRWLockShared(&lock);
-        } else if (++count == 0) {
-            owner = 0;
-            ReleaseSRWLockExclusive(&lock);
-        }
-    }
-};
 extern rwlock *global_symtab_lock;
 
 struct FileBuffer {
@@ -97,9 +62,9 @@ public:
     __forceinline T *Find(unsigned index)
     {
         rwlock *lock = global_symtab_lock;
-        lock->AcquireShared();
+        lock->AcquireSharedInline();
         T **slot = FindCore(index);
-        lock->Release();
+        lock->ReleaseInline();
         return *slot;
     }
 };

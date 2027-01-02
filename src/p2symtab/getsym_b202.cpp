@@ -1,6 +1,7 @@
 // build: /O2
 // getsym (p2symtab.obj): reads the symbol records of a module, or of one function, from the IL and enters them into
 // the symbol tables.
+#include "rwlock.h"
 #include "module.h"
 #include "fesymbol.h"
 #include "func.h"
@@ -10,11 +11,6 @@
 class ValidateNoWorkerWrite;
 class NoValidation;
 template<class T, class Policy> class AccessControlled { public: T value; };
-class rwlock {
-public:
-    __declspec(nothrow) void AcquireExclusive();
-    __declspec(nothrow) void Release();
-};
 struct tagILMAP;
 struct tagSYMTAB;
 enum PutSymFlags { PUT_DEFAULT = 0 };

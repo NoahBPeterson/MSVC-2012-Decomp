@@ -1,4 +1,5 @@
 // build: /EHs-c-
+#include "rwlock.h"
 struct _message {
     unsigned id;
     unsigned short *text;
@@ -7,10 +8,6 @@ extern _message __MSGTAB[];
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> g_103f989c;
-class rwlock {
-public:
-    void Release();
-};
 extern rwlock *ErrorReportingLock;
 class AutoWriteLock {
     rwlock *lock;

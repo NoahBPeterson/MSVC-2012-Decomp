@@ -1,14 +1,11 @@
 // build: ltcg /EHs-c-
 // Makes the symbol of an XMM or YMM constant (misc.obj), or finds the one that already holds the same bytes.
+#include "rwlock.h"
 #include "fesymbol.h"
 #include "context.h"
 struct tagSYMTAB { void *field_0; };
 char *getmem(unsigned pool, unsigned size);
 
-class rwlock {
-public:
-    void Release();
-};
 extern rwlock *global_symtab_lock;
 class AutoWriteLock {
     rwlock *lock;

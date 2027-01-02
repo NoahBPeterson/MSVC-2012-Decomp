@@ -1,4 +1,5 @@
 // build: ltcg /Ob1 /EHs-c-
+#include "rwlock.h"
 #include <stdlib.h>
 #include "utccom.h"
 
@@ -7,11 +8,6 @@ struct ILinkNotify2 {
     virtual unsigned long __stdcall AddRef() = 0;
     virtual unsigned long __stdcall Release() = 0;
     virtual long __stdcall ReportError(ILinkError2 *) = 0;
-};
-class rwlock {
-public:
-    void AcquireExclusive();
-    void Release();
 };
 class InitLinkNotify {
 public:

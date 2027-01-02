@@ -1,9 +1,6 @@
 // build: /Zc:wchar_t-
 // Writes the finished listing buffers to a temporary file once they hold more than ten million bytes.
-class rwlock {
-public:
-    void Release();
-};
+#include "rwlock.h"
 class AutoWriteLock {
     rwlock *lock;
     bool held;

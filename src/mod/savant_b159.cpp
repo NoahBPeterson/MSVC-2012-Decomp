@@ -1,49 +1,16 @@
 // Functions of mod.obj, coffemit.obj and misc.obj (batch 159).
+#include "rwlock_inline.h"
 #include "func.h"
 #include "mod.h"
 #include "context.h"
 
 // ---- mod.obj ----
 
-extern "C" __declspec(dllimport) unsigned long __stdcall GetCurrentThreadId();
-extern "C" __declspec(dllimport) void __stdcall AcquireSRWLockShared(void *);
-extern "C" __declspec(dllimport) void __stdcall ReleaseSRWLockShared(void *);
-extern "C" __declspec(dllimport) void __stdcall ReleaseSRWLockExclusive(void *);
-extern "C" long _InterlockedIncrement(volatile long *);
-extern "C" long _InterlockedDecrement(volatile long *);
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
-#pragma intrinsic(_InterlockedIncrement, _InterlockedDecrement)
 
 // A reader/writer lock: a bare SRW lock, the count of the readers (negative
 // while a writer holds it) and the thread that holds it for writing.
-class rwlock {
-    void *lock;                 // 0x0
-    long count;                 // 0x4
-    unsigned long owner;        // 0x8
-public:
-    __forceinline void AcquireShared()
-    {
-        unsigned long thread = GetCurrentThreadId();
-        if (count < 0 && owner == thread)
-            count--;
-        else {
-            AcquireSRWLockShared(&lock);
-            _InterlockedIncrement(&count);
-        }
-    }
-    void Release();
-    __forceinline void ReleaseInline()
-    {
-        if (count > 0) {
-            _InterlockedDecrement(&count);
-            ReleaseSRWLockShared(&lock);
-        } else if (++count == 0) {
-            owner = 0;
-            ReleaseSRWLockExclusive(&lock);
-        }
-    }
-};
 extern rwlock *SsrMapLock;
 
 // An entry of a module's SSR map: the L1 key with the bit that says whether
@@ -59,7 +26,7 @@ struct tagSSRMAP {
 __forceinline unsigned long tagSSRMAP::GetL2Key() const
 {
     rwlock *lock = SsrMapLock;
-    lock->AcquireShared();
+    lock->AcquireSharedInline();
     unsigned long key;
     if (resolved) {
         key = symbol->key;
@@ -204,7 +171,6 @@ struct tagSYM {
     char field_0[0x18];
     Tuple *field_18;            // 0x18: the list of tuples that define the symbol
 };
-
 
 class Tuple {
 public:

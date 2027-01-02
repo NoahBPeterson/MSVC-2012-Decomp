@@ -1,5 +1,6 @@
 // Protect every physical register aliased by a live spill across its inclusive range.
 // Sparse vector storage as in bitvect/storage.h.
+#include "rwlock.h"
 #include "symbol.h"
 #include "bitvector.h"
 #include "context.h"
@@ -11,7 +12,6 @@ struct VectorPools {
     tagBV *vectors[47];
 };
 
-
 struct SpillRange {
     tagSYM *reg;
     unsigned start, end;
@@ -20,10 +20,6 @@ tagSBV *SbvAlloc(tagBV *);
 void SbvFreeNode(tagBV *, tagSBV *);
 
 // The lazily initialised pointer to the physical-register overlap bit vectors.
-class rwlock {
-public:
-    void Release();
-};
 extern rwlock *global_symtab_lock;
 
 class AutoWriteLock {

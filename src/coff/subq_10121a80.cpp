@@ -1,21 +1,16 @@
 // The COFF symbol of a front-end symbol (coff.obj).
+#include "rwlock_inline.h"
 #include "module.h"
 #include "func.h"
 #include "context.h"
 #include "fesymbol.h"
-extern "C" __declspec(dllimport) unsigned long __stdcall GetCurrentThreadId();
-extern "C" __declspec(dllimport) void __stdcall AcquireSRWLockShared(void **);
-extern "C" __declspec(dllimport) void __stdcall ReleaseSRWLockShared(void **);
-extern "C" __declspec(dllimport) void __stdcall ReleaseSRWLockExclusive(void **);
 extern "C" __declspec(dllimport) int __cdecl strncmp(const char *, const char *, unsigned);
 extern "C" void *__cdecl memcpy(void *, const void *, unsigned);
 // The import itself: the original calls memcpy both ways, as it was linked from several files.
 extern "C" void *(__cdecl *const _imp__memcpy)(void *, const void *, unsigned);
 extern "C" void *__cdecl memset(void *, int, unsigned);
 extern "C" unsigned __cdecl strlen(const char *);
-extern "C" long _InterlockedIncrement(volatile long *);
-extern "C" long _InterlockedDecrement(volatile long *);
-#pragma intrinsic(strlen, memset, _InterlockedIncrement, _InterlockedDecrement)
+#pragma intrinsic(strlen, memset)
 
 // What an initializer starts with.
 struct initil {
@@ -69,32 +64,6 @@ struct tagSTRINGTABLEITEM {
     unsigned char emitted : 1;
 };
 
-class rwlock {
-    void *lock;
-    long count;
-    unsigned long owner;
-public:
-    __forceinline void AcquireShared()
-    {
-        unsigned long thread = GetCurrentThreadId();
-        if (count < 0 && owner == thread)
-            --count;
-        else {
-            AcquireSRWLockShared(&lock);
-            _InterlockedIncrement(&count);
-        }
-    }
-    __forceinline void Release()
-    {
-        if (count > 0) {
-            _InterlockedDecrement(&count);
-            ReleaseSRWLockShared(&lock);
-        } else if (++count == 0) {
-            owner = 0;
-            ReleaseSRWLockExclusive(&lock);
-        }
-    }
-};
 extern rwlock *global_symtab_lock;
 
 template<int Pool, class T> class BTree {
@@ -130,9 +99,9 @@ public:
     __forceinline T *FindLocked(unsigned index)
     {
         rwlock *lock = global_symtab_lock;
-        lock->AcquireShared();
+        lock->AcquireSharedInline();
         T **slot = FindCore(index);
-        lock->Release();
+        lock->ReleaseInline();
         T *item = *slot;
         return item;
     }

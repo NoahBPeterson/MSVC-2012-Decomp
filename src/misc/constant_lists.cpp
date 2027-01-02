@@ -1,14 +1,9 @@
 // build: /EHs-c-
+#include "rwlock.h"
 #include "real_constant.h"
 
 struct tagSYMBOL;
 char *getmem(unsigned, unsigned);
-class rwlock {
-public:
-    void AcquireShared();
-    void AcquireExclusive();
-    void Release();
-};
 extern rwlock *global_symtab_lock;
 
 class AutoWriteLock {

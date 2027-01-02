@@ -4,14 +4,10 @@
 // member out of line. The bodies of find, insert and the iterator comparisons below, and that of
 // AutoWriteLock's constructor, are stand-ins, simpler than the library's: they are only here so that
 // the link sees what the callees keep of their arguments, which decides the stack slots.
+#include "rwlock.h"
 #include "module.h"
 char *getmem(unsigned pool, unsigned size);
 
-class rwlock {
-public:
-    void AcquireExclusive();
-    void Release();
-};
 class AutoWriteLock {
     rwlock *lock;                  // 0x00
     bool held;                     // 0x04
@@ -157,7 +153,6 @@ public:
     bool IsIdCrossScope(tagMOD *, Id);
     Id EncodeIdCrossScope(tagMOD *, bool, Id);
 };
-
 
 // @ 0x1018b910 forced 0,10,11,1,2,3,4,5,7,8,9,6; frame align on; order 3 7 < 8
 Id IdScopeManager::EncodeIdCrossScope(tagMOD *source, bool flag, Id id)

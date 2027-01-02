@@ -1,9 +1,6 @@
 // build: /EHs-c-
+#include "rwlock.h"
 struct tagSYMBOL;
-class rwlock {
-public:
-    void Release();
-};
 extern rwlock *global_symtab_lock;
 class AutoWriteLock {
     rwlock *lock;

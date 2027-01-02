@@ -1,42 +1,11 @@
 // putsym (p2symtab.obj): puts a symbol into a symbol table.
+#include "rwlock_inline.h"
 #include "module.h"
 #include "context.h"
 #include "fesymbol.h"
-extern "C" __declspec(dllimport) unsigned long __stdcall GetCurrentThreadId();
-extern "C" __declspec(dllimport) void __stdcall AcquireSRWLockExclusive(void *);
-extern "C" __declspec(dllimport) void __stdcall ReleaseSRWLockExclusive(void *);
-extern "C" __declspec(dllimport) void __stdcall ReleaseSRWLockShared(void *);
-extern "C" long _InterlockedDecrement(volatile long *);
-#pragma intrinsic(_InterlockedDecrement)
 
 // A reader-writer lock: a positive count is shared holders, a negative one an
 // exclusive holder, whose thread is in owner.
-class rwlock {
-    void *lock;                 // 0x00
-    long count;                 // 0x04
-    unsigned long owner;        // 0x08
-public:
-    __forceinline void AcquireExclusive()
-    {
-        unsigned long thread = GetCurrentThreadId();
-        if (owner != thread) {
-            AcquireSRWLockExclusive(&lock);
-            owner = thread;
-        }
-        --count;
-    }
-    __forceinline void Release()
-    {
-        if (count > 0) {
-            _InterlockedDecrement(&count);
-            ReleaseSRWLockShared(&lock);
-        } else if (++count == 0) {
-            owner = 0;
-            ReleaseSRWLockExclusive(&lock);
-        }
-    }
-};
-
 
 // With the assertion after the read, the field is taken out before it is compared.
 static __forceinline unsigned getSsrKind(tagSYMBOL *sym)
@@ -95,7 +64,7 @@ tagSYMBOL *putsym(tagSYMTAB *table, tagSYMBOL *sym, PutSymFlags flags)
     bool global = table == &Symtab0;
     rwlock *lock = global_symtab_lock;
     if (global)
-        lock->AcquireExclusive();
+        lock->AcquireExclusiveInline();
 
     do {
         if (Ltcg.value && table == &Symtab0) {
@@ -144,6 +113,6 @@ tagSYMBOL *putsym(tagSYMTAB *table, tagSYMBOL *sym, PutSymFlags flags)
     if (sym->kind == 9 && given == sym)
         addsegment(sym);
     if (global)
-        lock->Release();
+        lock->ReleaseInline();
     return sym;
 }
