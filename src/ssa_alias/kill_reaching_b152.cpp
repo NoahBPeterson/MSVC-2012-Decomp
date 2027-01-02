@@ -1,5 +1,6 @@
 // build: ltcg /O2
 // Killing the values that an instruction's destinations may overwrite.
+#include "sbv.h"
 #include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -9,18 +10,6 @@
 
 typedef unsigned __int64 BitWord;
 extern const BitWord BIT_clear_masks[];
-
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;                             // 0x00
-    BitWord bits;                                       // 0x04
-    tagSBV *next;                                       // 0x0c
-};
-struct tagSBVNEXTPOS {
-    tagSBV *node;                                       // 0x00
-    BitWord bits;                                       // 0x04, the bits of the node not visited yet
-};
-#pragma pack(pop)
 
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
@@ -97,14 +86,14 @@ static __forceinline bool IsUnaliasedDst(Tuple *leaf)
 // Goes on to the next node when the bits of this one are used up.
 static __forceinline bool AtNode(tagSBVNEXTPOS *pos)
 {
-    if (!pos->bits) {
+    if (!pos->remaining) {
         if (!pos->node)
             return false;
         pos->node = pos->node->next;
         if (!pos->node)
             return false;
         BitWord bits = pos->node->bits;
-        pos->bits = bits;
+        pos->remaining = bits;
     }
     return true;
 }
@@ -113,19 +102,19 @@ static __forceinline unsigned long NextInSet(tagSBVNEXTPOS *pos)
 {
     if (AtNode(pos)) {
         unsigned long word, base;
-        if ((unsigned long)pos->bits) {
+        if ((unsigned long)pos->remaining) {
             base = 0;
-            word = (unsigned long)pos->bits;
+            word = (unsigned long)pos->remaining;
         } else {
             base = 32;
-            word = (unsigned long)(pos->bits >> 32);
+            word = (unsigned long)(pos->remaining >> 32);
         }
         unsigned long bit;
         if (_BitScanForward(&bit, word)) {
             bit += base;
             unsigned long number = pos->node->firstBit;
             number += bit;
-            pos->bits &= BIT_clear_masks[number & 63];
+            pos->remaining &= BIT_clear_masks[number & 63];
             return number;
         }
     }
@@ -139,9 +128,9 @@ __declspec(noinline) unsigned long SbvNextEx(tagBV *bv, tagSBVNEXTPOS *pos)
     if (bv) {
         pos->node = *(tagSBV **)bv;
         if (pos->node)
-            pos->bits = pos->node->bits;
+            pos->remaining = pos->node->bits;
         else
-            pos->bits = 0;
+            pos->remaining = 0;
     }
     return NextInSet(pos);
 }

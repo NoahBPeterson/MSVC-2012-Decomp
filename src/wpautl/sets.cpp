@@ -1,3 +1,4 @@
+#include "symlist.h"
 #include "sym.h"
 
 void SbvOr(tagBV *, tagBV *);
@@ -41,11 +42,6 @@ void WpaSbvMinusDestructive(tagBV **dest, tagBV *src)
 struct tagBESYMLIST {
     tagBESYMLIST *next;
     tagSYM *sym;
-};
-
-struct tagSYMLIST {
-    tagSYMLIST *next;
-    tagSYMBOL *symbol;
 };
 
 struct tagPOSSYMLIST {

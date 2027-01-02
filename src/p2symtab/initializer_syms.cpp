@@ -1,10 +1,7 @@
+#include "symlist.h"
 #include "module.h"
 #include "fesymbol.h"
 #include "context.h"
-struct tagSYMLIST {
-    tagSYMLIST *next;
-    tagSYMBOL *symbol;
-};
 tagSYMBOL *SsrAddInitializerSeg(tagSYMBOL *);
 tagSYMBOL *SsrInitGetFirstSymbolic(tagSYMBOL *);
 template<class T> T *MscListNew(int, T **);

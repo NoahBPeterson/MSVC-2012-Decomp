@@ -1,6 +1,7 @@
 // build: ltcg
 // Estimates, for each call of a partial-inline candidate, the benefit of inlining its hot part, and adds it to the
 // callee's bottom-up information.
+#include "sbv.h"
 #include "fesymbol.h"
 #include "callgraph.h"
 #include "func.h"
@@ -13,16 +14,7 @@
 
 struct tagBV;
 
-#pragma pack(push, 4)
-struct tagSBVNEXTPOS {
-    void *node;
-    unsigned __int64 remaining;
-};
-#pragma pack(pop)
-
 // The bottom-up information of a call-graph node.
-#pragma pack(push, 1)
-#pragma pack(pop)
 struct tagINLSAVINGS {
     int benefit;                // 0x00
     int compares;               // 0x04

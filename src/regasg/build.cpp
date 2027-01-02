@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // Building the interference graph for the old allocator.
+#include "sbv.h"
 #include "func.h"
 #include "block.h"
 #include "bitvector.h"
@@ -11,10 +12,6 @@
 enum tagMEMPOOL { Temp = 9 };
 enum { RegCount = 0x160, LastUse = 0x4000 };
 #pragma pack(push, 4)
-struct tagSBVNEXTPOS {
-    void *node;
-    unsigned __int64 remaining;
-};
 struct tagFBVNEXTPOS {
     void *word;
     unsigned __int64 remaining;

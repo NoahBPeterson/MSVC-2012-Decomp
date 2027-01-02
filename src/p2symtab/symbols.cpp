@@ -1,10 +1,6 @@
+#include "symlist.h"
 #include "symtab.h"
 #include "context.h"
-
-struct tagSYMLIST {
-    tagSYMLIST *next;
-    tagSYMBOL *sym;
-};
 
 enum tagSSR_TYPE {
     SSR_1 = 1, SSR_2 = 2, SSR_4 = 4, SSR_14 = 14, SSR_16 = 16
@@ -71,7 +67,7 @@ tagSYMBOL *remove_import(tagSYMBOL *alias)
 void SsrAddToDynamicInit(tagSYMBOL *sym)
 {
     tagSYMLIST *item = MscListNew(31, &tlsContext.freeSymLists);
-    item->sym = sym;
+    item->symbol = sym;
     item->next = ((tagGLOBALSTATE *)tlsContext.module)->dynamicInit;
     ((tagGLOBALSTATE *)tlsContext.module)->dynamicInit = item;
 }

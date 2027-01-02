@@ -1,6 +1,7 @@
 // A register candidate that is only a copy of one variable: when all its definitions load that variable or are stored to
 // it, the loads go away and the uses may read the variable itself.
 // build: ltcg
+#include "ncolranges.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -12,10 +13,6 @@ enum tagMEMPOOL { DefaultPool = 0 };
 
 
 
-struct tagNCOLTUPNUMLIST {
-    tagNCOLTUPNUMLIST *next;
-    unsigned position;
-};
 struct tagNCOLLOAD {
     tagNCOLLOAD *next;
     Tuple *insertAt, *definition;

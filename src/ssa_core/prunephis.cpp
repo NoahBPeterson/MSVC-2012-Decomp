@@ -1,14 +1,10 @@
 // build: ltcg /O2
 // SsaPrunePhis: removes the phis that no instruction uses. In a file of its own because the original is built for speed.
+#include "symlist.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "context.h"
-
-struct tagSYMLIST {
-    tagSYMLIST *next;               // 0x00
-    Tuple *tuple;                   // 0x04
-};
 
 enum tagMEMPOOL { MEMPOOL_PHI = 0x19 };
 

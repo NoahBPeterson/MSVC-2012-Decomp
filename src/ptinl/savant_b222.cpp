@@ -1,5 +1,7 @@
 // build: /Zc:wchar_t-
 // Functions of ptinl.obj and p2symtab.obj brought together in one file.
+#include "symlist.h"
+#include "sbv.h"
 #include "module.h"
 #include "fesymbol.h"
 #include "symbol.h"
@@ -10,16 +12,8 @@ struct tagBV;
 
 // A symbol: the head of its equivalence list at 0x0c, a bit number at 0x20 and the range
 // [offset, offset + size) at 0x28/0x24.
-struct tagSYMLIST {
-    tagSYMLIST *next;          // 0x00
-    tagSYMBOL *sym;            // 0x04
-};
 
 // The cursor SbvNextEx advances.
-struct tagSBVNEXTPOS {
-    void *node;
-    unsigned bits0, bits1;
-};
 
 unsigned long __fastcall SbvNextEx(tagBV *bv, tagSBVNEXTPOS *pos);
 void __fastcall SbvSetBit(tagBV *bv, unsigned long bit);
@@ -40,7 +34,7 @@ void __fastcall PtInlGetInstrEffect(Tuple *t, tagBV *defs, tagBV *uses)
     if (!(t->flags & TUPLE_IS_INSTR)) {
         if (t->opcode == 0x599)
             for (tagSYMLIST *p = (tagSYMLIST *)t->field_28; p; p = p->next)
-                for (sym = SSGetBESym(p->sym); sym; sym = sym->nextEquiv)
+                for (sym = SSGetBESym(p->symbol); sym; sym = sym->nextEquiv)
                     SbvSetBit(defs, sym->key);
         return;
     }
@@ -127,7 +121,7 @@ void __fastcall SsrSortInitializerEvalOrder(tagSYMBOL *first, tagSYMBOL *last)
     for (tlsContext.module = ModListHead.value; tlsContext.module; tlsContext.module = tlsContext.module->next) {
         tlsContext.moduleName = tlsContext.module->context;
         for (tagSYMLIST *p = tlsContext.module->initializers_24; p; p = p->next) {
-            tagSYMBOL *newSym = p->sym;
+            tagSYMBOL *newSym = p->symbol;
             SsrNode *q = hint;
             auto *segment = newSym->segment;
             if (q) {
@@ -143,7 +137,7 @@ void __fastcall SsrSortInitializerEvalOrder(tagSYMBOL *first, tagSYMBOL *last)
                 }
             }
             SsrNode *node = (SsrNode *)getmem(8, sizeof(SsrNode));
-            node->symbol = p->sym;
+            node->symbol = p->symbol;
             node->prev = q;
             if (q) {
                 node->next = q->next;

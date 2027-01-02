@@ -2,6 +2,7 @@
 // definitions go back to memory, or it was only there for a value nobody reads.
 // build: ltcg
 
+#include "ncolranges.h"
 #include "func.h"
 #include "bitvector.h"
 #include "accessors.h"
@@ -66,14 +67,6 @@ struct tagNCOLLOAD {
     unsigned position;
     int field_18;
     unsigned flags;
-};
-struct tagNCOLTUPNUMLIST {
-    tagNCOLTUPNUMLIST *next;
-    unsigned position;
-};
-struct tagNCOLTUPRGN {
-    tagNCOLTUPRGN *next, *prev;
-    unsigned start, end;
 };
 struct tagNCOLREGION {
     tagNCOLREGION *next;

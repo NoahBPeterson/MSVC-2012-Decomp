@@ -9,6 +9,7 @@
 //
 // Compiled for speed, as the profile had it. The macros below keep the forty cases readable; each expands to
 // the calls the original makes one after the other.
+#include "sbv.h"
 #include "module.h"
 #include "block.h"
 #include "context.h"
@@ -21,10 +22,9 @@ struct tagSYM {                          // a register symbol is 100 bytes
     char pad_24[0x40];
 };
 
-struct SbvNode;
 struct tagBV {
     union {
-        SbvNode *head;                   // of a sparse set
+        tagSBV *head;                   // of a sparse set
         unsigned *bits;
         unsigned __int64 *words;
         tagBV *nextFree;
@@ -34,17 +34,6 @@ struct tagBV {
 };
 
 #pragma pack(push, 4)
-struct SbvNode {
-    unsigned base;                       // number of the first bit
-    unsigned __int64 bits;
-    SbvNode *next;
-};
-#pragma pack(pop)
-#pragma pack(push, 4)
-struct tagSBVNEXTPOS {
-    SbvNode *node;
-    unsigned __int64 bits;
-};
 #pragma pack(pop)
 
 class TupleType {
@@ -149,19 +138,19 @@ extern "C" unsigned char _BitScanForward(unsigned long *, unsigned long);
 #define SetBitInline(bv, n) (bv)->words[(n) >> 6] |= BIT_masks[(n) & 0x3f]
 // The next member of a sparse set, as SbvNextEx(0, &pos) gives it; leaves the loop behind the last node.
 #define SBVNEXT(r, pos) { \
-    if (!pos.bits) { \
+    if (!pos.remaining) { \
         if (!pos.node) break; \
         pos.node = pos.node->next; \
         if (!pos.node) break; \
-        pos.bits = pos.node->bits; \
+        pos.remaining = pos.node->bits; \
     } \
     unsigned long bit_, next_; unsigned half_, shift_; \
-    if ((unsigned)pos.bits) { shift_ = 0; half_ = (unsigned)pos.bits; } \
-    else { shift_ = 0x20; half_ = (unsigned)(pos.bits >> 32); } \
+    if ((unsigned)pos.remaining) { shift_ = 0; half_ = (unsigned)pos.remaining; } \
+    else { shift_ = 0x20; half_ = (unsigned)(pos.remaining >> 32); } \
     if (_BitScanForward(&bit_, half_)) { \
         bit_ += shift_; \
-        next_ = pos.node->base + bit_; \
-        pos.bits &= BIT_clear_masks[next_ & 0x3f]; \
+        next_ = pos.node->firstBit + bit_; \
+        pos.remaining &= BIT_clear_masks[next_ & 0x3f]; \
     } else \
         next_ = ~0UL; \
     r = next_; }
@@ -214,28 +203,28 @@ __declspec(noinline) unsigned long __fastcall SbvNextEx(tagBV *bv, tagSBVNEXTPOS
     if (bv) {
         pos->node = bv->head;
         if (pos->node)
-            pos->bits = pos->node->bits;
+            pos->remaining = pos->node->bits;
         else
-            pos->bits = 0;
-    } else if (!pos->bits) {
+            pos->remaining = 0;
+    } else if (!pos->remaining) {
         if (!pos->node)
             return ~0UL;
         pos->node = pos->node->next;
         if (!pos->node)
             return ~0UL;
-        pos->bits = pos->node->bits;
+        pos->remaining = pos->node->bits;
     }
-    unsigned long bit, base, word = (unsigned long)pos->bits;
+    unsigned long bit, base, word = (unsigned long)pos->remaining;
     if (word) {
         base = 0;
     } else {
-        word = (unsigned long)(pos->bits >> 32);
+        word = (unsigned long)(pos->remaining >> 32);
         base = 32;
     }
     if (!_BitScanForward(&bit, word))
         return ~0UL;
-    bit = pos->node->base + (bit + base);
-    pos->bits &= BIT_clear_masks[bit & 63];
+    bit = pos->node->firstBit + (bit + base);
+    pos->remaining &= BIT_clear_masks[bit & 63];
     return bit;
 }
 

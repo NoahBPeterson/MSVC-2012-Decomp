@@ -1,11 +1,8 @@
 // Clears the protection of every local of the function and marks the guarded lists protected again.
+#include "symlist.h"
 #include "symbol.h"
 #include "fesymbol.h"
 #include "context.h"
-struct tagSYMLIST {
-    tagSYMLIST *next;
-    tagSYMBOL *sym;
-};
 struct _tag_NSYMLIST {
     unsigned count;
     tagSYMLIST *head;

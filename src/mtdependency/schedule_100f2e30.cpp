@@ -1,11 +1,8 @@
 // build: ltcg /Ob1
+#include "symlist.h"
 #include "context.h"
 #include "fesymbol.h"
 struct tagSYMBOL;
-struct tagSYMLIST {
-    tagSYMLIST *next;
-    tagSYMBOL *symbol;
-};
 struct IncomingEdge {
     IncomingEdge *next;
     char field_4[8];

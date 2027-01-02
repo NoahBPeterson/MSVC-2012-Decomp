@@ -1,14 +1,10 @@
 // build: ltcg
 // Physical registers and overlapping subregisters in an operand list.
+#include "ncolranges.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagNCOLTUPRGN {
-    tagNCOLTUPRGN *next;
-    unsigned field_4;
-    unsigned start, end;
-};
 struct tagNCOLREGION {
     tagNCOLREGION *next, *shorter, *middle, *longer;
     tagNCOLTUPRGN *ranges;

@@ -1,3 +1,4 @@
+#include "sbv.h"
 #include "fesymbol.h"
 #include "symbol.h"
 #include "flowblocks.h"
@@ -5,20 +6,11 @@
 #include "context.h"
 
 extern const unsigned __int64 BIT_masks[];
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    unsigned __int64 bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
 
 struct tagCALLGRAPHNODE {
     char field_0[0x50];
     BottomUpInformation info;
 };
-#pragma pack(push, 1)
-#pragma pack(pop)
 struct SymbolChunk {
     SymbolChunk *next;
     tagSYM *end;

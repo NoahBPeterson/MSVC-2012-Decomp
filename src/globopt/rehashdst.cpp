@@ -1,5 +1,6 @@
 // build: ltcg /O2 /Oy-
 // The destination of an instruction whose value has got a hash symbol (globopt.obj).
+#include "symlist.h"
 #include "accessors.h"
 #include "context.h"
 
@@ -128,11 +129,6 @@ struct PasLeaf {
     PasLeaf *field_10;                              // +0x10: next leaf of the list
     char pad_14[0x24];
     tagPAS *children;                               // +0x38
-};
-
-struct tagPAS {
-    tagPAS *next;                                   // +0
-    PasLeaf *leaves;                                // +4
 };
 
 // The two kinds of tuple that this function makes.
@@ -358,7 +354,7 @@ static __forceinline void UpdateKillLists(tagSYM *sym)
             tagPAS *pas = ItfGetPas(leaf->field_24);
             tagPAS *parent = 0;
             while (pas) {
-                PasLeaf *member = pas->leaves;
+                PasLeaf *member = (PasLeaf *)pas->sym;
                 if (member->field_8 == 0xc) {
                     parent = pas;
                     pas = member->children;
@@ -366,7 +362,7 @@ static __forceinline void UpdateKillLists(tagSYM *sym)
                         pas = parent->next;
                         continue;
                     }
-                    member = pas->leaves;
+                    member = (PasLeaf *)pas->sym;
                 }
                 do {
                     HshAddToKillList((tagSYM *)member, sym);

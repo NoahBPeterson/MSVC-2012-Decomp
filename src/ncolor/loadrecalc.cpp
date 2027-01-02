@@ -1,4 +1,5 @@
 // Replacing the loads of a spilled candidate by computing its value again at every use.
+#include "ncolranges.h"
 #include "symbol.h"
 #include <string.h>
 #pragma intrinsic(memset)
@@ -6,10 +7,6 @@
 #include "context.h"
 
 struct tagBV;
-struct tagNCOLTUPNUMLIST {
-    tagNCOLTUPNUMLIST *next;
-    unsigned position;                              // 0x4
-};
 struct tagNCOLLOAD {
     tagNCOLLOAD *next;
     int field_4;

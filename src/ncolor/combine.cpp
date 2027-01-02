@@ -1,6 +1,7 @@
 // build: ltcg /O2
 // Making one value of two: what is known about the second is moved to the first. Two callees are here too, because the
 // code relies on the registers that they leave alone.
+#include "ncolranges.h"
 #include "bitvector.h"
 #include "accessors.h"
 #include <string.h>
@@ -53,17 +54,6 @@ public:
     static int IsCmov(Tuple *t);
     static tagSYM *GetSymbolTag(Tuple *t);
     static void SetSymbolTag(Tuple *t, tagSYM *sym);
-};
-
-struct tagNCOLTUPNUMLIST {
-    tagNCOLTUPNUMLIST *next;
-    unsigned position;                              // 0x4
-};
-struct tagNCOLTUPRGN {
-    tagNCOLTUPRGN *next;
-    tagNCOLTUPRGN *prev;
-    unsigned start;                                 // 0x8
-    unsigned end;                                   // 0xc
 };
 
 struct tagNCOLLIFETIME {

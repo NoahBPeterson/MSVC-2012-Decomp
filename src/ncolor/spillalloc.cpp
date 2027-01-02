@@ -1,13 +1,10 @@
 // Fold away the regions assigned to this physical register. A veto ends the whole scan.
+#include "ncolranges.h"
 #include "tuple.h"
 #include <string.h>
 #include "context.h"
 #pragma intrinsic(memset)
 
-struct tagNCOLTUPNUMLIST {
-    tagNCOLTUPNUMLIST *next;
-    unsigned position;
-};
 struct tagNCOLLOAD {
     char pad_0[0x14];
     unsigned position;

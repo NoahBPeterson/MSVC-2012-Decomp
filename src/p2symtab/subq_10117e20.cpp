@@ -1,6 +1,7 @@
 // build: /O2 /Zc:wchar_t-
 // SsrFree (p2symtab.obj): takes a symbol out of every list and table that names it and puts its record on the free
 // list of its type.
+#include "symlist.h"
 #include "module.h"
 #include "callgraph.h"
 #include "context.h"
@@ -14,10 +15,6 @@ enum tagSSR_TYPE {
     SSR_THUNK = 0x10
 };
 
-struct tagSYMLIST {
-    tagSYMLIST *next;
-    tagSYMBOL *symbol;
-};
 struct tagCALLGRAPHEDGE {
     tagCALLGRAPHEDGE *next;
     int field_4[2];

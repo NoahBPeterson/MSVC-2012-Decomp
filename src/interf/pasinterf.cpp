@@ -1,5 +1,6 @@
 // build: ltcg /Oy-
 // Test whether two points-at sets might alias, including stack overlays.
+#include "symlist.h"
 #include "symbol.h"
 #include "bitvector.h"
 #include "accessors.h"
@@ -10,14 +11,6 @@ extern "C" void _ReadWriteBarrier();
 
 CHECKED_READ(sym)
 
-struct tagPAS {
-    tagPAS *next;
-    tagSYM *sym;
-};
-struct tagSYMLIST {
-    tagSYMLIST *next;
-    tagSYM *sym;
-};
 struct Field {
     unsigned base, object;
     int size, offset;

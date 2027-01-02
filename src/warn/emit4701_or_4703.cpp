@@ -1,5 +1,6 @@
 // build: ltcg
 // Warns about each variable that some path reads before anything is assigned to it.
+#include "sbv.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "symbol.h"
@@ -7,11 +8,6 @@
 #include "context.h"
 struct tagGRAPH;
 struct tagBLOCK;
-struct tagSBVNEXTPOS {
-    int field_0[3];
-};
-#pragma pack(push, 1)
-#pragma pack(pop)
 enum tagMEMPOOL { POOL_WARN = 9 };
 char *getmem(unsigned pool, unsigned size);
 tagBV *BvAllocPbv(tagMEMPOOL);

@@ -1,6 +1,7 @@
 // build: ltcg
 // TypeSystem::Merger::MergeTypes from typeSysBuild.obj: merges the type records of a set of indices into the common
 // ones, notes which declarations now have a definition, and has the types of the merged records created.
+#include "sbv.h"
 #include "bitvector.h"
 #include "inline_hash_b269.h"
 #include <intrin.h>
@@ -21,12 +22,6 @@ public:
 extern const BitWord BIT_masks[];
 extern const BitWord BIT_clear_masks[];
 enum tagMEMPOOL { POOL_WPA = 0x26 };
-#pragma pack(push, 4)
-struct tagSBVNEXTPOS {
-    tagSBV *node;
-    BitWord remaining;          // bits not returned yet
-};
-#pragma pack(pop)
 struct tagMOD;
 
 tagBV *BvAllocPbv(tagMEMPOOL);

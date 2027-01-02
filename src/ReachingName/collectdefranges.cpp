@@ -1,13 +1,10 @@
 // build: ltcg
 // ReachingNameAnalyzer::CollectDefRanges (ReachingName.obj): linked with SbvFreeList, which leaves ecx alone, so the
 // vector it was called with is still at hand after the call.
+#include "sbv.h"
 #include "fleet/reachingname_s070.h"
 #include "context.h"
 
-struct tagSBV {
-    char pad_0[0xc];
-    tagSBV *next;
-};
 struct tagBVList {
     tagSBV *head;
     signed char pool;

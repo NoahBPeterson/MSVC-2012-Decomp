@@ -6,10 +6,10 @@
 void SetProtected(_tag_NSYMLIST list)
 {
     for (tagSYMLIST *p = list.head; p; p = p->next) {
-        tagSYM *sym = SSGetBESym(p->sym);
+        tagSYM *sym = SSGetBESym(p->symbol);
         if (!sym)
             continue;
-        sym = SSGetBESym(p->sym);
+        sym = SSGetBESym(p->symbol);
         if (!sym->sym)
             continue;
         sym->sym->field_3c = 1;
@@ -23,7 +23,7 @@ int MaxAlignment(_tag_NSYMLIST *list)
     int max = 0;
     tagSYMLIST *p = (tagSYMLIST *)tlsContext.unsafeLocals[1];
     for (; p; p = p->next) {
-        int a = 1 << (p->sym->field_40 >> 4);
+        int a = 1 << (p->symbol->field_40 >> 4);
         if (max <= a)
             max = a;
     }
@@ -35,7 +35,7 @@ int ShouldInsertGuard(tagSYMBOL *sym)
 {
     tagSYMLIST *a = (tagSYMLIST *)tlsContext.unsafeLocals[1];
     tagSYMLIST *b = (tagSYMLIST *)tlsContext.unsafeLocals[2];
-    if (sym == a->sym || sym == b->sym || sym == a->next->sym)
+    if (sym == a->symbol || sym == b->symbol || sym == a->next->symbol)
         return 0;
     return 1;
 }

@@ -1,10 +1,6 @@
+#include "symlist.h"
 #include "internal.h"
 #include "context.h"
-
-struct tagPAS {
-    tagPAS *next;
-    tagSYM *sym;
-};
 
 struct PasRecord {
     char field_0[0x34];

@@ -1,5 +1,6 @@
 // Lowering: the extra register masks passed to calls with packed float operands.
 // Tuple is declared here and not taken from tuple.h: LoUseYMMXHRegsInCall needs its private operator new.
+#include "sbv.h"
 #include "bitvector.h"
 #include "context.h"
 enum tagMEMPOOL { MP_HEAP = 0 };
@@ -53,7 +54,6 @@ extern TupleType g_103fa7e4;
 unsigned long MapOpcode(unsigned long op);
 
 // 64 bits of a sparse bit vector, from bit `base` on.
-struct tagSBVNEXTPOS { char data[12]; };
 
 tagBV *BvAllocPbv(tagMEMPOOL pool);
 tagSBV *SbvAlloc(tagBV *bv);

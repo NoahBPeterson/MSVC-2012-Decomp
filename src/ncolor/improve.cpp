@@ -1,5 +1,6 @@
 // build: ltcg
 // Trying to improve an allocation by using a gap in a physical register's availability.
+#include "ncolranges.h"
 #include "arc.h"
 #include "block.h"
 #include "tuple.h"
@@ -11,10 +12,6 @@ struct tagBV;
 struct tagNCOLLIFETIME {
     int field_0;
     tagSYM *sym;                                    // 0x4
-};
-struct tagNCOLTUPRGN {
-    tagNCOLTUPRGN *next, *prev;
-    unsigned start, end;
 };
 struct tagNCOLLOAD {
     tagNCOLLOAD *next;

@@ -1,12 +1,9 @@
 // build: ltcg
 // ReachingNameAnalyzer::GetMustOwnership (ReachingName.obj): linked with SbvFreeList so LTCG keeps ecx across the call.
+#include "sbv.h"
 #include "fleet/reachingname_s070.h"
 #include "context.h"
 
-struct tagSBV {
-    char pad_0[0xc];
-    tagSBV *next;
-};
 struct tagBVList {
     tagSBV *head;
     signed char pool;

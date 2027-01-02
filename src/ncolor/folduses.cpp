@@ -1,5 +1,6 @@
 // build: ltcg
 // Folding a use into its reaching definition: the new register allocator's use-fold pass.
+#include "ncolranges.h"
 #include "symbol.h"
 #include "bitvector.h"
 #include <string.h>
@@ -7,13 +8,7 @@
 #include "tuple.h"
 #include "context.h"
 
-
 enum tagMEMPOOL { MP_8 = 8 };
-
-struct tagNCOLTUPNUMLIST {
-    tagNCOLTUPNUMLIST *next;                        // 0x0
-    unsigned position;                              // 0x4
-};
 
 struct tagNCOLREGION {
     char pad_0[0x14];

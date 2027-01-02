@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // Lists the blocks where the part of a function that stays behind is entered.
+#include "sbv.h"
 #include "callgraph.h"
 #include "fesymbol.h"
 #include "func.h"
@@ -51,7 +52,6 @@ struct tagPOGODATASET {
     tagBV *params;
     int *remainders;
 };
-struct tagSBVNEXTPOS { int field_0[3]; };
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<tagBLOCKLIST *, ValidateNoWorkerWrite> g_103fa220;

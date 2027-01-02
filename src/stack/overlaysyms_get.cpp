@@ -1,13 +1,10 @@
 // build: /O2
 // Find the symbols overlaid on a stack location (stack.obj).
+#include "symlist.h"
 #include "symbol.h"
 #include "context.h"
 
 
-struct tagSYMLIST {
-    tagSYMLIST *next;
-    tagSYM *sym;
-};
 
 struct Overlay {                               // a piece of the frame and the symbols that share it
     int start;

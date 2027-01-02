@@ -1,6 +1,7 @@
 // build: ltcg
 // The value-profile passes over a function: specialise operands for their usual value, split virtual calls,
 // expand the switches kept until now.
+#include "symlist.h"
 #include "symbol.h"
 #include "func.h"
 #include "callgraph.h"
@@ -10,15 +11,6 @@
 #include "context.h"
 struct tagPROBEINFO;
 struct tagPOGOVALUEPROBE;
-
-
-
-
-
-#pragma pack(push, 1)
-#pragma pack(pop)
-
-
 
 struct tagPOGOCALLSITE {
     char field_0[0x1c];
@@ -77,11 +69,6 @@ struct tagPOGOVALUEPROBE {
 struct ProfileSummary {
     char field_0[0x48];
     __int64 totalCount;                             // 0x48
-};
-
-struct tagSYMLIST {
-    tagSYMLIST *next;
-    tagSYMBOL *symbol;
 };
 
 class rwlock {

@@ -1,5 +1,6 @@
 // build: ltcg
 // Fold a rematerializable definition into every use, then discard its lifetime.
+#include "ncolranges.h"
 #include "symbol.h"
 #include "tuple.h"
 #include <string.h>
@@ -7,17 +8,7 @@
 #include "context.h"
 
 
-struct tagNCOLTUPNUMLIST {
-    tagNCOLTUPNUMLIST *next;
-    unsigned position;
-};
 
-struct tagNCOLTUPRGN {
-    tagNCOLTUPRGN *next;
-    int field_4;
-    unsigned start;                     // 0x8
-    unsigned end;                       // 0xc
-};
 
 struct tagNCOLREGION {
     tagNCOLREGION *next;

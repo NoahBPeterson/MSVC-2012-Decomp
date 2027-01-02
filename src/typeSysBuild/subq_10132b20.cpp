@@ -4,6 +4,7 @@
 //
 // Under a profile, or c2force's `counts`, c2 inlines only __forceinline functions: so what the original has inline is
 // __forceinline here, and what it calls is not.
+#include "sbv.h"
 #include "inline_hash_b269.h"
 #include "leaves.h"
 #include <intrin.h>
@@ -11,17 +12,6 @@
 #pragma intrinsic(_BitScanForward)
 
 typedef unsigned __int64 BitWord;
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    BitWord bits;
-    tagSBV *next;
-};
-struct tagSBVNEXTPOS {
-    tagSBV *node;
-    BitWord remaining;
-};
-#pragma pack(pop)
 struct tagBV;
 extern const BitWord BIT_clear_masks[];
 // Its matched body (0x100d8c80) keeps no address and writes only the position. The original's link knew that: it is what

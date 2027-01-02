@@ -1,10 +1,6 @@
 // Adding a symbol to a PAS list.
+#include "symlist.h"
 #include "internal.h"
-
-struct tagPAS {
-    tagPAS *next;
-    tagSYM *sym;
-};
 
 char *__fastcall getmem(unsigned pool, unsigned size);
 

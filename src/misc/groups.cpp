@@ -1,11 +1,8 @@
+#include "symlist.h"
 #include "symbol.h"
 #include "tuple.h"
 
 
-struct tagSYMLIST {
-    tagSYMLIST *next;
-    tagSYM *sym;
-};
 
 // @ 0x100f4aa0 exact
 template<class T> T *MscListGetTail(T *list)

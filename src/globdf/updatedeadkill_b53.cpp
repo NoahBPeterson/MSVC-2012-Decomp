@@ -1,4 +1,5 @@
 // Global data-flow: the dead and kill sets of the symbols that alias a dead symbol (globdf.obj).
+#include "sbv.h"
 #include "fesymbol.h"
 #include "bitvector.h"
 #include <intrin.h>
@@ -12,10 +13,6 @@ enum tagMEMPOOL { MEMPOOL_GLOBAL = 9 };
 #pragma pack(push, 4)
 
 // The position of a scan: the node and what is left of its bits.
-struct tagSBVNEXTPOS {
-    tagSBV *node;                       // 0x00
-    BitWord remaining;                  // 0x04
-};
 #pragma pack(pop)
 
 

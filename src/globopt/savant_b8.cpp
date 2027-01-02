@@ -2,6 +2,7 @@
 // The layouts are the field offsets read off the disassembly of c2.dll 17.00.61030;
 // see src/globdf/gdf.h, src/globdf/_internal.h and src/globlopt/loptint.h.
 
+#include "sbv.h"
 #include "loop.h"
 #include "fesymbol.h"
 #include "func.h"
@@ -155,8 +156,6 @@ public:
     static void __fastcall Free(Tuple *);
     static unsigned char __fastcall QuerySideEffectHelper(Tuple *, unsigned char);
 };
-
-struct tagSBVNEXTPOS { int field_0[3]; };
 
 #pragma pack(pop)
 

@@ -1,13 +1,10 @@
 // HshUpdateKillLists (hash.obj): a symbol is put on the kill lists of everything its value depends on: the
 // definitions on the list at +0x1c of the symbol, each a tuple whose symbol (for a register or constant leaf, for
 // a leaf of kind 5 or 6) gets the symbol, and for a set of memory locations (kind 0xb) every symbol of its lists.
+#include "symlist.h"
 #include "symbol.h"
 
 // A set of memory locations: a list of lists of symbols.
-struct tagPAS {
-    tagPAS *next;
-    tagSYM *first;
-};
 
 // A symbol keeps a list of definitions of its operands (+0x1c).
 struct DepList {
@@ -53,7 +50,7 @@ void __fastcall HshUpdateKillLists(tagSYM *sym)
             tagPAS *node = ItfGetPas((unsigned)t->sym);
             tagPAS *parent = 0;
             while (node) {
-                tagSYM *leaf = node->first;
+                tagSYM *leaf = node->sym;
                 if (leaf->kind == 0xc) {
                     parent = node;
                     node = leaf->children;
@@ -61,7 +58,7 @@ void __fastcall HshUpdateKillLists(tagSYM *sym)
                         node = parent->next;
                         continue;
                     }
-                    leaf = node->first;
+                    leaf = node->sym;
                 }
                 do {
                     HshAddToKillList(leaf, sym);

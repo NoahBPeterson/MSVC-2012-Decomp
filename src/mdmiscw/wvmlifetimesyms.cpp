@@ -1,12 +1,10 @@
 // A symbol of its own for each separate lifetime of a local variable.
+#include "sbv.h"
 #include "bitvector.h"
 #include "fleet/mdmiscw_wvm.h"
 #include <string.h>
 #include "context.h"
 
-struct tagSBVNEXTPOS {
-    int field_0, field_4, field_8;
-};
 // The symbol records, allocated in chunks.
 struct SymChunk {
     SymChunk *next;

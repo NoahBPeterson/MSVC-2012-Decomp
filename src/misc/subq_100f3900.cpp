@@ -1,6 +1,7 @@
 // build: ltcg /Ob1
 // MscGlobalCtorOpt (misc.obj): the function that runs a file's dynamic initializers. A store of a constant into a global
 // becomes part of the global's static data; when no instruction is left, the function is not needed any more.
+#include "symlist.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
@@ -58,10 +59,6 @@ struct tagSYMDATA {
     tagSYMDATA *initialized;            // 0x5e
 };
 #pragma pack(pop)
-struct tagSYMLIST {
-    tagSYMLIST *next;
-    tagSYMBOL *sym;
-};
 
 template<class T, class V> class AccessControlled {
     public: T value;
@@ -132,7 +129,7 @@ static __forceinline int Type(initil *record) { int type = record->type; __assum
 
 static __forceinline void Push(tagSYMLIST *entry, tagSYMBOL *sym, tagSYMLIST *&head)
 {
-    entry->sym = sym;
+    entry->symbol = sym;
     entry->next = head;
     head = entry;
 }

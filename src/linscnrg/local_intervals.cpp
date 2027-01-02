@@ -1,5 +1,6 @@
 // build: ltcg
 // Build the references and end points of the intervals, and find the symbols that live in more than one block.
+#include "sbv.h"
 #include "func.h"
 #include "block.h"
 #include "bitvector.h"
@@ -13,12 +14,6 @@
 
 extern const BitWord BIT_clear_masks[];
 extern const unsigned long RegAttrib[];
-#pragma pack(push, 4)
-struct tagSBVNEXTPOS {
-    tagSBV *node;
-    BitWord remaining;
-};
-#pragma pack(pop)
 
 // A position with its kind: 1 a use, 2 a definition, 3 a kill. The kind occupies three bits of the second word.
 struct Point {

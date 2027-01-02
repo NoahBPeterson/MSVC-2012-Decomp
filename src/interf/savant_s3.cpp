@@ -1,4 +1,5 @@
 // interf.obj: which parameters go global.
+#include "sbv.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
@@ -11,14 +12,6 @@
 // ---------------------------------------------------------------------------
 // Sparse bit vectors and their node pools
 // ---------------------------------------------------------------------------
-
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    unsigned __int64 bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
 
 struct tagBV {
     tagSBV *head;
@@ -56,10 +49,6 @@ struct DEFINFO {
     unsigned field_c;
     Tuple *instruction;
     unsigned field_14;
-};
-
-struct tagSBVNEXTPOS {
-    char bytes[12];
 };
 
 unsigned char SbvTestBit(tagBV *bv, unsigned long bit);

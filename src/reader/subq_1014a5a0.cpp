@@ -2,6 +2,7 @@
 // RdrFunction (reader.obj): reads a call, or an intrinsic, from the front end's expressions: makes its tuple, reads the
 // arguments and hangs them in, and leaves the result on the reader's stack.
 // Members without a public name are named after what this function does with them, or after their offset.
+#include "symlist.h"
 #include "module.h"
 #include "func.h"
 #include "context.h"
@@ -45,10 +46,6 @@ struct tagILMAP;
 struct tagRICHTYPE;
 struct tagSYMTAB;
 struct tagSYMBOL;
-struct tagSYMLIST {
-    tagSYMLIST *next;
-    tagSYMBOL *symbol;                                  // 0x04
-};
 struct tagSYM {
     TupleType type;                                     // 0x00
     tagSYMBOL *symbol;                                  // 0x04

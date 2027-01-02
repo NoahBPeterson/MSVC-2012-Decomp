@@ -1,17 +1,12 @@
 // Whether a physical register is free over all of the ranges of a region.
 // (Which registers a region may use is in physreguseable.cpp, the choice among them in physregchoice.cpp.)
+#include "ncolranges.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
 // A candidate or a physical register. Registers that share bits hang on one chain from the widest of them.
 
-struct tagNCOLTUPRGN {
-    tagNCOLTUPRGN *next;
-    tagNCOLTUPRGN *prev;
-    unsigned start;                                 // 0x8
-    unsigned end;                                   // 0xc
-};
 struct tagNCOLLIFETIME {
     int field_0;
     tagSYM *sym;                                    // 0x4

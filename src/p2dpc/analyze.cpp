@@ -1,5 +1,6 @@
 // build: ltcg
 // Points-to sets for the data-parallel code generator.
+#include "sbv.h"
 #include "func.h"
 #include "block.h"
 #include "bitvector.h"
@@ -12,7 +13,6 @@ extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
 enum tagMEMPOOL { Permanent, Scratch = 8 };
-struct tagSBVNEXTPOS { void *node; unsigned bits[2]; };
 struct tagFBVNEXTPOS { unsigned field_0, field_4; };       // 8 bytes in the frame of Analyze
 tagBV *BvAllocPbv(tagMEMPOOL);
 unsigned long SbvNextEx(tagBV *, tagSBVNEXTPOS *);

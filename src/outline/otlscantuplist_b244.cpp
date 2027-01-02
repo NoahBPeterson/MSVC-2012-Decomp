@@ -1,5 +1,6 @@
 // build: ltcg /EHs-c-
 // Looks through the instructions of an outlined function for what its symbol and its attributes have to say.
+#include "symlist.h"
 #include "module.h"
 #include "fesymbol.h"
 #include "func.h"
@@ -11,10 +12,6 @@ struct tagSYM;
 struct tagSYMTAB;
 struct tagBESYMTAB;
 
-struct tagSYMLIST {
-    tagSYMLIST *next;
-    tagSYMBOL *symbol;
-};
 // One node of the debug-scope list.
 struct DebugScope {
     int level;
@@ -33,8 +30,6 @@ struct OutlinedProc {
     char field_c[0x35];
     unsigned char field_41;             // +0x41
 };
-#pragma pack(push, 1)
-#pragma pack(pop)
 
 // The part of the thread's state that starts at 8.
 // The state of the thread, defined here so that this file's own link puts it at 0 as in the original.

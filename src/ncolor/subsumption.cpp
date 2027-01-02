@@ -2,6 +2,7 @@
 // Copies that need not be: the two values of a register copy become one when neither is changed while the other is
 // still needed. The callees are here too, because the code relies on the registers and thread-local variables that
 // they leave alone.
+#include "ncolranges.h"
 #include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
@@ -12,16 +13,6 @@ extern const BitWord BIT_masks[];
 // A value that wants a register. A part of a wider one (al in eax) names the whole of it in home.
 enum { SYM_AUTO = 3 };
 
-struct tagNCOLTUPNUMLIST {
-    tagNCOLTUPNUMLIST *next;
-    unsigned position;                              // 0x4
-};
-struct tagNCOLTUPRGN {
-    tagNCOLTUPRGN *next;
-    tagNCOLTUPRGN *prev;
-    unsigned start;                                 // 0x8
-    unsigned end;                                   // 0xc
-};
 struct NColLoad {
     NColLoad *next;
     char pad_4[0x10];
@@ -228,7 +219,7 @@ __declspec(noinline) int NColCandUsedInLife(tagNCOLLIFETIME *a, tagNCOLLIFETIME 
     return 0;
 }
 
-// @ 0x1009ab40 forced 0,1,2,3,4,5,6,7,20,21,22,23,24,25,26,27,36,37,38,39,40,41,42,44,46,48,54,55,8,9,10,11,12,18,19,33,34,56,57,58,59,35,17,43,45,28,29,30,31,32,49,50,51,53,52/13,14,15,16,47; shrinkwrap off; reg t642#1 ebx; prio t644#1 38; recalc _homeSize off; reg _copy$1#2 ecx; reg _copy$1#3 ecx; corder tv629 < _def$1$11015
+// @ 0x1009ab40 forced 0,1,2,3,4,5,6,7,20,21,22,23,24,25,26,27,36,37,38,39,40,41,42,44,46,48,54,55,8,9,10,11,12,18,19,33,34,56,57,58,59,35,17,43,45,28,29,30,31,32,49,50,51,53,52/13,14,15,16,47; shrinkwrap off; reg t642#1 ebx; prio t644#1 38; recalc _homeSize off; reg _copy$1#2 ecx; reg _copy$1#3 ecx; corder tv629 < _def$1$11043
 // slots; and the original saves ebx, esi and edi before the count test, this build after it (docs/codegen.md, the profile).
 void NColSubsumption(unsigned count)
 {

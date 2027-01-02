@@ -1,10 +1,6 @@
+#include "symlist.h"
 #include "symtab.h"
 #include "context.h"
-
-struct tagSYMLIST {
-    tagSYMLIST *next;
-    tagSYMBOL *symbol;
-};
 
 enum PutSymFlags { PUT_DEFAULT = 0 };
 tagSYMBOL *putsym(tagSYMTAB *, tagSYMBOL *, PutSymFlags);

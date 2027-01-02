@@ -1,5 +1,6 @@
 // build: ltcg
 // The one definition of a lifetime that reaches a load.
+#include "ncolranges.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
@@ -8,10 +9,6 @@ CHECKED_READ(defs)
 CHECKED_READ(next)
 CHECKED_READ(opcode)
 
-struct tagNCOLTUPNUMLIST {
-    tagNCOLTUPNUMLIST *next;
-    unsigned num;
-};
 struct tagNCOLLIFETIME {
     char pad_0[0x14];
     tagNCOLTUPNUMLIST *defs;
@@ -30,7 +27,7 @@ __declspec(noinline) int NColInterveningDef(unsigned a, unsigned b, tagNCOLTUPNU
 {
     unsigned block = tlsContext.blockOf[b];
     for (; list; list = list->next) {
-        unsigned num = list->num;
+        unsigned num = list->position;
         if (num == a || tlsContext.blockOf[num] != block)
             continue;
         if (num < b ? (a < num || a >= b) : (a >= b && a < num))
@@ -54,7 +51,7 @@ unsigned NColUniqueReachingDef(tagNCOLLIFETIME *life, tagNCOLLOAD *load, unsigne
     if (p) {
         unsigned *defs = base;
         do {
-            unsigned def = p->num;
+            unsigned def = p->position;
             if ((def == pos && (load->flags & 1)) ||
                 (NColPointReachesPoint(def, pos) && !NColInterveningDef(def, pos, life->defs))) {
                 if (base) {

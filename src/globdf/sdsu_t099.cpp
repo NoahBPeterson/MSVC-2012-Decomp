@@ -46,8 +46,8 @@ static __forceinline void CopyLiveOut(tagBV *dst, tagBV *src)
             prev = SbvAddNode(dst, prev);
         }
         prev->firstBit = in->firstBit;
-        prev->low = in->low;
-        prev->high = in->high;
+        prev->bitsLo = in->bitsLo;
+        prev->bitsHi = in->bitsHi;
         in = in->next;
     }
     while (out) {

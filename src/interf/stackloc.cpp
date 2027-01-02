@@ -1,10 +1,6 @@
 // Is a stack location in an interface set, directly or through a symbol it overlays.
+#include "symlist.h"
 #include "internal.h"
-
-struct tagSYMLIST {
-    tagSYMLIST *next;       // +0
-    tagSYM *sym;            // +4
-};
 
 int __fastcall ItfIsMemberOfPas(tagSYM *sym, unsigned pas);
 tagSYMLIST *__fastcall StkGetOverlayedSyms(tagSYM *sym);

@@ -1,6 +1,7 @@
 // build: ltcg /GS
 // The final pass of lowering over the instructions of a function (finlower.obj): copies of a register to itself go,
 // and instructions get shorter forms of the same effect.
+#include "sbv.h"
 #include "block.h"
 #include "func.h"
 #include "bitvector.h"
@@ -37,12 +38,6 @@ struct tagSYM {
 };
 
 extern const BitWord BIT_clear_masks[];
-#pragma pack(push, 4)
-struct tagSBVNEXTPOS {
-    tagSBV *node;
-    BitWord remaining;
-};
-#pragma pack(pop)
 
 class Tuple {
 public:

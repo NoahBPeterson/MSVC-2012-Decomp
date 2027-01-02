@@ -1,5 +1,6 @@
 // build: ltcg
 // Whether a lifetime's definition at a position needs no load.
+#include "ncolranges.h"
 #include "fleet/ncolor_internal_s003.h"
 #include "accessors.h"
 #include "context.h"
@@ -14,11 +15,6 @@ struct tagSYM {
     int offset;                                     // 0x28: in the home symbol
     char pad3[0xc];
     unsigned candidate;                             // 0x38
-};
-
-struct tagNCOLTUPNUMLIST {
-    tagNCOLTUPNUMLIST *next;
-    unsigned position;                              // 0x4
 };
 
 struct tagNCOLLIFETIME {

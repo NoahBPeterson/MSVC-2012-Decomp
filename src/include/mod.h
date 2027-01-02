@@ -1,4 +1,5 @@
 // Structures used by mod.obj: symbols, modules, and the two symbol tables.
+#include "symlist.h"
 #include "context.h"
 #include "access.h"
 #pragma once
@@ -17,10 +18,6 @@ struct tagGLOBALREF {
 };
 
 // A singly linked list of symbols, allocated from pool 0x11.
-struct tagSYMLIST {
-    tagSYMLIST *next;
-    tagSYMBOL *symbol;
-};
 
 // A bucket of the name -> symbol hash table. The key is the hash of the name.
 struct tagHASHBUCKET {

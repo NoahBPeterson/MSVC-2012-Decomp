@@ -1,16 +1,9 @@
 // build: ltcg
 // A singleton can fold only when its definition and use lists permit replacing the register.
+#include "ncolranges.h"
 #include "tuple.h"
 #include "context.h"
 struct tagBV;
-struct tagNCOLTUPNUMLIST {
-    tagNCOLTUPNUMLIST *next;
-    unsigned position;
-};
-struct tagNCOLTUPRGN {
-    tagNCOLTUPRGN *next, *prev;
-    unsigned start, end;
-};
 struct tagNCOLREGION {
     char pad_0[0x10];
     tagNCOLTUPRGN *ranges;

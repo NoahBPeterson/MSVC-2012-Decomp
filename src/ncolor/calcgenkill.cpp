@@ -1,5 +1,6 @@
 // build: ltcg
 // Scan each block backwards. A write removes the leaf's later uses from live-in.
+#include "symlist.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
@@ -8,10 +9,6 @@
 
 // Keep the leaf_bits.cpp implementation visible to LTCG so it can omit
 // the unused write/read parameter at both calls.
-struct tagPAS {
-    tagPAS *next;
-    tagSYM *sym;
-};
 tagPAS *ItfGetPas(unsigned);
 
 unsigned NColDdsGetSymBits(tagSYM *);

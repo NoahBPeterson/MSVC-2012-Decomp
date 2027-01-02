@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t-
 // Remaining outline.obj functions, recorded as open pending a byte-exact source.
+#include "sbv.h"
 #include "module.h"
 #include "block.h"
 #include "symbol.h"
@@ -169,7 +170,6 @@ void __fastcall OtlCreateMetadataForOutlinee(tagFUNC *a, tagFUNC *b)
 }
 
 // Where a walk over the bits of a tagBV stands.
-struct tagSBVNEXTPOS { void *node; unsigned bits[2]; };
 enum { REGISTER_COUNT = 364, NO_BIT = -1 };
 
 tagBESYMTAB *SymSwapSymtab(tagBESYMTAB *);

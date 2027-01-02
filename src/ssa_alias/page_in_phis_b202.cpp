@@ -1,5 +1,6 @@
 // build: ltcg /O2
 // SsaGoptPageInPhis (ssa_alias.obj): the phis at the start of a block, for the names that wait there.
+#include "sbv.h"
 #include "arc.h"
 #include "block.h"
 #include "bitvector.h"
@@ -67,13 +68,6 @@ struct tagOPTRENAME {
     tagBLOCK *block;                                    // 0x04
     Tuple *def;                                         // 0x08
 };
-
-#pragma pack(push, 4)
-struct tagSBVNEXTPOS {
-    tagSBV *node;                                       // 0x00
-    BitWord bits;                                       // 0x04, not visited yet
-};
-#pragma pack(pop)
 
 extern const BitWord BIT_masks[];
 extern const BitWord BIT_clear_masks[];
@@ -367,7 +361,7 @@ void SsaGoptPageInPhis(tagBLOCK *block, tagBLOCK *from, SSACLASS cls)
         if (i == ~0UL)
             return;
         CContext *state = &tlsContext;
-        BitWord bits = pos.bits;
+        BitWord bits = pos.remaining;
         tagSBV *node = pos.node;
         for (; i != ~0UL; i = NextBit<0>(node, bits)) {
             tagOPTRENAME *ren = state->killsBySymbol[i];
@@ -381,7 +375,7 @@ void SsaGoptPageInPhis(tagBLOCK *block, tagBLOCK *from, SSACLASS cls)
             block->constPhisOne = NewSet();
         unsigned long i = SbvNextEx(tlsContext.tls_11478, &pos);
         if (i != ~0UL) {
-            BitWord bits = pos.bits;
+            BitWord bits = pos.remaining;
             tagSBV *node = pos.node;
             for (; i != ~0UL; i = NextBit<1>(node, bits)) {
                 tagOPTRENAME *ren = tlsContext.stacks[i];

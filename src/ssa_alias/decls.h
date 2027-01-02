@@ -1,6 +1,7 @@
 // Shared types and declarations for the renaming passes of ssa_alias.obj.
 // Offsets are read off the code of 17.00.61030.
 #pragma once
+#include "sbv.h"
 #include "arc.h"
 #include "func.h"
 #include "block.h"
@@ -41,15 +42,6 @@ struct tagOPTRENAME {
 
 #pragma pack(push, 4)
 // A sparse bit vector: a sorted chain of 64-bit words.
-struct tagSBV {
-    unsigned long firstBit;                             // 0x00
-    BitWord bits;                                       // 0x04
-    tagSBV *next;                                       // 0x0c
-};
-struct tagSBVNEXTPOS {
-    tagSBV *node;                                       // 0x00
-    BitWord bits;                                       // 0x04, not visited yet
-};
 #pragma pack(pop)
 
 struct tagBV {

@@ -1,6 +1,8 @@
 // interf.obj: the PAS map table and the symbol alias info built from it.
 // The thread state, the map table entry and the bit vectors are declared here
 // the way the surrounding interf sources do (src/interf/pasinterf.cpp, buildpaslists.cpp).
+#include "symlist.h"
+#include "sbv.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
@@ -18,20 +20,9 @@ struct PasField {           // one 16-byte entry of the PAS map table
     unsigned offset;        // +0xc
 };
 
-#pragma pack(push, 4)
-struct tagSBVNEXTPOS {
-    tagSBV *node;
-    BitWord remaining;
-};
-#pragma pack(pop)
-
 enum tagMEMPOOL { PERMANENT = 0, INTERF = 8, TEMP = 9 };
 
 struct tagSYM;
-struct tagPAS {
-    tagPAS *next;
-    tagSYM *sym;
-};
 
 // A back-end symbol, 0x64 bytes (its layout is in src/interf/sympoints.cpp).
 struct tagSYM {

@@ -69,21 +69,21 @@ void ColorOnEntry(tagFUNC *func, _tag_NSYMLIST *big, _tag_NSYMLIST *small, _tag_
     }
     tagSYMLIST *node = small->head;
     while (node) {
-        tagSYMBOL *sym = node->sym;
+        tagSYMBOL *sym = node->symbol;
         tagSYMBOL *last = sym;
         unsigned size = SSGetBESym(sym)->size;
         unsigned bits = CeilDiv(size, 8);
         unsigned __int64 mask = BitPattern(size, MT_BITS, 2);
         for (node = node->next; node; node = node->next) {
-            if (!NextMaskFits(func, last, node->sym, bits))
+            if (!NextMaskFits(func, last, node->symbol, bits))
                 break;
-            unsigned __int64 pattern = BitPattern(SSGetBESym(node->sym)->size, MT_BITS, 2);
-            unsigned count = CeilDiv(SSGetBESym(node->sym)->size, 8);
+            unsigned __int64 pattern = BitPattern(SSGetBESym(node->symbol)->size, MT_BITS, 2);
+            unsigned count = CeilDiv(SSGetBESym(node->symbol)->size, 8);
             __assume(count != ~0u);         // keeps the call here
-            unsigned gap = NumZeroBits(last, node->sym);
+            unsigned gap = NumZeroBits(last, node->symbol);
             mask |= pattern << (gap + bits);
             bits += gap + count;
-            last = node->sym;
+            last = node->symbol;
         }
         ColorLocal(func, sym, bits, mask, first);
     }

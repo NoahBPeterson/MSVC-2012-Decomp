@@ -1,12 +1,9 @@
 // build: /Ob1
+#include "sbv.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 
-struct tagSBVNEXTPOS {
-    void *node;
-    unsigned bits0, bits1;
-};
 unsigned long SbvNextEx(tagBV *, tagSBVNEXTPOS *);
 tagSYM *SymKeyToSym(unsigned long);
 unsigned char SbvTestBit(tagBV *, unsigned long);

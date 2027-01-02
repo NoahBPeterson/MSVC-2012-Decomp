@@ -1,5 +1,6 @@
 // The end of the bottom-up pass over the call graph: with a profile, reads it, decides what to inline and lays out the
 // functions.
+#include "symlist.h"
 #include "fesymbol.h"
 #include "context.h"
 struct tagCALLGRAPHNODE;
@@ -27,10 +28,6 @@ struct tagCALLGRAPHNODE {
     };
 };
 #pragma pack(pop)
-struct tagSYMLIST {
-    tagSYMLIST *next;
-    tagSYMBOL *symbol;
-};
 enum {
     CGN_12 = 0xc,               // cleared here for every node
     CGN_PROFILED = 0x100

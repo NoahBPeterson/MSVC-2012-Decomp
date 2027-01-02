@@ -1,6 +1,7 @@
 // build: ltcg /GS
 // Five of the six kinds of memory operation (the sixth is in genmemoryop.cpp): one read or write when the address
 // has a single target, a switch over the targets otherwise.
+#include "sbv.h"
 #include "symbol.h"
 #include "tuple.h"
 #include <map>
@@ -10,11 +11,6 @@
 #include "intrinfo.h"
 enum BASE_TYPE_ID_TYPE { BT_INVALID };
 struct tagBV;
-struct tagSBVNEXTPOS {
-    tagBV *words;
-    unsigned long number;
-    unsigned long bits;
-};
 struct ptrInfo {
     int isBuffer;
     int isWritten;

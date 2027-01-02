@@ -1,7 +1,7 @@
+#include "sbv.h"
 #include "bitvector.h"
 #include "call_types.h"
 enum tagMEMPOOL { GraphPool = 8, AnalysisPool = 18 };
-struct tagSBVNEXTPOS { unsigned state[3]; };
 struct tagL2SYMTAB { tagSYMBOL *buckets[0x4000]; };
 extern tagL2SYMTAB L2Symtab;
 template <class T, class Validation> class AccessControlled { public: T value; };

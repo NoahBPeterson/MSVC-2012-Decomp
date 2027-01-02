@@ -1,13 +1,10 @@
 // Populate points-at lists and dense bit vectors for the setjmp sites
 // and for each function interference entry.
+#include "symlist.h"
 #include "symbol.h"
 #include "context.h"
 enum tagMEMPOOL { DefaultPool, SetPool };
 struct tagBV;
-struct tagPAS {
-    tagPAS *next;
-    tagSYM *sym;
-};
 struct tagSETJMPLIST {
     tagSETJMPLIST *next;
     tagBV *snapshot;

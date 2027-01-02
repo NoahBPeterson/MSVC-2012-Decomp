@@ -5,6 +5,7 @@
 // that reach this point and the uses seen since. GoptSingleUseCpropUse decides at each use whether one of those
 // assignments can be folded into it, marks it COPY_FOLDS and puts it on the symbol's `folds`. Whatever makes a fold
 // wrong or useless afterwards marks the assignment COPY_STAYS, and that is final.
+#include "sbv.h"
 #include "arc.h"
 #include "fesymbol.h"
 #include "func.h"
@@ -24,10 +25,6 @@ enum {
 };
 
 enum { FIRST_OPCODE_TABLE = 0x528 };
-
-struct tagSBVNEXTPOS {
-    int field_0[3];
-};
 
 #define END_OF_ACTIVE ((tagSYM *)-1)                // ends the list through tagSYM::nextActive
 

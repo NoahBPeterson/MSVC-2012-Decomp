@@ -1,4 +1,5 @@
 // Detach the range following the one at first and redirect the affected block entries.
+#include "ncolranges.h"
 #include "symbol.h"
 #include "context.h"
 enum { NUM_REGS = 0x16c };
@@ -9,10 +10,6 @@ static __forceinline bool overlaps(tagSYM *a, tagSYM *b)
     return a == b || (a->offset < b->offset + b->size && b->offset < a->offset + a->size);
 }
 
-struct tagNCOLTUPRGN {
-    tagNCOLTUPRGN *next, *prev;
-    unsigned start, end;
-};
 char *getmem(unsigned, unsigned);
 struct tagNCOLPHYSREGAVAILS {
     tagNCOLPHYSREGAVAILS *next;

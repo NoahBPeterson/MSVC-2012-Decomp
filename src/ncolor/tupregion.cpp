@@ -1,12 +1,6 @@
 // Keeping a region's list of tup ranges sorted by its first tup.
+#include "ncolranges.h"
 #include "pool.h"
-
-struct tagNCOLTUPRGN {
-    tagNCOLTUPRGN *next;                            // 0x0
-    char field_4[4];
-    unsigned start;                                 // 0x8: first tup
-    unsigned end;                                   // 0xc: last tup, inclusive
-};
 
 struct tagNCOLREGION {
     char field_0[0x10];

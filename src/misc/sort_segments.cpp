@@ -1,12 +1,7 @@
+#include "symlist.h"
 #include "fesymbol.h"
 #include "staticvalue.h"
 
-struct tagSYMLIST {
-    tagSYMLIST *next;
-    tagSYMBOL *symbol;
-};
-#pragma pack(push, 1)
-#pragma pack(pop)
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoDataSort;

@@ -1,5 +1,6 @@
 // Small walks of the new register allocator: the parent chain of a hot zone, a tup-number list, the range
 // a tup falls in, outgoing block edges, and the physical register assigned where a value appears.
+#include "ncolranges.h"
 #include "arc.h"
 #include "block.h"
 #include "ncolor.h"
@@ -8,18 +9,8 @@ struct tagNCOLLIFETIME;
 
 // A run of tups in one region, chained off tagNCOLREGION::field_10 (the shared header types that field int;
 // NColOnlySingletonTupRgns reads it as the head of this chain).
-struct tagNCOLTUPRGN {
-    tagNCOLTUPRGN *next;                        // 0x0
-    tagNCOLTUPRGN *prev;
-    unsigned start;                             // 0x8: first tup of the range
-    unsigned end;                               // 0xc: last tup of the range, inclusive
-};
 
 // A chain of tup numbers.
-struct tagNCOLTUPNUMLIST {
-    tagNCOLTUPNUMLIST *next;                    // 0x0
-    unsigned num;                               // 0x4
-};
 
 // Hot zones. hotzones.cpp names offset 0 left; NColHotZoneIsParent walks this chain looking for a given
 // zone, so it is named parent here.
@@ -46,7 +37,7 @@ int NColHotZoneIsParent(tagHOTZONE *photz, tagHOTZONE *photzWalk)
 void NColRemoveFromTupList(tagNCOLTUPNUMLIST **pptnl, unsigned num)
 {
     for (; *pptnl; pptnl = &(*pptnl)->next)
-        if ((*pptnl)->num == num)
+        if ((*pptnl)->position == num)
             break;
     *pptnl = (*pptnl)->next;
 }

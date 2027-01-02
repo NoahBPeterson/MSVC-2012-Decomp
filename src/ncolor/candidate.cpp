@@ -1,5 +1,6 @@
 // build: /GS
 // Allocating one value: can its definition be repeated at the uses, then a register for region after region.
+#include "ncolranges.h"
 #include "symbol.h"
 #include <malloc.h>
 #include "context.h"
@@ -7,16 +8,6 @@
 struct tagBV;
 struct tagNCOLPHYSREGAVAILS;
 
-struct tagNCOLTUPNUMLIST {
-    tagNCOLTUPNUMLIST *next;
-    unsigned position;                              // 0x4
-};
-struct tagNCOLTUPRGN {
-    tagNCOLTUPRGN *next;
-    tagNCOLTUPRGN *prev;
-    unsigned start;                                 // 0x8
-    unsigned end;                                   // 0xc
-};
 struct tagNCOLREGION {
     tagNCOLREGION *next;
     char pad_4[0xc];

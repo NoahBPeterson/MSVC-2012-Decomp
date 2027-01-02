@@ -132,7 +132,7 @@ void SsaLoptTerminatePartials(tagBLOCK *block)
     unsigned long i = SbvNextEx(tlsContext.stacksInUse, &pos);
     if (i == ~0UL)
         return;
-    BitWord bits = pos.bits;
+    BitWord bits = pos.remaining;
     tagSBV *node = pos.node;
     for (; i != ~0UL; i = NextBit3(node, bits)) {
         tagOPTRENAME *ren = tlsContext.killsBySymbol[i];

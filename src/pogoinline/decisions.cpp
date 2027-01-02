@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 // Decides which calls of a profiled function are inlined, the most useful ones first.
+#include "sbv.h"
 #include "partial_inline.h"
 #include "context.h"
 
@@ -11,10 +12,6 @@ public:
     __forceinline T operator=(T other) { return value = other; }
 };
 
-struct tagSBV {
-    char pad_0[0xc];
-    tagSBV *next;                                       // 0xc
-};
 // The chunks of a bit vector, and the free ones of every pool.
 struct tagBVList {
     tagSBV *first;

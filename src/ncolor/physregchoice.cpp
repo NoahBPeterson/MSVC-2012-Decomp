@@ -1,5 +1,6 @@
 // build: ltcg
 // Which of the registers a region may use is free over the whole region.
+#include "ncolranges.h"
 #include "symbol.h"
 #include "bitvector.h"
 #include "tuple.h"
@@ -13,16 +14,6 @@ extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
 // A candidate or a physical register. Registers that share bits hang on one chain from the widest of them.
 
-struct tagNCOLTUPNUMLIST {
-    tagNCOLTUPNUMLIST *next;
-    unsigned position;                              // 0x4
-};
-struct tagNCOLTUPRGN {
-    tagNCOLTUPRGN *next;
-    tagNCOLTUPRGN *prev;
-    unsigned start;                                 // 0x8
-    unsigned end;                                   // 0xc
-};
 struct tagNCOLREGION {
     tagNCOLREGION *next;
     char pad_4[0xc];

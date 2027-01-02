@@ -1,13 +1,10 @@
 // Marks the callees of a function as bottom-up safe before it is read.
+#include "symlist.h"
 #include "context.h"
 #include "fesymbol.h"
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 struct tagSYMBOL;
-struct tagSYMLIST {
-    tagSYMLIST *next;      // 0x00
-    tagSYMBOL *sym;        // 0x04
-};
 struct IncomingEdge {
     IncomingEdge *next;    // 0x00
     char field_4[8];
@@ -90,14 +87,14 @@ void MTDependencyGraph::MarkCalleesBottomupSafe(tagSYMBOL *sym)
     if (CompilingDynamicInitializer())
         return;
     for (IncomingEdge *edge = ((ScheduleInfo *)sym->field_58_callgraphnode)->incoming; edge; edge = edge->next) {
-        tagSYMBOL *callee = edge->source->sym;
+        tagSYMBOL *callee = edge->source->symbol;
         bool viaThunk = false;
         if (PogoMasterFlag.value && callee->thunk && (callee->flags_ae & 8)) {
             callee = callee->thunk;
             viaThunk = true;
         }
         for (tagSYMLIST *dep = callee->deps; dep; dep = dep->next) {
-            if (dep->sym != sym)
+            if (dep->symbol != sym)
                 continue;
             // SSMarkIsBottomUpSafe(callee), inlined. The __assume keeps the pointer to the state a value of its own.
             CContext *state = &tlsContext;

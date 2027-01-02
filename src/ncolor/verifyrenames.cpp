@@ -1,3 +1,4 @@
+#include "symlist.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
@@ -6,10 +7,6 @@
 
 unsigned NColDdsGetLeafBits(Tuple *, int);
 
-struct tagPAS {
-    tagPAS *next;
-    tagSYM *sym;
-};
 tagPAS *ItfGetPas(unsigned);
 int NColDdsIsSafeKill(Tuple *, Tuple *);
 void NColDdsDeleteCand(tagSYM *);

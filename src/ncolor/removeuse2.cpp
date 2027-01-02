@@ -1,10 +1,7 @@
 // build: ltcg
 // Drop a use from the lifetime and from the first region that covers its position.
+#include "ncolranges.h"
 struct Range;
-struct tagNCOLTUPNUMLIST {
-    tagNCOLTUPNUMLIST *next;                    // 0x0
-    unsigned num;                               // 0x4
-};
 
 struct LifeRegion {
     LifeRegion *next;                           // 0x0
@@ -35,7 +32,7 @@ struct tagNCOLLIFETIME {
 void NColRemoveFromTupList(tagNCOLTUPNUMLIST **list, unsigned position)
 {
     tagNCOLTUPNUMLIST *p;
-    while ((p = *list) != 0 && p->num != position)
+    while ((p = *list) != 0 && p->position != position)
         list = &p->next;
     *list = (*list)->next;
 }
@@ -46,7 +43,7 @@ void NColRemoveUse(tagNCOLLIFETIME *life, unsigned point)
     NColRemoveFromTupList(&life->uses, point);
     NColRemoveFromTupList(&life->appearances, point);
     if (point == life->first)
-        life->first = life->appearances->num;
+        life->first = life->appearances->position;
     for (LifeRegion *r = life->regions; r; r = r->next) {
         Range *range;
         for (range = r->ranges; range; range = range->next)

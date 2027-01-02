@@ -6,6 +6,7 @@
 // block's live-out and joins its dead-out.
 // Ported from the 2005 compiler's globdf.c (globdf.obj), with the helpers the
 // 2012 build inlines written out as statics.
+#include "sbv.h"
 #include "loop.h"
 #include "block.h"
 #include "symbol.h"
@@ -20,10 +21,6 @@ struct tagSYMTAB;
 #pragma pack(push, 4)
 
 // SbvNextEx's cursor: one node and the bits left in it.
-struct tagSBVNEXTPOS {
-    tagSBV *node;
-    unsigned __int64 remaining;
-};
 #pragma pack(pop)
 
 

@@ -1,4 +1,5 @@
 // build: /Ob1 /EHs-c-
+#include "sbv.h"
 #include "ref_analysis.h"
 #include "pool.h"
 #include <map>
@@ -15,10 +16,6 @@ protected:
 };
 class RefCountingOpt : public RefCounting {
     bool LifetimeIsMerged(int, tagBV *);
-};
-struct tagSBVNEXTPOS {
-    void *node;
-    unsigned remaining[2];
 };
 unsigned char SbvTestAndSetBit(tagBV *, unsigned long);
 unsigned long SbvNextEx(tagBV *, tagSBVNEXTPOS *);

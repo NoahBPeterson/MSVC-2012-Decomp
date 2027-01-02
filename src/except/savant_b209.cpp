@@ -1,5 +1,6 @@
 // except.obj, p2symtab.obj and wpatd.obj pieces (batch 209).
 // build: /EHs-c- /GS /Zc:wchar_t-
+#include "symlist.h"
 #include "callgraph.h"
 #include "fesymbol.h"
 #include "block.h"
@@ -14,8 +15,6 @@ enum tagMEMPOOL;
 
 // A symbol as the SEH code reads it: the label tuple's symbol carries the
 // nesting level at 0x3b, and a tuple's src symbol its kind at 0x35.
-#pragma pack(push, 1)
-#pragma pack(pop)
 
 // The SEH record a try/catch/leave tuple points at (Tuple::field_3c).
 struct tagSEHINFO {
@@ -167,9 +166,6 @@ void __fastcall preprocess_SEH(tagFUNC *func)
 // ---------------------------------------------------------------------------
 // p2symtab.obj: walking the symbol table with a context and a visitor.
 
-#pragma pack(push, 1)
-#pragma pack(pop)
-
 struct tagSYMTAB {
     tagSYMBOL *buckets[0x400];
 };
@@ -277,12 +273,6 @@ typedef void (__fastcall *Visitor)(void *, tagSYMBOL *);
 
 struct tagBV;
 
-struct tagSYMLIST {
-    tagSYMLIST *next;         // 0x00
-    tagSYMBOL *sym;           // 0x04
-};
-
-
 class ValidateNoWorkerWrite;
 class ValidateNoWorkerAccess;
 class ValidateNoWorkerRead;
@@ -354,7 +344,7 @@ void __fastcall WpaTopDown(tagSYMLIST *list)
             if (!(module->field_388 & 4)) {
                 tagSYMLIST *item = (tagSYMLIST *)getmem(0x12, 8);
                 item->next = list;
-                item->sym = sym;
+                item->symbol = sym;
                 list = item;
                 sym->node->flags &= ~0xc;
             }
@@ -365,7 +355,7 @@ void __fastcall WpaTopDown(tagSYMLIST *list)
         ResetContext();
         if (!list)
             break;
-        sym = list->sym;
+        sym = list->symbol;
         ((void *&)tlsContext.funcSymbol) = sym;
         tlsContext.module = sym->module;
         ((int &)tlsContext.moduleName) = (int)tlsContext.module->id;

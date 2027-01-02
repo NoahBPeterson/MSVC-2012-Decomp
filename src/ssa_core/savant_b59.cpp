@@ -1,6 +1,7 @@
 // SSA core peepholes and late size optimisations.
 // The tuple layout is read off 17.00.61030; it repeats what ssa.h has, plus the members these functions call.
 
+#include "symlist.h"
 #include "symbol.h"
 #include "func.h"
 #include "block.h"
@@ -10,26 +11,11 @@
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
-
-
-
-
-
-
-struct tagSYMLIST {
-    tagSYMLIST *next;               // 0x00
-    Tuple *field_4;                 // 0x04
-};
-
-
-
-
 template<class T> T *__fastcall MscListNew(int pool, T **freeList);
 template tagSYMLIST *__fastcall MscListNew<tagSYMLIST>(int, tagSYMLIST **);
 
 // ---------------------------------------------------------------------------------------------------------------
 // Late size optimisation
-
 
 extern const TupleType g_103e7370;
 extern const TupleType g_103e736c;
@@ -216,7 +202,6 @@ struct tagTUPLIST {
     tagTUPLIST *next;               // 0x00
     Tuple *tuple;                   // 0x04
 };
-
 
 extern const TupleType g_103e7370;
 extern const TupleType g_103e736c;

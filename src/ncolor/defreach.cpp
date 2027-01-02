@@ -1,5 +1,6 @@
 // build: ltcg
 // Propagate a reaching definition through the blocks in the requested interval.
+#include "ncolranges.h"
 #include "arc.h"
 #include "block.h"
 #include "accessors.h"
@@ -9,10 +10,6 @@ CHECKED_READ(source)
 CHECKED_READ(number_u)
 CHECKED_READ(position)
 
-struct tagNCOLTUPNUMLIST {
-    tagNCOLTUPNUMLIST *next;
-    unsigned position;
-};
 struct tagNCOLLIFETIME {
     char pad_0[0x14];
     tagNCOLTUPNUMLIST *defs;

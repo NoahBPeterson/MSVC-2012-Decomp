@@ -1,13 +1,10 @@
 // Settles what an outlined function owes: new dependencies, waiting functions and the parent's count.
+#include "symlist.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "context.h"
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
-struct tagSYMLIST {
-    tagSYMLIST *next;
-    tagSYMBOL *sym;
-};
 class MTDependencyGraph {
     tagSYMBOL *symbols;
     tagSYMBOL *first;
@@ -23,8 +20,6 @@ struct OutlinedProc {
     char field_8[0x10];
     long *pending;
 };
-#pragma pack(push, 1)
-#pragma pack(pop)
 template<class T> class WorkQueueBase {
 public:
     void Enqueue(T);
@@ -43,7 +38,7 @@ bool MTDependencyGraph::DoOutlineFunctionBookKeeping(tagSYMBOL *sym)
         isNew = true;
         if (CGnodes.value && !tlsContext.tls_dd00) {
             for (tagSYMLIST *link = ((tagSYMLIST *&)tlsContext.tls_11568); link; link = link->next)
-                AddEdge(link->sym, sym);
+                AddEdge(link->symbol, sym);
         }
     } else {
         isNew = false;
@@ -51,7 +46,7 @@ bool MTDependencyGraph::DoOutlineFunctionBookKeeping(tagSYMBOL *sym)
     CContext *state = &tlsContext;
     __assume(state != 0);
     for (tagSYMLIST *link = ((tagSYMLIST *&)state->tls_11568); link; link = link->next)
-        g_WorkQueue.value->Enqueue(link->sym);
+        g_WorkQueue.value->Enqueue(link->symbol);
     if (!isNew) {
         OutlinedProc *outline = sym->outline;
         if (outline && outline->field_4)

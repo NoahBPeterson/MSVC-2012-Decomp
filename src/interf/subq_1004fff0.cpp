@@ -1,6 +1,8 @@
 // build: ltcg /Ob1
 // ItfFuncInterf2 (interf.obj): walks a function's code once more after ItfSummarizeFuncInterf and records for its
 // callers which globals it writes and reads, directly or through what it calls, and whether it always returns.
+#include "symlist.h"
+#include "sbv.h"
 #include "fesymbol.h"
 #include "bottomup.h"
 #include "func.h"
@@ -14,10 +16,6 @@
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 
-struct tagSBVNEXTPOS {
-    void *node;
-    unsigned bits[2];
-};
 enum tagMEMPOOL { MEMPOOL_SUMMARY = 5, MEMPOOL_LOCAL = 8 };
 struct tagSSRTREE;
 
@@ -27,15 +25,9 @@ struct tagCALLGRAPHNODE {
     BottomUpInformation bottomUp;   // 0x50
 };
 
-#pragma pack(push, 1)
-#pragma pack(pop)
 
 
 // The memory locations that belong to one number.
-struct tagPAS {
-    tagPAS *next;
-    tagSYM *sym;                    // 0x04
-};
 
 
 

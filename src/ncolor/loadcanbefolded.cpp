@@ -1,14 +1,11 @@
 // Whether the memory source of a load lifetime can be folded across a region's defs and uses.
+#include "ncolranges.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
 
 
-struct tagNCOLTUPNUMLIST {
-    tagNCOLTUPNUMLIST *next;                        // 0x00
-    unsigned num;                                   // 0x04
-};
 
 struct tagNCOLREGION {
     char pad_0[0x14];
@@ -57,7 +54,7 @@ int __fastcall NColSourceOfLoadCanBeFolded(tagNCOLREGION *region, tagNCOLLIFETIM
     if (tagNCOLTUPNUMLIST *def = region->defs) {
         CContext *st = &tlsContext;
         for (; def; def = def->next) {
-            Tuple *t = st->tuples[def->num];
+            Tuple *t = st->tuples[def->position];
             if (MscIsTupCopy(t, 0)) {
                 Tuple *dst = t->dst;
                 if (dst->kind == 1) {
@@ -75,7 +72,7 @@ int __fastcall NColSourceOfLoadCanBeFolded(tagNCOLREGION *region, tagNCOLLIFETIM
     if (tagNCOLTUPNUMLIST *use = region->uses) {
         CContext *st = &tlsContext;
         for (; use; use = use->next) {
-            Tuple *t = st->tuples[use->num];
+            Tuple *t = st->tuples[use->position];
             if (MscIsTupCopy(t, 0)) {
                 if (HasKind(t->src, 1)) {
                     Tuple *tdst = t->dst;

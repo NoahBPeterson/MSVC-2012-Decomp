@@ -1,5 +1,6 @@
 // build: ltcg
 // Keeping a candidate in memory instead of a register: what it costs, and whether it may be done.
+#include "ncolranges.h"
 #include "accessors.h"
 
 #include "tuple.h"
@@ -14,16 +15,6 @@ CHECKED_READ(ranges)
 struct SymHome {
     char pad_0[0x38];
     unsigned candidate;                             // 0x38
-};
-struct tagNCOLTUPRGN {
-    tagNCOLTUPRGN *next;
-    tagNCOLTUPRGN *prev;
-    unsigned start;                                 // 0x8
-    unsigned end;                                   // 0xc
-};
-struct tagNCOLTUPNUMLIST {
-    tagNCOLTUPNUMLIST *next;
-    unsigned position;                              // 0x4
 };
 struct tagNCOLREGION {
     char pad_0[0x14];

@@ -1,5 +1,6 @@
 // build: ltcg
 // Killing the values reaching a call.
+#include "sbv.h"
 #include "symbol.h"
 #include "tuple.h"
 #include <intrin.h>
@@ -8,19 +9,6 @@
 
 typedef unsigned __int64 BitWord;
 extern const BitWord BIT_clear_masks[];
-
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;                             // 0x00
-    BitWord bits;                                       // 0x04
-    tagSBV *next;                                       // 0x0c
-};
-
-struct tagSBVNEXTPOS {
-    tagSBV *node;                                       // 0x00
-    BitWord bits;                                       // 0x04, the bits of the node not visited yet
-};
-#pragma pack(pop)
 
 enum SSACLASS { SSACLASS_2 = 2 };
 
@@ -123,7 +111,7 @@ void SsaOptKillWithCall(Tuple *call, tagBLOCK *block, SSACLASS cls)
     if (i == ~0UL)
         return;
     tagSBV *node = pos.node;
-    BitWord bits = pos.bits;
+    BitWord bits = pos.remaining;
     do {
         tagOPTRENAME *top = ((tagOPTRENAME ** volatile&)tlsContext.stacks)[i];
         if (top && top->state != 3) {

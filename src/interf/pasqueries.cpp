@@ -1,8 +1,7 @@
 // Queries on the PAS index: value numbers, aggregate indices, indirect PAS flags.
+#include "symlist.h"
 #include "internal.h"
 #include "context.h"
-
-struct tagPAS { tagPAS *next; tagSYM *sym; };
 
 struct PasMapEntry {                                    // one 16-byte entry of the map table
     unsigned field_0;

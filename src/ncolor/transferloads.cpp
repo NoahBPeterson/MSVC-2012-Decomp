@@ -1,6 +1,7 @@
 // build: ltcg
 // Adding loads where a value moves between traces: for each nested block whose cluster lies outside the
 // given window, the point recorded for that cluster is split out of its region and loaded.
+#include "ncolranges.h"
 #include "context.h"
 struct tagBLOCK;
 #include "block.h"
@@ -11,17 +12,9 @@ struct BlockNest {
 };
 
 struct tagSYM;
-struct tagNCOLTUPRGN {
-    tagNCOLTUPRGN *next, *prev;
-    unsigned start, end;
-};
 struct tagNCOLRANGE {
     unsigned begin, end, firstAppear, lastAppear, weight;
     int stopsInside;
-};
-struct tagNCOLTUPNUMLIST {
-    tagNCOLTUPNUMLIST *next;
-    unsigned position;
 };
 struct tagNCOLLIFETIME {
     char pad_0[4];

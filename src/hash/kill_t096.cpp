@@ -1,17 +1,12 @@
 // build: ltcg /O2 /Oy-
 // hash.obj: records that writing one symbol makes the value of another stale.
+#include "sbv.h"
 #include <intrin.h>
 #pragma intrinsic(_BitScanForward)
 #include "valuehash.h"
 #include "context.h"
 
 // Where a walk over the bits of a vector stands.
-#pragma pack(push, 4)
-struct tagSBVNEXTPOS {
-    tagSBV *node;
-    unsigned __int64 remaining;
-};
-#pragma pack(pop)
 
 extern const unsigned __int64 BIT_clear_masks[];
 tagBV *BvAllocPbv(tagMEMPOOL pool);

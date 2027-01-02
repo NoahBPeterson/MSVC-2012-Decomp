@@ -1,4 +1,5 @@
 // SSA alias analysis: the end of the pass, forward vectors and store forwarding (ssa_alias.obj).
+#include "sbv.h"
 #include "alias.h"
 #include "accessors.h"
 #include "context.h"
@@ -13,7 +14,6 @@ struct USE { Tuple **link; Tuple *t; };
 struct USES { int count; int capacity; USE *uses; };
 
 
-struct tagSBVNEXTPOS { tagSBV *node; unsigned long bits[2]; };
 unsigned long SbvNextEx(tagBV *bv, tagSBVNEXTPOS *pos);
 tagSYM *SymKeyToSym(unsigned long key);
 void SsaColor(tagFUNC *func);

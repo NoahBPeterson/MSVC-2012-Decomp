@@ -1,10 +1,7 @@
 // Spreads the symbols of a list over the data cache: a symbol whose offset falls into the first line of a 64 KB block
 // is moved on by a line.
+#include "symlist.h"
 #include "symbol.h"
-struct tagSYMLIST {
-    tagSYMLIST *next;
-    tagSYM *sym;
-};
 
 // @ 0x10191030 forced 0,10,1,2,3,4,8,9,5,6,7; copyprop L13#1 off; copyprop L12#1 off; reg cacheSize ebx
 void data_cache_opt(tagSYMLIST *list)

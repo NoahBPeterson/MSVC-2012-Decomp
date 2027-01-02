@@ -1,4 +1,5 @@
 // The value hash table of hash.obj.
+#include "sbv.h"
 #include "context.h"
 #pragma once
 #include "func.h"
@@ -147,13 +148,6 @@ struct tagHASHENTRY {
     tagSYM *sym;                                   // 0x10
 };
 
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    unsigned __int64 bits;                         // 0x4
-    tagSBV *next;                                  // 0xc
-};
-#pragma pack(pop)
 struct tagBV {
     tagSBV *head;
     int pool : 8;                                  // 0x4

@@ -1,19 +1,13 @@
 // build: /GS /Oi
 // interf.obj: aliasing of exception-handling scopes (register allocation).
+#include "symlist.h"
+#include "sbv.h"
 #include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
 #include <string.h>
 #include "context.h"
-
-
-
-
-struct tagPAS {
-    tagPAS *next;                                    // 0x00
-    tagSYM *sym;                                     // 0x04
-};
 
 struct PasEntry {
     tagSYM *field_0;                                 // 0x00
@@ -110,18 +104,6 @@ void __fastcall ProcessEhAliasing(Tuple *first, Tuple *last, int, int doSrc, int
         }
     }
 }
-
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    unsigned __int64 bits;
-    tagSBV *next;
-};
-struct tagSBVNEXTPOS {
-    tagSBV *node;
-    unsigned __int64 remaining;
-};
-#pragma pack(pop)
 
 unsigned long SbvNextEx(tagBV *, tagSBVNEXTPOS *);
 tagPAS *AddToPas(tagPAS *, tagSYM *, int);

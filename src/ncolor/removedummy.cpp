@@ -1,13 +1,10 @@
 // build: ltcg
 // Remove the matching source for each component and update its use lists.
+#include "ncolranges.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagNCOLTUPNUMLIST {
-    tagNCOLTUPNUMLIST *next;
-    unsigned num;
-};
 struct tagNCOLREGION;
 struct tagNCOLLIFETIME {
     char pad_0[8];
@@ -48,7 +45,7 @@ void NColRemoveDummyComponentUses(Tuple *def, Tuple *t, unsigned pos)
 __declspec(noinline) void NColRemoveFromTupList(tagNCOLTUPNUMLIST **link, unsigned num)
 {
     tagNCOLTUPNUMLIST *item;
-    while ((item = *link) != 0 && item->num != num)
+    while ((item = *link) != 0 && item->position != num)
         link = &item->next;
     *link = (*link)->next;
 }

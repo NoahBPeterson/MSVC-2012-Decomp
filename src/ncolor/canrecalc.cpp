@@ -1,12 +1,9 @@
 // Whether a candidate's value can be computed again where it is needed, instead of being kept in memory.
+#include "ncolranges.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagNCOLTUPNUMLIST {
-    tagNCOLTUPNUMLIST *next;
-    unsigned position;                              // 0x4
-};
 struct tagNCOLLOAD {
     tagNCOLLOAD *next;
     char pad_4[0x10];

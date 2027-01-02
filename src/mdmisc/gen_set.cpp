@@ -1,4 +1,5 @@
 // The registers an instruction names, added to its block's gen set (mdmisc.obj).
+#include "sbv.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -7,16 +8,7 @@
 #include "context.h"
 #pragma intrinsic(_BitScanForward)
 
-#pragma pack(push, 4)
-struct tagSBVNEXTPOS {
-    tagSBV *node;                   // 0x00
-    BitWord remaining;              // 0x04
-};
-#pragma pack(pop)
-
 // An entry of the table of physical registers.
-
-
 
 extern const unsigned long RegAttrib[];     // bit 0: a vector register
 extern const BitWord BIT_clear_masks[];

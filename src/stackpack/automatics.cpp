@@ -1,15 +1,12 @@
 // build: ltcg
 // When reordering is enabled, build a temporary list by appending
 // symbols outside the special set, then inserting members of the set.
+#include "symlist.h"
 #include "module.h"
 #include "stacklocals.h"
 #include "context.h"
 
 struct tagFUNC;
-struct tagSYMLIST {
-    tagSYMLIST *next;
-    tagSYMBOL *sym;
-};
 struct _tag_NSYMLIST {
     unsigned count;
     tagSYMLIST *head;
@@ -20,7 +17,7 @@ struct _tag_NSYMLIST {
 __declspec(noinline) int Contains(_tag_NSYMLIST *list, tagSYMBOL *sym)
 {
     for (tagSYMLIST *p = list->head; p; p = p->next)
-        if (p->sym == sym)
+        if (p->symbol == sym)
             return 1;
     return 0;
 }
@@ -44,13 +41,13 @@ void StackPack::AllocateAutomatics(tagFUNC *)
         ordered.tail = 0;
         ordered.pool = 0;
         for (; list; list = list->next)
-            if (!Contains(&(*(_tag_NSYMLIST *)tlsContext.unsafeLocals), list->sym))
-                InsertSymbolTail(&ordered, list->sym);
+            if (!Contains(&(*(_tag_NSYMLIST *)tlsContext.unsafeLocals), list->symbol))
+                InsertSymbolTail(&ordered, list->symbol);
         for (list = (*(_tag_NSYMLIST *)tlsContext.unsafeLocals).head; list; list = list->next)
-            InsertSymbol(&ordered, list->sym);
+            InsertSymbol(&ordered, list->symbol);
         list = ordered.head;
     }
     for (; list; list = list->next)
-        if (!(list->sym->flags & 0x800))
-            StkAllocateAutomatic(list->sym);
+        if (!(list->symbol->flags & 0x800))
+            StkAllocateAutomatic(list->symbol);
 }

@@ -1,4 +1,5 @@
 // Assorted loop-optimisation helpers.
+#include "sbv.h"
 #include "loop.h"
 #include "symbol.h"
 #include "tuple.h"
@@ -8,7 +9,6 @@
 enum tagMEMPOOL { MP_HEAP = 0 };
 
 struct tagBV;
-struct tagSBVNEXTPOS { char pad[12]; };
 
 
 

@@ -1,6 +1,7 @@
 // build: ltcg
 // @ 0x101eb130 exact
 // Outlining of the symbols of a parallel array before the loop is split.
+#include "sbv.h"
 #include "block.h"
 #include "bitvector.h"
 #include "pool.h"
@@ -8,12 +9,6 @@
 #include "context.h"
 #include "func.h"
 #include "symbol.h"
-
-struct tagSBVNEXTPOS {
-    void *node;
-    unsigned long field_4;
-    unsigned long field_8;
-};
 
 struct VectInfo;
 
@@ -34,7 +29,6 @@ struct ParList {
     ParList *field_c;                          // +0xc
     char pad_10[8];
 };
-
 
 tagSYM *__fastcall sub_101e8070(TupleType type);
 void __fastcall SbvSetBit(tagBV *bv, unsigned long bit);

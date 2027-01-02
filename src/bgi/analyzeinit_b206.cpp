@@ -26,7 +26,7 @@ void InsertSymbol(_tag_NSYMLIST *, tagSYMBOL *);
 __declspec(noinline) int Contains(_tag_NSYMLIST *list, tagSYMBOL *sym)
 {
     for (tagSYMLIST *p = list->head; p; p = p->next)
-        if (p->sym == sym)
+        if (p->symbol == sym)
             return 1;
     return 0;
 }

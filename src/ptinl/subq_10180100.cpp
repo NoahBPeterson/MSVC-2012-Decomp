@@ -1,6 +1,7 @@
 // PtInlGenCall (ptinl.obj): ends the inlined part of a partially inlined function with the call of the remainder: the
 // arguments that are still needed are added to the call, then comes a branch to the exit.
 #define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
+#include "sbv.h"
 #include "fesymbol.h"
 #include "bottomup.h"
 #include "func.h"
@@ -38,9 +39,6 @@ struct tagPROBEINFO {
     unsigned char field_48;
     unsigned char field_49;                             // 0x49, 0x20
     unsigned char field_4a;                             // 0x4a, 0x10
-};
-struct tagSBVNEXTPOS {
-    int field_0[3];
 };
 enum _pogo_probe_type { POGO_PROBE_12 = 12 };
 

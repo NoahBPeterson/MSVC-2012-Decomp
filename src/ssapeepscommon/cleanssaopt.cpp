@@ -1,6 +1,7 @@
 // build: ltcg /GS
 // CleanSSA's walk that rewrites the uses of the tracked registers: in each block the instructions take the values that
 // their operands have there, and the block's own definitions replace those that reached its start.
+#include "sbv.h"
 #include "symbol.h"
 #include "func.h"
 #include "block.h"
@@ -22,23 +23,8 @@ struct tagBV;
 
 // A set of register numbers: a sorted list of 64-bit words, or a flat array.
 #pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;         // 0x00
-    union {
-        unsigned __int64 bits;      // 0x04
-        unsigned long halves[2];
-    };
-    tagSBV *next;                   // 0x0c
-};
 
 // A walk over a list: the word it is in, and the bits of it that are still to come.
-struct tagSBVNEXTPOS {
-    tagSBV *node;                   // 0x00
-    union {
-        unsigned __int64 remaining; // 0x04
-        unsigned long halves[2];
-    };
-};
 #pragma pack(pop)
 
 struct tagBV {
@@ -87,10 +73,10 @@ static __forceinline unsigned long SbvNextRest(tagSBVNEXTPOS *pos)
         if (!pos->node || !(pos->node = pos->node->next))
             return ~0UL;
         // Both halves are read before the first is stored.
-        unsigned long high = pos->node->halves[1];
-        unsigned long low = pos->node->halves[0];
-        pos->halves[0] = low;
-        pos->halves[1] = high;
+        unsigned long high = pos->node->bitsHi;
+        unsigned long low = pos->node->bitsLo;
+        pos->remainingHalves[0] = low;
+        pos->remainingHalves[1] = high;
     }
     unsigned long word;
     unsigned long base;

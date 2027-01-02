@@ -20,7 +20,7 @@ void InsertSymbol(_tag_NSYMLIST *list, tagSYMLIST *node)
 void InsertSymbol(_tag_NSYMLIST *list, tagSYMBOL *sym)
 {
     tagSYMLIST *node = (tagSYMLIST *)getmem(list->pool, 8);
-    node->sym = sym;
+    node->symbol = sym;
     InsertSymbol(list, node);
 }
 
@@ -29,7 +29,7 @@ void InsertSymbolTail(_tag_NSYMLIST *list, tagSYMBOL *sym)
 {
     tagSYMLIST *node = (tagSYMLIST *)getmem(list->pool, 8);
     node->next = 0;
-    node->sym = sym;
+    node->symbol = sym;
     if (list->count > 0)
         list->tail->next = node;
     else
@@ -42,7 +42,7 @@ void InsertSymbolTail(_tag_NSYMLIST *list, tagSYMBOL *sym)
 int Contains(_tag_NSYMLIST *list, tagSYMBOL *sym)
 {
     for (tagSYMLIST *p = list->head; p; p = p->next) {
-        if (p->sym == sym)
+        if (p->symbol == sym)
             return 1;
     }
     return 0;
@@ -106,7 +106,7 @@ _tag_NSYMLIST *CloneList(_tag_NSYMLIST *src)
     dst->tail = 0;
     dst->pool = pool;
     while (p) {
-        InsertSymbolTail(dst, p->sym);
+        InsertSymbolTail(dst, p->symbol);
         p = p->next;
     }
     return dst;
@@ -122,6 +122,6 @@ _tag_NSYMLIST *ReverseList(_tag_NSYMLIST *src)
     dst->tail = 0;
     dst->pool = pool;
     for (tagSYMLIST *p = src->head; p; p = p->next)
-        InsertSymbol(dst, p->sym);
+        InsertSymbol(dst, p->symbol);
     return dst;
 }

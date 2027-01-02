@@ -1,4 +1,5 @@
 // Removing a symbol from a PAS index.
+#include "symlist.h"
 #include "internal.h"
 #include "context.h"
 
@@ -7,10 +8,6 @@ struct PasMapEntry {                                    // one 16-byte entry of 
     unsigned field_4;
     unsigned field_8;
     unsigned field_c;
-};
-struct tagPAS {                                  // the list of indexed symbols, one entry per symbol
-    tagPAS *next;
-    tagSYM *sym;
 };
 
 int ItfIsAggregatePasIndex(unsigned pas);

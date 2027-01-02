@@ -1,5 +1,7 @@
 // build: /GS
 // interf.obj: the per-PAS points-at sets. Reconstructed from the code of 17.00.61030.
+#include "symlist.h"
+#include "sbv.h"
 #include "fesymbol.h"
 #include "context.h"
 #include "symbol.h"
@@ -10,23 +12,9 @@ struct tagSYMTAB;
 
 enum tagMEMPOOL { Pool0 = 0, Pool1 = 1, Pool4 = 4 };
 
-struct tagPAS {
-    tagPAS *next;                       // 0x00
-    tagSYM *sym;                        // 0x04
-};
-
 #pragma pack(push, 4)
 // The sparse form of a bit vector: a sorted list of 64-bit words.
-struct tagSBV {
-    unsigned long firstBit;             // 0x00
-    unsigned __int64 bits;              // 0x04
-    tagSBV *next;                       // 0x0c
-};
 // Where the sparse iterator is: the word and the bits left in it.
-struct tagSBVNEXTPOS {
-    tagSBV *node;
-    unsigned __int64 remaining;
-};
 #pragma pack(pop)
 
 struct tagBV {

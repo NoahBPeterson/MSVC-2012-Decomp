@@ -1,13 +1,7 @@
 // An overlapping register alias must have the same break in availability:
 // one range ending at pos and the next starting at nextStart (extraphysavail.cpp).
+#include "ncolranges.h"
 #include "symbol.h"
-
-struct tagNCOLTUPRGN {
-    tagNCOLTUPRGN *next;                        // 0
-    tagNCOLTUPRGN *prev;
-    unsigned start;                             // 8
-    unsigned end;                               // 0xc
-};
 
 tagNCOLTUPRGN *NColFindFirstOverlappingAvailRegion(tagSYM *, unsigned, unsigned);
 

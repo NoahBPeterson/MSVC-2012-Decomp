@@ -1,4 +1,5 @@
 // build: /EHs-c-
+#include "symlist.h"
 #include "symtab.h"
 #include "context.h"
 
@@ -15,10 +16,6 @@ public:
     ~AutoWriteLock() { if (held) lock->Release(); }
 };
 
-struct tagSYMLIST {
-    tagSYMLIST *next;
-    tagSYMBOL *symbol;
-};
 class ValidateNoWorkerWrite;
 extern AccessControlled<tagSYMLIST *, ValidateNoWorkerWrite> g_103e821c;
 tagSYMLIST *SsrRemoveFromSymList(tagSYMBOL *, tagSYMLIST **);

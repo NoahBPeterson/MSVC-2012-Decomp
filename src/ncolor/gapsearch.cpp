@@ -1,16 +1,12 @@
 // build: ltcg
 // Searching the other lifetimes' regions for one whose register is free over a window (a "gap").
+#include "sbv.h"
+#include "ncolranges.h"
 #include "loop.h"
 #include "block.h"
 #include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
-
-struct tagSBVNEXTPOS {
-    void *node;
-    unsigned bits0;
-    unsigned bits1;
-};
 
 enum tagMEMPOOL { MP_8 = 8 };
 
@@ -29,8 +25,6 @@ struct tagSYM {
 
 struct tagHOTZONE;
 
-
-
 struct tagHOTZONE {
     char pad_0[0xc];
     tagBLOCK *first;                                // 0xc
@@ -44,18 +38,8 @@ struct BlockData {
 };
 
 // A sorted list of points.
-struct tagNCOLTUPNUMLIST {
-    tagNCOLTUPNUMLIST *next;
-    unsigned position;
-};
 
 // A run of tuples in one region.
-struct tagNCOLTUPRGN {
-    tagNCOLTUPRGN *next;                            // 0x0
-    tagNCOLTUPRGN *prev;                            // 0x4
-    unsigned start;                                 // 0x8
-    unsigned end;                                   // 0xc
-};
 
 struct tagNCOLREGION {
     tagNCOLREGION *next;                            // 0x0
@@ -92,7 +76,6 @@ struct tagNCOLLOAD {
     int field_18;
     int field_1c;
 };
-
 
 extern const BitWord BIT_masks[];
 

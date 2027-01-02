@@ -1,5 +1,6 @@
 // A separate copy of the part of a function that partial inlining keeps: the blocks marked as the inlinee's, and for
 // each way out of them a call of the whole function.
+#include "sbv.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
@@ -81,11 +82,6 @@ struct tagCALLGRAPHNODE {
 };
 #pragma pack(pop)
 enum { RETURNS_NOTHING = 7 };
-
-struct tagSBVNEXTPOS {
-    void *node;
-    unsigned bits0, bits1;
-};
 
 extern const unsigned long SymExtractOpcode[];
 extern const unsigned long SymAddressOpcode[];

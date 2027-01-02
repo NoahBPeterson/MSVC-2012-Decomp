@@ -2,15 +2,11 @@
 // @ 0x100fc9a0 forced 0,1,2,10,3,4,11,12,13,14,15,20,21,22,23,28,25,26,27,29,24,5,6,7,9,8,16,17,18,19; counts entry=1000 bi@29.0=0:0:0 bi@133.0=0:0:0 fill; speed off; reg _callee$1#1 ecx; reg t390 eax
 // ECGBuildExtendedCallGraph (ecg.obj): starts from a list of entry points and adds the functions they can reach, over
 // direct calls, virtual calls and the virtual functions of the classes whose constructors are reached.
+#include "symlist.h"
 #include "callgraph.h"
 #include "fesymbol.h"
 #include "bitvector.h"
 #include "pool.h"
-
-struct tagSYMLIST {
-    tagSYMLIST *next;
-    tagSYMBOL *sym;
-};
 
 // A virtual call whose target waits for the constructor of its class to be reached.
 struct VirtualCall {
@@ -24,9 +20,6 @@ struct tagRICHTYPE {
     char field_4[0x20];
     VirtualCall *pending;           // +0x24
 };
-
-#pragma pack(push, 1)
-#pragma pack(pop)
 
 struct WorkItem {
     tagSYMBOL *sym;
@@ -131,7 +124,7 @@ void ECGBuildExtendedCallGraph(tagSYMLIST *entryPoints)
         node->mark = 0;
     }
     for (; entryPoints; entryPoints = entryPoints->next)
-        ECGAddToWorkList(*worklist, entryPoints->sym, 0);
+        ECGAddToWorkList(*worklist, entryPoints->symbol, 0);
 
     while (!worklist->empty()) {
         WorkItem item = worklist->front();

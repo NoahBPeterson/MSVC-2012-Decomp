@@ -29,7 +29,7 @@ __declspec(noinline) int ShouldInsertGuard(tagSYMBOL *sym)
 {
     tagSYMLIST *a = (tagSYMLIST *)tlsContext.unsafeLocals[1];
     tagSYMLIST *b = (tagSYMLIST *)tlsContext.unsafeLocals[2];
-    if (sym == a->sym || sym == b->sym || sym == a->next->sym)
+    if (sym == a->symbol || sym == b->symbol || sym == a->next->symbol)
         return 0;
     return 1;
 }

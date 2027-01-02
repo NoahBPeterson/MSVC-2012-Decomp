@@ -1,5 +1,6 @@
 // build: ltcg
 class rwlock;
+#include "symlist.h"
 #include "callgraph.h"
 #include "fesymbol.h"
 #include "module.h"
@@ -17,10 +18,6 @@ struct LinkEntry {
     unsigned key;
 };
 #pragma pack(pop)
-struct tagSYMLIST {
-    tagSYMLIST *next;
-    tagSYMBOL *symbol;
-};
 struct _tag_NSYMLIST {
     unsigned count;
     tagSYMLIST *head, *tail;

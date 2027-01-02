@@ -1,11 +1,8 @@
 // Whether a points-to set names nothing but stack symbols of this function.
+#include "symlist.h"
 #include "symbol.h"
 #include "bitvector.h"
 #include "context.h"
-struct tagPAS {
-    tagPAS *next;
-    tagSYM *sym;
-};
 #include "accessors.h"
 CHECKED_READ(kind)
 CHECKED_READ(tls_ec48)

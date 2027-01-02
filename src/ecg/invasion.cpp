@@ -1,6 +1,6 @@
+#include "sbv.h"
 #include "invasion.h"
 
-struct tagSBVNEXTPOS { int fields[3]; };
 unsigned long SbvNextEx(tagBV *, tagSBVNEXTPOS *);
 void SbvSetBit(tagBV *, unsigned long);
 unsigned char SbvTestBit(tagBV *, unsigned long);

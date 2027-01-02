@@ -1,5 +1,6 @@
 // What the check-inserting functions of bgi.obj use: the instruction list, the symbols, the compiler's thread state.
 #pragma once
+#include "symlist.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
@@ -35,7 +36,6 @@ enum PadType { PAD_0, PAD_1 };
 
 struct Blocks { tagBLOCK *first, *last; };
 
-struct tagSYMLIST { tagSYMLIST *next; tagSYMBOL *sym; };
 struct _tag_NSYMLIST {
     unsigned count;
     tagSYMLIST *head;

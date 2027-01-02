@@ -1,5 +1,6 @@
 // Assignments the program does not have, which tell the global optimiser what a variable holds (globdf.obj): those of
 // exception and argument instructions, and the zero or the initialiser of a constant global.
+#include "sbv.h"
 #include "func.h"
 #include "tuple.h"
 #include "symbol.h"
@@ -13,9 +14,6 @@ struct tagSYM;
 enum TyBaseType { TY_BASE_SIGNED = 1 };
 enum TyFEAlign { TY_FE_ALIGN_DEFAULT = 0 };
 
-struct tagSBVNEXTPOS {
-    int field_0[3];
-};
 
 
 

@@ -1,17 +1,11 @@
 // build: ltcg /Ob1 /EHs-c-
 // Collects the functions that each virtual call site of a function reaches when the object has a given type.
+#include "sbv.h"
 namespace TypeSystem { struct Vftable; }
 struct tagSYMBOL;
 struct tagCALLGRAPHNODE;
 struct tagRICHTYPE;
 enum tagMEMPOOL { POOL_FUNC = 8, POOL_WPA = 0x12 };
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    unsigned __int64 bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
 struct tagBV {
     union { tagSBV *head; tagBV *nextFree; };
     signed char pool;

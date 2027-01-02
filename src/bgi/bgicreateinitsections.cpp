@@ -1,11 +1,8 @@
 // Creates the initializer sections for the globals and functions that buffer-overrun coloring changed.
+#include "symlist.h"
 #include "fesymbol.h"
 #include "context.h"
 struct tagMOD;
-struct tagSYMLIST {
-    tagSYMLIST *next;
-    tagSYMBOL *sym;
-};
 struct _tag_NSYMLIST {
     unsigned count;
     tagSYMLIST *head;

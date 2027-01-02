@@ -1,5 +1,6 @@
 // Cleaning up a loop whose induction variables were replaced: the loop's test is given another variable that is
 // already there, or the loop's copies are propagated again (globlopt.obj).
+#include "sbv.h"
 #include "loop.h"
 #include "block.h"
 #include "bitvector.h"
@@ -65,12 +66,6 @@ struct ExprTuple {                          // the same tuple, seen as an instru
 
 
 
-#pragma pack(push, 4)
-struct tagSBVNEXTPOS {
-    void *node;
-    unsigned __int64 remaining;
-};
-#pragma pack(pop)
 
 extern TupleType g_103e78fc;
 

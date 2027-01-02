@@ -1,12 +1,7 @@
 // build: ltcg
 // Subtract sorted, inclusive ranges from a list of tuple regions. Keep a range
 // at the cursor until its end has been passed: it may cover several regions.
-struct tagNCOLTUPRGN {
-    tagNCOLTUPRGN *next;
-    int field_4;
-    unsigned start;
-    unsigned end;
-};
+#include "ncolranges.h"
 
 struct tagNCOLRANGE {
     unsigned start;

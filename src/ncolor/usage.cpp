@@ -1,5 +1,6 @@
 // build: ltcg
 // Updating how often each register is used, and folding or spilling the values.
+#include "ncolranges.h"
 #include "fleet/ncolor_internal_s003.h"
 #include "accessors.h"
 #include "context.h"
@@ -7,18 +8,6 @@ CHECKED_READ(flags)
 CHECKED_READ(end)
 
 struct tagSYM;
-
-struct tagNCOLTUPRGN {
-    tagNCOLTUPRGN *next;
-    int field_4;
-    unsigned start;                                 // 0x8
-    unsigned end;                                   // 0xc
-};
-
-struct tagNCOLTUPNUMLIST {
-    tagNCOLTUPNUMLIST *next;
-    unsigned position;                              // 0x4
-};
 
 struct tagNCOLREGION {
     tagNCOLREGION *next;

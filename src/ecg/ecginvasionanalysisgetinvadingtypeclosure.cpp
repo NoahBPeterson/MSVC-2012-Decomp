@@ -1,4 +1,5 @@
 // Adds the types that can come in through a value of a type, base classes included, to a set.
+#include "sbv.h"
 #include "callgraph.h"
 #include "fesymbol.h"
 #include "func.h"
@@ -8,7 +9,6 @@
 #include "context.h"
 struct tagRICHTYPE;
 enum tagMEMPOOL { POOL_FUNC = 8, POOL_WPA = 0x12 };
-struct tagSBVNEXTPOS { unsigned state[3]; };
 struct TypeModifier {
     unsigned flags;
     TypeModifier *next;

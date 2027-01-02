@@ -1,11 +1,6 @@
+#include "symlist.h"
 #include "fesymbol.h"
 struct initil;
-#pragma pack(push, 1)
-#pragma pack(pop)
-struct tagSYMLIST {
-    tagSYMLIST *next;
-    tagSYMBOL *sym;
-};
 void obj_initializer(initil *init);
 
 // Writes the initializer of every symbol on the list.
@@ -13,5 +8,5 @@ void obj_initializer(initil *init);
 void obj_initsyms(tagSYMLIST *list)
 {
     for (; list; list = list->next)
-        obj_initializer(list->sym->init);
+        obj_initializer(list->symbol->init);
 }

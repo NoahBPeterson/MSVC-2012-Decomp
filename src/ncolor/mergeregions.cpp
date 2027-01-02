@@ -1,13 +1,7 @@
 // Join consecutive tuple ranges only when the next block is a control-flow successor.
+#include "ncolranges.h"
 #include "block.h"
 #include "context.h"
-
-struct tagNCOLTUPRGN {
-    tagNCOLTUPRGN *next;                        // 0
-    tagNCOLTUPRGN *prev;                        // 4
-    unsigned start;                             // 8
-    unsigned end;                               // 0xc
-};
 
 int __fastcall NColBlIsSucc(tagBLOCK *, tagBLOCK *);
 

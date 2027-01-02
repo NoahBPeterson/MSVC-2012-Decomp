@@ -1,8 +1,9 @@
 // Taking a list node from the free list, or allocating a new one.
+#include "symlist.h"
 char *__fastcall getmem(unsigned pool, unsigned size);
 
-struct tagSYMLIST { tagSYMLIST *next; void *field_4; };
-struct tagTUPLIST { tagTUPLIST *next; void *field_4; };
+struct Tuple;
+struct tagTUPLIST { tagTUPLIST *next; Tuple *tuple; };
 
 // @ 0x1007b7b0 forced 0,1,3,4,2
 template<class T>
@@ -12,7 +13,7 @@ T *__fastcall MscListNew(int pool, T **freeList)
     if (freeList && (node = *freeList) != 0) {
         *freeList = node->next;
         node->next = 0;
-        node->field_4 = 0;
+        node->tuple = 0;
     } else {
         node = (T *)getmem(pool, 8);
     }

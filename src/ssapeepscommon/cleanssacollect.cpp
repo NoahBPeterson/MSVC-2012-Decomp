@@ -1,6 +1,7 @@
 // build: ltcg /GS
 // CleanSSA's walk that collects what each block defines: the definition made last in it for each tracked register, and
 // the operand that belongs to each SSA definition number.
+#include "sbv.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
@@ -24,10 +25,6 @@ enum { KIND_REGSET = 0x0a, KIND_CALL = 0x14 };
 #pragma pack(push, 4)
 
 // A walk over a list: the word it is in, and the bits of it that are still to come.
-struct tagSBVNEXTPOS {
-    tagSBV *node;                   // 0x00
-    unsigned __int64 remaining;     // 0x04
-};
 #pragma pack(pop)
 
 

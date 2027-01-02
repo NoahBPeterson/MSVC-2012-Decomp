@@ -1,14 +1,11 @@
 // build: ltcg
 // Partial overlap of registers, symbol slices and points-at sets.
+#include "symlist.h"
 #include "fesymbol.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 struct tagBV;
-struct tagSYMLIST {
-    tagSYMLIST *next;
-    tagSYM *sym;
-};
 struct Overlay {
     int offset, size;
     tagSYMLIST *syms;

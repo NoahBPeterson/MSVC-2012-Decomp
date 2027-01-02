@@ -1,18 +1,8 @@
 // Splitting a region's tup ranges at a position.
+#include "ncolranges.h"
 char *__fastcall getmem(unsigned pool, unsigned size);
 
 // Positions in the region's definition and use lists.
-struct tagNCOLTUPNUMLIST {
-    tagNCOLTUPNUMLIST *next;                        // 0x0
-    unsigned num;                                   // 0x4
-};
-
-struct tagNCOLTUPRGN {
-    tagNCOLTUPRGN *next;                            // 0x0
-    tagNCOLTUPRGN *prev;                            // 0x4
-    unsigned start;                                 // 0x8
-    unsigned end;                                   // 0xc
-};
 
 struct tagNCOLREGION {
     tagNCOLREGION *next;                            // 0x0
@@ -89,7 +79,7 @@ tagNCOLREGION *NColSplitRegion(tagNCOLREGION *a, unsigned pos)
 
     for (tagNCOLTUPNUMLIST *q = defs; q; ) {
         tagNCOLTUPNUMLIST *next = q->next;
-        unsigned num = q->num;
+        unsigned num = q->position;
         tagNCOLREGION *dst = num >= pos ? res : a;
         q->next = dst->defs;
         dst->defs = q;
@@ -101,7 +91,7 @@ tagNCOLREGION *NColSplitRegion(tagNCOLREGION *a, unsigned pos)
 
     for (tagNCOLTUPNUMLIST *p = uses; p; ) {
         tagNCOLTUPNUMLIST *next = p->next;
-        unsigned num = p->num;
+        unsigned num = p->position;
         tagNCOLREGION *dst = num >= pos ? res : a;
         p->next = dst->uses;
         dst->uses = p;

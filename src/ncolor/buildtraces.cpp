@@ -1,15 +1,12 @@
 // The two sets at +0x10 and +0x14 of a block's allocation record track
 // which neighbours have been seen and which can propagate through the block.
+#include "sbv.h"
 #include "arc.h"
 #include "func.h"
 #include "block.h"
 #include "bitvector.h"
 #include "context.h"
 enum tagMEMPOOL { MP_8 = 8, MP_9 = 9 };
-struct tagSBVNEXTPOS {
-    void *node;
-    unsigned low, high;
-};
 
 union tagNCOLTRACE {
     tagBV *blocks;

@@ -1,5 +1,6 @@
 // build: /O2
 // Availability relative to the first requested tuple. Both endpoints are included.
+#include "ncolranges.h"
 #include "bitvector.h"
 #include <string.h>
 #include "accessors.h"
@@ -9,10 +10,6 @@ CHECKED_READ(next)
 #pragma intrinsic(memset)
 
 struct tagSYM;
-struct tagNCOLTUPRGN {
-    tagNCOLTUPRGN *next, *prev;
-    unsigned start, end;
-};
 extern const BitWord BIT_masks[];
 void FbvZeroAll(tagBV *);
 tagNCOLTUPRGN *NColFindFirstOverlappingAvailRegion(tagSYM *, unsigned, unsigned);

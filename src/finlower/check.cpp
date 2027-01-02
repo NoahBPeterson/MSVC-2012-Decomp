@@ -1,4 +1,5 @@
 // Lowering: deciding whether a call's return can become a jump.
+#include "symlist.h"
 #include "func.h"
 #include "fesymbol.h"
 #include "block.h"
@@ -8,10 +9,6 @@
 #include "context.h"
 struct tagPAS;
 // A list of the symbols that a memory reference may touch. A symbol of kind 0xc is itself such a list.
-struct tagPAS {
-    tagPAS *next;
-    tagSYM *sym;
-};
 
 
 

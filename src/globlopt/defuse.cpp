@@ -1,5 +1,6 @@
 // build: /O2
 // Definition and use chains for the loop optimiser's tracked symbols.
+#include "sbv.h"
 #include "loop.h"
 #include "block.h"
 #include "symbol.h"
@@ -15,10 +16,6 @@ struct tagGOPTLIST {
 
 
 
-struct tagSBVNEXTPOS {
-    tagSBV *segment;
-    unsigned low, high;
-};
 extern const unsigned __int64 BIT_masks[];
 unsigned long SbvNextEx(tagBV *, tagSBVNEXTPOS *);
 tagSYM *SymKeyToSym(unsigned long);

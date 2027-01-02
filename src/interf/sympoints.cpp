@@ -1,25 +1,16 @@
 // Compute the per-access points-at list and its flattened symbol bits.
+#include "symlist.h"
+#include "sbv.h"
 #include "context.h"
 #include "symbol.h"
 typedef unsigned __int64 BitWord;
 extern const BitWord BIT_masks[];
 enum tagMEMPOOL : int;
 
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    BitWord bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
 struct tagBV;
 
 struct tagSYMBOL;
 struct tagSYM;
-struct tagPAS {
-    tagPAS *next;
-    tagSYM *sym;
-};
 
 struct Access {
     Access *next;
@@ -46,13 +37,6 @@ tagPAS *AddToPas(tagPAS *, tagSYM *, int);
 void SetDerefSymBits(tagSYM *, tagBV *, int, int);
 void SbvSetBit(tagBV *, unsigned long);
 void FbvSetBit(tagBV *, unsigned long);
-
-#pragma pack(push, 4)
-struct tagSBVNEXTPOS {
-    tagSBV *node;
-    BitWord remaining;
-};
-#pragma pack(pop)
 
 unsigned long SbvNextEx(tagBV *, tagSBVNEXTPOS *);
 unsigned char SbvTestBit(tagBV *, unsigned long);

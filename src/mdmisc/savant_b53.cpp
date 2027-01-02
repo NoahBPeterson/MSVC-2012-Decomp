@@ -1,4 +1,6 @@
 // Batch 53: prolog-byte counting, argument-size recalculation and the argument-area frame trim.
+#include "symlist.h"
+#include "sbv.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
@@ -7,11 +9,6 @@
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
-
-struct tagSYMLIST {
-    tagSYMLIST *next;
-    tagSYM *sym;
-};
 
 int __fastcall MdmWillSavePrologBytes(tagFUNC *func, Tuple *t, Tuple *t2, unsigned long arg4, long arg5,
                                       long *out);
@@ -315,17 +312,6 @@ extern "C" unsigned char _BitScanForward(unsigned long *index, unsigned long mas
 typedef unsigned __int64 BitWord;
 
 // A set of numbers: a list of nodes with 64 bits each.
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned firstBit;               // +00
-    BitWord bits;                    // +04
-    tagSBV *next;                    // +0c
-};
-struct tagSBVNEXTPOS {
-    tagSBV *node;                    // +00
-    BitWord remaining;               // +04: the bits not visited yet
-};
-#pragma pack(pop)
 
 extern const unsigned long RegAttrib[];
 extern const BitWord BIT_clear_masks[];

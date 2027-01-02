@@ -1,11 +1,8 @@
 // Analyzes the emitted globals of every module for buffer-overrun coloring.
+#include "symlist.h"
 #include "module.h"
 #include "fesymbol.h"
 #include "context.h"
-struct tagSYMLIST {
-    tagSYMLIST *next;
-    tagSYMBOL *sym;
-};
 struct _tag_NSYMLIST {
     unsigned count;
     tagSYMLIST *head;
@@ -24,7 +21,7 @@ void AnalyzeModuleEmitLists(_tag_NSYMLIST *list)
     for (((ModState &)tlsContext.module).module = ModListHead.value; ((ModState &)tlsContext.module).module; ((ModState &)tlsContext.module).module = ((ModState &)tlsContext.module).module->next) {
         ((ModState &)tlsContext.module).symtab = ((ModState &)tlsContext.module).module->symtab;
         for (tagSYMLIST *l = ((ModState &)tlsContext.module).module->emitted; l; l = l->next)
-            AnalyzeEmittedSymbol(l->sym, list);
+            AnalyzeEmittedSymbol(l->symbol, list);
     }
     ((ModState &)tlsContext.module).module = saved;
 }

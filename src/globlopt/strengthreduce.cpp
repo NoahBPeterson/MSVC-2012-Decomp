@@ -1,6 +1,7 @@
 // Strength reduction: every expression of the loop that is linear in an induction variable becomes a variable of its
 // own, stepped next to it, and the expression a copy of that variable. New variables can give new candidates, so the
 // whole thing is repeated, at most 32 times.
+#include "sbv.h"
 #include "loop.h"
 #include "func.h"
 #include "block.h"
@@ -45,13 +46,6 @@ public:
 
 struct tagGOPTLIST;
 
-#pragma pack(push, 4)
-struct tagSBVNEXTPOS {
-    void *node;
-    unsigned __int64 bits;
-};
-#pragma pack(pop)
-
 struct tagSYM {
     char field_0[0x20];
     unsigned key;                   // 0x20
@@ -59,9 +53,6 @@ struct tagSYM {
     void *uses;                     // 0x5c
     tagGOPTLIST *increments;        // 0x60
 };
-
-
-
 
 tagBV *BvAllocPbv(tagMEMPOOL pool);
 void SbvFree(tagBV *bv);
