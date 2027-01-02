@@ -1,9 +1,6 @@
 // Gives a leaf its definition number and notes the value it holds.
 #include "tuple.h"
 #include "context.h"
-struct tagSYM;
-struct tagBLOCK;
-struct tagPROBEINFO;
 enum SSA_CONTEXT { SSA_NONE, SSA_ONE, SSA_TWO };
 void SsaRealloc(int, int);
 #include "accessors.h"

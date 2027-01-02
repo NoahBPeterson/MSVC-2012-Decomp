@@ -2,7 +2,6 @@
 #include "accessors.h"
 
 CHECKED_READ(kind)
-CHECKED_READ(src)
 CHECKED_READ(sym)
 CHECKED_READ(dst)
 

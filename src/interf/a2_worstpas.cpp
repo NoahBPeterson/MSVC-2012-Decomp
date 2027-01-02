@@ -17,11 +17,6 @@ struct DEFLINK {                // an operand of the tuple's destination list
 
 tagPAS *__fastcall AddToPas(tagPAS *pas, tagSYM *sym, int flag);
 
-struct TupleWithDst {
-    unsigned char field_0[0x34];
-    DEFLINK *dst;
-};
-
 // @ 0x10190800 forced frame align pad
 void __fastcall SetWorstPasForTrackingDef(Tuple *t, tagSYM *sym)
 {

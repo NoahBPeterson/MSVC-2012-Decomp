@@ -5,7 +5,6 @@
 #include "tuple.h"
 #include "accessors.h"
 CHECKED_READ(next)
-CHECKED_READ(kind)
 CHECKED_READ(definition)
 
 

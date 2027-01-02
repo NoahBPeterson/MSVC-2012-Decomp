@@ -2,11 +2,7 @@
 #include "symbol.h"
 #include "tuple.h"
 
-
-void __fastcall GoptRemove(Tuple *t);
 void __fastcall GoptCheckTooCheapCse(Tuple *t);
-
-void __fastcall GoptUnlinkAndFreeArgs(Tuple *t);
 
 // @ 0x10111700 forced 0,5,1,2,3,4,6
 void __fastcall GoptCheckTooCheapCseTree(Tuple *t)

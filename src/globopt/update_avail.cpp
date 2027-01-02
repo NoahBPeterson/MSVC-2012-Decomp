@@ -9,8 +9,6 @@
 #include "accessors.h"
 #include "context.h"
 CHECKED_READ(assignKind)
-CHECKED_READ(kind)
-CHECKED_READ(storage)
 CHECKED_READ(opcode)
 
 extern "C" void _ReadWriteBarrier();

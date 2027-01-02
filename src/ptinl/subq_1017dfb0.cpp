@@ -7,8 +7,6 @@ struct tagBLOCK;
 
 extern TupleType g_103ea4a0;    // the type of a condition
 
-CHECKED_READ(kind)
-
 static __forceinline int SymKind(tagSYM *sym)
 {
     __assume(sym != 0);

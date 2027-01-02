@@ -49,10 +49,6 @@ struct DefEntry {
     CopyTuple *tuple;       // 0x10
     char pad_14[4];
 };
-struct FreeVectors {
-    char pad_0[0x5c8];
-    tagBV *byPool[16];             // 0x5c8: free bit vectors by pool
-};
 
 // The __assume keeps the address a value of its own, which the original computes once and keeps on the stack.
 static __forceinline CContext *State()

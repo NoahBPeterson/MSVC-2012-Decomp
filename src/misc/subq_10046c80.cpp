@@ -6,7 +6,6 @@
 #include "context.h"
 
 struct tagFUNC;
-struct tagBV;
 struct tagSHRINKLOC {
     tagSHRINKLOC *next;
     tagBLOCK *block;

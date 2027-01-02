@@ -1,9 +1,5 @@
 // build: ltcg /Ob1
 // Whether a global is a candidate for buffer-overrun coloring.
-struct tagMOD;
-struct initil;
-#pragma pack(push, 1)
-#pragma pack(pop)
 #include "fesymbol.h"
 #include <string.h>
 

@@ -52,13 +52,6 @@ __declspec(noinline) Tuple *__fastcall FgIsTransferTarget(Tuple *t, Tuple *targe
     return nullptr;
 }
 
-static __forceinline unsigned char Kind(Tuple *t)
-{
-    unsigned char v = t->kind;
-    __assume(t != 0);
-    return v;
-}
-
 static __forceinline int TransferMask(Tuple *t)
 {
     int mask = (1 << t->kind) & 0xa0000;            // kinds 0x11 and 0x13: branch and switch

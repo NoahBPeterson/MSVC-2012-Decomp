@@ -6,7 +6,6 @@
 #include "context.h"
 int __cdecl LiPrint(const char *format, ...);
 extern const char szNewline[];
-struct tagMOD;
 #pragma pack(push, 1)
 struct tagSEGSYMBOL {
     char field_0[0x3f];

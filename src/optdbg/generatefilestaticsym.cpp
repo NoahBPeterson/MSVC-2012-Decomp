@@ -1,9 +1,6 @@
 // build: /GS
 // Writes an S_FILESTATIC record for a file-scope static, with its file name in the string table.
 struct tagSYM;
-struct tagSYMBOL;
-struct tagBLOCK;
-struct tagPROBEINFO;
 #include "fesymbol.h"
 #include "func.h"
 #include "symbol.h"

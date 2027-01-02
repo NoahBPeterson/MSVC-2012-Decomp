@@ -2,8 +2,6 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagBLOCK;
-struct tagPROBEINFO;
 static __forceinline CContext *State()
 {
     CContext *state = &tlsContext;

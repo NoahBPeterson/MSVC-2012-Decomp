@@ -2,8 +2,6 @@
 // Writes the records of the enregistered globals and statics: locals for function statics, file statics for the rest.
 struct tagSYM;
 struct tagSYMBOL;
-struct tagBLOCK;
-struct tagPROBEINFO;
 #include "fesymbol.h"
 #include "module.h"
 #include "func.h"

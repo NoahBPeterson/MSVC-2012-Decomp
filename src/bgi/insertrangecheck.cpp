@@ -1,9 +1,6 @@
 // Inserts a compare of an index against its limit and a branch to the range-check failure before a tuple.
 #include "tuple.h"
-struct tagSYM;
 struct tagSYMBOL;
-struct tagBLOCK;
-struct tagPROBEINFO;
 struct tagFUNC;
 enum tagMEMPOOL { POOL_0 };
 extern TupleType g_103e79a4;

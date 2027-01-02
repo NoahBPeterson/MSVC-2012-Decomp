@@ -11,7 +11,6 @@ char *__fastcall getmem(unsigned pool, unsigned bytes);
 // One bit-vector set: at +0 the free-list link (or the first node), at +4 the
 // pool it was taken from and the number of bits, packed.
 
-class Tuple;
 
 
 // The two levels a block's bit-vector flags are inherited through.

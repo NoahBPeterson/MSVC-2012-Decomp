@@ -7,7 +7,6 @@
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYM;
 struct tagARC;
 
 // A reference to a label, listed from the label tuple's src.

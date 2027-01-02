@@ -157,22 +157,7 @@ long __stdcall CPublicSym::XPublicSym::SymType(PublicSymKind *out)
     }
 }
 
-class rwlock {
-public:
-    void AcquireShared();
-    void Release();
-};
-extern rwlock *global_symtab_lock;
-struct AutoReadLock {
-    rwlock *lock;
-    bool locked;
-    ~AutoReadLock() { if (locked) lock->Release(); }
-};
-
-struct tagCOFF_SYM;
 template<int Pool, class T> class BTree {
 public:
     T **FindCore(unsigned);
 };
-extern BTree<10, tagCOFF_SYM> *g_103e6fe4;
-unsigned __int64 CoffGetSymToken(void *);

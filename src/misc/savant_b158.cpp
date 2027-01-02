@@ -5,11 +5,6 @@
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYMBOL;
-struct tagSYM;
-
-
-
 // A reference to a label: one per branch that targets it, listed from the label tuple's src (+0x30).
 struct BranchRef {
     void *field_0;
@@ -28,17 +23,13 @@ struct BranchTargetSym {
 };
 #pragma pack(pop)
 
-struct tagARC;
-
 // The thread-local compiler state, at offset 0 of the thread block.
-
 
 // Tuple kinds and the branch opcodes (as fgopt's tail merging reads them).
 enum {
     KIND_RETURN = 0x0f,
     KIND_BRANCH = 0x11,
     KIND_SWITCH = 0x13,
-
 
 };
 enum { OPCBRANCH = 0x54d };
@@ -48,8 +39,6 @@ enum { OPCBRANCH = 0x54d };
                            (op) != 0x6ae && (op) != 0x6af))
 #define IS_CBRANCH(t) ((t)->field_3c || IS_CBRANCH_OP((unsigned long)(t)->opcode_u32))
 #define IS_GOTO(t) ((t)->kind == KIND_BRANCH && !IS_CBRANCH(t))
-
-tagSYMBOL *funcnewlabel(tagFUNC *);
 
 #include "accessors.h"
 CHECKED_READ(line)
@@ -99,37 +88,4 @@ void __fastcall MscFixGotoLinenumber(tagFUNC *func)
 // ---- getflags.obj ----
 
 typedef unsigned short WChar;
-
-struct cmdtab {
-    WChar *name;                    // 0x00
-    int *value;                     // 0x04: what the option writes, read as the type's own table
-    unsigned char code;             // 0x08
-    unsigned char flags;            // 0x09
-    char field_a[2];                // 0x0a
-};
-
-// The 12-byte entries the letter options of one command table point at.
-struct CmdLetter {
-    int letter;                     // 0x00: a character, 0 ends the table
-    int kind;                       // 0x04
-    int *target;                    // 0x08
-};
-
-// The 16-byte entries of a string option's table.
-struct CmdString {
-    WChar *name;                    // 0x00
-    int kind;                       // 0x04
-    int *target;                    // 0x08
-    int value;                      // 0x0c
-};
-
-extern WChar *g_103f9894;
-
-int __fastcall getnumber(const WChar *text);
-int __fastcall tailsubstr(const WChar *a, const WChar *b, int);
-WChar *__fastcall p2wcsdup(const WChar *s);
-void __fastcall assert(const WChar *file, int line);
-__declspec(noreturn) void __cdecl fatal(int, ...);
-
-void __fastcall substr(const cmdtab *cmd, const WChar *str, int len);
 

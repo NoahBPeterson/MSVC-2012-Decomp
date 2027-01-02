@@ -1,7 +1,4 @@
 #include "tuple.h"
-extern const unsigned char TupCCSigned[];
-unsigned char CCPTupCondcode(Tuple *);
-int CgiAllUsesCompareWithZero(Tuple *, int, int *);
 int CgiBestMemcmpExpansionMethod(Tuple *, Tuple **, int, int, int *, int *, Tuple **, Tuple **);
 Tuple *CgiMemcmpLoop(Tuple *, Tuple **, int, int, int, Tuple *, Tuple *);
 Tuple *CgiMemcmpLoopUnroll2(Tuple *, Tuple **, int, int, int, Tuple *, Tuple *);

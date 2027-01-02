@@ -43,7 +43,6 @@ struct tagPOGOCALLSITE {
     int field_1c[6];
     unsigned short functionCount;                       // 0x34
 };
-struct tagPGDFUNCRECORD;
 
 enum tagMEMPOOL { POOL_0 = 0, POOL_8 = 8 };
 template<class T, class V> class AccessControlled { public: T value; };

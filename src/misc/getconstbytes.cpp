@@ -4,25 +4,3 @@
 #include "tuple.h"
 #include "accessors.h"
 
-CHECKED_READ(kind)
-CHECKED_READ(bytes)
-
-#pragma pack(push, 1)
-struct tagSTRDATA {
-    char pad_00[0x0c];
-    unsigned short len;          // 0x0c
-    const unsigned char *bytes;  // 0x0e
-};
-#pragma pack(pop)
-
-struct tagSTRINFO {
-    int field_00;          // 0x00
-    tagSTRDATA *data;      // 0x04
-};
-
-#pragma pack(push, 1)
-#pragma pack(pop)
-
-
-
-int __fastcall IsStringLiteral(tagSYMBOL *sym);

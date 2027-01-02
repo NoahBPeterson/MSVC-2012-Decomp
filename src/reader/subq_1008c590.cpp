@@ -1,8 +1,6 @@
 // RdrOpEq (reader.obj): a op= b: evaluate the lvalue once, then assign (lhs op rhs) to it.
 #include "tuple.h"
 #include "context.h"
-struct tagSYM;
-struct tagBLOCK;
 enum tagMEMPOOL { POOL_0 };
 struct tagTUPSTACK {
     tagTUPSTACK *next;

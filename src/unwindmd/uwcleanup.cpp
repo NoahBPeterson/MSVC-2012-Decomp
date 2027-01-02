@@ -4,9 +4,7 @@
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYM;
 struct tagSYMBOL;
-struct tagPROBEINFO;
 struct tagSYMBOL;
 struct tagFUNCLOC {
     Tuple *tuple;

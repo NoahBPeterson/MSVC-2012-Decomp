@@ -6,14 +6,6 @@
 #include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
-struct tagPROBEINFO;
-struct tagSYMLINK {
-    int field_0;
-    int field_4;
-    int field_8;
-    void *field_c;
-    int field_10;
-};
 enum tagMEMPOOL { POOL_9 = 9 };
 tagBV *BvAllocPbv(tagMEMPOOL pool);
 void SbvFree(tagBV *bv);

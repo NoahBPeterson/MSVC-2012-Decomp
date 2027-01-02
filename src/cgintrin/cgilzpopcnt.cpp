@@ -1,8 +1,5 @@
 // Expands a leading-zero or population count into its instruction, which also sets the flags.
 #include "tuple.h"
-struct tagSYM;
-struct tagBLOCK;
-struct tagPROBEINFO;
 extern TupleType g_103fa608;
 Tuple *LoForceOprToType(Tuple *, TupleType, Tuple *);
 // @ 0x1024b290 forced frame align pad

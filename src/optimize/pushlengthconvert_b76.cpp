@@ -3,7 +3,6 @@
 #include "context.h"
 #include "tuple.h"
 #include "symbol.h"
-enum tagMEMPOOL { Pool0, MEMPOOL_ONE, POOL_TWO };
 
 // The type of a value of the given base type and size in bytes.
 static __forceinline TupleType MakeTupleType(unsigned base, unsigned size)

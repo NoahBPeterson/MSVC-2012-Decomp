@@ -1,8 +1,6 @@
 // Replaces the reduction of a vector by the instructions that add up its elements.
 #include "symbol.h"
 #include "tuple.h"
-struct tagBLOCK;
-struct tagPROBEINFO;
 struct tagSYMLINK {
     int field_0;
     int field_4;
@@ -17,13 +15,6 @@ static __forceinline tagSYM *SymOf(Tuple *t)
 {
     _ReadWriteBarrier();
     return t->sym;
-}
-static __forceinline void SetDef(Tuple *leaf, Tuple *def)
-{
-    if (leaf->sym->owner->field_10)
-        SymSetSyDef(SymOf(leaf), def);
-    else
-        SymOf(leaf)->def = def;
 }
 // Whether the leaf's kind is one of the kinds in the mask.
 static __forceinline int In(unsigned kind, int kinds)

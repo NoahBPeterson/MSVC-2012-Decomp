@@ -9,19 +9,10 @@ typedef std::map<unsigned, unsigned, std::less<unsigned>, UTCPoolAllocator<0, st
 template<int Pool, class T> T *Allocate();
 template<int Pool, class T> T *AllocateArray(unsigned);
 
-struct D3DCompilerHandle { char field_0[16]; };
-struct IntrinsicsIncludeHandler { void *vptr; char pad[8]; };
-struct HLSLCodeSegLoc { int field_0[5]; };
-
 class GroupSharedSymMap {
 public:
     NumberMap *field_0;
     GroupSharedSymMap();
-};
-struct Tuple;
-struct TupleToHLSLCodeSegLocMap {
-    int field_0[5];
-    TupleToHLSLCodeSegLocMap(Tuple *);
 };
 
 GroupSharedSymMap::GroupSharedSymMap() : field_0(0) {}

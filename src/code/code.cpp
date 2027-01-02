@@ -6,7 +6,6 @@
 #define TY(t) (*(unsigned short *)&(t)->type & 0xfff)
 
 extern const long long Opcode_dope[];
-extern const char *g_103f9880;
 __declspec(noreturn) void __fastcall assert(const unsigned short *, int);
 
 // Whether `value` already is a sign-extended 8-bit value.

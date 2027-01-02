@@ -8,7 +8,6 @@
 #include "symbol.h"
 
 enum TyBaseType { TyInt = 1, TyUnsigned = 2 };
-enum TyFEAlign { TY_ALIGN_DEFAULT = 0 };
 
 static __forceinline bool TypesDiffer(const TupleType &a, TupleType b) { return a.bits != b.bits; }
 static __forceinline unsigned short SizeOf(const TupleType *type) { return (unsigned short)(type->bits & 0xfff); }

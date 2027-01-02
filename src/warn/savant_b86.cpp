@@ -7,10 +7,6 @@
 
 struct tagSYM;
 
-
-
-
-
 extern const unsigned __int64 BIT_masks[];
 
 static __forceinline tagSYM **&SymTab()
@@ -54,18 +50,3 @@ int False4700(tagFUNC *func, tagBLOCK *block, unsigned long k)
 // except.obj
 // ---------------------------------------------------------------------------
 
-struct tagSEHINFO {
-    tagSEHINFO *next;                              // 0x00
-    int handler;                                   // 0x04
-    int opcode;                                    // 0x08
-    int level;                                     // 0x0c
-    int field_10;                                  // 0x10
-    int field_14;                                  // 0x14
-    int field_18;                                  // 0x18
-    char rest[0x8c];
-};
-
-char *getmem(unsigned pool, unsigned size);
-tagSEHINFO *nearest_enclosing_try();
-tagSEHINFO *enclosing_try_or_handler();
-void except_push(tagSEHINFO *info);

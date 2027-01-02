@@ -2,8 +2,6 @@
 #include "func.h"
 #include "block.h"
 #include "context.h"
-struct tagSYMBOL;
-struct tagSYM;
 extern "C" void *__cdecl memset(void *, int, unsigned);
 __forceinline void *__cdecl operator new(unsigned, void *p) { return p; }
 char *getmem(unsigned, unsigned);

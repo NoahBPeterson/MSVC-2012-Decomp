@@ -2,13 +2,6 @@
 #include "fesymbol.h"
 #include "context.h"
 struct tagMOD;
-#pragma pack(push, 1)
-#pragma pack(pop)
-struct tagSYMEXTRA {
-    int field_0[3];
-    long field_c;
-    unsigned long field_10;
-};
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<unsigned long, ValidateNoWorkerWrite> WvmFuncPtrRelocsKey;

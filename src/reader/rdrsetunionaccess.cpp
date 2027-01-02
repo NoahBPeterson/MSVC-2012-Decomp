@@ -4,17 +4,13 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
-CHECKED_READ(kind)
 CHECKED_READ(symbol)
-struct tagBLOCK;
-struct tagPROBEINFO;
 struct OperandFlags {
     unsigned : 14;
     unsigned condition : 4;
     unsigned unsafeUnion : 1;
 };
 static __forceinline OperandFlags &Flags(Tuple *t) { return *(OperandFlags *)&t->block; }
-static __forceinline bool IsKind(unsigned char kind, int wanted) { return kind == wanted; }
 struct tagSYMLINK {
     int field_0;
     int field_4;

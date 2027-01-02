@@ -82,9 +82,6 @@ struct InlinedFrame {
     unsigned long line;                                // 0x08
 };
 
-struct tagFUNCDATA {
-    tagBLOCK *blocks;                                  // 0x00
-};
 struct tagLINESYM {
     tagSYMBOL *field_0;                                 // 0x00
     Tuple *tuple;                                      // 0x04

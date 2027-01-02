@@ -4,13 +4,6 @@
 #include "symbol.h"
 #include "tuple.h"
 struct tagSYM;
-struct tagBLOCK;
-struct tagPROBEINFO;
-#pragma pack(push, 1)
-#pragma pack(pop)
-// A block of symbols of a symbol table.
-struct SymbolChunk { SymbolChunk *next; tagSYM *end; int field_8; tagSYM symbols[1]; };
-struct tagBESYMTAB { char field_0[0x10]; SymbolChunk *chunks; };
 
 extern const TupleType g_103e8184;
 extern const TupleType g_103e8188;

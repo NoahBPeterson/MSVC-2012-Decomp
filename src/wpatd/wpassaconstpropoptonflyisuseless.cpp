@@ -3,16 +3,6 @@
 #include "tuple.h"
 #include "context.h"
 
-struct tagWPACONSTINFO {
-    unsigned char kind;
-    char field_1[15];
-};
-
-static __forceinline unsigned SsaNumber(Tuple *t)
-{
-    return (unsigned)t->field_14 >> 2;
-}
-
 static __forceinline int IsFunction(Tuple *t)
 {
     int found = t->type.BaseType() == 5;
@@ -37,5 +27,3 @@ int WpaSSAConstPropOptOnFlyIsUseless(Tuple *instr, Tuple *operand)
     return 0;
 }
 
-void WpaFinalizeRestrictParamInfo(tagSYMBOL *entry);
-void WpaGlobOpt(tagFUNC *func);

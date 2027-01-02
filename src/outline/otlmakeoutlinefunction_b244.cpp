@@ -10,7 +10,6 @@
 
 struct tagSYMTAB;
 struct tagBESYMTAB;
-struct DebugScope;
 enum tagMEMPOOL { SYM_LIST_POOL = 0x21 };
 
 struct tagSYM;
@@ -22,8 +21,6 @@ struct OutlinedProc {
     tagFUNC *func;
     tagBESYMTAB *symbolTable;
 };
-#pragma pack(push, 1)
-#pragma pack(pop)
 
 
 // The nest of blocks that moves out: its first and last tuple.

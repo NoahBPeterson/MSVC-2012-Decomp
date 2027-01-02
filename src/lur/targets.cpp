@@ -5,14 +5,10 @@
 
 struct tagSEC;
 enum lurClassTag { LUR_CLASS_UNKNOWN = 0 };
-enum SR_Action { SR_ACTION_UNKNOWN = 0 };
 
 int __fastcall LurInvariantDst(tagLOOP *loop, Tuple *t);
 int __fastcall LurInvariantLeaf(tagLOOP *loop, Tuple *t, Tuple *a, int b);
-int __fastcall LurIsInstrInLoop(tagLOOP *loop, Tuple *t);
 int __fastcall LurIsLinearAddress(tagLOOP *loop, Tuple *t);
-int __fastcall LurStillInLoop(tagLOOP *loop, Tuple *t);
-int __fastcall LurAddressExpressionIsLinear(tagLOOP *loop, Tuple *t, __int64 *q);
 Tuple *__fastcall LurDeriveReduction(Tuple *t, tagLOOP *loop, Tuple **a, Tuple **b);
 void __fastcall LurPushReduction(Tuple *a, Tuple *b, Tuple *c, tagLOOP *loop);
 void __fastcall LurQualifyAssign(tagLOOP *loop, Tuple *t, tagBLOCK *block);
@@ -22,7 +18,6 @@ void __fastcall LurTryReplaceShiftByRotate(tagLOOP *loop, Tuple *t);
 int __fastcall LurCanRenameSecondaryIV(tagSEC *sec);
 int __fastcall DisamParseExpr(Tuple *t);
 Tuple *__fastcall DisamFinalValue();
-unsigned short __fastcall LurGetRotateOpcode(int a, int b);
 
 // The compiler's globals are wrapped so their names match the public symbol table.
 class ValidateNoWorkerWrite {};

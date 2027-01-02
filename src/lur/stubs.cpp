@@ -7,8 +7,6 @@ enum tagMEMPOOL { MEMPOOL_DEFAULT = 0 };
 #include "lur.h"
 #include "accessors.h"
 
-struct tagFUNC;
-
 // The address that the disambiguator is taking apart: base + offset + the sum of the terms.
 // The same state, reached through the pointer to the thread's data at offset 8.
 
@@ -629,8 +627,6 @@ int __fastcall LurSsaInvariantSrc(tagLOOP *loop, Tuple *t, Tuple *instr, tagBLOC
     }
     return 0;
 }
-#pragma pack(push, 1)
-#pragma pack(pop)
 
 int __fastcall LurCanRenameSecondaryIV(tagSEC *sec);
 

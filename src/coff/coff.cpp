@@ -4,11 +4,7 @@
 #include "context.h"
 
 
-extern void coff_setsection(tagSYMBOL *);
-extern void IfilePutNbytes(const char *, unsigned int, int);
 
-#pragma pack(push, 1)
-#pragma pack(pop)
 
 
 // Nothing to do for an object file. The linker keeps one empty function, enop_v, for these and those of emit.obj.

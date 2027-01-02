@@ -1,6 +1,5 @@
 // build: ltcg /Ob1 /EHs-c-
 // Collects the functions that each virtual call site of a function reaches when the object has a given type.
-struct tagMOD;
 namespace TypeSystem { struct Vftable; }
 struct tagSYMBOL;
 struct tagCALLGRAPHNODE;
@@ -17,7 +16,6 @@ struct tagBV {
     union { tagSBV *head; tagBV *nextFree; };
     signed char pool;
 };
-struct tagSBVNEXTPOS { unsigned state[3]; };
 struct TypeModifier {
     unsigned flags;
     TypeModifier *next;

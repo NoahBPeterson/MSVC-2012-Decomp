@@ -3,11 +3,8 @@
 #include "context.h"
 
 struct tagCILMETASCOPE;
-struct RVAMapStruct;
 
 extern TupleType g_103fa184;
-extern void *g_103fa16c;
-extern int g_103fa170;
 
 // @ 0x101fd5c0 exact
 Tuple *__fastcall MSILGenConst0(tagCILMETASCOPE *scope, unsigned char **a, unsigned int *b)

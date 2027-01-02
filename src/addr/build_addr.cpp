@@ -53,7 +53,6 @@ CHECKED_READ(def)
 CHECKED_READ(next)
 CHECKED_READ(value)
 CHECKED_READ(reg)
-CHECKED_READ(field_115b0)
 
 // Every kind is a bit number of the masks below.
 static __forceinline unsigned char Kind(const Tuple *t)

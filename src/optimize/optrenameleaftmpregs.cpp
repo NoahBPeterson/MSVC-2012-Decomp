@@ -1,14 +1,5 @@
 // Gives the temporaries inside a copied leaf copies of their own definitions.
 enum tagMEMPOOL { POOL_0 };
-struct tagBLOCK;
-struct tagPROBEINFO;
-struct tagSYMLINK {
-    int field_0;
-    int field_4;
-    int field_8;
-    void *field_c;
-    int field_10;
-};
 // Whether the leaf's kind is one of the kinds in the mask.
 static __forceinline int In(unsigned kind, int kinds)
 {

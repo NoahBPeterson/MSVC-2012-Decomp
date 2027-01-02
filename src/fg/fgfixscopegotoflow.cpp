@@ -3,9 +3,6 @@
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
-struct tagSYM;
-struct tagSYMBOL;
-struct tagPROBEINFO;
 struct tagGRAPH;
 struct tagGRAPHEDGE;
 struct tagGRAPHNODE;
@@ -19,20 +16,6 @@ struct LabelSym {
     unsigned short flags;
 };
 #pragma pack(pop)
-// Whether a branch tuple is a conditional jump (or one of the few opcodes that count as one).
-static __forceinline bool IsCondJump(Tuple *t)
-{
-    if (t->field_3c)
-        return false;
-    unsigned op = t->opcode;
-    if (op == 0x54d)
-        return false;
-    if (op <= 0x5bb)
-        return true;
-    if (op >= 0x71d)
-        return true;
-    return op == 0x627 || op == 0x63f || op == 0x6ae || op == 0x6af;
-}
 tagGRAPHEDGE *__fastcall GrFindEdge(tagGRAPHNODE *from, tagGRAPHNODE *to);
 void __fastcall GrDeleteEdge(tagGRAPH *graph, tagGRAPHEDGE *edge);
 tagARC *__fastcall FgAddArc(tagFUNC *func, tagBLOCK *from, tagBLOCK *to);

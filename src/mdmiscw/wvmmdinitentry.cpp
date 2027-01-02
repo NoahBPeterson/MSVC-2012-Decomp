@@ -2,9 +2,6 @@
 #include "module.h"
 #include "fesymbol.h"
 #include "context.h"
-struct initil;
-#pragma pack(push, 1)
-#pragma pack(pop)
 
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;

@@ -1,9 +1,7 @@
 // Emits the two compares and branches of one step of a switch's binary search.
 #include "tuple.h"
 #include "context.h"
-struct tagSYM;
 struct tagSYMBOL;
-struct tagBLOCK;
 struct tagPROBEINFO;
 #include "accessors.h"
 CHECKED_READ(mode)

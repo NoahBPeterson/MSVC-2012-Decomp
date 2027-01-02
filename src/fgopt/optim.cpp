@@ -32,12 +32,6 @@ static __forceinline int Opcode(Tuple *t)
     __assume(t != 0);
     return v;
 }
-static __forceinline Tuple *Next(Tuple *t)
-{
-    Tuple *v = t->next;
-    __assume(t != 0);
-    return v;
-}
 static __forceinline unsigned char Region(Tuple *t)
 {
     unsigned char v = *(unsigned char *)&t->field_24;

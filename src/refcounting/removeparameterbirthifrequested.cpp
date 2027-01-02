@@ -1,25 +1,14 @@
 // Removes the call that births a parameter's reference when the reference instruction asks for it, and empties the instruction's inline list.
-struct tagSYM;
 struct tagSYMBOL;
-struct tagBLOCK;
-struct tagPROBEINFO;
 #include "tuple.h"
 #include "symbol.h"
 struct tagSYMLINK {
     int field_0;
     int field_4;
 };
-struct BottomUpInformation {
-};
-struct tagFUNCINFO {
-    char field_0[0x50];
-    BottomUpInformation bottomUp;
-};
 class RefCounting {
     static void RemoveParameterBirthIfRequested(Tuple *);
     static Tuple *FindReturnUserVar(Tuple *, Tuple **, bool);
-};
-class RefCountingOpt : public RefCounting {
 };
 // Whether the leaf's kind is one of the kinds in the mask.
 static __forceinline int In(unsigned kind, int kinds)

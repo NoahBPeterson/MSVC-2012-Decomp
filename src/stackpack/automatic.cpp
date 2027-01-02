@@ -6,13 +6,6 @@
 #include "context.h"
 #include "symbol.h"
 #include "tuple.h"
-#pragma pack(push, 1)
-#pragma pack(pop)
-
-struct Block {
-    char field_0[0x1c];
-    Tuple *marker;
-};
 
 struct _tag_NSYMLIST { unsigned field_0, field_4; };
 struct MapEntry {
@@ -76,18 +69,3 @@ void StackPack::StkAllocateAutomatic(tagSYMBOL *sym)
         SSGetBESym(sym)->flags |= 0x20;
 }
 
-struct ExtraLocals {
-    char field_0[0x14];
-    tagSYMBOL *symbol;
-};
-struct ProfileOperands {
-    char field_0[0x20];
-    Tuple *first, *second, *third, *fourth;
-};
-
-static __forceinline bool isProfileBranch(Tuple *t)
-{
-    unsigned op = t->opcode;
-    return t->field_3c || op == 0x54d || (op > 0x5bb && op < 0x71d &&
-        op != 0x627 && op != 0x63f && op != 0x6ae && op != 0x6af);
-}

@@ -6,8 +6,6 @@ enum TyFEAlign { TY_ALIGN_DEFAULT = 0 };
 #include "accessors.h"
 #include "context.h"
 
-CHECKED_READ(field_38)
-
 CHECKED_READ(dst)
 
 // The machine's registers as symbols: the condition codes and one part of them (the part that inc and dec set, it seems).
@@ -19,35 +17,12 @@ public:
     T value;
 };
 extern AccessControlled<int, ValidateNoWorkerWrite> BGIEnabled;
-extern TupleType g_103fa64c;
 extern TupleType g_103fa65c;
 unsigned long __fastcall MapOpcode(unsigned long op);
 Tuple *MakeIntConst(int ty);
 Tuple *SzoRetypeLeaf(Tuple *leaf, TupleType type, int flag);
 void CCSetUse(Tuple *t);
 long GetArgAreaOffset(tagFUNC *func, Tuple *leaf);
-int __fastcall FixIval(int lo, int hi);
-__int64 __fastcall allshl(__int64 a, unsigned shift);
-int __fastcall CCPTupCondcode(Tuple *t);
-void __fastcall CCPChangeCC(Tuple *t, unsigned cc);
-int __fastcall LoCheckCCLiveness(Tuple *t);
-void __fastcall LoFinalOptimizeRet(Tuple *t);
-char __fastcall StackHasOnlyArgumentArea(tagFUNC *func);
-int __fastcall HasBranchLabel(Tuple *t);
-int __fastcall FgFixInvertedBranches(Tuple *t);
-void *__fastcall StkGetOverlayedSyms(tagFUNC *func);
-void __fastcall MscCollectRegsKilledByTailcall(tagFUNC *func, Tuple *t);
-void __fastcall TransferSrcs(Tuple *dst, Tuple *src);
-int __fastcall HasVolatile(Tuple *t);
-int __fastcall LoCheckCallRetToJmp(Tuple *t, void *out1, void *out2);
-int __fastcall csize(Tuple *t);
-int __fastcall Volatilize(Tuple *t, int n);
-unsigned __fastcall GetParameter(tagFUNC *func, unsigned n);
-Tuple *__fastcall Tuple_MakeSym(unsigned op, tagSYM *sym);
-extern unsigned char RegAttrib[];
-extern unsigned char SymExtractOpcode[];
-extern int DebugCallSiteInfo;
-extern char *g_103fa64c_sym;
 
 // Nonzero for a register or symbol leaf. The mask is kept in a local, or the test of it becomes a `test`.
 static __forceinline int LeafMask(Tuple *t)
@@ -162,10 +137,3 @@ int __fastcall LoFinalLEAtoMOV(Tuple *t)
     return 1;
 }
 
-void __fastcall TrySignBitTestPeep(Tuple *t);
-
-void __fastcall LoTestToBitTestPeep(Tuple *t);
-
-void __fastcall TryRemoveArgumentAreaFromStackFrame(tagFUNC *func);
-
-bool __fastcall LoFinalTryCallRetToJmp(Tuple *t, tagFUNC *func);

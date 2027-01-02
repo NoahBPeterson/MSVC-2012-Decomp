@@ -13,23 +13,14 @@
 
 enum tagMEMPOOL { MEMPOOL_SSA = 8 };
 
-// The 32 registers that CleanSSA tracks, and the flags register.
-enum { TRACKED_REGS = 33, REG_COUNT = 0x160 };
-
 // Tuple::kind
 enum { KIND_SYM = 2, KIND_INDIR = 6, KIND_CONST = 7, KIND_REGSET = 0x0a, KIND_CALL = 0x14 };
-
-
 
 // A set of symbol numbers: a sorted list of 64-bit words, or a flat array.
 
 // An entry of a block's list of predecessors or successors.
 CHECKED_READ(kind)
-CHECKED_READ(reg)
 CHECKED_READ(blockCount)
-CHECKED_READ(registers)
-
-
 
 struct tagTUPLIST { tagTUPLIST *next; Tuple *tuple; };
 

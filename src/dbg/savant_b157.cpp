@@ -14,9 +14,6 @@
 // db_procinfo (dbg.obj)
 // ---------------------------------------------------------------------------
 
-#pragma pack(push, 1)
-#pragma pack(pop)
-
 #include "accessors.h"
 
 #pragma pack(push, 1)
@@ -82,7 +79,7 @@ private:
     void db_procinfo(tagSYMBOL *);
 };
 
-// @ 0x1011a000 forced 0,2,3,10,12,4,5,6,7,9,8,1/11; reg t360 edi; prio t360 first; reg _sym$1 ebx; reg t350 eax; reg t349 ecx; slot $T16768 8; reg _func$1 ecx; reg t354 ecx; reg _f$1#1 ecx; reg s29 ecx; reg _f$1#2 ecx; reg s31 ecx; reg t355 ecx; prio _flags$1 last; corder $T16768 < $T16726 < _this$1$16772
+// @ 0x1011a000 forced 0,2,3,10,12,4,5,6,7,9,8,1/11; reg t360 edi; prio t360 first; reg _sym$1 ebx; reg t350 eax; reg t349 ecx; slot $T16684 8; reg _func$1 ecx; reg t354 ecx; reg _f$1#1 ecx; reg s29 ecx; reg _f$1#2 ecx; reg s31 ecx; reg t355 ecx; prio _flags$1 last; corder $T16684 < $T16642 < _this$1$16688
 void DebugSSymbols::db_procinfo(tagSYMBOL *sym)
 {
     bytes.AppendDWord(sym->typeIndex);
@@ -112,66 +109,9 @@ void DebugSSymbols::db_procinfo(tagSYMBOL *sym)
 // ProcessSegmentInits (p2symtab.obj)
 // ---------------------------------------------------------------------------
 
-struct initil {
-    int kind;                 // 0x00
-    initil *next;             // 0x04: the chain the segment-init list walks
-    union {
-        initil *subrecord;    // 0x08
-        unsigned long symbolKey;
-    };
-    unsigned field_c;         // 0x0c
-    unsigned long value;      // 0x10
-    unsigned field_14;        // 0x14
-    unsigned field_18;        // 0x18
-};
-
 // The data of a segment initializer record, as CoffWriteSegmentInit gets it.
-#pragma pack(push, 1)
-struct SegmentInitData {
-    char pad_0[0xc];
-    unsigned short length;    // 0x0c
-    char *data;               // 0x0e
-};
-#pragma pack(pop)
-
-
-struct AccessControl { int value; };
-extern AccessControl Obj_name;
-
-tagSYMBOL *__fastcall symlook(unsigned long, tagMOD *);
-initil *__fastcall find_initil(unsigned long, tagMOD *);
-void __fastcall free_init(initil *);
-void __fastcall CoffWriteSegmentInit(tagSYMBOL *, long, char *);
-
-void __fastcall ProcessSegmentInits();
 
 // ---------------------------------------------------------------------------
 // RdrSetUnionAccess (reader.obj)
 // ---------------------------------------------------------------------------
 
-struct tagCILMETASCOPE;
-struct tagSYMInfo {
-    char field_0[4];
-    void *field_4;            // 0x04
-};
-
-int __fastcall ItfManagedParseObjectField(Tuple *t, int *a, int *b, tagMOD **c);
-int __fastcall IMetaIsSafeLayout(tagCILMETASCOPE *scope, unsigned long field);
-
-static __forceinline tagSYM *UnionAccessSym(Tuple *a, Tuple *b)
-{
-    if (a->kind != 2)
-        return 0;
-    tagSYM *sym = a->sym;
-    if (!((tagSYMInfo *)sym->base)->field_4 || !sym->symbol)
-        return 0;
-    if (b->kind != 7)
-        return 0;
-    return sym;
-}
-
-static __forceinline void SetUnionAccessBit(Tuple *t, tagSYM *sym)
-{
-    t->operandFlags = (t->operandFlags & ~0x40000u)
-                      | ((sym->symbol->storageFlags << 12) & 0x40000u);
-}

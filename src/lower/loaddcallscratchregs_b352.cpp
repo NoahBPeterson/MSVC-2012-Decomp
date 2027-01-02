@@ -26,7 +26,6 @@ private:
     void Init(TyBaseType base, unsigned short size, TyFEAlign align);
 };
 
-struct tagLOOP;
 class Tuple;
 struct tagBV;
 
@@ -44,9 +43,6 @@ struct tagCALLGRAPHNODE {                                   // of a call graph n
     char field_51[0xf];
     int field_60;
 };
-
-#pragma pack(push, 1)
-#pragma pack(pop)
 
 struct tagSYM {                                     // a register or a memory location
     char field_0[4];

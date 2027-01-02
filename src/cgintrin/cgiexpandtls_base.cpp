@@ -1,9 +1,6 @@
 // Expands the thread's TLS base into a load from fs:[0x58], marked as not to be moved unless fibers are generated.
 #include "tuple.h"
 #include "context.h"
-struct tagSYM;
-struct tagBLOCK;
-struct tagPROBEINFO;
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> GenFiber;

@@ -4,28 +4,8 @@
 #include "context.h"
 #include "symbol.h"
 
-struct tagBV;
-struct tagFUNC;
-
-// A symbol keeps a list of definitions of its operands (+0x1c).
-struct DepList {
-    char pad_0[0xc];
-    Tuple *first;
-};
-
 struct AssignNode {
     AssignNode *next;
-    tagSYM *sym;
-};
-
-struct KillNode {
-    KillNode *next;
-    char pad_4[4];
-    tagSYM *sym;
-};
-
-struct tagHASHENTRY {
-    char pad_0[0x10];
     tagSYM *sym;
 };
 
@@ -43,22 +23,10 @@ extern const unsigned long g_1001692c[];
 extern const unsigned long g_10016934[];
 
 void __declspec(noreturn) __fastcall assert(const unsigned short *text, int line);
-void __fastcall HshInsertKill(tagSYM *sym, tagSYM *kill);
-void __fastcall HshMarkFreeSyms(tagFUNC *func);
 void __fastcall HshFreeSymsAndLeafTuples();
-unsigned char __fastcall SbvTestAndSetBit(tagBV *bv, unsigned bit);
-void __fastcall SbvSetBit(tagBV *bv, unsigned bit);
-char *__fastcall getmem(unsigned int pool, unsigned int size);
-enum tagMEMPOOL { MEMPOOL_HASH = 13 };
-void __fastcall freemem(tagMEMPOOL pool);
-void *__fastcall sub_100ced60();                        // _Tree_alloc<0,_Tree_base_types<pair<const unsigned,tagBV*>>>::_Buyheadnode
-tagSYM *__fastcall HshEnterAssertion(unsigned long key, TupleType type, Tuple *a, Tuple *b);
 tagSYM *__fastcall HshEnterLocal(unsigned long key, TupleType type);
-tagHASHENTRY *__fastcall HshFindEntry(unsigned int hash, unsigned long key, TupleType type);
 
 template <int Pool, class T> T *__fastcall Allocate();
-
-void __fastcall HshAddToKillList(tagSYM *sym, tagSYM *kill);
 
 // @ 0x101ad580 forced 0,1,2,6,8,5,3,4,7
 void __fastcall HshRemoveFromAssignList(tagSYM *sym, tagSYM *kill)
@@ -78,8 +46,6 @@ void __fastcall HshRemoveFromAssignList(tagSYM *sym, tagSYM *kill)
     }
 }
 
-unsigned char __fastcall HshDependsOn(Tuple *a, Tuple *b);
-
 // @ 0x100a57a0 forced 0,2,3,4,6,7,8,9,10,5,1
 unsigned __fastcall HshGetLeafVal(Tuple *t)
 {
@@ -98,8 +64,6 @@ unsigned __fastcall HshGetLeafVal(Tuple *t)
         return (unsigned)t->field_24;
     return (unsigned)t->field_24;
 }
-
-unsigned __fastcall HshGetKey(unsigned long key, TupleType type);
 
 // @ 0x100a3000 forced 0,2,3,4,5,6,7/1
 void __cdecl HshMakeSrcList(unsigned count, ...)
@@ -177,14 +141,6 @@ const unsigned long *__fastcall HshGetFalseAssertionOpcodeTable(unsigned long op
         default: return g_10016914;
     }
 }
-
-tagSYM *__fastcall HshEnter(unsigned long key, TupleType type, Tuple *a, Tuple *b);
-
-tagSYM *__fastcall HshLookUp(unsigned long key, TupleType type, Tuple *a, Tuple *b);
-
-void __fastcall HshMarkAsConvertedFromSDSU(Tuple *t);
-
-void __fastcall HshTerm(tagFUNC *func);
 
 // @ 0x100aa000 forced 0,1,6,7,2,3,4,5
 void __fastcall HshFreeSymsAndLeafTuples()

@@ -19,16 +19,6 @@ struct BPheuristic {
 };
 extern const BPheuristic g_100061b8[10];
 
-int BpLoopBranchHeuristic(tagBLOCK *, tagBLOCK *, tagBLOCK *);
-int BpRareCallHeuristic(tagBLOCK *, tagBLOCK *, tagBLOCK *);
-int BpLoopHeaderHeuristic(tagBLOCK *, tagBLOCK *, tagBLOCK *);
-int BpPointerHeuristic(tagBLOCK *, tagBLOCK *, tagBLOCK *);
-int BpCallHeuristic(tagBLOCK *, tagBLOCK *, tagBLOCK *);
-int BpOpcodeHeuristic(tagBLOCK *, tagBLOCK *, tagBLOCK *);
-int BpLoopExitHeuristic(tagBLOCK *, tagBLOCK *, tagBLOCK *);
-int BpReturnHeuristic(tagBLOCK *, tagBLOCK *, tagBLOCK *);
-int BpGuardHeuristic(tagBLOCK *, tagBLOCK *, tagBLOCK *);
-int BpStoreHeuristic(tagBLOCK *, tagBLOCK *, tagBLOCK *);
 double DSCombine(double, double);
 void BpAnnotateBranchTuple(Tuple *, tagBLOCK *);
 void BpAnnotateSwitchTuple(Tuple *, tagBLOCK *);

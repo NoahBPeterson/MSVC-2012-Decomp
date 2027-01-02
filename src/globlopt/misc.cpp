@@ -4,10 +4,8 @@
 #include "context.h"
 #include "tuple.h"
 
-struct tagSYM;
 struct tagFUNC;
 struct tagBLOCK;
-struct tagGOPTLIST;
 
 void __fastcall GoptSimpleConstantFoldBlock(tagBLOCK *blk, tagFUNC *fn);
 void __fastcall GoptRehashLexicalBlock(tagBLOCK *blk, unsigned char a, unsigned char b);

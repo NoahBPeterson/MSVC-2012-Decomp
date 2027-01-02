@@ -10,20 +10,10 @@
 
 #pragma optimize("t", on)
 
-
 #include <stdlib.h>
 #include <string.h>
 
-
-
 // A symbol: only what this file reads. The pointer at 0xb2 sits unaligned.
-#pragma pack(push, 1)
-#pragma pack(pop)
-
-struct SymbolAux {
-    char pad_0[0x34];
-    int field_34;              // 0x34
-};
 
 // The compiler's thread block: only the allocator state this function touches, named by its offset.
 struct pool {

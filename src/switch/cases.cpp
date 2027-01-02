@@ -3,7 +3,6 @@
 #include "pool.h"
 #include "context.h"
 
-
 struct casenode_st {
     casenode_st *next;      // +0
     casenode_st *prev;      // +4
@@ -12,9 +11,6 @@ struct casenode_st {
     Tuple *t;               // +18
     int f1c, f20, f24, f28, f2c, f30, f34, f38, f3c, f40, f44;
 };
-
-
-struct tagPROBEINFO;
 
 static __forceinline int RangeIsOneCompare()
 {
@@ -38,14 +34,6 @@ static __forceinline bool Counted(Tuple *label)
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
-extern unsigned g_10016368;
-extern unsigned Switch_Parameters[];
-
-Tuple *__fastcall MakeCaseListNext(Tuple *, Tuple *, long, long, long);
-void __fastcall PogoAnnotateCase(long, long, long, long, long, long);
-int __fastcall InDPStubProcessing();
-unsigned long __fastcall SwMdJumpTableSize(long, unsigned long, unsigned int);
-unsigned long __fastcall SwMdLinearSearchSize(casenode_st *, int);
 
 // @ 0x10165830 forced 0,1,2,4,5,14,15,3,6/7,8,9,13,10,11,12
 int __fastcall SwNoDefault(casenode_st *node)

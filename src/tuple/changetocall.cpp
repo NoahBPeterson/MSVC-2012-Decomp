@@ -12,7 +12,6 @@ static __forceinline int In(unsigned kind, int kinds)
         found = 1;
     return found;
 }
-struct tagREGION;
 void SymSetSyDef(tagSYM *, Tuple *);
 __declspec(noinline) void Tuple::Unlink(Tuple *t)
 {

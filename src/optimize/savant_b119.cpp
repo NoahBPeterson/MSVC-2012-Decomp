@@ -7,7 +7,6 @@
 #include "tuple.h"
 #include "context.h"
 
-
 struct DpContext {
     char field_0[0x5c];
     unsigned long flags;            // 0x5c
@@ -20,7 +19,6 @@ extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
 void __fastcall OptModifyAddr(Tuple *t, int size, long offset);
 unsigned long __fastcall MapOpcode(unsigned long op);
-
 
 // An integer constant tuple: its value at +0x28 (operand_types.cpp reads it the same way).
 struct IntLeaf {
@@ -101,46 +99,3 @@ Tuple *__fastcall OptShiftRightByOffset(Tuple *t, int n)
 
 // reader.obj: the local blocks of the scope pragmas.
 
-struct tagSYMLIST;
-struct PragmaSymbol;
-
-
-
-struct ScopeBlock {
-    char field_0[4];
-    tagSYMLIST *toEmit;             // +0x04: symbols waiting to be written out
-    ScopeBlock *field_8;           // +0x08: the enclosing block
-    ScopeBlock *field_c;           // +0x0c: the next block of the chain
-};
-
-struct ScopeState {
-    char field_0[0xc];
-    ScopeBlock *field_c;
-};
-
-
-struct tagSYMLIST {
-    tagSYMLIST *next;
-    PragmaSymbol *sym;
-};
-
-struct PragmaSymbol {
-    char field_0[0x36];
-    unsigned char flags_36;
-    char field_37[9];
-    unsigned char flags_40;
-};
-
-// A 0x598/0x599 scope pragma tuple.
-struct PragmaTuple {
-    char field_0[4];
-    PragmaTuple *next;              // +0x04
-    unsigned long opcode;           // +0x08
-    char field_c[0x18];
-    unsigned char flag_24;          // +0x24
-    char field_25[3];
-    tagSYMLIST *syms;               // +0x28
-    ScopeBlock *block;              // +0x2c
-};
-
-void __fastcall db_to_be_emitted(tagSYMLIST **list, PragmaSymbol *sym);

@@ -2,17 +2,7 @@
 #include "symbol.h"
 #include "tuple.h"
 enum tagMEMPOOL { MEMPOOL_DEFAULT };
-struct tagBLOCK;
-struct tagPROBEINFO;
 enum TyBaseType { TYBT_NONE };
-enum TyFEAlign { TYFEA_NONE };
-struct tagSYMLINK {
-    int field_0;
-    int field_4;
-    int field_8;
-    void *field_c;
-    int field_10;
-};
 // @ 0x101ff4d0 forced conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; conv ?MakeIntrinsic@Tuple@@SIPAV1@KVTupleType@@PAV1@1111GP6IX11@Z1@Z dead=0; frame align pad
 Tuple *MSILMakeRefAny(Tuple *ptr, Tuple *handle, Tuple *where)
 {

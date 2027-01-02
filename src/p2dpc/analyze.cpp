@@ -48,7 +48,6 @@ static __forceinline bool TupleIsSsa(const Tuple *t) { return TupleIsSymbol(t) &
 static __forceinline bool SymIsAggregate(const tagSYM *s) { return s->type.IsAggregate(); }
 // The out-of-line one that TrackDep calls.
 __declspec(noinline) static bool SymAggregate(const tagSYM *s) { return s->type.IsAggregate(); }
-struct Block { char pad[0x1c]; Tuple *first; };
 struct callStubInfo {
     char pad[0x40];
     unsigned count;

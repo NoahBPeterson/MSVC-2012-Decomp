@@ -5,15 +5,6 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagPROBEINFO;
-struct tagARC;
-#pragma pack(push, 1)
-#pragma pack(pop)
-struct tagPROBEINFO {
-    char field_0[0x20];
-    __int64 taken;
-    __int64 notTaken;
-};
 #define IS_CBRANCH_OP(op) \
     ((op) == 0x54d || ((op) > 0x5bb && (op) < 0x71d && (op) != 0x627 && (op) != 0x63f && \
                         (op) != 0x6ae && (op) != 0x6af))

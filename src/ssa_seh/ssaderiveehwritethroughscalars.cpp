@@ -5,7 +5,6 @@
 #include "tuple.h"
 #include "context.h"
 struct tagREGION;
-struct tagPROBEINFO;
 struct tagSYMLINK {
     int field_0;
     int field_4;

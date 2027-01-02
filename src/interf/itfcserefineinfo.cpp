@@ -8,7 +8,6 @@
 #include "accessors.h"
 #include "context.h"
 
-struct tagBV;
 char *getmem(unsigned pool, unsigned size);
 
 struct CseEntry {

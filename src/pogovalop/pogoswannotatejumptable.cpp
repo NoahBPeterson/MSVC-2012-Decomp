@@ -1,7 +1,5 @@
 // Keeps the profiled values of a switch that are in the range of its jump table.
 #include "tuple.h"
-struct tagSYM;
-struct tagBLOCK;
 struct tagPROBEINFO;
 struct tagPROBEINFO { char field_0[0x10]; unsigned *count; __int64 **values; __int64 **counts; };
 

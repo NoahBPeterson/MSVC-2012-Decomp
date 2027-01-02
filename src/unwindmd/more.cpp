@@ -2,18 +2,7 @@
 #include "func.h"
 #include "tuple.h"
 
-struct initil { int x; };
-struct tagFUNCLOC { int field_0; int field_4; int field_8; int field_c; };
 struct tagWRAPRGN { char pad[0x3c]; Tuple *ops[4]; unsigned char count; };
-struct tagSEGDSCR { tagSEGDSCR *field_0; tagSEGDSCR *field_4; char pad[0x40]; unsigned char flags_47; };
-struct Block2 { char pad[0x18]; int field_18; };
-struct Src2 { char pad[0x18]; int field_18; };
-enum INIT_TYPE { IT_0 = 0, IT_12 = 0x12 };
-tagFUNCLOC *__fastcall UWGetFuncLoc(Tuple *t);
-tagSEGDSCR *__fastcall UWGetSegDesc(int seg);
-int __fastcall UWIsSepSeg(tagSEGDSCR *s);
-initil **__fastcall UWEmitLocBeforeFL(initil **out, tagFUNCLOC *loc);
-initil **__fastcall InitCreateSymbolicSubrec(initil **out, tagSEGDSCR *sym, long off, int n, INIT_TYPE type);
 char *__fastcall getmem(unsigned pool, unsigned size);
 int __fastcall UWInsertUnwindOpcode(tagFUNC *func, Tuple *t, tagWRAPRGN *wrap, int a, int b);
 

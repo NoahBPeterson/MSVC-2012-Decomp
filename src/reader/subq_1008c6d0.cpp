@@ -4,7 +4,6 @@
 // is defined by is computed again; one with side effects goes into a temporary first.
 #include "symbol.h"
 #include "tuple.h"
-struct tagBLOCK;
 enum tagMEMPOOL { DefaultPool = 0 };
 typedef void (*InsertFn)(Tuple *, Tuple *);
 

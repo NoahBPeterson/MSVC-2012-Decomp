@@ -8,10 +8,7 @@
 #include "tuple.h"
 #include "context.h"
 enum TyBaseType { TY_6 = 6 };
-enum TyFEAlign { ALIGN_NONE = 0 };
 enum { KIND_ENTRY = 0x17 };
-#pragma pack(push, 1)
-#pragma pack(pop)
 enum { CGN_HAS_PROFILE = 0x2000 };
 enum { SYM_NOT_PROBED = 0x800 };
 enum { FUNC_PROBED = 0x4000 };

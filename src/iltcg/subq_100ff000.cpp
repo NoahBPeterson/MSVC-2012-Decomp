@@ -81,12 +81,6 @@ struct tagOBJMAPLIST {
     unsigned sizes[8], offsets[8];
 };
 
-struct ModuleEntry {
-    int value;                                      // +0
-    int field_4;
-    int field_8;
-};
-
 void *LtcgMapFile(unsigned short *, unsigned long, unsigned long, unsigned *, int);
 tagOBJMAPLIST *LtcgNewObj(tagMOD *);
 unsigned long UtcCOMGetCilObjHeaderSize(char *);

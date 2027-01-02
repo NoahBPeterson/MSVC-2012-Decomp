@@ -4,9 +4,6 @@
 CHECKED_READ(dst)
 // Adds a 64-bit offset to an address operand by loading it into a register used as base or index.
 enum tagMEMPOOL { POOL_0 };
-struct tagSYM;
-struct tagBLOCK;
-struct tagPROBEINFO;
 unsigned long MapOpcode(unsigned long);
 extern TupleType g_103fa5ac;
 // @ 0x100e7290 forced 0,3,6,11,12,13,15,16,4,5,14/1,2,7,8,9,10

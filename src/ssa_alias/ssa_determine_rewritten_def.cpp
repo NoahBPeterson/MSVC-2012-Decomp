@@ -1,7 +1,6 @@
 // Finding or making the definition that stands for an aliased one once it is rewritten.
 #include "tuple.h"
 #include "context.h"
-struct tagSYM;
 
 
 enum tagMEMPOOL { MEMPOOL_0 = 0 };

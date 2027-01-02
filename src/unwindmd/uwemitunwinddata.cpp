@@ -58,16 +58,9 @@ struct tagWRAPRGN {
     int hasFinally;
     unsigned char flags;            // 0x58
 };
-struct tagSYMTAB { int field_0; };
 class ValidateNoWorkerWrite;
 template <class V, class Policy> class AccessControlled { public: V value; };
-class SymbolEmission {
-public:
-    static AccessControlled<bool, ValidateNoWorkerWrite> DeferSymbolEmission;
-};
 extern AccessControlled<int, ValidateNoWorkerWrite> UseOldHandlers;
-#pragma pack(push, 1)
-#pragma pack(pop)
 enum INIT_TYPE { INIT_0 = 0, INIT_1 = 1, INIT_12 = 0x12 };
 #pragma pack(push, 1)
 struct initil {

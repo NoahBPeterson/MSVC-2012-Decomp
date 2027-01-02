@@ -10,15 +10,9 @@
 // The symbol layout these functions read: the symbol's name string at +4, a
 // type word at +0x20, its kind at +0x34, the storage attributes at +0x3b,
 // a flag byte at +0x42 and the section type at +0x4c.
-#pragma pack(push, 1)
-#pragma pack(pop)
 
 // The symbol tuple (what SymMakeUserVar returns).
 
-// The function being compiled; graph at +8, a flag byte at +0x5c.
-struct tagSYMTAB {
-    char field_0[0x100];
-};
 struct RTCFRAMEDESC {
     tagSYMBOL *symbol;
     Tuple *name;
@@ -37,15 +31,6 @@ struct BeSymMap {
     BeSymEntry *buckets[0x400];
 };
 
-extern const unsigned long SymExtractOpcode[];
-extern tagSYMTAB Symtab0;
-
-tagSYMBOL *GetSymbolSegment(tagSYMBOL *seg);
-int IsSegmentType(const char *name, const char *type);
-unsigned long SbvNext(tagBV *bv);
-tagSYMBOL *symtablook(tagSYMTAB *table, unsigned long key);
-tagSYM *SymMakeUserVar(tagSYMBOL *sym);
-Tuple *WpaConstructGlobInitValue(tagFUNC *func, tagSYM *sym);
 RTCFRAMEDESC *RtcFindOrCreateSymDesc(tagSYMBOL *sym);
 
 // Defined here so that the whole-program link can see that it leaves ecx, its

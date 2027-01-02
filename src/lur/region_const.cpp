@@ -6,10 +6,6 @@
 #include "context.h"
 enum LUR_ANALYSIS_RESULT { LUR_OK = 0, LUR_KILLED = 0x1d, LUR_MAY_CHANGE = 0x1e };
 
-struct SymbolInfo {
-    unsigned char field_0[0x10];
-    int field_10;                   // 0x10
-};
 
 
 

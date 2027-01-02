@@ -12,7 +12,6 @@ struct tagFUNC;
 struct tagSYM;
 struct tagSYMBOL;
 struct tagBLKNEST;
-struct tagMOD;
 
 char *__fastcall getmem(unsigned pool, unsigned size);
 

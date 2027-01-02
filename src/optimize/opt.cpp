@@ -4,7 +4,6 @@
 #include "context.h"
 #include "tuple.h"
 #include "symbol.h"
-struct tagBLOCK;
 enum TyBaseType { TYBT_UNKNOWN = 0 };
 enum TyFEAlign { TYFEA_DEFAULT = 0 };
 
@@ -25,20 +24,6 @@ enum TyFEAlign { TYFEA_DEFAULT = 0 };
  void __fastcall OptPopOpr(Tuple *instr, Tuple *leaf, Tuple *newLeaf);
  void __fastcall OptRemoveCvt(Tuple *instr, Tuple *other);
  void __fastcall OptRetypeOp(Tuple *instr, TupleType type);
-
-// The symbol reached through field_24; its low type bits are at +0x24.
-struct OptSym {
-    TupleType type;
-    int field_4;
-    int field_8;
-    int field_c;
-    int field_10;
-    int field_14;
-    int field_18;
-    int field_1c;
-    int field_20;
-    unsigned low_type;
-};
 
 // An instruction with the demoted-intrinsic field at +0x48.
 struct OptInstr {
@@ -130,31 +115,6 @@ static __forceinline unsigned short SizeOf(const TupleType &t)
     unsigned short size = t.bits & 0xfff;
     __assume(&t != 0);
     return size;
-}
-// The mask of the integer base types; returned as a value, it is tested with and, not test.
-static __forceinline int IntegerMask(TupleType type)
-{
-    int mask = (1 << type.Base()) & 0x1e;
-    if (!mask)
-        return 0;
-    return mask;
-}
-// The original reads the operand of the inner convert anew at each use.
-static __forceinline Tuple *Src(Tuple *t) { return *(Tuple *volatile *)&t->src; }
-
-// The leaf test's mask, returned as a value for the same reason.
-static __forceinline int LeafMask(Tuple *t)
-{
-    int mask = (1 << t->kind) & 0xffe;
-    if (!mask)
-        return 0;
-    return mask;
-}
-static __forceinline TupleType TypeOf(Tuple *t)
-{
-    TupleType type = t->type;
-    __assume(t != 0);
-    return type;
 }
 
 // OptFoldConvert (0x101dd810) is in optimize/foldconvert_b308.cpp (EquivType writes nothing: needs ltcg).
@@ -281,7 +241,7 @@ static __forceinline void RetypeDst(Tuple *instr, TupleType type)
 }
 
 // An operation on operands shortened from a wider integer type is done in the wider type, and the result shortened.
-// @ 0x101ddda0 forced counts entry=0 fill; speed off; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; reg base ecx; reg convert#2 eax; slot _dst$1$10855 -4; slot _wanted -8; slot tv715 -12; slot _target -8; frame align pad; slot _lifted -28; slot _next -24; order 17 10 < 13
+// @ 0x101ddda0 forced counts entry=0 fill; speed off; conv ?Init@TupleType@@AAEXW4TyBaseType@@GW4TyFEAlign@@@Z dead=3; reg base ecx; reg convert#2 eax; slot _dst$1$10819 -4; slot _wanted -8; slot tv715 -12; slot _target -8; frame align pad; slot _lifted -28; slot _next -24; order 17 10 < 13
 Tuple *__fastcall OptPopShortenConvert(Tuple *instr, Tuple *parent)
 {
     switch (instr->opcode_u32) {

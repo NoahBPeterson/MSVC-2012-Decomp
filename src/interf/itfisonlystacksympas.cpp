@@ -2,14 +2,6 @@
 #include "symbol.h"
 #include "bitvector.h"
 #include "context.h"
-class Tuple;
-struct tagSYMLINK {
-    int field_0;
-    int field_4;
-    int field_8;
-    void *field_c;
-    int field_10;
-};
 struct tagPAS {
     tagPAS *next;
     tagSYM *sym;

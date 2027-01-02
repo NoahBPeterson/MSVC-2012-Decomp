@@ -2,13 +2,6 @@
 #include "func.h"
 #include "context.h"
 
-struct RegSym {
-    char pad_0[0x20];
-    int reg;                       // 0x20
-};
-
-int __fastcall MdmIsOneOfFrameRegs(tagFUNC *func, unsigned long reg);
-
 extern const unsigned long RegAttrib[];
 char *__fastcall getmem(unsigned pool, unsigned size);
 
@@ -26,6 +19,3 @@ unsigned long *__fastcall MdmRegArgInfoAlloc()
     return (unsigned long *)getmem(0, count * 4);
 }
 
-void __fastcall MdmRegArgInfoClear();
-
-void __fastcall MdmRegArgInfoRestore(unsigned long *regs);

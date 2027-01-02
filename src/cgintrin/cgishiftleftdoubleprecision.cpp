@@ -1,8 +1,5 @@
 // Expands a double-precision left shift through a temporary of the result type.
 #include "tuple.h"
-struct tagSYM;
-struct tagBLOCK;
-struct tagPROBEINFO;
 Tuple *LoMakeTmpVarReg(TupleType);
 Tuple *LoAssignResult(Tuple *, Tuple *, Tuple *);
 // @ 0x1024ed60 exact

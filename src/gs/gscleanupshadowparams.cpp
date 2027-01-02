@@ -4,20 +4,6 @@
 #include "bottomup.h"
 #include "context.h"
 
-#pragma pack(push, 4)
-struct tagSBV {
-    unsigned long firstBit;
-    unsigned __int64 bits;
-    tagSBV *next;
-};
-#pragma pack(pop)
-
-struct SymInfo {
-    char field_0[0x50];
-    BottomUpInformation info;
-};
-#pragma pack(push, 1)
-#pragma pack(pop)
 struct SymbolChunk {
     SymbolChunk *next;
     tagSYM *end;
@@ -27,11 +13,6 @@ struct SymbolChunk {
 struct tagBESYMTAB {
     char field_0[0x10];
     SymbolChunk *chunks;
-};
-struct SymEntry {
-    SymEntry *next;
-    tagSYMBOL *symbol;
-    tagSYM *backend;
 };
 void SbvFree(tagBV *);
 

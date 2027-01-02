@@ -1,8 +1,5 @@
 // Picks the move opcode between operands of the given types, a widening XMM move when an integer and a float of 4 or 8 bytes meet.
 #include "tuple.h"
-struct tagSYM;
-struct tagBLOCK;
-struct tagPROBEINFO;
 static __forceinline unsigned short SizeOf(Tuple *t)
 {
     return *(unsigned short *)&t->type.bits & 0xfff;

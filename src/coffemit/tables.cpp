@@ -87,10 +87,6 @@ struct tagSTRINGTABLEITEM {
 tagSTRINGTABLEITEM *CoffAllocSTI(unsigned long *index);
 class ValidateNoWorkerWrite;
 extern AccessControlled<BTree<10, tagSTRINGTABLEITEM> *, ValidateNoWorkerWrite> g_103e6fcc;
-// A struct because of the code: the compiler gives a one-member struct its register before any plain int, and
-// CoffEmitString has this offset in ecx, before the size. Perhaps an AccessControlled<unsigned long, ...> like other
-// globals (a guess).
-struct StringTableOffset { unsigned long value; };
 extern AccessControlled<unsigned long, ValidateNoWorkerWrite> g_103e6fd0; // next string table offset
 
 // @ 0x100f7240 exact

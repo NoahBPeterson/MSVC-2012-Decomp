@@ -105,29 +105,5 @@ void __fastcall MdmAvoidRetypeFaults(tagFUNC *func)
 
 // ---- lur.obj ----
 
-// A back-end symbol, as lur.obj's loop code reads it.
-struct LurSym {
-    char pad_0[8];
-    unsigned char field_8;          // 8
-    char pad_9;
-    unsigned char field_a;          // a
-    char pad_b[0xd];
-    void *field_18;                 // 18
-    char pad_1c[4];
-    unsigned long field_20;         // 20
-};
-
 // A basic block: the links of the loop's block chain and its tuple list.
-
-
-extern int RegAttrib[];
-
-void __fastcall LurHoistAddr(tagLOOP *, Tuple *, int);
-int __fastcall LurInvariantTree(tagLOOP *, Tuple *, int);
-Tuple *__fastcall LurFindInIvHash(Tuple *, tagBLOCK *, int, int);
-void __fastcall LurHoistOpconvertForOpcmp(tagLOOP *, Tuple *, Tuple *);
-void __fastcall LurTryWidenComparison(tagLOOP *, Tuple *);
-void __fastcall LurSetIvHashVisited(int);
-void __fastcall LurClearVisited(tagLOOP *);
-
 

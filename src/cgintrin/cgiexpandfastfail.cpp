@@ -1,8 +1,5 @@
 // Expands a fast fail into interrupt 0x29 with the failure code in its register.
 #include "tuple.h"
-struct tagSYM;
-struct tagBLOCK;
-struct tagPROBEINFO;
 extern TupleType g_103fa5e8;
 extern TupleType g_103fa5c4;
 extern TupleType g_103fa608;

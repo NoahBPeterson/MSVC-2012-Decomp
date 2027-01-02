@@ -2,7 +2,6 @@
 // Spreads the managed pointer marks from one instruction over the chain of its definitions and uses.
 #include "symbol.h"
 #include "tuple.h"
-struct tagHASHENTRY;
 int GCSetGCPtrRefonSDSUChainUpwards(Tuple *);
 int GCSetGCPtrRefonSDSUChainDownwards(Tuple *);
 // @ 0x1009c0e0 forced 0,1,3,4,5,8,9,10,12,13,22,23,26,27,28,30,31,38,39,6,7,24,25,32,34,35,36,29,2,11,14,15,16,37,33/17,18,19,20,21; reg t392 ecx

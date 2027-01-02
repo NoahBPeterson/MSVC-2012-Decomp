@@ -9,24 +9,12 @@
 #include "bitvector.h"
 #include "context.h"
 enum tagMEMPOOL { POOL_9 = 9, POOL_12 = 0x12 };
-struct tagPROBEINFO;
 struct tagARC;
 struct tagSBVNEXTPOS {
     int field_0;
     int field_4;
     int field_8;
 };
-#pragma pack(push, 1)
-// What partial inlining knows of a function.
-struct tagCALLGRAPHEDGE {
-    tagCALLGRAPHEDGE *next;
-    int field_4;
-    int field_8;
-    struct tagCALLGRAPHNODE *callee;
-    int field_10;
-    unsigned char flags;
-};
-#pragma pack(pop)
 
 static __forceinline CContext *State()
 {

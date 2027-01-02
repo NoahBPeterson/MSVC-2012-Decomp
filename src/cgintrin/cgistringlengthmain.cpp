@@ -3,8 +3,6 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagBLOCK;
-struct tagPROBEINFO;
 template <class T, class V> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
@@ -14,8 +12,6 @@ extern TupleType g_103fa5c8;
 extern TupleType g_103fa5cc;
 extern TupleType g_103fa608;
 unsigned long LoMOVorLEA(Tuple *);
-#pragma pack(push, 1)
-#pragma pack(pop)
 tagSYMBOL *newlabel();
 // @ 0x10150660 forced 0,1,3,4,5,7/2,6; frame align on
 Tuple *CgiStringLengthMain(Tuple *instr, Tuple **const args, int wide)

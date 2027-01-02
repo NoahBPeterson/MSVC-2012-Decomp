@@ -1,15 +1,6 @@
 // Turns an operation and the copy that follows it into one operation on the destination.
 #include "symbol.h"
 #include "tuple.h"
-struct tagBLOCK;
-struct tagPROBEINFO;
-struct tagSYMLINK {
-    int field_0;
-    int field_4;
-    int field_8;
-    void *field_c;
-    int field_10;
-};
 // Whether the leaf is a register whose only definition is known.
 static __forceinline bool IsSdu(Tuple *leaf)
 {

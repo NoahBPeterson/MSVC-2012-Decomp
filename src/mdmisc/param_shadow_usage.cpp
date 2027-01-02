@@ -6,10 +6,6 @@
 #include "context.h"
 
 
-struct FuncSymbol {
-    unsigned char field_0[0x20];
-    unsigned char field_20;         // 0x20: bit 6: a variable number of arguments
-};
 
 
 

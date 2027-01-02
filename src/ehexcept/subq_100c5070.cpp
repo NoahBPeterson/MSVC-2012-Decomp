@@ -9,11 +9,8 @@
 #include "symbol.h"
 #pragma intrinsic(strlen)
 
-struct tagSYMLIST;
 struct _eh_info;
 
-#pragma pack(push, 1)
-#pragma pack(pop)
 struct _catch_info {
     _catch_info *next;
     int field_4;

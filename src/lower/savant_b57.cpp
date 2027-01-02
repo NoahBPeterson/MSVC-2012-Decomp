@@ -8,7 +8,6 @@ extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 extern const int g_1003f040[4];
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
-extern const unsigned long RegAttrib[];
 
 void __fastcall LoMdHasDstInPos(int pos, Tuple *t, tagSYM *sym);
 tagSYM *__fastcall RegGetSubReg(tagSYM *reg, int lo8, int zero);

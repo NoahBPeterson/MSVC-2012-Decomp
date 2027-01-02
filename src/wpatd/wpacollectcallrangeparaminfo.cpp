@@ -5,14 +5,6 @@
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
-struct tagPROBEINFO;
-struct tagSYMLINK {
-    int field_0;
-    int field_4;
-    int field_8;
-    void *field_c;
-    int field_10;
-};
 struct tagFUNCINFO {
     char field_0[0x2c];
     void *field_2c;
@@ -23,14 +15,6 @@ struct tagFUNCINFO {
     char field_b3[0x49];
     unsigned field_fc;
 };
-#pragma pack(push, 1)
-#pragma pack(pop)
-extern const unsigned long g_10001a40[];
-static __forceinline int IsFixedReg(Tuple *leaf)
-{
-    tagSYM *reg = leaf->reg;
-    return reg && reg->kind == 1 && (g_10001a40[reg->number_int] & 4);
-}
 struct tagWPARANGEDESC;
 struct tagWPACONSTINFO;
 struct tagWPARANGEPARAMINFO { unsigned char count; };

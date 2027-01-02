@@ -4,7 +4,6 @@
 #include "context.h"
 
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoUsingSweepDataOrPGCSpaceOverflowed;
-extern "C" void *__cdecl memset(void *, int, unsigned);
 struct tagPOGOCOUNTBUCKET {
     __int64 count;
     int number;                                         // 0x8: how many blocks have it

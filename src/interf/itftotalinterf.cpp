@@ -3,8 +3,6 @@
 #include "accessors.h"
 #include "context.h"
 
-CHECKED_READ(field_24)
-
 struct IndirInfo {
     char pad_0[8];
     unsigned char kind_8;

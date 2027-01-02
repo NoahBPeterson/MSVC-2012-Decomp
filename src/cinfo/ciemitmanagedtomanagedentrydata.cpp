@@ -3,9 +3,6 @@
 #include "callgraph.h"
 #include "fesymbol.h"
 #include "context.h"
-struct initil;
-#pragma pack(push, 1)
-#pragma pack(pop)
 enum INIT_TYPE { INIT_ENTRY = 0x14 };
 tagSYMBOL *CiCreateUnmanagedEntryDataSymbol(tagSYMBOL *, INIT_TYPE);
 void IMetaGetMethodSigFromToken(tagCILMETASCOPE *, unsigned long, const unsigned char **, unsigned long *);

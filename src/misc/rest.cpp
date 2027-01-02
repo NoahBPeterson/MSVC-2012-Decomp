@@ -1,11 +1,6 @@
 // Lowering helpers in misc.obj that are not yet byte-exact.
 #include "tuple.h"
 
-struct tagFUNC;
-union tagYMMVALTYPE { unsigned long long v; };
-
-extern tagSYMBOL *g_103e8014;
-
 // @ 0x101d6340 exact
 void __fastcall MscRemoveSsrFromToBeAllocated(tagSYMBOL *sym)
 {

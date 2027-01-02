@@ -7,7 +7,6 @@
 #include "bgilists.h"
 
 struct tagSYMBOL;
-struct tagSYMLIST;
 
 // @ 0x10256ee0 exact
 AccessControlled<int, ValidateNoWorkerWrite> BGIEnabled;

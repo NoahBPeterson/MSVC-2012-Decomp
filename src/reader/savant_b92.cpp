@@ -9,36 +9,7 @@
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYMTAB;
-struct tagNODE;
-
-enum tagMEMPOOL { MEMPOOL_0 = 0 };
-enum TyBaseType { TBT_6 = 6 };   // the base type the reader gives a string block
-enum TyFEAlign { TFA_DEFAULT = 0 };
-
-
-
 typedef void (__fastcall *InsertFn)(Tuple *, Tuple *);
-
-
-#pragma pack(push, 1)
-#pragma pack(pop)
-
-
-
-struct tagNODE {
-    char field_0[0xc];
-    unsigned short field_c;                         // +0xc
-    char field_e[0x22];
-    unsigned char field_30;                         // +0x30
-};
-
-tagSYMBOL *newnametab(tagSYMTAB *tab, unsigned a, unsigned long b, unsigned short c,
-                     tagMEMPOOL pool, int d, unsigned long e, unsigned char f);
-
-extern TupleType g_103ea4b0;
-
-Tuple *RdrStrParam(tagFUNC *func, Tuple *t, unsigned long size, tagNODE *node);
 
 int WpaBUInstrHasNoAlivePtrResults(Tuple *t);
 int WpaTupIsWvmNoAliasIntrinsicCall(Tuple *t, int a);
@@ -86,7 +57,6 @@ int WpaTupIsNoAliasIntrinsicCall(Tuple *t, int a)
 
 // ---- imeta.obj ----
 
-struct tagCILMETASCOPE;
 struct MetaImport;
 
 struct MetaImportVtable {
@@ -105,12 +75,5 @@ struct MetaImport {
     MetaImportVtable *vtable;                           // +0
 };
 
-struct tagCILMETASCOPE {
-    char field_0[0x18];
-    MetaImport *p18;                                    // +0x18
-};
-
-extern int g_103f9990;
-__declspec(noreturn) void __cdecl fatal(int, ...);
 extern "C" int __cdecl wcscmp(const unsigned short *, const unsigned short *);
 #pragma intrinsic(wcscmp)

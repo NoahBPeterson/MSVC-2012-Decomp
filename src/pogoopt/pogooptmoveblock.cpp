@@ -2,20 +2,6 @@
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
-struct tagSYM;
-struct tagSYMBOL;
-struct tagREGION;
-struct tagPROBEINFO;
-struct tagSYMBOL;
-struct tagREGION;
-struct TRACEBLOCK {
-    TRACEBLOCK *next;
-    tagBLOCK *block;
-};
-struct tagTRACE {
-    tagTRACE *next;
-    TRACEBLOCK *blocks;
-};
 // A jmp, as opposed to a jcc: the jcc opcodes are 0x5bc to 0x71c but for four.
 static __forceinline int IsUncondBranch(Tuple *t)
 {

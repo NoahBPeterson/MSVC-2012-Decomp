@@ -5,13 +5,6 @@
 #include "tuple.h"
 enum TyBaseType { TyBase6 = 6 };
 enum TyFEAlign { TyAlignDefault };
-struct tagSYM;
-struct tagBLOCK;
-struct tagPROBEINFO;
-struct tagMOD;
-struct initil;
-#pragma pack(push, 1)
-#pragma pack(pop)
 enum tagMEMPOOL { MP_0 };
 struct tagSYMTAB;
 struct tagNODE { char field_0[0xc]; unsigned short flags; char field_e[0x22]; unsigned char align; };

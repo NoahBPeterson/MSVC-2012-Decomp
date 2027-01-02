@@ -10,9 +10,7 @@ static __forceinline bool IsKind(unsigned char kind, int wanted)
     __assume(copy <= 0x7f);
     return copy == wanted;
 }
-struct tagPROBEINFO;
 struct tagBV;
-struct FLOWARC { FLOWARC *next; int field_4[2]; tagBLOCK *block; };
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;

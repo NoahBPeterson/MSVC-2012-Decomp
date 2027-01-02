@@ -2,9 +2,6 @@
 #include "symbol.h"
 #include "tuple.h"
 
-struct tagBLOCK;
-struct tagSYMBOL;
-
 // Symbol fields read here, at the offsets the original code shows.
 
 extern TupleType g_103f336c;

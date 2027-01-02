@@ -3,8 +3,6 @@
 unsigned __int64 BitPattern(__int64, MemoryType, int);
 void ColorMemoryLib(tagFUNC *, Tuple *, Tuple *, int, Tuple *, PadType);
 
-static __forceinline int IsGuarded(MemoryType type) { return type == MT_1 || type == MT_2; }
-
 // @ 0x101c6010 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,24,23,25,26,27,28,29,30,31,32,33,34; conv ?ColorMemoryLib@@YIXPAUtagFUNC@@PAVTuple@@1H1W4PadType@@@Z dead=0; frame align on; reg t658 eax; reg t666 eax; reg t668 eax; reg t675 eax; reg s897 ecx
 void ColorMemory(tagFUNC *fn, Tuple *address, Tuple *size, int how, unsigned __int64 pattern, Tuple *where, MemoryType type)
 {

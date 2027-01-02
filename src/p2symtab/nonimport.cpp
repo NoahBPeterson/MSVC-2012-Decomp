@@ -7,10 +7,6 @@
 class ValidateNoWorkerWrite;
 extern AccessControlled<tagIMPORT *, ValidateNoWorkerWrite> g_103ea490;
 
-#pragma pack(push, 1)
-struct UnalignedDword { unsigned long value; };
-#pragma pack(pop)
-
 // A copy of the helper, so the whole-program link can see that its second argument is unused.
 __declspec(noinline) tagSYMBOL *get_nonimport_helper(tagSYMBOL *sym, int)
 {

@@ -10,13 +10,10 @@ typedef void (*Insertion)(Tuple *, Tuple *);
 class ValidateNoWorkerWrite;
 template <class T, class Validator> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
-extern AccessControlled<int, ValidateNoWorkerWrite> GenFiber;
 extern TupleType g_103fa5c4, g_103fa5e4, g_103fa5e8, g_103fa608; // types of constants, operands and the flags
 
 void __declspec(noreturn) assert(const wchar16 *file, int line);
 void __cdecl error(int, ...);
-void CgiTransferPAS(Tuple *to, Tuple *from);
-Tuple *CgiLoadPrecolored(unsigned long reg, TupleType, Tuple *value, Tuple *where);
 Tuple *CgiWriteCR(unsigned long reg, Tuple *instr, Tuple **args);
 Tuple *LoForceOprToType(Tuple *, TupleType, Tuple *where);
 Tuple *LoMakeTmpVarReg(TupleType);

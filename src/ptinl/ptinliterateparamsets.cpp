@@ -6,15 +6,7 @@
 #include "bitvector.h"
 
 enum tagMEMPOOL { POOL_9 = 9, POOL_12 = 0x12 };
-struct tagSYM;
-struct tagSYMBOL;
-struct tagPROBEINFO;
 struct tagARC;
-struct tagSBVNEXTPOS {
-    int field_0;
-    int field_4;
-    int field_8;
-};
 tagBV *BvAllocPbv(tagMEMPOOL pool);
 void SbvFree(tagBV *bv);
 static __forceinline tagBV *NewSet(tagMEMPOOL pool)

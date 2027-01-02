@@ -6,53 +6,21 @@
 #include "func.h"
 
 extern char *__fastcall getmem(unsigned fixed, unsigned size);
-extern "C" void *__cdecl memcpy(void *dst, const void *src, unsigned n);
 enum tagMEMPOOL { MEMPOOL_17 = 0x17, MEMPOOL_18 = 0x18 };
 extern tagBV *__fastcall BvAllocPbv(tagMEMPOOL pool);
 extern void __fastcall freemem(tagMEMPOOL pool);
-extern unsigned __fastcall MapOpcode(unsigned op);
-extern void __fastcall set_ssa_DefNo(Tuple *t, unsigned no);
-extern void __fastcall ReplaceAndUnlinkSrc(Tuple *t, Tuple *a, Tuple *def);
 
 // The fields of a tuple the rewriting code uses, below the published layout.
 struct SsaTuple { char pad[0x18]; Tuple *def18; };
-struct SsaBlock {
-    char pad[0x18];
-    unsigned flags18;
-    char pad1c[0x9c - 0x1c];
-    void *bv9c;
-    char pad2[0xac - 0xa0];
-    unsigned keyAC;
-    char pad3[0xb8 - 0xb0];
-    unsigned bitB8;
-    SsaBlock *next;
-};
 struct SsaFuncNode { SsaFuncNode *next; char pad[0x14]; unsigned flags; };
-struct SsaFuncBlock { char pad[8]; Tuple *first; int field_c; };
-struct tagOPTRENAME { int state; int field_4; Tuple *field_8; int field_c; int field_10; };
 enum SSA_CONTEXT { SSA_CONTEXT_1 = 1, SSA_CONTEXT_2 = 2 };
-enum SSACLASS { SSACLASS_ONE = 1 };
-
-extern int NoCodeGenPass;
-extern int g_103f3394;
 
 int SsaOptHshLeaf(Tuple *t);
-int FbvTestBit(void *bv, unsigned bit);
-int SbvTestBit(void *bv, unsigned bit);
 int SsaDetermineRewrittenDef(Tuple *instr, Tuple *t, Tuple **store, Tuple **def);
 Tuple *SsaRewriteRval(Tuple *instr, Tuple *t, Tuple *def, int hash);
 Tuple *SsaRewritePhiLval(Tuple *instr, Tuple *t, Tuple *def, int hash, Tuple **store);
 Tuple *SsaRewriteNonPhiLval(Tuple *instr, Tuple *t, Tuple *def, int hash, Tuple **store);
 void __fastcall SsaOptPushDef(Tuple *t, SSA_CONTEXT ctx, Tuple *def, int hash);
-void __fastcall SsaRealloc(int extra, int which);
-Tuple *__fastcall MakePhi(TupleType type, Tuple *a, Tuple *b);
-Tuple *__fastcall MakeIntConst(TupleType type, __int64 value);
-void __fastcall AppendDst(Tuple *t, Tuple *dst);
-void __fastcall AppendSrc(Tuple *t, Tuple *a, Tuple *b);
-void __fastcall SsaMarkIndirPhi(Tuple *phi, Tuple *block);
-void __fastcall SsaOptPutPhiInTupleStream(tagBLOCK *block, Tuple *phi, tagOPTRENAME *ren, SSACLASS cls);
-void __fastcall SsaOptPushDefRename(Tuple *t, SSA_CONTEXT ctx, Tuple *def, int hash, tagBLOCK *block);
-Tuple *__fastcall Copy(Tuple *t, int pool);
 
 // @ 0x10158770 forced 0,2,4,6,1,7,3,5; reg _t$1 edi; frame align on; reg _store$1 eax; reg t164 ecx; conv ?SsaRewritePhiLval@@YIPAVTuple@@PAV1@00HPAPAV1@@Z dead=1
 Tuple *SsaRewriteAliasedDef(Tuple *t, Tuple **store)

@@ -14,8 +14,6 @@ extern "C" void _ReadWriteBarrier();
 
 // The compiler's thread block; the thread-local offsets are relative to it.
 
-char *__fastcall getmem(unsigned pool, unsigned bytes);
-
 // One bit-vector set: at +0 the free-list link (or the first node), at +4 the
 // pool it was taken from and the number of bits, packed.
 struct tagBV {
@@ -50,9 +48,6 @@ struct SymAux {
     char pad_0[8];
     tagBV *field_8;                // 0x08
 };
-
-#pragma pack(push, 1)
-#pragma pack(pop)
 
 struct tagHASHENTRY {
     void *field_0;                 // 0x00
@@ -101,8 +96,6 @@ struct tagSYM {
     tagGOPTLIST *defs;             // 0x5c
     tagGOPTLIST *uses;             // 0x60
 };
-
-
 
 class Tuple {
 public:
@@ -163,32 +156,6 @@ public:
     static unsigned char __fastcall QuerySideEffectHelper(Tuple *, unsigned char);
 };
 
-// The two levels a block's bit-vector flags are inherited through.
-struct tagInner {
-    tagBLOCK *owner;              // 0x00
-    char pad_4[8];                // 0x04
-    void *field_c;                // 0x0c
-    char pad_10[8];               // 0x10
-    unsigned flags;               // 0x18
-    char pad_1c[0x14];            // 0x1c
-    tagBV *bv_30;                 // 0x30
-    char pad_34[0xc];             // 0x34
-    tagBV *bv_40;                 // 0x40
-    char pad_44[0x10];            // 0x44
-    tagBV *bv_54;                 // 0x54
-    char pad_58[8];               // 0x58
-    tagBV *bv_60;                 // 0x60
-    char pad_64[4];               // 0x64
-    tagBV *bv_68;                 // 0x68
-};
-
-struct tagOuter {
-    char pad_0[4];                // 0x00
-    void *field_4;                // 0x04
-    tagInner *field_8;            // 0x08
-};
-
-
 struct tagSBVNEXTPOS { int field_0[3]; };
 
 #pragma pack(pop)
@@ -213,7 +180,6 @@ static __forceinline unsigned char KindOf(Tuple *t)
 }
 
 // ---- LoptScalarReplace ----
-
 
 static __forceinline tagBV *ThreadBv(tagBV *&member)
 {

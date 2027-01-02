@@ -3,7 +3,6 @@
 #include "func.h"
 #include "symbol.h"
 #include "tuple.h"
-struct tagPROBEINFO;
 
 unsigned long MapOpcode(unsigned long);
 unsigned char GoptLocalForwardCopyPropagation(Tuple *);

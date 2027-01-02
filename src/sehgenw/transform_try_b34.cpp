@@ -16,9 +16,6 @@ struct tagEXCEPTINFO {
 
 
 
-struct tagBODY {
-    tagBLOCK *entry;                    // 0x00
-};
 
 
 // One open try block.

@@ -1,15 +1,6 @@
 // Whether an instruction writes something that the expression tree of a leaf reads.
 #include "symbol.h"
 #include "tuple.h"
-struct tagBLOCK;
-struct tagPROBEINFO;
-struct tagSYMLINK {
-    int field_0;
-    int field_4;
-    int field_8;
-    void *field_c;
-    int field_10;
-};
 // Whether something other than the tuples that name the variable can read or write it.
 static __forceinline bool Escapes(tagSYM *sym)
 {

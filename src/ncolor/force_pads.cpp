@@ -12,10 +12,6 @@ struct tagGRAPHNODE;
 struct tagGRAPHEDGE;
 
 
-struct LoopInfo {
-    char pad_00[8];
-    LoopInfo *parent;
-};
 
 
 struct ZoneExit {

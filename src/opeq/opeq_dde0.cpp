@@ -3,15 +3,6 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagBLOCK;
-struct tagPROBEINFO;
-struct tagSYMLINK {
-    int field_0;
-    int field_4;
-    int field_8;
-    void *field_c;
-    int field_10;
-};
 #include "accessors.h"
 CHECKED_READ(line)
 // Whether the leaf is a register whose only definition is known.

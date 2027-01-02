@@ -3,15 +3,7 @@
 #include "tuple.h"
 #include "context.h"
 struct tagSYMBOL;
-struct tagBLOCK;
-struct tagPROBEINFO;
 enum tagMEMPOOL { MPOOL_0 };
-#pragma pack(push, 1)
-struct tagSYMLINK {
-    char field_0[0x10];
-    int field_10;
-};
-#pragma pack(pop)
 struct tagFUNC;
 unsigned long MapOpcode(unsigned long opcode);
 tagSYMBOL *funcnewlabel(tagFUNC *func);

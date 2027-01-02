@@ -1,5 +1,4 @@
 #include "tuple.h"
-struct tagSYM;
 unsigned char MscUnsafeQuestionArmLeaf(Tuple *t);
 unsigned char RdrUnsafeQuestionArm(Tuple *t, int);
 

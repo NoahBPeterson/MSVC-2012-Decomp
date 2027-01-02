@@ -9,12 +9,10 @@
 #include "func.h"
 
 class Tuple;
-struct tagFLOWGRAPH;
 struct tagSYMLIST;
 enum tagMEMPOOL { MEMPOOL_9 = 9 };
 struct SSR_FUNC;
 struct CGNODE;
-struct SYM;
 struct SYMPOOL;
 struct tagBESYMTAB;
 struct tagBESYMLIST;

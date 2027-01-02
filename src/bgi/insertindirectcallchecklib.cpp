@@ -1,9 +1,6 @@
 // Inserts a call to the library's indirect-call check before a call and gives the checked target.
 #include "tuple.h"
-struct tagSYM;
 struct tagSYMBOL;
-struct tagBLOCK;
-struct tagPROBEINFO;
 struct tagFUNC;
 extern TupleType g_103e79a8;
 tagSYMBOL *libentry(const char *, int, unsigned long);

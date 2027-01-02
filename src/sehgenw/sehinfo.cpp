@@ -1,6 +1,5 @@
 // Push a new SEH scope.
 #include "context.h"
-class Tuple;
 struct tagSEHINFO {
     tagSEHINFO *field_0;
     int field_4;

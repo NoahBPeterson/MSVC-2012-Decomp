@@ -18,14 +18,6 @@ void __fastcall PogoFgSetSegmentLoc(tagFUNC *func)
 
 
 
-void __fastcall PogoFgInitFlowGraph(tagFUNC *func, int flag);
-void __fastcall PogoFgScaleCountsPropagation(tagFUNC *func);
-void __fastcall PogoFgPrepFinalFG(tagFUNC *func);
-tagBLOCK *__fastcall PogoFgGetScaleRegion(tagFUNC *func, tagBLOCK *block, Tuple *tuple, int flag);
-int __fastcall PogoFgRemoveSimulatedSEHFlow(tagFUNC *func);
-void __fastcall PogoFgScaleCountsProbability(tagFUNC *func);
-void __fastcall PogoFgInitIgnoredArcs(tagFUNC *func);
-void __fastcall PogoFgQSortBuckets(tagPOGOCOUNTBUCKET *buckets, int low, int high);
 // @ 0x1020e0a0 exact
 void __fastcall PogoFgRemoveRedundantExceptProbes(tagFUNC *func)
 {

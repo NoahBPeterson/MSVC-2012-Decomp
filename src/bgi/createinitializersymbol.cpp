@@ -1,8 +1,4 @@
 // Makes the named symbol of an initializer section with the given alignment, in the segment of another symbol.
-struct tagMOD;
-struct initil;
-#pragma pack(push, 1)
-#pragma pack(pop)
 #include "fesymbol.h"
 #include <string.h>
 #pragma intrinsic(strlen)

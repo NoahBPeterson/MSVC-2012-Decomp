@@ -7,16 +7,12 @@ struct _GUID;
 extern "C" __declspec(dllimport) void * __stdcall GetProcAddress(HINSTANCE__ *, const char *);
 extern "C" __declspec(dllimport) unsigned long __stdcall GetLastError();
 extern "C" __declspec(dllimport) long __stdcall InterlockedCompareExchange(volatile long *, long, long);
-extern "C" const _GUID CLSID_CLRMetaHost, IID_ICLRMetaHost, CLSID_CLRMetaHostPolicy,
-    IID_ICLRMetaHostPolicy, CLSID_CLRStrongName, IID_ICLRStrongName, IID_IALink;
 
 struct ClrUnknown {
     virtual void __stdcall slot0() = 0;
     virtual void __stdcall slot1() = 0;
     virtual void __stdcall Release() = 0;
 };
-struct ICLRMetaHost : ClrUnknown {};
-struct ICLRMetaHostPolicy : ClrUnknown {};
 struct ICLRRuntimeInfo : ClrUnknown {
     virtual void __stdcall slot3() = 0;
     virtual void __stdcall slot4() = 0;
@@ -53,16 +49,6 @@ struct ICLRStrongName : ClrUnknown {
     virtual void __stdcall method25() = 0;
     virtual void __stdcall method26() = 0;
     virtual long __stdcall TokenFromPublicKey(unsigned char *, unsigned long, unsigned char **, unsigned long *) = 0;
-};
-struct StrongNameFree : ClrUnknown {
-    virtual void __stdcall slot3() = 0;
-    virtual void __stdcall slot4() = 0;
-    virtual void __stdcall slot5() = 0;
-    virtual void __stdcall slot6() = 0;
-    virtual void __stdcall slot7() = 0;
-    virtual void __stdcall slot8() = 0;
-    virtual void __stdcall slot9() = 0;
-    virtual void __stdcall StrongNameFreeBuffer(unsigned char *) = 0;
 };
 namespace LegacyActivationShim { namespace Util {
 bool HasNewActivationAPIs();

@@ -16,11 +16,6 @@ struct ScopeLocal {
     tagSYMBOL *symbol;              // 0x04
 };
 
-struct FuncCode {
-    tagBLOCK *first;                // 0x00
-    tagBLOCK *last;                 // 0x04
-};
-
 // The map from the front end's symbols to ours.
 struct SymMapEntry {
     SymMapEntry *next;              // 0x00

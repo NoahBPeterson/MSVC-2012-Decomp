@@ -26,24 +26,6 @@ unsigned __cdecl strlen(const char *text);
 int __cdecl LiPrint(const char *format, ...);
 void LiSetColumn(int column);
 void LiStartComment();
-#pragma pack(push, 1)
-struct initil {
-    char field_0[8];
-    int kind;
-    unsigned short size;
-    union {
-        unsigned char byte;
-        unsigned short word;
-        long number;
-        struct {
-            long low;
-            long high;
-        } pair;
-    } data;                     // 0xe
-    int field_16;
-    int count;                  // 0x1a
-};
-#pragma pack(pop)
 // @ 0x101cf2a0 forced frame align pad
 void LiPrintFloatObject(int type, char *data, long count)
 {

@@ -1,10 +1,7 @@
 // Starts a try region at a tuple and makes it the current region.
 #include "tuple.h"
 #include "context.h"
-struct tagSYM;
-struct tagBLOCK;
 struct tagREGION;
-struct tagPROBEINFO;
 enum REGIONKIND { REGION_TRY = 3 };
 struct tagTRYINFO {
     int field_0;

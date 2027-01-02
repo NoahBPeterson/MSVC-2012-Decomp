@@ -7,7 +7,6 @@
 CHECKED_READ(definition)
 CHECKED_READ(kind)
 CHECKED_READ(reg)
-CHECKED_READ(sym)
 CHECKED_READ(line)
 CHECKED_READ(intrinNum)
 

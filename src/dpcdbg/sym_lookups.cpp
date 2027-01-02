@@ -17,7 +17,6 @@ struct LocalSymInfo {
 };
 
 struct DATASYMHLSL;
-struct HLSLCodeSegLoc;
 // Compares UTF-8 names; its call operator is defined elsewhere (0x1022a9e0).
 class CompareUTFStrings {
 public:
@@ -95,19 +94,6 @@ typedef std::_Tree<std::_Tmap_traits<const unsigned char *, const DATASYMHLSL *,
                  UTCPoolAllocator<8, std::pair<const unsigned char *, const DATASYMHLSL *> >, false> > GlobalSymMap;
 typedef std::_Tree<std::_Tmap_traits<const unsigned char *, tagSYM *, CompareUTFStrings,
                  UTCPoolAllocator<0, std::pair<const unsigned char *, tagSYM *> >, false> > GroupSharedMap;
-
-class TupleToHLSLCodeSegLocMap {
-public:
-    const HLSLCodeSegLoc *GetTupleHLSLCodeLoc(Tuple *tuple);
-    char filler[0x10];
-    SymTagMap *field_10;                            // tuple address -> HLSL code segment location
-};
-
-class GroupSharedSymMap {
-public:
-    tagSYM *FindGroupSharedSym(unsigned char *name);
-    GroupSharedMap *field_0;                        // shared group symbols by UTF name
-};
 
 namespace DebugInfoClasses {
 

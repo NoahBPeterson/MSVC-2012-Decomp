@@ -34,15 +34,12 @@ struct tagFUNCINFO {
     char field_8[0x48];
     BottomUpInformation bu;
 };
-#pragma pack(push, 1)
-#pragma pack(pop)
 struct NodeEntry {
     NodeEntry *next;
     tagCALLGRAPHNODE *node;
     int field_8;
     unsigned char flags;
 };
-static __forceinline bool IsKind(unsigned char kind, int wanted) { return kind == wanted; }
 class MTDependencyGraph { public: char field_0[8]; bool active; __forceinline bool IsActive() const { bool copy = active; __assume(copy != 2); return copy; } };
 class ValidateNoWorkerWrite {};
 template <class T, class V> class AccessControlled { public: T value; };
@@ -50,7 +47,6 @@ extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;
 extern AccessControlled<MTDependencyGraph *, ValidateNoWorkerWrite> g_MTDependencyGraph;
 enum FPMOperation { FPM_0 };
 unsigned char FPMOperationIsAllowed(FPMOperation);
-CHECKED_READ(field_dcf8)
 static __forceinline CContext *State()
 {
     CContext *state = &tlsContext;
@@ -81,12 +77,6 @@ static __forceinline bool Inlined(tagFUNCINFO *info)
     return false;
 }
 __forceinline int *BottomUpInformation::Calls(tagFUNCINFO *info) { return info->bu.CanReadRealValue() ? info->bu.calls : 0; }
-static __forceinline BottomUpInformation *Bu(tagFUNCINFO *info)
-{
-    BottomUpInformation *bu = &info->bu;
-    __assume(bu != (BottomUpInformation *)4);
-    return bu;
-}
 CHECKED_READ(info)
 // @ 0x1010ad40 forced 0,1,2,3,4,5,6,7,8,9,10,12,13,15,16,18,31,32,19,20,22,23,24,25,26,27,28,30,11,17,14,21/29
 int Tuple::QueryCallSsrSideEffect(tagSYMBOL *sym)

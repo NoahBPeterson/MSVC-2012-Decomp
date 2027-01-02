@@ -3,10 +3,8 @@
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
-struct tagBLOCK;
 
 
-struct tagSYMINFO { int field_0; int field_4; };
 
 
 Tuple *SduTreeTop(Tuple *t);

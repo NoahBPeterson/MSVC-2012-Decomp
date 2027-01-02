@@ -5,11 +5,7 @@
 #include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
-struct tagSYM;
 struct tagSYMBOL;
-struct tagPROBEINFO;
-struct tagNATURALLOOP;
-struct tagEDGE { int field_0; tagEDGE *next; tagBLOCK *block; char field_c[4]; unsigned flags; };
 void FgFreeExistingGraph(tagFUNC *);
 void WrnCanonicalizeWarnPragmas(tagFUNC *);
 void FgBuildFlowGraphMinimal(tagFUNC *, bool);

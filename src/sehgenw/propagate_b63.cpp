@@ -3,17 +3,6 @@
 #include "block.h"
 #include "tuple.h"
 
-struct FuncBlock {
-    char field_0[0x1c];
-    Tuple *first;              // 0x1c
-};
-
-struct FuncData {
-    FuncBlock *blocks;         // 0x00
-};
-
-
-
 // What an except tuple's field_3c points at.
 struct ExceptData {
     int field_0;               // 0x00

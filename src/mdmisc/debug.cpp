@@ -6,10 +6,6 @@
 enum CV_cookietype_e { CookNormal = 1, CookCheck = 2, CookSecurity = 3 };
 
 
-struct CookieHolder {
-    char gap[0x20];
-    int index;                                      // +0x20
-};
 
 
 extern const unsigned short g_10022368[356];

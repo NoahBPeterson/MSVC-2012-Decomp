@@ -2,10 +2,6 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagBLOCK;
-union tagYMMVALTYPE { unsigned words[8]; };
-enum TyBaseType { TY_NONE };
-enum TyFEAlign { TY_ALIGN };
 struct SsaUse {
     tagSYM *sym;
     Tuple *use;
@@ -15,11 +11,6 @@ struct SsaDefUses {
     unsigned capacity;
     SsaUse *list;
 };
-// Whether a leaf is a physical register.
-static __forceinline bool IsPhysReg(Tuple *leaf)
-{
-    return leaf->kind == 1 && leaf->reg && leaf->reg->kind == 1;
-}
 Tuple *PpSsaFindDef(Tuple *, Tuple **);
 void PpSsaTupReplaceSrc(Tuple *, Tuple *, Tuple *);
 // @ 0x101aa830 forced 0,1,2,3,4,5,6,7,10,11,12,13,17,18,8,9~,14,16,15

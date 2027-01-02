@@ -1,10 +1,6 @@
 // Emits a COFF export directive comment for a dllexport symbol in the current module.
 #include "fesymbol.h"
 #include "context.h"
-struct tagMOD;
-
-#pragma pack(push, 1)
-#pragma pack(pop)
 
 void __fastcall add_comment(int kind, char *data);
 

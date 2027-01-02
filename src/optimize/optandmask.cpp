@@ -2,9 +2,6 @@
 #include "tuple.h"
 enum TyBaseType {};
 enum TyFEAlign {};
-struct tagSYM;
-struct tagBLOCK;
-struct tagPROBEINFO;
 struct SizeWord { unsigned short size : 12; };
 static __forceinline unsigned short SizeOf(const TupleType &type) { return ((SizeWord *)&type)->size; }
 struct IntLeaf {

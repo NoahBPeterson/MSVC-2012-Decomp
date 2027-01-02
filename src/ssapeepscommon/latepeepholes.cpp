@@ -9,15 +9,6 @@ struct SsaDefUses {
     void *list;
 };
 
-int __fastcall CCPTupCondcode(Tuple *);
-unsigned char __fastcall CCPChangeCC(Tuple *, unsigned char);
-int __fastcall SsaRemoveAllUses(Tuple *);
-void __fastcall SsaAddAllUses(Tuple *);
-void __fastcall PrependSrc(Tuple *, Tuple *);
-void __fastcall PpAddCcDst(Tuple *);
-void __fastcall PpSsaTupReplaceSpecificDst(Tuple *, Tuple *, Tuple *);
-int __fastcall MapOpcode(int);
-
 static __forceinline Tuple *addressDefinition(Tuple *p)
 {
     unsigned char kind = p->kind;

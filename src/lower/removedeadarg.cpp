@@ -3,7 +3,6 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYMBOL;
 
 
 // @ 0x101a0ad0 forced 0,1,5,2,3,4; conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; cse L7#6 off; reg t141 ecx; reg t142 ecx; reg t143 ecx

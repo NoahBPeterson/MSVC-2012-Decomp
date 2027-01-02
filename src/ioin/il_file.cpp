@@ -9,11 +9,6 @@ extern "C" __declspec(dllimport) int __cdecl _wfopen_s(_iobuf **, const unsigned
 __declspec(noreturn) void assert(const unsigned short *, int);
 unsigned short *__NMSG_TEXT(unsigned);
 __declspec(noreturn) void io_fatal(int, unsigned short *, unsigned short *);
-struct tagILMAP {
-    char *cur;
-    char *start;
-    unsigned size;
-};
 // @ 0x1012e8d0 forced 0,1,2,3,4,5,7,9/6,8
 _iobuf *il_file(unsigned short *base, unsigned short *suffix, unsigned short *)
 {

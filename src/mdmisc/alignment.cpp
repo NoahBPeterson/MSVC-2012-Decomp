@@ -30,10 +30,6 @@ int __fastcall MdmSizeBasedAlignment(int size, int align)
 }
 
 struct tagSYMBOL;
-struct FuncAlign {
-    char pad_0[0x18];
-    int field_18;
-};
 #pragma pack(push, 1)
 struct AlignState {
     char pad_0[0x18];

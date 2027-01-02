@@ -15,7 +15,6 @@ class TupleType;
 #include "tuple.h"
 #include "symbol.h"
 enum TyBaseType { IntegerType = 1, UnsignedType = 2, XmmType = 0xc };
-enum TyFEAlign { DefaultAlign = 0 };
 extern TupleType g_103fa5e8, g_103fa608;           // of an index, and of the flags
 enum { REG_FLAGS = 353 };
 

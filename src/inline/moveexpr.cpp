@@ -2,15 +2,6 @@
 // Moves the expression tree a tuple reads in front of it and scales its use counts.
 #include "symbol.h"
 #include "tuple.h"
-struct tagBLOCK;
-struct tagPROBEINFO;
-struct tagSYMLINK {
-    int field_0;
-    int field_4;
-    int field_8;
-    void *field_c;
-    int field_10;
-};
 __declspec(noinline) void Tuple::Unlink(Tuple *t)
 {
     if (t->prev)

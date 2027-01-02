@@ -9,8 +9,6 @@
 #include "tuple.h"
 #include "bitvector.h"
 
-struct tagBLOCK;
-struct tagPROBEINFO;
 struct tagSYMLINK {
     int field_0;
     int field_4;
@@ -18,14 +16,8 @@ struct tagSYMLINK {
     void *field_c;
     int field_10;
 };
-#pragma pack(push, 1)
-#pragma pack(pop)
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
-struct tagGRAPHBLOCK {
-    char field_0[0x1c];
-    Tuple *marker;
-};
 namespace InterProceduralRestrictAnalysis {
 class RestrictnessNode {};
 class FunctionRestrictnessNode : public RestrictnessNode {};

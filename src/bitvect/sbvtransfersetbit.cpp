@@ -4,12 +4,6 @@
 extern const BitWord BIT_masks[];
 enum tagMEMPOOL : int;
 
-struct VectorPools {
-    tagSBV *first[47];
-    tagSBV *last[47];
-    tagBV *vectors[47];
-};
-
 tagSBV *SbvAlloc(tagBV *);
 
 // Copies a bit of a sparse set to another place in the set.

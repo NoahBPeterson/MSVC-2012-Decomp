@@ -13,13 +13,6 @@ public:
 };
 extern rwlock *global_symtab_lock;
 
-// The four bytes of flags at 0x3b, read field by field.
-struct SymbolFlags3b {
-    unsigned : 5;
-    unsigned symclass : 4;      // bits 5-8
-    unsigned : 23;
-};
-
 struct tagSYMTAB {
     tagSYMBOL *buckets[0x400];
 };
@@ -86,34 +79,12 @@ tagSYMBOL *__fastcall libname(char *name, unsigned kind, long size, int flag)
 
 // A symbol as the SDSU code reads it.
 
-extern TupleType g_103f336c;
-
-int __fastcall SduCheckSafeToRemove(Tuple *a, Tuple *b);
-Tuple *__fastcall SduRemoveNoEffect(Tuple *t, int flag);
-int __fastcall remove_tmpreg(Tuple *t, Tuple *d);
-
-// Returning the mask by value keeps the full-width `and eax, 6` (docs/codegen.md).
-static __forceinline unsigned RegOrMemMask(Tuple *t)
-{
-    unsigned mask = (1u << t->kind) & 6;
-    if (!mask)
-        return 0;
-    return mask;
-}
-
 // The public name of this helper has a second argument the original call sites leave out.
 #pragma warning(disable: 4483)
-extern "C" void __fastcall __identifier("?Remove@Tuple@@SIXPAV1@H@Z")(Tuple *t);
-
-__forceinline void Remove(Tuple *t)
-{
-    __identifier("?Remove@Tuple@@SIXPAV1@H@Z")(t);
-}
 
 // ---------------------------------------------------------------------------
 // gz.obj: emitting the symbols of the run-time checks.
 #include <string.h>
-
 
 struct initil {
     int kind;                  // 0x00

@@ -5,10 +5,6 @@
 #include "context.h"
 #include "symbol.h"
 class Tuple;
-struct Entry {
-    char field_0[0x1c];
-    Tuple *first;                      // +0x1c
-};
 enum WPA_PHASE { WPAP_BEGIN, WPAP_BOTTOMUP = 2 };
 
 void __fastcall WpaInitialOptsAndSetup(tagFUNC *, WPA_PHASE, int, int);
@@ -18,8 +14,6 @@ int __fastcall WpaSymCanBeGlobConst(struct tagSYM *);
 char *__fastcall getmem(unsigned, unsigned);
 
 // The symbol a use record points to.
-#pragma pack(push, 1)
-#pragma pack(pop)
 struct SymUse {
     void *field_0;
     tagSYMBOL *sym;                    // +4

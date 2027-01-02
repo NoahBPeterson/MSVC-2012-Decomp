@@ -4,7 +4,6 @@
 #include "pool.h"
 #include "context.h"
 
-
 struct casenode_st {
     casenode_st *next;
     casenode_st *prev;
@@ -13,15 +12,10 @@ struct casenode_st {
     int rest[11];
 };
 
-struct tagSYM;
-
 // The thread's state from where this file's link puts it (docs/codegen.md, "Thread-local state"): the list mode
 // is at 0x1073c.
 // volatile: the original reads the mode again at each use, although the search writes nothing.
 #define LIST_MODE (*(volatile int *)&tlsContext.profileMode)
-
-unsigned long __fastcall SwMdJumpTableSize(long, unsigned long, unsigned int);
-unsigned long __fastcall SwMdLinearSearchSize(casenode_st *, int);
 
 // In this file so that the link knows the search leaves ecx and edx alone (fg/canremove.cpp).
 __declspec(noinline) Tuple *Tuple::FindNextInstr(Tuple *t)

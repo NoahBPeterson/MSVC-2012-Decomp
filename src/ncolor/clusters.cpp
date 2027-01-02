@@ -12,11 +12,6 @@ struct ClusterSlot {
     unsigned start, end;
     char pad_10[8];
 };
-struct BlockData {
-    char pad_0[0x24];
-    unsigned start;
-    char pad_28[0xc];
-};
 
 // @ 0x10188ac0 forced speed off; counts entry=1000 L18#1=1/99 L19#1=99/1 L21#1=55/45 fill; cse L0#4 off; reg t325 ecx; swap 83; swap 84; prio t348 last; prio t334 last; prio _replacement$1 last; prio t336 last
 tagNCOLCLUSTER *NColMergeClusters(tagNCOLCLUSTER *head, tagNCOLCLUSTER *dest,

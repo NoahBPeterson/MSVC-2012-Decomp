@@ -21,28 +21,7 @@ enum tagMEMPOOL { MP_HEAP = 0 };
 enum TyBaseType { TB_2 = 2, TB_6 = 6 };
 enum TyFEAlign { ALIGN_FFF = 0xfff };
 
-struct LoptSymUse;
-
-
-
 typedef void (__fastcall *InsertFn)(Tuple *, Tuple *);
-
-
-struct LoptSymUse {
-    int field_0;                        // 0x00
-    Tuple *add;                         // 0x04
-};
-
-
-struct tagBVNode {
-    unsigned key;                       // 0x00
-    unsigned __int64 words;             // 0x04
-    tagBVNode *next;                    // 0x0c
-};
-
-
-
-extern const unsigned __int64 BIT_masks[];  // ?BIT_masks@@3QB_KB
 
 void __fastcall LoptCalcClear();
 void __fastcall LoptChangeLeafType(Tuple *t, TupleType type);
@@ -51,32 +30,13 @@ void __fastcall SymSetSyDef(tagSYM *sym, Tuple *t);
 Tuple *__fastcall OptInstrExpr(Tuple *t);
 tagSYM *__fastcall SymMakeEquiv(tagSYM *sym, TupleType type, unsigned long size, long off);
 unsigned long __fastcall MapOpcode(unsigned long opcode);
-unsigned char __fastcall FbvTestBit(tagBV *bv, unsigned long bit);
-unsigned char __fastcall LoptIsInductionVariable(Tuple *t);
-unsigned char __fastcall LoptIsRegionConstant(Tuple *t);
-unsigned char __fastcall GoptInstrDominates(Tuple *a, Tuple *b);
-Tuple *__fastcall LoptGetInitValue(Tuple *t, tagLOOP *loop);
-void __fastcall LoptCalcDirectionAndStep(unsigned char *dir, unsigned char *step,
-                                         Tuple **out, Tuple *a, Tuple *b, tagLOOP *loop);
-int __fastcall LoptOverflowIV(Tuple *a, Tuple *b, Tuple *c, tagLOOP *loop,
-                             unsigned char dir, unsigned char step, Tuple *out);
-Tuple *__fastcall LoptCalcLoopLength(tagLOOP *loop, Tuple *a, Tuple *b, Tuple *c,
-                                     unsigned char d, Tuple *e);
 __declspec(noreturn) void __fastcall assert(const unsigned short *file, int line);
 Tuple *__fastcall LoptGenAddressModeExpressionCommon(Tuple *a, Tuple *b, TupleType type);
 void __fastcall LoptUpdateUseInAddressMode(Tuple *a, Tuple *b, Tuple *c);
-void __fastcall GoptRehashLexicalHelper(Tuple *t, unsigned char a, unsigned char b,
-                                        unsigned char c, unsigned char d);
 
 CHECKED_READ(sym)
 CHECKED_READ(next)
 CHECKED_READ(dst)
-
-static __forceinline tagSYM *Read_c(tagSYM *s)
-{
-    __assume(s != 0);
-    return s->base;
-}
 
 static __forceinline tagSYM *SymOf(Tuple *t)
 {
@@ -161,8 +121,6 @@ Tuple *__fastcall LoptCalcBinary(Tuple *a, Tuple *b, unsigned long op)
     return result;
 }
 
-Tuple *__fastcall LoptFinishLoopCount(tagLOOP *loop, Tuple *a, Tuple *b, Tuple *c, Tuple *d, unsigned char *e);
-
 // @ 0x1019fbe0 forced 0,1,12,16,17,19,20,25,21,22,11,2,4,5,7,9,10,13,15,24,8,14/3,6,18,23
 Tuple *__fastcall LoptGenAddressModeExpression(Tuple *a, Tuple *b)
 {
@@ -234,6 +192,4 @@ Tuple *__fastcall LoptGenAddressModeExpression(Tuple *a, Tuple *b)
     }
     return Tuple::Copy(src, MP_HEAP);
 }
-
-unsigned char __fastcall LoptCanonInductionVariables(tagLOOP *loop);
 

@@ -3,9 +3,6 @@
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
-struct tagSYM;
-struct tagSYMBOL;
-struct tagPROBEINFO;
 #pragma pack(push, 1)
 struct LabelSym {
     char field_0[0x37];

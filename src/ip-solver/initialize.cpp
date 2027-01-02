@@ -7,10 +7,6 @@ struct tagBV;
 void FbvSetBit(tagBV *, unsigned long);
 void FbvZeroAll(tagBV *);
 struct tagCALLGRAPHEDGE;
-struct tagCALLEE {
-    char field_0[0x5c];
-    unsigned char flags;
-};
 struct tagCALLGRAPHEDGE {
     tagCALLGRAPHEDGE *nextCallee, *nextCaller;
     tagCALLGRAPHNODE *caller, *callee;

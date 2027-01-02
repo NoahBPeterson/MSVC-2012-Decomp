@@ -1,19 +1,5 @@
 // build: /Ob1 /EHs-c-
 // Merges every lifetime with those it flows into, then marks which lifetimes ended up merged.
-struct tagSYM;
-struct tagSYMBOL;
-struct tagBLOCK;
-struct tagPROBEINFO;
-struct tagSYMLINK {
-    int field_0;
-    int field_4;
-};
-struct BottomUpInformation {
-};
-struct tagFUNCINFO {
-    char field_0[0x50];
-    BottomUpInformation bottomUp;
-};
 #include "func.h"
 #include "bitvector.h"
 #include "pool.h"

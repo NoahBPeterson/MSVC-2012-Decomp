@@ -10,9 +10,6 @@ void PogoFgGatherSwitchCounts(tagBLOCK *, Tuple *, tagPROBEINFO *);
 void PogoFgGatherBranchCounts(tagBLOCK *, Tuple *, tagPROBEINFO *);
 void PogoFgGatherCallIntrinCounts(tagBLOCK *, Tuple *, tagPROBEINFO *);
 
-CHECKED_READ(probe)
-CHECKED_READ(kind)
-
 __declspec(noinline) int PogoGetProfileCount(unsigned index, __int64 *out)
 {
     __int64 count = ((ProbeCounters *)tlsContext.callsite)->values[index];

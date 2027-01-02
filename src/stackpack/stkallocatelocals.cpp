@@ -10,7 +10,6 @@ static __forceinline bool IsKind(unsigned char kind, int wanted) { return kind =
 #pragma pack(push, 1)
 struct tagSYMBOL;
 #pragma pack(pop)
-struct Block { char field_0[0x1c]; Tuple *marker; };
 struct ProfileState { tagSYM *profileSym; };
 CHECKED_READ(profileSym)
 

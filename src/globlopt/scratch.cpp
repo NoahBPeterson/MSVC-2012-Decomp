@@ -4,8 +4,6 @@
 
 void LoptScratchClear();
 
-void LoptCalcClear();
-
 // @ 0x1015bb70 exact
 void LoptScratchTerm()
 {

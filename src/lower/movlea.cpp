@@ -9,7 +9,6 @@
 
 
 CHECKED_READ(sym)
-CHECKED_READ(storage)
 CHECKED_READ(kind)
 
 class ValidateNoWorkerWrite {};

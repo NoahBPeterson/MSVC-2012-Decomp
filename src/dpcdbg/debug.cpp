@@ -8,14 +8,6 @@
 
 extern "C" void __declspec(noreturn) __fastcall assert(const wchar_t *, int);
 
-struct CMemoryIStream {
-    void *vtable;
-    unsigned count;
-    char *data;
-    void *field_c;
-    void DumpToFile(const wchar_t *filename);
-};
-
 struct CV_LVARFLAGS { unsigned short bits; };
 namespace CPPCollectionClasses {
 template<int N> class PooledMemoryAllocator {};

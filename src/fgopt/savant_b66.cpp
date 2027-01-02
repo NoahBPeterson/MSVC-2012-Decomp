@@ -8,46 +8,9 @@
 #include "tuple.h"
 #include "context.h"
 
-struct tagFGDAGGRAPH;
-struct tagDAGNODE;
-
-// A node of the fg DAG (offsets read off the code here and of FgDagUseTailNode/FgDagRemoveFromReadyList).
-struct tagDAGNODE {
-    char pad_0[4];
-    tagDAGNODE *field_4;        // 0x04
-    char pad_8[8];
-    tagDAGNODE *next;          // 0x10
-    tagDAGNODE *prev;          // 0x14
-    Tuple *link18;             // 0x18
-    Tuple *atom;               // 0x1c
-};
-
-struct tagFGDAGGRAPH {
-    char pad_0[4];
-    tagDAGNODE *field_4;       // 0x04
-    tagDAGNODE *ready;         // 0x08
-    char pad_c[0x2c];
-    Tuple *field_38;           // 0x38
-    unsigned char field_3c;    // 0x3c
-};
-
-
 struct SymInfo {
     char pad_0[0x10];
     int field_10;              // 0x10
-};
-
-// A record of the branch list hung off that tuple: next at +4, the branch tuple at +0x10.
-struct BranchRecord {
-    char pad_0[4];
-    BranchRecord *next;        // 0x04
-    char pad_8[8];
-    Tuple *branch;             // 0x10
-};
-
-struct LabelTuple {
-    char pad_0[0x30];
-    BranchRecord *records;     // 0x30
 };
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -56,39 +19,9 @@ struct LabelTuple {
 #include <stdlib.h>
 #include <string.h>
 
-
-
 // A symbol: only what this file reads. The pointer at 0xb2 sits unaligned.
-#pragma pack(push, 1)
-#pragma pack(pop)
-
-struct SymbolAux {
-    char pad_0[0x34];
-    int field_34;              // 0x34
-};
-
-// The compiler's thread block: only the allocator state this function touches, named by its offset.
-struct pool {
-    pool *next;                // 0x00
-    unsigned size;             // 0x04
-};
-
-struct pool_header {
-    pool *first;               // 0x00
-    unsigned field_4;          // 0x04
-    unsigned field_8;          // 0x08
-    unsigned field_c;          // 0x0c
-    unsigned field_10;         // 0x10
-};
 
 extern "C" __declspec(dllimport) void *__stdcall InterlockedPushEntrySList(void *head, void *entry);
-
-char *__fastcall getmem(unsigned pool, unsigned size);
-void __fastcall FreePoolList(pool *first, pool *last);
-void __fastcall FgBuildNullFlowGraph(tagFUNC *func, Tuple *first, Tuple *last, int flag);
-void __fastcall FgBuildBasicBlocks(tagFUNC *func);
-void __fastcall FgAddAllArcs(tagFUNC *func);
-int __fastcall PogoFgAnnotateFlowGraph(tagFUNC *func);
 
 // ---------------------------------------------------------------------------------------------------------------
 // InlineeIsTooBig (inline.obj): whether the inliner's cost estimate for one inlinee passes its volume.

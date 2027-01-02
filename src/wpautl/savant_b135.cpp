@@ -31,14 +31,6 @@ struct tagWPARANGEPARAMINFO {
     tagWPARANGEDESC *range;
 };
 
-
-#pragma pack(push, 1)
-#pragma pack(pop)
-
-
-
-
-
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -125,33 +117,4 @@ void __fastcall WpaMemorizeParamInfo(tagFUNC *func)
     }
     func->params = list;
 }
-
-// The fmath constants MscFltInit sets up, and the operations it validates.
-extern s_realt Flzero, Flone, Flnegone, Fltwo, Flthree, Flnegzero, Flnegzeropointfive, Flqnan,
-                Flmaxsignint64, Fltwopow64;
-
-enum FPMOperation { FPM_OPERATION_UNKNOWN = 0 };
-unsigned char __fastcall FPMOperationIsAllowed(FPMOperation operation);
-extern "C" int __cdecl _FMadd(s_realt *, s_realt *, s_realt *, int);
-extern "C" int __cdecl _FMmul(s_realt *, s_realt *, s_realt *, int);
-extern "C" int __cdecl _FMsub(s_realt *, s_realt *, s_realt *, int);
-extern "C" int __cdecl _FMdiv(s_realt *, s_realt *, s_realt *, int);
-// The original's whole-program link passed this one's first two arguments in registers and left the
-// round argument on the stack for the caller to clean.
-extern "C" int __fastcall _FMneg(s_realt *, s_realt *, int);
-
-void __fastcall MscFltInit();
-
-// The case list SmdByteSwitch walks: each node holds the 64-bit span of its case values.
-struct casenode_st {
-    casenode_st *next;          // 0x00
-    casenode_st *prev;          // 0x04
-    __int64 lo;                 // 0x08
-    __int64 hi;                 // 0x10
-};
-
-unsigned long __fastcall MapOpcode(unsigned long op);
-Tuple *__fastcall SzoRetypeLeaf(Tuple *t, TupleType type, int zero);
-
-void __fastcall SmdByteSwitch(casenode_st *node, Tuple *t, int size);
 

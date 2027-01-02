@@ -6,8 +6,6 @@
 #include <list>
 #include "pool.h"
 
-
-
 void __fastcall SsaRemoveAllUses(Tuple *t);
 void __fastcall SsaAddAllUses(Tuple *t);
 
@@ -76,18 +74,3 @@ void __fastcall SsaPruneAliasedPhis(tagFUNC *func)
     work.clear();
 }
 
-// A pair recorded while walking a copy chain: the tuple to fix and the use that led to it.
-struct SymList {
-    SymList *next;              // 0x00
-    Tuple *first;               // 0x04
-    Tuple *second;              // 0x08
-};
-
-extern "C" SymList *__fastcall MscListNew(unsigned pool, SymList **head);
-extern "C" void __fastcall freemem(unsigned pool);
-extern "C" void __fastcall Remove(Tuple *t);
-extern int RegAttrib[];
-
-void __fastcall SsaClearPhiVisited(tagFUNC *func);
-
-void __fastcall SsaPrunePhis(tagFUNC *func);

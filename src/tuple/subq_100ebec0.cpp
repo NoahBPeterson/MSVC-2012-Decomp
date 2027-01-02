@@ -32,10 +32,6 @@ struct tagCORSIG;
 class Tuple;
 
 #pragma pack(push, 1)
-struct tagMODULE {
-    char field_0[0x2f4];
-    char scope[1];                  // +0x2f4: a tagCILMETASCOPE
-};
 struct tagFUNCINFO {
     char field_0[0x10];
     unsigned long signature;        // +0x10

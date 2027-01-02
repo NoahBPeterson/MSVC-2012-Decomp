@@ -4,7 +4,6 @@
 #include "tuple.h"
 #include "context.h"
 enum TyBaseType {};
-enum TyFEAlign { TyAlignDefault = 0 };
 
 
 extern TupleType g_103fa5b4;

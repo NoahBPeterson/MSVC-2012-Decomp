@@ -2,17 +2,7 @@
 #include "symbol.h"
 #include "tuple.h"
 enum tagMEMPOOL { MEMPOOL_DEFAULT };
-struct tagBLOCK;
-struct tagPROBEINFO;
 enum TyBaseType { TYBT_NONE };
-enum TyFEAlign { TYFEA_NONE };
-struct tagSYMLINK {
-    int field_0;
-    int field_4;
-    int field_8;
-    void *field_c;
-    int field_10;
-};
 struct tagCILMETASCOPE;
 #pragma pack(push, 1)
 struct tagMETAINFO { char field_0[0x4d]; unsigned long token; };

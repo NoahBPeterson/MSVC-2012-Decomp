@@ -1,7 +1,6 @@
 #include "context.h"
 #include "symbol.h"
 enum TyBaseType { TY_UNKNOWN = 0 };
-enum TyFEAlign { TY_ALIGN_DEFAULT = 0, TY_ALIGN_8 = 8 };
 
 // A type of the given base and size, made as the two-argument constructor makes it, and returned as a copy.
 static __forceinline TupleType MakeType(TyBaseType base, unsigned short size)

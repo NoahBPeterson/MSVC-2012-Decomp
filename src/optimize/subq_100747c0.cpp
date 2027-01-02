@@ -4,10 +4,8 @@
 #include "context.h"
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
-struct tagSYM;
 
 #include "real_constant.h"
-
 
 extern s_realt Flzero;
 
@@ -46,9 +44,6 @@ int CompareReals(const s_realt *a, const s_realt *b)
 {
     return _FMcompare(4, a, b) ? -1 : _FMcompare(2, a, b);
 }
-
-// How much a negation may cost: nothing, or a constant that is larger, or signed, or any.
-enum { NEG_FREE, NEG_SMALLER, NEG_SIGNED, NEG_ALWAYS };
 
 // Tuple::FixIval, which the original's profile inlined at two of its calls.
 static __forceinline __int64 CutToType(__int64 value, TupleType type)

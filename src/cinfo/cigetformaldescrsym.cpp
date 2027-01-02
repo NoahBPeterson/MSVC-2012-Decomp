@@ -3,9 +3,6 @@
 #include "callgraph.h"
 #include "fesymbol.h"
 #include "context.h"
-struct initil;
-#pragma pack(push, 1)
-#pragma pack(pop)
 int is_entrypoint_helper(tagSYMBOL *, int);
 tagSYMBOL *CiCreateNativeEntrySymbol(tagSYMBOL *, int);
 void CiEmitManagedToNativeEntryAddrData(tagSYMBOL *, tagSYMBOL *);

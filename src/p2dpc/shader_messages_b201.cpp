@@ -15,7 +15,6 @@ template<> bool operator==<char, char_traits<char>, allocator<char> >(const stri
 #include "pool.h"
 #include "tuple.h"
 
-struct tagSYM;
 // The assertion after the read keeps the load a load of its own.
 static __forceinline unsigned short get_line(Tuple *t) { unsigned short n = t->line; __assume(t != 0); return n; }
 

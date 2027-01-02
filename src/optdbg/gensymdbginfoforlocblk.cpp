@@ -9,9 +9,6 @@
 #include "symbol.h"
 #include "context.h"
 struct tagMOD;
-struct InlinedFrame;
-#pragma pack(push, 1)
-#pragma pack(pop)
 struct CV_LVARFLAGS {
     unsigned short fIsParam : 1;
     unsigned short rest : 15;
@@ -30,8 +27,6 @@ class IdScopeManager {
 public:
     unsigned long EncodeIdCrossScope(tagMOD *mod, bool flag, unsigned long id);
 };
-struct tagMODINFO { char field_0[0x2c8]; IdScopeManager *scopes; };
-struct tagFUNCSYMBOL { char field_0[8]; tagMODINFO *module; };
 struct InlineeFunc { char field_0[8]; tagMOD *module; };
 struct InlineSite { int field_0; InlineeFunc *func; };
 struct LocalNode {

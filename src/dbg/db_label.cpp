@@ -2,9 +2,7 @@
 #include "func.h"
 #include <string.h>
 #include "context.h"
-struct tagMOD;
 struct tagSYMBOL;
-struct initil;
 #include "fesymbol.h"
 namespace CPPCollectionClasses {
 template<int N> class PooledMemoryAllocator {};
@@ -53,7 +51,6 @@ protected:
     void GenerateReloc(int, tagSYMBOL *, tagSYMBOL *);
 };
 }
-struct tagMOD;
 namespace DebugInfoClasses {
 class DebugSSymbols : public DebugSSubsection {
     int field_530, field_534, field_538;

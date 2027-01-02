@@ -12,4 +12,4 @@ reg ?FgCodeMotion@@YIXPAUtagFUNC@@@Z _target$1#3 eax
 reg ?FgCodeMotion@@YIXPAUtagFUNC@@@Z _target$1#4 eax
 reg ?FgCodeMotion@@YIXPAUtagFUNC@@@Z _target$1#6 ecx
 corder ?FgCodeMotion@@YIXPAUtagFUNC@@@Z _sawSpecialLabel$1 < _following
-cjoin ?FgCodeMotion@@YIXPAUtagFUNC@@@Z $T16402 _sawSpecialLabel$1
+cjoin ?FgCodeMotion@@YIXPAUtagFUNC@@@Z $T16397 _sawSpecialLabel$1

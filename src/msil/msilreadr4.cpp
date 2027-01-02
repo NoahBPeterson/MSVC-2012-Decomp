@@ -2,9 +2,6 @@
 // Reads a four-byte float operand into a float constant tuple.
 #include "tuple.h"
 #include "context.h"
-struct tagSYM;
-struct tagBLOCK;
-struct tagPROBEINFO;
 #pragma pack(push, 4)
 struct s_realt {
     double value;

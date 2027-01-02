@@ -3,10 +3,6 @@
 
 
 
-struct Sym {
-    char pad_0[0x18];
-    Tuple *def;                                        // +0x18
-};
 
 
 // @ 0x102230c0 forced frame align pad; reg s11 ecx

@@ -15,14 +15,6 @@ __declspec(noinline) bool BottomUpInformation::CanWriteRealValue()
 {
     return CGnodes.value != 0 && tlsContext.tls_dd00 == 0;
 }
-struct Summary {
-    char field_0[0x50];
-    BottomUpInformation bottomUp;
-};
-struct ShadowParam {
-    char field_0[0x3c];
-    int field_3c;
-};
 tagSYM *SSGetBESym(tagSYMBOL *);
 void GSInitShadowParams(tagFUNC *, Tuple *);
 void GSMarkParamCands(tagFUNC *, Tuple *, Tuple *);

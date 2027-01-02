@@ -3,9 +3,6 @@
 #include "tuple.h"
 #include "accessors.h"
 CHECKED_READ(kind)
-// Removes the definition a leaf uses when it has no effect, or else drops just the leaf's destination from it.
-struct tagBLOCK;
-struct tagPROBEINFO;
 // Whether the leaf's kind is one of the kinds in the mask.
 static __forceinline int In(unsigned kind, int kinds)
 {

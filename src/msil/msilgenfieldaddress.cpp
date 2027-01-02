@@ -3,17 +3,6 @@
 #include "tuple.h"
 #include "context.h"
 enum tagMEMPOOL { MEMPOOL_DEFAULT };
-struct tagBLOCK;
-struct tagPROBEINFO;
-enum TyBaseType { TYBT_NONE };
-enum TyFEAlign { TYFEA_NONE };
-struct tagSYMLINK {
-    int field_0;
-    int field_4;
-    int field_8;
-    void *field_c;
-    int field_10;
-};
 struct tagLOADSYM { Tuple *def0; int field_4; unsigned char field_8; unsigned char field_9; union { unsigned char flags; struct { unsigned char field_a : 6; unsigned char isGcPtr : 1; }; }; };
 struct TLSPTR { TupleType type; };
 // Whether the leaf's kind is one of the kinds in the mask.

@@ -9,8 +9,6 @@
 #include "context.h"
 
 
-enum TyBaseType { TY_NONE };
-enum TyFEAlign { TY_ALIGN };
 
 
 

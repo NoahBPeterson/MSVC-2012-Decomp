@@ -18,7 +18,6 @@ struct SymbolAux {
     void *field_4;
 };
 
-
 extern AccessControlled<int, ValidateNoWorkerWrite> MSILLowered, MSILLoweredReader, NoCodeGenPass, FWvmSafe;
 extern volatile long AbortInProgress;
 
@@ -183,11 +182,6 @@ tagFUNC *__fastcall dop2_GetInitialTuples()
     }
     return func;
 }
-
-// ---------------------------------------------------------------------------
-// dbg.obj: AddSubsection
-// ---------------------------------------------------------------------------
-__declspec(noreturn) void __fastcall assert(const unsigned short *, int);
 
 namespace DebugInfoClasses {
 using CPPCollectionClasses::Array;

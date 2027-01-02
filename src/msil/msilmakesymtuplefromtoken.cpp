@@ -3,12 +3,6 @@
 #include "tuple.h"
 #include "context.h"
 struct tagSYM;
-struct tagBLOCK;
-struct tagPROBEINFO;
-struct tagMOD;
-struct initil;
-#pragma pack(push, 1)
-#pragma pack(pop)
 struct tagCILMETASCOPE;
 tagSYMBOL *MSILMakeSsrFromToken(tagCILMETASCOPE *, unsigned long);
 tagSYM *SymMakeUserVar(tagSYMBOL *);

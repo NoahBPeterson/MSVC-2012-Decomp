@@ -25,8 +25,6 @@ void ItfMarkParamDeref(tagSYM *);
 CHECKED_READ(kind)
 CHECKED_READ(src)
 CHECKED_READ(next)
-CHECKED_READ(sym)
-CHECKED_READ(def)
 CHECKED_READ(intrinNum)
 
 static __forceinline int ManagedMode()

@@ -8,8 +8,6 @@ struct tagSYMBOL;
 struct tagCILMETASCOPE;
 struct DATABUF;
 
-struct tagREGION;
-
 // A guarded region of the function.
 struct EitRegion {
     int field_0;
@@ -36,7 +34,6 @@ struct tagEIT {
     int separate;
     tagEIT *next;
 };
-
 
 unsigned long IMetaClassToken(tagCILMETASCOPE *scope, const unsigned short *name);
 void WvmEmitEITHeader(unsigned count, DATABUF *buf);

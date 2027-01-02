@@ -1,7 +1,6 @@
 // Converting a floating-point tuple's register operand after global optimisation.
 #include "symbol.h"
 #include "tuple.h"
-struct tagBLOCK;
 
 tagSYM *__fastcall MscGetCorrespondingXMMRegister(tagSYM *, int);
 extern TupleType g_103fa2bc, g_103fa2b8;

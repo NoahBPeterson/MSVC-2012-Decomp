@@ -18,10 +18,6 @@ static __forceinline CContext *State()
     return state;
 }
 
-struct LoopInfo {
-    char field_0[0x4c];
-    unsigned char flags;                   // 0x4c
-};
 
 
 enum { BLOCK_FIXED = 0x200000 };           // tagBLOCK::flags: the sets at the block's end stay as they are

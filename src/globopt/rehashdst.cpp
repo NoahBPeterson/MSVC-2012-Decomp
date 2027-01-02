@@ -267,11 +267,6 @@ static __forceinline Tuple *MakeSymLeaf(TupleType type, tagSYM *sym)
     return symLeaf;
 }
 
-static __forceinline unsigned short CurrentLine()
-{
-    return ((unsigned short &)tlsContext.line);
-}
-
 static __forceinline unsigned short LineOf(CContext *state)
 {
     __assume(state != 0);

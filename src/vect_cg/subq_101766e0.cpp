@@ -1,6 +1,5 @@
 enum ISA_AVAILABILITY { ISA_NONE = 0 };
 enum TyBaseType { VectorFloat = 12, VectorDouble, VectorInteger };
-enum TyFEAlign { DefaultAlign = 0 };
 class Tuple;
 #define TUPLETYPE_COPY __forceinline    // the copy is in line in rarely run code too
 #include "symbol.h"

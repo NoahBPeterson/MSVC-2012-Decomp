@@ -1,9 +1,6 @@
 // Merges the attributes of a symbol into the symbol of the same name that replaces it.
 #include "fesymbol.h"
-struct tagMOD;
 struct tagSUBS { tagSYMBOL *first; };
-#pragma pack(push, 1)
-#pragma pack(pop)
 unsigned short InterlockedSaturatedAdd16(volatile unsigned short *, unsigned short);
 void ModAddCorSig(tagSYMBOL *);
 char *getmem(unsigned, unsigned);

@@ -11,99 +11,21 @@
 #include "accessors.h"
 #include "context.h"
 
-CHECKED_READ(field_1c)
-CHECKED_READ(field_14)
-
-CHECKED_READ(line)
-
 // Helpers in other object files, declared with their public names from
 // data/functions.csv so that the addresses in the comparison resolve.
 // The build uses /Gr, so these plain declarations get __fastcall mangling.
 unsigned char SbvTestBit(tagBV *, unsigned);
-unsigned char SbvTestAndClrBit(tagBV *, unsigned);
-unsigned char SbvTestAndSetBit(tagBV *, unsigned);
 void SbvSetBit(tagBV *, unsigned);
-void SbvClrBit(tagBV *, unsigned);
 void SbvOr(tagBV *, tagBV *);
 void SbvAnd(tagBV *, tagBV *);
 void SbvCopy(tagBV *, tagBV *);
 unsigned char SbvCmp(tagBV *, tagBV *);
-unsigned char SbvAnyCommon(tagBV *, tagBV *);
 void SbvFree(tagBV *);
 void SbvFreeList(tagBV *);
-int SbvNextEx(tagBV *, void *);
-unsigned SbvCount(tagBV *);
 tagBV *BvAllocPbv(int);
-tagBV *WvmGetDefLifetime(tagSYM *, unsigned);
-void WvmRemoveLifetime(tagSYM *, tagBV *);
-void *MakeIntConst(int, long long);
-void *MakeDataAddr(int, unsigned, tagSYM *);
-void *MakeUnary(unsigned, int, void *, void *, void *);
-void *MakeTmpUnary(unsigned, int, void *, void *);
-void *MakeTmpBinary(unsigned, int, void *, void *, void *);
-void *MakeTmpReg(int);
-void *Copy(void *, int);
-void InsertBefore(void *, void *);
-void InsertAfter(void *, void *);
-void ReplaceDst(void *, void *, int);
-void ReplaceSrc(void *, void *, int);
-void ReplaceDstMemOpt(void *, void *, int);
-void Remove(void *, int);
-void Unlink(void *);
-unsigned MapOpcode(unsigned);
-void SymSetSyDef(tagSYM *, void *);
-void *FindSrcSym(void *, tagSYM *);
 void *FindNext(void *, unsigned char);
-tagSYMBOL *GetFeSym(void *);
 
 int WvmTupIsRPCandidate(void *, unsigned *);
-tagBV *WvmUndoGetUndoInfo(void *, void *);
-void WvmUndoAttemptUndo(tagSYM *, Tuple *, tagWVMUNDOINFO *, int);
-int WvmUndoUsedInAddr(void *, void *);
-void WvmUndoGetInfo(tagFUNC *);
-void WvmFixLocalCorSigsTups(tagFUNC *, tagFUNC *, Tuple *);
-void AddrTryToBuildAddr(void *);
-
-int IMetaHasSecurityCheck(tagCILMETASCOPE *, unsigned);
-int IMetaHasSecurityCustomAttribute(tagCILMETASCOPE *, unsigned, int);
-int IMetaCanInlineSecurity(tagCILMETASCOPE *, unsigned, unsigned);
-int IMetaGetClassFromMember(tagCILMETASCOPE *, unsigned);
-tagOONODE *ooFindType(tagOOHASH *, unsigned);
-bool ooIsAncestorToken(unsigned, unsigned);
-int IMetaIsConstructor(tagCILMETASCOPE *, unsigned);
-unsigned char IMetaGetMemberFlags(tagCILMETASCOPE *, unsigned);
-int IMetaGetInlineeMemberFlags(tagCILMETASCOPE *, unsigned, unsigned);
-unsigned IMetaFindTypeFromScope(tagCILMETASCOPE *, unsigned);
-int IMetaIsTypeToken(unsigned);
-unsigned IMetaGetTokenFromMemberRef(tagCILMETASCOPE *, unsigned);
-int WvmIsBaseClassInitialization(tagSYMBOL *, tagSYMBOL *, unsigned, unsigned, unsigned);
-int WvmIsKnownPublicMember(tagCILMETASCOPE *, unsigned);
-tagSYMBOL *CgFindNode(tagFUNC *);
-tagSYMBOL *symlook(unsigned, void *);
-int IMetaGetNewCorsigBuilder();
-void IMetaEncodeElementType(tagCORSIG *, int);
-tagCORSIG *IMetaGetCorsigFromCorsigBuilder(tagCORSIG *, int);
-int IMetaCopyCorSigToScope(tagCILMETASCOPE *, int, unsigned, tagCORSIG *);
-unsigned IMetaEmitSig(tagCILMETASCOPE *, unsigned char *, unsigned);
-tagCORSIG *ModGetCorSig(tagSYMBOL *, int);
-
-tagSYM *SymMakeUserVar(tagSYMBOL *);
-tagSYM *SymMakeTmpVar(int);
-void *newname(unsigned, int, int, int, int, unsigned char);
-int to_be_emitted(tagSYMBOL *);
-char *getmem(unsigned, unsigned);
-void *get_nonimport(void *);
-wchar_t *und_namew(tagSYMBOL *, int);
-wchar_t *__NMSG_TEXT(int);
-void warning(int, unsigned, const wchar_t *, ...);
-void error(int, unsigned, const wchar_t *, ...);
-void RemoveOrPatchReloc(tagSYMBOL *, unsigned, int, int);
-void assert(const char *, unsigned);
-void security_check_cookie(unsigned);
-void alloca_probe_16(unsigned);
-unsigned WvmHashLookupToken(unsigned);
-void WvmHashStoreToken(unsigned, unsigned);
-int WvmCanInlineManagedTypeMethod(tagSYMBOL *, tagSYMBOL *);
 
 // Data and thread-local state without public names.
 extern "C" {
@@ -114,12 +36,6 @@ int FWvmSafe;
 void *CGnodes;
 int security_cookie;
 }
-
-// Local helpers to read fields at byte offsets where the exact struct is not
-// known; this keeps the source readable without inventing field names.
-static inline int ld(void *p, unsigned off) { return *(int *)((char *)p + off); }
-static inline void st(void *p, unsigned off, int v) { *(int *)((char *)p + off) = v; }
-static inline unsigned char ldb(void *p, unsigned off) { return *(unsigned char *)((char *)p + off); }
 
 // This pass indexes a table of seven sets by the block number at +0xb8.
 // Its graph and sets are separate from the high-water mark scratch data above.

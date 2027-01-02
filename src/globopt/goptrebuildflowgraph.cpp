@@ -5,7 +5,6 @@
 #include "context.h"
 enum tagMEMPOOL { POOL_NONE };
 struct tagSYM;
-struct tagPROBEINFO;
 
 void freemem(tagMEMPOOL);
 void FgBuildFlowGraph(tagFUNC *, int);

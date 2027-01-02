@@ -1,10 +1,7 @@
 // Adds the range that a comparison with a constant gives to what is known of a parameter, unless it is there already.
 #include "tuple.h"
 enum tagMEMPOOL { POOL_0, POOL_SYMBOLS = 0x12, POOL_WARNINGS = 0x2b };
-struct tagSYM;
 struct tagSYMBOL;
-struct tagBLOCK;
-struct tagPROBEINFO;
 struct IntLeaf {
     char field_0[0x28];
     __int64 value;

@@ -3,9 +3,6 @@
 
 extern __declspec(dllimport) unsigned int __stdcall PogoDbGetDllVersion();
 extern "C" __declspec(noreturn) void __cdecl fatal(unsigned int code);
-extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
-extern AccessControlled<int, ValidateNoWorkerWrite> PogoDisableCompletely;
-extern unsigned int *g_103fa248;
 
 typedef unsigned short Wide;
 typedef __int64 Weight;

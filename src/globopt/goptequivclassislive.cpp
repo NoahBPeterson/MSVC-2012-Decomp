@@ -1,6 +1,5 @@
 // Whether any part of a symbol is live, counting the parts that overlap it.
 #include "symbol.h"
-class Tuple;
 
 struct tagBV;
 unsigned char SbvTestBit(tagBV *, unsigned long);

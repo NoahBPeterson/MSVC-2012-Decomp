@@ -27,13 +27,6 @@ static __forceinline unsigned LeafVal(Tuple *t)
     return (unsigned)t->sym;
 }
 
-// The source operands of the key are in the thread's block; the checked address keeps the test and the use two reads.
-static __forceinline Tuple **Source(int i)
-{
-    Tuple **source = &tlsContext.keySources[i];
-    __assume(source != 0);
-    return source;
-}
 static __forceinline unsigned Key(unsigned long opcode, TupleType type)
 {
     unsigned sum = opcode + (type.bits & 0xfff);

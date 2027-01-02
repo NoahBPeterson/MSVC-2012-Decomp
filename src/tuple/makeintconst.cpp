@@ -1,7 +1,6 @@
 // build: /O2
 // Makes an integer constant leaf, with the value cut to the size and signedness of its type.
 #include "context.h"
-struct tagSYM;
 enum tagMEMPOOL { MP_HEAP = 0 };
 class TupleType {
 public:
@@ -24,20 +23,6 @@ public:
     unsigned short line, field_22;
     Tuple(unsigned char k) : kind(k) {}
     static Tuple *MakeIntConst(TupleType, __int64);
-};
-class RegTuple : public Tuple {
-    virtual int virtual_function_to_aid_debuggability();
-public:
-    tagSYM *sym, *reg;
-    RegTuple() : Tuple(1) {}
-};
-class OpTuple : public Tuple {
-    virtual int virtual_function_to_aid_debuggability();
-public:
-    unsigned field_24, field_28, field_2c;
-    Tuple *src, *dst;
-    unsigned field_38, field_3c;
-    OpTuple() : Tuple(12) {}
 };
 extern "C" void *__cdecl memset(void *, int, unsigned);
 inline void *__cdecl operator new(unsigned, void *p) { return p; }

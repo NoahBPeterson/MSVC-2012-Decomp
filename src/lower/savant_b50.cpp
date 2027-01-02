@@ -37,17 +37,7 @@ struct tagLOOP;
 class Tuple;
 
 
-struct CallInfo {                                   // of a call graph node
-    char field_0[4];
-    tagSYMBOL *symbol;                              // +4
-    char field_8[0x48];
-    BottomUpInformation bottomUp;                   // +0x50
-    char field_51[0xf];
-    int field_60;
-};
 
-#pragma pack(push, 1)
-#pragma pack(pop)
 
 struct tagSYM {                                     // a register or a memory location
     char field_0[4];
@@ -111,10 +101,6 @@ Tuple *WvmMakeUnary(unsigned long opcode, TupleType type, Tuple *src);
 __declspec(noreturn) void assert(const unsigned short *file, int line);
 
 static __forceinline int IsSymKind(Tuple *t) { int r = (1 << t->kind) & 6; __assume(t != 0); return r; }
-static __forceinline int IsValueKind(Tuple *t) { int r = (1 << t->kind) & 0x60; __assume(t != 0); return r; }
-static __forceinline int Flag15(tagSYMBOL *s) { int r = (s->field_3b >> 15) & 1; __assume(s != 0); return r; }
-static __forceinline int Flag10(tagSYMBOL *s) { int r = (s->field_3b >> 10) & 1; __assume(s != 0); return r; }
-static __forceinline int IsCallKind(Tuple *t) { int r = (1 << t->kind) & 0x1e; __assume(t != 0); return r; }
 
 static __forceinline void WvmMakeMask(const TupleType &type)
 {
@@ -247,15 +233,6 @@ void SduRemoveTree(Tuple *t);
 void LurInsertTreeForSrc(Tuple *t, Tuple *src);
 unsigned long MapOpcode(unsigned long op);
 
-#pragma pack(push, 4)
-struct SetNode {
-    unsigned index;
-    unsigned __int64 bits;                          // +4
-    SetNode *next;                                  // +0xc
-};
-struct FreeTuple { void *vtable; FreeTuple *next; };
-struct GlobalState { char field_0[0xe8]; unsigned char flags_e8; };
-#pragma pack(pop)
 extern const unsigned long RegAttrib[];
 
 // Accessors that c2 did not merge: the original loads these members again at each use. The barrier makes no code; a

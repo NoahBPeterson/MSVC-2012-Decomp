@@ -57,7 +57,6 @@ Tuple *__fastcall MscCxxGetSDMUSrc(Tuple *t, Tuple *where)
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
-
 // What t->field_3c points at: two owners, each with a function at 0x30/0x34.
 struct EhOwner {
     char field_0[0x30];
@@ -138,21 +137,4 @@ int __fastcall EhGenFunclet(Tuple *t)
 
 // ---------------------------------------------------------------------------------------------------
 // mod.obj: ModMarkSymAsReferenced
-
-class ValidateNoWorkerAccess;
-struct tagSYMKEYLIST;
-struct tagSYMLISTOFKEYS {
-    tagSYMLISTOFKEYS *next;              // 0x00
-    tagSYMKEYLIST *keys;                // 0x04
-    tagSYMBOL *symbol;                  // 0x08
-};
-extern AccessControlled<tagSYMLISTOFKEYS *, ValidateNoWorkerAccess> InitRefList;
-
-int __fastcall to_be_emitted(tagSYMBOL *sym, int flag);
-int __fastcall SSMarkIsInstantiate(tagSYMBOL *sym);
-void __fastcall ModMarkExtEntryReferenced(tagSYMBOL *sym, int flag);
-void __fastcall ModMarkSymKeyListAsReferenced(tagSYMKEYLIST *keys);
-void __fastcall ModMarkWeakEntryReferenced(tagSYMBOL *sym, int flag);
-
-int __fastcall ModMarkSymAsReferenced(tagSYMBOL *sym, int flag);
 

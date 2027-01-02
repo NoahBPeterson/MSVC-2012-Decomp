@@ -3,8 +3,6 @@
 #include "func.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYM;
-struct tagPROBEINFO;
 
 Tuple *GoptConstantFold(Tuple *, tagBLOCK *, tagFUNC *);
 void GoptRebuildFlowGraph(tagFUNC *, unsigned char);

@@ -6,7 +6,6 @@
 #include "accessors.h"
 #include "context.h"
 CHECKED_READ(line)
-struct tagPROBEINFO;
 
 int SzoInstrChangeable(Tuple *, int);
 int SmdResizeWorthIt(Tuple *, int);

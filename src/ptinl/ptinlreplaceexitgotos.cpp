@@ -8,10 +8,6 @@
 CHECKED_READ(info)
 // Puts a branch to the exit label after every call of an inlinee that does not return.
 #include "tuple.h"
-struct tagMOD;
-struct initil;
-#pragma pack(push, 1)
-#pragma pack(pop)
 static __forceinline int Bit(unsigned flags, int at)
 {
     int found = flags >> at & 1;

@@ -87,7 +87,6 @@ struct tagTUPLELIST {
     tagTUPLELIST *next;
 };
 
-
 struct tagSYM {
     TupleType type;
     tagSYMBOL *symbol;                             // 0x4
@@ -192,7 +191,6 @@ static __forceinline void RemoveHere(Tuple *t)
     Tuple::Free(t);
 }
 
-
 template<class T, class V> class AccessControlled {
 public:
     T value;
@@ -276,8 +274,6 @@ __declspec(noinline) bool TupleType::EquivType(const TupleType &a, const TupleTy
 {
     return a.bits == b.bits;
 }
-
-CHECKED_READ(func)
 
 static __forceinline unsigned short LineOf(Tuple *t)
 {

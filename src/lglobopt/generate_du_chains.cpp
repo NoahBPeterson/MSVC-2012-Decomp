@@ -4,12 +4,6 @@
 #include "tuple.h"
 #include "symbol.h"
 #include "context.h"
-struct RegisterInfo {
-    unsigned char field_0[8];
-    unsigned char kind;             // 0x08
-    unsigned char field_9[0x20 - 9];
-    unsigned long number;           // 0x20
-};
 
 
 

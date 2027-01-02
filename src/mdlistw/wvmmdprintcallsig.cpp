@@ -2,11 +2,6 @@
 #include "fesymbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYM;
-struct tagBLOCK;
-struct tagPROBEINFO;
-#pragma pack(push, 1)
-#pragma pack(pop)
 int LiPrint(const char *format, ...);
 char *__fastcall WvmMdGetType2(TupleType type, long value);
 struct tagCALLARG {

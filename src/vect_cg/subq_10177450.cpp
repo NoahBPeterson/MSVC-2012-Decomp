@@ -4,7 +4,6 @@
 #include <utility>
 
 struct tagSYM;
-struct tagBLOCK;
 enum tagMEMPOOL { POOL_0 = 0 };
 Tuple *__fastcall SduReplicatePureTree(tagSYM *sym, Tuple **first, Tuple **last);
 

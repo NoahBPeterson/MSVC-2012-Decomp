@@ -6,7 +6,6 @@
 #include <stdio.h>
 
 struct tagFUNC;
-enum tagMEMPOOL;
 
 unsigned short *pwcsdup(const unsigned short *text, int pool);
 

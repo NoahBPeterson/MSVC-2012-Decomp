@@ -21,14 +21,9 @@ struct tagSYMLIST {
     Tuple *field_4;                 // 0x04
 };
 
-enum tagMEMPOOL { MEMPOOL_PHI = 0x19 };
-
-extern const unsigned int RegAttrib[];
 
 
-void __fastcall SsaClearPhiVisited(tagFUNC *func);
-void __fastcall SsaRemoveAllUses(Tuple *t);
-void __fastcall freemem(tagMEMPOOL pool);
+
 template<class T> T *__fastcall MscListNew(int pool, T **freeList);
 template tagSYMLIST *__fastcall MscListNew<tagSYMLIST>(int, tagSYMLIST **);
 
@@ -58,8 +53,6 @@ static __forceinline int KindIn(unsigned char kind, int kinds)
 }
 
 CHECKED_READ(opcode_u32)
-CHECKED_READ(kind)
-CHECKED_READ(sym)
 CHECKED_READ(line)
 
 // The original loads this byte before it compares it.

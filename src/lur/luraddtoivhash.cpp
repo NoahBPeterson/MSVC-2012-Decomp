@@ -4,12 +4,6 @@
 #include "tuple.h"
 #include "context.h"
 enum SR_Action { SR_0 };
-struct tagBLOCK;
-struct tagPROBEINFO;
-struct tagSYMLINK {
-    char field_0[0x10];
-    int field_10;
-};
 // Whether the leaf's kind is one of the kinds in the mask.
 static __forceinline int In(unsigned kind, int kinds)
 {

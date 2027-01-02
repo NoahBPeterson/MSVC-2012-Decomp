@@ -3,9 +3,7 @@
 #include <string.h>
 #include "context.h"
 #include "fesymbol.h"
-struct tagMOD;
 struct tagSYMBOL;
-struct initil;
 namespace CPPCollectionClasses {
 template<int N> class PooledMemoryAllocator {};
 template<class A> struct GrowableBuffer {
@@ -51,7 +49,6 @@ public:
     __forceinline ~DebugSSubsection() {}
 };
 }
-struct tagMOD;
 namespace DebugInfoClasses {
 class DebugSSymbols : public DebugSSubsection {
     int field_530, field_534, field_538;

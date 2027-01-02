@@ -4,13 +4,9 @@
 #include <intrin.h>
 #include "context.h"
 
-// The register attribute table: one entry per register number.
-extern const unsigned long RegAttrib[];
-
 // Symbols, as these functions see them.
 
 int __fastcall SzoLeafHiZero(Tuple *t);
-Tuple *__fastcall SsaDeriveLvalDef(Tuple *t);
 
 // A tuple's constant operand: field_28 and field_2c read as one 64-bit value.
 struct TupleConst {
@@ -96,6 +92,4 @@ int __fastcall SzoInstrHiZero(Tuple *t)
     }
     return n;
 }
-
-int __fastcall SsaDetermineRewrittenDef(Tuple *t, Tuple *use, Tuple **defs, Tuple **out);
 

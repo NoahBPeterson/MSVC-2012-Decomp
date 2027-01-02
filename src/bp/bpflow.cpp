@@ -3,9 +3,6 @@
 #include "tuple.h"
 #include "func.h"
 
-extern "C" long __cdecl allmul(long, long, long, long);
-extern "C" long __cdecl alldiv(long, long, long, long);
-
 struct BpInstr {
     BpInstr *next;                                  // 0x0
     char pad_4[0x18 - 0x4];

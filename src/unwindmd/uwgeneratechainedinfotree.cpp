@@ -4,9 +4,7 @@
 #include "accessors.h"
 #include "block.h"
 CHECKED_READ(opcode)
-struct tagSYM;
 struct tagSYMBOL;
-struct tagPROBEINFO;
 struct tagSYMBOL;
 struct tagFUNCLOC {
     Tuple *tuple;

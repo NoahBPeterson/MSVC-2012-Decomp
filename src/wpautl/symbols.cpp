@@ -4,12 +4,6 @@
 #include "tuple.h"
 
 
-struct SymbolInfo {
-    int field_0;
-    tagSYMBOL *symbol;
-    char field_8[8];
-    int field_10;
-};
 
 
 class ValidateNoWorkerWrite;

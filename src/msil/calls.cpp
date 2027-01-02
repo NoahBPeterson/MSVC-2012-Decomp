@@ -23,8 +23,6 @@ public:
     // A value that is moved as a block of Size() bytes.
     __forceinline bool IsBlock() const { return Base() == TYBT_STRUCT || Base() == TYBT_BLOCK; }
 };
-#pragma pack(push, 1)
-#pragma pack(pop)
 struct tagSYM {
     TupleType type;
     tagSYMBOL *symbol;
@@ -93,22 +91,10 @@ public:
     unsigned char field_41;
 };
 
-class ValidateNoWorkerWrite;
 template <class T, class V> class AccessControlled { public: T value; };
-extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> WvmIndirCallSymbol;
 extern TupleType g_103fa17c, g_103fa180, g_103fa184;
-__declspec(noreturn) void assert(const unsigned short *, int);
 
-static __forceinline CContext *GetThreadState()
-{
-    CContext *state = &tlsContext;
-    __assume(state != 0);                             // keeps the add of 8 apart from the offset
-    return state;
-}
-
-char *getmem(unsigned, unsigned);
 TupleType p2type(unsigned base, unsigned long size, unsigned short, unsigned short);
-tagSYM *SymMakeUserVar(tagSYMBOL *);
 tagSYMBOL *WvmHashLookupToken(unsigned long);
 void IMetaGetCallSiteInfo(tagCILMETASCOPE *, unsigned long, unsigned *convention, unsigned *base, unsigned *size, int *count,
                           int *hasThis, unsigned **const bases, unsigned **const sizes, tagCORSIG ***const, int pool, int *);

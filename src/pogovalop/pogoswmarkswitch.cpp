@@ -3,8 +3,6 @@
 #include "context.h"
 struct tagPROBEINFO { int field_0; int kind; int id; char field_c[0xc]; struct tagPOGOVALUEPROBE *owner; };
 enum _pogo_probe_type { PROBE_NONE };
-struct tagSYM;
-struct tagBLOCK;
 struct tagPROBEINFO;
 struct VALUECASE { VALUECASE *next; VALUECASE *prev; __int64 low; __int64 high; Tuple *target; char field_1c[0x2c]; };
 struct tagPOGOVALUEPROBE { tagPOGOVALUEPROBE *next; Tuple *label; Tuple *probe; int valueId; int id; VALUECASE *cases; VALUECASE *probedCases; VALUECASE *cases2; int field_20; int field_24; int isSwitch; };

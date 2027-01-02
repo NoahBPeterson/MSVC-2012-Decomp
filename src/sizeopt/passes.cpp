@@ -2,7 +2,6 @@
 #include "symbol.h"
 #include "tuple.h"
 enum TyBaseType { TyUnsigned = 2 };
-enum TyFEAlign { TyAlignDefault = 0 };
 
 
 tagSYM *SymMakeEquiv(tagSYM *, TupleType, unsigned long, long);

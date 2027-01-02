@@ -7,10 +7,6 @@
 #include "tuple.h"
 #include "context.h"
 
-struct Block {
-    char pad[0x1c];
-    Tuple *first;               // 1c
-};
 
 
 
@@ -50,13 +46,7 @@ int __fastcall SchNeedSchedule(Tuple *first, Tuple *last);
 InlinedFrame *__fastcall TupGetInlinedFrame(Tuple *t);
 void __fastcall SchmdRestoreProEpi(tagFUNC *func);
 void __fastcall freemem(tagMEMPOOL pool);
-void __fastcall MscClean(tagFUNC *func);
-void __fastcall LoFinalRunAtEnd(tagFUNC *func);
-extern "C" void __fastcall ExitPass(unsigned long code);
-extern volatile long AbortInProgress;
-class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
-extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 
 // Neither parameter is read, so nothing is passed for the second one of Schedule.
 __declspec(noinline) int __fastcall SchmdFuncNeedSchedule(tagFUNC *func, int flag)

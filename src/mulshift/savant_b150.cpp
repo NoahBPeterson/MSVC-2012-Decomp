@@ -7,7 +7,6 @@
 #include "tuple.h"
 
 
-struct tagARC;
 
 
 
@@ -123,11 +122,3 @@ int __fastcall PtInlFindOneInlineeTail(tagFUNC *fn, tagBLOCK *blk, int *out)
     return isLast;
 }
 
-// dbg.obj: a numeric value as a CodeView numeric leaf, the shortest form it fits in.
-class DebugInfoClasses {
-public:
-    class DebugSSymbols {
-    private:
-        int db_numeric(char *buf, __int64 value);
-    };
-};

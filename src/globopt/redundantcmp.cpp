@@ -14,14 +14,6 @@ tagSYM *HshEnterAssign(Tuple *t, unsigned char flag);
 void PogoTupCondToUncondBranch(Tuple *t, int taken);
 void SymSetSyDef(tagSYM *sym, Tuple *def);
 
-struct SymInfo {
-    char pad_0[0x10];
-    int field_10;
-};
-
-#pragma pack(push, 1)
-#pragma pack(pop)
-
 // Keeps the mask in a local so c2 emits `and ebx, 6` (docs/codegen.md, "A kind test").
 static __forceinline int KindMask(Tuple *t)
 {

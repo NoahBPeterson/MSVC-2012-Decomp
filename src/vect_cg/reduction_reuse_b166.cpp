@@ -15,8 +15,6 @@ struct DefinitionInfo {
     unsigned char field_30;
 };
 
-
-
 enum { KIND_VAR = 2, OP_SKIPPED = 0x529, OP_512 = 0x512 };
 
 // The bodies of tuple/search.cpp and tuple/instrblock.cpp: the linked caller relies on the registers they leave alone.
@@ -63,12 +61,6 @@ static __forceinline tagSYM *SymOf(Tuple *t)
 {
     __assume(t != 0);
     return t->sym;
-}
-
-static __forceinline tagSYM *BaseOf(tagSYM *s)
-{
-    __assume(s != 0);
-    return s->base;
 }
 
 // Keeps the mask in a local: the original has `and eax, 6`, not a `test`.

@@ -13,7 +13,6 @@
 extern "C" void _ReadWriteBarrier(void);        // makes the line be read again after its first store
 #pragma intrinsic(_ReadWriteBarrier)
 struct tagTUPLELIST;
-struct tagSYM;
 class Tuple;
 
 
@@ -94,9 +93,7 @@ __declspec(noinline) int InDPStubProcessing()
 static __forceinline Tuple *Read_next(Tuple *t) { return *(Tuple *volatile *)&t->next; }
 static __forceinline unsigned char Read_kind(Tuple *t) { unsigned char kind = t->kind; __assume(kind != 0xff); return kind; }
 static __forceinline Tuple *Read_src(Tuple *t) { return *(Tuple *volatile *)&t->src; }
-CHECKED_READ(value)
 CHECKED_READ(definition)
-CHECKED_READ(sym)
 
 static __forceinline unsigned char KindOf(Pragma *p) { unsigned char kind = p->kind; __assume(p != 0); return kind; }
 static __forceinline unsigned short LineOf(Tuple *t) { unsigned short line = t->line; __assume(t != 0); return line; }

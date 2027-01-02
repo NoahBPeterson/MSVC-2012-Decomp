@@ -1,8 +1,5 @@
 // Adds up the two doubles of a vector.
 #include "tuple.h"
-struct tagSYM;
-struct tagBLOCK;
-struct tagPROBEINFO;
 // @ 0x102556b0 forced conv ?MakeTmpIntrinsic@Tuple@@SIPAV1@GVTupleType@@PAV1@1P6IX11@Z1@Z dead=4
 Tuple *VECT_CgMdTranslateReduce_f64x2(Tuple *t, Tuple *before)
 {

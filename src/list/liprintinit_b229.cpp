@@ -4,8 +4,6 @@
 #include "fesymbol.h"
 struct tagMOD;
 
-struct SymbolType { unsigned base : 5, storage : 4, : 1, imported : 1; };
-
 #pragma pack(push, 1)
 struct ImportInfo {
     char field_0[0x10];

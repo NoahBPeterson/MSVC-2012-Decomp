@@ -3,8 +3,6 @@
 #include "block.h"
 #include "tuple.h"
 
-struct tagFUNCBODY { char pad_0[0x1c]; Tuple *first; };
-
 // @ 0x1007c500 exact
 void LgoClearCodeVisited(tagFUNC *func)
 {

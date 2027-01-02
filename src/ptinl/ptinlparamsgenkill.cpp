@@ -7,13 +7,6 @@
 #include "bitvector.h"
 #include "accessors.h"
 struct tagSYMBOL;
-struct tagPROBEINFO;
-struct tagARC;
-struct tagSBVNEXTPOS {
-    int field_0;
-    int field_4;
-    int field_8;
-};
 // Whether the first symbol covers all of the second.
 static __forceinline bool Contains(tagSYM *sym, tagSYM *part)
 {
@@ -29,7 +22,6 @@ void SbvSetBit(tagBV *bv, unsigned long bit);
 void SbvClrBit(tagBV *bv, unsigned long bit);
 void SymPromoteTmpvar(tagSYM *sym, int flag);
 void PtInlSetEnclosingSym(tagBV *bv, tagSYM *sym);
-CHECKED_READ(kind)
 static __forceinline unsigned char Kind(Tuple *t)
 {
     unsigned char kind = t->kind;

@@ -27,7 +27,6 @@ void __fastcall PogoBindProbes(tagFUNC *);
 int __fastcall PogoCanBindProbesInLoops(tagLOOP *, tagFUNC *);
 void __fastcall PogoCheckBranches(tagFUNC *);
 void __fastcall PogoFgWriteFinalFG(tagFUNC *);
-unsigned long __fastcall PogoLineNumber(tagFUNC *, Tuple *);
 void __fastcall PogoLowerProbeTuples(tagFUNC *);
 void __fastcall PogoMdAddProbeInterf(tagFUNC *);
 void __fastcall PogoMdFunctionInit(tagFUNC *);

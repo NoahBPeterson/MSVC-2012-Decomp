@@ -2,7 +2,6 @@
 // Gives an intrinsic's results to the call that takes its place, and removes the intrinsic.
 #include "symbol.h"
 #include "tuple.h"
-struct tagSYMBOL;
 void Opaque(const void *);
 // Stand-in: the real one does not read its second argument.
 __declspec(noinline) void Tuple::Remove(Tuple *t, int) { Opaque(t); }

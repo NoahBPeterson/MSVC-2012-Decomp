@@ -31,8 +31,6 @@ struct tagFUNCINTERF {
     unsigned index;                                 // 0x10
 };
 
-
-
 struct tagBLOCKLIST {
     tagBLOCK *block;                                // 0x00
     tagBLOCKLIST *next;                             // 0x04
@@ -71,22 +69,11 @@ __declspec(noinline) void __fastcall SymSetAddrTaken(tagSYM *sym)
         s->flags |= 2;
 }
 
-// One indirect operand remembered by the CSE table.
-struct CseRef {
-    Tuple *instr;                                   // 0x00
-    Tuple *operand;                                 // 0x04
-    long delta;                                     // 0x08
-    CseRef *next;                                   // 0x0c
-    CseRef *offsets;                                // 0x10
-};
-
 char *__fastcall getmem(unsigned, unsigned);
-int __fastcall ItfCSEConstDiff(unsigned, unsigned, long *);
 
 CHECKED_READ(intrinNum)
 CHECKED_READ(symtab)
 CHECKED_READ(index_3c)
-CHECKED_READ(kind)
 
 // @ 0x101a5d60 forced 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,20,21,22,23,24,25,26,27,28,29,30,31,16,17,18,19,32,33,34,35,36,37,38,39,40,41,42,43,46,44,45,47,48,49,50,53,54,55,51,52; counts entry=6 fill @1=6 @2=32 @3=0 @4=6 L4=38/672 L5#1=6/666 L5#2=584/82 L13=6/146 L23=146/1104 L24=846/258 L26=846/1452 L27=1166/286 L29=8/278 L31=12/266 L34=1098/68 @93=674 @94=8 @95=172 @96=674 L43=82/600 L46=80/2 @105=80 @106=0 @107=0 @108=80 L49#1=0/80 L49#2=0/80 L57=760/86 L63=750/10 L65#1=9/1 L65#3=1/0 L65#2=0/1 L66#1=6/4 L66#2=1/4 L79#1=14/132 L79#2=122/10; speed off; reg k0x11e edx
 tagBLOCKLIST *__fastcall SetjmpGenAndKill(tagBLOCK *block, unsigned count, tagBV *locals, tagSYM **syms, tagBV *rest)

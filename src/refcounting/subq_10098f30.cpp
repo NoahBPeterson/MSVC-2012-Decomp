@@ -11,7 +11,6 @@ struct tagARGMAP {
     int field_c;
 };
 
-struct tagSYMINFO { int field_0; int field_4; };
 
 
 Tuple *SduTreeTop(Tuple *t);

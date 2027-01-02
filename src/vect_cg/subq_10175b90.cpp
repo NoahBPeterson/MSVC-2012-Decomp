@@ -7,7 +7,6 @@
 #include "symbol.h"
 #include "block.h"
 enum TyBaseType { VectorFloat = 12, VectorDouble, VectorInteger };
-enum TyFEAlign { DefaultAlign = 0 };
 typedef void (*Insert)(Tuple *, Tuple *);
 enum ISA_AVAILABILITY { ISA_NONE };
 

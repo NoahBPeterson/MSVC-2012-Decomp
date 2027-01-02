@@ -3,8 +3,6 @@
 #include "func.h"
 #include "context.h"
 
-class Tuple;
-struct tagSYMBOL;
 struct tagBLOCK;
 struct TRACEBLOCK { TRACEBLOCK *next; tagBLOCK *block; };
 struct tagTRACE { tagTRACE *next; TRACEBLOCK *blocks; };

@@ -5,7 +5,6 @@
 #include "tuple.h"
 #include "context.h"
 
-struct tagBV;
 struct tagWPACONSTINFO {
     unsigned char kind;             // +0
     char field_1[15];

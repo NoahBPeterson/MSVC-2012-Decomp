@@ -1,9 +1,6 @@
 // Expands a virtual-machine instruction with one register operand, which reads and writes all memory.
 #include "tuple.h"
 #include "context.h"
-struct tagSYM;
-struct tagBLOCK;
-struct tagPROBEINFO;
 extern TupleType g_103fa5e8;
 extern TupleType g_103fa5ec;
 template <class T, class Validation> class AccessControlled { public: T value; };

@@ -6,10 +6,6 @@
 #include "accessors.h"
 #include "context.h"
 CHECKED_READ(kind)
-// Copies a list of tuples and points the copied branches and switches at the copied labels.
-struct CallSummary { char field_0[0x50]; BottomUpInformation bottomUp; };
-#pragma pack(push, 1)
-#pragma pack(pop)
 __declspec(noreturn) void assert(const unsigned short *, int);
 // @ 0x1004b520 forced 0,1,2,5,6,7,12,18,19,21,3,4,8,9,10,11/13,14,15,16,17,20
 Tuple *Tuple::CopyUniqueList(Tuple *list, Tuple **map)

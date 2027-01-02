@@ -3,16 +3,7 @@
 #include "tuple.h"
 #include "context.h"
 struct tagSYMBOL;
-struct tagBLOCK;
-struct tagPROBEINFO;
 enum tagMEMPOOL { POOL_0 };
-struct tagSYMLINK {
-    int field_0;
-    int field_4;
-    int field_8;
-    void *field_c;
-    int field_10;
-};
 struct tagSYMBOL;
 tagSYMBOL *libname(char *, unsigned int, long, int);
 static __forceinline unsigned short SizeOf(const TupleType &type)

@@ -4,28 +4,7 @@
 #include "func.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYM;
-struct tagSYMBOL;
-struct tagREGION;
-struct tagPROBEINFO;
-struct tagSYMBOL;
 struct tagGRAPH;
-struct TRACEBLOCK {
-    TRACEBLOCK *next;
-    tagBLOCK *block;
-};
-struct tagTRACE {
-    tagTRACE *next;
-    TRACEBLOCK *blocks;
-};
-struct tagREGION {
-    int field_0;
-    int kind;
-    int field_8[2];
-    tagREGION *parent;
-    char pad_14[0x5c - 0x14];
-    Tuple *begin;
-};
 struct tagGRAPHEDGE;
 void FgChangeSink(tagARC *, tagBLOCK *, tagFUNC *);
 void FgChangeSource(tagARC *, tagBLOCK *, tagFUNC *);

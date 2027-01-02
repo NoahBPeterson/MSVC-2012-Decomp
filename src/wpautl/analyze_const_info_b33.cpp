@@ -27,12 +27,6 @@ struct tagWPACONSTINFO {
 };
 
 
-struct SymbolInfo {
-    int field_0;
-    tagSYMBOL *symbol;          // 0x04
-    char field_8[8];
-    int field_10;               // 0x10
-};
 
 
 // The tuple's word at 0x18, which tuple.h does not name.

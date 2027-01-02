@@ -2,12 +2,6 @@
 #include "symbol.h"
 extern TupleType g_103e7fc4;        // the type of an address
 
-struct SsaRegister {
-    unsigned char field_0[8];
-    unsigned char kind;             // 0x08
-    unsigned char field_9[0x20 - 9];
-    unsigned long number;           // 0x20
-};
 
 
 struct tagLOOP;

@@ -5,8 +5,6 @@
 // The subsection body sits at +4 (GenerateReloc is called on it), the header fields follow it.
 #include "context.h"
 struct tagSYMBOL;
-struct CV_Line_t { unsigned long offset, flags; };
-struct CV_Column_t { unsigned short start, end; };
 
 namespace CPPCollectionClasses {
 template<int N> class PooledMemoryAllocator {};

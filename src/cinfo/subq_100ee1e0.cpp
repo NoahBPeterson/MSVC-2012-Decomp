@@ -13,7 +13,6 @@ struct tagCALLGRAPHNODE {
     char field_8[0xc];
     int *rawCalls;                 // 0x14
 };
-struct initil;
 struct EntrySymbols {
     struct tagSYMBOL *nativeEntry;  // 0x00
     struct tagSYMBOL *addressData;  // 0x04

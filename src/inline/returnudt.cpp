@@ -14,11 +14,6 @@ struct SymWrap {
     tagSYM *sym;      // 0x0c
 };
 
-struct ParamRef {
-    char pad_00[0x24];
-    SymWrap *wrap;    // 0x24
-};
-
 struct ParamList {
     int pad_00;
     ParamList *next;  // 0x04

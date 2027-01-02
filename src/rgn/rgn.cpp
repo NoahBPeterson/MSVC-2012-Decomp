@@ -28,7 +28,6 @@ struct tagREGION {
 
 tagREGION *RgnMakeRegion(REGIONKIND, Tuple *, int, tagREGION *);
 char *getmem(unsigned, unsigned);
-void RgnDeadCatch(tagREGION *);
 typedef void (__fastcall *RegionVisitor)(tagREGION *);
 
 // @ 0x10187890 exact

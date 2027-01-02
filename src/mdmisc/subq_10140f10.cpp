@@ -6,11 +6,7 @@
 
 struct tagSYMBOL;
 
-struct FlowNode { char pad_0[0x20]; Tuple *last; };
-
 // The symbol of a label: the tuple it names.
-#pragma pack(push, 1)
-#pragma pack(pop)
 
 struct RegisterTable { char pad_0[0x89e4]; char flags[4]; };
 

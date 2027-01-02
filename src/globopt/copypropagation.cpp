@@ -9,7 +9,6 @@
 class Tuple;
 struct tagSYM;
 struct tagGOPTLIST;
-struct tagSBVNEXTPOS;
 
 #include "accessors.h"
 

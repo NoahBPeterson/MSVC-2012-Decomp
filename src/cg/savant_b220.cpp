@@ -8,15 +8,6 @@ class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 
 struct tagCALLGRAPHEDGE;
-struct tagSEGINFO;
-struct tagCINFO;
-struct tagGLOBALSTATE;
-
-#pragma pack(push, 1)
-#pragma pack(pop)
-
-#pragma pack(push, 1)
-#pragma pack(pop)
 
 struct tagCALLGRAPHEDGE {
     tagCALLGRAPHEDGE *next;
@@ -27,20 +18,6 @@ struct tagCALLGRAPHEDGE {
 };
 
 // What a symbol's field_c points at (fields read at 0x5e and 0x62).
-#pragma pack(push, 1)
-struct tagSEGINFO {
-    char field_0[0x5e];
-    tagSEGINFO *field_5e;
-    char field_62;
-};
-#pragma pack(pop)
-
-// What a symbol's field_54 points at: the per-symbol cinfo record.
-struct tagCINFO {
-    tagSYMBOL *entry;            // 0x00
-    char field_4[0xc];
-    void *field_10;              // 0x10
-};
 
 class CallGraph {
 public:
@@ -180,54 +157,13 @@ extern "C" unsigned __cdecl strlen(const char *);
 #pragma intrinsic(strlen)
 extern "C" __declspec(dllimport) int __cdecl strcpy_s(char *, unsigned, const char *);
 
-struct tagGLOBALSTATE {
-    char field_0[0x394];
-    unsigned field_394;         // 0x394
-    unsigned char flags_398;    // 0x398
-};
-
-struct tagSYMTAB;
-enum tagMEMPOOL { MEMPOOL_4 = 4 };
-enum PutSymFlags { PUTSYM_DEFAULT = 0 };
 template <class T> class InterlockedCounter { public: volatile T value; };
-extern InterlockedCounter<long> ExtNumber;
-extern tagSYMTAB Symtab0;
 
 extern "C" long __cdecl _InterlockedIncrement(volatile long *);
 #pragma intrinsic(_InterlockedIncrement)
 
-char *getmem(unsigned pool, unsigned size);
-bool __stdcall ConvertDName(const char *name, char *out, unsigned machine);
-tagSYMBOL *dupsym(tagSYMBOL *, tagMEMPOOL);
-unsigned long newkey();
-unsigned long SSSetKey(tagSYMBOL *, unsigned long);
-void SsrSegmap(tagSYMBOL *, int);
-tagSYMBOL *putsym(tagSYMTAB *, tagSYMBOL *, PutSymFlags);
-tagCALLGRAPHNODE *CgAddNode(tagSYMBOL *, int);
-char *pstrconcatdup(const char *left, const char *right, int);
-tagSYMBOL *CiChangeManagedEntryToUnmanaged(tagSYMBOL *sym, tagSYMBOL *entry, int flag);
-
-tagSYMBOL *__fastcall CiCreateNativeEntrySymbol(tagSYMBOL *sym, int);
-
 // ---- WvmCheckFunc (mdmiscw.obj) --------------------------------------------------------------
 
-struct tagCILMETASCOPE;
-
-extern AccessControlled<int, ValidateNoWorkerWrite> DeferredDiagnosticPragma;
-
-extern "C" int __cdecl memcmp(const void *, const void *, unsigned);
 extern "C" __declspec(dllimport) int __stdcall MultiByteToWideChar(unsigned, unsigned long,
                                                                   const char *, int, wchar_t *, int);
-void warning(int, unsigned, const wchar_t *, ...);
-void assert(const char *, unsigned);
-int WvmGetUnsupportedMSIL(tagFUNC *func);
-int WvmGetUnsupportedNativeFromMSIL(tagFUNC *func);
-void WvmMessage(int flags, int code, tagSYMBOL *sym);
-int GetWarnLevel(int code);
-void SetUserWarningLevel(short mod, short level);
-void ResetUserWarningLevel(short mod, short level);
-void IMetaDeleteMethodDef(tagCILMETASCOPE *scope, int, int);
-void RemoveOrPatchReloc(tagSYMBOL *, unsigned, int, int);
-
-int __fastcall WvmCheckFunc(tagFUNC *func);
 

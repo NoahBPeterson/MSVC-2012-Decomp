@@ -9,14 +9,6 @@
 #include "context.h"
 #include "access.h"
 
-struct tagARC;
-struct FuncInfo {
-    char field_0[0x34];
-    int field_34;
-};
-#pragma pack(push, 1)
-#pragma pack(pop)
-
 struct pool {
     pool *next;
     unsigned size;

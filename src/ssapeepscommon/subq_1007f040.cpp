@@ -9,9 +9,7 @@ CHECKED_READ(next)
 CHECKED_READ(src)
 CHECKED_READ(dst)
 CHECKED_READ(reg)
-CHECKED_READ(opcode)
 CHECKED_READ(value)
-CHECKED_READ(def)
 
 // The state of the compiling thread, checked at each use: the original computes the fields' addresses again.
 static __forceinline CContext *State()

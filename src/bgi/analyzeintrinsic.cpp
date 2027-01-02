@@ -4,18 +4,8 @@
 #include "tuple.h"
 #include "context.h"
 #include "module.h"
-struct tagBLOCK;
-struct tagPROBEINFO;
-struct tagSYMLINK {
-    int field_0;
-    int field_4;
-    int field_8;
-    void *field_c;
-    int field_10;
-};
 #include "accessors.h"
 CHECKED_READ(module)
-CHECKED_READ(src)
 struct tagFUNC;
 void InstrumentAlloca(tagFUNC *func, Tuple *t, Tuple **a, Tuple **b);
 // The checking function that replaces an intrinsic.

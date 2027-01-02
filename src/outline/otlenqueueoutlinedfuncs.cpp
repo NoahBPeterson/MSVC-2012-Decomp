@@ -4,7 +4,6 @@
 #include "context.h"
 #include "fesymbol.h"
 class Tuple;
-struct FlowBlock { char field_0[0x1c]; Tuple *first; Tuple *last; };
 struct InputState { int field_0[9]; };
 struct tagBESYMTAB;
 struct OutlinedProc {               // of a procedure that was split off

@@ -6,11 +6,6 @@
 #include "tuple.h"
 #include "real_constant.h"
 
-
-struct tagFUNC;
-struct tagTUPSTACK;
-
-
 // ---------------------------------------------------------------------------
 // wpautl.obj: the low/high tuple range implied by a comparison.
 
@@ -97,74 +92,10 @@ unsigned char __fastcall WpaSetRangeHelper(Tuple *value, Tuple *type, Tuple **lo
 // ---------------------------------------------------------------------------
 // reader.obj: a memory copy rebuilt as an intrinsic.
 
-struct tagNODE {
-    char field_0[4];
-    TupleType type;                                 // +4
-    char field_8[4];
-    unsigned short field_c;                         // +0xc
-    unsigned short field_e;
-    char field_10[0xc];
-    unsigned char flags;                            // +0x1c
-    char field_1d[0x13];
-    unsigned char field_30;                         // +0x30
-};
-
-// What this function uses of the reader's tuple stack frame.
-struct tagTUPSTACK {
-    tagTUPSTACK *next;                              // +0
-    void *held;                                     // +4
-    Tuple *top;                                     // +8
-    unsigned short field_c;                         // +0xc
-    unsigned short field_e;
-    Tuple *field_10;                                // +0x10
-    tagTUPSTACK *prelist;                           // +0x14
-    tagTUPSTACK *postlist;                          // +0x18
-};
-
-extern int tls_index;                               // __tls_index
-extern "C" unsigned long __readfsdword(unsigned long offset);
-extern TupleType g_103ea4cc, g_103ea4bc;
-Tuple *__fastcall RdrUnextract(tagTUPSTACK *stack, unsigned char *a, unsigned char *b);
-Tuple *__fastcall RdrTopStackDst(tagTUPSTACK *stack, int a, TupleType type);
-Tuple *__fastcall RdrRegenTupVal(tagTUPSTACK *stack);
-void __fastcall RdrTopStackMerge(tagTUPSTACK **stack, Tuple **out, Tuple **outPrev, int flag);
-Tuple *__fastcall MscProcessIntrinsic(tagFUNC *func, Tuple *t);
-void __fastcall RdrHoistTupStack(tagTUPSTACK *stack);
-Tuple *__fastcall RdrExtract(tagTUPSTACK *stack, TupleType type, unsigned long offset,
-                            unsigned short bit, unsigned char count);
-
-// Exchanges the first two frames of the chain (savant_b202.cpp has the same one).
-static __forceinline void SwapTop(tagTUPSTACK **stack)
-{
-    tagTUPSTACK *s = *stack;
-    *stack = s->next;
-    s->next = (*stack)->next;
-    (*stack)->next = s;
-}
-
 // ---------------------------------------------------------------------------
 // wpabu.obj: the uses of a tuple in the bottom-up restrict analysis.
 
-enum WPA_PHASE { WPAP_BEGIN, WPAP_BOTTOMUP = 2 };
-
-struct tagFUNC;
-
 // The WPA symbol: type at 0, the full symbol at +4 through the root link.
 
-class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
-extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 
-int WpaSymCanBeRestrict(tagSYM *sym);
-int WpaSymIsGlobal(tagSYM *sym);
-int WpaSymIsRestrict(tagSYM *sym, int user);
-void WpaSetSymNoRestrict(tagSYM *sym, WPA_PHASE phase);
-void __fastcall WpaBottomUpSetSymNoRestrict(tagSYM *sym, Tuple *t, WPA_PHASE phase);
-int WpaTupCanConsiderRestrictSym(Tuple *t);
-Tuple *WpaBUFindDef(Tuple *use, Tuple *operand);
-int WpaBUOpargIsRestrict(Tuple *t, int a, WPA_PHASE phase);
-int WpaBUTupUsedInRestrictSafeContextOnly(Tuple *t, int allowCopy, int arithmetic, WPA_PHASE phase);
-int WpaIsRestrictByDesignParam(tagFUNC *func, tagSYM *sym);
-void WpaBUSetNotRestrictAddrExprChain(Tuple *use, Tuple *operand, WPA_PHASE phase);
-unsigned SSSetIsWpaNoRestrict(tagSYMBOL *symbol, unsigned value);
-Tuple *EhFuncletTuples(Tuple *t);

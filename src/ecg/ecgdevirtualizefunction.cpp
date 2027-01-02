@@ -7,9 +7,7 @@
 #include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
-struct tagMOD;
 struct tagRICHTYPE;
-struct tagSBVNEXTPOS { unsigned state[3]; };
 struct TypeModifier {
     unsigned flags;
     TypeModifier *next;
@@ -42,12 +40,6 @@ struct tagVirtualCalleeMapEntry {
     union { TemporaryCallee *callees; tagSYMBOL *second; };
     unsigned flags;
 };
-struct CallGraphInfo {
-    char field_0[8];
-    tagBV *outParams;
-};
-#pragma pack(push, 1)
-#pragma pack(pop)
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;

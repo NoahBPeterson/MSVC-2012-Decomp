@@ -9,8 +9,6 @@
 
 struct tagARC;
 
-
-
 // The symbol behind a register or temporary operand.
 
 enum { Entry = 1 };
@@ -110,56 +108,12 @@ void __fastcall PtInlComputeReachingAddresses(tagFUNC *func)
     SbvFree(set);
 }
 
-// ---------------------------------------------------------------------------
-// imeta.obj: the strong assembly name of a metadata scope.
-struct _GUID {
-    unsigned long a;
-    unsigned short b, c;
-    unsigned char d[8];
-};
-
-struct ASSEMBLYMETADATA {
-    unsigned short usMajorVersion;  // 00
-    unsigned short usMinorVersion;  // 02
-    unsigned short usBuildNumber;   // 04
-    unsigned short usRevisionNumber; // 06
-    unsigned short *szLocale;       // 08
-    unsigned long cbLocale;         // 0c
-    unsigned long *rProcessor;      // 10
-    unsigned long ulProcessor;      // 14
-    void *rOS;                      // 18
-    unsigned long ulOS;             // 1c
-};
-
-struct IMetaAssemblyImport {
-    virtual long __stdcall QueryInterface(const _GUID &, void **) = 0;
-    virtual unsigned long __stdcall AddRef() = 0;
-    virtual unsigned long __stdcall Release() = 0;
-    virtual long __stdcall GetAssemblyProps(unsigned assembly, const void **publicKey, unsigned *publicKeyLen,
-                                            unsigned *hashAlgId, unsigned short *name, unsigned nameLen,
-                                            unsigned *nameOut, ASSEMBLYMETADATA *meta, unsigned *flags) = 0;
-    virtual long __stdcall GetAssemblyRefProps(unsigned ref, const void **publicKey, unsigned *publicKeyLen,
-                                               unsigned short *name, unsigned nameLen, unsigned *nameOut,
-                                               ASSEMBLYMETADATA *meta, const void **hashValue,
-                                               unsigned *hashValueLen, unsigned *refFlags) = 0;
-};
-
-struct tagCILMETASCOPE {
-    char field_0[0x20];
-    IMetaAssemblyImport *assembly;  // 20
-};
-
-extern unsigned short *g_103f9994;   // the buffer for the locale of the assembly
-extern unsigned g_103f9998;          // its capacity, in wide characters
-
 namespace LegacyActivationShim {
 unsigned int __fastcall StrongNameTokenFromPublicKey(unsigned char *, unsigned long,
                                                      unsigned char **, unsigned long *);
 void __fastcall StrongNameFreeBuffer(unsigned char *);
 }
 
-char *__fastcall getmem(unsigned pool, unsigned size);
-int __fastcall sub_1013d6d0(void *buffer, unsigned long size, unsigned short *out);
 extern "C" __declspec(dllimport) int __cdecl _snwprintf_s(unsigned short *, unsigned, unsigned,
                                                          const unsigned short *, ...);
 extern "C" __declspec(dllimport) int __cdecl wcsncpy_s(unsigned short *, unsigned, const unsigned short *, unsigned);

@@ -62,8 +62,6 @@ long __fastcall WvmMdAdjustBranchLength(Tuple **pt, long offset, unsigned char c
 // The flow graph of bp.obj, as this file reads it: tagBLOCK and tagARC of
 // flowblocks.h, with the fields below 0x24 and past 0xb8 that propagate_freq uses.
 struct tagARC;
-__int64 __fastcall allmul(__int64, __int64);
-__int64 __fastcall alldiv(__int64, __int64);
 
 // @ 0x100832c0 forced 0,1,4,16,17,18,19,29,20,21,22,23,24,25,26,34,28,6,7,13,15,8,9,10,11,12,30,31,2,3,5,32,14,27,33; speed off; counts entry=1000 bi@9.0=0:0:0 bi@33.0=0:0:0 bi@41.0=0:0:0 fill
 void __fastcall propagate_freq(tagBLOCK *block, tagBLOCK *head)
@@ -140,7 +138,6 @@ extern AccessControlled<int, ValidateNoWorkerWrite> Ltcg;
 extern AccessControlled<unsigned, ValidateNoWorkerWrite> g_103e6fe8;
 void __fastcall CoffSpillIfilesToTmpFiles();
 void *p2malloc(unsigned);
-void __fastcall IFileUpdateCurUsed(tagIFILE *, unsigned);
 void IfilePutNbytes(const char *, unsigned, int);
 extern "C" __declspec(dllimport) unsigned __cdecl SigForPbCb(const unsigned char *, unsigned, unsigned);
 extern "C" __declspec(dllimport) void *__cdecl memcpy(void *, const void *, unsigned);

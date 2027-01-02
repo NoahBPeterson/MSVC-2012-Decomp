@@ -1,8 +1,6 @@
 #include "symbol.h"
 
 enum ISA_AVAILABILITY { ISA_NONE = 0 };
-enum TyBaseType { VectorFloat = 12, VectorDouble, VectorInteger };
-enum TyFEAlign { DefaultAlign = 0 };
 // The vector code's own view of a symbol's owner link; the shared header does not give its members yet.
 struct tagSYMLINK {
     char field_0[0x10];

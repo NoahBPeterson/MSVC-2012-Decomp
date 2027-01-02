@@ -5,8 +5,6 @@
 #include "symbol.h"
 #include "tuple.h"
 
-struct tagSYMBOL;
-struct tagBV;
 struct tagNATURALLOOP;
 struct LoopBlock {
     tagBLOCK *block;

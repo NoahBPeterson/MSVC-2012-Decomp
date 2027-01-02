@@ -11,11 +11,6 @@
 #include "context.h"
 enum GLOBREGLASS_ENUM { GLOBREGLASS_I, GLOBREGLASS_F };
 enum tagMEMPOOL { MEMPOOL_9 = 9 };
-struct tagCOBLOCKLIST {
-    tagCOBLOCKLIST *next;
-    int field_4;
-    tagBLOCK *block;
-};
 struct tagDEFLIST {
     tagDEFLIST *next;
     union { Tuple *instr; tagBV *used; };
@@ -126,21 +121,6 @@ static __forceinline unsigned short LineOf(Tuple *t)
     return t->line;
 }
 static __forceinline unsigned char KindOf(Tuple *t) { return t->kind; }
-static __forceinline Tuple *NextOf(Tuple *t)
-{
-    __assume(t != 0);
-    return t->next;
-}
-static __forceinline Tuple *PrevOf(Tuple *t)
-{
-    __assume(t != 0);
-    return t->prev;
-}
-static __forceinline tagBV *SplitSetOf(Tuple *t)
-{
-    __assume(t->kind == 0x1b);
-    return t->splitSet;
-}
 static __forceinline void SetLine(tagFUNC *func, Tuple *t)
 {
     tlsContext.line = LineOf(t);
@@ -171,7 +151,7 @@ static __forceinline unsigned char SplitOf(Tuple *t)
     return split;
 }
 
-// @ 0x101ba150 forced reg _from$1 eax; conv ?SpillPseudo@@YIPAUtagSYM@@PAUtagFUNC@@W4GLOBREGLASS_ENUM@@PAVTuple@@PAUtagBV@@@Z dead=3; reg t1952 ecx; corder _net$1$13015<tv2020<_bv$1$13022
+// @ 0x101ba150 forced reg _from$1 eax; conv ?SpillPseudo@@YIPAUtagSYM@@PAUtagFUNC@@W4GLOBREGLASS_ENUM@@PAVTuple@@PAUtagBV@@@Z dead=3; reg t1952 ecx; corder _net$1$12997<tv2020<_bv$1$13004
 tagBV *InsertSplitPoints(tagFUNC *func, tagSYM *sym, GLOBREGLASS_ENUM cls, tagBV *candidates,
                          tagBV *conflicts, tagBV *exclude, int limit)
 {

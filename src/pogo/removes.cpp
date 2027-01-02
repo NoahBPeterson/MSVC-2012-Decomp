@@ -42,19 +42,12 @@ void __fastcall PogoTupRemove(Tuple *t)
     t->field_28 = 0;
 }
 
-struct ArgSymbol {
-    char field_0[0x18];
-    Tuple *definition;
-};
-
 // The bottom-up information is a member at 0x50 of the symbol's call graph node, and the method is its own:
 // the original calls ?get_ipIsNoReturn@BottomUpInformation@@QAE_NXZ.
 struct tagCALLGRAPHNODE {
     unsigned char pad[0x50];
     BottomUpInformation bui;
 };
-#pragma pack(push, 1)
-#pragma pack(pop)
 int __fastcall InlMightInlineEntry(tagSYMBOL *, tagSYMBOL *);
 
 // Whether a symbol might be inlined at its entry point.

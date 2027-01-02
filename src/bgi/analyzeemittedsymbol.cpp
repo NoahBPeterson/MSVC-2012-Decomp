@@ -2,9 +2,6 @@
 #include "module.h"
 #include "fesymbol.h"
 #include "context.h"
-struct initil;
-#pragma pack(push, 1)
-#pragma pack(pop)
 struct _tag_NSYMLIST;
 struct TLSSTATE { tagMOD *module; };
 int GlobalIsUnsafeCandidate(tagSYMBOL *);

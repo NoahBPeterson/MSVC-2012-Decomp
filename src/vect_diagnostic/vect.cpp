@@ -4,29 +4,10 @@
 #include "loop.h"
 #include "context.h"
 
-
-struct LoopInfo {
-    unsigned char pad_1c[0x1c];
-    Tuple *field_1c;
-};
-
 enum LUR_ANALYSIS_RESULT {
     LUR_NONE, LUR_ONE, LUR_TWO, LUR_THREE
 };
 
-extern unsigned short *g_1002d410_glob;
-extern unsigned short *g_1002d450_glob;
-extern unsigned short *g_1002d47c_glob;
-extern unsigned short *g_100176d8_glob;
-extern unsigned short *g_1001d758_glob[];
-extern unsigned short *g_1001d908_glob[];
-extern unsigned short *g_1002d408_glob;
-unsigned short *__fastcall __NMSG_TEXT(unsigned);
-
-extern unsigned long ___security_cookie;
-void __fastcall security_check_cookie(unsigned long);
-unsigned short *__fastcall pwcsdup(const unsigned short *);
-extern "C" int __cdecl __vsnwprintf_s(unsigned short *, unsigned, unsigned, const unsigned short *, ...);
 template <class T> void __fastcall std_insert(void *, T **);
 
 class VectorizerDiagnosticManager {

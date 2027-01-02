@@ -2,7 +2,6 @@
 #include "tuple.h"
 #include "symbol.h"
 struct tagFUNC;
-struct tagSYMBOL;
 struct tagSYM;
 struct UnrollInfo;
 

@@ -5,8 +5,6 @@
 #include "tuple.h"
 #include "context.h"
 
-struct tagBV;
-
 unsigned char GoptCopyPropagation(Tuple *t);
 int ItfKilledInRange(Tuple *first, Tuple *last, Tuple *value);
 

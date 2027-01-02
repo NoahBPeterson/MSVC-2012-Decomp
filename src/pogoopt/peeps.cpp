@@ -5,8 +5,6 @@
 #include "accessors.h"
 #include "context.h"
 
-CHECKED_READ(dst)
-
 #pragma pack(push, 1)
 struct LABELSYM { char pad_0[0x37]; Tuple *target; };
 #pragma pack(pop)

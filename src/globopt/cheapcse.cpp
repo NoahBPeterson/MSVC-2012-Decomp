@@ -4,10 +4,6 @@
 #include "context.h"
 
 
-struct tagSig {
-    char field_0[0x20];
-    unsigned flags_20;
-};
 
 
 unsigned char __fastcall GCAddIsInteriorPointer(Tuple *);

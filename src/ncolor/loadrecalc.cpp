@@ -5,10 +5,6 @@
 #include "tuple.h"
 #include "context.h"
 
-struct SymHome {
-    char pad_0[0x38];
-    unsigned candidate;                             // 0x38
-};
 struct tagBV;
 struct tagNCOLTUPNUMLIST {
     tagNCOLTUPNUMLIST *next;
@@ -53,23 +49,7 @@ struct tagNCOLLIFETIME {
     char pad_50[0xc];
 };
 enum { LIFE_FLAG_2 = 2, LOAD_FLAG_4 = 4 };
-struct BlockData {
-    char pad_0[0x24];
-    unsigned firstPosition;                         // 0x24
-    char pad_28[0xc];
-};
-struct FuncInfo {
-    char pad_0[0xe4];
-    unsigned flags;                                 // 0xe4
-};
-enum { FUNC_HAS_EH = 0x800000, FUNC_HAS_SEH = 0x4000000 };
-enum { OP_114 = 0x114, KIND_MEM = 2, KIND_5 = 5, KIND_6 = 6 };
 
-tagSYM *NColGetPhysregAssignedAtAppear(unsigned, tagNCOLLIFETIME *);
-int NColInSpillRange(tagSYM *, unsigned);
-int NColCanExtendAlreadyProcessed(unsigned, tagNCOLLIFETIME *, Tuple *, tagNCOLLIFETIME *);
-int NColHasLoadAtPoint(tagNCOLLIFETIME *, unsigned);
-tagREGION *MscGetNearestEnclosingTryRegion(Tuple *, tagREGION *);
 int NColMdIsFoldableDef(Tuple *);
 int NColMdNoFoldBenefit(Tuple *, Tuple *, tagSYM *, unsigned char);
 void NColRemoveDummyComponentUses(Tuple *, Tuple *, unsigned);

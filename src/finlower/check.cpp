@@ -6,9 +6,7 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagBLOCK;
 struct tagPAS;
-struct Register { char field_0[0x20]; int number; };
 // A list of the symbols that a memory reference may touch. A symbol of kind 0xc is itself such a list.
 struct tagPAS {
     tagPAS *next;
@@ -18,13 +16,10 @@ struct tagPAS {
 
 
 
-struct FunctionSymbol { char field_0[0x20]; unsigned char flags20; };
-struct FunctionBody { struct Entry { char field_0[0x1c]; Tuple *first; } *entry; };
 
 
 // Accessors with an assertion: the compiler reads the field again at each use.
 static __forceinline Tuple *SrcOf(Tuple *t) { __assume(t != 0); return t->src; }
-static __forceinline tagSYM *RegOf(Tuple *t) { __assume(t != 0); return t->reg; }
 static __forceinline unsigned char KindOf(Tuple *t) { unsigned char kind = t->kind; __assume(t != 0); return kind; }
 
 class ValidateNoWorkerWrite;

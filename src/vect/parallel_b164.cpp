@@ -2,7 +2,6 @@
 #include "func.h"
 #include "context.h"
 class Tuple;
-struct tagSYMBOL;
 
 void VNF_WalkLoopsHelper(tagFUNC *, Tuple *, Tuple *(*)(tagFUNC *, Tuple *));
 int OtlEnqueueOutlinedFuncs(tagFUNC *, unsigned char);

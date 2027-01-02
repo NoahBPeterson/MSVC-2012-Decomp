@@ -4,12 +4,8 @@
 #include "context.h"
 #include "symbol.h"
 
-struct tagMOD;
-
 // A symbol record. The gaps are fields these functions do not read; several
 // fields are not naturally aligned, so the whole record is packed.
-#pragma pack(push, 1)
-#pragma pack(pop)
 
 class ValidateNoWorkerWrite {};
 template <class T, class V> class AccessControlled { public: T value; };
@@ -17,8 +13,6 @@ extern AccessControlled<tagSYMBOL *, ValidateNoWorkerWrite> STls;
 
 // Thread-local state, by offset in the thread's block: the physical register
 // table at 0x113f4, and the module being compiled at 0x850.
-#pragma pack(push, 1)
-#pragma pack(pop)
 // Displacement size (0, 1 or 4) -> ModRM mod bits.
 extern const int g_1001b2dc[5];
 // The opcode of the symbol operand kind: SymExtractOpcode[kind].
@@ -111,15 +105,3 @@ Tuple *__fastcall MscNewLeafForLVO(Tuple *where, Tuple *t, tagSYM *sym, tagSYM *
     return result;
 }
 
-// The table of symbols replaced by SSR symbols, by key.
-struct tagL2REPLACEDSYMTAB { tagSYMBOL *buckets[512]; };
-extern tagL2REPLACEDSYMTAB L2ReplacedSymtab;
-
-tagSYMBOL *add_import(tagSYMBOL *);
-tagSYMBOL *ModReplaceL2Ssr(tagSYMBOL *, tagSYMBOL *, int);
-void __fastcall MscSwapSsrToBeAllocatedSegs(tagSYMBOL *, tagSYMBOL *);
-unsigned SSSetIsWpaNoRestrict(tagSYMBOL *, unsigned);
-void ModDeleteSsrInNameSymtab(tagSYMBOL *);
-void ModAddSsrInNameSymtab(tagSYMBOL *, unsigned long);
-void ModReplaceSsrInNameSymtab(tagSYMBOL *, tagSYMBOL *);
-unsigned long ModHashName(const char *);

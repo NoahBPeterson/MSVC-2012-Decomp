@@ -1,8 +1,6 @@
 // build: ltcg /Ob1 /Zc:wchar_t-
 #include "imeta.h"
 
-unsigned long IMetaSkipSigModifier(const unsigned char *, unsigned long);
-
 // Not the last function of the file: tools/lib/linked.py ends a linked function where the next one starts, and without a
 // next one it takes the cold piece for a part of the main one.
 // @ 0x100eedb0 forced 0,1/2,3,5,6,4,7,8

@@ -8,7 +8,6 @@
 #include "symbol.h"
 
 struct tagSYM;
-struct tagBV;
 struct tagGOPTLIST;
 struct LoptDef;
 

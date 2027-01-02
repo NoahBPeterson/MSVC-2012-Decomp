@@ -7,7 +7,6 @@
 #include "tuple.h"
 #include "context.h"
 
-struct tagSYMBOL;
 
 
 

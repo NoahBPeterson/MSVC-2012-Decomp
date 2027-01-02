@@ -7,15 +7,9 @@
 #include "context.h"
 #include "staticvalue.h"
 struct tagMOD;
-#pragma pack(push, 1)
-#pragma pack(pop)
 struct ModuleInfo {
     char field_0[8];
     int field_8;
-};
-struct InitOnce {
-    int value;
-    InitOnce() : value(0) {}
 };
 extern volatile long AbortInProgress;
 

@@ -12,13 +12,6 @@ struct initil {
     union { int offset; unsigned short size; }; // 0x0c
     union { unsigned long key; };   // 0x10
 };
-struct initdata {
-    int field_0[2];
-    int type;                       // 0x08
-    unsigned short size;            // 0x0c
-    union { unsigned char byte; unsigned short word; unsigned dword; unsigned dwords[2]; char data[12]; }; // 0x0e
-    int count;                      // 0x1a
-};
 #pragma pack(pop)
 
 tagSYMBOL *symlook(unsigned long key, tagMOD *module);

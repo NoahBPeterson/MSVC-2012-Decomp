@@ -6,7 +6,6 @@
 #include "fesymbol.h"
 
 class Tuple;
-struct tagMOD;
 
 // A symbol of the compiler's own tables.
 #pragma pack(push, 1)

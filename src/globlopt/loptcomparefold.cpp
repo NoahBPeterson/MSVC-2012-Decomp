@@ -1,14 +1,7 @@
 // Compares the base of an induction variable in place of the variable, with the limit changed to suit.
 #include "symbol.h"
 #include "tuple.h"
-struct tagBLOCK;
-struct tagPROBEINFO;
 enum TyBaseType { TYBASE_NONE };
-enum TyFEAlign { TYALIGN_NONE };
-struct tagIV {
-    int field_0[3];
-    Tuple *base;                    // 0x0c
-};
 struct tagGOPTLIST;
 
 // Compares a copy of the byte, as the original keeps it in a register.

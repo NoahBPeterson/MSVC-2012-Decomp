@@ -20,10 +20,6 @@ struct ArcHolder {
     unsigned char pad[0xc];
     tagARC *field_c;
 };
-struct ArcList {
-    unsigned char pad[0x1adc];
-    ArcHolder *field_1adc;
-};
 
 class btopt {
     unsigned char pad_1c[0x1c];

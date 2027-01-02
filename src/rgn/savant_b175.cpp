@@ -9,35 +9,9 @@
 #include "context.h"
 
 struct tagREGION;
-struct tagBLOCK;
 
 enum { };
 enum { };
-
-enum TyBaseType { TBT_1 = 1 };
-enum TyFEAlign { TFA_ZERO = 0 };
-enum FPMOperation { FPM_ADD = 0x1c, FPM_MUL = 0x24 };
-
-
-unsigned char __fastcall FPMOperationIsAllowed(FPMOperation);
-extern TupleType g_103ea4d8;
-
-// The thread block, reached through tls_8; ((Tls850 *&)tlsContext.module) is its module at 0x850.
-struct Tls850 {
-    char field_0[0x388];
-    unsigned char field_388;    // 0x388
-    char field_389[0xd];        // 0x389
-    unsigned char field_396;    // 0x396
-};
-
-static __forceinline Tls850 *&State_850()
-{
-    CContext *state = &tlsContext;
-    __assume(state != 0);
-    return ((Tls850 *&)state->module);
-}
-
-TupleType __fastcall type_aryth(TupleType a, TupleType b);
 
 // ---- rgn.obj ----
 
@@ -49,13 +23,6 @@ struct tagREGION {
     tagREGIONLIST *children;    // 0x0c
     tagREGION *parent;          // 0x10
 };
-
-struct Block {
-    char field_0[0x1c];
-    Tuple *first;               // 0x1c
-    Tuple *last;                // 0x20
-};
-
 
 // The function record: a symbol first, then the flow graph and the exception regions.
 
@@ -111,24 +78,6 @@ void __fastcall RgnPropagateRegionInfo(tagFUNC *func)
 }
 
 // ---- dbg.obj ----
-
-struct SepInfo {
-    tagSYMBOL *field_0;         // 0x00
-    char field_4[4];
-    SepInfo *field_8;           // 0x08
-    char field_c[4];
-    long field_10;              // 0x10
-};
-struct FuncState {
-    char field_0[0x28];
-    unsigned field_28;          // 0x28
-    char field_2c[0xb8];        // 0x2c
-    unsigned field_e4;          // 0xe4
-    char field_e8[0x10];        // 0xe8
-    SepInfo *field_f8;          // 0xf8
-};
-
-__declspec(noreturn) void __fastcall assert(const unsigned short *, int);
 
 namespace DebugInfoClasses {
 class DebugSSymbols {

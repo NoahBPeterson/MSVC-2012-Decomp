@@ -4,9 +4,6 @@
 #include "symbol.h"
 #include "tuple.h"
 enum tagMEMPOOL { POOL_NONE };
-struct tagPROBEINFO;
-struct tagSYMLINK { char field_0[0x10]; int field_10; };
-struct tagTUPLIST { Tuple *instr; char field_4[0x10]; tagTUPLIST *next; };
 
 int LurSymsEqual(tagSYM *, tagSYM *);
 void SymPromoteTmpvar(tagSYM *, int);

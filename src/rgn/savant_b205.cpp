@@ -9,18 +9,9 @@ extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
 class ValidateNoWorkerWrite;
-class ValidateNoWorkerAccess;
 template <class T, class V> class AccessControlled { public: T value; };
 
 struct tagCALLGRAPHNODE;
-
-// The front-end symbol, as the call-graph and WPA code sees it.
-struct tagSYMENTRY {
-    char field_0[4];
-    tagSYMBOL *field_4;                             // 0x04
-};
-#pragma pack(push, 1)
-#pragma pack(pop)
 
 struct CgWeakRef;
 

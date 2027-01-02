@@ -2,15 +2,6 @@
 // Computes an address into a new register before a copy whose target only addresses memory.
 #include "symbol.h"
 #include "tuple.h"
-struct tagBLOCK;
-struct tagPROBEINFO;
-struct tagSYMLINK {
-    int field_0;
-    int field_4;
-    int field_8;
-    void *field_c;
-    int field_10;
-};
 Tuple *LoMakeTmpVarReg(TupleType type);
 // The first source of an instruction that shares storage with a symbol.
 __declspec(noinline) Tuple *Tuple::FindSrcSym(Tuple *t, tagSYM *sym)

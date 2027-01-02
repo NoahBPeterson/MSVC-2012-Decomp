@@ -4,8 +4,6 @@
 #include "fesymbol.h"
 #include "context.h"
 struct tagMOD;
-struct tagBLOCK;
-struct tagPROBEINFO;
 struct tagSYMLINK {
     int field_0;
     int field_4;

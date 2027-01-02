@@ -1,9 +1,7 @@
 // Writes the debug record of a global data symbol with its undecorated name.
 #include <string.h>
 #include "fesymbol.h"
-struct tagMOD;
 struct tagSYMBOL;
-struct initil;
 namespace CPPCollectionClasses {
 template<int N> class PooledMemoryAllocator {};
 template<class A> struct GrowableBuffer {

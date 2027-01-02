@@ -1,8 +1,5 @@
 // Reduces a vector to a scalar: adds the partial sums if there are two, then extracts the first element before the given tuple.
 #include "tuple.h"
-struct tagSYM;
-struct tagBLOCK;
-struct tagPROBEINFO;
 enum ISA_AVAILABILITY { ISA_NONE };
 class VectorOpcodeTable {
 public:

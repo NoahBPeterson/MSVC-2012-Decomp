@@ -5,8 +5,6 @@
 #include <string.h>
 #include "accessors.h"
 
-CHECKED_READ(definition)
-
 // A signature blob: a 4-byte length followed by that many bytes.
 struct tagCORSIG {
     int length;
@@ -22,9 +20,6 @@ enum CorElementType {
 };
 
 struct tagMOD;
-#pragma pack(push, 1)
-#pragma pack(pop)
-
 
 char *getmem(unsigned pool, unsigned size);
 tagCORSIG *ModGetCorSig(tagSYMBOL *, int);
@@ -32,7 +27,6 @@ tagCORSIG *IMetaGetTypeSigFromToken(tagMOD *, unsigned token, int, CorElementTyp
 unsigned char *WvmCorsigSkipCMod(tagCORSIG *);
 unsigned char *WvmCorsigGetNextElement(unsigned char *);
 int WvmCorsigCompressedDataSize(unsigned char *);
-int WvmWriteCEEType(unsigned char *out, int, TupleType type);
 tagCORSIG *WvmGetAddrOfSig(tagCORSIG *sig, int);
 
 // @ 0x101f3070 exact
@@ -105,18 +99,3 @@ tagCORSIG *WvmGetRetTypeFromFnptrSig(tagCORSIG *sig)
     return 0;
 }
 
-static __forceinline int LeafKindMask(Tuple *t)
-{
-    int mask = (1 << t->kind) & 6;
-    if (!mask)
-        return 0;
-    return mask;
-}
-
-static __forceinline int ConstKindMask(Tuple *t)
-{
-    int mask = (1 << t->kind) & 0x180;
-    if (!mask)
-        return 0;
-    return mask;
-}

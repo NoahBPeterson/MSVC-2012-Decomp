@@ -8,8 +8,6 @@
 #include "accessors.h"
 #include "context.h"
 
-struct tagLOOP;
-
 static __forceinline CContext *State()
 {
     CContext *state = &tlsContext;

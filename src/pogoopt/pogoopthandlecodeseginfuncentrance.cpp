@@ -5,12 +5,6 @@
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
-struct tagSYM;
-struct tagPROBEINFO;
-struct tagMOD;
-struct initil;
-#pragma pack(push, 1)
-#pragma pack(pop)
 #include <string.h>
 #pragma intrinsic(strlen)
 Tuple *PogoOptBlockFindCodesegTuple(tagBLOCK *);

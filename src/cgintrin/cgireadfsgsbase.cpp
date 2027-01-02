@@ -1,8 +1,5 @@
 // Expands the read of the FS or GS base into a move from that segment base register.
 #include "tuple.h"
-struct tagSYM;
-struct tagBLOCK;
-struct tagPROBEINFO;
 extern TupleType g_103fa5c8;
 // @ 0x1024e2f0 exact
 Tuple *CgiReadFSGSBase(Tuple *t)

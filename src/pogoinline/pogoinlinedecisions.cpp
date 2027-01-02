@@ -5,15 +5,6 @@
 #include "bitvector.h"
 
 typedef unsigned long BVWORD;
-struct BlockNumbers {
-    int field_0;
-    int field_4;
-    unsigned first;
-    char field_c[8];
-    unsigned char number;
-};
-#pragma pack(push, 1)
-#pragma pack(pop)
 struct tagPOGODATASET {
     tagPOGODATASET *next;
     tagCALLGRAPHNODE *node;
@@ -26,19 +17,6 @@ struct tagPOGODATASET {
     tagBV *params;
     int *remainders;
 };
-struct tagCALLGRAPHCALLSITE {
-    tagCALLGRAPHCALLSITE *next;
-    int field_4;
-    int id;
-    unsigned short number;
-};
-struct tagCALLGRAPHEDGE {
-    tagCALLGRAPHEDGE *next;
-    char field_4[0xc];
-    tagCALLGRAPHCALLSITE *sites;
-};
-#pragma pack(push, 1)
-#pragma pack(pop)
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoInlineThreshold;

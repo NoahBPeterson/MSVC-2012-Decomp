@@ -4,24 +4,11 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagMOD;
-struct initil;
-#pragma pack(push, 1)
-#pragma pack(pop)
 struct tagBLOCK;
-struct tagPROBEINFO;
-struct tagSYMLINK {
-    int field_0;
-    int field_4;
-    int field_8;
-    void *field_c;
-    int field_10;
-};
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 struct tagBLOCK;
-struct tagFUNCBODY { tagBLOCK *first; tagBLOCK *last; };
 struct SYMBOLNODE { SYMBOLNODE *next; tagSYMBOL *symbol; };
 struct _tag_NSYMLIST {
     unsigned count;

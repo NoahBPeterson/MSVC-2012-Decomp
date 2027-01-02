@@ -5,7 +5,6 @@
 
 char *__fastcall getmem(unsigned pool, unsigned size);
 
-
 struct DepNode;
 struct DepEdge {
     DepEdge *field_0;
@@ -75,27 +74,7 @@ tagDAGEDGE *__fastcall DagMakeDep(tagDAGNODE *node, tagDAGNODE *on, unsigned mod
     return (tagDAGEDGE *)e;
 }
 
-struct tagSYM;
-struct tagSYMLIST {
-    void *sym;
-    tagSYMLIST *next;
-    int field_8;
-    int field_c;
-};
-int SchmdPseudoCCDef(Tuple *, Tuple *);
-void DagChkSymDefs(tagSYM *, tagDAGNODE *, unsigned, Tuple *);
-void DagChkSymRefs(tagSYM *, tagDAGNODE *, unsigned, Tuple *);
-void DagChkRegsetDefs(tagSYM *, tagDAGNODE *, unsigned, Tuple *);
-void DagChkRegsetRefs(tagSYM *, tagDAGNODE *, unsigned, Tuple *);
 void DagChkMemrefDefs(Tuple *, tagDAGNODE *, unsigned, Tuple *);
-void DagChkMemrefRefs(Tuple *, tagDAGNODE *, unsigned, Tuple *);
-void DagMakeOrUpdateDep(tagDAGNODE *, tagDAGNODE *, int);
-int ItfPartialInterf(Tuple *, Tuple *);
-int StkIsOverlayedWithAddrTakenSyms();
-
-// Walk the destination chain of a tuple and add anti-output dependences.
-void __fastcall DagMakeAntiOutputDeps(tagDAGNODE *node, Tuple *tuple, Tuple *extra);
 
 void __fastcall DagChkMemrefDefs(Tuple *tuple, tagDAGNODE *node, unsigned mode, Tuple *extra);
 
-void __fastcall DagMakeControlPoint(tagDAGNODE *node, int flag);

@@ -412,7 +412,6 @@ template<int At> static __forceinline unsigned long NextBit(tagSBVNEXTPOS *pos)
 }
 
 static __forceinline tagNCOLLIFETIME *Life(unsigned index) { tagNCOLLIFETIME *life = tlsContext.candidates + index; __assume(life != 0); return life; }
-static __forceinline Range *Read_ranges(const tagNCOLLIFETIME *life) { return life->ranges; }
 template<int At> static __forceinline void OpenRange(tagNCOLLIFETIME *life, unsigned position)
 {
     Range *range = (Range *)getmem(AnalysisPool, sizeof(Range));

@@ -1,10 +1,6 @@
 // Tests on the shape of a loop, and finding the block a loop ends at.
 #include "loop.h"
 #include "block.h"
-struct tagBV;
-
-
-
 
 // A tuple-like node in the chain hanging off a block's field_8.
 struct ChainNode {
@@ -12,13 +8,6 @@ struct ChainNode {
     ChainNode *next;
     void *field_8;
 };
-
-struct tagGRAPHNODE;
-struct tagGRAPHEDGE;
-tagGRAPHEDGE *GrFindEdge(tagGRAPHNODE *a, tagGRAPHNODE *b);
-int FgOutArcCount(tagBLOCK *block);
-int FgInArcCount(tagBLOCK *block);
-unsigned char FbvTestBit(tagBV *bits, unsigned long bit);
 
 // @ 0x1015b890 exact
 unsigned char LoptHasContinue(tagLOOP *loop)
@@ -35,6 +24,3 @@ unsigned char LoptHasContinue(tagLOOP *loop)
     return 0;
 }
 
-unsigned char LoptBlockDominatesAllExits(tagBLOCK *block, tagLOOP *loop);
-
-tagBLOCK *LoptGetLastBlock(tagLOOP *loop);

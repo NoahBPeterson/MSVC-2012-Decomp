@@ -6,7 +6,6 @@
 #include "containers_b215.h"
 #include "context.h"
 
-struct tagMOD;
 int __fastcall sub_102349a0(tagSYMBOL *symbol);       // a function call operator?
 
 struct InlinedFrame {

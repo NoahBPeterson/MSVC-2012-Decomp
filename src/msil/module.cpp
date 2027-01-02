@@ -118,7 +118,6 @@ __declspec(noreturn) void assert(const Word *, int);
 __declspec(noreturn) void io_fatal(int, Word *, Word *);
 
 enum TyBaseType { IntegerType = 1 };
-enum TyFEAlign { DefaultAlign };
 
 extern tagMOD MainMod;
 int IMetaExtractLanguage(tagCILMETASCOPE *);

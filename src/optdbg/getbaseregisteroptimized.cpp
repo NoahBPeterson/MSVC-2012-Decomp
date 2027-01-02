@@ -7,9 +7,6 @@
 #include "accessors.h"
 #include "context.h"
 CHECKED_READ(symbol)
-// Gives the base register of a symbol unless the frame register is used and the symbol and its normalized form agree.
-struct tagBLOCK;
-struct tagPROBEINFO;
 namespace CPPCollectionClasses {
 template<int Pool> class PooledMemoryAllocator {};
 template<class T, unsigned N, class A> class Array {
@@ -60,8 +57,6 @@ public:
 template<int Pool, class T> class UTCPoolAllocator {};
 struct tagLOCBLK;
 struct InlinedFrame;
-#pragma pack(push, 1)
-#pragma pack(pop)
 namespace OptDbg { struct SymDefRangeInfo; struct InlineeInfo; class CDbgInfoGenerator; }
 struct CV_LVARFLAGS {
     unsigned short fIsParam : 1;

@@ -1,11 +1,7 @@
 // Turns a shift left by a constant into a multiplication by the matching power of two.
 #include "tuple.h"
 #include "accessors.h"
-// Turns a left shift by a constant into a multiplication.
-struct tagSYM;
-struct tagBLOCK;
 unsigned long MapOpcode(unsigned long);
-CHECKED_READ(value)
 // The value of a constant that fits a long.
 __forceinline long LongValue(Tuple *leaf)
 {

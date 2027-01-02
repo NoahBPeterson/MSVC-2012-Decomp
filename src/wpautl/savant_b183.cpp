@@ -9,7 +9,6 @@
 #include "fesymbol.h"
 
 struct tagSYMBOL;
-struct s_realt;
 
 
 
@@ -17,25 +16,7 @@ struct s_realt;
 
 struct tagMOD;
 
-// What tagSYMBOL+0x58 points at: the symbol's WPA flags. Only the list at +0x2c is needed.
-struct SymFlags {
-    char field_0[0x2c];
-    struct ConstGlobEntry *entries;   // 0x2c
-};
 
-// One entry of that list, 0x18 bytes: a symbol and how its initial value is written.
-struct ConstGlobEntry {
-    tagSYMBOL *sym;            // 0x00
-    char field_4[4];           // 0x04
-    unsigned char how;         // 0x08: 0 skip, 1 int, 2 float, 3+ address
-    char field_9[3];           // 0x09
-    unsigned field_c;          // 0x0c
-    union {
-        __int64 intValue;      // 0x10
-        tagSYMBOL *addr;       // 0x10
-        s_realt *real;         // 0x10
-    } value;
-};
 
 
 class ValidateNoWorkerWrite;
@@ -61,7 +42,6 @@ __declspec(noinline) unsigned long SSMarkWasUsed(tagSYMBOL *sym)
     return _interlockedbittestandset((long *)&sym->usageFlags, 0) == 0;
 }
 void CgMarkInstantiateAndPropagate(tagSYMBOL *sym, int propagate);
-Tuple *WpaGenConstGlobAssume(Tuple *instr, Tuple *value, TupleType type);
 
 struct tagSYMLIST {
     tagSYMLIST *next;         // 0x00

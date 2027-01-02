@@ -6,7 +6,6 @@
 #include "func.h"
 #include "tuple.h"
 #include "symbol.h"
-struct tagREGION;
 
 struct LabelInfo;
 

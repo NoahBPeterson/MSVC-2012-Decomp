@@ -2,10 +2,6 @@
 #include "tuple.h"
 #include "accessors.h"
 CHECKED_READ(kind)
-// Lowers the population count intrinsic to a POPCNT that also defines the flags.
-struct tagSYM;
-struct tagBLOCK;
-struct tagPROBEINFO;
 // Whether the leaf's kind is one of the kinds in the mask.
 static __forceinline int In(unsigned kind, int kinds)
 {

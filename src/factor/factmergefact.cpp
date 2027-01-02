@@ -1,7 +1,5 @@
 // Merges two operands that share a factor into one product of the factor and the combined rest.
 #include "tuple.h"
-struct tagSYM;
-static __forceinline bool IsKind(unsigned char kind, int wanted) { return kind == wanted; }
 // Whether the leaf's kind is one of the kinds in the mask.
 static __forceinline int In(unsigned kind, int kinds)
 {

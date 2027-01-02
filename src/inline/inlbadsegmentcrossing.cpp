@@ -1,9 +1,5 @@
 // build: ltcg /Ob1 /GS
 // Whether inlining would move code between two sections that have to stay apart.
-struct tagMOD;
-struct initil;
-#pragma pack(push, 1)
-#pragma pack(pop)
 #include "fesymbol.h"
 #include <string.h>
 #include <stdlib.h>

@@ -8,10 +8,7 @@
 #include "bitvector.h"
 #include "access.h"
 
-
-
 enum tagMEMPOOL { MEMPOOL_ZERO = 0 };
-
 
 // A symbol, as the SDSU and LMD code sees it.
 
@@ -89,9 +86,6 @@ public:
 extern rwlock *global_symtab_lock;
 
 enum tagSSR_TYPE { };
-
-#pragma pack(push, 1)
-#pragma pack(pop)
 
 struct SymbolEmission {
     static void __fastcall MarkAsCompilerGenerated(tagSYMBOL *sym);
@@ -172,26 +166,4 @@ tagSYMBOL *__fastcall libentry(const char *name, int type, unsigned long flags)
 
 // ---------------------------------------------------------------------------
 // LmdBegin (lglobmd.obj): the start of a local global-optimization pass over a function.
-
-// The function's instruction list, as the LMD pass reads it: a head sentinel and a tail sentinel.
-struct tagFUNCBody {
-    char field_0[0x1c];                            // 0x00
-    Tuple *first;                                  // 0x1c
-    Tuple *last;                                   // 0x20
-};
-struct tagFUNCLists {
-    tagFUNCBody *body;                             // 0x00
-    tagFUNCBody *bodyEnd;                          // 0x04
-};
-
-extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
-
-tagBV *__fastcall BvAllocPbv(tagMEMPOOL pool);
-void __fastcall SbvFree(tagBV *bv);
-unsigned char __fastcall SbvTestBit(tagBV *bv, unsigned long bit);
-void __fastcall SbvSetBit(tagBV *bv, unsigned long bit);
-void __fastcall LmdInsertExitLiveOut(Tuple *exit);
-void __fastcall LmdBeginHandleEntry(Tuple *entry);
-
-void __fastcall LmdBegin(tagFUNC *func, int flags);
 

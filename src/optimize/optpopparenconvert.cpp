@@ -2,14 +2,6 @@
 #include "symbol.h"
 #include "tuple.h"
 
-struct IntLeaf {
-    char field_0[0x28];
-    __int64 value;
-};
-struct SizeWord {
-    unsigned short size : 12;
-};
-
 extern TupleType g_103e81fc; // single precision
 
 // @ 0x101a86d0 forced 0,3,1,2; reg t201 edx

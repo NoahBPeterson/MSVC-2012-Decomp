@@ -2,7 +2,6 @@
 #include "func.h"
 #include "block.h"
 #include "context.h"
-struct tagSYM;
 class TupleType {
 public:
     unsigned bits;

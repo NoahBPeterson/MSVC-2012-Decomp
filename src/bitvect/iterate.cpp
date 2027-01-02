@@ -3,7 +3,6 @@
 #include "accessors.h"
 #include "context.h"
 
-CHECKED_READ(head)
 CHECKED_READ(firstBit)
 
 #pragma intrinsic(_BitScanForward, _ReadWriteBarrier)
@@ -27,24 +26,6 @@ union ScanWord {
     BitWord bits;
     struct { unsigned long low, high; } halves;
 };
-#pragma pack(push, 4)
-#pragma pack(pop)
-
-static __forceinline unsigned long nextSetPos(BitWord bits)
-{
-    unsigned long word = (unsigned long)bits;
-    unsigned long base;
-    if (word) {
-        base = 0;
-    } else {
-        word = (unsigned long)(bits >> 32);
-        base = 32;
-    }
-    unsigned long bit;
-    if (_BitScanForward(&bit, word))
-        return bit + base;
-    return ~0UL;
-}
 
 // A new scan or one advance loads a single node. On an empty word
 // the bit scan returns the sentinel without adding a node base.

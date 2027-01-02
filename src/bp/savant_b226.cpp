@@ -8,33 +8,13 @@
 #include "accessors.h"
 #include "context.h"
 
-
 struct tagSYMBOL;
 struct tagSEHINFO;
 struct tagEXCEPTINFO;
-struct casenode_st;
-struct tagPROBEINFO;
-
 
 // A symbol, as the tuple fields see it
-#pragma pack(push, 1)
-#pragma pack(pop)
-
-extern TupleType g_103ea4a0;
-extern TupleType g_103fa150;
-char *__fastcall getmem(unsigned, unsigned);
 
 // ---- bp.obj: BpBlockProbabilities ----
-
-// The edge of a block's successor list
-struct Edge {
-    Edge *next;              // 0x00
-    int field_4;             // 0x04
-    tagBLOCK *from;          // 0x08
-    tagBLOCK *to;            // 0x0c
-    char field_10[0x18];     // 0x10
-    __int64 probability;     // 0x28
-};
 
 // The basic block, as these functions read it
 
@@ -44,44 +24,9 @@ struct CommonState {
     int state;               // 0x04
     int last;                // 0x08
 };
-struct DbListEntry {
-    DbListEntry *next;       // 0x00
-    tagSYM *field_4;         // 0x04
-    __int64 count;           // 0x08
-    char field_10[0xc];      // 0x10
-    Tuple *field_1c;         // 0x1c
-};
 
 // One branch-prediction heuristic and the profile bits it sets
 typedef int (__fastcall *BpTestFn)(tagBLOCK *, tagBLOCK *);
-struct BpHeuristic {
-    double weight;           // 0x00
-    BpTestFn test;           // 0x08
-    int maskA;               // 0x10
-    int maskB;               // 0x14
-    int field_18;            // 0x18
-    int field_1c;            // 0x1c
-};
-extern BpHeuristic g_100061b8[];
-
-double DSCombine(double a, double b);
-void __fastcall BpAnnotateBranchTuple(Tuple *, tagBLOCK *);
-void __fastcall BpAnnotateSwitchTuple(Tuple *, tagBLOCK *);
-
-// The opcodes the pogo pass treats apart from ordinary branches
-static __forceinline int BpIsEhOpcode(unsigned op)
-{
-    return op <= 0x5bb || op >= 0x71d || op == 0x627 || op == 0x63f || op == 0x6ae || op == 0x6af;
-}
-
-static __forceinline void BpSpreadEvenly(Edge *e, int n)
-{
-    int share = 100000000 / n;
-    for (; e; e = e->next)
-        e->probability = share;
-}
-
-void __fastcall BpBlockProbabilities(tagBLOCK *block);
 
 // ---- sehgenw.obj: ComEhRecalcStates - recompute the EH state of every tuple ----
 
@@ -114,7 +59,6 @@ struct tagSEHINFO {
     char field_24[0x1c];     // 0x24
     unsigned flags;          // 0x40
 };
-
 
 // What a label tuple's field_2c points at; only the EH state is written here.
 #pragma pack(push, 1)
@@ -266,39 +210,4 @@ void __fastcall ComEhRecalcStates(tagFUNC *func)
 }
 
 // ---- ptinl.obj: PtInlFinishRemainder ----
-
-struct PROBEINFO {
-    char field_0[0x16];
-    unsigned short field_16; // 0x16
-    char field_18[8];
-    int field_20;           // 0x20
-    int field_24;           // 0x24
-    int field_28;           // 0x28
-    int field_2c;           // 0x2c
-};
-struct casenode_st {
-    casenode_st *next;      // 0x00
-    casenode_st *field_4;    // 0x04
-    int field_8;            // 0x08
-    int field_c;            // 0x0c
-    int field_10;           // 0x10
-    int field_14;           // 0x14
-    Tuple *field_18;        // 0x18
-    char field_1c[0x2c];
-};
-
-tagBV *__fastcall BvAllocPbv(int);
-void __fastcall SbvFree(tagBV *);
-void __fastcall PtInlCodeMotion(tagFUNC *, tagFLOWGRAPH **, unsigned long *);
-void __fastcall PtInlFindRemainderParams(tagFUNC *, tagFLOWGRAPH *, tagBV *, tagBV *);
-Tuple *__fastcall PtInlUpdateEntryParamList(tagFUNC *, Tuple *, tagBV *, tagBV *, tagBV *, unsigned long);
-void __fastcall PtInlClearFuncAttribs(tagFUNC *);
-void __fastcall RdrSetXmmFlagsFromTuple(tagFUNC *, Tuple *);
-void __fastcall PtInlKeepBlock(tagFUNC *, tagBLOCK *, Tuple *, tagBV *, tagBV *);
-void __fastcall PtInlDeleteBlock(tagFUNC *, tagBLOCK *, Tuple **, int);
-unsigned int __fastcall PogoGetProfileCount(int, __int64 *);
-PROBEINFO *__fastcall PogoSetBranchInfo(Tuple *, int, unsigned);
-Tuple *__fastcall SwGenSwitch(casenode_st *, Tuple *);
-
-void __fastcall PtInlFinishRemainder(tagFUNC *func, tagFLOWGRAPH *list, unsigned long limit);
 

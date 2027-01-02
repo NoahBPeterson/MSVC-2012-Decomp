@@ -11,11 +11,6 @@
 struct tagFUNC;
 
 
-struct Block {
-    unsigned char pad_0[0x1c];
-    Tuple *first;                                  // 0x1c
-    Tuple *last;                                   // 0x20
-};
 
 
 Tuple *__fastcall LoptFindCommonBase(Tuple *a, Tuple *b);

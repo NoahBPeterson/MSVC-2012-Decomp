@@ -1,9 +1,6 @@
 // Reads the targets of a switch into a list of integer constant tuples.
 #include "tuple.h"
 #include "context.h"
-struct tagSYM;
-struct tagBLOCK;
-struct tagPROBEINFO;
 struct tagCILMETASCOPE;
 Tuple *MSILReadI4(tagCILMETASCOPE *, unsigned char **, unsigned *);
 // @ 0x102004d0 exact

@@ -3,7 +3,6 @@
 #include "block.h"
 #include "tuple.h"
 
-struct tagSYM;
 
 
 enum { };                         // Tuple::flags

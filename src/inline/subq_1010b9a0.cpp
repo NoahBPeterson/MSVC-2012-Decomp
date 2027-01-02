@@ -13,10 +13,6 @@ struct tagTUPLELIST;
 
 
 
-struct SymInfo {
-    char field_0[4];
-    tagSYMBOL *symbol;              // 0x04
-};
 
 
 

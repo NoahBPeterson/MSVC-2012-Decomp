@@ -5,17 +5,9 @@
 #include "tuple.h"
 #include "bitvector.h"
 #include "context.h"
-struct tagPROBEINFO;
 struct tagGOPTLIST {
     tagGOPTLIST *next;
     Tuple *item;
-};
-// The expression a variable stands for.
-struct tagHSH {
-    int field_0;
-    unsigned long opcode;           // 0x04
-    TupleType type;                 // 0x08
-    Tuple *src;                     // 0x0c
 };
 
 struct tagFUNC;

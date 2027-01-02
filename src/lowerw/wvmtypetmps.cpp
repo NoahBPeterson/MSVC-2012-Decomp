@@ -7,7 +7,6 @@
 #include "context.h"
 #include "symbol.h"
 struct tagSYM;
-struct tagPROBEINFO;
 // Whether the leaf's kind is one of the kinds in the mask.
 static __forceinline int InSigned(int kind, int kinds)
 {
@@ -29,8 +28,6 @@ struct tagCORSIG {
 };
 #pragma pack(pop)
 
-#pragma pack(push, 1)
-#pragma pack(pop)
 struct tagVAR {
     int field_0;
     tagSYMBOL *symbol;

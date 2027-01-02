@@ -4,7 +4,6 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "accessors.h"
-CHECKED_READ(kind)
 #pragma pack(push, 1)
 struct tagSTRDATA {
     char field_0[0xc];
@@ -16,8 +15,6 @@ struct tagSTRINFO {
     int field_0;
     tagSTRDATA *data;
 };
-#pragma pack(push, 1)
-#pragma pack(pop)
 // Whether the symbol is a string literal (misc/queries.cpp), here so the linked build sees that it leaves edx alone.
 __declspec(noinline) int IsStringLiteral(tagSYMBOL *sym)
 {

@@ -4,14 +4,6 @@
 #include "context.h"
 
 class LISTER_BUFFER;
-struct _WPAANALYSIS;
-
-enum tagSSR_TYPE {
-    SSR_OTHER = 0,
-    SSR_FUNC = 14,
-};
-
-tagSSR_TYPE __fastcall SsrGetKind(tagSYMBOL *);
 
 extern "C" __declspec(dllimport) int __stdcall MultiByteToWideChar(
     unsigned CodePage, unsigned long dwFlags, const char *lpMultiByteStr,
@@ -26,10 +18,6 @@ struct OutlinedProc {
     int field_34;
 };
 
-struct WpaHolder {
-    char pad_00[0xaa];              // 0x00
-    _WPAANALYSIS *wpa;              // 0xaa
-};
 #pragma pack(pop)
 
 class LISTER_BUFFER {

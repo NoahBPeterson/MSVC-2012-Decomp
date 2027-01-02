@@ -11,12 +11,6 @@ static __forceinline int Bit(unsigned flags, int at)
 #include <string.h>
 char *und_name_aux(tagSYMBOL *, int, int);
 char *sub_101a6910(char *);
-#pragma pack(push, 1)
-struct SEGINFO {
-    char field_0[0x4c];
-    unsigned char kind;
-};
-#pragma pack(pop)
 namespace DebugInfoClasses {
 class DebugSSymbols {
     void db_namesym(tagSYMBOL *, tagSYMBOL *, long);

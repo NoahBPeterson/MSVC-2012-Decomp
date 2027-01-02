@@ -3,9 +3,6 @@
 #include "func.h"
 struct tagDOLOOP;
 struct tagGRAPHNODE;
-struct tagSYM;
-struct tagBLOCK;
-struct tagPROBEINFO;
 struct tagGRAPH;
 struct tagGRAPHNODE {
     char field_0[0x1c];

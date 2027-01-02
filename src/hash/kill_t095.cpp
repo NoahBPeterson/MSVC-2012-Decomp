@@ -3,27 +3,6 @@
 #include "tuple.h"
 #include "context.h"
 
-struct tagPAS {
-    char pad[8];
-    void *field_8;
-};
-struct tagPASBVPAIR {
-    void *first;
-    void *second;
-    void *third;
-};
-struct Node {
-    Node *next;                  // 0
-    char pad[4];
-    tagSYM *sym;                 // 8
-    void *pas;                   // 0xc
-    char rest[0x3c - 0x10];
-    void *kill;                  // 0x3c
-};
-
-extern int BIT_clear_masks[];
-extern int g_100011b4[];
-
 struct tagBV;
 struct tagSBVNEXTPOS {
     unsigned char bytes[12];
@@ -31,17 +10,6 @@ struct tagSBVNEXTPOS {
 void __fastcall SbvFreeList(tagBV *bv);
 void __fastcall SbvOr(tagBV *dst, tagBV *src);
 unsigned long __fastcall SbvNextEx(tagBV *bv, tagSBVNEXTPOS *pos);
-void __fastcall SbvCopy(void *dst, void *src);
-void *__fastcall SbvAlloc(void *bv);
-void *__fastcall BvAllocPbv(unsigned n);
-void *__fastcall SbvGetOrAddNode(void *bv, unsigned bit);
-void *__fastcall ItfGetPas(unsigned n);
-void __fastcall ItfFreePasBvPairs(void *pairs);
-void __fastcall HshInsertKill(tagSYM *a, tagSYM *b);
-void __fastcall HshAddToKillList(tagSYM *sym, tagSYM *from);
-void __fastcall HshUpdateKillVectors(tagSYM *sym);
-void __fastcall HshInjectMassiveData(tagPASBVPAIR *pairs);
-void *__fastcall getmem(unsigned size, unsigned pool);
 
 // @ 0x10139940 exact
 void __fastcall HshRebuildAllAliasIndirKillVector()
@@ -63,8 +31,3 @@ void __fastcall HshRebuildAllAliasIndirKillVector()
     }
 }
 
-void __fastcall sub_100cec40(tagSYM *sym);
-
-void __fastcall sub_101399e0(tagPASBVPAIR *pairs);
-
-void __fastcall sub_10138c60();

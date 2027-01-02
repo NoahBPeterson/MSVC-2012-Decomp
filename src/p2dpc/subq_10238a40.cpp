@@ -5,8 +5,6 @@
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
-static __forceinline int ControlOf(int c, int n) { __assume(n != 0); return c % n; }
-static __forceinline int div2(int c, int n) { __assume(n > 0); int r = c % n; __assume(c != 0x1000); return r; }
 typedef std::_Parser<const char *, char, std::regex_traits<char> > Parser;
 
 template <> __declspec(noinline) bool Parser::_Do_ffn(char);

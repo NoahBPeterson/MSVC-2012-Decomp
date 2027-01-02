@@ -2,10 +2,6 @@
 // build: ltcg
 #include "symbol.h"
 #include "tuple.h"
-struct tagHASH {
-    char field_0[0xc];
-    Tuple *tup;
-};
 void Opaque(const void *);
 // Stand-in: the real one does not read its second argument.
 __declspec(noinline) void Tuple::Remove(Tuple *t, int) { Opaque(t); }

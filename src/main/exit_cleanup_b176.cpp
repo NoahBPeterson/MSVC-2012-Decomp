@@ -3,7 +3,6 @@
 #include "module.h"
 #include "context.h"
 class ValidateNoWorkerWrite;
-class NoValidation;
 template<class T, class V> class AccessControlled { public: T value; };
 template<class T> class InterlockedCounter { public: volatile T value; };
 struct _iobuf;

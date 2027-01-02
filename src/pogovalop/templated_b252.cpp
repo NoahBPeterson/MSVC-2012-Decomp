@@ -3,7 +3,6 @@
 #include "tuple.h"
 #include "context.h"
 struct tagPROBEINFO;
-struct tagSYMBOL;
 
 
 

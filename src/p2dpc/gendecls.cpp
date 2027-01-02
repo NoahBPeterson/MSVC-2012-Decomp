@@ -6,7 +6,6 @@
 #include "tuple.h"
 #include "bitvector.h"
 
-struct tagPROBEINFO;
 namespace std {
 template<class T, class A> class vector {
 public:

@@ -3,13 +3,6 @@
 #include "func.h"
 #include "fesymbol.h"
 #include "context.h"
-static __forceinline int Bit(unsigned flags, int at)
-{
-    int found = flags >> at & 1;
-    if (found)
-        found = 1;
-    return found;
-}
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> FrameChain;

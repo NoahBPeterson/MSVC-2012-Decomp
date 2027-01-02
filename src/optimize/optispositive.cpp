@@ -1,9 +1,6 @@
 // build: ltcg /Ob1
 // Whether the value of an integer expression is known not to be negative.
 #include "tuple.h"
-struct tagSYM;
-struct tagBLOCK;
-struct tagPROBEINFO;
 struct SizeWord { unsigned short size : 12; };
 static __forceinline unsigned short SizeOf(const TupleType &type) { return ((SizeWord *)&type)->size; }
 struct IntLeaf {

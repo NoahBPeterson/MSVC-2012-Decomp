@@ -2,14 +2,6 @@
 #include "symbol.h"
 #include "tuple.h"
 struct tagBLOCK;
-struct tagPROBEINFO;
-struct tagSYMLINK {
-    int field_0;
-    int field_4;
-    int field_8;
-    void *field_c;
-    int field_10;
-};
 extern const unsigned long RegAttrib[];
 // Whether the leaf is a register or memory operand, apart from registers that are not tracked.
 static __forceinline bool IsTracked(Tuple *leaf)

@@ -67,18 +67,6 @@ static __forceinline Tuple *SourceOf(Tuple *t)
     return t->src;
 }
 
-static __forceinline Tuple *LoadNext(Tuple *t)
-{
-    return *(Tuple *volatile *)&t->next;
-}
-
-static __forceinline tagSYM *SymAfter(Tuple *t)
-{
-    tagSYM *sym = t->sym;
-    __assume(t != 0);
-    return sym;
-}
-
 static __forceinline Tuple *NextOf(Tuple *t)
 {
     __assume(t != 0);

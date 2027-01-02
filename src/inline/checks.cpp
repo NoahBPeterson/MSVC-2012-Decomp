@@ -4,11 +4,9 @@
 struct tagFUNC;
 struct tagSYMBOL;
 struct tagBLOCK;
-struct tagSYM;
 struct tagCANDIDATES;
 
 int __fastcall InlAllocaRelatedChecks(tagFUNC *, tagSYMBOL *, int, int, int);
-extern void __fastcall SymSetAddrTaken(tagSYM *s);
 
 // @ 0x101c9c40 exact
 int __fastcall InlCheckInlineeAttribs(tagFUNC *f, tagSYMBOL *s, int a, int b, int c, int d)

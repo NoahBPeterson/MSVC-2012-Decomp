@@ -2,7 +2,6 @@
 #include "tuple.h"
 #include "accessors.h"
 
-CHECKED_READ(opcode)
 CHECKED_READ(kind)
 CHECKED_READ(next)
 

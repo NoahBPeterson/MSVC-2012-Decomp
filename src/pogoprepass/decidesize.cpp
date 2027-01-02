@@ -1,8 +1,5 @@
 // Decide which functions are compiled for speed: those above the speed threshold of the dynamic instruction count.
 #include "callgraph.h"
-struct tagSYMBOL;
-#pragma pack(push, 1)
-#pragma pack(pop)
 struct ProfileSummary {
     char field_0[0x48];
     __int64 hotCount;               // 0x48, dynInst of the last node inside the hot region

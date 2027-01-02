@@ -6,7 +6,6 @@
 #include "func.h"
 #include "tuple.h"
 #include "context.h"
-struct tagPROBEINFO;
 extern const unsigned long RegAttrib[];
 // Whether the leaf is a fixed register that is never renamed.
 static __forceinline bool IsFixedReg(Tuple *leaf)

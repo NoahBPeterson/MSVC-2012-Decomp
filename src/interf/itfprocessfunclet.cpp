@@ -2,8 +2,6 @@
 #include "tuple.h"
 #include "context.h"
 struct tagSYM;
-struct tagBLOCK;
-struct tagPROBEINFO;
 struct tagBV;
 struct SCOPESTACK {
     int field_0;

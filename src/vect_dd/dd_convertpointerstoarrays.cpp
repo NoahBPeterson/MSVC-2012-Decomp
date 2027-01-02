@@ -6,7 +6,6 @@ CHECKED_READ(kind)
 // Turns the pointer references of a loop into array references when the pointer steps like an induction variable.
 struct tagFUNC;
 struct VectInfo;
-struct Subscript;
 struct Coefficient {
     Coefficient *next;
     Tuple *iv;
@@ -18,14 +17,6 @@ struct Coefficient {
     unsigned char field_19;
     unsigned char sign;
     unsigned char field_1b;
-};
-struct Subscript {
-    Subscript *next;
-    Coefficient *coefficients;
-    int field_8;
-    int field_c;
-    char field_10[0x1c];
-    int number;
 };
 struct VectInfo {
     char field_0[0x20];
@@ -49,20 +40,10 @@ static __forceinline int In(unsigned kind, int kinds)
         found = 1;
     return found;
 }
-static __forceinline bool IsKind(unsigned char kind, int wanted)
-{
-    return kind == wanted;
-}
 // Whether the leaf is a variable with a single definition.
 static __forceinline bool HasDef(Tuple *leaf)
 {
     return In(leaf->kind, 6) && leaf->sym->def;
-}
-// Whether the leaf is the induction variable of the loop its definition belongs to.
-static __forceinline bool IsLoopIv(Tuple *leaf)
-{
-    return leaf->ud_link && leaf->ud_link->ud_link && IsKind(leaf->ud_link->ud_link->kind, 0x1f)
-        && leaf->ud_link == ((VectInfo *)leaf->ud_link->ud_link->field_3c_ptr)->iv;
 }
 class DataDependence {
     static Tuple *DD_ConvertPointersToArrays(tagFUNC *, Tuple *);

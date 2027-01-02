@@ -6,7 +6,6 @@
 #include "tuple.h"
 #include <string.h>
 #include "context.h"
-struct tagSYM;
 #pragma pack(push, 1)
 struct tagINLINE {
     int field_0;

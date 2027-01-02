@@ -4,9 +4,6 @@
 #include "tuple.h"
 #include "context.h"
 enum tagMEMPOOL { MEMPOOL_0 };
-struct tagSYM;
-struct tagBLOCK;
-struct tagPROBEINFO;
 enum SSA_CONTEXT { SSA_CONTEXT_2 = 2 };
 void SsaOptPushDef(Tuple *t, SSA_CONTEXT context, Tuple *name, int hash);
 extern const int Vex_Opcodes[];

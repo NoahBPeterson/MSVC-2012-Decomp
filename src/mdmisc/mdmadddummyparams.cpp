@@ -3,8 +3,6 @@
 #include "func.h"
 #include "tuple.h"
 struct tagSYM;
-struct tagBLOCK;
-struct tagPROBEINFO;
 enum tagMEMPOOL { POOL_0 };
 tagSYMBOL *newname(unsigned int, long, unsigned short, tagMEMPOOL, int, unsigned long);
 long datalloc(tagSYMBOL *);

@@ -9,12 +9,6 @@ struct tagSBVNEXTPOS {
     tagSBV *node;
     unsigned low, high;
 };
-struct SymInfo {
-    char pad_0[4];
-    tagSYMBOL *symbol;
-    char pad_8[8];
-    void *next;
-};
 struct Definition {
     char pad_0[0x10];
     Tuple *tuple;

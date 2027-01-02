@@ -1,6 +1,5 @@
 #include "sym.h"
 
-unsigned long MapOpcode(unsigned long);
 tagSYM *SymKeyToSym(unsigned long);
 
 // @ 0x1015a920 exact

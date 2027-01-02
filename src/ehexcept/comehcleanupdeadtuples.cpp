@@ -1,8 +1,5 @@
 // Removes the instructions that end the try block and the catch blocks of a dead exception handler.
 #include "tuple.h"
-struct tagSYM;
-struct tagBLOCK;
-struct tagPROBEINFO;
 struct HANDLER {
     char field_0[0x10];
     Tuple *end;

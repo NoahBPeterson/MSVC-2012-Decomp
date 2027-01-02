@@ -4,15 +4,6 @@
 #include "tuple.h"
 #include "context.h"
 enum tagMEMPOOL { POOL_0 };
-struct tagBLOCK;
-struct tagPROBEINFO;
-struct tagSYMLINK {
-    int field_0;
-    int field_4;
-    int field_8;
-    void *field_c;
-    int field_10;
-};
 // Copies an operand of the instruction into a temporary, and uses that.
 static __forceinline void CopyOperand(Tuple *t, Tuple *leaf)
 {

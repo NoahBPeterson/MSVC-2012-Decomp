@@ -5,10 +5,6 @@
 #include "inl_b226.h"
 #include "context.h"
 
-struct tagENTRY {
-    char field_0[0x1c];
-    Tuple *first;                                       // 0x1c
-};
 struct CondVar {
     CondVar *next;
     tagSYM *sym;

@@ -9,7 +9,6 @@ int g_sink;
 __declspec(noinline) void __fastcall Tuple::Unlink(Tuple *t) { g_sink = (int)t; }
 
 
-struct tagFLOWGRAPH;
 
 struct tagGRAPH;
 struct tagGRAPHNODE;

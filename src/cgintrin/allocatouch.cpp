@@ -1,7 +1,6 @@
 // Lowering of alloca stack probe touch (cgintrin.obj).
 #include "tuple.h"
 
-struct tagSYM;
 
 
 Tuple *__fastcall LoMakeTmpVarReg(TupleType type);

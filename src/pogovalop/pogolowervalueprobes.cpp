@@ -20,7 +20,6 @@ static __forceinline int In(unsigned kind, int kinds)
 enum tagMEMPOOL { POOL_NONE };
 CHECKED_READ(kind)
 CHECKED_READ(next)
-CHECKED_READ(src)
 struct SEGMENT { char field_0[0x20]; unsigned flags; char field_24[0x10]; unsigned char kind; };
 struct tagPROBEINFO { int field_0; int kind; int id; char field_c[0xc]; int operation; };
 enum _pogo_probe_type { PROBE_NONE };

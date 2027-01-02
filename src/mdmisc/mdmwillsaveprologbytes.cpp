@@ -5,7 +5,6 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagPROBEINFO;
 
 unsigned SSGetPASIndex(tagSYMBOL *);
 tagSYM *MscGetCorrespondingXMMRegister(tagSYM *, int);

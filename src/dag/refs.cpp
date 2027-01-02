@@ -13,16 +13,9 @@ struct tagDAGNODE {
 struct tagBV;
 
 
-struct tagSYMLIST {
-    tagSYM *sym;                // 0
-    tagSYMLIST *next;           // 4
-    int field_8;                // 8
-    int field_c;
-};
 
 unsigned long SbvNext(tagBV *bv);
 void DagAddSymRef(tagSYM *sym, tagDAGNODE *node);
-void DagChkSymRefs(tagSYM *sym, tagDAGNODE *node, unsigned int mode, Tuple *tuple);
 void DagChkSymDefs(tagSYM *sym, tagDAGNODE *node, unsigned int mode, Tuple *tuple);
 
 // Add a dependence on every symbol in a bit vector.

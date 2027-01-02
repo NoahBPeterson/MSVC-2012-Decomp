@@ -3,9 +3,6 @@
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
-struct tagPROBEINFO;
-struct tagSYMLINK { char field_0[0x10]; int field_10; };
-struct tagTUPLIST { Tuple *instr; char field_4[0x10]; tagTUPLIST *next; };
 
 int LurInvariantLeaf(tagLOOP *, Tuple *, Tuple *, int);
 // @ 0x100871f0 forced 0,1,2,15,3,4,5,6,7,8,9,10,12,13,17,18,14,16,11; conv ?LurInvariantLeaf@@YIHPAUtagLOOP@@PAVTuple@@1H@Z dead=3

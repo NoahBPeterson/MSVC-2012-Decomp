@@ -28,8 +28,6 @@ struct tagCHAIN {
     tagBLOCK *field_c;              // 0x0c
 };
 
-
-
 // The function being compiled; only what these functions read.
 
 unsigned char __fastcall FbvTestBit(tagBV *, unsigned long);
@@ -54,35 +52,7 @@ static __forceinline int KindMask(unsigned kind)
     return mask;
 }
 
-enum tagMEMPOOL { MEMPOOL_9 = 9 };
-
-struct tagPROBEINFO;
-
 // 64 bits of a sparse bit vector.
-
-// Another view of the function's flow graph.
-struct tagGRAPH {
-    tagBLOCK *first;                // 0x00
-    tagBLOCK *last;                 // 0x04
-};
-
-void __fastcall PtInlCodeMotion(tagFUNC *, tagBLOCKLIST **, unsigned long *);
-tagBV *__fastcall BvAllocPbv(tagMEMPOOL);
-bool __fastcall SSGetEEAlwaysPartialInline(tagSYMBOL *);
-void __fastcall PtInlFindRemainderParams(tagFUNC *, tagBLOCKLIST *, tagBV *, tagBV *);
-void __fastcall PtInlClearFuncAttribs(tagFUNC *);
-tagBLOCK *__fastcall PtInlNewEntryBlock(tagFUNC *, tagBLOCKLIST *);
-void __fastcall PtInlGenCall(tagFUNC *, tagBLOCK *, Tuple *, tagBV *, tagBV *, unsigned long, unsigned long, int);
-void __fastcall PtInlDeleteBlock(tagFUNC *, tagBLOCK *, Tuple **, int);
-void __fastcall PtInlKeepBlock(tagFUNC *, tagBLOCK *, Tuple *, tagBV *, tagBV *);
-tagSYM *__fastcall SSGetBESym(tagSYMBOL *);
-void __fastcall SbvFree(tagBV *);
-void __fastcall LgFreeReachInfoGraph(tagFLOWGRAPH *);
-void __fastcall GrInitUnvisited(tagGRAPH *);
-void __fastcall GrInitUnvisited2(tagGRAPH *);
-int __fastcall FgNumberBlocksHelper(tagFLOWGRAPH *, tagSYMBOL *, int);
-void __fastcall LgFindReachableGraph(tagFLOWGRAPH *);
-int __fastcall PogoInlineDecodeInlineeShape(tagFUNC *, tagPROBEINFO *, tagBLOCKLIST **, unsigned int *);
 
 // @ 0x1017fb10 forced 0,1,6,7,8,9,18,19,20,21,39,28,29,30,40,14,15,16,17,2,3,4,5,31,32,33,10,11,12,13,22,23,24,25,26,27/34,35,36,37,38; counts entry=100000 fill bi@21.0=0:0:0 L8#1=1000/1; speed off; reg _t$1 edi
 int __fastcall PtInlFindInitialPartialInlineeAux(tagFUNC *func, tagBV *bv, int *out)

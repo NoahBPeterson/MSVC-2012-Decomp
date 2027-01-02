@@ -9,7 +9,6 @@
 #include "accessors.h"
 #include "context.h"
 
-CHECKED_READ(liveOut)
 CHECKED_READ(line)
 
 // The block that a region's start or end tuple stands for: its label tuple's block.
@@ -25,8 +24,6 @@ struct tagTRACE {
     tagTRACE *next; TRACEBLOCK *blocks; TRACEBLOCK *last;
     int field_c; int field_10; int field_14; unsigned live : 1; unsigned flags : 31; int field_1c;
 };
-struct POGOSEGNODE { tagBLOCK *block; POGOSEGNODE *next; POGOSEGNODE *prev; };
-struct tagPOGOSEPCODE { tagSYMBOL *seg; int field4; POGOSEGNODE *blocks; tagPOGOSEPCODE *next; };
 
 typedef void (__fastcall *REGIONCALLBACK)(Tuple *, tagREGION *);
 
@@ -39,62 +36,31 @@ static __forceinline bool IsGoto(Tuple *t)
 }
 
 void __fastcall RgnPropagateRegionsThruFlowGraph(tagFUNC *);
-void __fastcall RgnWalkRegionBoundaries(tagFUNC *, REGIONCALLBACK, REGIONCALLBACK, int, int, int);
 tagREGION *__fastcall PogoOptTupleGetRegion(Tuple *);
 Tuple *__fastcall PogoOptBlockFindCodesegTuple(tagBLOCK *);
 tagBLOCK *__fastcall PogoOptMergeForMetaBlock(tagFUNC *, tagBLOCK *, tagBLOCK *);
-tagBLOCK *__fastcall PogoOptFormMetaBlock(tagFUNC *, tagTRACE *);
 tagBLOCK *__fastcall PogoOptFormTracesAndMetaBlock(tagFUNC *, tagBLOCK *, tagBLOCK *, tagBLOCK **);
-tagTRACE *__fastcall PogoOptFormTraces(tagFUNC *, tagBLOCK **);
 tagTRACE *__fastcall PogoOptFormTracesCoreImpact(tagTRACE *, tagBLOCK *, tagBLOCK *, tagBLOCK **, int);
-void __fastcall PogoOptSplitTraces(tagTRACE *, tagTRACE **, tagTRACE **);
-void __fastcall PogoOptCombineTraces(tagTRACE *, tagTRACE *);
-tagBLOCK *__fastcall PogoOptReorderTrace(tagBLOCK *, tagTRACE *, tagFUNC *, int);
-tagBLOCK *__fastcall PogoOptSeparateDeadTraces(tagFUNC *, tagTRACE **);
 void __fastcall PogoOptSeparateDeadCode(tagFUNC *, tagBLOCK *);
-void __fastcall PogoOptMergeSEHRegions(tagFUNC *);
-void __fastcall PogoOptMergeCatchRegions(tagFUNC *);
-void __fastcall PogoOptRemoveCodesegInBB(tagBLOCK *);
 void __fastcall PogoOptHandleCodesegInFuncEntrance(tagFUNC *);
 void __fastcall PogoOptCanonFlowGraph(tagFUNC *);
 int __fastcall PogoOptCanonBlock(tagFUNC *, tagBLOCK *, int);
-tagPOGOSEPCODE *__fastcall PogoOptAssignBlockToSegment(tagPOGOSEPCODE *, tagBLOCK *, tagSYMBOL *);
-int __fastcall PogoOptShouldSeparateDeadTrace(tagFUNC *, tagTRACE *, unsigned);
-void __fastcall PogoOptCodeMotion(tagFUNC *);
 void __fastcall PogoOptMoveBlock(tagBLOCK *, tagBLOCK *, tagFUNC *, int);
-void __fastcall FgFreeDomInfoGraph(tagFLOWGRAPH *);
 void __fastcall FgFreeExistingGraph(tagFUNC *);
-void __fastcall FgCoalesceLabels(tagFUNC *);
-void __fastcall FgOptimizeLabelBranch(tagFUNC *);
-void __fastcall FgDeleteUnusedLabels(tagFUNC *);
 void __fastcall FgBuildFlowGraphMinimal(tagFUNC *, bool);
-void __fastcall FgChangeSink(tagARC *, tagBLOCK *, tagFUNC *);
 void __fastcall FgChangeSource(tagARC *, tagBLOCK *, tagFUNC *);
-void __fastcall GrDeleteEdge(tagFLOWGRAPH *, tagARC *);
-void __fastcall FgSplitBlock(tagFUNC *, tagBLOCK *, Tuple *);
 int __fastcall FgNumberBlocksHelper(tagFLOWGRAPH *, tagSYMBOL *, int);
-tagSYMBOL *__fastcall extract_base_text_segm(tagSYMBOL *);
 tagSYMBOL *__fastcall build_septext_segm_comdat(tagSYMBOL *);
-char *__fastcall PogoOptExtractSegName(tagSYMBOL *, int);
 Tuple *__fastcall FgMakeGoto(Tuple *, Tuple *);
 char *__fastcall getmem(unsigned pool, unsigned size);
 tagREGION *__fastcall PogoOptBlockGetRegion(tagBLOCK *);
 void __fastcall PogoOptRemoveCodesegAnnotation(tagFUNC *);
-void __fastcall PogoOptRelocateSepCode(tagFUNC *, tagPOGOSEPCODE *);
 void __fastcall PogoOptSeparateCodesegBlocks(tagFUNC *, tagBLOCK **, tagSYMBOL **, tagREGION **);
 void __fastcall PogoQuickSortBlocks(tagBLOCK **, long, long);
 void __fastcall FgFindDominatorsGraph(tagFLOWGRAPH *);
 Tuple *__fastcall FgMakeLabelInBlock(tagSYMBOL *, tagBLOCK *);
 void __fastcall FgDeleteBlock(tagFUNC *, tagBLOCK *);
 tagSYMBOL *__fastcall newlabel();
-unsigned long __fastcall newkey();
-tagSYMBOL *__fastcall newseg(const char *name, char *attributes, unsigned long key, int, int);
-tagSYMBOL *__fastcall seginit(tagSYMBOL *);
-tagSYMBOL *__fastcall symadd(tagSYMBOL *, int);
-int __fastcall RgnIs1ContainedBy2(tagREGION *, tagREGION *);
-struct tagFBVNEXTPOS { int field_0[5]; };
-unsigned long __fastcall FbvNextEx(tagBV *, tagFBVNEXTPOS *);
-char __fastcall FbvTestBit(tagBV *, unsigned long);
 typedef tagBLOCK *(__fastcall *BESTNEIGHBOUR)(tagBLOCK *, tagBLOCK *first, tagBLOCK *last, unsigned);
 extern const BESTNEIGHBOUR g_1001d514;                            // the block to put before a trace
 extern const BESTNEIGHBOUR g_1001d51c;                            // the block to put after a trace
@@ -196,7 +162,7 @@ void __fastcall PogoOptSeparateDeadCode(tagFUNC *func, tagBLOCK *b)
 
 void __fastcall PogoOptHandleCodesegInFuncEntrance(tagFUNC *func);
 
-// @ 0x10213730 forced 0,1,2,3,4,6,5,7,8,9,10,11,13,14,12,15,16,17,18,19,20,21,22,23,24,25,26,27,28; conv ?FgBuildFlowGraphMinimal@@YIXPAUtagFUNC@@_N@Z dead=1; prio _segs$1 first; reg _segs$1 ebx; reg t338 ecx; slot _firstSeg$1$15917 -8; slot _found$1$15918 -4
+// @ 0x10213730 forced 0,1,2,3,4,6,5,7,8,9,10,11,13,14,12,15,16,17,18,19,20,21,22,23,24,25,26,27,28; conv ?FgBuildFlowGraphMinimal@@YIXPAUtagFUNC@@_N@Z dead=1; prio _segs$1 first; reg _segs$1 ebx; reg t338 ecx; slot _firstSeg$1$15794 -8; slot _found$1$15795 -4
 void __fastcall PogoOptAnnotationDirectedCodeMotion(tagFUNC *func)
 {
     if (!tlsContext.tls_1077c)

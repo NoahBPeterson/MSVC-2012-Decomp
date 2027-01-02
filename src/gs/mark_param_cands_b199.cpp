@@ -12,7 +12,6 @@ extern "C" void _ReadWriteBarrier();
 extern const unsigned __int64 BIT_masks[];
 
 struct tagCALLGRAPHNODE;
-class ValidateNoWorkerWrite;
 template <class T, class Policy> class AccessControlled { public: T value; };
 
 class BottomUpInformation {
@@ -27,8 +26,6 @@ struct tagCALLGRAPHNODE {
     char field_0[0x50];
     BottomUpInformation info;
 };
-#pragma pack(push, 1)
-#pragma pack(pop)
 struct GsNode {
     GsNode *next;
     tagSYM *sym;

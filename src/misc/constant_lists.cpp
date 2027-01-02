@@ -26,8 +26,6 @@ struct FloatEntry {
     tagSYMBOL *symbol;
     long offset;
 };
-union tagXMMVALTYPE { unsigned __int64 lanes[2]; };
-union tagYMMVALTYPE { unsigned __int64 lanes[4]; };
 template<class T> struct VectorEntry {
     VectorEntry *next;
     T value;
@@ -36,8 +34,6 @@ template<class T> struct VectorEntry {
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<FloatEntry *, ValidateNoWorkerWrite> g_103e8008;
-extern VectorEntry<tagXMMVALTYPE> *g_103e800c;
-extern VectorEntry<tagYMMVALTYPE> *g_103e8014;
 
 // @ 0x100f40b0 forced frame align pad; conv ??0AutoWriteLock@@QAE@PAVrwlock@@PADH@Z dead=2,3
 void MscAddFloatConstSsr(s_realt *value, tagSYMBOL *symbol, int size, long)

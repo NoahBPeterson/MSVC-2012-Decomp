@@ -2,10 +2,6 @@
 #include "symbol.h"
 #include "tuple.h"
 enum tagMEMPOOL { POOL_0 };
-enum TyBaseType {};
-enum TyFEAlign {};
-struct tagBLOCK;
-struct tagPROBEINFO;
 struct tagSYMLINK {
     int field_0;
     int field_4;

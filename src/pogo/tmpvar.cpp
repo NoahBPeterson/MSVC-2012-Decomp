@@ -6,11 +6,6 @@
 // builds the argument in a stack temporary and passes its address
 // (see docs/codegen.md on CreateRestrictUserVarDef).
 
-// The symbol a probe temporary is attached to.
-struct tagPogoTmpSymbol {
-    unsigned char field_0[0xa];
-    unsigned char flags_a;
-};
 
 
 extern TupleType g_103fa1f4;                        // the default temporary type

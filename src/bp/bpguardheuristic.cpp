@@ -3,7 +3,6 @@
 #include "block.h"
 #include "tuple.h"
 #include "accessors.h"
-CHECKED_READ(opcode)
 extern const __int64 Opcode_dope[];
 // Whether an instruction is one of the machine's compares.
 static __forceinline bool IsMachineCompare(unsigned opcode)

@@ -2,8 +2,6 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagBLOCK;
-struct tagPROBEINFO;
 Tuple *LoMakeTmpVarReg(TupleType);
 Tuple *LoForceOprToType(Tuple *, TupleType, Tuple *);
 unsigned long LoMOVorLEA(Tuple *);

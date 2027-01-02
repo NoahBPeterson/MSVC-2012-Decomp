@@ -2,8 +2,6 @@
 #include "probe_info.h"
 #include "context.h"
 
-CHECKED_READ(kind)
-
 // @ 0x10204c60 exact
 unsigned long __fastcall PogoLineNumber(tagFUNC *func, Tuple *t)
 {

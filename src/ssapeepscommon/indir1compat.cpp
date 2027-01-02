@@ -6,7 +6,6 @@
 
 extern const unsigned long RegAttrib[];
 int SymCmpSym(tagSYM *a, tagSYM *b);
-CHECKED_READ(kind)
 
 // The definition an SSA leaf refers to; none for a register that takes no part in SSA.
 static __forceinline Tuple *SsaDef(Tuple *leaf)

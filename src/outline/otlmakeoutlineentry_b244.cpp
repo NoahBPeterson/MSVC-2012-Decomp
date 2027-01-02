@@ -7,7 +7,6 @@
 #include "fesymbol.h"
 #pragma intrinsic(strlen)
 
-struct tagMOD;
 struct tagFUNC;
 struct tagSYM;
 struct tagSYMTAB;

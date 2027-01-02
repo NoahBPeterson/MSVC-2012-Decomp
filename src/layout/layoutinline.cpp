@@ -1,12 +1,6 @@
 // Moves the call counts of an inlined callee from the callee's edges to its caller's.
 #include "fesymbol.h"
-struct tagMOD;
 struct tagLOGNODE;
-struct initil {
-    int kind;
-    initil *next;
-    unsigned long key;
-};
 struct tagPOGOCOUNTS {
     __int64 entry;
     char field_8[0x10];
@@ -45,14 +39,6 @@ struct tagLOGNODE {
     __int64 weight;                 // 0x30
     int size;                       // 0x38
     int offset;                     // 0x3c
-};
-struct tagLOGGRAPH {
-    tagLOGNODE *nodes;
-    int field_4[9];
-    unsigned edgeCount;             // 0x28
-    int field_2c[2];
-    tagLOGNODE *first;              // 0x34
-    unsigned nodeCount;             // 0x38
 };
 struct tagVCALLCOUNTS {
     int field_0[4];

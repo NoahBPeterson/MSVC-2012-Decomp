@@ -2,14 +2,6 @@
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
-struct tagPROBEINFO;
-struct tagSYMLINK {
-    int field_0;
-    int field_4;
-    int field_8;
-    void *field_c;
-    int field_10;
-};
 extern const __int64 Opcode_dope[];
 // @ 0x10083020 forced 0,1,9,10,11,14,2/3,4,5,6,7,8,12,13
 int BpCmpHeuristicTemplate(tagBLOCK *block, int (*heuristic)(Tuple *))

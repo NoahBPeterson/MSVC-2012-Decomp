@@ -3,7 +3,6 @@
 #include "context.h"
 
 enum TyBaseType { TY_NONE, TY_BASE_MAX = 31 };
-enum TyFEAlign { TY_ALIGN };
 
 
 

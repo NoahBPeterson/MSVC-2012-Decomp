@@ -5,11 +5,7 @@
 #include "accessors.h"
 #include "context.h"
 
-CHECKED_READ(line)
-
 enum tagMEMPOOL : int;
-
-
 
 void LoLegalize(Tuple *);
 Tuple *MscFixUpAlignmentAndSizeMismatch(Tuple *);
@@ -56,5 +52,3 @@ void NColSpillGlobregInInstr(tagFUNC *func, Tuple *instr, tagSYM *reg, Tuple *ho
         LoLegalize(instr);
 }
 
-Tuple *CmdInsertEnter(tagSYM *, tagSYM *, Tuple *);
-Tuple *CmdInsertExit(tagSYM *, tagSYM *, Tuple *);

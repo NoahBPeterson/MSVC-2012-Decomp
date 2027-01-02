@@ -3,18 +3,6 @@
 #include "tuple.h"
 #include "context.h"
 enum tagMEMPOOL { MEMPOOL_DEFAULT };
-struct tagSYMBOL;
-struct tagBLOCK;
-struct tagPROBEINFO;
-enum TyBaseType { TYBT_NONE };
-enum TyFEAlign { TYFEA_NONE };
-struct tagSYMLINK {
-    int field_0;
-    int field_4;
-    int field_8;
-    void *field_c;
-    int field_10;
-};
 struct TLSPTR { TupleType type; };
 extern TupleType g_103fa184;
 // @ 0x102006a0 forced frame align pad; reg s25 ecx

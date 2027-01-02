@@ -9,8 +9,6 @@
 #include "tuple.h"
 #include "context.h"
 
-enum TyBaseType { };
-enum TyFEAlign { };
 
 
 

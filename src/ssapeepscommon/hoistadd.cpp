@@ -139,11 +139,9 @@ __declspec(noinline) int PpSsaOperandTupleIsLive(Tuple *t, Tuple *other)
 }
 
 CHECKED_READ(kind)
-CHECKED_READ(number)
 CHECKED_READ(reg)
 CHECKED_READ(uses)
 CHECKED_READ(registers)
-CHECKED_READ(next)
 CHECKED_READ(src)
 CHECKED_READ(dst)
 

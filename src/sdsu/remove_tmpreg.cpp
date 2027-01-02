@@ -1,12 +1,6 @@
 // Takes a temporary register out of an instruction's destinations, freeing its home symbol when nothing else needs it.
 #include "symbol.h"
 #include "tuple.h"
-struct tagBLOCK;
-struct tagPROBEINFO;
-static __forceinline bool HasDef(Tuple *leaf)
-{
-    return (1 << leaf->kind & 6) && leaf->sym->def;
-}
 void SymFree(tagSYM *);
 void ColRemoveGlobregFromHashTable(tagSYM *, int);
 // @ 0x100607b0 forced 0,1,3,5,14,16,17,19,21,22,24,25,15,6,18,20,23/2,4,7,8,9,10,11,12,13; reg t340 eax; reg t343 eax

@@ -3,7 +3,6 @@
 struct tagSYM;
 
 enum TyBaseType { TyUnknown6 = 6 };
-enum TyFEAlign { TyAlignDefault = 0 };
 
 
 

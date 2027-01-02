@@ -5,8 +5,6 @@
 #include "accessors.h"
 #include "context.h"
 
-CHECKED_READ(line)
-
 #pragma pack(push, 1)
 struct tagSYM {
     char field_0[9];
@@ -20,7 +18,6 @@ struct tagSYM {
 };
 #pragma pack(pop)
 struct tagARC;
-void SwMdLowerJumpTable(Tuple *, tagFUNC *);
 tagARC *FgFindScopeArc(void *, void *);
 
 // Non-escaping stand-in for FgGetNextScopeExit (0x101abaa0, same fg.obj): reads and writes

@@ -1,7 +1,6 @@
 // Says whether a call gets the result of _mballoc as an argument.
 #include "tuple.h"
 #include "symbol.h"
-struct tagSYMBOL;
 static __forceinline int In(unsigned kind, int kinds)
 {
     int found = 1 << kind & kinds;

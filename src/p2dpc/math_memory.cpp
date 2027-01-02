@@ -12,7 +12,6 @@ struct Output {
     char pad[0x7c];
     std::vector<Tuple *, UTCPoolAllocator<8, Tuple *> > *lines;
 };
-extern TupleType g_103fa598;
 #include "intrinfo.h"
 
 // As in math_size.cpp, LTCG sees the predicates and keeps the opcode in edx.

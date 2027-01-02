@@ -1,6 +1,5 @@
 // Lowering of SLWPCB intrinsic (cgintrin.obj).
 #include "tuple.h"
-struct tagSYM;
 
 
 

@@ -5,51 +5,13 @@
 #include "tuple.h"
 #include "context.h"
 
-enum TyBaseType { TY_BASE_UNKNOWN = 0 };
-enum TyFEAlign { TY_ALIGN_DEFAULT = 0 };
-
 // The 32-bit instruction type: bits 0..11 the size, 12..16 the base type.
-
-struct tagFUNC;
-struct tagBLOCK;
-struct tagREGION;
 
 // The instruction list, as the functions of this batch read it.
 
 enum { };
 
-// The reader's tuple stack frame, as RdrShortCircuit reads it.
-struct tagTUPSTACK {
-    tagTUPSTACK *next;                              // +0
-    void *held;                                     // +4
-    Tuple *top;                                     // +8
-    unsigned short field_c;                         // +0xc
-    unsigned short field_e;                         // +0xe
-    Tuple *field_10;                                // +0x10
-    tagTUPSTACK *prelist;                            // +0x14
-    tagTUPSTACK *postlist;                           // +0x18
-};
-
-// A node of the front-end tree.
-struct tagNODE {
-    unsigned long opcode;                           // +0
-    char field_4[4];
-    Tuple *tuple;                                   // +8
-};
-
 // The back-end symbol, as these functions read it.
-
-extern TupleType g_103ea4cc;
-extern const unsigned char TupCCInverse[];
-
-unsigned char __fastcall RdrGetCondCode(tagTUPSTACK **stack);
-Tuple *__fastcall RdrTopStackDst(tagTUPSTACK *stack, int a, TupleType type);
-tagSYMBOL *__fastcall funcnewlabel(tagFUNC *func);
-void __fastcall RdrInsertPrelist(tagTUPSTACK *stack);
-void __fastcall RdrAppendPostList(tagTUPSTACK *stack);
-__declspec(noreturn) void __fastcall assert(const unsigned short *expr, int line);
-
-void __fastcall RdrShortCircuit(tagTUPSTACK **stack, Tuple *t, tagNODE *node);
 
 // ---- MscAllocateSegments - misc.obj ----
 // The segments waiting for their symbols to be placed, and the flags the allocator reads.
@@ -57,8 +19,6 @@ struct tagSYMLIST {
     tagSYMLIST *next;                               // +0
     tagSYMBOL *symbol;                              // +4
 };
-#pragma pack(push, 1)
-#pragma pack(pop)
 class ValidateNoWorkerWrite;
 template <class T, class Policy> class AccessControlled {
 public:
@@ -217,16 +177,4 @@ tagSYMLIST *__fastcall MscAllocateSegments(tagSYMLIST *list)
 }
 
 // ---- SymMakeEquiv - sym.obj ----
-
-tagSYM *__fastcall SymFindEquiv(tagSYM *sym, TupleType type, unsigned long a, long b, tagSYM **out);
-tagSYM *__fastcall SymNewEquiv(tagSYM *sym, TupleType type, unsigned long size, long offset);
-void __fastcall SymNewBaseEquiv(tagSYM *base, tagSYM *old, tagSYM *last);
-void __fastcall SymInsertEquivAt(tagSYM *root, tagSYM *after, tagSYM *sym);
-void __fastcall SSSetBESym(tagSYMBOL *sym, tagSYM *beSym);
-void __fastcall ItfChangePasSymEquivBase(tagSYM *oldSym, tagSYM *newSym);
-unsigned char __fastcall MscRestrictAlign(TupleType type, unsigned char alignment);
-void __fastcall SymChangeAlignment(tagSYM *sym, unsigned char align);
-int __fastcall InDPStubProcessing();
-
-tagSYM *__fastcall SymMakeEquiv(tagSYM *sym, TupleType type, unsigned long size, long offset);
 

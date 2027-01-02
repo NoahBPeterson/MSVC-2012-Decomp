@@ -144,13 +144,6 @@ static __forceinline int IsSymbolLeaf(Tuple *t)
     return mask;
 }
 
-static __forceinline Tuple *DefinitionOf(tagSYM *sym)
-{
-    Tuple *definition = sym->definition;
-    __assume(sym != 0);
-    return definition;
-}
-
 static __forceinline tagSYM *BaseOf(tagSYM *sym)
 {
     tagSYM *base = sym->base;

@@ -12,10 +12,6 @@
 
 struct tagSYM;
 
-struct tagCORSIG {
-    int length;
-    unsigned char data[1];
-};
 struct tagCILMETASCOPE;
 struct tagOOHASH;
 struct _finally_info;
@@ -24,9 +20,6 @@ struct tagOONODE {
     char field_0[0x34];
     unsigned char flags;
 };
-
-#pragma pack(push, 1)
-#pragma pack(pop)
 
 CHECKED_READ(clauses)
 CHECKED_READ(line)

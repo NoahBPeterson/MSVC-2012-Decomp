@@ -6,15 +6,6 @@
 #include "context.h"
 
 struct tagSYMBOL;
-struct SymOwner {
-    int field_0;
-    tagSYMBOL *field_4;
-};
-
-
-
-
-extern unsigned long SymExtractOpcode[];
 
 // @ 0x101d7be0 exact
 void __fastcall OmpAddSymArg(Tuple *t, tagSYM *sym)

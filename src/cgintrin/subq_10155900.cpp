@@ -2,7 +2,6 @@
 #include "tuple.h"
 #include "accessors.h"
 
-struct tagSYM;
 extern TupleType g_103fa5e8;
 typedef void (*Insertion)(Tuple *, Tuple *);
 

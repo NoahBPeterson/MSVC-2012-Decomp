@@ -3,7 +3,6 @@
 #include "func.h"
 #include "block.h"
 #include "context.h"
-struct tagBV;
 struct tagSYM;
 class Tuple;
 

@@ -2,8 +2,6 @@
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-struct tagBLOCK;
-struct tagPROBEINFO;
 struct tagSYMLINK {
     int field_0;
     int field_4;
@@ -13,7 +11,6 @@ struct tagSYMLINK {
 };
 #include "accessors.h"
 CHECKED_READ(src)
-CHECKED_READ(dst)
 Tuple *OptLiftSrc(Tuple *, Tuple *);
 Tuple *OptInsertConvert(Tuple *, Tuple *, TupleType);
 void OptChangeDstType(Tuple *, TupleType);

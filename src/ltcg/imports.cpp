@@ -2,9 +2,6 @@
 #include "fesymbol.h"
 #include <string.h>
 #include "context.h"
-struct tagMOD;
-#pragma pack(push, 1)
-#pragma pack(pop)
 enum tagMEMPOOL { SymbolPool = 4 };
 char *pstrdup(const char *, tagMEMPOOL);
 tagSYMBOL *add_import(tagSYMBOL *);

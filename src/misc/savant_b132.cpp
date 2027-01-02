@@ -155,44 +155,5 @@ void __fastcall MscTrackParameterAndFunctionUsage(tagFUNC *func)
 
 // ---- wpatd.obj: WpaTDEnterFunc ----
 
-// The descriptor at tagSYMBOL+0x58: inlining and range-analysis flags.
-struct SymFlags {
-    char field_0[0xb2];
-    unsigned char field_b2;     // 0xb2
-    char field_b3[0xfc - 0xb3];
-    unsigned field_fc;          // 0xfc
-};
-
-struct tagSYMLIST;
-struct tagBESYMLIST;
-
-class ValidateNoWorkerWrite;
-class ValidateNoWorkerAccess;
 template <class T, class Policy> class AccessControlled { public: T value; };
-extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag;
-extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
-extern AccessControlled<tagSYMLIST *, ValidateNoWorkerAccess> WpaEntryPointsBeingAddrTaken;
-extern AccessControlled<tagBV *, ValidateNoWorkerAccess> WpaInitializedTrackableGlobals;
 
-enum WPA_PHASE { WPA_PHASE_1 = 1 };
-
-void __fastcall WpaTDCollectOriginallyRefdScalars(tagFUNC *func, Tuple *t, tagBV *refs);
-int __fastcall WpaEntryIsTrackable(tagSYMBOL *symbol);
-int __fastcall is_entrypoint_helper(tagSYMBOL *symbol, int);
-void __fastcall WpaKillImplicitConstGlobs(tagSYMBOL *symbol, tagBV *bv);
-void __fastcall SbvFree(tagBV *bv);
-void __fastcall WpaInitialOptsAndSetup(tagFUNC *func, WPA_PHASE phase, int a3, int a4);
-int __fastcall WpaSymCanBeRestrict(tagSYM *sym);
-unsigned __fastcall SSSetIsWpaNoRestrict(tagSYMBOL *symbol, unsigned value);
-void __fastcall OptFuncExpr(tagFUNC *func, int expr);
-void __fastcall WpaTDEnterTupList(tagFUNC *func, Tuple *t, tagBESYMLIST **list);
-void __fastcall WpaTDPrepareSSA(tagFUNC *func, tagBESYMLIST *list);
-void __fastcall SsaOptimize(tagFUNC *func, int a, int b, int c, int d, int e, int f);
-void __fastcall SsaPrunePhis(tagFUNC *func);
-void __fastcall WpaTDCollectSSABasedInfo(tagFUNC *func, int a, int b, int c, int d);
-void __fastcall WpaGenConstParamInfoUse(tagFUNC *func);
-void __fastcall WpaGenConstGlobInfoUse(tagFUNC *func);
-int __fastcall WpaSymbolIsListMember(tagSYMLIST *list, tagSYMBOL *symbol);
-void __fastcall WpaGenEntryPointConstGlobInfoUse(tagFUNC *func, tagBV *bv);
-
-void __fastcall WpaTDEnterFunc(tagFUNC *func);

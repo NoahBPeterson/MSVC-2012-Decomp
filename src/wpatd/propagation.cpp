@@ -3,7 +3,6 @@
 #include "tuple.h"
 #include "context.h"
 
-struct tagBV;
 struct tagWPACONSTINFO {
     unsigned char kind;
     char field_1[15];
@@ -17,11 +16,6 @@ unsigned char WpaAnalyzeConstInfo(Tuple *, tagWPACONSTINFO *, int);
 void WpaSSAConstPropOptOnFly(unsigned);
 void WpaTDCollectSSABasedInfo(tagFUNC *, int, int, int, int);
 void WpaTDGenMemRefAlignInfoUseAux(tagFUNC *);
-tagBV *WpaEntryRestrictParamInfo(tagSYMBOL *);
-tagBV *WpaEntryAlmostRestrictParamInfo(tagSYMBOL *);
-int WpaEntryIsTrackable(tagSYMBOL *);
-int MscCanReorderParams(tagSYMBOL *);
-void SbvAnd(tagBV *, tagBV *);
 
 static __forceinline unsigned SsaNumber(Tuple *t)
 {

@@ -5,9 +5,6 @@
 
 enum { REG_FLAGS = 0x161 };     // the machine register of the flags, for MakePhysReg
 
-CHECKED_READ(field_22)
-
-extern unsigned g_103fa5bc , g_103fa5d8, g_103fa5e4;
 extern TupleType g_103fa5dc;
 
 // @ 0x1024a350 forced conv ?MakePhysRegTmpReg@Tuple@@SIPAV1@KVTupleType@@@Z dead=0

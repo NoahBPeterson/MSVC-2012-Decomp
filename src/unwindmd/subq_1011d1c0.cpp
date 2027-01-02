@@ -5,13 +5,9 @@
 #include "fesymbol.h"
 #include "func.h"
 #include "context.h"
-struct tagSYM;
 struct tagUWLIST;
 struct tagWRAPRGN;
 struct tagFUNCLOC;
-
-#pragma pack(push, 1)
-#pragma pack(pop)
 
 struct tagSEGDSCR {
     tagFUNC *func;
@@ -49,7 +45,6 @@ struct tagWRAPRGN {
     int hasFinally;                 // 0x54
     unsigned char flags;            // 0x58
 };
-
 
 struct initil {
     char field_0[0x10];

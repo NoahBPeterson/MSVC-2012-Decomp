@@ -36,7 +36,6 @@ tagBV *BvAllocPbv(tagMEMPOOL pool);
 // Symbols, tuples and the thread state
 // ---------------------------------------------------------------------------
 
-
 struct BottomUpInformation {
     char pad_0[0x14];
     tagBV *field_14;                       // 0x14: the function's PAS vector
@@ -50,12 +49,6 @@ struct tagCALLGRAPHNODE {
     BottomUpInformation bottomUp;          // 0x50
 };
 
-#pragma pack(push, 1)
-#pragma pack(pop)
-
-
-
-
 struct DEFINFO {
     tagSYM *sym;
     unsigned field_4;
@@ -67,42 +60,6 @@ struct DEFINFO {
 
 struct tagSBVNEXTPOS {
     char bytes[12];
-};
-
-struct LeafValue {
-    unsigned char kind;                    // 0x00
-    char pad_1[3];
-    union {
-        tagSYM *sym;
-        int opcode;                        // 0x04
-    };
-    int field_8;                           // 0x08
-    int field_c;                           // 0x0c
-};
-
-struct ItfSymNode {
-    ItfSymNode *next;
-    tagSYM *sym;
-};
-
-struct CseRef {
-    int field_0;
-    Tuple *tuple;
-    long delta;
-    CseRef *next;
-    CseRef *offsets;
-};
-
-struct SymChunk {
-    SymChunk *next;                        // 0x00
-    tagSYM *end;                           // 0x04
-    char pad_8[4];
-    tagSYM symbols[1];                     // 0x0c
-};
-
-struct SymTable {
-    char pad_0[0x10];
-    SymChunk *head;                        // 0x10
 };
 
 unsigned char SbvTestBit(tagBV *bv, unsigned long bit);

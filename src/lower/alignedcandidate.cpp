@@ -5,8 +5,6 @@
 #include "tuple.h"
 #include "symbol.h"
 
-extern "C" unsigned __int64 __fastcall allshl(unsigned __int64, unsigned char);
-
 // @ 0x100b2520 forced 0,1,19/2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18
 int __fastcall LoIsAlignedLoadCandidate(Tuple *t)
 {

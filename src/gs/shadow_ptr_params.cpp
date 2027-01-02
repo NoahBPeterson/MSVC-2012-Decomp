@@ -9,9 +9,6 @@
 #include "bottomup.h"
 #include "context.h"
 
-struct ShadowSym;
-#pragma pack(push, 1)
-#pragma pack(pop)
 struct SymbolChunk {
     SymbolChunk *next;
     tagSYM *end;

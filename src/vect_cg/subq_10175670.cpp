@@ -23,8 +23,6 @@ public:
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 enum ISA_AVAILABILITY { ISA_NONE = 0 };
-enum TyBaseType { VectorFloat = 12, VectorDouble, VectorInteger };
-enum TyFEAlign { DefaultAlign = 0 };
 class Tuple;
 struct Subscript {
     char field_0[0x20];

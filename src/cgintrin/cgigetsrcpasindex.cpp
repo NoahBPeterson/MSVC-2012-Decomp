@@ -1,17 +1,10 @@
 // Gives the memory-location index an intrinsic reads, or asks the target code for other tuples.
 #include "tuple.h"
 #include "context.h"
-struct tagSYM;
-struct tagBLOCK;
-struct tagPROBEINFO;
 template <class T, class Validation> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;
 extern AccessControlled<int, ValidateNoWorkerWrite> FWvmSafe;
 unsigned MscGetSrcPasIndex(Tuple *);
-static __forceinline int IsKind(unsigned char kind, int wanted)
-{
-    return kind == wanted;
-}
 // @ 0x101ac950 forced 0,1,2,4,3,7,8,5,6
 unsigned CgiGetSrcPasIndex(Tuple *t)
 {

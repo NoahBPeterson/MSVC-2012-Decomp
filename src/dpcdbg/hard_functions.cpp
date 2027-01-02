@@ -1,7 +1,6 @@
 // Functions in this object file whose codegen I could not reproduce byte for byte.
 struct tagLOCBLK;
 struct tagSYMBOL;
-struct tagMOD;
 namespace CodeViewInfo { class BinaryAnnotation; }
 
 namespace DebugInfoClasses {

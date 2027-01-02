@@ -11,7 +11,6 @@ unsigned long newkey();
 unsigned long SSSetKey(tagSYMBOL *, unsigned long);
 tagSYMBOL *putsym(tagSYMTAB *, tagSYMBOL *, PutSymFlags);
 int to_be_emitted(tagSYMBOL *);
-char *getmem(unsigned, unsigned);
 
 char *pstrconcatdup(const char *left, const char *right, int);
 

@@ -3,8 +3,6 @@
 
 extern TupleType g_103fa6fc;
 
-struct PosSym { tagSYM *field_0; };
-
 // The mask in a local, returned by value, keeps the full-width `and` of the original (docs/codegen.md).
 static __forceinline int regKindMask(unsigned kind)
 {

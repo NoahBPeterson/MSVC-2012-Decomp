@@ -5,15 +5,9 @@ class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> PogoMasterFlag, Ltcg;
 
-struct tagCONSTPARAMINFO {
-    unsigned char param;
-    char field_1[23];
-};
 struct tagMEMREFALIGNPARAMINFO {
     unsigned char param, alignment;
 };
-#pragma pack(push, 1)
-#pragma pack(pop)
 
 // As in param_queries.cpp, expose the registers preserved by the entry checks.
 int WpaEntryMightBeTrackable(tagSYMBOL *sym)

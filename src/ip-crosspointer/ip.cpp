@@ -3,9 +3,6 @@
 #include "bitvector.h"
 #include "tuple.h"
 
-struct tagSYMBOL;
-struct _WPAANALYSIS;
-
 void __fastcall SbvSetBit(tagBV *, unsigned long);
 unsigned char __fastcall SbvTestBit(tagBV *, unsigned long);
 void __fastcall SbvClrBit(tagBV *, unsigned long);
@@ -14,9 +11,6 @@ unsigned long __fastcall SbvCount(tagBV *);
 enum tagMEMPOOL { MEMPOOL_9 = 9 };
 tagBV *__fastcall BvAllocPbv(tagMEMPOOL);
 void __fastcall SbvFree(tagBV *);
-_WPAANALYSIS *__fastcall SSGetWpaAnalysis(tagSYMBOL *);
-_WPAANALYSIS *__fastcall CreateWpaAnalysis();
-_WPAANALYSIS *__fastcall SSSetWpaAnalysis(tagSYMBOL *, _WPAANALYSIS *);
 
 // A node that carries a set of ranges of instructions.
 struct GenRange {
@@ -28,10 +22,6 @@ struct GenRange {
     int length;                 // 0x28
     char pad_2c[0x0c];          // 0x2c
     unsigned bit;               // 0x38  the bit to set in the bit vector
-};
-
-struct _WPAANALYSIS {
-    tagBV *gen;                 // 0x00
 };
 
 struct IPNode {
@@ -55,7 +45,6 @@ struct IPOuter {
     IPNode *field_0;            // 0x00
     IPNode *field_4;            // 0x04
 };
-
 
 namespace InterProceduralCrossPointer {
 void __fastcall MarkGenBlock(Tuple *, tagBV *);

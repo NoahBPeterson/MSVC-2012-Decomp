@@ -5,7 +5,6 @@
 
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
-struct tagBLOCK;
 
 // The original copies a type in line.
 #define TUPLETYPE_COPY __forceinline

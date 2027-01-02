@@ -4,12 +4,6 @@
 #include "accessors.h"
 #include "real_constant.h"
 
-
-
-
-#pragma pack(push, 4)
-#pragma pack(pop)
-
 Tuple *__fastcall OptInstrExpr(Tuple *t);
 Tuple *__fastcall SduTreeTop(Tuple *t);
 int __fastcall ItfPartialInterf(Tuple *a, Tuple *b);
@@ -17,7 +11,6 @@ Tuple *__fastcall OpeqSearchForAndOfOpr(Tuple *t, Tuple *b);
 
 CHECKED_READ(kind)
 CHECKED_READ(def)
-CHECKED_READ(sym)
 CHECKED_READ(dst)
 
 static __forceinline int IsReg(const Tuple *t)

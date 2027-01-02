@@ -1,15 +1,6 @@
 // Says whether an intrinsic that the stack-cookie optimization sees reads its buffer safely.
 #include "symbol.h"
 #include "tuple.h"
-struct tagBLOCK;
-struct tagPROBEINFO;
-struct tagSYMLINK {
-    int field_0;
-    int field_4;
-    int field_8;
-    void *field_c;
-    int field_10;
-};
 // @ 0x101aef20 forced 0,1,2,17,18/3,4,5,6,7,8,9,10,11,12,13,14,15,16
 int MdmGSOptCheckIntrinUseIsSafe(Tuple *t)
 {

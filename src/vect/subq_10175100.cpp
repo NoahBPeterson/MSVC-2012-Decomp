@@ -33,7 +33,6 @@ struct AccessInfo : AccessSubscript {
 CHECKED_READ(kind)
 CHECKED_READ(next)
 CHECKED_READ(field_3c)
-CHECKED_READ(id)
 
 struct SizedType {
     unsigned short size : 12;

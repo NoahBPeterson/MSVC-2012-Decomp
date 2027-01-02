@@ -11,15 +11,7 @@ struct tagGRAPH {
 
 enum tagMEMPOOL { MEMPOOL_17 = 0x17 };
 
-struct SsaUse;
-struct SsaDefUses {
-    unsigned count;                                     // 0x0
-    unsigned capacity;                                  // 0x4
-    SsaUse *list;                                       // 0x8, two words each
-};
-
 char *getmem(unsigned pool, unsigned size);
-extern "C" void *__cdecl memcpy(void *dst, const void *src, unsigned n);
 tagBV *BvAllocPbv(tagMEMPOOL pool);
 void GrInitUnvisited(tagGRAPH *graph);
 void GrInitUnvisited2(tagGRAPH *graph);

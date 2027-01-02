@@ -32,7 +32,6 @@ struct tagREGION {
     char field_48[0x0c];             // 0x48
     std::set<tagLOCBLK *, std::less<tagLOCBLK *>, UTCPoolAllocator<0, tagLOCBLK *> > *locBlks; // 0x54
 };
-struct Graph;
 
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };

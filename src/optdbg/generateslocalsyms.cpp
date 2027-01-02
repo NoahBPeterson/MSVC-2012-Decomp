@@ -3,8 +3,6 @@
 #include "func.h"
 #include "symbol.h"
 #include "tuple.h"
-struct tagBLOCK;
-struct tagPROBEINFO;
 namespace CPPCollectionClasses {
 template<int Pool> class PooledMemoryAllocator {};
 template<class T, unsigned N, class A> class Array {
@@ -56,13 +54,7 @@ public:
 template<int Pool, class T> class UTCPoolAllocator {};
 struct tagLOCBLK;
 struct InlinedFrame;
-#pragma pack(push, 1)
-#pragma pack(pop)
 namespace OptDbg { struct SymDefRangeInfo; struct InlineeInfo; }
-struct CV_LVARFLAGS {
-    unsigned short fIsParam : 1;
-    unsigned short rest : 15;
-};
 namespace DebugInfoClasses {
 class DebugSOptimizedCodeSymbols {
 public:

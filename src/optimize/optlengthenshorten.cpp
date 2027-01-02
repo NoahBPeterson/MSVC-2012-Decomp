@@ -1,18 +1,8 @@
 // Converts an operand that is narrower than a register to register width, where the operation allows it.
 #include "tuple.h"
 #include "context.h"
-struct tagSYM;
-struct tagBLOCK;
 enum TyBaseType { TY_NONE };
 enum TyFEAlign { TY_ALIGN_NONE };
-// Whether the leaf's kind is one of the kinds in the mask.
-static __forceinline int In(unsigned kind, int kinds)
-{
-    int found = 1 << kind & kinds;
-    if (found)
-        found = 1;
-    return found;
-}
 Tuple *OptInsertConvert(Tuple *, Tuple *, TupleType);
 // The size of a register in bytes.
 static __forceinline int RegisterSize() { return tlsContext.managed ? 4 : 8; }

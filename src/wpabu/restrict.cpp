@@ -8,16 +8,12 @@
 #include "tuple.h"
 
 struct tagBV;
-#pragma pack(push, 1)
-#pragma pack(pop)
 
 // The WPA symbol: type at 0, the full symbol at +4 through the root link.
 
 
 enum WPA_PHASE { WPAP_BEGIN, WPAP_BOTTOMUP = 2 };
 
-int WpaSymCanBeRestrict(tagSYM *sym);
-unsigned SSGetIsWpaNoRestrict(tagSYMBOL *symbol);
 unsigned SSSetIsWpaNoRestrict(tagSYMBOL *symbol, unsigned);
 int WpaSymIsRestrict(tagSYM *sym, int user);
 int WpaCallHasUnknownUnaliasedSideEffect(Tuple *t);
@@ -41,8 +37,6 @@ struct tagSSRTREE {
     tagBV *reads;
     tagBV *writes;
 };
-#pragma pack(push, 1)
-#pragma pack(pop)
 
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };

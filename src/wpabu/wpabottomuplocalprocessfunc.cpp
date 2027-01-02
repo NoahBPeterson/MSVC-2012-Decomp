@@ -5,8 +5,6 @@
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
-struct tagBLOCK;
-struct tagPROBEINFO;
 struct tagSYMLINK {
     int field_0;
     int field_4;
@@ -14,15 +12,8 @@ struct tagSYMLINK {
     void *field_c;
     int field_10;
 };
-struct tagCALLGRAPHNODE;
-#pragma pack(push, 1)
-#pragma pack(pop)
 class ValidateNoWorkerWrite;
 template<class T, class V> class AccessControlled { public: T value; };
-struct tagGRAPHBLOCK {
-    char field_0[0x1c];
-    Tuple *marker;
-};
 enum WPA_PHASE { WPAP_BEGIN, WPAP_BOTTOMUP = 2 };
 struct ReturnList {
     ReturnList *next;

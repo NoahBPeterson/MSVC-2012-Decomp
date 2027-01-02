@@ -3,8 +3,6 @@
 #include "context.h"
 class rwlock;
 #include "module.h"
-struct tagGLOBALREF { tagSYMBOL *definition; };
-struct tagSSRMAP;
 struct tagPCHFILELIST;
 #include <stdlib.h>
 struct tagPCHFILELIST {
