@@ -34,7 +34,7 @@ __int64 __fastcall PogoNonReturnCount(Tuple *first, Tuple *last)
 void __fastcall PogoProbedTupleMismatch(tagFUNC *func)
 {
     struct SymbolFlagsHolder { int field_0[0x16]; FuncFlags *flags; }; // 0x58
-    FuncFlags *flags = ((SymbolFlagsHolder *)func->field_0)->flags;
+    FuncFlags *flags = ((SymbolFlagsHolder *)func->symbol)->flags;
     if (NoCodeGenPass.value != 0)
         flags->flags &= ~0x2000;
     tlsContext.profileMode = 0;

@@ -22,7 +22,7 @@ struct ShapeBranch {
 
 static __forceinline int IsNext(tagBLOCK *pred, tagBLOCK *b)
 {
-    int same = pred->next0 == b;
+    int same = pred->next == b;
     __assume(pred != 0); // Behind the comparison: keeps its result a value of its own.
     return same;
 }
@@ -32,14 +32,14 @@ void __fastcall SbvClrBit(tagBV *, unsigned long);
 // @ 0x10211050 exact
 void __fastcall PogoInlinePruneArcsFromShape(tagBLOCK *b, tagBV *bv)
 {
-    for (tagSuccEdge *e = (tagSuccEdge *)b->succ; e; e = e->next) {
+    for (tagSuccEdge *e = (tagSuccEdge *)b->incoming; e; e = e->next) {
         tagBLOCK *pred = e->block;
-        if (pred->get_flags() & 1) {
+        if (pred->flags & 1) {
             ShapeArcs *arcs = ((ShapeBranch *)pred->field_24)->arcs;
             int bit = arcs->firstBit + arcs->index * 2;
             SbvClrBit(bv, (unsigned long)(bit + IsNext(pred, b)));
         }
     }
-    b->set_flags(b->get_flags() | 1);
+    b->flags = b->flags | 1;
     PogoInlineMarkPtInlSuccs(b);
 }

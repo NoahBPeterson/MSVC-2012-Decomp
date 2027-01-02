@@ -1,6 +1,9 @@
 // Structured exception handling (except.obj): the tuples, symbols and records that its larger functions share.
 // Offsets are read off the code of process_SEH, SehAddOptConstraints and SehCloneFinally.
 #pragma once
+#include "fesymbol.h"
+#include "func.h"
+#include "block.h"
 #include "symbol.h"
 
 class Tuple;
@@ -13,18 +16,6 @@ enum tagMEMPOOL;
 typedef void (__fastcall *TupleInsert)(Tuple *, Tuple *);
 
 // A register, a memory location or a try's local, as an operand names it.
-#pragma pack(push, 1)
-
-struct tagSYMBOL {
-    char pad_0[0x35];
-    unsigned char kind;                 // 0x35
-    char pad_36;
-    Tuple *label;                       // 0x37: the label's tuple
-    int level;                          // 0x3b: its try level
-    char pad_3f[8];
-    unsigned short flags_47;            // 0x47
-};
-#pragma pack(pop)
 
 
 // The filters' local labels a try's leaves go to.
@@ -69,23 +60,8 @@ struct tagSEHINFO {
     SehLeave *leaves;                   // 0xa4
 };
 
-struct tagBLOCK {
-    char pad_0[0x1c];
-    Tuple *first;                       // 0x1c
-    Tuple *last;                        // 0x20
-};
 
-struct tagFLOWGRAPH {
-    tagBLOCK *first;
-    tagBLOCK *last;
-};
 
-struct tagFUNC {
-    char pad_0[8];
-    tagFLOWGRAPH *graph;                // 0x08
-    char pad_c[0x3c];
-    int line;                           // 0x48
-};
 
 tagSYMBOL *newlabel();
 tagSEHINFO *current_try();

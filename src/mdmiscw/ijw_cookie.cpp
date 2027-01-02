@@ -38,7 +38,7 @@ __declspec(noinline) Tuple *WvmGenIJWCookie(tagFUNC *func, Tuple *where, int)
 void WvmMdMakeUnmanagedThunk(tagFUNC *func, Tuple *where)
 {
     Tuple *after = WvmGenIJWCookie(func, where, 0);
-    Tuple *target = Tuple::MakeUserVar(func->symbol->target);
+    Tuple *target = Tuple::MakeUserVar(func->symbol->field_92);
     Tuple::MakeBranch(0x103, 0, target, 0, 0, Tuple::InsertAfter, after);
     WvmChangeNativeToManagedThunkSegment(func->symbol);
     func->symbol->typeFlags |= 0x40000;

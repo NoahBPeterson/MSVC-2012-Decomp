@@ -140,7 +140,7 @@ static __forceinline int IsProbe(Tuple *t)
     return t->kind == KIND_PRAGMA && t->opcode == OP_PROBE;
 }
 
-// @ 0x10204dd0 forced conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; conv ?PogoMdLowerPathProbe@@YIXPAUtagFUNC@@PAVTuple@@@Z dead=0; conv ?PogoMdLowerValueProbe@@YIPAVTuple@@PAV1@0W4POGO_VECTOR_ENUM@@@Z dead=2; frame align pad; csplit _next$1; slot _values$1$11428 -8; slot _entry$1$11426 -24; slot _next$1$11411 -24; slot _entryCounter$1$11401 -28; slot _flavor$1$11406 -36; slot _written$1$11407 -44; slot _value$1$11429 -12; reg s1507 edx; reg t1299 edx; reg _value$1 edx
+// @ 0x10204dd0 forced conv ?Remove@Tuple@@SIXPAV1@H@Z dead=1; conv ?PogoMdLowerPathProbe@@YIXPAUtagFUNC@@PAVTuple@@@Z dead=0; conv ?PogoMdLowerValueProbe@@YIPAVTuple@@PAV1@0W4POGO_VECTOR_ENUM@@@Z dead=2; frame align pad; csplit _next$1; slot _values$1$11467 -8; slot _entry$1$11465 -24; slot _next$1$11450 -24; slot _entryCounter$1$11440 -28; slot _flavor$1$11445 -36; slot _written$1$11446 -44; slot _value$1$11468 -12; reg s1507 edx; reg t1299 edx; reg _value$1 edx
 void PogoLowerProbeTuples(tagFUNC *func)
 {
     unsigned long entryCounter = 0;

@@ -16,7 +16,7 @@ __declspec(noinline) LISTER_BUFFER *__fastcall SSGetClosedListerBuffer(tagSYMBOL
 void LiSpillBuffer(tagSYMBOL *sym)
 {
     if (sym->kind != 4) return;
-    if (!(sym->flags & 0x8000)) return;
+    if (!(sym->flags_3b & 0x8000)) return;
     LISTER_BUFFER *b = SSGetClosedListerBuffer(sym);
     if (!b) return;
     b = SSGetClosedListerBuffer(sym);

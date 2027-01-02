@@ -30,11 +30,11 @@ BinaryAnnotationEmitter::BinaryAnnotationEmitter(tagFUNC *f, int n, InlinedFrame
 // @ 0x101dcf70 exact
 void BinaryAnnotationEmitter::VisitingStart()
 {
-    func->field_0;
+    func->x;
     field_4c = 0;
     field_44 = 0;
     field_48 = 0;
-    field_50 = func->field_0;
+    field_50 = func->x;
     field_58 = 0;
     field_54 = 0;
 }

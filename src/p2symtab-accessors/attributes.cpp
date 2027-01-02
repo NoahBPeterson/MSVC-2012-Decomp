@@ -11,24 +11,19 @@ struct InlineSummary {
     unsigned field_fc : 8;
     unsigned alwaysPartial : 1;
 };
-struct FunctionSymbol : tagSYMBOL {
-    char field_48[0x10];
-    InlineSummary *summary;
-};
-
+// The summary of a function symbol sits at +0x58 of the symbol; the shared tagSYMBOL has no InlineSummary member there.
 // @ 0x100951b0 exact
 bool SSGetEEAlwaysPartialInline(tagSYMBOL *sym)
 {
-    FunctionSymbol *func = (FunctionSymbol *)sym;
-    if (CGnodes.value && !tlsContext.tls_dd00 && func->summary)
-        return func->summary->alwaysPartial;
+    if (CGnodes.value && !tlsContext.tls_dd00 && sym->node)
+        return ((InlineSummary *)sym->node)->alwaysPartial;
     return false;
 }
 
 // @ 0x1017f890 exact
 bool SSSetEEAlwaysPartialInline(tagSYMBOL *sym, bool value)
 {
-    InlineSummary *summary = ((FunctionSymbol *)sym)->summary;
+    InlineSummary *summary = (InlineSummary *)sym->node;
     if (CGnodes.value && !tlsContext.tls_dd00 && summary) {
         summary->alwaysPartial = value;
         return summary->alwaysPartial;

@@ -110,12 +110,12 @@ tagPOGOCOUNTBUCKET *__fastcall PogoFgGetCountBucket(
 tagBLOCK *__fastcall PogoFgI64SplitBlock(tagFUNC *func, tagBLOCK *block, Tuple *tuple)
 {
     tagBLOCK *b = FgSplitBlock(func, block, tuple);
-    int count = block->count;
-    b->count = count;
-    block->count = 0;
-    tagBLOCK *cur = b->count ? (tagBLOCK *)b->count : 0;
+    int count = block->succs_int;
+    b->succs_int = count;
+    block->succs_int = 0;
+    tagBLOCK *cur = b->succs_int ? (tagBLOCK *)b->succs_int : 0;
     for (; cur; cur = (tagBLOCK *)cur->next)
-        *(tagBLOCK **)&cur->field_8 = b;
+        *(tagBLOCK **)&cur->incoming = b;
     FgAddArc(func, block, b);
     return b;
 }
@@ -139,7 +139,7 @@ int __fastcall PogoFgAllowTRE(Tuple *tuple)
 
 // The kind goes through an asserted value: c2 gives it a register of its own, which `t` then avoids, and folds the
 // read into the compare afterwards. The assertion is invented.
-static __forceinline unsigned char KindOf(PogoTuple *t)
+static __forceinline unsigned char KindOf(Tuple *t)
 {
     unsigned char kind = t->kind;
     __assume(kind != 0);
@@ -150,7 +150,7 @@ static __forceinline unsigned char KindOf(PogoTuple *t)
 // @ 0x1020af50 exact
 void __fastcall PogoFgDisengageProbabilityMode(tagFUNC *func)
 {
-    PogoTuple *t = func->graph->first->first;
+    Tuple *t = func->graph->first->first;
     while (t) {
         if (KindOf(t) == KIND_LABEL)
             t->field_38 = 0;

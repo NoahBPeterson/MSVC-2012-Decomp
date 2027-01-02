@@ -90,12 +90,12 @@ int __fastcall PogoShouldSpeculativeInline(tagCALLGRAPHNODE *node, __int64 count
     tagSYMBOL *symbol = node->symbol;
     if (symbol->field_5c & 0x2000)
         return 1;
-    if (symbol->flags & 1)
+    if (symbol->flags_ae & 1)
         return 0;
     int size = node->instrCount - node->field_d3;
     if (PogoAlwaysInline(symbol) || size < 1)
         return 1;
-    if (symbol->field_20 & 0x80)
+    if (symbol->flags_u8 & 0x80)
         return 0;
     if (symbol->field_34 == 4 && (symbol->field_3b & 0x8000) && Read_node(symbol)->bui.get_ipIsNoReturn())
         return 0;

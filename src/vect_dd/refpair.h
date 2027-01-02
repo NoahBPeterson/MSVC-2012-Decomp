@@ -1,11 +1,8 @@
 // Reference pairs in the vectoriser's data-dependence graph (refpair.cpp, refpairedge.cpp).
 #pragma once
+#include "block.h"
 #include "vect.h"
 
-struct tagBLOCK {
-    char field_0[0xac];
-    Tuple *loop;
-};
 struct tagDDEdge {
     tagDDEdge *next;
     tagDDEdge *prevIn, *nextIn;

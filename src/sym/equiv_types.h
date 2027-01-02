@@ -1,21 +1,8 @@
 #pragma once
+#include "fesymbol.h"
 #include "tuple.h"
 #include "context.h"
 
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[12];
-    tagSYMBOL *segment;
-    char field_10[8];
-    long offset;
-    char field_1c[0x26];
-    unsigned char flags_42;
-    char field_43[9];
-    unsigned char segmentKind;
-    char field_4d[5];
-    unsigned attributes;
-};
-#pragma pack(pop)
 struct SymbolPrefix {
     TupleType type;
     tagSYMBOL *symbol;

@@ -124,7 +124,7 @@ struct tagBLOCK {
     tagHOTZONE *zone;                                          // 0xb4
     union { int number, order, id, index_int, weight; unsigned number_u, cluster, index, id_u, bitNumber; };  // 0xb8
     union {  // 0xbc
-        unsigned char profiled, hasCount, counted, visited_bc, hasProfile, countValid;
+        unsigned char profiled, scaleFlag, hasCount, counted, visited_bc, hasProfile, countValid;
         struct { char _atbc_depth[2]; union { short depth, loopDepth_s; }; };
         struct { char _atbc_loopDepth[2]; union { unsigned short loopDepth, level; }; };
     };
@@ -135,11 +135,12 @@ struct tagBLOCK {
     union {  // 0xd0
         __int64 count, frequency, freq, weight_d0, pogoCount;
         unsigned __int64 count_u64, heuristicMask, nonReturnCount, weight_d0_u64;
-        int liveIn_d0, low_d0;
-        unsigned countLow;
+        int liveIn_d0, weight_lo, low_d0;
+        unsigned countLow, arcLo;
         struct { char _atd0_liveOut_d4[4]; union { int liveOut_d4, high; }; };
         struct { char _atd0_countHigh[4]; unsigned countHigh; };
+        struct { char _atd0_arcHi[4]; unsigned arcHi; };
     };
-    int field_d8;                                              // 0xd8
+    union { int field_d8; unsigned char pressure; };                                              // 0xd8
     int field_dc;                                              // 0xdc
 };

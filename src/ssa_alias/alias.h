@@ -1,6 +1,8 @@
 // Types that the SSA alias analysis files share (core.cpp, alias.cpp and the two *_ltcg.cpp next to them).
 // Offsets are read off the code of 17.00.61030.
 #pragma once
+#include "func.h"
+#include "block.h"
 #include "symbol.h"
 
 enum tagMEMPOOL { MEMPOOL_NONE = 0, MEMPOOL_18 = 0x18 };
@@ -20,29 +22,8 @@ struct tagARC {
     tagBLOCK *destination;                          // 0x0c
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;                                 // 0x00
-    tagBLOCK *prev;                                 // 0x04
-    tagARC *incoming;                               // 0x08
-    tagARC *outgoing;                               // 0x0c
-    char pad_10[0x1c - 0x10];
-    Tuple *first;                                   // 0x1c
-    Tuple *last;                                    // 0x20
-    char pad_24[0x84 - 0x24];
-    int field_84, field_88, field_8c, field_90;     // 0x84
-    char pad_94[0xb8 - 0x94];
-    int number;                                     // 0xb8
-    char pad_bc[0xc8 - 0xbc];
-    int field_c8;                                   // 0xc8
-};
 
 struct tagSYMBOL;
-struct tagFLOWGRAPH { tagBLOCK *head; tagBLOCK *tail; };
-struct tagFUNC {
-    tagSYMBOL *symbol;                              // 0x00
-    int field_4;
-    tagFLOWGRAPH *blocks;                           // 0x08
-};
 
 // One definition on a rename stack.
 struct tagOPTRENAME {

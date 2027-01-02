@@ -10,7 +10,7 @@ public:
 // @ 0x101c8db0 exact
 int __fastcall ShouldColorGlobal(tagSYMBOL *sym)
 {
-    if (sym->field_1c == 0)
+    if (sym->type_1c == 0)
         return 0;
     unsigned flags = sym->flags_3b;
     if (flags & 0x400)
@@ -20,7 +20,7 @@ int __fastcall ShouldColorGlobal(tagSYMBOL *sym)
     if ((flags & 0x1e0) == 0x40)
         return 0;
     if (!SymbolEmission::DeferSymbolEmission.value) {
-        if (!symlook((unsigned)sym->field_28, (tagMOD *)sym->field_8))
+        if (!symlook((unsigned)sym->field_28, sym->module))
             return 0;
     }
     return 1;

@@ -3,14 +3,6 @@
 #include "decls.h"
 #include "context.h"
 
-// The end of a block's record, which only the global walk reads.
-struct FlowBlock : tagBLOCK {
-    int field_24[30];                                   // 0x24
-    tagBV *dominators;                                  // 0x9c, by block number
-    int field_a0[6];                                    // 0xa0
-    unsigned number;                                    // 0xb8
-};
-
 extern const unsigned long RegAttrib[];                 // bit 2: a register the compiler does not follow
 
 unsigned char SbvTestBit(tagBV *bv, unsigned long bit);
@@ -156,7 +148,7 @@ static __forceinline BitWord TestBit(tagBV *bv, unsigned bit)
 
 static __forceinline bool Dominates(tagOPTRENAME *ren, tagBLOCK *block)
 {
-    return TestBit(static_cast<FlowBlock *>(block)->dominators, static_cast<FlowBlock *>(ren->block)->number) != 0;
+    return TestBit(block->dominators, ren->block->number_u) != 0;
 }
 
 // @ 0x1005c900 forced 0,1,2,3,4,5,6,164,7,8,31,32,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,83,27,28,29,30,35,36,117,118,52,53,37,38,39,40,41,42,43,44,45,147,46,143,47,48,50,51,64,65,66,67,68,69,74,75,76,77,78,79,80,81,82~,49,54,33,34,57,58,62,63,87,88,59,60,61,90,91,100,101,102,96,97,98,99,55,56,70,71,72,73,93,89,106,107,108,109,110,111,84,85,86,112,165,166,113,114,167,168,115,116,132,133,163~/119,120,121,122,126,127,128,144,145,129,130,131,146~,155,156,157,134,135,136,137,138,139,140,141,142~,123,124,125,92~,94,104,105,95,103,148,154,149,150,151,152,158,159,160,161,169,170,162,171,153~; lines docs/forced/1005c900.txt

@@ -1,4 +1,5 @@
 #include "call_types.h"
+#include "block.h"
 char *getmem(unsigned, unsigned);
 
 // @ 0x100fd290 exact

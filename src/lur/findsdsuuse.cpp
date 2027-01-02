@@ -8,8 +8,8 @@ struct SdsuSym {
 
 Tuple *__fastcall LurFindSdsuUseInstr(tagBLOCK *b, Tuple *c, Tuple **d)
 {
-    Tuple *end = b->field_20;
-    for (Tuple *t = b->field_1c->next; t != end; t = t->next) {
+    Tuple *end = b->last;
+    for (Tuple *t = b->first->next; t != end; t = t->next) {
         if (!(t->flags & 1))
             continue;
         for (Tuple *u = t->src; u; u = u->next) {

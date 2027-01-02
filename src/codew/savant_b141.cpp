@@ -71,7 +71,7 @@ static __forceinline unsigned long ClassToken()
     return IMetaClassToken(&tlsContext.module->scope, (const unsigned short *)L"System.ClassReferenceNull");
 }
 
-// @ 0x100c4940 forced 0,1,2,3,4,5,6,7,8,9,10,12,11; counts entry=1000 bi@5.0=0:0:0 fill; speed off; reg _offset$1 ebx; reg _entry$1 edi; slot _tryEnd$1$11916 -28; slot _handlerEnd$1$11918 -4
+// @ 0x100c4940 forced 0,1,2,3,4,5,6,7,8,9,10,12,11; counts entry=1000 bi@5.0=0:0:0 fill; speed off; reg _offset$1 ebx; reg _entry$1 edi; slot _tryEnd$1$11937 -28; slot _handlerEnd$1$11939 -4
 void WvmEmitEITForEH(tagFUNC *, long offset, DATABUF *buf)
 {
     WvmEmitEITHeader(((unsigned &)tlsContext.tls_12424), buf);

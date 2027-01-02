@@ -23,7 +23,7 @@ static __forceinline unsigned SsaNumber(Tuple *t)
 }
 static __forceinline bool SkipAlignment()
 {
-    return tlsContext.managed && (tlsContext.module->flags & 1);
+    return tlsContext.managed && (tlsContext.module->flags_398_u8 & 1);
 }
 // The body of WpaTDLeafHasMemRefAlignInfoExtended, which the original inlines at some of its calls only.
 static __forceinline int LeafAlignment(Tuple *leaf, __int64 *alignment)

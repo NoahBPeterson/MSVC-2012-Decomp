@@ -16,14 +16,14 @@ tagRICHTYPE *ClassOf(tagSYMBOL *sym)
         return 0;
     // The linkage bit is read as a value: the assume keeps `and eax, 1` before the branch, and the frame the
     // original has (as in OptLiftSrc).
-    unsigned external = (sym->flags >> 15) & 1;
+    unsigned external = (sym->flags_3b >> 15) & 1;
     __assume(external <= 1);
     if (external) {
         tagCALLGRAPHNODE *node = sym->node;
         if (!node) {
             unsigned long id = sym->id;
             if (id < L2Key.value) {
-                tagSYMBOL *local = ModSymLook(sym->key, sym->module);
+                tagSYMBOL *local = ModSymLook(sym->l1Key, sym->module);
                 if (local)
                     node = local->node;
             }

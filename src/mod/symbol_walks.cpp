@@ -84,12 +84,12 @@ void ModWalkL2SymsWithContext(void *context, void (__fastcall *visit)(void *, ta
 int ModRemoveFromToBeEmitted(tagSYMBOL *sym)
 {
     tagMOD *module = sym->module;
-    tagSYMLIST *prev = module->toBeEmitted;
+    tagSYMLIST *prev = module->emitted;
     if (!prev)
         return 0;
     tagSYMLIST *next = prev->next;
     if (prev->symbol == sym) {
-        module->toBeEmitted = next;
+        module->emitted = next;
         if (!next)
             module->emitTail = 0;
     } else {

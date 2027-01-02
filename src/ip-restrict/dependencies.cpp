@@ -20,7 +20,7 @@ bool IsEnabled()
 
 // @ 0x10137240 exact
 SymbolRestrictnessNode::SymbolRestrictnessNode(tagSYMBOL *symbol)
-    : id(symbol->id), restricted(true), field_9((symbol->flags >> 5) & 1)
+    : id(symbol->id), restricted(true), field_9((symbol->flags_36 >> 5) & 1)
 {
 }
 

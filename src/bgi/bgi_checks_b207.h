@@ -1,11 +1,14 @@
 // What the check-inserting functions of bgi.obj use: the instruction list, the symbols, the compiler's thread state.
 #pragma once
+#include "fesymbol.h"
+#include "func.h"
+#include "block.h"
+#include "module.h"
 #include "symbol.h"
 #include "context.h"
 #include "accessors.h"
 #include "access.h"
 
-struct tagMOD { char field_0[0x398]; unsigned flags; };
 struct tagSYMTAB;
 struct tagSYM;
 struct tagBLOCK;
@@ -21,23 +24,6 @@ struct initil {
     int field_16;
     int count;                      // 0x1a
 };
-struct tagSYMBOL {
-    tagSYMBOL *link;                // 0x00
-    char *name;                     // 0x04
-    tagMOD *mod;                    // 0x08
-    int field_c[3];
-    int offset;                     // 0x18
-    int size;                       // 0x1c
-    unsigned flags;                 // 0x20
-    int field_24[4];
-    unsigned char storage;          // 0x34
-    unsigned char field_35;
-    unsigned char field_36;
-    initil *init;                   // 0x37
-    unsigned bits;                  // 0x3b
-    char field_3f[0x1d];
-    unsigned field_5c;
-};
 #pragma pack(pop)
 
 
@@ -47,15 +33,7 @@ enum PadType { PAD_0, PAD_1 };
 
 
 
-struct tagBLOCK { int field_0[7]; Tuple *first, *last; };
 struct Blocks { tagBLOCK *first, *last; };
-struct tagFUNC {
-    tagSYMBOL *symbol;              // 0x00
-    tagSYMBOL *result;              // 0x04
-    Blocks *blocks;                 // 0x08
-    char field_c[0x3c];
-    int baseLine;                   // 0x48
-};
 
 struct tagSYMLIST { tagSYMLIST *next; tagSYMBOL *sym; };
 struct _tag_NSYMLIST {
@@ -87,7 +65,7 @@ CHECKED_READ(line)
 CHECKED_READ(module)
 
 // Which kind of checks the module gets, in the bits 27 to 30 of its flags.
-static __forceinline unsigned CheckMode() { return Read_module(&tlsContext)->flags & 0x78000000; }
+static __forceinline unsigned CheckMode() { return Read_module(&tlsContext)->flags_398 & 0x78000000; }
 
 static __forceinline void SetLine(tagFUNC *fn, Tuple *t)
 {

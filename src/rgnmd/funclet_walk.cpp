@@ -44,7 +44,7 @@ void RgnMdFindFunclets(tagFUNC *func)
     RgnPropagateRegionsThruFlowGraph(func);
     RgnRethreadRegions(func, 1);
     tlsContext.tls_119e8 = 0;
-    for (RegionList *p = func->regions; p; p = p->next)
+    for (RegionList *p = (RegionList *)func->regions; p; p = p->next)
         if (p->region->kind == 7)
             RgnMdPrepFunclet(p->region, func);
     if (tlsContext.profileMode == 1)
@@ -53,7 +53,7 @@ void RgnMdFindFunclets(tagFUNC *func)
         PogoRecordDynInstr(func);
     RgnWalkRegionBoundaries(func, RgnMdOpenFunclet, RgnMdCloseFunclet, 0, 0, 0);
     RgnMdLowerRemainingEH(func, func);
-    for (RegionList *p = func->regions; p; p = p->next) {
+    for (RegionList *p = (RegionList *)func->regions; p; p = p->next) {
         tagREGION *r = p->region;
         if (r->kind == 7 || r->kind == 8 || r->kind == 6 || r->kind == 5)
             RgnMdLowerRemainingEH(r->funclet, func);

@@ -3,6 +3,9 @@
 // Offsets are read off the code; `field_NN` means a field whose meaning is not known yet.
 #include "context.h"
 #pragma once
+#include "fesymbol.h"
+#include "func.h"
+#include "block.h"
 #include "symbol.h"
 
 struct tagSYM;
@@ -19,43 +22,6 @@ struct tagTUPLIST {
 
 // The tagSYM returned by SSGetBESym; its `sym` points at the full tagSYMBOL.
 
-struct tagSYMBOL {
-    int field_0;
-    tagSYM *field_4;                                // 0x04
-    unsigned char kind;                             // 0x08
-    unsigned char field_9;
-    unsigned char field_a;
-    unsigned char field_b;
-    tagSYMBOL *next;                                // 0x0c
-    tagSYMBOL *link;                                // 0x10
-    int field_14;
-    int field_18;                                   // 0x18
-    int field_1c;                                   // 0x1c
-    unsigned flags;                                 // 0x20
-    int field_24;                                   // 0x24
-    int field_28;
-    int field_2c;
-    int field_30;
-    unsigned char field_34;                         // 0x34
-    unsigned char field_35;
-    unsigned char field_36;
-    unsigned char field_37;
-    unsigned char field_38;
-    unsigned char field_39;
-    unsigned char field_3a;
-    unsigned char field_3b;                         // 0x3b
-    union {
-        unsigned field_3c;                          // 0x3c
-        struct { unsigned char b3c[3]; unsigned char field_3f; };
-    };
-    unsigned char field_40;                         // 0x40
-    unsigned char field_41;
-    unsigned char field_42;
-    unsigned char field_43;
-    int field_44;
-    int field_48;
-    int field_4c;
-};
 
 struct tagSYMLIST {
     tagSYMLIST *next;
@@ -69,22 +35,11 @@ struct _tag_NSYMLIST {
     unsigned pool;                                  // 0x0c
 };
 
-struct tagBLOCK {
-    int field_0[7];
-    Tuple *first;                                   // 0x1c
-};
 
 struct tagFUNCDATA {
     tagBLOCK *blocks;                               // 0x00
 };
 
-struct tagFUNC {
-    int field_0;
-    int field_4;
-    tagFUNCDATA *field_8;                           // 0x08
-    int field_c[16];                                // padding to 0x4c
-    int field_4c;                                   // 0x4c
-};
 
 struct tagSSTarget {
     int field_24;                                   // 0x24

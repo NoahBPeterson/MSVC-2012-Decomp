@@ -20,14 +20,14 @@ void WvmMdMakeUnmanagedThunkNativeEntry(tagSYMBOL *sym)
 {
     if (!sym->nativeEntry) {
         tagSYMBOL *entry = dupsym(sym, symbolPool);
-        entry->flags &= ~3;
-        entry->field_24 = 0;
+        entry->flags_36 &= ~3;
+        entry->index = 0;
         entry->typeFlags = (entry->typeFlags & 0xfffd7e9f) | 0x80;
         SsrSegmap(entry, 0);
         SSSetKey(entry, newkey());
         entry->name = pstrconcatdup("", entry->name + 6, symbolPool);
         sym->nativeEntry = putsym(&Symtab0, entry, noFlags);
-        if (sym->flags & 1)
+        if (sym->flags_36 & 1)
             to_be_emitted(sym->nativeEntry);
     }
 }

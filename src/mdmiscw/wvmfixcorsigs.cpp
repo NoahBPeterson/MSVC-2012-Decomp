@@ -5,8 +5,14 @@
 tagCORSIG *IMetaCopyCorSigToScope(tagCILMETASCOPE *from, tagCILMETASCOPE *to, tagCORSIG *sig, int);
 
 static __forceinline unsigned KindOf(tagSYMBOL *s) { unsigned v = s->kind; __assume(s != 0); return v; }
-static __forceinline unsigned ClassOf(tagSYMBOL *s) { unsigned v = s->symbolClass; __assume(s != 0); return v; }
-static __forceinline unsigned HasNativeOf(tagSYMBOL *s) { unsigned v = s->hasNativeCorsig; __assume(s != 0); return v; }
+static __forceinline unsigned ClassOf(tagSYMBOL *s) { unsigned v = s->field_3f_1_3; __assume(s != 0); return v; }
+
+static __forceinline tagCILMETASCOPE *ScopeOf(tagMOD *module)
+{
+    __assume(module != 0);
+    return &module->scope;
+}
+static __forceinline unsigned HasNativeOf(tagSYMBOL *s) { unsigned v = s->hasField68; __assume(s != 0); return v; }
 
 // The body of src/tuple/kind_queries.cpp: the walk below relies on this callee leaving edx alone.
 __declspec(noinline) tagSYMBOL *Tuple::GetFeSym(Tuple *t)
@@ -58,11 +64,11 @@ void WvmFixLocalCorSigsTups(tagFUNC *func, tagFUNC *inlinee, Tuple *list)
                         if (KindOf(sym) == 1) {
                             sig = sym->corsig;
                             if (HasNativeOf(sym))
-                                native = IMetaCopyCorSigToScope(sym->module->Scope(), module->Scope(), sym->nativeCorsig, 0);
+                                native = IMetaCopyCorSigToScope(ScopeOf(sym->module), ScopeOf(module), sym->nativeCorsig, 0);
                         } else
-                            sig = sym->scope->corsig;
-                        sym->corsig = IMetaCopyCorSigToScope(sym->module->Scope(), module->Scope(), sig, 0);
-                        if (sym->hasNativeCorsig)
+                            sig = ((SymbolScope *)sym->field_54_symbol)->corsig;
+                        sym->corsig = IMetaCopyCorSigToScope(ScopeOf(sym->module), ScopeOf(module), sig, 0);
+                        if (sym->hasField68)
                             sym->nativeCorsig = native;
                         sym->module = module;
                     }

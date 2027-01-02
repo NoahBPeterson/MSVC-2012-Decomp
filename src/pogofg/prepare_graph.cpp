@@ -55,7 +55,7 @@ void PogoFgInitFlowGraph(tagFUNC *func, int)
                 tagSYMBOL *callee = Tuple::GetCallFeSym(last);
                 if (callee &&
                     ((callee->flags & 0x80) || (callee->symbolClass == 4 && callee->mayNotReturn &&
-                                                NeverReturns(callee->node)))) {
+                                                NeverReturns((CallGraphNode *)callee->node)))) {
                     while (tagARC *arc = block->succs)
                         DeleteArc(func, arc);
                 }

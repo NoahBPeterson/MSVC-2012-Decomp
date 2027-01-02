@@ -5,7 +5,7 @@
 // @ 0x10207140 forced frame align pad
 void __fastcall PogoRemoveIllegalTuples(tagFUNC *func)
 {
-    PogoFuncInner *inner = func->field_8;
+    PogoFuncInner *inner = (PogoFuncInner *)func->graph;
     Tuple *end = inner->field_4->end;
     Tuple *t = inner->field_0->head->first;
     while (t != end) {

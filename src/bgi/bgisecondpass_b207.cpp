@@ -37,7 +37,7 @@ int ListContainsSymbol(_tag_NSYMLIST *list, tagSYMBOL *sym) { return Contains(li
 
 static __forceinline int ChecksWrites()
 {
-    unsigned mode = Read_module(&tlsContext)->flags >> 27 & 0xf;
+    unsigned mode = Read_module(&tlsContext)->flags_398 >> 27 & 0xf;
     if (mode < 1)
         return 0;
     if (mode > 3)

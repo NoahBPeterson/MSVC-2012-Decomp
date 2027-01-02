@@ -21,7 +21,7 @@ static __forceinline unsigned KindMask(unsigned char kind, unsigned kinds)
 
 static __forceinline tagBLOCK *StatementOf(Tuple *t) { return (tagBLOCK *)t->field_2c; }
 
-// @ 0x10176f40 forced 0,3,9,4,23,21,22,5,6,13,15,19,20,10,16,17,18,24,41,25,26,27,28,29,32,33,35,36,37,38,39,43,44,45,52,46,53,8,1,54,55,56,57,58,60,62,64,12,2,34,42,47,48,49,65,30,31,40,7,11,59,61,63,14~,50,51; speed off; spill k0x510; cse L46#3 off; cse L34#2 off; cse L46#2 off; reg _def$2 edx; reg _inner$1#1 ebx; reg _other$1 eax; reg _i$1 edx; reg _innerDst$1 ebx; counts entry=1000 bi@17.0=0:0:0 bi@137.0=0:0:0 bi@153.0=0:0:0 fill; corder _inner$1$10619 < _other$1$10632; reg t703 ecx
+// @ 0x10176f40 forced 0,3,9,4,23,21,22,5,6,13,15,19,20,10,16,17,18,24,41,25,26,27,28,29,32,33,35,36,37,38,39,43,44,45,52,46,53,8,1,54,55,56,57,58,60,62,64,12,2,34,42,47,48,49,65,30,31,40,7,11,59,61,63,14~,50,51; speed off; spill k0x510; cse L46#3 off; cse L34#2 off; cse L46#2 off; reg _def$2 edx; reg _inner$1#1 ebx; reg _other$1 eax; reg _i$1 edx; reg _innerDst$1 ebx; counts entry=1000 bi@17.0=0:0:0 bi@137.0=0:0:0 bi@153.0=0:0:0 fill; corder _inner$1$11290 < _other$1$11303; reg t703 ecx
 bool __fastcall sub_10176f40(Tuple *t, Tuple *loop, Tuple **outerOut, Tuple **innerOut, Tuple **sumOut)
 {
     Tuple *dst = t->dst;
@@ -44,7 +44,7 @@ bool __fastcall sub_10176f40(Tuple *t, Tuple *loop, Tuple **outerOut, Tuple **in
         def = def->prev;
         if (def->opcode != 0x510 && def->opcode != 0x529)
             return false;
-        if (StatementOf(def)->loop == loop)
+        if (StatementOf(def)->loop_tuple == loop)
             inner = def;
         else
             outer = def;
@@ -79,12 +79,12 @@ bool __fastcall sub_10176f40(Tuple *t, Tuple *loop, Tuple **outerOut, Tuple **in
     for (unsigned i = 0; i < tlsContext.uses[(unsigned)innerDst->field_14 >> 2].count; ++i, _ReadWriteBarrier()) {
         _ReadWriteBarrier();
         Tuple *use = tlsContext.uses[(unsigned)innerDst->field_14 >> 2].uses[i].instr;
-        if (use != t && StatementOf(use)->loop == loop)
+        if (use != t && StatementOf(use)->loop_tuple == loop)
             return false;
     }
     for (unsigned i = 0; i < tlsContext.uses[(unsigned)dst->field_14 >> 2].count; ++i) {
         Tuple *use = tlsContext.uses[(unsigned)dst->field_14 >> 2].uses[i].instr;
-        if (use != sum && StatementOf(use)->loop == loop)
+        if (use != sum && StatementOf(use)->loop_tuple == loop)
             return false;
     }
     if (((1 << other->kind) & 0x180) || (((1 << other->kind) & 6) && other->sym->def)) {

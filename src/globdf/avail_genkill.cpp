@@ -36,8 +36,8 @@ void __fastcall GdfCalcGenKillForAvail(tagBLOCK *block)
     tls->field_dd68 = c;
     tls->field_dd6c = d;
     GdfZeroGenKillForAvail();
-    Tuple *t = ((Head *)block->field_1c)->first;
-    while (t != block->first) {
+    Tuple *t = ((Head *)block->first)->first;
+    while (t != block->last) {
         if (t->flags & TUPLE_IS_INSTR)
             GdfUpdateGenKillForAvail(t);
         t = t->next;

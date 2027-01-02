@@ -24,8 +24,8 @@ static __forceinline void Fatal(unsigned short *name, unsigned number)
     error(0x15a, name, __NMSG_TEXT(number));
     tagSYMBOL *func = tlsContext.funcSymbol;
     func->field_36 &= ~1;
-    func->flags5c &= ~0x20;
-    tlsContext.funcSymbol->flags5c |= 0x1000000;
+    func->flags_5c &= ~0x20;
+    tlsContext.funcSymbol->flags_5c |= 0x1000000;
     RemoveOrPatchReloc(tlsContext.funcSymbol, 0, 0, 0);
 }
 

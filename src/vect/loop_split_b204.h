@@ -1,6 +1,9 @@
 // What the functions that split a loop for the vectoriser share: the tuples, the record of a counted loop and the
 // blocks it stands in. Offsets are read off the code of 17.00.61030.
 #pragma once
+#include "fesymbol.h"
+#include "func.h"
+#include "block.h"
 #include "symbol.h"
 
 struct tagBLOCK;
@@ -16,16 +19,7 @@ enum {                                  // Tuple::opcode
 };
 
 
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;                     // 0x20
-};
 struct tagFLOWGRAPH;
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    int field_4;
-    tagFLOWGRAPH *graph;                // 8
-};
 
 
 struct SymBase {
@@ -38,13 +32,6 @@ struct SymBase {
 
 
 // A statement of a loop is a basic block here.
-struct tagBLOCK {
-    tagBLOCK *next;
-    tagBLOCK *prev;
-    char field_8[0x14];
-    Tuple *first;                       // 0x1c: its marker
-    Tuple *last;                        // 0x20
-};
 
 struct LoopCounts {                     // what the profile says
     char field_0[0x15];

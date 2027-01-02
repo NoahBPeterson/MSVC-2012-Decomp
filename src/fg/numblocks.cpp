@@ -10,7 +10,7 @@ void __fastcall FgNumberBlocksDFO(tagFUNC *func)
 {
     int count = 0;
     for (tagBLOCK *b = func->graph->first; b; b = b->next) {
-        if (!(b->field_18[0] & 1))
+        if (!(b->flags_u8 & 1))
             b->number = -1;
     }
     for (tagBLOCK *b = func->graph->dfoHead; b; b = b->dfoNext)

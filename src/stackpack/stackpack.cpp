@@ -5,6 +5,11 @@
 struct tagFUNC;
 void walk_syms_with_context(int, void *, void (*)(void *, tagSYMBOL *));
 
+// A local that the stack allocates itself: kind 1, and the storage bits 1 to 3 say 2.
+static __forceinline bool IsAutomatic(const tagSYMBOL *sym)
+{
+    return sym->kind == 1 && (sym->storage_3f & 0xe) == 2;
+}
 
 class StackPack {
     int field_0;
@@ -29,7 +34,7 @@ protected:
 // @ 0x1005efa0 forced 0,3,1,2
 void StackPack::unallocHelper(void *, tagSYMBOL *sym)
 {
-    if (sym->IsAutomatic())
+    if (IsAutomatic(sym))
         sym->flags &= ~0x800u;
 }
 

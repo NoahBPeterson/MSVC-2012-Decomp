@@ -6,7 +6,7 @@
 // @ 0x10213640 forced frame align pad; reg _inner$1 eax
 void __fastcall PogoLurUnrollFixed(tagLOOP *loop, int count, Tuple *unused)
 {
-    PogoInner1c *inner = loop->inner14->inner1c;
+    PogoInner1c *inner = ((PogoInner14 *)loop->head)->inner1c;
     if (count) {
         // Keep the tuple value in a register until the store, then reread the pointer from TLS.
         __int64 *value = (__int64 *)inner->tuple->field_38;

@@ -7,8 +7,8 @@ Tuple *__fastcall GoptConstantFold(Tuple *t, tagBLOCK *blk, tagFUNC *fn);
 // @ 0x1015b970 forced 0,1,2,6,7,8,3,4,5; frame align pad
 void __fastcall GoptSimpleConstantFoldBlock(tagBLOCK *blk, tagFUNC *fn)
 {
-    Tuple *t = ((Tuple *)blk->field_1c)->next;
-    Tuple *end = blk->first;
+    Tuple *t = blk->first->next;
+    Tuple *end = blk->last;
     while (t != end) {
         tlsContext.nextTuple = t->next;
         unsigned char kind = t->kind;

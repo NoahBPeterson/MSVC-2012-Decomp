@@ -6,7 +6,7 @@
 // @ 0x101d79e0 exact
 void ModWalkToBeEmittedSyms(void (__fastcall *visit)(tagSYMBOL *))
 {
-    tagSYMLIST *p = tlsContext.module->toBeEmitted;
+    tagSYMLIST *p = tlsContext.module->emitted;
     for (; p; p = p->next) {
         if (p->symbol)
             visit(p->symbol);

@@ -77,8 +77,8 @@ int __fastcall LurPreferBlockMoveIntrinsics(tagLOOP *loop)
     tlsContext.tls_efc4 = 0;
     tagBLOCK *b = loop->header;
     while (b != *(tagBLOCK **)((char *)loop->latch)) {
-        Tuple *p = b->field_1c->next;
-        while (p != b->field_20) {
+        Tuple *p = b->first->next;
+        while (p != b->last) {
             if (p->opcode == 0x510)
                 LurQualifyAssign(loop, p, b);
             p = p->next;
@@ -142,21 +142,14 @@ void __fastcall LurReplaceShiftsByRotates(tagLOOP *loop)
         if (((BlockNest *)b)->owner != loop)
             continue;
         Tuple *next;
-        Tuple *last = b->field_20;
-        for (Tuple *p = b->field_1c->next; p != last; p = next) {
+        Tuple *last = b->last;
+        for (Tuple *p = b->first->next; p != last; p = next) {
             next = p->next;
             if ((p->flags & TUPLE_IS_INSTR) && p->opcode == 0x530)
                 LurTryReplaceShiftByRotate(loop, p);
         }
     }
 }
-
-struct tagSEC {
-    char field_0[8];
-    Tuple *stride;                                 // 0x08
-    char field_c[8];
-    tagSEC *next;                                  // 0x14
-};
 
 static __forceinline void UnlinkStride(Tuple *t)
 {
@@ -176,9 +169,9 @@ static __forceinline void UnlinkStride(Tuple *t)
 // @ 0x101731a0 exact
 void __fastcall LurRemoveIvStride(tagLOOP *loop)
 {
-    for (tagSEC *sec = (tagSEC *)loop->field_44; sec; sec = sec->next) {
+    for (tagSEC *sec = loop->secondary; sec; sec = sec->next) {
         if (LurCanRenameSecondaryIV(sec))
-            UnlinkStride(sec->stride);
+            UnlinkStride(sec->stride_8);
     }
     if (loop->lur) {
         Tuple *stride = ((UnrollRecord *)loop->lur)->stride;
@@ -231,8 +224,8 @@ int __fastcall LurReductionsPresent(tagLOOP *loop)
     Tuple *a;
     int found = 0;
     tagBLOCK *header = loop->header;
-    Tuple *p = header->field_1c->next;
-    for (; p != header->field_20; p = p->next) {
+    Tuple *p = header->first->next;
+    for (; p != header->last; p = p->next) {
         if (p->opcode == 0x529) {
             Tuple *r = LurDeriveReduction(p, loop, &a, &b);
             if (r) {

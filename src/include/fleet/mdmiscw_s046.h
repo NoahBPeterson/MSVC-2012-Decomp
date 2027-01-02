@@ -1,6 +1,8 @@
 // src/include/mdmiscw.h as fleet session s046 has it; files written against that version build with this one
 // Types and helper declarations shared by mdmiscw.obj (the x86 managed-code lowering).
 #pragma once
+#include "fesymbol.h"
+#include "func.h"
 #include "symbol.h"
 #include "tuple.h"
 
@@ -88,16 +90,4 @@ struct WvmSubstFlags {
     unsigned char bits;
 };
 
-struct tagSYMBOL {
-    char field_0[0x58];
-    WvmSubstFlags *subst;                            // +0x58
-};
 
-struct tagFUNC {
-    tagSYMBOL *sym;                                  // +0
-    char field_4[4];
-    void *field_8;                                   // +8
-    char field_c[0x10];
-    char field_1c[0x48 - 0x1c];
-    unsigned field_48;                               // +0x48
-};

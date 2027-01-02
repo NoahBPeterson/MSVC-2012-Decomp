@@ -35,17 +35,17 @@ void __fastcall ForceSingleBlockLives(tagSYM *sym)
 // @ 0x101b85b0 exact
 void __fastcall CreateBlockBvs(tagFUNC *func)
 {
-    for (tagBLOCK *block = *func->blocks; block; block = block->next) {
-        block->bv50 = SbvCreateFrom(block->bv48);
+    for (tagBLOCK *block = *func->blocks_block; block; block = block->next) {
+        block->field_50 = SbvCreateFrom(block->field_48);
         tagBV *bv = BvAllocPbv((tagMEMPOOL)1);
         ((unsigned char *)bv)[4] = 1;
-        block->bv40 = bv;
+        block->field_40 = bv;
         bv = BvAllocPbv((tagMEMPOOL)1);
         ((unsigned char *)bv)[4] = 1;
-        block->bv44 = bv;
+        block->field_44 = bv;
         bv = BvAllocPbv((tagMEMPOOL)9);
         ((unsigned char *)bv)[4] = 9;
-        block->bv54 = bv;
+        block->field_54 = bv;
         tlsContext.colorBlockCount++;
     }
 }

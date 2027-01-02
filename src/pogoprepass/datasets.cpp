@@ -68,7 +68,7 @@ void PogoPrepDecideLtcgLevelCodegen()
     if (!FPogoOptDeadFunc.value && FPogoNotOptEditedFunc.value)
         return;
     for (tagCALLGRAPHNODE *node = CGnodes.value; node; node = node->next) {
-        if (node->symbol->flags & 0x800)
+        if (node->symbol->flags_ae & 0x800)
             continue;
         if (node->flags & 0x2000) {
             if (!FPogoOptDeadFunc.value || node->pogo->count)
@@ -211,9 +211,9 @@ int PogoPrepReadValueCounts(tagFLOWGRAPH *graph)
     if (ValueProbesOf(((PogoProbeCounts *&)tlsContext.callsite))) {
         tagPROBEINFO **probes = (tagPROBEINFO **)getmem(8, ValueProbesOf(((PogoProbeCounts *&)tlsContext.callsite)) * sizeof(tagPROBEINFO *));
         for (tagBLOCK *block = graph->blocks; block; block = block->next) {
-            if (block->info->kind == 2)
-                probes[block->info->probe->index] = block->info->probe;
-            for (tagARCLIST *arcs = block->info->arcs; arcs; arcs = arcs->next) {
+            if (((tagBLOCKINFO *)block->field_24)->kind == 2)
+                probes[((tagBLOCKINFO *)block->field_24)->probe->index] = ((tagBLOCKINFO *)block->field_24)->probe;
+            for (tagARCLIST *arcs = ((tagBLOCKINFO *)block->field_24)->arcs; arcs; arcs = arcs->next) {
                 tagARC *arc = arcs->arc;
                 if (arc && arc->probeIndex)
                     probes[arc->probeIndex] = arc->probe;
@@ -228,13 +228,13 @@ int PogoPrepReadValueCounts(tagFLOWGRAPH *graph)
 int PogoPrepMassageSwitchInfo(tagFLOWGRAPH *graph)
 {
     for (tagBLOCK *block = graph->blocks; block; block = block->next) {
-        if (block->info->kind != 2)
+        if (((tagBLOCKINFO *)block->field_24)->kind != 2)
             continue;
-        tagPROBEINFO *probe = block->info->probe;
+        tagPROBEINFO *probe = ((tagBLOCKINFO *)block->field_24)->probe;
         unsigned __int64 total = 0;
-        for (tagSWITCHCASE *c = block->info->cases; c; c = c->next)
+        for (tagSWITCHCASE *c = ((tagBLOCKINFO *)block->field_24)->cases; c; c = c->next)
             c->count = 0;
-        tagSWITCHCASE *c = block->info->cases;
+        tagSWITCHCASE *c = ((tagBLOCKINFO *)block->field_24)->cases;
         unsigned position = 1;
         for (unsigned i = 0; i < probe->info->count; ++i) {
             unsigned __int64 value = probe->records->values[i];
@@ -272,16 +272,16 @@ void PogoPrepAnnotateDataSet(tagSYMBOL *symbol, tagPOGODATASET *data, tagFLOWGRA
     __int64 dynamic = 0;
     int live = 0;
     for (tagBLOCK *block = graph->blocks; block; block = block->next) {
-        int instructions = block->info->instructions;
+        int instructions = ((tagBLOCKINFO *)block->field_24)->instructions;
         __int64 executed = block->count * instructions;
         dynamic += executed;
         if (dynamic)
             live += instructions;
-        tagPROBEINFO *probe = block->info->probe;
+        tagPROBEINFO *probe = ((tagBLOCKINFO *)block->field_24)->probe;
         if (probe) {
-            if (block->info->kind == 0 && block->info->call->flags & 0x800)
-                SetArc(data, PogoInlineFoldableNum(node, block->info->call->index, block->info->call->argument), executed);
-            else if (block->info->kind == 2 && probe->flags & 1)
+            if (((tagBLOCKINFO *)block->field_24)->kind == 0 && ((tagBLOCKINFO *)block->field_24)->call->flags & 0x800)
+                SetArc(data, PogoInlineFoldableNum(node, ((tagBLOCKINFO *)block->field_24)->call->index, ((tagBLOCKINFO *)block->field_24)->call->argument), executed);
+            else if (((tagBLOCKINFO *)block->field_24)->kind == 2 && probe->flags & 1)
                 SetArc(data, PogoInlineFoldableNum(node, probe->index, -1), executed);
         }
     }
@@ -307,7 +307,7 @@ void PogoPrepOptimization()
         symbol->node->bottomUp.set_ipNoGlobalStateRefs(false);
         if (node->pathsDone)
             continue;
-        if ((symbol->flags & 0x60) != 0x20 && node->pogo->data)
+        if ((symbol->flags_ae & 0x60) != 0x20 && node->pogo->data)
             node->pogo->data->path = node->path;
         if (node->flags & 0x1000 && node->combinedPath != -1)
             PogoPrepCombineDataSetsOnPath(node, node->path, node->combinedPath);

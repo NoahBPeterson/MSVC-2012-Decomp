@@ -8,7 +8,7 @@ const char *__fastcall WvmMdGetSegDirective(tagSYMBOL *symbol)
 {
     const char *name;
     const char *result;
-    switch (symbol->segKind) {
+    switch (symbol->segmentKind_4c_c) {
     case 4: name = ConstName.value; result = ".rdataseg"; break;
     case 3: name = BssName.value;   result = ".bssseg"; break;
     case 1: name = DataName.value;  result = ".dataseg"; break;

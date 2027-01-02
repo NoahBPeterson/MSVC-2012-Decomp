@@ -1,6 +1,7 @@
 // The vectoriser's record of a counted loop (Tuple::field_3c of the loop's tuple), the blocks it walks and small
 // accessors, for the passes of vect.obj that run over all loops. Offsets are read off the code of 17.00.61030.
 #pragma once
+#include "block.h"
 #include "symbol.h"
 
 struct tagSYM;
@@ -11,13 +12,6 @@ enum tagMEMPOOL { MEMPOOL_0 };
 
 
 
-struct tagBLOCK {
-    tagBLOCK *next;
-    char field_4[0x14];
-    unsigned flags;
-    Tuple *start;                   // 0x1c
-    Tuple *end;                     // 0x20
-};
 
 struct LoopCounts {
     char field_0[0x20];

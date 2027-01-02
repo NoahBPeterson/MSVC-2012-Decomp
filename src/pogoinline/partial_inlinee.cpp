@@ -92,7 +92,7 @@ static __forceinline unsigned FirstCounter(tagPROBEINFO *info)
 static __forceinline tagBLOCK *Search(tagBLOCK *block, unsigned number)
 {
     do {
-        if (!number && block->number == 1) {
+        if (!number && block->number_u == 1) {
             return block;
         }
         Tuple *branch = block->last->prev;
@@ -137,9 +137,9 @@ int PogoInlineMarkPtInlBlocks(tagFLOWGRAPH *graph, tagBLOCK *block, __int64 limi
         block->flags |= BLOCK_INLINED;
         for (tagARC *arc = block->succs; arc; arc = arc->nextSucc) {
             if ((!block->succs || block->succs->nextSucc) && block->count > limit && arc->count <= limit
-                && !block->end->kind && !FbvTestBit(block->dominators, Read_number(arc->sink))
+                && !((BlockEnd *)block->field_24)->kind && !FbvTestBit(block->dominators_a8, Read_number(arc->sink))
                 && !PogoInlineRmdrPathTooShort(graph, arc->sink, depth)) {
-                tagPROBEINFO *info = block->end->branch;
+                tagPROBEINFO *info = ((BlockEnd *)block->field_24)->branch;
                 __assume(info != 0);
                 unsigned first = info->id + info->branch.site * 2;
                 __assume(first != 0);
@@ -149,7 +149,7 @@ int PogoInlineMarkPtInlBlocks(tagFLOWGRAPH *graph, tagBLOCK *block, __int64 limi
             } else if (!PogoInlineMarkPtInlBlocks(graph, arc->sink, limit, depth, edges, ends))
                 return 0;
         }
-        *ends |= block->end->kind == 4;
+        *ends |= ((BlockEnd *)block->field_24)->kind == 4;
     }
     return 1;
 }
@@ -157,8 +157,8 @@ int PogoInlineMarkPtInlBlocks(tagFLOWGRAPH *graph, tagBLOCK *block, __int64 limi
 static __forceinline int Walk(tagFUNC *func, tagBLOCK *block, tagBV *edges, tagBV *reached, tagBLOCKLIST *&worklist, int &calls)
 {
     do {
-        if (!block->isInlined) {
-            block->isInlined = 1;
+        if (!block->inInlinee) {
+            block->inInlinee = 1;
             for (Tuple *t = block->first->next; t != block->last; t = t->next)
                 if ((t->flags & TUPLE_IS_INSTR) && PtInlThwartedTup(func, t, &calls)) {
                     return 1;

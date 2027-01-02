@@ -32,5 +32,5 @@ void ModRepointILPtrs(unsigned long delta)
     mod->field_298 += mod->field_29c - old5;
     mod->field_28c += mod->field_290 - old4;
     mod->field_2a4 += mod->field_2a8 - old6;
-    mod->field_230 = delta;
+    mod->base = delta;
 }

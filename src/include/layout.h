@@ -1,5 +1,7 @@
 // The layout of basic blocks in the PGO-instrumented compiler (layout.obj).
 #pragma once
+#include "fesymbol.h"
+#include "func.h"
 #include "access.h"
 
 struct tagCALLGRAPHNODE;
@@ -81,9 +83,11 @@ struct tagCALLGRAPHNODE {
     int field_20;
     tagLOGNODE *field_24;
     char pad_28[0x9e - 0x28];
-    tagINVCOUNTS *counts;                           // +0x9e
+    union { tagINVCOUNTS *counts; struct tagLAYOUTINV *inv; };  // +0x9e
     char pad_a2[0xbf - 0xa2];
     int field_bf;
+    char pad_c3[0xfe - 0xc3];
+    unsigned char field_fe;                         // +0xfe
 };
 #pragma pack(pop)
 extern AccessControlled<tagCALLGRAPHNODE *, ValidateNoWorkerWrite> CGnodes;                // CGnodes
@@ -102,16 +106,6 @@ tagLOGNODE *LogGetComponent(tagCALLGRAPHNODE *);
 struct tagLAYOUTINV {
     char pad_0[0x68];
     int field_68;                                   // +0x68
-};
-struct tagFUNC {
-    char pad_0[0x9e];
-    tagLAYOUTINV *inv;                              // +0x9e
-    char pad_a2[0xfe - 0xa2];
-    unsigned char field_fe;                         // +0xfe
-};
-struct tagSYMBOL {
-    char pad_0[0x58];
-    tagFUNC *fn;                                    // +0x58
 };
 #pragma pack(pop)
 

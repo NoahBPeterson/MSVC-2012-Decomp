@@ -39,7 +39,7 @@ tagSYMBOL *symlooklocal(tagSYMTAB *table, unsigned long key, tagMOD *module)
 
 static __forceinline unsigned FieldC(tagSYMBOL *sym)
 {
-    unsigned value = sym->field_c;
+    unsigned value = (unsigned)sym->segment_int;
     __assume(sym != 0);             // keeps the compare apart from the zero of the logarithm
     return value;
 }

@@ -315,7 +315,7 @@ void WvmCanon(tagFUNC *func)
                     WvmLowerSrcToTmp(t, t->src);
                     tagCORSIG *type = WvmGetTypeSigSrc(t);
                     if (!type)
-                        type = func->symbol->function->signature;
+                        type = ((FuncInfo *)func->symbol->info_54)->signature;
                     WvmPromoteStructTemp(t->src, type);
                     if (isVolatile)
                         Tuple::RemoveVolatilePASes(t, 0);
@@ -324,7 +324,7 @@ void WvmCanon(tagFUNC *func)
             if (tlsContext.optimizing)
                 break;
             tagSYMBOL *symbol = func->symbol;
-            tagCORSIG *signature = symbol->function->signature;
+            tagCORSIG *signature = ((FuncInfo *)symbol->info_54)->signature;
             if (FWvmSafe.value && WvmFuncReturnsByRef(symbol))
                 break;
             if (Read_kind(t->next) == 0x18)

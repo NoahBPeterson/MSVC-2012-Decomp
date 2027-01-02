@@ -1,6 +1,7 @@
 // src/optdbg/optdbg.h as fleet session s038 wrote it; its files build with this one
 // Declarations reconstructed from the code of optdbg.obj. New members and classes are appended as functions need them.
 #pragma once
+#include "func.h"
 #include "symbol.h"
 #include <vector>
 #include <list>
@@ -128,21 +129,6 @@ unsigned CVCompressData(unsigned value, void *out);
 
 } // namespace CodeViewInfo
 
-struct tagFUNC {
-
-    int field_0;                                    // +0
-    void *field_4;                                  // +4
-    void *field_8;                                  // +8
-    char field_c[0x28];                             // +0xc
-    unsigned char field_34;                         // +0x34
-    char field_35[0xa];                             // +0x35
-    unsigned char field_3f;                         // +0x3f
-    char field_40[2];                               // +0x40
-    unsigned char field_42;                         // +0x42
-    char field_43[0x31];                            // +0x43
-    void *field_74;                                 // +0x74
-    void *field_78;                                 // +0x78
-};
 
 namespace OptDbg {
 

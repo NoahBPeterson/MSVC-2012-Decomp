@@ -76,7 +76,7 @@ void Inline(tagFUNC *func)
     if (MSILLowered.value)
         return;
 
-    if (!MainMod.field_34c && !InDPStubProcessing()) {
+    if (!MainMod.linkMode && !InDPStubProcessing()) {
         tagFLOWGRAPH *fg = func->flowGraph;
         Tuple *end = fg->lastBlock->lastTuple;
         for (Tuple *t = fg->firstBlock->firstTuple->next; t != end; ) {

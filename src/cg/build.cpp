@@ -48,7 +48,7 @@ bool CgRemoveCallee(tagCALLGRAPHNODE *node, tagSYMBOL *sym)
 // @ 0x101b5fe0 forced frame align pad
 void CgAddVirtualCallee(tagCALLGRAPHNODE *node, tagSYMBOL *sym)
 {
-    void *id = sym->descriptor;
+    void *id = sym->node;
     if (!id)
         return;
     tagCALLGRAPHEDGE *e;
@@ -76,7 +76,7 @@ void CgBottomUpVirtualCall(tagCALLGRAPHNODE *node)
 // @ 0x101b5f60 forced frame align pad; reg e esi
 tagCALLGRAPHEDGE *CgAddCalleeInteral(tagCALLGRAPHNODE *caller, tagSYMBOL *sym, int)
 {
-    void *id = sym->descriptor;
+    void *id = sym->node;
     if (!id)
         return 0;
     tagCALLGRAPHEDGE *e;
@@ -94,7 +94,7 @@ tagCALLGRAPHEDGE *CgAddCalleeInteral(tagCALLGRAPHNODE *caller, tagSYMBOL *sym, i
 // @ 0x101b60f0 exact
 unsigned CgInstrCountAfterInlining(unsigned count, tagSYMBOL *sym, unsigned)
 {
-    int cf = sym->descriptor->field_cf;
+    int cf = sym->node->size;
     unsigned result = 0;
     cf -= 1;
     unsigned countCopy = count;

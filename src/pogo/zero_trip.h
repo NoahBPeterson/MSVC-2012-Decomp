@@ -1,6 +1,8 @@
 // Types of the functions around the zero-trip test, as far as they use them.
 #include "context.h"
 #pragma once
+#include "func.h"
+#include "block.h"
 #include "tuple.h"
 struct tagSYMBOL;
 struct tagCALLGRAPHNODE;
@@ -12,12 +14,6 @@ struct tagCALLGRAPHCALLSITE {
     int count;                           // 8, -1: not known
 };
 
-struct tagFUNC {
-    int field_0[0x12];
-    int firstLine;                       // 0x48
-    int field_4c[3];
-    tagCALLGRAPHNODE *node;              // 0x58
-};
 
 // Where the probe's code came from.
 struct tagPOGOCALLSITE {
@@ -54,11 +50,6 @@ enum { OPPROBE = 0x58f, OP_56E = 0x56e, OP_571 = 0x571, OP_573 = 0x573, OP_57E =
 
 
 
-struct tagBLOCK {
-    char pad_0[0x1c];
-    Tuple *first;                        // 0x1c
-    Tuple *last;                         // 0x20
-};
 
 template<class T, class V> class AccessControlled { public: T value; };
 class ValidateNoWorkerWrite;

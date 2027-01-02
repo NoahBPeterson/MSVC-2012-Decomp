@@ -70,14 +70,14 @@ void ReachingName::ReachingNameAnalyzer::CollectDefRanges()
     tagSYMBOL *entered = 0;                     // the function whose code begins, until its first instruction
     tagBV *reaching = 0;                        // the definitions at the block's start, until its first instruction
     tagBV *owned = 0;
-    Tuple *last = ((BlockRange *)field_24->blocks)->last->tuples_end->prev;
+    Tuple *last = ((BlockRange *)field_24->blocks)->last->end->prev;
     for (Tuple *t = ((BlockRange *)field_24->blocks)->first->tuples->next; t != last->next; t = t->next) {
         // The empty branch and the breaks are needed for the order in which `reaching` and `entered` are reloaded on each way out.
         do {
             if (t->kind == 0x19) {
                 block = (tagBLOCK *)t->field_28;
-                owned = block->bv_48;
-                reaching = block->bv_38;
+                owned = block->field_48;
+                reaching = block->field_38;
             } else if (t->kind == 0x17) {       // supplies a function
                 if (symbol != SymbolOf((tagFUNC *)t->field_28))
                     entered = SymbolOf((tagFUNC *)t->field_28);
@@ -119,7 +119,7 @@ void ReachingName::ReachingNameAnalyzer::CollectDefRanges()
         SbvOr(live, gen);
         offset += *(unsigned char *)&t->field_24;       // the length of the instruction
     }
-    NamingStateKill(live, ((BlockRange *)field_24->blocks)->last->tuples_end, offset);
+    NamingStateKill(live, ((BlockRange *)field_24->blocks)->last->end, offset);
     SbvFree(gen);
     SbvFree(kill);
     SbvFree(live);

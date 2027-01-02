@@ -84,8 +84,9 @@ void InitFindGlobalReadySyms()
     tlsContext.module = (tagMOD *)saved;
 }
 
-struct Symbol024 : tagSYMBOL {
-    char field_48[0x20];
+// The record's own fields start after the symbol's 0x68 bytes; the shared tagSYMBOL is larger than that, so it does not derive.
+struct Symbol024 {
+    char field_0[0x68];
     char data[8];
     short length;
 };
@@ -97,7 +98,7 @@ void read_024(tagILMAP *map, tagSYMBOL *sym, int)
     record->length = shread(map);
     char *out = record->data;
     for (int i = 0; i < record->length; ++i) {
-        char byte = *map->start++;
+        char byte = *map->cur++;      // the read position: cur at +0 in the shared tagILMAP
         *out++ = byte;
     }
 }

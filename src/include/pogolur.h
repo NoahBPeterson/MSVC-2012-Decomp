@@ -1,6 +1,7 @@
 // Profile-guided optimization of loops.
 #include "context.h"
 #pragma once
+#include "loop.h"
 #include "tuple.h"
 
 struct PogoBranchProb {
@@ -30,10 +31,6 @@ struct PogoInner14 {
     PogoInner1c *inner1c;                       // +0x1c
 };
 
-struct tagLOOP {
-    char pad_0[0x14];
-    PogoInner14 *inner14;                       // +0x14
-};
 
 struct tagPROBELABELINFO {
     __int64 value;                              // +0

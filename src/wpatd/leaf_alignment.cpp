@@ -11,6 +11,13 @@ int SsrIsAllocateGlobal(tagSYMBOL *);
 int SsrIsExternGlobal(tagSYMBOL *);
 int MdmDataAlignment(tagSYMBOL *);
 
+// The body of skipAlignment() in alignment.h, with the module's flag byte at 0x398 (the header's name for that
+// place is flags, which is at 0x394 in the shared module.h).
+static __forceinline bool SkipAlignmentHere()
+{
+    return tlsContext.managed && (tlsContext.module->flags_398_u8 & 1);
+}
+
 __forceinline bool trackedLeaf(Tuple *leaf)
 {
     if (!((1u << leaf->kind) & 0x66))
@@ -115,7 +122,7 @@ int WpaTDLeafIsConstWithMemRefAlignInfo(Tuple *leaf, __int64 *alignment)
 // @ 0x1007a270 forced 0,3,5,6,7,4~/1,2
 int WpaTDLeafHasMemRefAlignInfoExtended(Tuple *leaf, __int64 *alignment)
 {
-    if (skipAlignment())
+    if (SkipAlignmentHere())
         return 0;
     return WpaTDLeafIsSymWithMemRefAlignInfo(leaf, alignment) ||
            WpaTDLeafIsConstWithMemRefAlignInfo(leaf, alignment);

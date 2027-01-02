@@ -1,5 +1,7 @@
 // What the expansions of whole intrinsics use: CgiMemcmpLoop, CgiMemcmp, CgiUnrollBlockIntrin and CgiExpandMMIntrin.
 #pragma once
+#include "fesymbol.h"
+#include "func.h"
 #include "symbol.h"
 #include "accessors.h"
 #include "context.h"
@@ -12,21 +14,9 @@ enum TyFEAlign { TyAlignDefault = 0 };
 enum tagMEMPOOL { MEMPOOL_0 = 0 };
 struct tagSYMBOL;
 
-struct tagFUNC {
-    char field_0[0xe8];
-    unsigned flags_e8;
-};
 typedef void (*Insertion)(Tuple *, Tuple *);
 
 
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x37];
-    Tuple *label;
-    char field_3b[0xc];
-    unsigned short flags_47;
-};
-#pragma pack(pop)
 
 class ValidateNoWorkerWrite;
 template <class T, class Validator> class AccessControlled { public: T value; };

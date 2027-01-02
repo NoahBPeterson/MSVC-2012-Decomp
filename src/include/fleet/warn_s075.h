@@ -1,16 +1,13 @@
 // src/include/warn.h as fleet session s075 wrote it; its files build with this one
 // Structures used by the warning passes (warn.obj).
 #pragma once
+#include "func.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
 
 struct tagBV;
 struct tagGRAPH;
-struct tagFUNC {
-    char pad[8];
-    tagGRAPH *graph;                               // +8
-};
 struct tagBLOCK;
 struct tagREGION;
 

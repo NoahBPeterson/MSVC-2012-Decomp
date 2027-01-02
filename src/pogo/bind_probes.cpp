@@ -68,8 +68,8 @@ static __forceinline unsigned char KindOf(Tuple *t)
 // Whether arc joins two of them.
 static __forceinline int Joins(int *joined, tagARC *arc)
 {
-    int from = arc->source->dfoNumber;
-    int to = arc->sink->dfoNumber;
+    int from = arc->source->number;
+    int to = arc->sink->number;
     while (joined[from] != -1)
         from = joined[from];
     while (joined[to] != -1)
@@ -113,14 +113,14 @@ void __fastcall PogoBindProbes(tagFUNC *func)
     memset(joined, 0xff, Block()->blockCount * 4);
     for (tagBLOCK *block = func->graph->first; block; block = block->next)
         if (KindOf(FgGetLastTuple(block)) == KIND_RETURN)
-            joined[block->dfoNumber] = func->graph->last->dfoNumber;
+            joined[block->number] = func->graph->last->number;
 
     for (unsigned i = 0; i < ((unsigned &)Block()->arcCount); i++) {
         unsigned index = order[i];
         if (types[index] == PAP_NONE) {
             tagBLOCK *source = arcs[index]->source;
-            int from = source->dfoNumber;
-            int to = arcs[index]->sink->dfoNumber;
+            int from = source->number;
+            int to = arcs[index]->sink->number;
             while (joined[from] != -1)
                 from = joined[from];
             while (joined[to] != -1)
@@ -140,8 +140,8 @@ void __fastcall PogoBindProbes(tagFUNC *func)
     for (unsigned i = 0; i < ((unsigned &)Block()->arcCount); i++) {
         unsigned index = order[i];
         if (types[index] > PAP_TREE) {
-            int from = arcs[index]->source->dfoNumber;
-            int to = arcs[index]->sink->dfoNumber;
+            int from = arcs[index]->source->number;
+            int to = arcs[index]->sink->number;
             while (joined[from] != -1)
                 from = joined[from];
             while (joined[to] != -1)

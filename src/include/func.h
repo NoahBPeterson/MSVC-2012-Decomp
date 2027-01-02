@@ -61,7 +61,7 @@ struct tagFUNC {
     union {  // 0x8
         tagFLOWGRAPH *graph, *blocks, *fg, *flowGraph, *flow, *reach;
         tagBLOCK **blocks_block, **graph_block;
-        tagBLOCK *blocks_8_block, *entry_8, *firstBlock;
+        tagBLOCK *blocks_8_block, *limit, *entry_8, *firstBlock;
         Tuple **head;
         tagREGIONLIST **body;
     };
@@ -163,7 +163,7 @@ struct tagFUNC {
             unsigned isPagePacked : 1; unsigned : 1; unsigned eh : 1; unsigned ehBefore : 1; unsigned e4_23 : 1;
             unsigned e4_24 : 1; unsigned e4_25 : 1; unsigned flag_4000000 : 1; unsigned : 2; unsigned preLowered : 1;
             unsigned codegenResult : 1; };
-        struct { unsigned e4_0_e4 : 3; unsigned : 9; unsigned field_e4_12 : 1; unsigned : 3; unsigned field_e4_16 : 1;
+        struct { unsigned e4_0_e4 : 3; unsigned : 9; unsigned field_e4_12 : 1; unsigned : 3; unsigned endsInTailCall : 1;
             unsigned : 2; unsigned returns : 1; unsigned : 3; unsigned flag_e4_23 : 1; unsigned hasCxxEH : 1; unsigned : 1;
             unsigned bits_26 : 6; };
         struct { unsigned flags_lo : 7; unsigned : 12; unsigned field_e4_19 : 1; unsigned : 5; unsigned field_e4_25 : 4;
@@ -190,6 +190,7 @@ struct tagFUNC {
         struct { unsigned e8_0_e8 : 2; unsigned : 1; unsigned e8_3_e8 : 11; unsigned : 1; unsigned e8_15_e8 : 16; };
         struct { unsigned flags_0 : 4; unsigned e8_4 : 10; unsigned : 7; unsigned ignoresReturnUdt : 1; };
         struct { unsigned field_e8_0 : 21; };
+        struct { unsigned : 23; unsigned hasOmp : 1; unsigned hasParallel : 1; };
         struct { unsigned : 16; unsigned bit16 : 1; };
     };
     tagSYMBOL *coldSymbol;                                     // 0xec
@@ -197,7 +198,7 @@ struct tagFUNC {
     unsigned coldLength;                                       // 0xf4
     tagSEPBLOCK *sepBlocks;                                    // 0xf8
     union { tagBLOCK *separated; int flags_fc; };  // 0xfc
-    int field_100;                                             // 0x100
+    union { int field_100, checksum; };                        // 0x100
     union { int field_104; void *debugSections; };  // 0x104
     int field_108;                                             // 0x108
 };

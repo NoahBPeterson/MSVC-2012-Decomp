@@ -4,7 +4,7 @@
 // @ 0x101c6c30 forced 0,2,1,3
 Tuple *FirstInstruction(tagFUNC *func)
 {
-    Tuple *t = func->field_8->blocks->first;
+    Tuple *t = func->blocks->first->first;
     while (!(t->flags & TUPLE_IS_INSTR))
         t = t->next;
     return t;
@@ -13,7 +13,7 @@ Tuple *FirstInstruction(tagFUNC *func)
 // @ 0x101c6dd0 exact
 int HasEmptyBody(tagFUNC *func)
 {
-    for (Tuple *t = func->field_8->blocks->first; t; t = t->next) {
+    for (Tuple *t = func->blocks->first->first; t; t = t->next) {
         if (t->flags & TUPLE_IS_INSTR)
             return 0;
     }

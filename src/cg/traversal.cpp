@@ -1,5 +1,6 @@
 // build: ltcg /Ob1
 #include "cg.h"
+#include "module.h"
 #include <intrin.h>
 #include <string.h>
 
@@ -40,7 +41,7 @@ tagCALLGRAPHNODE *CgSelectPopularNode(tagCALLGRAPHNODE *a, tagCALLGRAPHNODE *b)
         return a;
     if (rightOrder < leftOrder)
         return b;
-    if (left->field_64 < right->field_64)
+    if ((int)left->assignedID < (int)right->assignedID)
         return a;
     return b;
 }
@@ -48,7 +49,7 @@ tagCALLGRAPHNODE *CgSelectPopularNode(tagCALLGRAPHNODE *a, tagCALLGRAPHNODE *b)
 // Keep the accessor visible so LTCG can preserve the node across the call.
 int SSMarkIsInstantiate(tagSYMBOL *sym)
 {
-    return !_interlockedbittestandset(&sym->instantiationFlags, 5);
+    return !_interlockedbittestandset((long *)&sym->instantiationFlags, 5);
 }
 
 // @ 0x101acda0 forced 0,1,2,9,10,11,3,8,4,5,7,6

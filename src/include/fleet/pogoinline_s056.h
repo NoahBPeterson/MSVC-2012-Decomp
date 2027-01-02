@@ -2,6 +2,9 @@
 // PGO-driven inlining decisions (pogoinline.obj).
 // Structures reconstructed from field offsets; packed so offsets are exact.
 #pragma once
+#include "fesymbol.h"
+#include "func.h"
+#include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "access.h"
@@ -22,37 +25,6 @@ struct tagFLOWGRAPH;
 struct tagPOGOINLINEE;
 struct tagPROBEINFO;
 
-struct tagBLOCK {
-    tagBLOCK *next0;                                // +0
-    tagBLOCK *next;                                 // +4
-    tagBLOCK *succ;                                 // +8
-    tagBLOCKLIST *succ_list;                        // +0xc
-    tagBLOCKLIST *field_10;                         // +0x10
-    tagFUNC **field_14;                             // +0x14
-    tagBV *flags_ptr;                               // +0x18
-    tagBLOCK *prev;                                 // +0x1c
-    tagBLOCK *field_20;                             // +0x20
-    void *field_24;                                 // +0x24
-    tagFUNC *func;                                  // +0x28
-    char pad2c[12];
-    __int64 count;                                  // +0x38
-    char pad40[4];
-    tagBV *field_44;                                // +0x44
-    tagBV *field_48;                                // +0x48
-    tagBV *field_4c;                                // +0x4c
-    char pad50[0x54];
-    tagBV *field_a4;                                // +0xa4
-    tagBV *succ_bv;                                 // +0xa8
-    char padac[0xc];
-    int field_b8;                                   // +0xb8
-    char padbc[0x14];
-    int weight_lo;                                  // +0xd0
-    int weight_hi;                                  // +0xd4
-    char padd8[0x2c];
-    unsigned flags;                                 // +0x100? placeholder; use accessor
-    unsigned get_flags() const { return *(unsigned *)&flags_ptr; }
-    void set_flags(unsigned f) { *(unsigned *)&flags_ptr = f; }
-};
 
 struct tagBLOCKLIST {
     tagBLOCK *block;                                // +0
@@ -128,34 +100,9 @@ struct tagPOGODATASET {
     unsigned char flag_52;                          // +0x52
 };
 
-struct tagFUNC {
-    tagFUNC *next;                                  // +0
-    tagSYMBOL *sym;                                 // +4
-    void *field_8;                                  // +8
-};
-
-struct tagSYMBOL {
-    char pad0[4];
-    int id;                                         // +4
-    void *field_8;                                  // +8
-};
 
 
-struct tagFLOWGRAPH {
-    tagBLOCK *first;                                // +0
-    tagBLOCK *field_4;                              // +4
-    char pad8[4];
-    tagBLOCK *field_c;                              // +0xc
-    char pad10[4];
-    tagBLOCK *field_14;                             // +0x14
-    tagBLOCK *field_18;                             // +0x18
-    tagBLOCK *field_1c;                             // +0x1c
-    char pad20[0x84];
-    tagBLOCK *field_a4;                             // +0xa4
-    tagBLOCK *field_a8;                             // +0xa8
-    char padac[0xc];
-    int field_b8;                                   // +0xb8
-};
+
 
 struct tagCALLGRAPHCALLSITE {
     int field_0;

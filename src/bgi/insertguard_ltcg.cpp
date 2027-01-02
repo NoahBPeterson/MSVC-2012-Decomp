@@ -43,7 +43,7 @@ __declspec(noinline) void InsertGuardAfter(tagSYMBOL *sym, int)
         return;
     int size = SSGetBESym(sym)->offset_24;
     __assume(size >= 0);
-    int end = sym->field_18 + size;
+    int end = sym->offset + size;
     unsigned pad = ((end + 15) & ~15) - end;
     if (pad >= 8)
         return;
@@ -53,9 +53,9 @@ __declspec(noinline) void InsertGuardAfter(tagSYMBOL *sym, int)
 // @ 0x101c4010 exact
 void BGIAllocateUnsafeLocal(tagSYMBOL *sym)
 {
-    int size = SSGetBESym(sym)->sym->field_24;
+    int size = SSGetBESym(sym)->sym->index;
     sym->flags |= 0x800;
     int align = 1 << (sym->field_40 >> 4);
-    sym->field_18 = allotemp(size, align);
+    sym->offset = allotemp(size, align);
     InsertGuardAfter(sym, align);
 }

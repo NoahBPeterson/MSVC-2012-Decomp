@@ -1,5 +1,6 @@
 // What the vectoriser's walks over a loop's statements share. Offsets are read off the code of 17.00.61030.
 #pragma once
+#include "block.h"
 #include "symbol.h"
 
 struct tagFUNC;
@@ -20,17 +21,6 @@ struct SymBase {
 
 
 // A statement of a loop is a basic block here.
-struct tagBLOCK {
-    tagBLOCK *next;
-    tagBLOCK *prev;
-    char field_8[0x14];
-    Tuple *first;                  // 0x1c: its marker
-    Tuple *last;                   // 0x20
-    char field_24[0x88];
-    Tuple *loop;                   // 0xac: the DO loop it stands in
-    char field_b0[8];
-    int order;                     // 0xb8
-};
 
 // The record behind Tuple::field_3c of a DO loop.
 struct DoLoop {

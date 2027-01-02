@@ -7,7 +7,7 @@
 tagSYMBOL *LiPrintSegDef(tagSYMBOL *sym, int)
 {
     if (!sym) return tlsContext.segment;
-    if (sym->segment != ((tagSYMBOL *&)tlsContext.module)) return sym;
+    if ((tagSYMBOL *)sym->module != ((tagSYMBOL *&)tlsContext.module)) return sym;
     return tlsContext.tls_98a4->segdef(sym, 0);
 }
 
@@ -15,7 +15,7 @@ tagSYMBOL *LiPrintSegDef(tagSYMBOL *sym, int)
 tagSYMBOL *LiPrintSegEnd(tagSYMBOL *sym)
 {
     if (sym) {
-        tagSYMBOL *seg = sym->segment;
+        tagSYMBOL *seg = (tagSYMBOL *)sym->module;
         if (seg != ((tagSYMBOL *&)tlsContext.module) && seg) return sym;
     }
     return tlsContext.tls_98a4->segend(sym);

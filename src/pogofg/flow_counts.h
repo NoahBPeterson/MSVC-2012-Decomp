@@ -1,5 +1,8 @@
 // The flow graph of a function with the counts of its profile, as the passes of pogofg.obj see it.
 #pragma once
+#include "fesymbol.h"
+#include "func.h"
+#include "block.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
@@ -91,23 +94,6 @@ struct CallGraphNode {
     char field_51[0xab];
     int flags;                                          // 0xfc
 };
-struct tagSYMBOL {
-    int field_0;
-    int kind;                                           // 0x4
-    char field_8[0x18];
-    unsigned char flags;                                // 0x20
-    char field_21[0x13];
-    unsigned char symbolClass;                          // 0x34
-    char field_35[2];
-    Tuple *label;                                       // 0x37: of a label's symbol
-    unsigned field_3b_0 : 15;                               // 0x3b
-    unsigned mayNotReturn : 1;
-    unsigned field_3b_16 : 16;
-    char field_3f[8];
-    unsigned char flags_47;                             // 0x47
-    char field_48[0x10];
-    CallGraphNode *node;                                // 0x58
-};
 #pragma pack(pop)
 
 struct CaseCounts {
@@ -137,41 +123,8 @@ struct tagARC {
     unsigned char counted;                              // 0x20
 };
 
-struct tagBLOCK {
-    tagBLOCK *next;
-    tagBLOCK *prev;                                     // 0x4
-    tagARC *preds;                                      // 0x8
-    tagARC *succs;                                      // 0xc
-    int field_10[2];
-    unsigned char flags;                                // 0x18
-    char field_19[3];
-    Tuple *first;                                       // 0x1c
-    Tuple *last;                                        // 0x20
-    char field_24[0x78];
-    struct tagDOMINFO *dominators;                      // 0x9c
-    char field_a0[0xc];
-    int loop;                                           // 0xac
-    int field_b0[2];
-    int number;                                         // 0xb8
-    unsigned char counted;                              // 0xbc
-    char field_bd[0x13];
-    __int64 count;                                      // 0xd0
-};
 
-struct tagFLOWGRAPH {
-    tagBLOCK *first;
-    tagBLOCK *last;                                     // 0x4
-};
 
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    int field_4;
-    tagFLOWGRAPH *graph;                                // 0x8
-    char field_c[0x3c];
-    int firstLine;                                      // 0x48
-    char field_4c[0x98];
-    int flags;                                          // 0xe4
-};
 
 // The blocks between two pragmas, whose counts are scaled together.
 struct ScaleRegion {

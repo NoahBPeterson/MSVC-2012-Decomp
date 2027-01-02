@@ -68,7 +68,7 @@ static __forceinline int UsesVariableNoPhi(LoopBlock *block, Tuple *stride, Tupl
 int __fastcall LurStrideDominates(tagLOOP *loop, Tuple *stride, Tuple *var)
 {
     LoopBlock *home = BlockOf(stride);
-    for (LurExit *e = loop->exits; e; e = e->next)
+    for (tagBLOCKLIST *e = loop->exits; e; e = e->next)
         if (e->block != loop->latch && !FbvTestBit(((LoopBlock *)e->block)->dominators, home->number))
             return 0;
 
@@ -98,7 +98,7 @@ int __fastcall LurStrideDominates(tagLOOP *loop, Tuple *stride, Tuple *var)
 int __fastcall LurStridePostDominatesFullAnalysis(tagLOOP *loop, Tuple *stride, Tuple *var)
 {
     LoopBlock *home = BlockOf(stride);
-    for (LurExit *e = loop->exits; e; e = e->next) {
+    for (tagBLOCKLIST *e = loop->exits; e; e = e->next) {
         LoopBlock *exit = (LoopBlock *)e->block;
         if (exit != (LoopBlock *)loop->latch &&
             (exit == home || !FbvTestBit(home->dominators, exit->number)))

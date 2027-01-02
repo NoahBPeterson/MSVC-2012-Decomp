@@ -54,11 +54,11 @@ void SsaOptimizeEnd(tagFUNC *func)
     SsaColor(func);
     tlsContext.tls_114e4 = 0;
     for (tagBLOCK *block = func->blocks->head; block; block = block->next) {
-        block->field_c8 = 0;
-        block->field_84 = 0;
-        block->field_88 = 0;
-        block->field_8c = 0;
-        block->field_90 = 0;
+        block->copyStateUsers = 0;
+        block->phisThree = 0;
+        block->phisOne = 0;
+        block->constPhisOne = 0;
+        block->phisTwo = 0;
     }
     if (*(tagBV *volatile *)&tlsContext.activeSymbols) {     // volatile: the original compares it in memory
         tagSBVNEXTPOS pos;

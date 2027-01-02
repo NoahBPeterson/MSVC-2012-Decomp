@@ -1,3 +1,4 @@
+#include "fesymbol.h"
 #include "fleet/lowerw_s007.h"
 
 // A CORSIG is a small header (a 4-byte field then a byte) in a pool allocation.
@@ -30,9 +31,9 @@ tagCORSIG *__fastcall WvmGetTypeFromNewArray(Tuple *t)
     Tuple *c = b->prev;
     Tuple *d = c->src;
     Tuple *e = (Tuple *)d->field_24;
-    tagMOD *mod = (tagMOD *)e->next;
-    unsigned token = mod->field_4d;
-    tagMOD *module = mod->field_8;
+    tagSYMBOL *type = (tagSYMBOL *)e->next;
+    unsigned token = type->token;
+    tagMOD *module = type->module;
     return IMetaGetTypeSigFromToken(module, token, 1, CET_ARRAY);
 }
 

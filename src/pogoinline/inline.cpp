@@ -40,14 +40,25 @@ int PogoInlineOverhead(tagCALLGRAPHNODE *a, tagCALLGRAPHNODE *b)
     return esi;
 }
 
+// The flags word of a block, which the shared block header names flags.
+static unsigned GetBlockFlags(tagBLOCK *b)
+{
+    return b->flags;
+}
+
+static void SetBlockFlags(tagBLOCK *b, unsigned f)
+{
+    b->flags = f;
+}
+
 // @ 0x10210d30 exact
 void PogoInlineMarkPtInlSuccs(tagBLOCK *b)
 {
-    tagBLOCK *p = (tagBLOCK *)b->succ_list;
-    for (; p; p = p->next0) {
-        tagBLOCK *succ = (tagBLOCK *)p->succ_list;
-        if (!(succ->get_flags() & 1)) {
-            succ->set_flags(succ->get_flags() | 1);
+    tagBLOCK *p = (tagBLOCK *)b->succs_int;
+    for (; p; p = p->next) {
+        tagBLOCK *succ = (tagBLOCK *)p->succs_int;
+        if (!(GetBlockFlags(succ) & 1)) {
+            SetBlockFlags(succ, GetBlockFlags(succ) | 1);
             PogoInlineMarkPtInlSuccs(succ);
         }
     }

@@ -13,8 +13,8 @@ int ModKeepNewDef(tagSYMBOL *candidate, tagSYMBOL *current)
             return 1;
     }
     if (candidate->flags & 0x20000) {
-        if (candidate->type > current->type ||
-            (candidate->type == current->type && !(current->flags & 0x20000)))
+        if (candidate->type_1c > current->type_1c ||
+            (candidate->type_1c == current->type_1c && !(current->flags & 0x20000)))
             return 1;
     }
     return 0;

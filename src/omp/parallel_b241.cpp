@@ -88,7 +88,7 @@ Tuple *OmpDoParallel(tagFUNC *func, Tuple *t)
         tagSYMBOL *symbol = OmpGetCallSymbolInfo(HelperFork);
         OmpGetLibHelperMetadata(symbol, HelperFork, length, IMetaGetCorsigFromCorsigBuilder(builder, 0));
         CiEmitM2NandN2Mentries(sym);
-        FuncInfo *info = sym->info;
+        FuncInfo *info = (FuncInfo *)sym->field_80;
         info->field_b2 = 0;
         OutlinedFunc *entry = (OutlinedFunc *)getmem(0, sizeof(OutlinedFunc));
         entry->info = info;

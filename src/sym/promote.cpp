@@ -29,9 +29,9 @@ void SymPromoteTmpvar(tagSYM *sym, int addPas)
 unsigned char FeSymIsReadOnly(tagSYMBOL *sym)
 {
     tagSYMBOL *seg = sym->segment;
-    if (!seg || (seg->attributes && (seg->attributes & 0x80000000)))
+    if (!seg || (seg->attributes_52 && (seg->attributes_52 & 0x80000000)))
         return 0;
-    unsigned char kind = seg->segmentKind;
+    unsigned char kind = seg->segmentKind_4c;
     return kind == 0 || kind == 4 || kind == 0x1b || kind == 0x20 ||
            kind == 0x1f || kind == 5 || kind == 0x23;
 }

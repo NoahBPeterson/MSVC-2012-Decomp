@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t-
 // p2symtab.obj: initializer symbols and the symbol map.
+class rwlock;   // first: the tag kind here sets the mangled name of global_symtab_lock (module.h says struct)
 #include "symtab.h"
 #include "context.h"
 #include "access.h"
@@ -13,7 +14,7 @@ extern LockedAccess<tagSYMBOL *, global_symtab_lock> g_103ea220[128];
 // @ 0x101e07d0 forced frame align pad
 void SsrRemoveInitializerSyms(tagSYMBOL *sym)
 {
-    SsrRemoveFromGAllocSymList(sym, (tagSYMLIST **)((char *)sym->initinfo + 0x24));
+    SsrRemoveFromGAllocSymList(sym, (tagSYMLIST **)&((tagINITINFO *)sym->module)->initlist);
 }
 
 // @ 0x101e08a0 exact
@@ -92,8 +93,9 @@ void BinHeaderGetIl(tagILMAP *map, char *buf)
     tagGLOBALSTATE *gs = (tagGLOBALSTATE *)tlsContext.module;
     tagILPDB *pdb = gs->pdb;
     char *p = GetMoreIL(pdb, buf, &slot.end);
-    map->start = p;
+    // the shared tagILMAP has cur at +0 and start at +4 (the other way round from the old one)
     map->cur = p;
+    map->start = p;
     map->end = slot.end;
 }
 

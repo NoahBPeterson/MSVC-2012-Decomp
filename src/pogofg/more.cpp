@@ -6,7 +6,7 @@
 void __fastcall PogoFgSetSegmentLoc(tagFUNC *func)
 {
     int seg = 0;
-    PogoTuple *t = ((tagBLOCK *)func->graph->first)->first;
+    Tuple *t = ((tagBLOCK *)func->graph->first)->first;
     for (; t; t = t->next) {
         unsigned char kind = t->kind;
         if (kind == 0x11 || kind == 0x1a)
@@ -41,7 +41,7 @@ void __fastcall PogoFgRemoveRedundantExceptProbes(tagFUNC *func)
                 if (counts && (counts->flags49 & 1))
                     found = 1;
             }
-            if (t->kind == 0x14 && t->opcode == 0x58f && *(int *)((char *)t->field_28 + 4) == 4 && found)
+            if (t->kind == 0x14 && t->opcode == 0x58f && ((int *)t->field_28)[1] == 4 && found)
                 Tuple::Unlink(t);
             t = next;
         }

@@ -8,18 +8,18 @@ void LayoutAddEdge(tagSYMBOL *from, tagSYMBOL *to, __int64 weight, int unused)
     int hi = *((int *)&weight + 1);
     if ((lo | hi) == 0 || from == to)
         return;
-    tagFUNC *fa = from->fn;
+    tagCALLGRAPHNODE *fa = from->node;
     if (fa->field_fe & 1)
         return;
     if (fa->inv && fa->inv->field_68 == -1)
         return;
-    tagFUNC *fb = to->fn;
+    tagCALLGRAPHNODE *fb = to->node;
     if (fb->field_fe & 1)
         return;
     if (fb->inv && fb->inv->field_68 == -1)
         return;
-    tagLOGNODE *a = LogGetComponent((tagCALLGRAPHNODE *)fa);
-    tagLOGNODE *b = LogGetComponent((tagCALLGRAPHNODE *)fb);
+    tagLOGNODE *a = LogGetComponent(fa);
+    tagLOGNODE *b = LogGetComponent(fb);
     if (weight >= 0)
         LogAddComponentEdge(a, b, weight);
     else

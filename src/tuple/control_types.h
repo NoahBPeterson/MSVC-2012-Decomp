@@ -1,16 +1,11 @@
 #pragma once
+#include "fesymbol.h"
 class Tuple;
 struct tagSYM {
     char field_0[0x18];
     Tuple *definition;
     char field_1c[0x48];
 };
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x37];
-    Tuple *label;
-};
-#pragma pack(pop)
 enum tagMEMPOOL { MP_HEAP = 0, MP_LOOP = 33 };
 class TupleType {
 public:

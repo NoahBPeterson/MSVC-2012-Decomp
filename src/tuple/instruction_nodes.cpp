@@ -87,7 +87,7 @@ Tuple *Tuple::MakeUserAddr(tagSYMBOL *symbol)
     case 3:
         return MakeCodeAddr(0x506, symbol);
     case 4:
-        if ((symbol->flags & 0x400) && !(tlsContext.module->flags & 2))
+        if ((symbol->flags_3b & 0x400) && !(tlsContext.module->flags_398_u8 & 2))
             return MakeDataAddr(0x4fd, SymMakeUserVar(symbol));
         return MakeCodeAddr(0x505, symbol);
     default:

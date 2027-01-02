@@ -1,5 +1,7 @@
 // The layouts and callees that the SSA peepholes share, declared as the public names of c2.dll give them.
 #pragma once
+#include "func.h"
+#include "block.h"
 #include "symbol.h"
 #include "accessors.h"
 
@@ -28,23 +30,12 @@ struct tagSYMTABLE {
     tagSYMCHUNK *chunks;            // 0x10
 };
 
-struct tagBLOCK {
-    int field_0[7];
-    Tuple *first;                   // 0x1c
-    Tuple *last;                    // 0x20
-};
 
 struct tagBLOCKLIST {
     tagBLOCK *first;
     tagBLOCK *last;
 };
 
-struct tagFUNC {
-    int field_0[2];
-    tagBLOCKLIST *blocks;           // 0x08
-    int field_c[15];
-    int firstLine;                  // 0x48
-};
 
 struct tagTUPLIST {
     tagTUPLIST *next;

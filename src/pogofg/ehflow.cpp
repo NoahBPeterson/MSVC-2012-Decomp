@@ -26,7 +26,7 @@ void __fastcall PogoFgSimulateEHFlow(tagFUNC *func)
     if (tlsContext.tls_dc54)
         return;
     for (tagBLOCK *b = func->graph->first; b; b = b->next) {
-        if (*(void **)&b->count && **(void ***)&b->count) {
+        if (*(void **)&b->outgoing && **(void ***)&b->outgoing) {
             if (b->last->prev->opcode == 0x54d) {
                 tagARC *taken, *notTaken;
                 FgTakenNotTaken(b, &taken, &notTaken);

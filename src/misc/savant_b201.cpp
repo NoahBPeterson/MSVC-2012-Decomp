@@ -8,12 +8,6 @@
 #include "mainmod.h"
 
 
-struct tagILMAP {
-    char *cursor;           // 0x00
-    char *start;            // 0x04
-    int size;               // 0x08
-};
-
 // The header of the precompiled header's data: the sizes of its parts.
 struct PchHeader {
     char field_0[0x28];
@@ -83,14 +77,14 @@ void LtcgCilToObj(int count, unsigned short **names)
     ECoff.value = 0;
     ilmap_open(Basename.value, (unsigned short *)L"gl", &map);
     read_gloil_header(&map);
-    if (MainMod.flags398 & 0x10) {
+    if (MainMod.flags398_int & 0x10) {
         tagILMAP *pch = ModGetPchData(&MainMod);
         pch->cursor = pch->start;
         PchHeader header;
         nread(pch, sizeof(header), (char *)&header);
         pchSize = header.field_40 + header.field_30 + header.field_28 + header.field_34 + header.field_2c +
                   header.field_38;
-        pchName = p2wcsdup(MainMod.precompiledHeader->name);
+        pchName = p2wcsdup(((PchInfo *)MainMod.pch)->name);
         ModReleasePchs();
     }
     ilmap_close(&map);
@@ -127,12 +121,12 @@ void LtcgCilToObj(int count, unsigned short **names)
     PutFile(Basename.value, L"ex", "ex", 0);
     PutFile(Basename.value, L"sy", "sy", 0);
     g_103e7f90.value = 0;
-    if (((MainMod.flags398 & 8) && MainMod.flags398 >= 0) || IsCorModule.value) {
+    if (((MainMod.flags398_int & 8) && MainMod.flags398_int >= 0) || IsCorModule.value) {
         _iobuf *file = il_file(Basename.value, (unsigned short *)L"md", (unsigned short *)L"rb");
         g_103e7f90.value = (CilSection *)(CilToObj(file, "md", 0));
         fclose(file);
     }
-    if ((MainMod.flags394 & 0x1000) || MainMod.field_354) {
+    if ((MainMod.flags394 & 0x1000) || MainMod.hasTypeIndex) {
         symbol = PutFile(Basename.value, L"db", "db", 0);
         PutByte(0xf);
         symbol->offset++;

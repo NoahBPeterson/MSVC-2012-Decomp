@@ -2,6 +2,9 @@
 // These mirror the layouts the compiler uses; offsets are taken from the
 // disassembly of the functions in src/mdmiscw/.
 #pragma once
+#include "fesymbol.h"
+#include "func.h"
+#include "block.h"
 #include "symbol.h"
 
 struct tagBV;
@@ -62,39 +65,10 @@ struct tagWVMUNDOINFO {
     unsigned flags;                                 // +0x1c
 };
 
-struct tagBLOCK {
-    void *vtable;                                   // +0
-    tagBLOCK *next;                                 // +4
-    void *field_8;
-    void *field_c;
-    MdTuple *first;                                 // +0x10
-    MdTuple *last;                                  // +0x14
-    char gap[0xb0];
-    int regpres;                                    // +0xc8 region selector
-    char gap2[0x18];
-    unsigned char high;                             // +0xe1
-    tagBV *live;
-    tagBV *liveOut;
-};
 
 struct tagBLK_REGPRES_DATA {
     char gap[4];
 };
 
-struct tagFUNC {
-    void *vtable;                                   // +0
-    tagBLOCK *first;                                // +4
-    tagBLOCK *limit;                                // +8
-    char gap[0x3c];
-    int field_48;                                   // +0x4c
-};
 
 // tagSYMBOL is the front-end symbol used by the inlining and messaging code.
-struct tagSYMBOL {
-    char gap[0x3b];
-    unsigned flags;                                 // +0x3b, bitfields 10, 17, 20
-    char gap2[0x5c - 0x3f];
-    unsigned flags2;                                // +0x5c
-    char gap3[0x9e - 0x60];
-    unsigned token;                                 // +0x9e
-};

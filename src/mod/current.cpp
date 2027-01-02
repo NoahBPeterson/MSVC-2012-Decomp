@@ -13,7 +13,7 @@ void ModSetModuleFlags(tagMOD *);
 void ModStartFunction(tagSYMBOL *sym)
 {
     tlsContext.module = sym->module;
-    tlsContext.moduleName = tlsContext.module->field_4;
+    tlsContext.moduleName = tlsContext.module->context;
     if (Ltcg.value)
         LtcgStartFunction(sym);
 }

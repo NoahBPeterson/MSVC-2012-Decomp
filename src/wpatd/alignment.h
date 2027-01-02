@@ -1,4 +1,7 @@
 #pragma once
+#include "fesymbol.h"
+#include "func.h"
+#include "module.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
@@ -6,21 +9,10 @@
 class ValidateNoWorkerWrite;
 template<class T, class Policy> class AccessControlled { public: T value; };
 extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass, Ltcg, FWvmSafe, PogoMasterFlag;
-struct tagMOD {
-    char field_0[0x398];
-    unsigned char flags;
-};
 struct tagCALLGRAPHNODE {
     char field_0[0xfc];
     unsigned flags;
 };
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;
-    char field_24[0x34];
-    tagCALLGRAPHNODE *node;
-};
-struct tagFUNC { tagSYMBOL *symbol; };
 
 __forceinline bool skipAlignment()
 {

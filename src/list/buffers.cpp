@@ -23,9 +23,9 @@ int __fastcall PrintToBuffer(char *s)
     CContext *tl = &tlsContext;
     __assume(tl != 0);                      // keeps the original's `add eax, 8` (docs/codegen.md, Thread-local state)
     tagSYMBOL *sym = tl->funcSymbol;
-    if (sym->buffer == 0)
-        sym->buffer = Allocate<4, LISTER_BUFFER, tagSYMBOL *&>(sym);
-    return sym->buffer->Append(s);
+    if (sym->closedBuffer == 0)
+        sym->closedBuffer = Allocate<4, LISTER_BUFFER, tagSYMBOL *&>(sym);
+    return sym->closedBuffer->Append(s);
 }
 
 // The set of a module's lister buffers, and the map from module to set, as the original instantiates them.
@@ -36,7 +36,7 @@ typedef std::map<tagMOD *, ListBufferSet, std::less<tagMOD *>,
 
 static __forceinline LISTER_BUFFER *ListerBuffer(tagSYMBOL *sym)
 {
-    return sym->buffer;
+    return sym->closedBuffer;
 }
 
 // Put a symbol's lister buffer into its module's set (the map is keyed by the symbol's segment), when the
@@ -46,10 +46,11 @@ void __fastcall LiInsertListerBuffer(void *buffers, tagSYMBOL *sym)
 {
     if (sym->kind != 4)
         return;
-    unsigned enabled = (sym->flags >> 15) & 1;
+    unsigned enabled = (sym->flags_3b >> 15) & 1;
     __assume(enabled <= 1); // Materialize the flag before testing it.
-    if (enabled && sym->buffer) {
-        ListBufferSet &set = (*(ListBufferMap *)buffers)[(tagMOD *)sym->segment];
+    if (enabled && sym->closedBuffer) {
+        // the +: a value, not the member itself, so that map takes its key as an rvalue
+        ListBufferSet &set = (*(ListBufferMap *)buffers)[+sym->module];
         set.insert(ListerBuffer(sym));
     }
 }

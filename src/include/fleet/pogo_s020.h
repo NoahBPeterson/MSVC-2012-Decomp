@@ -1,6 +1,10 @@
 // src/include/pogo.h as fleet session s020 wrote it; its files build with this one
 // Types and names from pogo.obj. The layouts are read off the code of 17.00.61030.
 #pragma once
+#include "fesymbol.h"
+#include "func.h"
+#include "block.h"
+#include "loop.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -123,21 +127,7 @@ struct tagPOGOBRANCHINFO {
     POGOBRANCHSTATUS status;                        // 0xc
 };
 
-struct tagSYMBOL {
-    unsigned char field_0[8];
-    tagMOD *field_8;                                // 8
-    unsigned char field_c[0x4c];
-    tagPROBEINFO *probeInfo;                        // 0x58
-    unsigned flags_5c;                              // 0x5c
-    unsigned char field_60[0x4e];
-    unsigned char flags_ae[4];                      // 0xae, unaligned in the original
-};
 
-struct tagFUNC {
-    tagSYMBOL *symbol;                              // 0
-    unsigned char field_4[4];
-    Tuple **field_8;                                // 8
-};
 
 struct tagARC {
     tagARC *field_0;
@@ -145,11 +135,6 @@ struct tagARC {
     int field_c;
 };
 
-struct tagBLOCK {
-    int field_0;
-    unsigned char field_4[8];
-    tagARC *arc;                                    // 0xc
-};
 
 struct tagPogoNode {
     unsigned char field_0[4];
@@ -163,13 +148,6 @@ struct tagPogoOwner {
     tagPogoNode *field_20;
 };
 
-struct tagLOOP {
-    unsigned char field_0[0xc];
-    tagPogoOwner *field_c;
-    int field_10;
-    unsigned char field_14[4];
-    tagPogoOwner *field_18;
-};
 
 // The compiler's counters and switches.
 template <class T, class V> class AccessControlled {

@@ -75,7 +75,7 @@ void RgnMdInitializeUWHelper(tagFUNC *func)
 {
     Tuple *where = Tuple::FindNextOpcode(func->graph->first->marker, 0x595);
     tagSYMBOL *helper = newname(1, 8, 1, functionPool, 4, 0);
-    helper->flags |= 0x80;
+    helper->flags_42 |= 0x80;
     func->region->helper = helper;
     Tuple::InsertBefore(where, Tuple::MakePragma(0x596));
     Tuple *var = Tuple::MakeUserVar(func->region->helper);

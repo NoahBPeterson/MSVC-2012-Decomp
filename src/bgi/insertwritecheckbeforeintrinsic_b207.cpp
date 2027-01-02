@@ -40,7 +40,7 @@ void InsertWriteCheckBeforeIntrinsic(tagFUNC *fn, Tuple *t)
         Tuple *address = Read_def(written[i]->sym)->src;
         if (address->kind == 3) {
             tagSYM *sym = address->sym;
-            unsigned mode = tlsContext.module->flags >> 27 & 0xf;
+            unsigned mode = tlsContext.module->flags_398 >> 27 & 0xf;
             if (mode == 1 || mode == 3 || mode == 5)
                 CheckSymWriteInBounds(sym, type.bits & 0xfff);
             else if ((IsUnsafeLocal(sym) || IsUnsafeGlobal(sym)) && !IsTemp(sym))

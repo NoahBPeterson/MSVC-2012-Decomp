@@ -44,7 +44,7 @@ tagPOGOBRANCHINFO *__fastcall PogoLookupBranchInfo(tagPROBEINFO *info)
 // @ 0x102074c0 exact
 void __fastcall PogoSetFunctionSegment(tagSYMBOL *symbol)
 {
-    if (!PogoLocateFunction(symbol, 0, symbol->field_8))
+    if (!PogoLocateFunction(symbol, 0, symbol->module))
         return;
     PogoDbCloseFunction();
 }
@@ -61,11 +61,11 @@ void __fastcall PogoEarlyBailout(tagFUNC *func)
 // @ 0x10206360 exact
 POGO_PROBE_FLAVORS __fastcall PogoProbeFlavorEntry(tagSYMBOL *symbol)
 {
-    if (*(int *)symbol->flags_ae & 0x500) {
-        (void)((volatile tagSYMBOL *)symbol)->probeInfo;
+    if (symbol->field_ae_int & 0x500) {
+        (void)((volatile tagSYMBOL *)symbol)->field_58;
         return POGO_PROBE_FLAVOR_NONE;
     }
-    tagPROBEINFO *info = ((volatile tagSYMBOL *)symbol)->probeInfo;
+    tagPROBEINFO *info = (tagPROBEINFO *)((volatile tagSYMBOL *)symbol)->field_58;
     return (POGO_PROBE_FLAVORS)*(unsigned short *)info->flags_e7;
 }
 
@@ -112,7 +112,7 @@ void __fastcall PogoSetCallProbe(unsigned index)
 // @ 0x10207110 exact
 void __fastcall PogoRecordSegmentSize(tagSYMBOL *symbol, long size)
 {
-    tagPROBEINFO *info = symbol->probeInfo;
+    tagPROBEINFO *info = (tagPROBEINFO *)symbol->field_58;
     if (!info)
         return;
     if (info->flags_fe & 1)
@@ -149,7 +149,7 @@ int __fastcall PogoIsCallProbe(unsigned index)
 // @ 0x10207590 exact
 int __fastcall PogoShouldNormalInline(tagSYMBOL *symbol, tagPROBEINFO *info, int *result)
 {
-    if (symbol->probeInfo && (symbol->flags_5c & 0x2000)) {
+    if (symbol->field_58 && (symbol->flags_5c & 0x2000)) {
         *result = 1;
         return 1;
     }
@@ -212,7 +212,7 @@ void __fastcall PogoFunctionDone(tagFUNC *func)
     // The volatile read keeps the symbol load ahead of the flag test in the output.
     tagSYMBOL *symbol = *(tagSYMBOL *volatile *)func;
     if (flag == 1) {
-        if (!(symbol->flags_ae[0] & 0x80))
+        if (!(symbol->flags_ae_u8 & 0x80))
             PogoDbFinishFunction();
     } else if (flag == 2) {
         PogoDbCloseFunction();
@@ -248,7 +248,7 @@ int __fastcall PogoShouldAbortInline(tagFUNC *func)
 {
     if (!PogoAlwaysInline(func->symbol))
         return 0;
-    return Tuple::FindNext((Tuple *)(*func->field_8)->block, 0xe) != 0;
+    return Tuple::FindNext((Tuple *)(*func->head)->block, 0xe) != 0;
 }
 
 // @ 0x10204da0 exact
@@ -261,11 +261,11 @@ void __fastcall PogoLoptBlockMoveInit(Tuple *a, Tuple *b, __int64 count, tagLOOP
 // @ 0x10205800 forced shrinkwrap off
 void __fastcall PogoPlaceLoopScaleProbes(tagLOOP *loop)
 {
-    tagPogoOwner *owner = (tagPogoOwner *)loop->field_10;
+    tagPogoOwner *owner = (tagPogoOwner *)loop->field_10_int;
     if (!owner)
-        owner = loop->field_c;
+        owner = (tagPogoOwner *)loop->field_c;
     Tuple *a = owner->field_20->field_18;
-    Tuple *b = (Tuple *)loop->field_18->field_20;
+    Tuple *b = (Tuple *)((tagPogoOwner *)loop->field_18)->field_20;
     Tuple *next = b->next;
     if (next->kind == KIND_LABEL)
         b = next;
@@ -283,7 +283,7 @@ void __fastcall PogoTakenNotTaken(tagBLOCK *block, tagARC **taken, tagARC **notT
         tagARC **out = notTaken;
         int target = ((volatile tagARC *)other)->field_c;
         *out = other;
-        if (target != block->field_0) {
+        if (target != (int)block->next) {
             *taken = other;
             *out = arc;
         }

@@ -13,13 +13,6 @@ struct WhileLurInfo {
     Tuple *iv;
 };
 
-struct tagSEC {
-    Tuple *iv;
-    Tuple *stride;
-    char pad_8[0xc];
-    tagSEC *next;
-};
-
 struct IntConstant {
     char pad_0[0x28];
     __int64 value;
@@ -32,7 +25,7 @@ int LurMultipleExits(tagLOOP *);
 int LurLoopWithOneBackEdge(tagLOOP *loop)
 {
     int n = 0;
-    Tuple *target = loop->latch->field_20->prev->src->sym->target;
+    Tuple *target = loop->latch->last->prev->src->sym->target;
     for (Tuple *p = target->src; p; p = p->next)
         ++n;
     return n <= 1;
@@ -44,7 +37,7 @@ void PogoLurUpdateLoopBranch(Tuple *);
 
 void PogoLurUnrollFixed(tagLOOP *loop, int count, Tuple *)
 {
-    Tuple *entry = loop->header->field_1c->next;
+    Tuple *entry = loop->header->first->next;
     if (count) {
         tlsContext.scaleCount = (__int64 *)entry->field_38;
         *tlsContext.scaleCount /= count;
@@ -60,14 +53,14 @@ void LoptScratchClear();
 Tuple *LurDeriveBottomOfCopy(Tuple *);
 Tuple *LurPeelBody(tagLOOP *loop, Tuple *last, Tuple **out, Tuple *, int)
 {
-    Tuple *first = loop->header->field_1c->next;
+    Tuple *first = loop->header->first->next;
     if (first != last) {
         Tuple::Unlink(first);
         Tuple *saved = last->next;
         last->next = 0;
-        Tuple *copy = Tuple::CopyUniqueList(loop->header->field_1c, 0);
+        Tuple *copy = Tuple::CopyUniqueList(loop->header->first, 0);
         last->next = saved;
-        Tuple::InsertAfter(loop->header->field_1c, first);
+        Tuple::InsertAfter(loop->header->first, first);
         *out = LurDeriveBottomOfCopy(copy);
         return copy;
     }
@@ -165,7 +158,7 @@ void __fastcall LurUnrollWhileLoop(tagLOOP *loop, tagLUR *lur, tagFUNC *func)
     if (tlsContext.renameIvs)
         LurRemoveIvStride(loop);
 
-    Tuple *end = loop->latch->field_20;
+    Tuple *end = loop->latch->last;
     Tuple *tail = end->prev;
     Tuple *originalEnd = tail;
     int remaining = amount - 1;
@@ -176,7 +169,7 @@ void __fastcall LurUnrollWhileLoop(tagLOOP *loop, tagLUR *lur, tagFUNC *func)
             Tuple *copyEnd;
             Tuple *copy = LurPeelBody(loop, originalEnd, &copyEnd, test, i);
             if (tlsContext.renameIvs) {
-                LurTieDupToOriginal(Tuple::FindNextInstr(copy), Tuple::FindNextInstr(loop->header->field_1c));
+                LurTieDupToOriginal(Tuple::FindNextInstr(copy), Tuple::FindNextInstr(loop->header->first));
                 LurRenameIvs(loop, copy, i);
                 LurModifyInterf(loop, copy, 0);
                 LurRemoveExtraPrefetches(loop, copy, i, amount);
@@ -202,7 +195,7 @@ void __fastcall LurUnrollWhileLoop(tagLOOP *loop, tagLUR *lur, tagFUNC *func)
             tail = storeStep(step, iv, tail);
         }
         if (tlsContext.renameIvs) {
-            for (tagSEC *s = (tagSEC *)loop->field_44; s; s = s->next) {
+            for (tagSEC *s = loop->secondary; s; s = s->next) {
                 if (!LurCanRenameSecondaryIV(s))
                     continue;
                 Tuple *iv = s->iv;
@@ -217,11 +210,11 @@ void __fastcall LurUnrollWhileLoop(tagLOOP *loop, tagLUR *lur, tagFUNC *func)
         }
     }
 
-    Tuple::MakeBranch(0x547, 0, loop->header->field_1c->next, 0, 0, Tuple::InsertAfter, tail);
+    Tuple::MakeBranch(0x547, 0, loop->header->first->next, 0, 0, Tuple::InsertAfter, tail);
     Tuple *saved = originalEnd->next;
     originalEnd->next = 0;
-    LurRenameIvs(loop, loop->header->field_1c, 0);
-    for (Tuple *t = loop->header->field_1c; t; t = t->next)
+    LurRenameIvs(loop, loop->header->first, 0);
+    for (Tuple *t = loop->header->first; t; t = t->next)
         if (branchesTo(t, exitLabel))
             LurWhileGenFinalValues(loop, t, exitLabel, 1);
     originalEnd->next = saved;

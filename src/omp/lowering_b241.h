@@ -1,4 +1,7 @@
 // What the OpenMP lowering functions (omp.obj) share: the tuples, symbols and helpers they work with.
+#include "fesymbol.h"
+#include "func.h"
+#include "block.h"
 #include "symbol.h"
 #include "context.h"
 #include "access.h"
@@ -8,14 +11,6 @@ struct tagCORSIG;
 struct tagCORSIGBUILDER;
 
 #pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned flags;
-    char field_24[0x31];
-    tagCORSIG *signature;       // +0x55
-    char field_59[0x27];
-    struct FuncInfo *info;      // +0x80
-};
 struct FuncInfo {
     char field_0[0xb2];
     int field_b2;
@@ -31,23 +26,8 @@ struct tagBLKNEST {
     tagBLKNEST *parent;         // +0xc
     Tuple *first, *last;        // +0x10, +0x14
 };
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first, *last;        // +0x1c, +0x20
-};
 struct BlockList {
     tagBLOCK *first, *last;
-};
-struct tagFUNC {
-    tagSYMBOL *sym;
-    int field_4;
-    BlockList *blocks;          // +8
-    char field_c[0x3c];
-    int firstLine;              // +0x48
-    char field_4c[0x9c];
-    unsigned : 23;              // +0xe8
-    unsigned hasOmp : 1;        // it still holds constructs to lower
-    unsigned hasParallel : 1;
 };
 
 enum tagMEMPOOL { PoolZero, PoolOutline = 8 };

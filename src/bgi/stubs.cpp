@@ -6,7 +6,7 @@
 void SetStackAlignment(tagFUNC *func)
 {
     StkSetStackAlignment(func);
-    tlsContext.tls_b97c = func->field_4c;
+    tlsContext.tls_b97c = func->alignment;
 }
 
 // @ 0x101c8be0 exact

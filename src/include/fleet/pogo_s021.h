@@ -1,6 +1,8 @@
 // src/pogo/pogo.h as fleet session s021 wrote it; its files build with this one
 // Types and declarations for pogo.obj (the profile-guided optimisation support).
 #pragma once
+#include "fesymbol.h"
+#include "func.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -12,18 +14,6 @@ struct BuiNoReturn {
 struct BuiPrefix { int field_0[0x14]; };
 struct BottomUpInformation : BuiPrefix, BuiNoReturn {
 };
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    int field_0[8];
-    unsigned char field_20;                             // 0x20
-    unsigned char pad21[0x13];                          // 0x21..0x33
-    unsigned char field_34;                             // 0x34
-    unsigned char pad35[6];                             // 0x35..0x3a
-    unsigned int field_3b;                              // 0x3b
-    unsigned char pad3f[0x19];                          // 0x3f..0x57
-    BottomUpInformation *bui;                           // 0x58
-};
-#pragma pack(pop)
 struct tagSYMLIST;
 struct tagPROBEINFO;
 struct tagPOGOCALLSITE;
@@ -110,11 +100,6 @@ struct FuncFlags {
     int flags;                                          // 0xfc
 };
 
-struct tagFUNC {
-    void *field_0;
-    int field_4;
-    PogoFuncInner *field_8;
-};
 
 // A probe's data, as kept on a tuple (Tuple::field_28).
 struct PogoProbeData {

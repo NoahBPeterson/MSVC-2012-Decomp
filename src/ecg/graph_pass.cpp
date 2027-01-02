@@ -36,7 +36,7 @@ void ECGBuildExtendedCallGraph()
         return;
     for (tagCALLGRAPHNODELIST *p = CGEntryPoints.value; p; p = p->next) {
         tagCALLGRAPHNODE *node = p->node;
-        if (node->symbol->flags & 0x8000) {
+        if (node->symbol->bits & 0x8000) {
             tagSYMLIST *item = (tagSYMLIST *)getmem(GraphPool, sizeof(tagSYMLIST));
             item->symbol = node->symbol;
             item->next = symbols;

@@ -2,6 +2,7 @@
 #include "context.h"
 #include "access.h"
 #pragma once
+#include "fesymbol.h"
 
 struct PogoDbState;
 struct InlineData;
@@ -37,14 +38,6 @@ struct InlineData {
 };
 
 // A symbol table entry.
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x34];
-    unsigned char field_34;
-    char field_35[6];
-    unsigned int field_3b;
-};
-#pragma pack(pop)
 
 extern AccessControlled<unsigned *, ValidateNoWorkerWrite> g_103fa24c;
 tagSYMBOL * __fastcall PogoCgMapPogoSymIdToSsr(unsigned long id);

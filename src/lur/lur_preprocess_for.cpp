@@ -40,14 +40,14 @@ static __forceinline bool IsLoopTest(Tuple *t)
 // @ 0x1008a140 forced 0,1,9,10,18,19,20,25,26,21,22,24,2,3,23/4,5,6,7,8,11,12,13,14,15,16,17; frame align pad; reg _test$1 edx
 void LurPreprocessFor(tagLOOP *loop, tagBLOCK *block, Tuple *)
 {
-    Tuple *test = block->field_20->prev;
+    Tuple *test = block->last->prev;
     if (!IsLoopTest(test))
         return;
     // As in the original, the first accepted test is assumed to carry a condition record.
     Tuple *condition = ((LoopTest *)test->field_3c)->condition;
     PreheaderInfo *info = (PreheaderInfo *)loop->field_10;
     tagBLOCK *preheader = info->entry->block;
-    Tuple *insert = preheader->field_20->prev;
+    Tuple *insert = preheader->last->prev;
     if (!IsLoopTest(insert))
         return;
     Tuple *next;

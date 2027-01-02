@@ -87,7 +87,7 @@ void __fastcall ModDeleteSsrInL2Symtab(tagSYMBOL *sym)
 {
     if (g_103e81b4.value) {
         // A byte offset: the shifted index is kept and both reads of the table use it unscaled.
-        unsigned offset = (sym->field_10[1] & 0x3ff) * sizeof(tagSSRMAP *);
+        unsigned offset = (sym->field_14 & 0x3ff) * sizeof(tagSSRMAP *);
         tagMOD *module = sym->module;
         tagSSRMAP **prev = (tagSSRMAP **)((char *)module->ssrMap + offset);
         _ReadWriteBarrier();    // the table's address is read again

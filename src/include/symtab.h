@@ -1,5 +1,8 @@
 // p2symtab.obj: the symbol table and the front-end symbol map. Offsets read off 17.00.61030.
 #pragma once
+#include "fesymbol.h"
+#include "func.h"
+#include "module.h"
 #include "access.h"
 
 struct tagSYMBOL;
@@ -7,13 +10,6 @@ struct tagSYM;
 struct tagSYMTAB;
 struct tagMOD;
 struct tagSYMLIST;
-struct tagFUNC {
-    tagSYMBOL *symbol;
-    char field_4[0x14];
-    tagSYMTAB *symbols;
-    char field_1c[0x28];
-    char *name_short;   // 0x44
-};
 struct tagILPDB;
 struct initil;
 
@@ -70,35 +66,6 @@ struct tagINITINFO {
     tagSYMLIST *initlist;   // 0x24
 };
 
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    tagSYMBOL *next;        // 0x00
-    char *name;             // 0x04
-    union { tagINITINFO *initinfo; tagMOD *module; };
-    unsigned field_c;
-    char field_10[0x10];
-    unsigned flags;
-    char field_24[4];
-    unsigned hash;          // 0x28
-    char field_2c[8];
-    unsigned char field_34;
-    char field_35[2];
-    union { initil *initializer; unsigned long aliasKey; tagSYMBOL *nextSegment; };
-    unsigned long flags_3b; // 0x3b
-    unsigned char storageFlags;
-    union {
-        unsigned char flags_40;
-        struct {
-            unsigned char : 4;
-            unsigned char alignmentLog2 : 4;
-        };
-    };
-    char field_41;
-    unsigned char flags42;
-    char field_43;
-    void *field_44;
-};
-#pragma pack(pop)
 
 struct tagSYMTAB {
     tagSYMBOL *buckets[0x400];
@@ -115,22 +82,7 @@ struct initil {
 };
 #pragma pack(pop)
 
-struct tagMOD {
-    char field_0[0x10];
-    initil *initlist;       // 0x10
-    char field_14[0x214];
-    tagSYMBOL *segments, *lastSegment;
-    char field_230[0x164];
-    unsigned char charflags; // 0x394
-    char field_395[3];
-    unsigned char flags_398; // 0x398
-};
 
-struct tagILMAP {
-    char *start;            // 0x00
-    char *cur;              // 0x04
-    int end;                // 0x08
-};
 
 #pragma pack(push, 1)
 struct TagSymbolPacked {

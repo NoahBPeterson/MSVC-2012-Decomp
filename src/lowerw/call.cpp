@@ -40,7 +40,7 @@ void WvmLoCall(tagFUNC *func, Tuple *t)
     unsigned char isManaged;
     unsigned long opcode;
     if (address->kind == 4) {
-        FuncInfo *function = address->symbol->function;
+        FuncInfo *function = (FuncInfo *)address->symbol->field_54;
         isDirect = 1;
         if (function && function->state >= 0 && function->state <= 5) {
             isManaged = 1;

@@ -130,7 +130,7 @@ void __fastcall PogoInlineSplitCountsBlock(tagBLOCK *block, tagPOGODATASET *from
         assert((const unsigned short *)L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\pogoinline.c", 0x873);
     __assume(splitCount == 0);
 
-    unsigned shared = block->get_flags() & 1;
+    unsigned shared = block->flags & 1;
     unsigned instructions = ((BlockProbes *)block->field_24)->instructions;
     if (!shared)
         from->field_20 -= instructions;
@@ -193,7 +193,7 @@ void __fastcall PogoInlineSplitCountsBlock(tagBLOCK *block, tagPOGODATASET *from
     tagPROBEINFO *branch = probes->branch;
     selectCounts(from);
     __int64 total = 0;
-    for (CountedArc *arc = (CountedArc *)block->succ_list; arc; arc = arc->next)
+    for (CountedArc *arc = (CountedArc *)block->outgoing; arc; arc = arc->next)
         total += arc->count;
     if (total) {
         if (PogoGetProfileCount(branch->base + 2 * branch->branch + 1, &first)) {

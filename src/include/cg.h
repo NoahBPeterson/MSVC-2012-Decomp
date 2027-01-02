@@ -1,6 +1,7 @@
 // Call graph (cg.obj). The nodes are functions, the edges are caller/callee relations, and each edge owns a list of
 // call sites (one for each place in the caller that calls the callee).
 #pragma once
+#include "fesymbol.h"
 #include "access.h"
 
 struct tagCALLGRAPHNODE;
@@ -8,37 +9,11 @@ struct CallGraphModule {
     char field_0[0x390];
     unsigned short order;
 };
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[8];
-    CallGraphModule *module;
-    char field_c[0x14];
-    unsigned char flags;
-    char field_21[0x1a];
-    unsigned attributes;
-    char field_3f[0x19];
-    // The descriptor at +0x58 holds the flags for inlining estimates.
-#pragma pack(push, 1)
-    struct Descriptor {
-        char field_0[0xcf];
-        int field_cf;
-    };
-#pragma pack(pop)
-    union {
-        Descriptor *descriptor;
-        tagCALLGRAPHNODE *node;
-    };
-    long instantiationFlags;
-    int field_60;
-    int field_64;
-    char field_68[0x26];
-    unsigned callSiteCount;
-};
-#pragma pack(pop)
 
 struct tagCALLGRAPHEDGE;
 struct tagCALLGRAPHCALLSITE;
 
+#pragma pack(push, 1)
 struct tagCALLGRAPHNODE {
     tagCALLGRAPHNODE *next;                         // +0: list of all nodes
     tagSYMBOL *symbol;                              // +4
@@ -55,8 +30,11 @@ struct tagCALLGRAPHNODE {
     unsigned : 1;
     unsigned field_90;
     unsigned short popularity;
-    char field_96[0x6a];
+    char field_96[0x39];
+    int size;                                       // +0xcf: in instructions
+    char field_d3[0x2d];
 };
+#pragma pack(pop)
 
 
 #pragma pack(push, 1)

@@ -1,6 +1,10 @@
 // The probe information of a tuple (Tuple::field_28) and the compiler structures the probe code reads, for the pogo.obj
 // functions in probe_info.cpp and probe_place.cpp. Offsets are read off the code of 17.00.61030.
 #pragma once
+#include "fesymbol.h"
+#include "func.h"
+#include "block.h"
+#include "loop.h"
 #include "tuple.h"
 #include "accessors.h"
 #include "context.h"
@@ -199,30 +203,6 @@ struct CallGraphNodeData {
     unsigned bit_12 : 1;
     unsigned bits_13 : 19;
 };
-struct tagSYMBOL {
-    int field_0;
-    char *name;                                         // 0x4
-    char field_8[0x20 - 8];
-    unsigned char field_20;                             // 0x20
-    char field_21[0x34 - 0x21];
-    unsigned char field_34;                             // 0x34
-    char field_35[0x37 - 0x35];
-    union {
-        Tuple *label;                                   // 0x37  the label tuple of a label symbol
-        struct {
-            int field_37;
-            unsigned field_3b;                          // 0x3b
-        };
-    };
-    char field_3f[0x47 - 0x3f];
-    unsigned short labelFlags;                          // 0x47  of a label symbol
-    char field_49[0x58 - 0x49];
-    CallGraphNodeData *node;                            // 0x58
-    unsigned field_5c;                                  // 0x5c
-    char field_60[0xaa - 0x60];
-    tagSYMBOL *thunkTarget;                             // 0xaa
-    unsigned flags;                                     // 0xae
-};
 #pragma pack(pop)
 
 struct tagARC {
@@ -235,53 +215,9 @@ struct tagARC {
     unsigned char counted;                              // 0x20
     int index;                                          // 0x24
 };
-struct tagBLOCK {
-    tagBLOCK *next;                                     // 0x0
-    tagBLOCK *prev;                                     // 0x4
-    tagARC *preds;                                      // 0x8
-    tagARC *succs;                                      // 0xc
-    int field_10[2];
-    unsigned flags;                                     // 0x18
-    Tuple *first;                                       // 0x1c
-    Tuple *last;                                        // 0x20
-    int field_24[0x1e];
-    int field_9c;                                       // 0x9c
-    int field_a0[2];
-    tagBV *dominators;                                  // 0xa8
-    tagLOOP *loop;                                      // 0xac
-    int field_b0[2];
-    int dfoNumber;                                      // 0xb8
-    unsigned char field_bc;                             // 0xbc
-    int field_c0[4];
-    __int64 count;                                      // 0xd0
-};
-struct tagFLOWGRAPH {
-    tagBLOCK *first;                                    // 0x0
-    tagBLOCK *last;                                     // 0x4
-};
-struct tagFUNC {
-    tagSYMBOL *symbol;                                  // 0x0
-    int field_4;
-    tagFLOWGRAPH *graph;                                // 0x8
-    tagLOOP *loops;                                     // 0xc
-    int field_10[0xe];
-    unsigned firstLine;                                 // 0x48
-    int field_4c[0x26];
-    unsigned flags;                                     // 0xe4
-};
 struct LoopExit {
     int field_0;
     LoopExit *next;                                     // 0x4
-};
-struct tagLOOP {
-    tagLOOP *next;                                      // 0x0
-    tagLOOP *inner;                                     // 0x4
-    tagLOOP *parent;                                    // 0x8
-    int field_c[2];
-    tagBLOCK *header;                                   // 0x14
-    tagBLOCK *latch;                                    // 0x18
-    int field_1c[2];
-    struct LoopExit *exits;                             // 0x24
 };
 
 // The profile data of the function being compiled.

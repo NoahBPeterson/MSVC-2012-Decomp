@@ -32,7 +32,7 @@ __declspec(noinline) tagSYMBOL *get_nonimport_helper(tagSYMBOL *sym, int)
 __declspec(noinline) tagSYMBOL *get_nonimport(tagSYMBOL *sym)
 {
     tagGLOBALSTATE *state = *(tagGLOBALSTATE **)((char *)&tlsContext.module);
-    if (state && (state->flags & 2) && sym->b34 == 4)
+    if (state && (state->flags & 2) && sym->field_34 == 4)
         return sym;
     if (BGIEnabled.value && (sym->flags_3b & 0x800))
         return sym;

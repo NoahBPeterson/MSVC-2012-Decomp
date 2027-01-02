@@ -1,5 +1,7 @@
 // Records and callees shared by the functions that work on the profile records of a call graph node.
 #pragma once
+#include "fesymbol.h"
+#include "block.h"
 #include "accessors.h"
 #include "context.h"
 extern "C" void *__cdecl memcpy(void *, const void *, unsigned);
@@ -89,12 +91,6 @@ struct tagCALLGRAPHNODE {
             unsigned pathsDone : 1;
         };
     };
-};
-struct tagSYMBOL {
-    char field_0[0x58];
-    tagCALLGRAPHNODE *node;             // +0x58
-    char field_5c[0xae - 0x5c];
-    unsigned flags;                     // +0xae
 };
 #pragma pack(pop)
 
@@ -202,13 +198,6 @@ struct tagBLOCKINFO {
     tagSWITCHCASE *cases;               // +0x20
 };
 #pragma pack(push, 4)
-struct tagBLOCK {
-    tagBLOCK *next;                     // +0x00
-    char field_4[0x24 - 4];
-    tagBLOCKINFO *info;                 // +0x24
-    char field_28[0xd0 - 0x28];
-    __int64 count;                      // +0xd0
-};
 #pragma pack(pop)
 struct tagFLOWGRAPH {
     tagBLOCK *blocks;                   // +0x00

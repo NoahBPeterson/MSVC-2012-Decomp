@@ -27,7 +27,7 @@ Tuple *CgiLockOp(unsigned long opcode, unsigned long lockedOpcode, Tuple *instr,
     Tuple *dst = instr->dst;
     Tuple *result;
     if (dst && !IsKind(dst, 0xb) && !wantsBit) {
-        if (!(tlsContext.module->byte_398 & 0x20) && !NoPrefetch.value && prefetch) {
+        if (!(tlsContext.module->flags_398_u8 & 0x20) && !NoPrefetch.value && prefetch) {
             Tuple *fetch = Tuple::MakeInstr(0x1dc, g_103fa5dc, Tuple::InsertBefore, instr);
             Tuple::AppendSrc(fetch, SzoRetypeLeaf(Tuple::Copy(memory, MEMPOOL_0), g_103fa5dc, 0));
         }
@@ -42,7 +42,7 @@ Tuple *CgiLockOp(unsigned long opcode, unsigned long lockedOpcode, Tuple *instr,
         Tuple::MakeBinary(opcode, type, changed, changed, value, Tuple::InsertBefore, instr);
         Tuple *flags = Tuple::MakeTmpReg(g_103fa608);
         flags->reg = tlsContext.registers + 0x161;
-        unsigned long exchangeOpcode = tlsContext.module->byte_398 & 0x20 ? 0x54 : 0x121;
+        unsigned long exchangeOpcode = tlsContext.module->flags_398_u8 & 0x20 ? 0x54 : 0x121;
         Tuple *exchange = Tuple::MakeTernary(exchangeOpcode, type, memory,
                                              Tuple::Copy(memory, MEMPOOL_0), changed, old, Tuple::InsertBefore, instr);
         Tuple::AppendDst(exchange, old);
@@ -51,7 +51,7 @@ Tuple *CgiLockOp(unsigned long opcode, unsigned long lockedOpcode, Tuple *instr,
         Tuple::MakeBranch(0xff, 2, label, flags, exchange, Tuple::InsertBefore, instr);
         Tuple::MakeUnary(0x13b, type, dst, old, Tuple::InsertBefore, instr);
     } else {
-        if (!(tlsContext.module->byte_398 & 0x20))
+        if (!(tlsContext.module->flags_398_u8 & 0x20))
             opcode = lockedOpcode;
         result = Tuple::Volatilize(Tuple::MakeBinary(opcode, type, memory, Tuple::Copy(memory, MEMPOOL_0), value,
                                                      Tuple::InsertBefore, instr), 0);

@@ -1,5 +1,8 @@
 // What the expansions in other.cpp use: tuples, types, symbols and the functions that make them.
 #pragma once
+#include "fesymbol.h"
+#include "func.h"
+#include "module.h"
 #include "symbol.h"
 #include "accessors.h"
 #include "context.h"
@@ -12,21 +15,9 @@ enum TyFEAlign { TyAlignDefault = 0 };
 enum tagMEMPOOL { MEMPOOL_0 = 0 };
 struct tagSYMBOL;
 
-struct tagFUNC {
-    char field_0[0xe8];
-    unsigned flags_e8;
-};
 typedef void (*Insertion)(Tuple *, Tuple *);
 
 
-#pragma pack(push, 1)
-struct tagSYMBOL {
-    char field_0[0x37];
-    Tuple *label;
-    char field_3b[0xc];
-    unsigned short flags_47;
-};
-#pragma pack(pop)
 
 class ValidateNoWorkerWrite;
 template <class T, class Validator> class AccessControlled { public: T value; };
@@ -36,10 +27,6 @@ extern AccessControlled<int, ValidateNoWorkerWrite> NoPrefetch;
 // The types of constants, operands and the flags (g_103fa608).
 extern TupleType g_103fa5bc, g_103fa5c4, g_103fa5cc, g_103fa5d4, g_103fa5dc, g_103fa5e0, g_103fa5e4, g_103fa5e8, g_103fa5ec, g_103fa608;
 
-struct tagMOD {
-    char field_0[0x398];
-    unsigned char field_398;
-};
 
 // What each intrinsic is, by its number.
 struct tagINTRINOPCODEMAP {

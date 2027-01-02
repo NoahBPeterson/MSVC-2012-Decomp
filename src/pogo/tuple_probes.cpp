@@ -193,11 +193,11 @@ int __fastcall PogoCallNeedsProbes(Tuple *call)
             return 1;
         if (!(callee->field_3b & 0x8000))
             return 1;
-        if (!Read_node(callee)->bui.get_ipPogoWillReturn())
+        if (!((CallGraphNodeData *)Read_node(callee))->bui.get_ipPogoWillReturn())
             return 1;
         if (callee == tlsContext.funcSymbol)
             return 1;
-        if (PogoMasterFlag.value == 1 && callee->thunkTarget == tlsContext.funcSymbol)
+        if (PogoMasterFlag.value == 1 && callee->thunk == tlsContext.funcSymbol)
             return 1;
         return 0;
     }

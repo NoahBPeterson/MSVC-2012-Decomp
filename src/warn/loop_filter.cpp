@@ -49,9 +49,9 @@ static __forceinline void release(tagBV *bv)
 // @ 0x10105730 forced 0,1,2,3,14,4,5,11,6,8,10,7,9,12,13
 void PropagateLoopFilter(tagFUNC *func)
 {
-    for (tagNATURALLOOP *loop = func->loops; loop; loop = loop->next)
+    for (tagNATURALLOOP *loop = func->loops_14; loop; loop = loop->next)
         WrnPropagateOneLoop(loop, !WrnGetLoopMayNotIter(loop));
-    for (tagNATURALLOOP *loop = func->loops; loop; loop = loop->next) {
+    for (tagNATURALLOOP *loop = func->loops_14; loop; loop = loop->next) {
         for (LoopBlock *item = loop->blocks; item; item = item->next) {
             tagBLOCK *block = item->block;
             release(block->field_38);

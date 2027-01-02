@@ -81,10 +81,12 @@ void WvmLoBranch(tagFUNC *func, Tuple *t)
     }
     case 0x547: {
         tagSYMBOL *target = t->src->symbol;
-        if (target->labelKind == 3) {
+        if (target->kind == 3) {
             WvmMakeBranch(0x627, g_103fa134, 0, target->label);
         } else {                            // the jump leaves the function: a tail call
-            unsigned char known = target->function && target->function->state >= 0 && target->function->state <= 5;
+            // not read into a variable first: the recorded counts are for three reads
+            unsigned char known = target->field_54 && ((FuncInfo *)target->field_54)->state >= 0 &&
+                ((FuncInfo *)target->field_54)->state <= 5;
             tagCALLSIGNATURE *signature = Tuple::EnterCallSignature(0, 0, g_103f99c4, 0);
             if (!known)
                 to_be_emitted(t->src->symbol, t->src->symbol->field_36 >> 5 & 1);

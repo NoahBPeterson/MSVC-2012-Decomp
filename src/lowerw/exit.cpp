@@ -41,7 +41,7 @@ void WvmLoExit(tagFUNC *func, Tuple *t)
                 unsigned base = type.BaseType();
                 if ((base == 6 || base == 7) && !tmp->sym->size && size)
                     tmp->sym->size = size;
-                WvmPromoteStructTemp(tmp, symbol->function->signature);
+                WvmPromoteStructTemp(tmp, ((FuncInfo *)symbol->field_54)->signature);
                 WvmMakeUnary(0x5c8, type, tmp);
                 WvmMakeReturn(0x621, type);
             } else if (kind == 0xc) {

@@ -1,5 +1,6 @@
 // Profile-guided optimisation state and the compiler structures it looks at (pogo.obj).
 #pragma once
+#include "fesymbol.h"
 
 struct tagSYMBOL;
 struct tagFUNC;
@@ -26,18 +27,6 @@ extern AccessControlled<int, ValidateNoWorkerWrite> NoCodeGenPass;
 enum POGOCALLPROBETYPES { POGO_CALL_PROBE_ENTRY };
 enum POGOARCPROBE_ENUM { POGO_ARC_PROBE_NONE };
 
-struct tagSYMBOL {
-    char field_0[0x20];
-    unsigned char field_20;
-    char field_21[0x34 - 0x21];
-    unsigned char field_34;
-    char field_35[0x3b - 0x35];
-    unsigned int field_3b;
-    char field_3f[0x58 - 0x3f];
-    void *func;                                         // 0x58
-    char field_5c[0xae - 0x5c];
-    unsigned int flags;                                 // 0xae
-};
 
 int __fastcall MscNumFormalParameters(tagSYMBOL *sym);
 int __fastcall PogoAlwaysInline(tagSYMBOL *sym);

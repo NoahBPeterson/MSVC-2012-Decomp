@@ -31,7 +31,7 @@ tagARC *__fastcall FgAddArc(tagFUNC *func, tagBLOCK *from, tagBLOCK *to);
 tagBLOCK *__fastcall LurBlockOutside(tagLOOP *loop, tagBLOCK *block)
 {
     BlockNest *n;
-    for (n = block->nests; n; n = n->next) {
+    for (n = (BlockNest *)block->outgoing; n; n = n->next) {
         BlockNest *inner = n->nested;
         if (inner->owner != loop)
             return (tagBLOCK *)inner;
@@ -50,7 +50,7 @@ void __fastcall LurInvertBackEdge(tagLOOP *loop, tagFUNC *func, Tuple *target, T
         Tuple::RemoveFromBranchList(target, branch);
         Unlink(branch);
         BlockNest *back = 0;
-        for (BlockNest *e = loop->latch->nests; e; e = e->next) {
+        for (BlockNest *e = (BlockNest *)loop->latch->outgoing; e; e = e->next) {
             if ((tagBLOCK *)e->nested == loop->header)
                 back = e;
         }
@@ -63,7 +63,7 @@ void __fastcall LurInvertBackEdge(tagLOOP *loop, tagFUNC *func, Tuple *target, T
         Tuple::RemoveFromBranchList(target, branch);
         branch->src->field_24 = label->field_2c;
         Tuple::AddToBranchList(label, branch);
-        for (BlockNest *e = loop->latch->nests; e; e = e->next) {
+        for (BlockNest *e = (BlockNest *)loop->latch->outgoing; e; e = e->next) {
             if ((tagBLOCK *)e->nested == loop->header)
                 back = e;
             else
@@ -77,14 +77,14 @@ void __fastcall LurInvertBackEdge(tagLOOP *loop, tagFUNC *func, Tuple *target, T
 // @ 0x101d3980 forced frame align pad
 Tuple *__fastcall LurUndoBackEdge(tagLOOP *loop, tagFUNC *func, tagBLOCK **result, int *branchesOnNotEqual)
 {
-    Tuple *branch = loop->latch->field_20->prev;
+    Tuple *branch = loop->latch->last->prev;
     CContext *state = &tlsContext;
     __assume(state != 0);
     state->backBranch = branch;
     Tuple *target = ((tagSYMBOL *)branch->src->field_24)->label;
     tagBLOCK **__restrict outside = result;
     *outside = 0;
-    for (LurExit *e = loop->exits; e; e = e->next) {
+    for (tagBLOCKLIST *e = loop->exits; e; e = e->next) {
         tagBLOCK *block = LurBlockOutside(loop, e->block);
         if (!*outside)
             *outside = block;

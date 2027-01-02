@@ -1,6 +1,8 @@
 // Shared declarations for the fgopt.obj routines.
 #include "context.h"
 #pragma once
+#include "func.h"
+#include "block.h"
 #include "tuple.h"
 
 struct tagSYM;
@@ -12,26 +14,8 @@ struct tagARC;
 
 
 
-struct tagBLOCK {
-    tagBLOCK *next;                                 // 0x0
-    void *field_4;                                  // 0x4
-    void *field_8;                                  // 0x8
-    void *field_c;                                  // 0xc
-    char pad_10[0x1c - 0x10];
-    Tuple *marker;                                  // 0x1c
-    Tuple *last;                                    // 0x20
-};
 
-struct tagFLOWGRAPH {
-    tagBLOCK *first;                                // 0x0
-    tagBLOCK *last;                                 // 0x4
-};
 
-struct tagFUNC {
-    void *sym;                                      // 0x0
-    void *field_4;                                  // 0x4
-    tagFLOWGRAPH *graph;                            // 0x8
-};
 
 struct tagBV;
 

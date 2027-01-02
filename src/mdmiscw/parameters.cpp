@@ -50,7 +50,7 @@ void WvmAllocParams(tagFUNC *func)
     tagSYMBOL *sym = ((tagFUNC *)entry->field_28)->symbol;
     unsigned long size = sym->returnSize;
     unsigned kind = sym->typeFlags & 31;
-    unsigned attributes = sym->attributes;
+    unsigned attributes = sym->attributes_20;
     if (MscHasStructParam(attributes & 0x1c, p2type(kind, size, 0, 0), size))
         slot = 1;
     for (Tuple *arg = entry->parameters; arg; arg = arg->next) {
@@ -59,7 +59,7 @@ void WvmAllocParams(tagFUNC *func)
         tagSYMBOL *param = arg->sym->root->symbol;
         if (!param)
             assert(L"f:\\dd\\vctools\\compiler\\utc\\src\\p2\\wvm\\mdmiscw.c", 0x86);
-        param->slot = slot++;
+        param->frameOffset_18 = slot++;
         if (((WvmOptions *)tlsContext.module)->flags & 0x1000)
             WvmAttachTypeSigSym(param);
     }

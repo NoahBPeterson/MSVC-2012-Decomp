@@ -1,6 +1,8 @@
 // What the expansions of the intrinsics share: the instruction tuples, their constructors and the small helpers.
 #include "context.h"
 #pragma once
+#include "func.h"
+#include "block.h"
 #include "symbol.h"
 struct tagSYM;
 struct tagSYMBOL;
@@ -37,16 +39,8 @@ extern const unsigned long SymExtractOpcode[];
 extern TupleType g_103fa5bc, g_103fa5c4, g_103fa5cc, g_103fa5dc, g_103fa5e0, g_103fa5e4, g_103fa5e8, g_103fa5ec;
 extern TupleType g_103fa608, g_103fa614;
 
-struct tagBLOCK {
-    char field_0[0x1c];
-    Tuple *first;
-};
 struct FlowGraph {
     tagBLOCK *entry;
-};
-struct tagFUNC {
-    char field_0[8];
-    FlowGraph *graph;
 };
 
 typedef unsigned short wchar16;

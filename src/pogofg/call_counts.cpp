@@ -160,8 +160,8 @@ static __forceinline int IsNoReturnCall(Tuple *t)
         Tuple *callee = t->label_30;
         if (Read_kind(callee) == 4 && SymbolOf(callee)) {
             tagSYMBOL *symbol = SymbolOf(callee);
-            if ((symbol->flags & 0x80) || (ClassOf(symbol) == 4 && MayNotReturn(SymbolOf(callee)) &&
-                                           NeverReturns(SymbolOf(callee)->node)))
+            if ((symbol->flags_u8 & 0x80) || (ClassOf(symbol) == 4 && MayNotReturn(SymbolOf(callee)) &&
+                                           NeverReturns((CallGraphNode *)SymbolOf(callee)->node)))
                 return 1;
         }
     }
@@ -169,7 +169,7 @@ static __forceinline int IsNoReturnCall(Tuple *t)
 }
 
 // Reads what the profile counted at `t`, a call or an intrinsic, and gives it to the block.
-// @ 0x1020bd20 forced prio _number$1 first; reg t463 edx; prio _t$1 last; cjoin _mayNotReturn$10286 _returned$2$10346; prio t478 last; prio t482 last
+// @ 0x1020bd20 forced prio _number$1 first; reg t463 edx; prio _t$1 last; cjoin _mayNotReturn$15492 _returned$2$15550; prio t478 last; prio t482 last
 void PogoFgGatherCallIntrinCounts(tagBLOCK *block, Tuple *t, tagPROBEINFO *probe)
 {
     int number = block->number;

@@ -10,7 +10,7 @@ int HasVaAListName(tagSYM *sym)
     tagSYMBOL *s = sym->symbol;
     if (!s)
         return 0;
-    char *name = (char *)s->field_4;
+    char *name = (char *)s->name_04;
     if (!name)
         return 0;
     return memcmp(name, "va_alist", 9) == 0 || memcmp(name, "_va_alist", 10) == 0;

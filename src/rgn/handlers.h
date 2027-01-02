@@ -1,4 +1,5 @@
 #pragma once
+#include "func.h"
 #include "tuple.h"
 #include "context.h"
 
@@ -48,14 +49,5 @@ struct Block {
 };
 struct Graph {
     Block *entry, *exit;
-};
-struct tagFUNC {
-    char field_0[8];
-    Graph *graph;
-    char field_c[0x20];
-    tagREGION *root;
-    tagREGIONLIST *regions;
-    char field_34[0xb0];
-    unsigned flags;
 };
 tagREGION *RgnMakeRegion(REGIONKIND, Tuple *, int, tagREGION *);
