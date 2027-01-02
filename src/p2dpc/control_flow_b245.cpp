@@ -1,16 +1,13 @@
 // build: ltcg
 // What the emitter knows of the flow graph before it writes the blocks of a function: which blocks a block's
 // text encloses, how each one is left, and which ones need a flag because they are reached from several places.
+#include "arc.h"
 #include "loop.h"
 #include "func.h"
 #include "block.h"
 struct tagBV;
 struct tagFBVNEXTPOS { unsigned field_0, field_4, field_8, field_c; tagBV *bv; };
 enum tagMEMPOOL { FunctionPool = 8 };
-struct tagARC {
-    tagARC *nextOut, *nextIn;
-    tagBLOCK *from, *to;                 // 0x8, 0xc
-};
 void FgFindDominatedGraph(tagFLOWGRAPH *);
 void LgFindReachableGraph(tagFLOWGRAPH *);
 void FgFindPostDominators(tagFUNC *);
@@ -116,7 +113,7 @@ void DPCCodeEmitter::CollectControlFlowInformation()
                 kind = Switch;
             } else {
                 do {
-                    tagBLOCK *to = arc->to;
+                    tagBLOCK *to = arc->destination;
                     if (to->number != number + 1)
                         target = to->number;
                     if (to->number <= number)
@@ -124,7 +121,7 @@ void DPCCodeEmitter::CollectControlFlowInformation()
                     else if (to->number != number + 1) {
                         if (block->loop) {
                             if (to->loop)
-                                kind = (arc->to->loop != block->loop) + 1;
+                                kind = (arc->destination->loop != block->loop) + 1;
                             else
                                 kind = LeavesLoop;
                         } else

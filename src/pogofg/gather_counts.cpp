@@ -39,7 +39,7 @@ void PogoFgCheckCountsAux(tagFUNC *func, int probabilities)
         for (tagBLOCK *block = func->graph->first; block; block = block->next) {
             if (!block->counted)
                 tlsContext.badCounts = 1;
-            for (tagARC *arc = block->succs; arc; arc = arc->nextSucc)
+            for (tagARC *arc = block->succs; arc; arc = arc->nextOut)
                 if (!arc->counted)
                     tlsContext.badCounts = 1;
         }
@@ -60,7 +60,7 @@ void PogoFgCheckCountsAux(tagFUNC *func, int probabilities)
             wrong = 1;
         __int64 sum = 0;
         int known = 0;
-        for (tagARC *arc = block->preds; arc; arc = arc->nextPred) {
+        for (tagARC *arc = block->preds; arc; arc = arc->nextIn) {
             if (!arc->counted)
                 tlsContext.badCounts = 1;
             if (arc->count < 0)
@@ -83,7 +83,7 @@ void PogoFgCheckCountsAux(tagFUNC *func, int probabilities)
         }
         known = 0;
         sum = 0;
-        for (tagARC *arc = block->succs; arc; arc = arc->nextSucc) {
+        for (tagARC *arc = block->succs; arc; arc = arc->nextOut) {
             if (!arc->counted)
                 tlsContext.badCounts = 1;
             sum += arc->count;

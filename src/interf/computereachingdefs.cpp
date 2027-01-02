@@ -1,6 +1,7 @@
 // build: ltcg
 // ComputeReachingDefs: the GEN, KILL, IN and OUT sets of every block and the table of all definitions. The helpers are
 // the sparse bit vector operations that the original has in line.
+#include "arc.h"
 #include "block.h"
 #include "func.h"
 #include "tuple.h"
@@ -20,11 +21,6 @@ struct DEFINFO {
     int field_14;
 };
 
-struct tagARC {
-    int field_0;
-    tagARC *next;
-    tagBLOCK *from;
-};
 struct tagGRAPH {
     tagBLOCK *first;
     char field_4[8];
@@ -303,9 +299,9 @@ DEFINFO *ComputeReachingDefs(tagFUNC *func, unsigned firstDef, unsigned count)
     for (tagBLOCK *seeded = ((tagGRAPH *)func->graph)->firstDfo; seeded; seeded = seeded->nextDfo) {
         int here = seeded->order;
         EmptySet(incoming);
-        for (tagARC *edge = seeded->preds; edge; edge = edge->next) {
-            if (edge->from->order < here)
-                SbvOr(incoming, edge->from->out_3c);
+        for (tagARC *edge = seeded->preds; edge; edge = edge->nextIn) {
+            if (edge->source->order < here)
+                SbvOr(incoming, edge->source->out_3c);
         }
         tagBV *seedIn = seeded->in_38;
         if (!SbvCmp(incoming, seedIn)) {
@@ -330,8 +326,8 @@ DEFINFO *ComputeReachingDefs(tagFUNC *func, unsigned firstDef, unsigned count)
         changed = 0;
         for (tagBLOCK *visited = ((tagGRAPH *)func->graph)->firstDfo; visited; visited = visited->nextDfo) {
             EmptySet(incoming);
-            for (tagARC *pred = visited->preds; pred; pred = pred->next)
-                IncludeSet(incoming, pred->from->out_3c);
+            for (tagARC *pred = visited->preds; pred; pred = pred->nextIn)
+                IncludeSet(incoming, pred->source->out_3c);
             if (!SameSet(incoming, visited->in_38)) {
                 SbvCopy(visited->in_38, incoming);
                 tagBV *ownGen = visited->gen;

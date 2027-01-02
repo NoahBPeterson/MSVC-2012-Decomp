@@ -1,3 +1,4 @@
+#include "arc.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
@@ -8,16 +9,6 @@ CHECKED_READ(graph)
 // Propagates the counts through every scale region, adding the arc around it, and then through the whole graph.
 struct tagPROBEINFO;
 struct tagARC;
-struct tagARC {
-    tagARC *nextSucc;
-    tagARC *nextPred;
-    tagBLOCK *from;
-    tagBLOCK *to;
-    int field_10;
-    int field_14;
-    __int64 count;
-    bool counted;
-};
 #pragma pack(push, 1)
 #pragma pack(pop)
 struct tagPROBEINFO {

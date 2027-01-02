@@ -23,8 +23,8 @@ void PogoFgGenProbabilities(tagFUNC *func)
         int entries = 0;
         int backEdges = 0;
         tagARC *entry = 0;
-        for (tagARC *arc = block->preds; arc; arc = arc->nextPred) {
-            if (arc->from->number >= block->number) {
+        for (tagARC *arc = block->preds; arc; arc = arc->nextIn) {
+            if (arc->source->number >= block->number) {
                 backEdges++;
             } else {
                 entries++;

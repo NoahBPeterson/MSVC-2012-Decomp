@@ -1,15 +1,12 @@
 // build: ltcg
 // Mark successors whose first tuple is available within the requested range.
+#include "arc.h"
 #include "block.h"
 #include "context.h"
 struct tagSYM;
 struct tagNCOLTUPRGN;
 tagNCOLTUPRGN *NColFindFirstOverlappingAvailRegion(tagSYM *, unsigned, unsigned);
 
-struct tagARC {
-    tagARC *nextSucc, *nextPred;
-    tagBLOCK *from, *to;
-};
 struct ClusterSlot {
     unsigned entry, exit, start, stop;
     int marked, passThrough;
@@ -24,8 +21,8 @@ struct BlockData {
 unsigned __fastcall NColMarkSuccessors(unsigned index, tagSYM *reg, unsigned skip, unsigned low, unsigned high)
 {
     unsigned result = index + 1;
-    for (tagARC *edge = tlsContext.blocks[index]->succs; edge; edge = edge->nextSucc) {
-        unsigned block = edge->to->cluster;
+    for (tagARC *edge = tlsContext.blocks[index]->succs; edge; edge = edge->nextOut) {
+        unsigned block = edge->destination->cluster;
         unsigned start = tlsContext.blockData[block].start;
         if (start > high || start < low || !((tagNCOLTUPRGN **&)tlsContext.tls_f678)[start])
             continue;

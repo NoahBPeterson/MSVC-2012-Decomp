@@ -202,9 +202,9 @@ void __fastcall PogoProbeBranches(tagFUNC *func)
         tagARC *taken;
         tagARC *notTaken;
         FgTakenNotTaken(block, &taken, &notTaken);
-        if (types[taken->index] > PAP_COUNTED)
+        if (types[taken->number] > PAP_COUNTED)
             PogoProbeArc(func, block, branch, ARC_TAKEN);
-        if (types[notTaken->index] > PAP_COUNTED)
+        if (types[notTaken->number] > PAP_COUNTED)
             PogoProbeArc(func, block, branch, ARC_FALLTHROUGH);
     }
     if (tlsContext.branchesSplit)

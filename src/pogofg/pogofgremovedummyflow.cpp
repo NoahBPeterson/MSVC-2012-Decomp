@@ -1,4 +1,5 @@
 // Removes the dummy jumps that end blocks, with their edges, and threads the graph again.
+#include "arc.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
@@ -6,16 +7,6 @@
 #include "context.h"
 struct tagPROBEINFO;
 struct tagARC;
-struct tagARC {
-    tagARC *nextSucc;
-    tagARC *nextPred;
-    tagBLOCK *from;
-    tagBLOCK *to;
-    int field_10;
-    int field_14;
-    __int64 count;
-    bool counted;
-};
 #pragma pack(push, 1)
 #pragma pack(pop)
 struct tagPROBEINFO {

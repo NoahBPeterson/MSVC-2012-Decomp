@@ -1,15 +1,9 @@
 // SsaDeriveDomTree (ssa_core.obj): walks the flow graph depth first and links each block to its dominator.
 // build: ltcg
+#include "arc.h"
 #include "bitvector.h"
 #include "context.h"
 #include "block.h"
-
-struct tagARC {
-    tagARC *nextOut;                                // 0x00
-    tagARC *nextIn;                                 // 0x04
-    struct tagBLOCK *source;                        // 0x08
-    struct tagBLOCK *destination;                   // 0x0c
-};
 
 struct SSABLKLIST {
     tagBLOCK *block;                                // 0x00

@@ -1,5 +1,6 @@
 // Functions of ptinl.obj, bp.obj and optimize.obj: the benefit of a partial inline,
 // and Pogo's post-dominator sets.
+#include "arc.h"
 #include "callgraph.h"
 #include "fesymbol.h"
 #include "func.h"
@@ -44,16 +45,6 @@ enum {
 // vector per block, iterated from the exit block backwards.
 
 extern const BitWord BIT_masks[];
-
-struct tagARC {
-    tagARC *nextOut;                 // +0
-    void *field_4;
-    void *field_8;
-    struct tagBLOCK *destination;    // +0xc
-};
-
-
-
 
 tagBV *__fastcall FbvCreate(tagMEMPOOL pool, unsigned long bits);
 void __fastcall FbvSetBit(tagBV *bv, unsigned long bit);

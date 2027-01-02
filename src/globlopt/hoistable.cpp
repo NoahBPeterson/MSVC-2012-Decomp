@@ -1,4 +1,5 @@
 // Marking the conversions in a loop that can be hoisted out of it (globlopt.obj).
+#include "arc.h"
 #include "loop.h"
 #include "block.h"
 #include "bitvector.h"
@@ -51,14 +52,6 @@ public:
 };
 
 
-struct tagARC {
-    char pad_0[4];
-    tagARC *next;                        // 0x04
-    tagBLOCK *block;                        // 0x08
-};
-
-
-
 tagBV *BvAllocPbv(tagMEMPOOL pool);
 void SbvFree(tagBV *bv);
 void SbvSetBit(tagBV *bv, unsigned long bit);
@@ -105,8 +98,8 @@ unsigned char LoptMarkHoistableConverts(tagLOOP *loop)
     for (tagBLOCK *block = loop->first; block != loop->last->next; block = block->next) {
         if (!block->converted) {
             block->converted = NewSet();
-            for (tagARC *pred = block->preds; pred; pred = pred->next) {
-                tagBLOCK *from = pred->block;
+            for (tagARC *pred = block->preds; pred; pred = pred->nextIn) {
+                tagBLOCK *from = pred->source;
                 if (!from->converted)
                     from->converted = SbvCreateFrom(marks);
             }
@@ -143,9 +136,9 @@ unsigned char LoptMarkHoistableConverts(tagLOOP *loop)
         tagARC *pred = block->preds;
         tagBV *set = block->converted;
         if (pred) {
-            SbvCopy(set, pred->block->converted);
-            for (pred = pred->next; pred; pred = pred->next)
-                SbvAnd(set, pred->block->converted);
+            SbvCopy(set, pred->source->converted);
+            for (pred = pred->nextIn; pred; pred = pred->nextIn)
+                SbvAnd(set, pred->source->converted);
         }
         for (Tuple *t = block->first->next; t != block->last; t = t->next)
             if (LoptIsHoistableConvertCandidate(t))

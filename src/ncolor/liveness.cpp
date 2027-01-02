@@ -1,5 +1,6 @@
 // build: /O2
 // Number the tuple positions and solve the backward and forward data-flow equations.
+#include "arc.h"
 #include "block.h"
 #include "loop.h"
 #include "func.h"
@@ -11,10 +12,6 @@
 
 CHECKED_READ(reg)
 
-struct tagARC {
-    tagARC *nextOut, *nextIn;
-    tagBLOCK *from, *to;
-};
 struct tagHOTZONE {
     tagHOTZONE *parent;
     char pad[0x14];
@@ -320,7 +317,7 @@ void NColDoLiveness(tagFUNC *func, unsigned candidates, unsigned tupleCount)
         for (unsigned i = last - 1; i; --i) {
             SbvFreeList(work);
             for (tagARC *edge = state->blocks[i]->succ; edge; edge = edge->nextOut)
-                SbvOr(work, state->blockData[edge->to->number_u].liveIn);
+                SbvOr(work, state->blockData[edge->destination->number_u].liveIn);
             BlockData *data = &state->blockData[i];
             if (!Equal(work, data->liveOut)) {
                 SbvCopy(data->liveOut, work);
@@ -345,7 +342,7 @@ void NColDoLiveness(tagFUNC *func, unsigned candidates, unsigned tupleCount)
         for (unsigned i = 0; i <= last; ++i) {
             SbvFreeList(work);
             for (tagARC *edge = state->blocks[i]->pred; edge; edge = edge->nextIn)
-                SbvOr(work, state->blockData[edge->from->number_u].out);
+                SbvOr(work, state->blockData[edge->source->number_u].out);
             BlockData *data = &state->blockData[i];
             SbvAnd(work, data->liveIn);
             if (!Equal(work, data->in)) {

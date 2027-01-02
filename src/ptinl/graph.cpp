@@ -1,14 +1,9 @@
+#include "arc.h"
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
 
-struct tagARC {
-    tagARC *nextOutgoing;
-    tagARC *nextIncoming;
-    tagBLOCK *source;
-    tagBLOCK *sink;
-};
 enum { Entry = 1 };
 void PtInlCopyExprToAllSuccs(Tuple *, tagBLOCK *, tagBLOCK *);
 Tuple *SduMoveExpr(Tuple *);
@@ -18,7 +13,7 @@ void SduRemoveTree(Tuple *);
 tagBLOCK *PtInlUniqueEntryPred(tagBLOCK *block)
 {
     tagBLOCK *pred = 0;
-    for (tagARC *arc = block->incoming; arc; arc = arc->nextIncoming)
+    for (tagARC *arc = block->incoming; arc; arc = arc->nextIn)
         if (arc->source->flags & Entry)
             pred = arc->source;
     return pred;
@@ -28,7 +23,7 @@ tagBLOCK *PtInlUniqueEntryPred(tagBLOCK *block)
 int PtInlBlockNotRealRmdrEntry(tagBLOCK *block)
 {
     if (!(block->flags & Entry))
-        for (tagARC *arc = block->incoming; arc; arc = arc->nextIncoming)
+        for (tagARC *arc = block->incoming; arc; arc = arc->nextIn)
             if (arc->source->flags & Entry)
                 return 0;
     return 1;
@@ -37,9 +32,9 @@ int PtInlBlockNotRealRmdrEntry(tagBLOCK *block)
 // @ 0x1017d7d0 forced 0,4,5,1,2,3,7,8,6
 int PtInlUnsafeSuccessors(tagBLOCK *block)
 {
-    for (tagARC *arc = block->outgoing; arc; arc = arc->nextOutgoing) {
-        tagARC *incoming = arc->sink->incoming;
-        if (incoming && incoming->nextIncoming)
+    for (tagARC *arc = block->outgoing; arc; arc = arc->nextOut) {
+        tagARC *incoming = arc->destination->incoming;
+        if (incoming && incoming->nextIn)
             return 1;
     }
     return 0;
@@ -49,12 +44,12 @@ int PtInlUnsafeSuccessors(tagBLOCK *block)
 tagBLOCK *PtInlCodeMotionPred(tagBLOCK *block)
 {
     tagBLOCK *pred = 0;
-    for (tagARC *arc = block->incoming; arc; arc = arc->nextIncoming) {
+    for (tagARC *arc = block->incoming; arc; arc = arc->nextIn) {
         if (pred)
             return 0;
         pred = arc->source;
-        for (tagARC *out = pred->outgoing; out; out = out->nextOutgoing) {
-            if (block != out->sink && (out->sink->flags & Entry)) {
+        for (tagARC *out = pred->outgoing; out; out = out->nextOut) {
+            if (block != out->destination && (out->destination->flags & Entry)) {
                 pred = 0;
                 break;
             }
@@ -70,9 +65,9 @@ int PtInlFindRmdrEntry(tagFUNC *func)
         if (!(block->flags & Entry))
             continue;
         tagARC *arc = block->outgoing;
-        if (arc && arc->nextOutgoing) {
-            for (; arc; arc = arc->nextOutgoing)
-                if (!(arc->sink->flags & Entry))
+        if (arc && arc->nextOut) {
+            for (; arc; arc = arc->nextOut)
+                if (!(arc->destination->flags & Entry))
                     return 1;
         }
     }

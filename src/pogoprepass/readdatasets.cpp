@@ -1,5 +1,6 @@
 // Read all profile data sets of a function: its flow graph, its probes and the counts of every path to it.
 // build: ltcg /Ob1
+#include "arc.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
@@ -120,11 +121,6 @@ struct tagPOGODATASET {
     tagBV *callers;                     // +0x40
 };
 
-struct tagARC {
-    tagARC *next;
-    char field_4[0x1c];
-    unsigned char visited;              // +0x20
-};
 struct FuncEntry {
     int field_0[7];
     Tuple *entry;                       // +0x1c
@@ -332,8 +328,8 @@ void PogoPrepReadDataSets(tagFUNC *func)
                 }
                 for (tagBLOCK *block = graph->blocks; block; block = block->next) {
                     block->visited_bc = 0;
-                    for (tagARC *arc = block->arcs; arc; arc = arc->next)
-                        arc->visited = 0;
+                    for (tagARC *arc = block->arcs; arc; arc = arc->nextOut)
+                        arc->counted = 0;
                 }
                 if (!PogoGetProfileCount(0, &graph->blocks->count))
                     continue;

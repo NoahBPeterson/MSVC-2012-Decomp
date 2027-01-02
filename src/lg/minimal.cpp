@@ -1,11 +1,8 @@
+#include "arc.h"
 #include "func.h"
 #include "block.h"
 #include "context.h"
 struct tagLOOP;
-struct tagARC {
-    tagARC *next, *nextPred;
-    tagBLOCK *source;
-};
 enum LG_OPTIONS { MakeLandingPad = 4 };
 int LgFindLoops(tagFUNC *, int);
 void LgFindExitBlocks(tagLOOP *, tagFUNC *, int);
@@ -18,7 +15,7 @@ void LgBuildLoopGraphMinimal(tagFUNC *func, LG_OPTIONS options)
     tlsContext.maxLoopDepth = 0;
     tagBLOCK *block = func->graph->first;
     while (block) {
-        for (tagARC *arc = block->preds; arc; arc = arc->nextPred) {
+        for (tagARC *arc = block->preds; arc; arc = arc->nextIn) {
             if (arc->source->number >= block->number) {
                 LgFindLoops(func, 0);
                 for (tagBLOCK *p = func->graph->first; p; p = p->next)

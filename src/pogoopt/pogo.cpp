@@ -1,5 +1,6 @@
 // build: ltcg
 // Profile-guided optimisation of the flow graph: traces, regions and separate code segments.
+#include "arc.h"
 #include "module.h"
 #include "fesymbol.h"
 #include "block.h"
@@ -97,13 +98,6 @@ struct tagPOGOSEPCODE {
     int field4;
     POGOSEGNODE *blocks;            // 8
     tagPOGOSEPCODE *next;           // c
-};
-
-struct tagARC {
-    tagBLOCK *from;                 // 0
-    tagBLOCK *to;                   // 4
-    tagBLOCK *sink;                 // 8
-    tagBLOCK *source;               // c
 };
 
 struct REGIONNODE {

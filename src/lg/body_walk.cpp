@@ -1,12 +1,8 @@
+#include "arc.h"
 #include "loop.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
-
-struct tagARC {
-    tagARC *nextOutgoing, *nextIncoming;
-    tagBLOCK *source, *sink;
-};
 
 // @ 0x10198360 exact
 void LgMarkNRFLoopBody(tagLOOP *loop, tagBLOCK *first, tagBLOCK *last, tagBLOCK *block)
@@ -14,7 +10,7 @@ void LgMarkNRFLoopBody(tagLOOP *loop, tagBLOCK *first, tagBLOCK *last, tagBLOCK 
     if (block->loop == loop || block->number < first->number || block->number > last->number)
         return;
     block->loop = loop;
-    for (tagARC *arc = block->incoming; arc; arc = arc->nextIncoming)
+    for (tagARC *arc = block->incoming; arc; arc = arc->nextIn)
         LgMarkNRFLoopBody(loop, first, last, arc->source);
 }
 
@@ -26,7 +22,7 @@ int LgB1ReachesB2Search(tagBLOCK *first, tagBLOCK *last, tagBLOCK *block)
     if ((block->flags & 1) || block->number < first->number || block->number > last->number)
         return 0;
     block->flags |= 1;
-    for (tagARC *arc = block->incoming; arc; arc = arc->nextIncoming) {
+    for (tagARC *arc = block->incoming; arc; arc = arc->nextIn) {
         tagBLOCK *pred = arc->source;
         if (pred->loop && pred == pred->loop->landingPad)
             continue;

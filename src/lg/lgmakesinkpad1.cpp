@@ -1,21 +1,10 @@
 // Splits a sink block off a loop's single exit so code can be sunk out of the loop.
+#include "arc.h"
 #include "loop.h"
 #include "block.h"
 #include "func.h"
 #include "tuple.h"
 struct tagARC;
-struct tagARC {
-    tagARC *next;
-    int field_4;
-    int field_8;
-    tagBLOCK *block;
-    int field_10;
-    int field_14;
-    __int64 count;
-    unsigned char counted;
-    char field_21[3];
-    int field_24;
-};
 struct tagGRAPH;
 struct tagGRAPHNODE;
 struct tagGRAPHEDGE;

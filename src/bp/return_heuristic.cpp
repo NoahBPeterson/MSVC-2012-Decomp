@@ -1,11 +1,7 @@
+#include "arc.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
-struct tagARC {
-    tagARC *next;
-    int field_4[2];
-    tagBLOCK *target;
-};
 unsigned char FbvTestBit(tagBV *, unsigned long);
 
 static __forceinline Tuple *Follow(tagBLOCK *&block)
@@ -14,9 +10,9 @@ static __forceinline Tuple *Follow(tagBLOCK *&block)
     do {
         tagARC *edge = block->successors;
         ++i;
-        if (!edge || edge->next)
+        if (!edge || edge->nextOut)
             break;
-        block = edge->target;
+        block = edge->destination;
     } while (i < 5);
     return block->last->prev;
 }

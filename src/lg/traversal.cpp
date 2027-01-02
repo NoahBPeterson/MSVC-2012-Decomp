@@ -1,4 +1,5 @@
 // Loop trees are sibling lists. Transform nested loops before their parents.
+#include "arc.h"
 #include "func.h"
 #include "block.h"
 #include "loop.h"
@@ -6,14 +7,6 @@
 #include "context.h"
 
 struct tagLOOP;
-struct tagARC {
-    tagARC *nextOutgoing;
-    tagARC *nextIncoming;
-    tagBLOCK *source;
-    tagBLOCK *sink;
-};
-
-
 struct LoopExit {
     tagBLOCK *block;
     LoopExit *next;
@@ -103,8 +96,8 @@ void LgFindExitBlocks1(tagLOOP *loop, tagFUNC *, int depth)
             if (tlsContext.maxLoopDepth < depth)
                 tlsContext.maxLoopDepth = depth;
         }
-        for (tagARC *arc = block->outgoing; arc; arc = arc->nextOutgoing) {
-            if (!ContainsBlock(loop, arc->sink)) {
+        for (tagARC *arc = block->outgoing; arc; arc = arc->nextOut) {
+            if (!ContainsBlock(loop, arc->destination)) {
                 LoopExit *exit = (LoopExit *)getmem(3, sizeof(LoopExit));
                 exit->block = block;
                 exit->next = (LoopExit *)loop->exits;
@@ -130,7 +123,7 @@ void LgMarkLoopBody(tagLOOP *loop, tagBLOCK *block)
     if (block->loop == loop || block == loop->header->prev)
         return;
     block->loop = loop;
-    for (tagARC *arc = block->incoming; arc; arc = arc->nextIncoming)
+    for (tagARC *arc = block->incoming; arc; arc = arc->nextIn)
         LgMarkLoopBody(loop, arc->source);
 }
 
@@ -147,7 +140,7 @@ int LgIsLoopBody(tagLOOP *loop, tagBLOCK *block)
 int LgFlowGraphMayHaveLoops(tagFUNC *func)
 {
     for (tagBLOCK *block = func->graph->first; block; block = block->next)
-        for (tagARC *arc = block->incoming; arc; arc = arc->nextIncoming)
+        for (tagARC *arc = block->incoming; arc; arc = arc->nextIn)
             if (arc->source->number >= block->number)
                 return 1;
     return 0;

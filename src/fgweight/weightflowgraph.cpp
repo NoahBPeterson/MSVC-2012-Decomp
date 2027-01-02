@@ -1,15 +1,7 @@
 // Builds the arc index array for a function and weights its flow graph.
+#include "arc.h"
 #include "func.h"
 #include "block.h"
-struct tagARC {
-    tagARC *next;      // 0x00
-    char pad_04[0x20];
-    int id;            // 0x24
-};
-
-
-
-
 enum tagMEMPOOL { FlowGraphPool = 6 };
 
 int __fastcall FgNumberArcs(tagFUNC *func);
@@ -23,8 +15,8 @@ void __fastcall FgWeightFlowGraph(tagFUNC *func)
     int count = FgNumberArcs(func);
     tagARC **arcs = (tagARC **)getmem(FlowGraphPool, count * 4);
     for (tagBLOCK *b = func->blocks->head; b; b = b->next) {
-        for (tagARC *a = b->arcs; a; a = a->next)
-            arcs[a->id] = a;
+        for (tagARC *a = b->arcs; a; a = a->nextOut)
+            arcs[a->number] = a;
     }
     FgWeightGraph(func, arcs, 0);
     freemem(FlowGraphPool);

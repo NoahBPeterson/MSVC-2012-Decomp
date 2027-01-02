@@ -1,16 +1,11 @@
 // Whether a tuple can be moved back to an earlier one without crossing a use or definition on any path.
+#include "arc.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 union tagYMMVALTYPE { unsigned words[8]; };
 enum TyBaseType { TY_NONE };
 enum TyFEAlign { TY_ALIGN };
-struct tagARC {
-    tagARC *next;
-    int field_4;
-    int field_8;
-    tagBLOCK *block;
-};
 Tuple *ItfUseOrDefInRange(Tuple *, Tuple *, Tuple *);
 int PpCanPropagateBackwardStep(Tuple *, tagBLOCK *, Tuple *(*)(Tuple *, Tuple *, Tuple *));
 // @ 0x10185b60 forced 0,1,14/2,4,5,6,7,8,9,10,11,12,13,3
@@ -26,8 +21,8 @@ int PpCanPropagateBackward(Tuple *t, Tuple *to, Tuple *from, Tuple *start, Tuple
     for (tagBLOCK *b = block->prev; b; b = b->prev)
         b->flags &= ~0x100000;
     to->blk->flags |= 0x100000;
-    for (tagARC *e = from->blk->preds_c; e; e = e->next)
-        if (!(e->block->flags & 0x100000) && !PpCanPropagateBackwardStep(t, e->block, ItfUseOrDefInRange))
+    for (tagARC *e = from->blk->preds_c; e; e = e->nextOut)
+        if (!(e->destination->flags & 0x100000) && !PpCanPropagateBackwardStep(t, e->destination, ItfUseOrDefInRange))
             return 0;
     return 1;
 }

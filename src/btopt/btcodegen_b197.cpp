@@ -1,5 +1,6 @@
 // build: ltcg
 // Turns one switch-like group of tests into its cheapest code: a mask test, an arithmetic series or a tree of compares.
+#include "arc.h"
 #include "block.h"
 #include <stdlib.h>
 #include <intrin.h>
@@ -43,14 +44,6 @@ public:
                              Insertion, Tuple *where);
 };
 
-struct tagARC {
-    tagARC *nextOut;
-    tagARC *nextIn;
-    tagBLOCK *source;
-    tagBLOCK *destination;
-    char field_10[8];
-    __int64 count;
-};
 struct SPLIT_REGION {
     __int64 low;
     __int64 high;

@@ -93,7 +93,7 @@ void __fastcall PogoPlaceNonBranchProbes(tagFUNC *func)
             tagBLOCK *rest = FgSplitBlock(func, block, first);
             rest->succs = block->succs;
             block->succs = 0;
-            for (tagARC *arc = rest->succs; arc; arc = arc->nextSucc)
+            for (tagARC *arc = rest->succs; arc; arc = arc->nextOut)
                 arc->source = rest;
             FgAddArc(func, block, rest);
             block->flags |= 0x10;

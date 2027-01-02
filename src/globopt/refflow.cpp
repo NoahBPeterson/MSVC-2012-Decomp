@@ -1,14 +1,8 @@
 // build: ltcg
 // Whether an expression is used or defined along the flow path between two tuples.
+#include "arc.h"
 #include "block.h"
 #include "tuple.h"
-
-struct tagARC {
-    tagARC *nextOut;                        // 0
-    tagARC *nextIn;                         // 4
-    tagBLOCK *source;                       // 8
-    tagBLOCK *destination;                  // 0xc
-};
 
 Tuple *__fastcall ItfUseOrDefInRange(Tuple *a, Tuple *b, Tuple *c);
 

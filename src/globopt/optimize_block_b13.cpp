@@ -6,6 +6,7 @@
 
 // build: /O2
 
+#include "arc.h"
 #include "func.h"
 #include "block.h"
 #include "bitvector.h"
@@ -19,14 +20,6 @@ struct VectorPools {
 
 
 // An arc of the flow graph.
-struct tagARC {
-    tagARC *nextOut;            // 0x00
-    tagARC *nextIn;             // 0x04
-    tagBLOCK *source;           // 0x08
-    tagBLOCK *destination;      // 0x0c
-};
-
-
 char *getmem(unsigned pool, unsigned size);
 void SbvAnd(tagBV *, tagBV *);
 void SbvOr(tagBV *, tagBV *);

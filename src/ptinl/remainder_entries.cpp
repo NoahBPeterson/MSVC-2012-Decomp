@@ -1,11 +1,6 @@
+#include "arc.h"
 #include "func.h"
 #include "block.h"
-struct tagARC {
-    tagARC *nextOut;
-    tagARC *nextIn;
-    tagBLOCK *source;
-    tagBLOCK *destination;
-};
 struct tagBLOCKLIST {
     tagBLOCK *block;
     tagBLOCKLIST *next;

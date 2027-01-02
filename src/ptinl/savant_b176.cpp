@@ -1,5 +1,6 @@
 // build: /Zc:wchar_t-
 // Functions of ptinl.obj and codew.obj (batch 176).
+#include "arc.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
@@ -13,12 +14,6 @@ CHECKED_READ(field_28)
 
 struct tagBV;
 struct tagARC;
-struct tagARC {
-    tagARC *nextOut;            // 0x00
-    tagARC *nextIn;             // 0x04
-    tagBLOCK *source;           // 0x08
-    tagBLOCK *destination;      // 0x0c
-};
 struct tagBLOCKLIST {
     tagBLOCK *block;            // 0x00
     tagBLOCKLIST *next;         // 0x04

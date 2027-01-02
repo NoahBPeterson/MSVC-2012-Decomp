@@ -1,5 +1,6 @@
 // build: ltcg
 // Propagates the definition sets forward over the blocks until nothing changes, minding loop headers.
+#include "arc.h"
 #include "block.h"
 #include "bitvector.h"
 
@@ -13,13 +14,6 @@ struct tagNATURALLOOP {
     tagBLOCKLIST *headers;
     int field_10;
     tagBLOCK *preheader;
-};
-struct tagARC {
-    int field_0;
-    tagARC *next;
-    tagBLOCK *pred;
-    tagBLOCK *succ;
-    unsigned char flags;
 };
 tagBV *BvAllocPbv(tagMEMPOOL);
 void SbvCopy(tagBV *, tagBV *);
@@ -64,13 +58,13 @@ void PropagateSetsForwards(tagBLOCK *blocks, int)
         changed = 0;
         for (b = blocks->next; b; b = b->next) {
             SbvFreeList(set);
-            for (tagARC *e = b->preds; e; e = e->next)
-                if ((e->flags & 1)
-                    && !(b->loop_b0 && b->loop_b0->headers->block == b && e->pred->loop_b0 && e->pred->loop_b0 == b->loop_b0)) {
-                    tagNATURALLOOP *from = e->pred->loop_b0;
-                    if (from && !LpIsParentLoop(e->succ->loop_b0, from))
+            for (tagARC *e = b->preds; e; e = e->nextIn)
+                if ((e->flags_u8 & 1)
+                    && !(b->loop_b0 && b->loop_b0->headers->block == b && e->source->loop_b0 && e->source->loop_b0 == b->loop_b0)) {
+                    tagNATURALLOOP *from = e->source->loop_b0;
+                    if (from && !LpIsParentLoop(e->destination->loop_b0, from))
                         SbvOr(set, from->preheader->out_3c);
-                    SbvOr(set, e->pred->out_3c);
+                    SbvOr(set, e->source->out_3c);
                 }
             SbvAnd(set, b->mask);
             if (!SbvCmp(set, b->in_38)) {

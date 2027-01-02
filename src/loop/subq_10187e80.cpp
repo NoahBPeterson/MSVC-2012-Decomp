@@ -1,9 +1,9 @@
 // LpFindNaturalLoop from loop.obj: builds the natural loop of a back edge
 // by walking predecessors from the latch. The worklist cells are recycled through TLS.
+#include "arc.h"
 #include "block.h"
 #include "context.h"
 struct tagBLOCK; struct tagFUNC;
-struct tagARC { int field_0; tagARC *next_pred; tagBLOCK *src; };
 struct LoopBlock { tagBLOCK *block; LoopBlock *next; int field_8; };
 struct tagNATURALLOOP {
     tagNATURALLOOP *outer;          // 0x00
@@ -48,8 +48,8 @@ tagNATURALLOOP *__fastcall LpFindNaturalLoop(tagFUNC *f, tagBLOCK *header, tagBL
         pending = top->next;
         top->next = tlsContext.tls_ed58;
         tlsContext.tls_ed58 = top;
-        for (tagARC *e = b->preds; e != 0; e = e->next_pred) {
-            tagBLOCK *p = e->src;
+        for (tagARC *e = b->preds; e != 0; e = e->nextIn) {
+            tagBLOCK *p = e->source;
             if (p->number == -1)
                 continue;
             if (!InLoop(p, lp)) {

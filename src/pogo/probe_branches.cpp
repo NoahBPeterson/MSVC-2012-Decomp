@@ -81,8 +81,8 @@ void __fastcall PogoProbeArc(tagFUNC *func, tagBLOCK *block, Tuple *branch, POGO
         Tuple *reference = branch->src;
         Tuple *label = ((tagSYMBOL *)reference->sym)->label;
         tagARC *edge = (tagARC *)GrFindEdge((tagGRAPHNODE *)block, (tagGRAPHNODE *)BlockOf(label->prev));
-        tagBLOCK *sink = edge->sink;
-        if (sink->preds && !sink->preds->nextPred && StorageOf(label) != 0x53) {
+        tagBLOCK *sink = edge->destination;
+        if (sink->preds && !sink->preds->nextIn && StorageOf(label) != 0x53) {
             where = ((tagSYMBOL *)reference->sym)->label;
         } else {
             // Others reach the target too: the probe gets a place of its own in front of it.

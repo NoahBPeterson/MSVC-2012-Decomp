@@ -1,4 +1,5 @@
 // Gives the counts of a data set to the arcs of the function's flow graph and to the layout's call edges.
+#include "arc.h"
 #include "callgraph.h"
 #include "fesymbol.h"
 #include "func.h"
@@ -26,14 +27,6 @@ struct tagPOGODATASET {
     __int64 *blocks;                    // +0x1c
     int field_20[5];
     tagPROBEINFO *values;               // +0x34
-};
-struct tagARC {
-    char field_0[0x10];
-    int block;                          // +0x10, the number of the block the arc leaves, from 1
-    int field_14;
-    tagPROBEINFO *probe;                // +0x18
-    char field_1c[0x28 - 0x1c];
-    __int64 count;                      // +0x28
 };
 struct tagARCLIST {
     tagARC *arc;                        // +0x00
@@ -105,7 +98,7 @@ void PogoPrepAddDataSetArcs(tagSYMBOL *sym, tagFLOWGRAPH *fg, tagPOGODATASET *ds
             if (l->flags & 1)
                 continue;
             tagARC *arc = l->arc;
-            int block = arc->block;
+            int block = arc->field_10;
             if (arc->probe && values) {
                 PogoPrepMergeValueInfo(values, arc->probe);
             } else {
@@ -119,7 +112,7 @@ void PogoPrepAddDataSetArcs(tagSYMBOL *sym, tagFLOWGRAPH *fg, tagPOGODATASET *ds
                         PogoLayoutAddArc(sym, callee, count);
                 }
             }
-            count -= arc->count;
+            count -= arc->probability;
         }
     }
     ds->values = values;

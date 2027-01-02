@@ -1,15 +1,10 @@
 // Enters an arc into the exit lists of the loops it leaves, or follows the arcs before it to find the exits.
+#include "arc.h"
 #include "loop.h"
 #include "func.h"
 #include "block.h"
 #include "context.h"
 struct tagARC;
-struct tagARC {
-    tagARC *next, *nextIncoming;
-    tagBLOCK *from, *to;
-    char field_10[0x14];
-    int id;
-};
 char *getmem(unsigned, unsigned);
 struct ExitArc {
     ExitArc *next;
@@ -25,9 +20,9 @@ LoopExitStruct *WGFindLoop(tagLOOP *);
 // @ 0x10199210 forced 0,3,4,1,5,6,7,9,16,2,10,11,12,13,14,15~,8; frame align on
 void WGIdentifyLoopExits(tagARC *arc, tagLOOP *loop, tagLOOP *outer)
 {
-    arc->to->flags |= 1;
-    for (tagARC *a = arc->from->outgoing; a; a = a->next) {
-        if (!(a->to->flags & 1)) {
+    arc->destination->flags |= 1;
+    for (tagARC *a = arc->source->outgoing; a; a = a->nextOut) {
+        if (!(a->destination->flags & 1)) {
             for (;;) {
                 LoopExitStruct *exits = WGFindLoop(loop);
                 if (!exits) {
@@ -44,15 +39,15 @@ void WGIdentifyLoopExits(tagARC *arc, tagLOOP *loop, tagLOOP *outer)
                 exits->arcs = item;
                 if (loop == outer) {
                     item->isLast = 1;
-                    tlsContext.lastExits[arc->id] = 1;
+                    tlsContext.lastExits[arc->number] = 1;
                     return;
                 }
                 loop = loop->parent;
             }
         }
     }
-    for (tagARC *a = arc->from->outgoing; a; a = a->next)
-        tlsContext.lastExits[a->id] = 0;
-    for (tagARC *a = arc->from->incoming; a; a = a->nextIncoming)
+    for (tagARC *a = arc->source->outgoing; a; a = a->nextOut)
+        tlsContext.lastExits[a->number] = 0;
+    for (tagARC *a = arc->source->incoming; a; a = a->nextIn)
         WGIdentifyLoopExits(a, loop, outer);
 }

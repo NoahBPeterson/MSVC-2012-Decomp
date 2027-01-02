@@ -134,8 +134,8 @@ void PogoFgFixRedirectedCompare(Tuple *from, Tuple *branch, int taken, int falls
             int allDead = 1;
             int onlyBranches = 1;
             int anyJump = 0;
-            for (tagARC *arc = block->preds; arc; arc = arc->nextPred) {
-                Tuple *last = arc->from->last->prev;
+            for (tagARC *arc = block->preds; arc; arc = arc->nextIn) {
+                Tuple *last = arc->source->last->prev;
                 if (Read_kind(last) != KIND_BRANCH) {
                     allDead = 0;
                     break;

@@ -1,5 +1,6 @@
 // build: /O2
 // Adding all control-flow arcs to a flow graph.
+#include "arc.h"
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
@@ -7,19 +8,6 @@
 
 char *__fastcall getmem(unsigned pool, unsigned size);
 
-struct tagARC {
-    tagARC *nextOut;               // 0x00
-    tagARC *nextIn;                // 0x04
-    tagBLOCK *source;              // 0x08
-    tagBLOCK *destination;         // 0x0c
-    int field_10;
-    int field_14;
-    int field_18;
-    int field_1c;
-    unsigned char field_20;
-    char pad_21[3];
-    int field_24;
-};
 #pragma pack(push, 1)
 struct LabelInfo {
     char pad_0[0x47];
@@ -58,10 +46,10 @@ static __forceinline void Link(tagARC *arc, tagBLOCK *from, tagBLOCK *to)
     from->outgoing = arc;
     to->incoming = arc;
     arc->field_10 = 0;
-    arc->field_20 = 0;
-    arc->field_18 = 0;
-    arc->field_1c = 0;
-    arc->field_24 = -1;
+    arc->counted = 0;
+    arc->countLo = 0;
+    arc->countHi = 0;
+    arc->number = -1;
 }
 
 // @ 0x101099a0 forced 0,1,38,2,3,4,5,6,7,8,35,9,10,11,12,13,14,15,16,32,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,37~,34~,40,36,33,39/41,42,43,44,45,46,47,48,49,50,51,52,53; counts entry=100000 fill L3#1=1/50 L6#1=60/40 L7#1=1/6 L9#1=95/5 L11#1=90/10 L15#1=1/0 L29#1=90/10 L38#1=40/60 L38#2=1/1 L38#3=1/1 L42#1=40/60 L46#1=90/10 L55#1=1/10 L66#1=85/15 L66#2=50/50 L66#3=99/1 L80#1=20/80 L80#2=20/80 L80#3=1/0 switch@L68=0:3000,2:80000,4:5000,9:5000; frame align pad; reg ref$1 edi; reg added$1 edx; reg arc$1 edx; reg in$1 ecx; prio from$1 last; prio __tls_index$1 last; prio __tls_array$1 last; prio t$1 first; reg t629 eax; reg t630 eax; reg t633 eax; reg t634 eax

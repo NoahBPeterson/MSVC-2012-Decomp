@@ -1,9 +1,6 @@
+#include "arc.h"
 #include "block.h"
 struct tagBV;
-struct tagARC {
-    tagARC *next, *nextPred;
-    tagBLOCK *source, *target;
-};
 struct tagSHRINKLOC {
     tagSHRINKLOC *next;
     tagBLOCK *block;
@@ -21,7 +18,7 @@ int Dominates(tagSHRINKLOC *a, tagSHRINKLOC *b)
     tagARC *arc = a->arc;
     if (!arc || arc == b->arc)
         return 1;
-    tagBLOCK *target = arc->target;
+    tagBLOCK *target = arc->destination;
     unsigned long number = target->number_u;
     if (!FbvTestBit(dom, number))
         return 0;
@@ -31,7 +28,7 @@ int Dominates(tagSHRINKLOC *a, tagSHRINKLOC *b)
         do {
             if (p->source != source && !FbvTestBit(p->source->dominators, number))
                 return 0;
-            p = p->nextPred;
+            p = p->nextIn;
         } while (p);
     }
     return 1;

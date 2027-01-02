@@ -1,6 +1,7 @@
 // build: /O2 /Oy-
 // Backward "may be used before set" propagation for the uninitialised-variable
 // warning pass: one sparse bit vector per block, iterated to a fixed point.
+#include "arc.h"
 #include "block.h"
 #include "tuple.h"
 #include "bitvector.h"
@@ -21,13 +22,6 @@ static __forceinline Tuple *PrevOf(Tuple *t)
     __assume(t != 0);
     return prev;
 }
-
-struct tagARC {
-    tagARC *nextOut, *nextIn;
-    tagBLOCK *source, *destination;
-    unsigned char flags;                           // 0x10
-};
-
 
 struct LoopBlock {
     tagBLOCK *block;
@@ -323,7 +317,7 @@ void PropagateSetsBackwards(tagBLOCK *last)
         for (b = last->prev; b; b = b->prev) {
             FreeBits(set);
             for (tagARC *a = b->outgoing; a; a = a->nextOut) {
-                if (!(a->flags & 1))
+                if (!(a->flags_u8 & 1))
                     continue;
                 if (b->end && PrevOf(b->end) && PrevOf(b->end)->opcode == 0x54e)
                     continue;

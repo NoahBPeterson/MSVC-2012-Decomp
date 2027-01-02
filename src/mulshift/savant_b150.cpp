@@ -1,5 +1,6 @@
 // Batch 150: mulshift.obj, ptinl.obj and dbg.obj.
 // The Tuple layout is the one in tuple.h; tagSYM is sym.h's, tagBLOCK/tagARC/tagFLOWGRAPH are the flow graph's.
+#include "arc.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
@@ -48,14 +49,6 @@ void __fastcall MsCreateRealCopy(Tuple **pp, Tuple **out, int unused)
 }
 
 // The flow graph as partial inlining sees it.
-
-
-struct tagARC {
-    tagARC *nextOut;                                // 0x00
-    tagARC *nextIn;                                 // 0x04
-    tagBLOCK *source;                               // 0x08
-    tagBLOCK *sink;                                 // 0x0c
-};
 
 
 int __fastcall PtInlThwartedTup(tagFUNC *fn, Tuple *t, int *out);
@@ -113,7 +106,7 @@ int __fastcall PtInlFindOneInlineeTail(tagFUNC *fn, tagBLOCK *blk, int *out)
         if (!b->outgoing || b->outgoing->nextOut || found)
             break;
         b->flags |= 2;
-        b = b->outgoing->sink;
+        b = b->outgoing->destination;
     }
 
     tagFLOWGRAPH *graph = fn->graph;
@@ -125,7 +118,7 @@ int __fastcall PtInlFindOneInlineeTail(tagFUNC *fn, tagBLOCK *blk, int *out)
         p->flags &= ~2;
         if (!p->outgoing)
             break;
-        p = p->outgoing->sink;
+        p = p->outgoing->destination;
     }
     return isLast;
 }

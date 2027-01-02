@@ -1,15 +1,11 @@
 // Post-dominator sets, one bit per block. The bit-vector primitives are expanded here as in bitvect/.
+#include "arc.h"
 #include "func.h"
 #include "block.h"
 #include "bitvector.h"
 #include "context.h"
 extern const BitWord BIT_masks[];
 extern const BitWord BIT_clear_masks[];
-struct tagARC {
-    tagARC *nextOut, *nextIn;
-    tagBLOCK *source, *destination;
-};
-
 enum tagMEMPOOL;
 tagBV *FbvCreate(tagMEMPOOL pool, unsigned long bits);
 tagBV *BvAllocPbv(tagMEMPOOL pool);

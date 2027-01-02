@@ -1,4 +1,5 @@
 // Two directional intersections for the floating-point entry-load pass.
+#include "arc.h"
 #include "func.h"
 #include "block.h"
 #include "bitvector.h"
@@ -14,13 +15,6 @@ void __fastcall SbvAnd(tagBV *dst, tagBV *src);
 void __fastcall SbvOr(tagBV *dst, tagBV *src);
 void __fastcall SbvMinus(tagBV *dst, tagBV *src);
 void __fastcall SbvUnionMinus(tagBV *dst, tagBV *a, tagBV *b, tagBV *c);
-
-struct tagARC {
-    tagARC *nextOut;
-    tagARC *nextIn;
-    tagBLOCK *from;
-    tagBLOCK *to;
-};
 
 static __forceinline tagBV *NewSet()
 {
@@ -45,7 +39,7 @@ void __fastcall GrgAvoidFpEnterloads(tagFUNC *fn)
         SbvFreeList(acc);
         int first = 1;
         for (tagARC *arc = block->incoming; arc; arc = arc->nextIn) {
-            tagBLOCK *pred = arc->from;
+            tagBLOCK *pred = arc->source;
             if (block->number == -1 || pred->number == -1 || block->number > pred->number) {
                 if (first) {
                     SbvCopy(acc, pred->field_3c);
@@ -71,7 +65,7 @@ void __fastcall GrgAvoidFpEnterloads(tagFUNC *fn)
         SbvFreeList(acc);
         int first = 1;
         for (tagARC *arc = current->outgoing; arc; arc = arc->nextOut) {
-            tagBLOCK *succ = arc->to;
+            tagBLOCK *succ = arc->destination;
             if (current->number == -1 || succ->number == -1 || current->number < succ->number) {
                 if (first) {
                     SbvCopy(acc, succ->liveIn);

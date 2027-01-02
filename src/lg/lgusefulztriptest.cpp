@@ -1,22 +1,11 @@
 // build: ltcg
 // Whether a zero-trip test in front of a loop is worth keeping, and inverts the jump when the loop body follows at once.
+#include "arc.h"
 #include "loop.h"
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
 struct tagARC;
-struct tagARC {
-    tagARC *next;
-    int field_4;
-    int field_8;
-    tagBLOCK *block;
-    int field_10;
-    int field_14;
-    __int64 count;
-    unsigned char counted;
-    char field_21[3];
-    int field_24;
-};
 struct tagGRAPH;
 tagBLOCK *FgJumpInvert(tagBLOCK *, tagFUNC *);
 void FgTakenNotTaken(tagBLOCK *, tagARC **, tagARC **);
@@ -66,7 +55,7 @@ int LgUsefulZtripTest(tagFUNC *func, tagLOOP *loop, tagBLOCK *pre, tagBLOCK *hea
     if (t->kind == 0x11 && (t->field_3c || IsCondJump(t->opcode))) {
         tagARC *taken, *notTaken;
         FgTakenNotTaken(header->prev, &taken, &notTaken);
-        if (taken->block->loop == header->loop->parent)
+        if (taken->destination->loop == header->loop->parent)
             return 0;
     }
     return 1;

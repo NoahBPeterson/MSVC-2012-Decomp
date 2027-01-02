@@ -1,6 +1,7 @@
 // The probe information of a tuple (Tuple::field_28) and the compiler structures the probe code reads, for the pogo.obj
 // functions in probe_info.cpp and probe_place.cpp. Offsets are read off the code of 17.00.61030.
 #pragma once
+#include "arc.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
@@ -205,16 +206,6 @@ struct CallGraphNodeData {
 };
 #pragma pack(pop)
 
-struct tagARC {
-    tagARC *nextSucc;                                   // 0x0   in the source's list
-    tagARC *nextPred;                                   // 0x4   in the sink's list
-    tagBLOCK *source;                                   // 0x8
-    tagBLOCK *sink;                                     // 0xc
-    int field_10[2];
-    __int64 count;                                      // 0x18
-    unsigned char counted;                              // 0x20
-    int index;                                          // 0x24
-};
 struct LoopExit {
     int field_0;
     LoopExit *next;                                     // 0x4

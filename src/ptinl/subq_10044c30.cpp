@@ -1,16 +1,11 @@
 // build: ltcg
 // Redirects an arc to a new block: rewrites the branch that reaches the old
 // destination (or breaks the fall-through and inserts a jump).
+#include "arc.h"
 #include "tuple.h"
 #include "block.h"
 struct tagFUNC;
 
-
-struct tagARC {
-    char pad_00[8];
-    struct tagBLOCK *source;        // 0x08
-    struct tagBLOCK *destination;   // 0x0c
-};
 
 struct tagSYMBOL;
 

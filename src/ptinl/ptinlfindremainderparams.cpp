@@ -1,10 +1,10 @@
 // build: ltcg
 // Finds the parameter sets that the remainder of a partially inlined function needs.
+#include "arc.h"
 #include "func.h"
 #include "block.h"
 #include "bitvector.h"
 #include "tuple.h"
-struct tagARC { tagARC *nextOut; tagARC *nextIn; tagBLOCK *source; tagBLOCK *sink; };
 enum tagMEMPOOL { POOL_9 = 9 };
 tagBV *BvAllocPbv(tagMEMPOOL);
 static __forceinline tagBV *NewSet()

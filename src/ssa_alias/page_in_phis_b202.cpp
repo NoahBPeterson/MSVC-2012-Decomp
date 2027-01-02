@@ -1,5 +1,6 @@
 // build: ltcg /O2
 // SsaGoptPageInPhis (ssa_alias.obj): the phis at the start of a block, for the names that wait there.
+#include "arc.h"
 #include "block.h"
 #include "bitvector.h"
 #include <intrin.h>
@@ -61,10 +62,6 @@ public:
     __forceinline OpTuple() : Tuple(12) {}
 };
 
-struct tagARC {
-    tagARC *nextOut;                                    // 0x00
-    tagARC *nextIn;                                     // 0x04
-};
 struct tagOPTRENAME {
     int state;                                          // 0x00, 3: killed
     tagBLOCK *block;                                    // 0x04

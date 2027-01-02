@@ -1,6 +1,7 @@
 // build: ltcg
 // WrnLookforCrossPtrSuccessPath: follow an uninitialised argument through its uses to a
 // cross-pointer success path, collecting the blocks of those paths in *out.
+#include "arc.h"
 #include "fesymbol.h"
 #include "block.h"
 #include "symbol.h"
@@ -15,11 +16,6 @@ CHECKED_READ(kind)
 enum tagMEMPOOL { POOL_FLOW = 8 };
 struct _WPAANALYSIS { tagBV *uninitArgs; };
 // One edge of the flow graph.
-struct tagARC {
-    tagARC *next;             // 0
-    char field_4[8];
-    tagBLOCK *block;           // 0xc
-};
 struct tagBLOCKLIST {
     tagBLOCK *block;           // 0
     tagBLOCKLIST *next;       // 4
@@ -125,8 +121,8 @@ static __forceinline int FindMultipleUse(Tuple *t, tagSYM *sym, tagTUPLELIST **l
             }
         }
         bool fromReached = SbvTestBit(reached, number) != 0;
-        for (tagARC *succ = block->succs; succ; succ = succ->next)
-            SbvSetBit(fromReached ? reached : killed, succ->block->number_u);
+        for (tagARC *succ = block->succs; succ; succ = succ->nextOut)
+            SbvSetBit(fromReached ? reached : killed, succ->destination->number_u);
         block = block->next;
     } while (block);
     return found;

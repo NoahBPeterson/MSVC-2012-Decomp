@@ -1,4 +1,5 @@
 // Save and restore locations of callee-saved registers around blocks (shrink-wrapping). From misc.obj.
+#include "arc.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
@@ -10,16 +11,6 @@ class Tuple;
 struct tagARC;
 struct tagSHRINKLOC;
 struct tagBV;
-
-
-struct tagARC {
-    tagARC *next;               // 0x00
-    tagARC *nextPred;           // 0x04
-    tagBLOCK *source;           // 0x08
-    tagBLOCK *target;           // 0x0c
-};
-
-
 
 
 enum SWLOC_ENUM { SWLOC_0 };
@@ -59,7 +50,7 @@ void __fastcall MscSWSaveRestoreLoc(tagFUNC *f, tagSHRINKLOC **saves, tagSHRINKL
         tagARC *e = b->preds;
         if (e) {
             all = ~0u;
-            for (; e; e = e->nextPred) {
+            for (; e; e = e->nextIn) {
                 any |= e->source->spIn;
                 all &= e->source->spIn;
             }
@@ -73,13 +64,13 @@ void __fastcall MscSWSaveRestoreLoc(tagFUNC *f, tagSHRINKLOC **saves, tagSHRINKL
                 if (!(any & BitOf(reg))) {
                     MscAddSWLocToList(&saves[reg], reg, b, 0, SWLOC_0, 0);
                 } else {
-                    for (tagARC *e = b->preds; e; e = e->nextPred) {
+                    for (tagARC *e = b->preds; e; e = e->nextIn) {
                         tagBLOCK *from = e->source;
                         if (from->spIn & BitOf(reg))
                             continue;
-                        if (from->succs && !from->succs->next)
+                        if (from->succs && !from->succs->nextOut)
                             MscAddSWLocToList(&saves[reg], reg, from, 0, SWLOC_0, 0);
-                        else if (from->number_u == e->target->number_u - 1)
+                        else if (from->number_u == e->destination->number_u - 1)
                             MscAddSWLocToList(&saves[reg], reg, from, e, SWLOC_0, 0);
                         else
                             MscAddSWLocToList(&saves[reg], reg, 0, e, SWLOC_0, 0);
@@ -93,9 +84,9 @@ void __fastcall MscSWSaveRestoreLoc(tagFUNC *f, tagSHRINKLOC **saves, tagSHRINKL
         e = b->succs;
         if (e) {
             allOut = ~0u;
-            for (; e; e = e->next) {
-                anyOut |= e->target->spIn;
-                allOut &= e->target->spIn;
+            for (; e; e = e->nextOut) {
+                anyOut |= e->destination->spIn;
+                allOut &= e->destination->spIn;
             }
         } else if (exits && FbvTestBit(exits, b->number_u)) {
             continue;
@@ -114,15 +105,15 @@ void __fastcall MscSWSaveRestoreLoc(tagFUNC *f, tagSHRINKLOC **saves, tagSHRINKL
                         continue;
                     }
                 }
-                for (tagARC *e = b->succs; e; e = e->next) {
-                    tagBLOCK *to = e->target;
+                for (tagARC *e = b->succs; e; e = e->nextOut) {
+                    tagBLOCK *to = e->destination;
                     if (to->spIn & BitOf(reg))
                         continue;
                     if (!to->succs && to != f->graph->last)
                         continue;
-                    if (to->preds && !to->preds->nextPred && MscSWRestoreAtEndOfBlock(reg, to))
-                        MscAddSWLocToList(&restores[reg], reg, e->target, 0, SWLOC_0, exits);
-                    else if (e->source->number_u == e->target->number_u - 1)
+                    if (to->preds && !to->preds->nextIn && MscSWRestoreAtEndOfBlock(reg, to))
+                        MscAddSWLocToList(&restores[reg], reg, e->destination, 0, SWLOC_0, exits);
+                    else if (e->source->number_u == e->destination->number_u - 1)
                         MscAddSWLocToList(&restores[reg], reg, e->source, e, SWLOC_0, exits);
                     else
                         MscAddSWLocToList(&restores[reg], reg, 0, e, SWLOC_0, exits);

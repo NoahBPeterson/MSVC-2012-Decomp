@@ -2,21 +2,11 @@
 // WGWeightFG: gives the arcs of a flow graph counts, from the entry down. A block passes on what comes in, the entry of
 // a loop ten times that; what the loop's exits still lack is shared out between them first. Up to three passes, as an
 // arc may be reached before the blocks in front of it are known; the arcs still without a count then get the entry's.
+#include "arc.h"
 #include "loop.h"
 #include "func.h"
 #include "block.h"
 #include "context.h"
-struct tagARC {
-    tagARC *next;               // 0x00
-    tagARC *nextIncoming;       // 0x04
-    tagBLOCK *from;             // 0x08
-    tagBLOCK *to;               // 0x0c
-    char field_10[8];
-    __int64 count;              // 0x18
-    unsigned char hasCount;     // 0x20
-    char field_21[3];
-    int id;                     // 0x24
-};
 struct ExitArc {
     ExitArc *next;              // 0x00
     tagARC *arc;                // 0x04
@@ -42,9 +32,9 @@ __declspec(noinline) LoopExitStruct *__fastcall WGFindLoop(tagLOOP *loop)
 __declspec(noinline) void __fastcall FgTakenNotTaken(tagBLOCK *block, tagARC **taken, tagARC **notTaken)
 {
     tagARC *first = block->outgoing;
-    tagARC *second = first->next;
+    tagARC *second = first->nextOut;
     *taken = first;
-    tagBLOCK *destination = second->to;
+    tagBLOCK *destination = second->destination;
     *notTaken = second;
     if (destination != block->next) {
         *taken = second;
@@ -65,7 +55,7 @@ static __forceinline CContext *GetState()
 
 static __forceinline bool IsBackArc(const tagARC *arc)
 {
-    return GetState()->backArcs[arc->id] != 0;
+    return GetState()->backArcs[arc->number] != 0;
 }
 
 enum { ENTRY_COUNT = 100000000 };
@@ -75,15 +65,15 @@ void __fastcall WGWeightFG(tagFUNC *func, int zeroTrip)
 {
     for (tagBLOCK *b = func->graph->first; b; b = b->next) {
         b->hasCount = 0;
-        for (tagARC *a = b->outgoing; a; a = a->next)
-            a->hasCount = 0;
+        for (tagARC *a = b->outgoing; a; a = a->nextOut)
+            a->counted = 0;
     }
     tagBLOCK *entry = func->graph->first;
     entry->hasCount = 1;
     entry->count = ENTRY_COUNT;
     tagARC *first = entry->outgoing;
     first->count = ENTRY_COUNT;
-    first->hasCount = 1;
+    first->counted = 1;
 
     int unknown = 1;
     int pass = 0;
@@ -93,8 +83,8 @@ void __fastcall WGWeightFG(tagFUNC *func, int zeroTrip)
             __int64 total = 0;
             int missing = 0;
             unsigned open;                  // arcs that still lack a count
-            for (tagARC *a = b->incoming; a; a = a->nextIncoming) {
-                if (a->hasCount)
+            for (tagARC *a = b->incoming; a; a = a->nextIn) {
+                if (a->counted)
                     total += a->count;
                 else
                     missing = 1;
@@ -107,9 +97,9 @@ void __fastcall WGWeightFG(tagFUNC *func, int zeroTrip)
                     open = 0;
                     __int64 rest = total;
                     do {
-                        if (IsLast(e) && !e->arc->hasCount)
+                        if (IsLast(e) && !e->arc->counted)
                             open++;
-                        else if (!IsLast(e) && e->arc->hasCount)
+                        else if (!IsLast(e) && e->arc->counted)
                             rest -= e->arc->count;
                         e = e->next;
                     } while (e);
@@ -118,11 +108,11 @@ void __fastcall WGWeightFG(tagFUNC *func, int zeroTrip)
                     if (open) {
                         __int64 share = rest / open;
                         for (; list; list = list->next) {
-                            if (IsLast(list) && !list->arc->hasCount) {
+                            if (IsLast(list) && !list->arc->counted) {
                                 if (open == 1)
                                     share = rest;
                                 list->arc->count = share;
-                                list->arc->hasCount = 1;
+                                list->arc->counted = 1;
                                 rest -= share;
                                 open--;
                             }
@@ -133,7 +123,7 @@ void __fastcall WGWeightFG(tagFUNC *func, int zeroTrip)
                     total *= 10;
                 if (exits && !(b->loop->flags_4c & 1)) {
                     for (ExitArc *e = exits->arcs; e; e = e->next) {
-                        if (!IsLast(e) && e->arc->hasCount)
+                        if (!IsLast(e) && e->arc->counted)
                             total += e->arc->count;
                     }
                 }
@@ -144,8 +134,8 @@ void __fastcall WGWeightFG(tagFUNC *func, int zeroTrip)
 
             open = 0;
             tagARC *a;
-            for (a = b->outgoing; a; a = a->next) {
-                if (a->hasCount)
+            for (a = b->outgoing; a; a = a->nextOut) {
+                if (a->counted)
                     total -= a->count;
                 else
                     open++;
@@ -160,27 +150,27 @@ void __fastcall WGWeightFG(tagFUNC *func, int zeroTrip)
                 FgTakenNotTaken(b, &taken, &notTaken);
                 __int64 share = total * 10 / 100;
                 taken->count = share;
-                taken->hasCount = 1;
+                taken->counted = 1;
                 total -= share;
                 notTaken->count = total;
-                notTaken->hasCount = 1;
+                notTaken->counted = 1;
             } else {
                 __int64 share = total / open;
-                for (a = b->outgoing; a; a = a->next) {
-                    if (a->hasCount)
+                for (a = b->outgoing; a; a = a->nextOut) {
+                    if (a->counted)
                         continue;
                     if (open == 1)
                         share = total;
                     a->count = share;
-                    a->hasCount = 1;
+                    a->counted = 1;
                     if (IsBackArc(a)) {
                         tagARC *next = a;
-                        while (next->to->outgoing) {
-                            next = next->to->outgoing;
-                            if (next->next || !IsBackArc(next))
+                        while (next->destination->outgoing) {
+                            next = next->destination->outgoing;
+                            if (next->nextOut || !IsBackArc(next))
                                 break;
                             next->count = share;
-                            next->hasCount = 1;
+                            next->counted = 1;
                             if (next == a)
                                 break;
                         }
@@ -197,9 +187,9 @@ void __fastcall WGWeightFG(tagFUNC *func, int zeroTrip)
                 b->hasCount = 1;
                 b->count = ENTRY_COUNT;
             }
-            for (tagARC *a = b->outgoing; a; a = a->next) {
-                if (!a->hasCount) {
-                    a->hasCount = 1;
+            for (tagARC *a = b->outgoing; a; a = a->nextOut) {
+                if (!a->counted) {
+                    a->counted = 1;
                     a->count = ENTRY_COUNT;
                 }
             }

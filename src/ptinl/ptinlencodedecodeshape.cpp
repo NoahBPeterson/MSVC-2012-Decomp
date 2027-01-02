@@ -1,10 +1,10 @@
 // Encodes the shape of the inlinee as one bit per branch arc, or decodes it back into the list of remainder entries.
+#include "arc.h"
 #include "func.h"
 #include "fesymbol.h"
 #include "block.h"
 #include "bitvector.h"
 #include "tuple.h"
-struct tagARC { tagARC *nextOut; tagARC *nextIn; tagBLOCK *source; tagBLOCK *sink; };
 // A branch without a condition list whose opcode is a plain or extended goto.
 static __forceinline bool IsCondBranchOp(unsigned op)
 {
@@ -35,7 +35,7 @@ void PtInlEncodeDecodeShape(tagFUNC *func, tagBLOCKLIST **list, unsigned long *c
         if (!((t->kind == 0x11 && (t->field_3c || IsCondBranchOp(t->opcode))) || t->kind == 0x13) || (t->flags & 8))
             continue;
         for (tagARC *arc = block->outgoing; arc; arc = arc->nextOut, bit++) {
-            tagBLOCK *sink = arc->sink;
+            tagBLOCK *sink = arc->destination;
             if (NoCodeGenPass.value) {
                 if (entry && !(sink->flags & 1))
                     SbvSetBit(shape, bit);

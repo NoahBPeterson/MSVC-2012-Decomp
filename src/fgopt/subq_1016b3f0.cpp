@@ -1,6 +1,7 @@
 // FgEarlyTailDup (fgopt.obj): copy a tiny return block into every predecessor (speed only).
 // The blocks and arcs are the compiler's flow graph; offsets as in probe_info.h.
 // build: ltcg
+#include "arc.h"
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
@@ -8,16 +9,6 @@
 
 struct tagSYM;
 struct tagARC;
-
-struct tagARC {
-    tagARC *nextSucc;               // 0x00
-    tagARC *nextPred;               // 0x04
-    tagBLOCK *source;               // 0x08
-    tagBLOCK *sink;                 // 0x0c
-};
-
-
-
 
 // A reference to a label, listed from the label tuple's src.
 struct BranchRef {
@@ -135,12 +126,12 @@ void __fastcall FgEarlyTailDup(tagFUNC *f)
     // empty predecessor blocks are merged away first
     tagARC *next;
     for (tagARC *arc = retb->preds; arc != 0; arc = next) {
-        next = arc->nextPred;
+        next = arc->nextIn;
         if (arc->source->first->next == arc->source->last)
             FgMergeBlock(f, arc->source, retb);
     }
     int npreds = 0;
-    for (tagARC *pred = retb->preds; pred != 0; pred = pred->nextPred) {
+    for (tagARC *pred = retb->preds; pred != 0; pred = pred->nextIn) {
         tagBLOCK *from = pred->source;
         Tuple *jump = Tuple::FindPrevLabelOrInstrBB(from->last);
         if (jump != 0 && ((jump->flags & 8) || KindOf(jump) == KIND_SWITCH))
@@ -161,7 +152,7 @@ void __fastcall FgEarlyTailDup(tagFUNC *f)
         Tuple *at;
         tagARC *open = retb->preds;
         while (open != 0 && (open->source->flags & 1))
-            open = open->nextPred;
+            open = open->nextIn;
         if (open == 0)
             return;
         tagBLOCK *block = open->source;

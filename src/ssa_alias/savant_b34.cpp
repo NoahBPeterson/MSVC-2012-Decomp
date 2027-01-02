@@ -1,22 +1,12 @@
 // build: /O2
 // SSA setup and web marking, from ssa_alias.obj.
+#include "arc.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include <intrin.h>
 #include "context.h"
-
-struct tagARC {
-    tagARC *nextOut;        // 0x0
-    tagARC *nextIn;         // 0x4
-    tagBLOCK *source;       // 0x8
-    tagBLOCK *destination;   // 0xc
-};
-
-
-
-
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)

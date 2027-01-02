@@ -1,13 +1,10 @@
 // Check the incoming edges of the blocks after the range's entry block.
+#include "arc.h"
 #include "block.h"
 #include "context.h"
 struct tagNCOLTUPRGN {
     tagNCOLTUPRGN *next, *prev;
     unsigned start, end;
-};
-struct tagARC {
-    tagARC *nextSucc, *nextPred;
-    tagBLOCK *from, *to;
 };
 struct BlockData {
     char pad[0x24];
@@ -21,8 +18,8 @@ int __fastcall NColExternalFlowEntersRange(unsigned lo, unsigned hi, tagNCOLTUPR
     unsigned first = tlsContext.blockOf[lo] + 1;
     unsigned last = tlsContext.blockOf[hi];
     for (unsigned i = first; i <= last; ++i) {
-        for (tagARC *edge = tlsContext.blocks[i]->preds; edge; edge = edge->nextPred) {
-            unsigned pos = tlsContext.blockData[edge->from->cluster + 1].start - 1;
+        for (tagARC *edge = tlsContext.blocks[i]->preds; edge; edge = edge->nextIn) {
+            unsigned pos = tlsContext.blockData[edge->source->cluster + 1].start - 1;
             if (pos < lo || pos > hi) {
                 tagNCOLTUPRGN *r = range;
                 for (; r; r = r->next)

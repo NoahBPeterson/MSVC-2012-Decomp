@@ -1,6 +1,7 @@
 // The CleanSSA pass: its per-function state, the propagation of the
 // definitions that reach each block, and the proof that two definitions are
 // the same constant.
+#include "arc.h"
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
@@ -15,14 +16,6 @@ enum tagMEMPOOL { MEMPOOL_SSA = 8 };
 enum { TRACKED_REGS = 33 };
 
 // An entry of a block's predecessor list.
-struct tagARC {
-    void *field_0;                  // 0x00
-    tagARC *next;                // 0x04
-    tagBLOCK *block;                // 0x08
-};
-
-
-
 // The thread's state.
 
 // The last three tables, seen from offset 8 of the state, as some of the loops
@@ -84,8 +77,8 @@ void __fastcall CleanSsaComputeGlobalInfo(tagFUNC *func)
                 unsigned **table = &tlsContext.atStart[i];
                 unsigned &reaching = (*table)[number];
                 unsigned value = 0;
-                for (tagARC *edge = block->preds; edge; edge = edge->next) {
-                    unsigned other = table[AT_END][edge->block->number_u];
+                for (tagARC *edge = block->preds; edge; edge = edge->nextIn) {
+                    unsigned other = table[AT_END][edge->source->number_u];
                     if (value != other) {
                         if (value == 0)
                             value = other;

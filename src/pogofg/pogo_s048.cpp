@@ -55,7 +55,7 @@ void __fastcall PogoFgConnectScaleBlock(tagFUNC *func, tagBLOCK *from, tagBLOCK 
     tagARC *arc = FgAddArc(func, from, to);
     if (count.all != -1) {
         // The original sets this flag with a byte write.
-        *(unsigned char *)&arc->field_20 = 1;
+        *(unsigned char *)&arc->counted = 1;
         arc->countLo = count.half.lo;
         arc->countHi = count.half.hi;
     }

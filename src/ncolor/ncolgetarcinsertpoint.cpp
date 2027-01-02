@@ -1,19 +1,12 @@
+#include "arc.h"
 #include "block.h"
 #include "accessors.h"
 #include "context.h"
-CHECKED_READ(target)
+CHECKED_READ(destination)
 // Choose the block in which to insert a load for an existing control-flow arc.
 class Tuple;
 struct tagFUNC;
 struct tagSYM;
-struct tagARC {
-    tagARC *nextOut;
-    tagARC *nextIn;
-    tagBLOCK *source;
-    tagBLOCK *target;
-};
-
-
 struct tagNCOLLOAD {
     char pad_0[0xc];
     unsigned from;
@@ -45,10 +38,10 @@ Tuple *__fastcall NColGetArcInsertPoint(tagNCOLLOAD *load, tagFUNC *func, tagBLO
 
     tagBLOCK *candidate;
     for (; arc; arc = arc->nextOut) {
-        candidate = Read_target(arc);
+        candidate = Read_destination(arc);
         if (candidate == to)
             break;
-        if (candidate->number < 0 && Read_target(candidate->succ) == to)
+        if (candidate->number < 0 && Read_destination(candidate->succ) == to)
             break;
     }
     if (candidate == to)

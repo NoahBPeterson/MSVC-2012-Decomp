@@ -1,16 +1,11 @@
 // Intersect the available expressions at the block's incoming edges, then
 // move loop invariants. The header takes only edges from its own loop.
+#include "arc.h"
 #include "loop.h"
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
-
-struct tagARC {
-    tagARC *nextOut;
-    tagARC *nextIn;
-    tagBLOCK *source;
-};
 
 void SbvCopy(tagBV *, tagBV *);
 void SbvAnd(tagBV *, tagBV *);

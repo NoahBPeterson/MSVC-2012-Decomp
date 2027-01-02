@@ -273,7 +273,7 @@ void PogoFgWriteFinalFG(tagFUNC *func)
             } else if (last->kind == KIND_RETURN || last->opcode == OP_RETURN) {
                 PogoDbWriteFlowGraphReturn();
             } else if (IsJump(last)) {
-                tagBLOCK *to = tail->succs->to;
+                tagBLOCK *to = tail->succs->destination;
                 while (to->number < -1) {
                     to = to->next;
                     if (!to)

@@ -1,4 +1,5 @@
 // Points each branch that ended up at the end of the function to the label in front of the return.
+#include "arc.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
@@ -10,13 +11,6 @@ struct tagMOD;
 struct initil;
 #pragma pack(push, 1)
 #pragma pack(pop)
-struct tagARC {
-    tagARC *next;
-    int field_4;
-    int field_8;
-    tagBLOCK *target;
-};
-
 struct tagBV;
 struct tagFBVNEXTPOS {
     int field_0[5];
@@ -45,7 +39,7 @@ void WrnFixUpReturnGotoLabels(tagFUNC *func, tagBV *blocks, Tuple *label)
         for (jump = block->last->prev; jump != block->first; jump = jump->prev)
             if (jump->flags & 1 && (IsJump(jump) || jump->opcode == 0x54b))
                 break;
-        tagBLOCK *target = block->arcs->target;
+        tagBLOCK *target = block->arcs->destination;
         if (jump->opcode == 0x54b) {
             long outer = jump->prev->field_3c;
             Tuple *exit = 0;
@@ -58,8 +52,8 @@ void WrnFixUpReturnGotoLabels(tagFUNC *func, tagBV *blocks, Tuple *label)
             }
             Tuple::ReplaceBranchTarget(exit, label, 0);
         } else {
-            while (target->flags_u8 & 2 && target != func->graph->last && target->arcs && !target->arcs->next)
-                target = target->arcs->target;
+            while (target->flags_u8 & 2 && target != func->graph->last && target->arcs && !target->arcs->nextOut)
+                target = target->arcs->destination;
             if (target == func->graph->last)
                 Tuple::ReplaceBranchTarget(jump, label, 0);
         }

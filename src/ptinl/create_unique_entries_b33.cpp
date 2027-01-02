@@ -1,5 +1,6 @@
 // build: ltcg
 // PtInlCreateUniqueEntries of ptinl.obj: gives every entry of a partial inlinee's remainder a block of its own.
+#include "arc.h"
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
@@ -7,12 +8,6 @@
 struct tagBV;
 struct tagARC;
 struct tagSYMBOL;
-struct tagARC {
-    tagARC *nextOut;            // 0x00
-    tagARC *nextIn;             // 0x04
-    tagBLOCK *source;           // 0x08
-    tagBLOCK *destination;      // 0x0c
-};
 struct tagBLOCKLIST {
     tagBLOCK *block;            // 0x00
     tagBLOCKLIST *next;         // 0x04

@@ -1,4 +1,5 @@
 // Redirects scope gotos and scope exits in the flow graph to the blocks they really reach; says whether it changed anything.
+#include "arc.h"
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
@@ -8,18 +9,6 @@ struct tagPROBEINFO;
 struct tagGRAPH;
 struct tagGRAPHEDGE;
 struct tagGRAPHNODE;
-struct tagARC {
-    tagARC *nextOut;
-    tagARC *nextIn;
-    tagBLOCK *source;
-    tagBLOCK *destination;
-    int field_10;
-    int field_14;
-    int field_18;
-    int field_1c;
-    unsigned char field_20;
-    int field_24;
-};
 #pragma pack(push, 1)
 struct LabelSym {
     char field_0[0x37];

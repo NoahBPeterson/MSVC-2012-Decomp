@@ -1,10 +1,10 @@
 // build: ltcg
 // Removes the entry blocks that only jump on, redirecting their predecessors and merging duplicate entries in the list.
+#include "arc.h"
 #include "func.h"
 #include "block.h"
 #include "bitvector.h"
 #include "tuple.h"
-struct tagARC { tagARC *nextOut; tagARC *nextIn; tagBLOCK *source; tagBLOCK *sink; };
 // An unconditional branch: no condition list, and its opcode is a plain or extended goto.
 static __forceinline bool IsGoto(Tuple *t)
 {
@@ -57,7 +57,7 @@ void PtInlCollapseEntryPoints(tagFUNC *func, tagBLOCKLIST **list, unsigned long 
         if (t && !IsGoto(t))
             continue;
         block->flags = flags & ~2;
-        tagBLOCK *dest = block->outgoing->sink;
+        tagBLOCK *dest = block->outgoing->destination;
         PtInlRedirect(func, block->incoming, dest);
         GrDeleteEdge((tagGRAPH *)func->graph, (tagGRAPHEDGE *)block->outgoing);
         tagBLOCKLIST *found;

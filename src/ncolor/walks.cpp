@@ -1,5 +1,6 @@
 // Small walks of the new register allocator: the parent chain of a hot zone, a tup-number list, the range
 // a tup falls in, outgoing block edges, and the physical register assigned where a value appears.
+#include "arc.h"
 #include "block.h"
 #include "ncolor.h"
 
@@ -27,14 +28,6 @@ struct tagHOTZONE {
 };
 
 // The outgoing edge chain, as in arcinsert.cpp.
-struct tagARC {
-    tagARC *nextOut;
-    tagARC *nextIn;
-    tagBLOCK *source;
-    tagBLOCK *target;
-};
-
-
 tagNCOLREGION *NColFindRegion(tagNCOLLIFETIME *, unsigned);
 
 // Is photz one of the zones on the parent chain that starts at photzWalk?
@@ -89,7 +82,7 @@ tagNCOLTUPNUMLIST *NColReverseTupNumList(tagNCOLTUPNUMLIST *ptnl)
 int NColBlIsSucc(tagBLOCK *pblkSucc, tagBLOCK *pblk)
 {
     for (tagARC *edge = pblk->succ; edge; edge = edge->nextOut)
-        if (edge->target == pblkSucc)
+        if (edge->destination == pblkSucc)
             return 1;
     return 0;
 }

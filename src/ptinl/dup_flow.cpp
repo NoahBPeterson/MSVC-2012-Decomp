@@ -1,4 +1,5 @@
 // build: ltcg
+#include "arc.h"
 #include "block.h"
 #include "tuple.h"
 struct tagGRAPHEDGE;
@@ -10,10 +11,6 @@ struct tagGRAPHEDGE {
     tagGRAPHEDGE *next;
     char field_4[8];
     tagGRAPHNODE *to;
-};
-struct tagARC {
-    tagARC *nextSucc, *nextPred;
-    tagBLOCK *from;
 };
 // The linked graph lookup leaves both argument registers live.
 __declspec(noinline) tagGRAPHEDGE *GrFindEdge(tagGRAPHNODE *from, tagGRAPHNODE *to)
@@ -49,8 +46,8 @@ void PtInlFixDupBlockFlow(tagFUNC *func, tagBLOCK *block)
         }
     }
     for (tagARC *arc = block->preds; arc;) {
-        tagARC *following = arc->nextPred;
-        if (arc->from->flags & 2)
+        tagARC *following = arc->nextIn;
+        if (arc->source->flags & 2)
             PtInlRedirect(func, arc, prev);
         arc = following;
     }

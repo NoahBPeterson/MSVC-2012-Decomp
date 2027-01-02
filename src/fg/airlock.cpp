@@ -1,6 +1,7 @@
 // build: ltcg
 // Insert an airlock between an arc's source and destination. The whole-program link is needed for the calls of
 // FgIsTransferTarget: the original counts on it leaving edx, the label, alone.
+#include "arc.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
@@ -8,12 +9,6 @@
 
 struct tagGRAPH;
 struct tagGRAPHEDGE;
-
-struct tagARC {
-    char field_0[0x18];
-    __int64 count;
-    unsigned char field_20;
-};
 
 #pragma pack(push, 1)
 struct LabelInfo {
@@ -140,10 +135,10 @@ tagBLOCK *FgInsertAirlockBlock(tagFUNC *f, tagARC *arc, tagBLOCK *source, tagBLO
 
     tagARC *in = FgAddArc(f, source, inserted);
     in->count = arcCount;
-    in->field_20 = 1;
+    in->counted = 1;
     tagARC *out = FgAddArc(f, inserted, dest);
     out->count = arcCount;
-    out->field_20 = 1;
+    out->counted = 1;
 
     Tuple *label = dest->marker;
     while (label && label->kind != KIND_LABEL)

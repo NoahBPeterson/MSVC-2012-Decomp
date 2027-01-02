@@ -1,5 +1,6 @@
 // The flow graph of a function with the counts of its profile, as the passes of pogofg.obj see it.
 #pragma once
+#include "arc.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
@@ -112,17 +113,6 @@ struct SwitchCase {
 
 
 enum { ARC_SEEN = 1, ARC_IGNORED = 0x40 };                            // tagARC::flags
-struct tagARC {
-    tagARC *nextSucc;
-    tagARC *nextPred;                                   // 0x4
-    tagBLOCK *from;                                     // 0x8
-    tagBLOCK *to;                                       // 0xc
-    int flags;                                          // 0x10
-    int field_14;
-    __int64 count;                                      // 0x18
-    unsigned char counted;                              // 0x20
-};
-
 
 
 

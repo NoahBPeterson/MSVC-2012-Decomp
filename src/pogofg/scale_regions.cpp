@@ -13,8 +13,8 @@ void PogoFgScaleRegion(tagFUNC *, tagBLOCK *, tagBLOCK *);
 // Marked in another file; the linker needs to see here which registers it leaves alone.
 __declspec(noinline) tagGRAPHEDGE *GrFindEdge(tagGRAPHNODE *from, tagGRAPHNODE *to)
 {
-    for (tagARC *arc = ((tagBLOCK *)from)->succs; arc; arc = arc->nextSucc)
-        if (arc->to == (tagBLOCK *)to)
+    for (tagARC *arc = ((tagBLOCK *)from)->succs; arc; arc = arc->nextOut)
+        if (arc->destination == (tagBLOCK *)to)
             return (tagGRAPHEDGE *)arc;
     return 0;
 }
@@ -29,9 +29,9 @@ __declspec(noinline) void Tuple::Remove(Tuple *t, int)
 __declspec(noinline) void FgTakenNotTaken(tagBLOCK *block, tagARC **taken, tagARC **notTaken)
 {
     tagARC *first = block->succs;
-    tagARC *second = first->nextSucc;
+    tagARC *second = first->nextOut;
     *taken = first;
-    tagBLOCK *to = second->to;
+    tagBLOCK *to = second->destination;
     *notTaken = second;
     if (to != block->next) {
         *taken = second;
@@ -82,7 +82,7 @@ tagBLOCK *PogoFgGetScaleRegion(tagFUNC *func, tagBLOCK *block, Tuple *start, int
 
 static __forceinline bool HasCountedSucc(tagBLOCK *block)
 {
-    for (tagARC *arc = block->succs; arc; arc = arc->nextSucc)
+    for (tagARC *arc = block->succs; arc; arc = arc->nextOut)
         if (!(arc->flags & ARC_IGNORED))
             return true;
     return false;
@@ -186,8 +186,8 @@ static __forceinline tagARC *NextArcTo(tagBLOCK *block, Tuple *label)
 {
     Tuple *target = Tuple::FindPrev(label, KIND_BLOCK);
     tagARC *arc;
-    for (arc = block->succs; arc; arc = arc->nextSucc)
-        if (!(arc->flags & ARC_SEEN) && arc->to == BlockOf(target))
+    for (arc = block->succs; arc; arc = arc->nextOut)
+        if (!(arc->flags & ARC_SEEN) && arc->destination == BlockOf(target))
             break;
     arc->flags |= ARC_SEEN;
     return arc;
@@ -220,7 +220,7 @@ void PogoFgCreateScaledZeroCounts(tagFUNC *func, tagBLOCK *first, tagBLOCK *last
     }
     for (tagBLOCK *block = func->graph->first; block; block = block->next) {
         block->counted = 0;
-        for (tagARC *arc = block->succs; arc; arc = arc->nextSucc)
+        for (tagARC *arc = block->succs; arc; arc = arc->nextOut)
             arc->counted = 0;
     }
     int saved = tlsContext.countsOnly;
@@ -241,7 +241,7 @@ void PogoFgCreateScaledZeroCounts(tagFUNC *func, tagBLOCK *first, tagBLOCK *last
     tagBLOCK *end = last->next;
     for (tagBLOCK *block = first; block != end; block = block->next) {
         block->count = Scaled(Read_count(block), scale);
-        for (tagARC *arc = block->succs; arc; arc = arc->nextSucc)
+        for (tagARC *arc = block->succs; arc; arc = arc->nextOut)
             arc->count = Scaled(scale, arc->count);
         Tuple *t = block->last->prev;
         if (t->kind == KIND_BRANCH && MayFallThrough(t) && t->opcode != OP_JUMP_IF) {
@@ -252,7 +252,7 @@ void PogoFgCreateScaledZeroCounts(tagFUNC *func, tagBLOCK *first, tagBLOCK *last
             probe->taken = taken->count;
             probe->notTaken = notTaken->count;
         } else if (t->kind == KIND_SWITCH) {
-            for (tagARC *arc = block->succs; arc; arc = arc->nextSucc)
+            for (tagARC *arc = block->succs; arc; arc = arc->nextOut)
                 arc->flags &= ~ARC_SEEN;
             for (SwitchCase *item = (SwitchCase *)t->cases; item; item = item->next)
                 item->counts->probability = NextArcTo(block, item->label)->count;

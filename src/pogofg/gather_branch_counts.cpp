@@ -15,9 +15,9 @@ enum { COUNTS_KNOWN = 0x10, BACK_BRANCH = 0x80 };       // tagPROBEINFO::flags; 
 __declspec(noinline) void FgTakenNotTaken(tagBLOCK *block, tagARC **taken, tagARC **notTaken)
 {
     tagARC *first = block->succs;
-    tagARC *second = first->nextSucc;
+    tagARC *second = first->nextOut;
     *taken = first;
-    tagBLOCK *to = second->to;
+    tagBLOCK *to = second->destination;
     *notTaken = second;
     if (to != block->next) {
         *taken = second;
@@ -40,7 +40,7 @@ void PogoFgGatherBranchCounts(tagBLOCK *block, Tuple *t, tagPROBEINFO *probe)
 {
     tagARC *arc = block->succs;
     int number = block->number;
-    if (!arc->nextSucc) {
+    if (!arc->nextOut) {
         Tuple *target = t->label_30;
         if (target->kind != 4 || target->symbol->symbolClass != 4)
             return;
@@ -78,8 +78,8 @@ void PogoFgGatherBranchCounts(tagBLOCK *block, Tuple *t, tagPROBEINFO *probe)
     } else {
         tagARC *other;
         if (probe->flags & BACK_BRANCH) {
-            for (other = block->preds; other; other = other->nextPred) {
-                tagBLOCK *from = other->from;
+            for (other = block->preds; other; other = other->nextIn) {
+                tagBLOCK *from = other->source;
                 if (from->number > number && FbvTestBit((struct tagBV *)from->dominators, number) &&
                     block->loop == from->loop)
                     break;

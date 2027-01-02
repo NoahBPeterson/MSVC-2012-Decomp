@@ -1,20 +1,11 @@
 // Adds an arc around a region with the given count, gives its branches even probabilities, and generates its counts.
+#include "arc.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 struct tagPROBEINFO;
 struct tagARC;
-struct tagARC {
-    tagARC *nextSucc;
-    tagARC *nextPred;
-    tagBLOCK *from;
-    tagBLOCK *to;
-    int field_10;
-    int field_14;
-    __int64 count;
-    bool counted;
-};
 #pragma pack(push, 1)
 #pragma pack(pop)
 struct tagPROBEINFO {
@@ -46,7 +37,7 @@ void PogoFgCreateZeroCountProbabilities(tagFUNC *func, tagBLOCK *entry, tagBLOCK
             probe->notTaken = 50;
             probe->taken = 50;
         }
-        for (tagARC *a = b->succs; a; a = a->nextSucc)
+        for (tagARC *a = b->succs; a; a = a->nextOut)
             a->counted = false;
     }
     PogoFgGenCountsRegion(entry, exit, count);

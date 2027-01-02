@@ -1,10 +1,5 @@
+#include "arc.h"
 #include "block.h"
-struct tagARC {
-    tagARC *nextOut;
-    tagARC *nextIn;
-};
-
-
 // @ 0x10106aa0 exact
 int FgInArcCount(tagBLOCK *block)
 {

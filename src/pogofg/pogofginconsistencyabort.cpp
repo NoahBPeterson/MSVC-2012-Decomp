@@ -1,4 +1,5 @@
 // Drops the profile of a function whose counts no longer add up: removes its probes and the tuples they needed.
+#include "arc.h"
 #include "bottomup.h"
 #include "fesymbol.h"
 #include "func.h"
@@ -8,13 +9,6 @@
 struct tagSYM;
 struct tagPROBEINFO;
 struct tagARC;
-struct tagARC {
-    tagARC *nextSucc;
-    tagARC *nextPred;
-    tagBLOCK *from;
-    tagBLOCK *to;
-    int field_10;
-};
 struct tagFUNCINFO {
     char field_0[0xfc];
     unsigned flags;

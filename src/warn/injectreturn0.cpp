@@ -1,4 +1,5 @@
 // build: ltcg
+#include "arc.h"
 #include "fesymbol.h"
 #include "func.h"
 #include "block.h"
@@ -12,14 +13,6 @@ struct tagSYM;
 struct tagBV;
 #pragma pack(push, 1)
 #pragma pack(pop)
-struct tagARC {
-    int field_0;
-    tagARC *next;                                      // 0x04
-    struct tagBLOCK *block;                             // 0x08
-    int field_c;
-    unsigned flags;                                     // 0x10
-};
-
 extern TupleType g_103f9838, g_103f983c;                // void, and the int a return 0 gets
 
 enum { OP_GOTO = 0x547, OP_RETURN = 0x528 };
@@ -72,7 +65,7 @@ static __forceinline bool IsType(TupleType a, const TupleType &b)
 // @ 0x101ec810 forced conv ?p2type@@YI?AVTupleType@@IKGG@Z dead=3,4; conv ?MakeReturn@Tuple@@SIPAV1@KVTupleType@@PAV1@1P6IX11@Z1@Z dead=2
 void WrnInjectReturn0(tagFUNC *func, tagBLOCK *exit, int returns, tagBV *visited)
 {
-    tagBLOCK *pred = exit->preds->block;
+    tagBLOCK *pred = exit->preds->source;
     Tuple *end = Tuple::FindPrev(func->graph->last->last, KIND_EXIT);
     unsigned short line = LineOf(end);
     _ReadWriteBarrier();
@@ -96,10 +89,10 @@ void WrnInjectReturn0(tagFUNC *func, tagBLOCK *exit, int returns, tagBV *visited
         Tuple::InsertAfter(retBlock->marker, label);
         Tuple::MakeReturn(OP_RETURN, type, 0, Tuple::MakeIntConst(type, 0), Tuple::InsertAfter, label);
         WrnFixUpReturnGotoLabels(func, visited, join);
-        for (tagARC *edge = pred->preds; edge; edge = edge->next) {
+        for (tagARC *edge = pred->preds; edge; edge = edge->nextIn) {
             if (edge->flags & 0x40 || edge->flags & 0x1000)
                 continue;
-            Tuple *branch = edge->block->last->prev;
+            Tuple *branch = edge->source->last->prev;
             if (KIND_BIT(branch) & 0xa0000)
                 Tuple::ReplaceBranchTarget(branch, label, 0);
             else

@@ -1,12 +1,12 @@
 // build: /O2
 // Counts the uses of every value in the blocks that can be reached from one block.
+#include "arc.h"
 #include "symbol.h"
 #include "block.h"
 #include "func.h"
 #include "tuple.h"
 #include "context.h"
 struct tagPROBEINFO;
-struct tagARC { tagARC *next; int field_4[2]; tagBLOCK *block; };
 extern const unsigned long RegAttrib[];
 // Whether the leaf is a fixed register that is never renamed.
 static __forceinline bool IsFixedReg(Tuple *leaf)
@@ -41,8 +41,8 @@ void SsaComputeForwardVectSizes(tagBLOCK *block)
                     tlsContext.uses[def->defNo].vectorUses++;
             }
     }
-    for (tagARC *arc = block->succs; arc; arc = arc->next) {
-        tagBLOCK *succ = arc->block;
+    for (tagARC *arc = block->succs; arc; arc = arc->nextOut) {
+        tagBLOCK *succ = arc->destination;
         if (!(succ->flags & 1)) {
             succ->flags |= 1;
             SsaComputeForwardVectSizes(succ);

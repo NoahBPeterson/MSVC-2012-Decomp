@@ -1,4 +1,6 @@
 // Branch tuning: a qsort comparator, arc lookup and the Pogo profile fields.
+#include "arc.h"
+#include "block.h"
 #include "tuple.h"
 
 struct OrderItem {
@@ -14,13 +16,6 @@ int __cdecl orderComp(const void *pa, const void *pb)
     return b->order - a->order;
 }
 
-struct tagARC {
-    tagARC *field_0;
-    unsigned char pad_c[0xc - 4];
-    tagARC *field_c;
-    unsigned char pad_b8[0xb8 - 0x10];
-    int field_b8;
-};
 struct ArcHolder {
     unsigned char pad[0xc];
     tagARC *field_c;
@@ -49,12 +44,12 @@ class btopt {
 tagARC *btopt::getArcMatchingFirstIdx(unsigned long first, unsigned long second)
 {
     tagARC *p = field_1adc->field_c;
-    int lhs = p->field_c->field_b8;
-    int rhs = p->field_0->field_c->field_b8;
+    int lhs = p->destination->number;
+    int rhs = p->nextOut->destination->number;
     int less = lhs < rhs;
     if (less == (first < second))
         return p;
-    return p->field_0;
+    return p->nextOut;
 }
 
 // @ 0x101c2f10 exact

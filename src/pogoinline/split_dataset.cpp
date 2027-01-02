@@ -54,7 +54,7 @@ void PogoInlineSplitDataSet(tagCALLGRAPHNODE *node, tagPOGODATASET *data, tagBV 
             block->flags |= BLOCK_REMAINDER;
             PogoInlineSplitCountsBlock(block, data, rest, block->count);
             if (FbvTestBit(entries, block->number_u))
-                for (tagARC *arc = block->preds; arc; arc = arc->nextPred)
+                for (tagARC *arc = block->preds; arc; arc = arc->nextIn)
                     if (arc->source->flags & BLOCK_INLINED)
                         rest->calls += arc->count;
         }

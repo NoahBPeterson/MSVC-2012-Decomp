@@ -1,5 +1,6 @@
 // build: ltcg
 // Gives the counts of the profile to a flow graph that was read from the database: to its blocks, its arcs and its calls.
+#include "arc.h"
 #include "func.h"
 #include <string.h>
 #include "context.h"
@@ -62,16 +63,6 @@ struct BlockProbes {
     tagBLOCK *defaultBlock;                             // 0x1c
     SwitchCase *cases;                                  // 0x20
     unsigned char startsWithEH : 1;                     // 0x24
-};
-struct tagARC {
-    tagARC *nextSucc;                                   // 0x00
-    tagARC *nextPred;
-    tagBLOCK *from;
-    tagBLOCK *to;                                       // 0x0c
-    int flags;
-    int field_14;
-    __int64 count;                                      // 0x18
-    unsigned char counted;                              // 0x20
 };
 struct tagPOGOCALLSITE {
     char field_0[0x1c];
@@ -231,7 +222,7 @@ void PogoPrepAnnotateFlowGraph(tagFLOWGRAPH *graph)
                     arc->count += c->count;
                 }
             }
-            for (tagARC *arc = block->succs; arc; arc = arc->nextSucc) {
+            for (tagARC *arc = block->succs; arc; arc = arc->nextOut) {
                 if (!arc->counted) {
                     arc->count = 0;
                     arc->counted = 1;

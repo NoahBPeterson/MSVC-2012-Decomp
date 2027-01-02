@@ -1,6 +1,7 @@
 // @ 0x101010a0 forced 0,1,2,14,15,16,26,27,21,22,23,30,37,3,4,5,6,17,18,24,28,29,25,8,9,10,11,12,13,7,31,32,33,34,35,36,42,47,19,20,43/38,39,40,41,44,45,46; speed on; prio t first; prio cmp 1; reg b esi; reg e ecx; reg reached edx; reg back eax; reg never edi; reg second ebx; reg srcs ecx; reg label edx; reg kind cl; reg l0 edi; reg t eax; reg res ecx; reg cmp edx; reg t460 eax; reg t477 ecx; reg s580 ecx; slot srcs -4; slot second -8; headmerge L25#1 off; ftail L27#1 off; counts entry=1000 @101=10 @102=100000 fill
 // WrnVirtualConstantFoldCompareMarkArcs from warn.obj (also in the 2005 compiler, warn.c): mark the
 // arcs a virtual constant fold can prove untaken, then mark the arcs the flow keeps.
+#include "arc.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
@@ -8,12 +9,6 @@
 
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
-
-struct tagARC {
-    tagARC *nextOut, *nextIn;
-    tagBLOCK *source, *destination;
-    unsigned flags;                 // 0x10
-};
 
 #pragma pack(push, 1)
 struct BranchInfo { char field_0[0x37]; Tuple *target; };

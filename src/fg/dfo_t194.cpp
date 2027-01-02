@@ -1,13 +1,10 @@
 // Each flow pass skips the sentinel at the opposite end of the graph.
+#include "arc.h"
 #include "func.h"
 #include "block.h"
 #include "bitvector.h"
 #include "context.h"
 extern const BitWord BIT_masks[];
-struct tagARC {
-    tagARC *nextOut, *nextIn;
-    tagBLOCK *source, *destination;
-};
 struct tagGRAPH;
 enum tagMEMPOOL { GraphPool = 2 };
 

@@ -1,4 +1,5 @@
 // Counts how often the inlined part of a function uses its parameters and records what the outlined call must pass.
+#include "arc.h"
 #include "callgraph.h"
 #include "fesymbol.h"
 #include "func.h"
@@ -10,12 +11,6 @@
 enum tagMEMPOOL { POOL_9 = 9, POOL_12 = 0x12 };
 struct tagPROBEINFO;
 struct tagARC;
-struct tagARC {
-    tagARC *next;
-    tagARC *nextPred;
-    tagBLOCK *from;
-    tagBLOCK *to;
-};
 struct tagSBVNEXTPOS {
     int field_0;
     int field_4;
@@ -69,8 +64,8 @@ void PtInlBUParamInfo(tagFUNC *func, tagBLOCKLIST *remainder, tagBV *passed, tag
     for (tagBLOCK *b = func->graph->first; b; b = b->next)
         if (b->flags & 1)
             b->flags &= ~4;
-    for (tagARC *arc = remainder->block->preds; arc; arc = arc->nextPred) {
-        from = arc->from;
+    for (tagARC *arc = remainder->block->preds; arc; arc = arc->nextIn) {
+        from = arc->source;
         if (from->flags & 1)
             break;
     }

@@ -1,18 +1,12 @@
 // BLOCK.reach: for each block the set of the blocks that reach it (fixed point over the predecessors), lg.obj.
 // build: /O2
+#include "arc.h"
 #include "func.h"
 #include "block.h"
 #include "bitvector.h"
 #include "pool.h"
 #include "context.h"
 extern const BitWord BIT_masks[];
-
-struct tagARC {
-    tagARC *nextOut;               // 0x00
-    tagARC *nextPred;              // 0x04
-    tagBLOCK *source;              // 0x08
-    tagBLOCK *destination;         // 0x0c
-};
 
 enum tagMEMPOOL { POOL_7 = 7 };
 
@@ -103,7 +97,7 @@ void LgFindReachableGraph(tagFLOWGRAPH *graph)
             if (block->number == -1)
                 continue;
             FbvCopy(work, block->reach);
-            for (tagARC *arc = block->incoming; arc; arc = arc->nextPred)
+            for (tagARC *arc = block->incoming; arc; arc = arc->nextIn)
                 if (arc->source->number != -1)
                     FbvOr(work, arc->source->reach);
             if (!FbvCmp(work, block->reach)) {

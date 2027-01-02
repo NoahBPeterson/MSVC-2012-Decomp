@@ -1,4 +1,5 @@
 // Extending liveness across blocks in the global-register pass.
+#include "arc.h"
 #include "block.h"
 #include "bitvector.h"
 
@@ -13,13 +14,6 @@ void __fastcall SbvOr(tagBV *dst, tagBV *src);
 tagSBV *__fastcall SbvGetOrAddNode(tagBV *bv, unsigned long bit);
 
 extern const unsigned __int64 BIT_masks[];
-
-struct tagARC {
-    tagARC *nextOut;
-    tagARC *nextIn;
-    tagBLOCK *from;
-};
-
 
 // Each predecessor is visited at most once, even when the graph has a back edge.
 static __forceinline void MarkVisited(tagBV *visited, unsigned long number)
@@ -52,7 +46,7 @@ int __fastcall CanExtendLivenessAux(unsigned long bit, tagBLOCK *a, tagBLOCK *b,
 {
     tagARC *p = a->incoming;
     while (p) {
-        tagBLOCK *q = p->from;
+        tagBLOCK *q = p->source;
         if (q == b) {
             tagBV *own = b->field_58;
             if (own && SbvTestBit(own, bit))
@@ -77,7 +71,7 @@ void DoExtendLivenessAux(tagBV *bv, tagBLOCK *a, tagBLOCK *b, tagBV *tmp)
 {
     tagARC *p = a->incoming;
     while (p) {
-        tagBLOCK *q = p->from;
+        tagBLOCK *q = p->source;
         if (q != b) {
             if (!SbvTestBit(tmp, q->number_u)) {
                 SbvOr(q->liveIn, bv);

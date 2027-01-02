@@ -1,5 +1,6 @@
 // build: ltcg /GS /O2
 // Which register covers the most of a region when none is free over all of it.
+#include "arc.h"
 #include "block.h"
 #include "symbol.h"
 #include "bitvector.h"
@@ -46,12 +47,6 @@ struct tagNCOLLIFETIME {
     tagNCOLTUPNUMLIST *appears;                     // 0x1c, definitions and uses in order
 };
 
-struct tagARC {
-    tagARC *nextSuccessor;
-    tagARC *nextPredecessor;                           // 0x4
-    tagBLOCK *from;                                 // 0x8
-    tagBLOCK *to;                                   // 0xc
-};
 struct BlockData {
     char pad_0[0x24];
     unsigned firstPosition;                         // 0x24
@@ -405,8 +400,8 @@ tagSYM *NColBestCoverage(tagNCOLLIFETIME *life, tagNCOLREGION *region, tagBV *us
                     int entries = 0;
                     int others = 0;
                     tagARC *predecessors = blk->predecessors;
-                    for (tagARC *arc = predecessors; arc; arc = arc->nextPredecessor) {
-                        tagBLOCK *from = arc->from;
+                    for (tagARC *arc = predecessors; arc; arc = arc->nextIn) {
+                        tagBLOCK *from = arc->source;
                         unsigned n = from->number_u;
                         if (n < firstBlock || n > lastBlock) {
                             entryCount += TimesRun(from);
@@ -430,8 +425,8 @@ tagSYM *NColBestCoverage(tagNCOLLIFETIME *life, tagNCOLREGION *region, tagBV *us
                     }
                     if (others || loads) {
                         if (others && !loads && !passThrough) {
-                            for (tagARC *other = predecessors; other; other = other->nextPredecessor) {
-                                unsigned from = other->from->number_u;
+                            for (tagARC *other = predecessors; other; other = other->nextIn) {
+                                unsigned from = other->source->number_u;
                                 if (from >= firstBlock && from <= lastBlock && State()->tls_f680[from].exit && State()->tls_f680[from].exit != id)
                                     clusters = NColMergeClusters(clusters, cluster, from, 0);
                             }
@@ -477,8 +472,8 @@ tagSYM *NColBestCoverage(tagNCOLLIFETIME *life, tagNCOLREGION *region, tagBV *us
                     }
                     State()->tls_f680[b].exit = id;
                     State()->tls_f680[b].passThrough = passThrough;
-                    for (tagARC *out = State()->blocks[b]->successors; out; out = out->nextSuccessor) {
-                        unsigned to = out->to->number_u;
+                    for (tagARC *out = State()->blocks[b]->successors; out; out = out->nextOut) {
+                        unsigned to = out->destination->number_u;
                         unsigned toStart = FirstPosition(to);
                         if (toStart > last || toStart < first || !((tagNCOLTUPRGN **&)State()->tls_f678)[toStart])
                             continue;

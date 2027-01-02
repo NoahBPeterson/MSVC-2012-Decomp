@@ -93,11 +93,11 @@ int PogoFgSimulateSEHFlow(tagFUNC *func)
             }
             case 0x54a:
             case 0x575:
-                for (tagARC *arc = block->succs; arc; arc = arc->nextSucc)
+                for (tagARC *arc = block->succs; arc; arc = arc->nextOut)
                     arc->flags |= ARC_IGNORED;
                 break;
             case OP_JUMP_IF:
-                if (!tlsContext.tls_dc54 && block->succs && block->succs->nextSucc) {
+                if (!tlsContext.tls_dc54 && block->succs && block->succs->nextOut) {
                     tagARC *taken, *notTaken;
                     FgTakenNotTaken(block, &taken, &notTaken);
                     taken->flags |= ARC_IGNORED;
@@ -111,7 +111,7 @@ int PogoFgSimulateSEHFlow(tagFUNC *func)
             }
         }
         if (ignoreEntries)
-            for (tagARC *arc = block->preds; arc; arc = arc->nextPred)
+            for (tagARC *arc = block->preds; arc; arc = arc->nextIn)
                 arc->flags |= ARC_IGNORED;
     }
     if (tlsContext.tls_10884) {
@@ -169,7 +169,7 @@ static __forceinline int IsNoReturnCall(Tuple *t)
 }
 
 // Reads what the profile counted at `t`, a call or an intrinsic, and gives it to the block.
-// @ 0x1020bd20 forced prio _number$1 first; reg t463 edx; prio _t$1 last; cjoin _mayNotReturn$15492 _returned$2$15550; prio t478 last; prio t482 last
+// @ 0x1020bd20 forced prio _number$1 first; reg t463 edx; prio _t$1 last; cjoin _mayNotReturn$15548 _returned$2$15606; prio t478 last; prio t482 last
 void PogoFgGatherCallIntrinCounts(tagBLOCK *block, Tuple *t, tagPROBEINFO *probe)
 {
     int number = block->number;

@@ -1,5 +1,6 @@
 // build: ltcg
 // Checks where a returned reference comes from, and lets it live on the stack (lowerw.obj).
+#include "arc.h"
 #include "module.h"
 #include "fesymbol.h"
 #include "func.h"
@@ -29,14 +30,6 @@ struct tagOONODE {
 
 CHECKED_READ(clauses)
 CHECKED_READ(line)
-
-struct tagARC {
-    tagARC *next;
-    int field_4, field_8;
-    tagBLOCK *target;
-};
-
-
 
 enum STATETYPE { ST_NONE = 0, ST_BYREF = 1, ST_BAD = 2 };
 
@@ -259,8 +252,8 @@ void WvmStackAllocByRefReturnValues(tagFUNC *func)
             break;
         }
         default:
-            for (tagARC *arc = b->successors; arc; arc = arc->next) {
-                tagBLOCK *target = arc->target;
+            for (tagARC *arc = b->successors; arc; arc = arc->nextOut) {
+                tagBLOCK *target = arc->destination;
                 if (!(target->flags & 1)) {
                     target->flags |= 1;
                     if (!next) {

@@ -1,15 +1,9 @@
 // Preparing the flow graph for trace formation.
+#include "arc.h"
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
 #include "context.h"
-
-struct tagARC {
-    tagARC *nextSucc;
-    tagARC *nextPred;
-    tagBLOCK *source;
-    tagBLOCK *dest;
-};
 
 void __fastcall FgBuildFlowGraphMinimal(tagFUNC *, bool);
 void __fastcall RgnPropagateRegionsThruFlowGraph(tagFUNC *);
@@ -76,12 +70,12 @@ void __fastcall PogoOptPrepTraceFormation(tagFUNC *func)
     // over, to a place not behind the one it is entered from.
     for (b = func->graph->first; b; b = b->next) {
         tagARC *pred = b->preds;
-        if (pred && !pred->nextPred && b->succs && !b->succs->nextSucc) {
+        if (pred && !pred->nextIn && b->succs && !b->succs->nextOut) {
             int from = pred->source->number;
             if (from > b->number) {
                 tagARC *arc;
-                for (arc = b->prev->succs; arc; arc = arc->nextSucc) {
-                    if (arc->dest->number > b->number && arc->dest->number <= from)
+                for (arc = b->prev->succs; arc; arc = arc->nextOut) {
+                    if (arc->destination->number > b->number && arc->destination->number <= from)
                         break;
                 }
                 if (arc)

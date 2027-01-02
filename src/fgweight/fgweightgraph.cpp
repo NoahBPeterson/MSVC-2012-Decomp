@@ -1,15 +1,10 @@
 // Estimates how often the blocks and arcs of a function run.
+#include "arc.h"
 #include "loop.h"
 #include "func.h"
 #include "block.h"
 #include "context.h"
 struct tagARC;
-struct tagARC {
-    tagARC *next, *nextIncoming;
-    tagBLOCK *from, *to;
-    char field_10[8];
-    unsigned __int64 count;
-};
 enum tagMEMPOOL { FlowGraphPool = 6 };
 char *getmem(unsigned, unsigned);
 void freemem(tagMEMPOOL);
@@ -30,18 +25,18 @@ void FgWeightGraph(tagFUNC *func, tagARC **, int zeroTrip)
     WGWeightFG(func, zeroTrip);
     if (tlsContext.profileMode == 1) {
         for (tagBLOCK *b = func->graph->first; b; b = b->next) {
-            for (tagARC *a = b->outgoing; a; a = a->next) {
+            for (tagARC *a = b->outgoing; a; a = a->nextOut) {
                 tagARC *in = b->outgoing;
-                tagBLOCK *to = a->to;
-                if ((!in || in->next) && (!to->incoming || to->incoming->nextIncoming))
-                    a->count *= 2;
+                tagBLOCK *to = a->destination;
+                if ((!in || in->nextOut) && (!to->incoming || to->incoming->nextIn))
+                    a->count_u *= 2;
             }
         }
     }
     for (tagBLOCK *b = func->graph->first; b; b = b->next) {
         unsigned __int64 count = 0;
-        for (tagARC *a = b->incoming; a; a = a->nextIncoming)
-            count += a->count;
+        for (tagARC *a = b->incoming; a; a = a->nextIn)
+            count += a->count_u;
         b->count_u64 = count;
     }
     freemem(FlowGraphPool);

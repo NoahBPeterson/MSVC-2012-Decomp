@@ -1,4 +1,5 @@
 // The profile's view of a function: a checksum of the tuples that carry probes, and the counts of loop back edges.
+#include "arc.h"
 #include "block.h"
 #include "tuple.h"
 #include "symbol.h"
@@ -17,14 +18,6 @@ enum {
     KIND_DATA = 4, KIND_BRANCH = 0x11, KIND_ENTRY = 0x13, KIND_CALL = 0x1a, SYM_INTRINSIC = 0x1f,
     OP_CALL = 0x545, OP_SWITCH = 0x579, OP_57B = 0x57b,
 };
-struct tagARC {
-    int field_0;
-    tagARC *next;
-    tagBLOCK *from, *to;                             // +8, +0xc
-    char field_10[8];
-    __int64 count;                                   // +0x18
-};
-
 extern "C" unsigned __cdecl _rotl(unsigned, int);
 #pragma intrinsic(_rotl)
 int PogoTupNeedsSimpleProbe(Tuple *t);
@@ -82,16 +75,16 @@ static __forceinline int IsConditionalBranch(Tuple *t)
 // @ 0x1020a3f0 exact
 __int64 PogoFgBackArcCount(tagARC *arc)
 {
-    Tuple *branch = arc->from->end->prev;
+    Tuple *branch = arc->source->end->prev;
     if (IsConditionalBranch(branch)) {
         BranchCounts *counts = (BranchCounts *)branch->field_28;
-        if (((LabelTarget *)branch->src->sym->label)->block == arc->to)
+        if (((LabelTarget *)branch->src->sym->label)->block == arc->destination)
             return counts->taken;
         return counts->notTaken;
     }
     __int64 total = 0;
-    for (tagARC *pred = arc->from->preds; pred; pred = pred->next) {
-        if (pred->from->end->prev->kind == KIND_ENTRY)
+    for (tagARC *pred = arc->source->preds; pred; pred = pred->nextIn) {
+        if (pred->source->end->prev->kind == KIND_ENTRY)
             total += pred->count;
         else
             total += PogoFgBackArcCount(pred);

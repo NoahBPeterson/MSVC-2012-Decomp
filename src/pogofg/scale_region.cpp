@@ -92,7 +92,7 @@ void PogoFgScaleRegion(tagFUNC *func, tagBLOCK *before, tagBLOCK *after)
                 probe->notTaken = Scale(probe->notTaken, to, from);
             }
         }
-        for (tagARC *arc = block->succs; arc; arc = arc->nextSucc)
+        for (tagARC *arc = block->succs; arc; arc = arc->nextOut)
             arc->count = Scale(arc->count, to, from);
     }
 }

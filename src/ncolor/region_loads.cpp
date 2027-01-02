@@ -1,6 +1,7 @@
 // build: ltcg
 // Place reloads at a range's first use, at block entry, or on the
 // specific incoming edges where the value is missing.
+#include "arc.h"
 #include "block.h"
 #include "bitvector.h"
 #include "accessors.h"
@@ -9,7 +10,7 @@
 #include "context.h"
 CHECKED_READ(kind)
 CHECKED_READ(incoming)
-CHECKED_READ(next)
+CHECKED_READ(nextIn)
 CHECKED_READ(ranges)
 CHECKED_READ(start)
 CHECKED_READ(sym)
@@ -27,11 +28,6 @@ struct tagNCOLLIFETIME {
     tagSYM *sym;
 };
 
-struct tagARC {
-    void *field_0;
-    tagARC *next;
-    tagBLOCK *from;
-};
 struct BlockData {
     char field_0[0x24];
     unsigned first;
@@ -93,9 +89,9 @@ int NColBuildRegionLoads(tagNCOLLIFETIME *life, tagNCOLREGION *region,
             unsigned live = 0;
             unsigned total = 0;
             tagARC *p;
-            for (p = Read_incoming(block); p; p = Read_next(p)) {
+            for (p = Read_incoming(block); p; p = Read_nextIn(p)) {
                 ++total;
-                live += NColLiveOutInRegion(region, p->from->number_u, reg);
+                live += NColLiveOutInRegion(region, p->source->number_u, reg);
             }
             if (!live) {
                 NColAddLoad(region, tlsContext.blockData[b].first, 0, b, 8);
@@ -103,8 +99,8 @@ int NColBuildRegionLoads(tagNCOLLIFETIME *life, tagNCOLREGION *region,
                 continue;
             }
             if (total != live) {
-                for (p = block->incoming; p; p = p->next) {
-                    unsigned pred = p->from->number_u;
+                for (p = block->incoming; p; p = p->nextIn) {
+                    unsigned pred = p->source->number_u;
                     if (NColLiveOutInRegion(region, pred, reg))
                         continue;
                     changed = 1;

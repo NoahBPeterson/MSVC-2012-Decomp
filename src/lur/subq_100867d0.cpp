@@ -1,5 +1,6 @@
 // build: ltcg
 // LurLoopIsOneIfIteration: do { if (cond) body } while (once) - the loop body runs at most one iteration.
+#include "arc.h"
 #include "loop.h"
 #include "block.h"
 #include "symbol.h"
@@ -16,15 +17,6 @@ struct SsrLabel {
     Tuple *tuple;                                       // 0x37
 };
 #pragma pack(pop)
-
-struct tagARC {
-    tagARC *next_succ;                                  // 0x00
-    char field_4[8];                                    // 0x04
-    void *dst;                                          // 0x0c
-};
-
-
-
 
 extern const unsigned long RegAttrib[];
 
@@ -100,8 +92,8 @@ static __forceinline int HasOnlyTwoSuccessors(tagBLOCK *head, tagBLOCK *block)
 {
     int n = 0;
     int seen = 0;
-    for (tagARC *e = head->succs; e; e = e->next_succ) {
-        seen = seen || e->dst == block;
+    for (tagARC *e = head->succs; e; e = e->nextOut) {
+        seen = seen || e->destination == block;
         n++;
     }
     return n == 2 && seen;

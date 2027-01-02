@@ -1,6 +1,7 @@
 // src/pogofg/pogofg.h as fleet session s048 wrote it; its files build with this one
 // Types shared by the profile-guided flow-graph passes in pogofg.obj.
 #pragma once
+#include "arc.h"
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
@@ -70,21 +71,6 @@ struct tagPROBEINFO {
 
 
 
-
-struct tagARC {
-    void *field_0;
-    tagARC *next;                           // 0x4
-    tagBLOCK *block;                        // 0x8
-    void *field_c;
-    void *field_10;
-    void *field_14;
-    unsigned countLo;                       // 0x18
-    unsigned countHi;                       // 0x1c
-    int field_20;
-    void *field_24;
-    PogoCounts *counts;                     // 0x28
-    void *field_2c;
-};
 
 struct tagPOGOCOUNTBUCKET {
     int value;                              // 0x0

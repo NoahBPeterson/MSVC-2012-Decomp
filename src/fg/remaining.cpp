@@ -1,6 +1,7 @@
 // build: ltcg
 // Reordering blocks and restoring scope exits share the same graph links.
 // A following graph routine separates the cold inversion path at link time.
+#include "arc.h"
 #include "block.h"
 #include "loop.h"
 #include "func.h"
@@ -85,17 +86,6 @@ void FgChangeNextToDFOEx(tagFUNC *func, int keepExit)
     }
 }
 
-struct tagARC {
-    tagARC *nextOut;
-    tagARC *nextIn;
-    tagBLOCK *source;
-    tagBLOCK *destination;
-    unsigned flags;
-    int field_14;
-    unsigned __int64 count;
-    unsigned char field_20;
-    int field_24;
-};
 #pragma pack(push, 1)
 #pragma pack(pop)
 struct ScopeExit {
@@ -124,9 +114,9 @@ __declspec(noinline) tagARC *FgAddArc(tagFUNC *func, tagBLOCK *source, tagBLOCK 
     source->outgoing = arc;
     dest->incoming = arc;
     arc->flags = 0;
-    arc->field_20 = 0;
-    arc->count = 0;
-    arc->field_24 = -1;
+    arc->counted = 0;
+    arc->count_u = 0;
+    arc->number = -1;
     return arc;
 }
 // A stand-in for FgGetNextScopeExit (0x101abaa0, src/fgopt/scopeexit.cpp has the function itself): it reads and
@@ -202,18 +192,18 @@ void FgUnFixScopeGotoFlow(tagFUNC *func)
         while (scope != TopScope()) {
             tagBLOCK *start = LabelBlock(label);
             tagARC *edge = FgAddArc(func, from, start);
-            edge->field_20 = 1;
-            edge->count = original->count;
+            edge->counted = 1;
+            edge->count_u = original->count_u;
             Tuple *end = FgGetNextScopeExit(&label, &scope, 0, 0);
             from = LabelBlock(end->next)->prev;
             for (tagBLOCK *p = start; ; p = p->next) {
-                p->count_u64 += original->count;
+                p->count_u64 += original->count_u;
                 if (p == from)
                     break;
                 edge = p->outgoing;
                 if (!edge || edge->nextOut)
                     edge = FindArc(p, p->next);
-                edge->count += original->count;
+                edge->count_u += original->count_u;
             }
         }
         GrDeleteEdge((tagGRAPH *)func->graph, (tagGRAPHEDGE *)original);
@@ -230,8 +220,8 @@ void FgUnFixScopeGotoFlow(tagFUNC *func)
             tagARC *edge = FindArc(b, dest);
             if (!edge || (edge->flags & 1)) {
                 edge = FgAddArc(func, b, dest);
-                edge->field_20 = b->profiled;
-                edge->count = 0;
+                edge->counted = b->profiled;
+                edge->count_u = 0;
             }
             edge->flags |= 1;
         }

@@ -2,19 +2,12 @@
 // the inlinee, following fall-through-like gotos to 'G' labels into the next block.
 // The shape follows the 2005 reference source (MSVC-2005-Decomp c2/ptinl.c) with the 2012
 // field offsets and opcode ranges from this binary.
+#include "arc.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
 #include "tuple.h"
 #include "context.h"
-
-struct tagARC {
-    tagARC *nextOutgoing;                   // 0x00
-    tagARC *nextIncoming;                   // 0x04
-    tagBLOCK *source;                       // 0x08
-    tagBLOCK *sink;                         // 0x0c
-};
-
 
 enum { TK_BRANCH = 0x11, TK_CODEADDR = 4 };
 
@@ -38,8 +31,8 @@ void __fastcall PtInlDoInlineeClosure(tagFUNC *f, tagBLOCK *blk)
         if ((flags & 2) != 0 && blk != f->graph->first->next)
             return;
         blk->flags = flags | 1;
-        for (tagARC *e = blk->outgoing; e != 0; e = e->nextOutgoing)
-            PtInlDoInlineeClosure(f, e->sink);
+        for (tagARC *e = blk->outgoing; e != 0; e = e->nextOut)
+            PtInlDoInlineeClosure(f, e->destination);
         Tuple *last = blk->end->prev;
         if (tlsContext.compilingInlinee == 0)
             return;

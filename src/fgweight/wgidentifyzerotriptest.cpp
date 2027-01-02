@@ -1,15 +1,8 @@
 // Marks the block that tests for zero trips before a loop: a two-way branch whose taken side enters the loop's end part directly.
+#include "arc.h"
 #include "loop.h"
 #include "block.h"
 #include "context.h"
-struct tagARC {
-    tagARC *nextOut;
-    tagARC *nextIn;
-    tagBLOCK *source;
-    tagBLOCK *destination;
-    char field_10[0x14];
-    int number;
-};
 void FgTakenNotTaken(tagBLOCK *, tagARC **, tagARC **);
 // @ 0x101c2af0 exact
 void WGIdentifyZeroTripTest(tagARC *arc, tagLOOP *loop)

@@ -1,5 +1,6 @@
 // build: /O2
 // What a split region keeps of its pieces: the per-block marks NColRangesToMinTupleRegions turns into tuple ranges.
+#include "arc.h"
 #include "loop.h"
 #include "block.h"
 #include "context.h"
@@ -28,15 +29,6 @@ struct tagNCOLLIFETIME {
 
 
 // A flow edge: on its source's successor list and its target's predecessor list.
-struct tagARC {
-    tagARC *nextSucc;                              // 0x0
-    tagARC *nextPred;                              // 0x4
-    tagBLOCK *from;                                 // 0x8
-    tagBLOCK *to;                                   // 0xc
-};
-
-
-
 // Per-block data of the allocator (TLS 0xf648, 0x34 bytes a block).
 struct tagNCOLBLOCKDATA {
     char field_0[0x24];
@@ -216,8 +208,8 @@ tagNCOLRANGE *NColMinimizeRangeLiveness(tagNCOLLIFETIME *life, tagNCOLRANGE *ran
         for (unsigned b = b1; b >= b0; b--) {
             if (tlsContext.tls_f68c[b].exitKept || !tlsContext.tls_f68c[b].left)
                 continue;
-            for (tagARC *s = tlsContext.blocks[b]->succs; s; s = s->nextSucc) {
-                if (tlsContext.tls_f68c[s->to->cluster].entryUsed) {
+            for (tagARC *s = tlsContext.blocks[b]->succs; s; s = s->nextOut) {
+                if (tlsContext.tls_f68c[s->destination->cluster].entryUsed) {
                     tlsContext.tls_f68c[b].exitKept = 1;
                     if (tlsContext.tls_f68c[b].entered && !tlsContext.tls_f68c[b].entryUsed && !tlsContext.tls_f68c[b].first) {
                         tlsContext.tls_f68c[b].entryUsed = 1;
@@ -242,8 +234,8 @@ tagNCOLRANGE *NColMinimizeRangeLiveness(tagNCOLLIFETIME *life, tagNCOLRANGE *ran
             }
             if (tlsContext.tls_f68c[b].entryKept || !tlsContext.tls_f68c[b].entered)
                 continue;
-            for (tagARC *pr = tlsContext.blocks[b]->preds; pr; pr = pr->nextPred) {
-                if (tlsContext.tls_f68c[pr->from->cluster].exitTouched) {
+            for (tagARC *pr = tlsContext.blocks[b]->preds; pr; pr = pr->nextIn) {
+                if (tlsContext.tls_f68c[pr->source->cluster].exitTouched) {
                     tlsContext.tls_f68c[b].entryKept = 1;
                     if (tlsContext.tls_f68c[b].left && !tlsContext.tls_f68c[b].exitTouched && !tlsContext.tls_f68c[b].first) {
                         tlsContext.tls_f68c[b].exitTouched = 1;

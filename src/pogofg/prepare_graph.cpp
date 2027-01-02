@@ -9,8 +9,8 @@ void PogoFgMergeBlockInternal(tagFUNC *, tagBLOCK *, tagBLOCK *, int);
 // These are marked in other files; the linker needs to see here which registers they leave alone.
 __declspec(noinline) tagGRAPHEDGE *GrFindEdge(tagGRAPHNODE *from, tagGRAPHNODE *to)
 {
-    for (tagARC *arc = ((tagBLOCK *)from)->succs; arc; arc = arc->nextSucc)
-        if (arc->to == (tagBLOCK *)to)
+    for (tagARC *arc = ((tagBLOCK *)from)->succs; arc; arc = arc->nextOut)
+        if (arc->destination == (tagBLOCK *)to)
             return (tagGRAPHEDGE *)arc;
     return 0;
 }
@@ -42,10 +42,10 @@ void PogoFgInitFlowGraph(tagFUNC *func, int)
         if (last) {
             if (last->kind != KIND_SWITCH && !IsConditional(last)) {
                 for (tagARC *arc = block->succs; arc;) {
-                    tagARC *other = arc->nextSucc;
+                    tagARC *other = arc->nextOut;
                     if (!other)
                         break;
-                    if (arc->from == other->from && arc->to == other->to)
+                    if (arc->source == other->source && arc->destination == other->destination)
                         DeleteArc(func, other);
                     else
                         arc = other;
@@ -61,7 +61,7 @@ void PogoFgInitFlowGraph(tagFUNC *func, int)
                 }
             }
         }
-        for (tagARC *arc = block->succs; arc; arc = arc->nextSucc)
+        for (tagARC *arc = block->succs; arc; arc = arc->nextOut)
             arc->flags = 0;
     }
 }
@@ -84,7 +84,7 @@ void PogoFgInitIgnoredArcs(tagFUNC *func)
     for (tagBLOCK *block = func->graph->first; block; block = block->next) {
         int ignored = block->preds != 0;
         int found = 0;
-        for (tagARC *arc = block->preds; arc; arc = arc->nextPred) {
+        for (tagARC *arc = block->preds; arc; arc = arc->nextIn) {
             if (arc->flags & ARC_IGNORED) {
                 if (!arc->counted) {
                     arc->counted = 1;
@@ -100,10 +100,10 @@ void PogoFgInitIgnoredArcs(tagFUNC *func)
             Tuple *t = block->first->next;
             if (KindOf(t) == KIND_LABEL && !(t->labelSymbol->flags_47 & 1))
                 found = 1;
-            if (!block->preds->nextPred && Tuple::FindNextOpcodeBB(block->preds->from->first, 0x54a))
+            if (!block->preds->nextIn && Tuple::FindNextOpcodeBB(block->preds->source->first, 0x54a))
                 found = 1;
         }
-        for (tagARC *arc = block->succs; arc; arc = arc->nextSucc) {
+        for (tagARC *arc = block->succs; arc; arc = arc->nextOut) {
             if (arc->flags & ARC_IGNORED) {
                 if (!arc->counted) {
                     arc->counted = 1;
@@ -136,8 +136,8 @@ void PogoFgPrepFinalFG(tagFUNC *func)
                 if (IsProbe(t, PROBE_SPLIT)) {
                     if (Tuple::FindPrevInstrBB(t)) {
                         next = FgSplitBlock(func, block, t);
-                        for (tagARC *arc = block->succs; arc; arc = arc->nextSucc)
-                            FgAddArc(func, next, arc->to);
+                        for (tagARC *arc = block->succs; arc; arc = arc->nextOut)
+                            FgAddArc(func, next, arc->destination);
                         while (block->succs)
                             DeleteArc(func, block->succs);
                         FgAddArc(func, block, next);
@@ -180,10 +180,10 @@ int PogoFgRemoveSimulatedSEHFlow(tagFUNC *func)
         if (!(t->flags & TUPLE_IS_INSTR))
             continue;
         tagPROBEINFO *probe = t->probe;
-        if (!probe || !block->preds || block->preds->nextPred)
+        if (!probe || !block->preds || block->preds->nextIn)
             continue;
         if (probe->kind == PROBE_CALL) {
-            if (t->opcode_u32 == 0x56e || !block->prev || !block->prev->succs || block->prev->succs->nextSucc)
+            if (t->opcode_u32 == 0x56e || !block->prev || !block->prev->succs || block->prev->succs->nextOut)
                 continue;
         } else if (probe->kind != PROBE_INTRINSIC || !probe->isCall || !probe->mayThrow) {
             continue;

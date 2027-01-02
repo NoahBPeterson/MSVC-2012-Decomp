@@ -1,4 +1,5 @@
 // Forms traces over the blocks between two blocks, lays them out and merges them and the last block into the first.
+#include "arc.h"
 #include "func.h"
 #include "block.h"
 #include "tuple.h"
@@ -8,12 +9,6 @@ struct tagSYMBOL;
 struct tagREGION;
 struct tagPROBEINFO;
 struct tagSYMBOL;
-struct tagARC {
-    tagARC *nextOut;
-    tagARC *nextIn;
-    tagBLOCK *source;
-    tagBLOCK *sink;
-};
 struct tagGRAPH;
 struct TRACEBLOCK {
     TRACEBLOCK *next;

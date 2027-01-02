@@ -1,6 +1,7 @@
 // build: ltcg /Zc:wchar_t-
 // PointsToAnalysis: the preprocessing pass, and the propagation of known addresses through the data-parallel code, so
 // that loads and stores through a pointer become plain uses of the symbol it points to.
+#include "arc.h"
 #include "func.h"
 #include "block.h"
 #include "symbol.h"
@@ -11,12 +12,6 @@
 #include <string.h>
 #include "context.h"
 
-
-struct tagARC {
-    void *field_0;
-    tagARC *next;
-    tagBLOCK *block;
-};
 
 struct SymChunk {
     SymChunk *next;
@@ -212,8 +207,8 @@ void PointsToAnalysis::AddressOfPropagation()
             unsigned index = block->index;
             AddrOf *merged = 0;
             int firstPred = 1;
-            for (tagARC *edge = block->preds; edge; edge = edge->next) {
-                tagBLOCK *pred = edge->block;
+            for (tagARC *edge = block->preds; edge; edge = edge->nextIn) {
+                tagBLOCK *pred = edge->source;
                 if (firstPred) {
                     merged = meet;
                     memcpy(meet, out[pred->index], count * sizeof(AddrOf));

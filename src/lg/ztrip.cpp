@@ -1,5 +1,6 @@
 // build: ltcg
 // Loop rotation: the zero-trip test.
+#include "arc.h"
 #include "loop.h"
 #include "func.h"
 #include "block.h"
@@ -41,15 +42,6 @@ struct LABELSYM {
 struct FLAGSYM {
     char field_0[0x18];
     Tuple *def;                     // 18
-};
-
-
-
-struct tagARC {
-    tagARC *nextSucc;               // 00
-    tagARC *nextPred;               // 04
-    tagBLOCK *src;                  // 08
-    tagBLOCK *dst;                  // 0c
 };
 
 
@@ -281,8 +273,8 @@ int __fastcall LgZtripTest1(tagLOOP *loop, tagFUNC *func)
     head->first->next->next = head->last;
     head->last->prev = NextOf(head->first);
     for (tagARC *a = head->succs; a;) {
-        tagARC *n = a->nextSucc;
-        if (a->dst != head->next)
+        tagARC *n = a->nextOut;
+        if (a->destination != head->next)
             FgChangeSource(a, pre, func);
         a = n;
     }
@@ -303,7 +295,7 @@ int __fastcall LgZtripTest1(tagLOOP *loop, tagFUNC *func)
         bottom = FgSplitBlock(func, tail, lab);
         bottom->loop = tail->loop;
         for (tagARC *a = tail->succs; a;) {
-            tagARC *following = a->nextSucc;
+            tagARC *following = a->nextOut;
             FgChangeSource(a, bottom, func);
             a = following;
         }
@@ -324,8 +316,8 @@ int __fastcall LgZtripTest1(tagLOOP *loop, tagFUNC *func)
     Tuple::InvertCBranch(jcc2);
     jcc2->set_wasZeroTripTested(1);
     for (tagARC *a = head->preds; a;) {
-        tagARC *n = a->nextPred;
-        if (a->src != bottom && a->src != head->prev && !LgTransferDest(a, lab, NextOf(head->first), func))
+        tagARC *n = a->nextIn;
+        if (a->source != bottom && a->source != head->prev && !LgTransferDest(a, lab, NextOf(head->first), func))
             FgChangeSink(a, bottom, func);
         a = n;
     }
